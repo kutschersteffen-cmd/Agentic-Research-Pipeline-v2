@@ -11,9 +11,10 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.db.session import transaction
-from arp.llm.base import LLMClient
+from arp.llm.base import LLMClient, LLMUsage
 from arp.refine.deck_ops import NO_DECK, apply_deck_ops
 from arp.refine.rfp_ops import apply_rfp_ops
+from arp.refine.storyline_ops import NO_STORYLINE, StorylineOps, apply_storyline_ops, snapshot
 from arp.refine.turns import (
     REFINE_ANSWER_PREVIEW_CHARS,
     REFINE_HISTORY_TURNS,
@@ -23,7 +24,7 @@ from arp.refine.turns import (
 )
 from arp.reporting.house_style import load_layouts
 from arp.rfp.store import questions_of
-from arp.schemas.reporting import ChartType
+from arp.schemas.reporting import ChartType, ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
 log = logging.getLogger(__name__)
@@ -45,6 +46,17 @@ the operations that do it. Slide numbers are the positions listed in the documen
 - move_slide(slide, to) / delete_slide(slide): reorder or remove a slide.
 Use only slot and variant names the slide's layout allows. Never invent figures. If the request is unclear, ask in
 the reply and return no ops.""",
+    "storyline": """You help a person revise the storyline of a slide deck before its slides are built. Reply in one or two
+short sentences saying what you will do, and list the operations that do it. Slide numbers are 1-based positions;
+section indexes are 0-based, as in each slide's `section`.
+- set_meta(title?, subtitle?, answer?): the deck's title, subtitle or cover answer.
+- set_settings(profile?, purpose?, detail?, max_slides?, theme?): the deck settings; theme is light or dark.
+- add_slide(at, headline, purpose, visual?, chart_kind?, section?): insert a slide so it becomes slide `at`.
+- update_slide(slide, headline?, purpose?, visual?, chart_kind?, section?): change those fields of one slide.
+- move_slide(slide, to) / delete_slide(slide): reorder or remove a slide.
+- add_section(at, title) / update_section(index, title) / delete_section(index): the deck's sections.
+- set_closing(actions): the closing next actions, each {text, owner?, when?}.
+Never invent figures. If the request is unclear, ask in the reply and return no ops.""",
 }
 
 
@@ -87,6 +99,9 @@ def build_prompt(kind: str, document: dict, message: str, history: list[dict]) -
         parts.append("\nThe RFP's questions (id, status, question, start of the answer):")
         parts += [json.dumps({"id": q["id"], "status": q["status"], "question": q["question"],
                               "answer": (q["answer"] or "")[:REFINE_ANSWER_PREVIEW_CHARS]}) for q in document["questions"]]
+    elif kind == "storyline":
+        parts.append("\nThe storyline and deck settings:")
+        parts.append(json.dumps(document))
     else:
         parts.append("\nThe deck's slides:")
         parts += _deck_lines(document["slides"])
@@ -109,18 +124,25 @@ async def run_turn(turn_id: int, kind: str, doc_id: str, message: str, history: 
                 save_progress(turn_id, result=_result(TOO_MANY_QUESTIONS))
                 finish_turn(turn_id, "done")
                 return
+        elif kind == "storyline":
+            storyline, request = _load_storyline(store, doc_id)
+            document = snapshot(storyline, request)
         else:
             deck = store.load_deck(doc_id)
             if deck is None:
                 raise ValueError(NO_DECK)
             document = deck.model_dump(mode="json")
-        out, _ = await llm.complete_structured(system=_SYSTEM[kind], prompt=build_prompt(kind, document, message, history),
-                                               output_model=RefineOps)
+        out, usage = await llm.complete_structured(system=_SYSTEM[kind], prompt=build_prompt(kind, document, message, history),
+                                                   output_model=StorylineOps if kind == "storyline" else RefineOps)
+        if kind != "rfp":
+            add_report_usage(store, doc_id, usage)
         ops = [op.model_dump(exclude_none=True) for op in out.ops]
         if kind == "rfp":
             save_progress(turn_id, ops=ops, result=_result(out.reply))  # the reply shows while answers arrive
             r = await apply_rfp_ops(turn_id, int(doc_id), ops, llm, today=today, verifier=verifier)
             save_progress(turn_id, result=_result(out.reply, r["changed"], r["not_changed"]))
+        elif kind == "storyline":
+            _apply_storyline(turn_id, doc_id, storyline, request, document, ops, out.reply, store)
         else:
             # off the event loop: the chart-fit check draws charts
             await asyncio.to_thread(_apply_deck, turn_id, doc_id, deck, document, ops, out.reply, store)
@@ -154,3 +176,40 @@ def mark_deck_edited(store: ReportingStore, doc_id: str) -> None:
     if manifest is not None:
         manifest.deck_edited_since_render = True
         store.save_manifest(manifest)
+
+
+def add_report_usage(store: ReportingStore, doc_id: str, usage: LLMUsage) -> None:
+    """A turn's tokens count toward a Present report's totals (spec presentation-agent, slice 3)."""
+    manifest = store.load_manifest(doc_id)
+    if manifest is not None and manifest.presentation is not None:
+        manifest.input_tokens += usage.input_tokens
+        manifest.output_tokens += usage.output_tokens
+        store.save_manifest(manifest)
+
+
+def _load_storyline(store: ReportingStore, doc_id: str):
+    manifest = store.load_manifest(doc_id)
+    storyline = store.load_storyline(doc_id)
+    request = store.load_request(doc_id)
+    if (manifest is None or manifest.status != ReportStatus.STORYLINE_READY or storyline is None or storyline.approved
+            or request is None):
+        raise ValueError(NO_STORYLINE)
+    return storyline, request
+
+
+def _apply_storyline(turn_id: int, doc_id: str, storyline, request, document: dict, ops: list[dict], reply: str,
+                     store: ReportingStore) -> None:
+    """As `_apply_deck`: the turn row (with its undo) is written before the storyline and request."""
+    new_storyline, new_request, r = apply_storyline_ops(storyline, request, ops)
+    after = snapshot(new_storyline, new_request)
+    edited = after != document
+    saved = save_progress(turn_id, ops=ops, result=_result(reply, r["changed"], r["not_changed"]),
+                          before=document if edited else None, after=after if edited else None)
+    if edited and saved:
+        try:
+            _load_storyline(store, doc_id)  # approved while the model was answering: change nothing
+            store.save_request(doc_id, new_request)
+            store.save_storyline(doc_id, new_storyline)
+        except Exception:
+            save_progress(turn_id, before={}, after={})
+            raise
