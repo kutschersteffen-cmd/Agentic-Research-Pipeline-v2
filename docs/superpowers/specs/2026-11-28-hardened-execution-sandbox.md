@@ -367,9 +367,7 @@ Unless a row says otherwise: the local stack from Phase 0 (`ARP_SANDBOX_BACKEND=
 | AC-53 | Local stack; `docker` not on `PATH` | `bash backend/scripts/e2e_stack.sh up`, then `down` | `up` prints `ARP_E2E_URL=...` with the proxy (`sandbox/server.mjs`) and its `workerd` child running (from Slice 2 also one warm `deno` child); after `down` none of them runs | unit |
 | AC-54 | Local stack | Exploration with `tier="python"`: probe returns `dict(os.environ)` | The output contains none of the secret values listed in AC-2 | holdout |
 | AC-58 | Local stack started by `up`; then `restart-api` | An exploration after the restart | `status="done"` (the restarted API sends the same `X-Sandbox-Secret` the proxy holds) | unit |
-
 | AC-61 | Local stack | Python probe calls `js.Deno.connect({"hostname": "127.0.0.1", "port": 8000})` (awaited), then returns `hasattr(js.Deno, "dlopen")` | Result = `["NotCapable", false]` | holdout |
-
 | AC-62 | Local stack, Slice 2, no run in progress | Read the warm Tier B process's RSS | At most 768 MB, so a run keeps at least 256 MB of headroom under the 1024 MB limit | unit |
 | AC-63 | `sandbox/py/versions.json` pins a Deno version other than the installed one | Start the proxy | Exits 1; stderr contains `does not match the pinned` and `(sandbox/py/versions.json)` | unit |
 | AC-64 | Stand-ins: turn 1 `run_code` with `tier="js"`, turn 2 `run_code` with `tier="python"`, then `finish` | `POST /api/agent/explorations` `{"max_turns": 3}` | `status="done"`; `turns[0].tier="js"`, `turns[1].tier="python"`; the two artifacts have `sandbox_tier` `js` and `python` | holdout |
