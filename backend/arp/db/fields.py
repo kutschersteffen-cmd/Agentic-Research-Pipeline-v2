@@ -10,9 +10,9 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from arp.core.errors import ClientInputError
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.errors import ClientInputError
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
 

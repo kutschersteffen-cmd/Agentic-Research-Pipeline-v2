@@ -5,8 +5,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from arp.core.errors import NotConfigured
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.errors import NotConfigured
 from arp.schemas.common import now_iso
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE, ThemeDefinition
