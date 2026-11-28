@@ -184,7 +184,12 @@ def test_init_postgres_links_rows_whose_company_arrived_later(pg):
                            issuer_scheme="LEI", run_id="r", published_at=T, published_by="u", published_by_role="approver"))
     with transaction(pg) as s:
         acme = _company(s, "Acme", ("LEI", LEI))
-    result = CliRunner().invoke(app, ["db", "init-postgres"])
-    assert result.exit_code == 0, result.output
+    from tests.postgres_helpers import leave_stewardiq_voice
+
+    try:
+        result = CliRunner().invoke(app, ["db", "init-postgres"])
+        assert result.exit_code == 0, result.output
+    finally:
+        leave_stewardiq_voice(pg)
     with transaction(pg) as s:
         assert s.scalar(select(ReleaseModel.company_id)) == acme

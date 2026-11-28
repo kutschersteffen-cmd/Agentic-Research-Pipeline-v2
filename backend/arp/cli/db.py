@@ -40,6 +40,10 @@ def db_init_postgres() -> None:
             typer.echo(f"  {label}: {', '.join(result[key])}")
     if not any(result[key] for key in ("tables_created", "columns_added", "steps_applied")):
         typer.echo("  Already current -- nothing to change.")
+    from arp.db.migrations import current_revision, upgrade_head
+
+    upgrade_head(settings.postgres_dsn)  # stewardiq-voice-schema-design D2: Alembic revisions not in the ORM
+    typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
 
 
 @db_app.command("check-postgres")

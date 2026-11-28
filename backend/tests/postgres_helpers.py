@@ -74,3 +74,15 @@ def forget_companies(store, run_id: str) -> None:
     with transaction(store.dsn) as s:
         s.execute(delete(RunCompany).where(RunCompany.run_id == run_id))
         s.execute(update(Run).where(Run.run_id == run_id).values(companies_saved_at=None))
+
+
+def leave_stewardiq_voice(dsn: str) -> None:
+    """stewardiq-voice-schema-design D2: `0004_stewardiq_voice` is not idempotent, so a test that upgraded the
+    shared database to it steps back to `0003_semantic_layer_slice1` before it stamps an earlier revision and
+    before it ends. A no-op at any other revision."""
+    from alembic import command
+
+    from arp.db.migrations import alembic_config, current_revision
+
+    if current_revision(dsn) == "0004_stewardiq_voice":
+        command.downgrade(alembic_config(dsn), "0003_semantic_layer_slice1")
