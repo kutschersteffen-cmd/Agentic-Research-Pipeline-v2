@@ -45,7 +45,7 @@ class BoardStore:
 
     def thread_exists(self, thread_kind: str, thread_id: str) -> bool:
         if thread_kind == "exploration":
-            from arp.agent.models import AgentExploration
+            from arp.db.agent_models import AgentExploration
 
             try:
                 key = uuid.UUID(thread_id)
@@ -61,7 +61,7 @@ class BoardStore:
     def thread_data(self, thread_kind: str, thread_id: str) -> dict:
         """The thread data for a draw (spec "Drawing"): a plan's, or an exploration's question, status and result."""
         if thread_kind == "exploration":
-            from arp.agent.models import AgentExploration
+            from arp.db.agent_models import AgentExploration
 
             with Session(self.engine) as s:
                 e = s.get(AgentExploration, uuid.UUID(thread_id))

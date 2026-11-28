@@ -17,6 +17,7 @@ from arp.reporting.template_frame import house_tokens
 from arp.schemas.reporting import (
     Deck,
     OutputFormat,
+    PresentationOrigin,
     ReportImageIn,
     ReportManifest,
     ReportPlan,
@@ -45,11 +46,16 @@ class ReportingService:
         self.store = store
         self.settings = settings  # for run_refs; None reads get_settings() when a request has any
 
-    async def create_and_plan(self, request: ReportRequest, llm: LLMClient) -> ReportManifest:
+    async def create_and_plan(self, request: ReportRequest, llm: LLMClient, *, report_id: str | None = None,
+                              presentation: PresentationOrigin | None = None) -> ReportManifest:
+        """`report_id` and `presentation` only seed the manifest built here; callers that pass neither get a new id."""
         if request.layout.output_format == OutputFormat.HOUSE_DECK:
             house_tokens(request, self.store, strict=True)  # a template that can't frame the deck fails here, before anything is saved
         staged = self._check_images(request)  # before anything is saved, too
-        manifest = ReportManifest(title=request.title, output_format=request.layout.output_format, template_id=request.template_id)
+        manifest = ReportManifest(title=request.title, output_format=request.layout.output_format, template_id=request.template_id,
+                                  presentation=presentation, **({"report_id": report_id} if report_id else {}))
+        if report_id and (pending := self.store.load_manifest(report_id)) is not None:
+            manifest.created_at = pending.created_at  # the caller's pending record keeps its place in "newest first"
         manifest.status = ReportStatus.PLANNING
         if staged:
             request = request.model_copy(update={"images": [
