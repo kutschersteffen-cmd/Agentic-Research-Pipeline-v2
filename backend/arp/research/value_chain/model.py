@@ -11,8 +11,8 @@ from typing import Literal
 
 import numpy as np
 
+from arp.core.errors import ClientInputError
 from arp.core.nace import sector_name
-from arp.errors import ClientInputError
 
 # Read-only queries on a build from `arp io build-full`; spec Appendix B:
 # docs/superpowers/specs/2026-10-24-value-chain-explorer-design.md. float64 throughout, nothing rounded.

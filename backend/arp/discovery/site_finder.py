@@ -7,8 +7,8 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from bs4 import BeautifulSoup
 
+from arp.core.web_search import SearchResult, WebSearchClient
 from arp.discovery.site_check import is_aggregator
-from arp.discovery.web_search import SearchResult, WebSearchClient
 from arp.holdings.validate import isin_is_valid
 from arp.net_safety import ssrf_guard_request_hook
 from arp.schemas.issuer import lei_is_valid, normalise_lei

@@ -24,7 +24,7 @@ from arp.core.auth import (
 from arp.core.auth import (
     Principal as Principal,
 )
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}

@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.job_runtime.jobs import hold_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.retrieval.registry_factory import _xbrl_source
