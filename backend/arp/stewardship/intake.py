@@ -10,9 +10,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from arp.core.errors import ClientInputError
 from arp.db.session import transaction
 from arp.db.stewardship_keys import _company, _safe, meeting_key  # noqa: F401
-from arp.errors import ClientInputError
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.engagement import (
     ActivityType,

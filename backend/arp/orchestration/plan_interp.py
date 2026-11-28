@@ -11,7 +11,7 @@ import builtins
 from collections.abc import Callable
 from typing import Any
 
-from arp.errors import ClientInputError, NotConfigured
+from arp.core.errors import ClientInputError, NotConfigured
 from arp.orchestration.plan_api import BUILTINS, STEPS
 from arp.orchestration.plan_check import check_script, placeholder
 

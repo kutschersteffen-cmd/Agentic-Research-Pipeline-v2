@@ -1,0 +1,17 @@
+canonical: arp.transition_data.benchmarks
+arp.api.main
+arp.api.routers.transition_alignment
+arp.cli.transition_alignment
+arp.transition_alignment.actions
+arp.transition_alignment.capex
+arp.transition_alignment.delivery
+arp.transition_alignment.delivery_kpis
+tests.db.test_transition_alignment_api
+tests.test_api_error_handlers
+tests.test_showcase_pack
+tests.test_transition_alignment_actions
+tests.test_transition_alignment_benchmarks
+tests.test_transition_alignment_capex
+tests.test_transition_alignment_delivery
+tests.test_transition_alignment_delivery_kpis
+tests.transition_alignment_helpers

@@ -11,8 +11,24 @@ that reaches zero by PR 5 of the modular-monolith refactoring:
    - core -> core only
    - domains.<A> -> domains.<B> ONLY via domains.<B>.public (never internals)
 
-2. No new circular dependencies:
+2. Domain isolation for legacy packages (LEGACY_DOMAINS below):
+   - Every top-level legacy package is mapped to one bounded context or to the
+     shared kernel; an unmapped package fails the guard.
+   - A package of domain A importing a package of domain B is a cross-domain
+     edge. It must go through arp.domains.<B>.public. The edges that already
+     existed are listed in .github/arch_domain_baseline.json, a ratchet that
+     only shrinks: a new edge fails, and so does a fixed edge still listed
+     (prune it with --prune-domain-baseline). --strict does not waive it.
+
+3. No new circular dependencies:
    - Neither at the module level nor at the logical package level (Tarjan SCCs).
+
+4. No new imports of compatibility shims:
+   - Each file in .github/arch_shims/<shim>.txt names a shim module, its canonical
+     module(s) and the files that still import it. Any other file under backend/
+     (arp, tests, scripts, migrations) that imports the shim, or names it in a string
+     such as a mock.patch target, fails. This baseline applies in --strict too; it
+     only shrinks, and --strict also fails on entries that no longer import the shim.
 
 Any violation already present in the allowlist is permitted temporarily so the
 guard can land immediately; ANY new violation fails CI. Deleting or fixing
@@ -22,6 +38,7 @@ Usage:
     python3 .github/scripts/arch_guard.py                   # check against allowlist
     python3 .github/scripts/arch_guard.py --strict          # demand zero violations
     python3 .github/scripts/arch_guard.py --update-allowlist
+    python3 .github/scripts/arch_guard.py --prune-domain-baseline
     python3 .github/scripts/arch_guard.py --selftest
 """
 
@@ -39,14 +56,91 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PACKAGE_ROOT = REPO_ROOT / "backend" / "arp"
 DEFAULT_ALLOWLIST = REPO_ROOT / ".github" / "arch_allowlist.json"
+DEFAULT_DOMAIN_BASELINE = REPO_ROOT / ".github" / "arch_domain_baseline.json"
+DEFAULT_SHIM_DIR = REPO_ROOT / ".github" / "arch_shims"
+SHIM_SCAN_DIRS = ("arp", "tests", "scripts", "migrations")
 
 ENTRYPOINT_SUBPACKAGES = frozenset({"api", "cli", "worker", "__main__"})
+
+# Legacy top-level package (or module) -> bounded context, or SHARED for the
+# shared kernel any domain may import. Keep in sync with arp.domains.DOMAINS and
+# docs/adr/0002-legacy-packages-mapped-to-domains.md.
+SHARED = "shared"
+LEGACY_DOMAINS: dict[str, str] = {
+    # argus: document extraction, review and XBRL facts
+    "argus": "argus",
+    "checks": "argus",
+    "extraction": "argus",
+    "planning": "argus",
+    "presets": "argus",
+    "review": "argus",
+    "universe_workbench": "argus",
+    "walkthrough": "argus",
+    "xbrl_pipeline": "argus",
+    # rd_lab: theme research, emerging themes, research desk
+    "agents": "rd_lab",
+    "company_graph": "rd_lab",
+    "emerging_themes": "rd_lab",
+    "research": "rd_lab",
+    "research_desk": "rd_lab",
+    "text_clustering": "rd_lab",
+    "themes": "rd_lab",
+    "universe_narrow": "rd_lab",
+    # stewardiq: stewardship, engagement, RFPs
+    "engagement": "stewardiq",
+    "refine": "stewardiq",
+    "rfp": "stewardiq",
+    "stewardship": "stewardiq",
+    # transition: transition barrier, alignment and plan data
+    "transition_alignment": "transition",
+    "transition_barrier": "transition",
+    "transition_data": "transition",
+    "transition_plan": "transition",
+    # data_hub: holdings, portfolios, published facts, data search
+    "catalog": "data_hub",
+    "holdings": "data_hub",
+    "portfolio": "data_hub",
+    "publish": "data_hub",
+    "showcase": "data_hub",
+    "smart_search": "data_hub",
+    # shared kernel: infrastructure and cross-cutting features
+    "agent": SHARED,
+    "agent_board": SHARED,
+    "ask": SHARED,
+    "compute": SHARED,
+    "compute_client": SHARED,
+    "config": SHARED,
+    "data": SHARED,
+    "db": SHARED,
+    "discovery": SHARED,
+    "errors": SHARED,
+    "golden_set": SHARED,
+    "grounding": SHARED,
+    "ingestion": SHARED,
+    "job_runtime": SHARED,
+    "llm": SHARED,
+    "models": SHARED,
+    "net_safety": SHARED,
+    "normalise": SHARED,
+    "orchestration": SHARED,
+    "preflight": SHARED,
+    "reporting": SHARED,
+    "retention": SHARED,
+    "retrieval": SHARED,
+    "scale": SHARED,
+    "schemas": SHARED,
+    "standins": SHARED,
+    "storage": SHARED,
+    "universe": SHARED,
+}
 
 
 @dataclass(frozen=True)
 class AnalysisResult:
     module_count: int
     layer_violations: list[str]
+    cross_domain_edges: list[str]
+    unmapped_packages: list[str]
     module_cycle_edges: list[str]
     package_cycle_edges: list[str]
     module_scc_sizes: list[int]
@@ -153,6 +247,26 @@ def layer_of(mod: str) -> tuple[str, str | None]:
     return ("legacy", None)
 
 
+def domain_of(mod: str, legacy_domains: dict[str, str]) -> str | None:
+    """Bounded context owning `mod`: arp.domains.<x> or a mapped legacy package; None if shared."""
+    layer, domain = layer_of(mod)
+    if layer == "domain":
+        return domain
+    if layer == "legacy":
+        owner = legacy_domains.get(mod.split(".")[1])
+        return None if owner in (None, SHARED) else owner
+    return None
+
+
+def check_cross_domain_edge(src: str, dst: str, legacy_domains: dict[str, str]) -> bool:
+    """True if `src -> dst` reaches into another domain's legacy package (not via domains.<B>.public)."""
+    src_domain = domain_of(src, legacy_domains)
+    dst_domain = domain_of(dst, legacy_domains)
+    if src_domain is None or dst_domain is None or src_domain == dst_domain:
+        return False
+    return layer_of(dst)[0] == "legacy"
+
+
 def package_key(mod: str) -> str:
     """Logical package grouping for package-level cycle detection."""
     parts = mod.split(".")
@@ -244,7 +358,8 @@ def tarjan_sccs(graph: dict[str, set[str]]) -> list[list[str]]:
     return sccs
 
 
-def analyze(package_root: Path) -> AnalysisResult:
+def analyze(package_root: Path, legacy_domains: dict[str, str] | None = None) -> AnalysisResult:
+    legacy_domains = LEGACY_DOMAINS if legacy_domains is None else legacy_domains
     root_pkg = package_root.name
     mods = discover_modules(package_root)
     adj: dict[str, set[str]] = {
@@ -258,6 +373,16 @@ def analyze(package_root: Path) -> AnalysisResult:
             rule = check_layer_edge(src, dst)
             if rule is not None:
                 layer_violations.append(f"{rule}: {src} -> {dst}")
+
+    cross_domain_edges = [
+        f"{src} -> {dst}"
+        for src in sorted(adj)
+        for dst in sorted(adj[src])
+        if check_cross_domain_edge(src, dst, legacy_domains)
+    ]
+    unmapped_packages = sorted(
+        {mod.split(".")[1] for mod in mods if layer_of(mod)[0] == "legacy"} - set(legacy_domains)
+    )
 
     mod_sccs = tarjan_sccs(adj)
     mod_cycle_edges: list[str] = []
@@ -288,6 +413,8 @@ def analyze(package_root: Path) -> AnalysisResult:
     return AnalysisResult(
         module_count=len(mods),
         layer_violations=sorted(set(layer_violations)),
+        cross_domain_edges=cross_domain_edges,
+        unmapped_packages=unmapped_packages,
         module_cycle_edges=sorted(set(mod_cycle_edges)),
         package_cycle_edges=sorted(set(pkg_cycle_edges)),
         module_scc_sizes=[len(c) for c in mod_sccs],
@@ -321,6 +448,32 @@ def write_allowlist(path: Path, result: AnalysisResult) -> None:
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def load_domain_baseline(path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    return list(json.loads(path.read_text(encoding="utf-8")).get("cross_domain_edges", []))
+
+
+def write_domain_baseline(path: Path, edges: list[str]) -> None:
+    payload = {
+        "_comment": (
+            "Cross-domain imports between legacy packages that existed when the domain map "
+            "(LEGACY_DOMAINS in .github/scripts/arch_guard.py) landed. A ratchet: it only shrinks. "
+            "Route a new cross-domain call through arp.domains.<B>.public instead of adding it here; "
+            "after removing an edge run `python3 .github/scripts/arch_guard.py --prune-domain-baseline`. "
+            "See docs/adr/0002-legacy-packages-mapped-to-domains.md."
+        ),
+        "cross_domain_edges": sorted(edges),
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def check_domain_baseline(result: AnalysisResult, baseline: list[str]) -> tuple[list[str], list[str]]:
+    """Return (new_edges, stale_baseline_entries)."""
+    current, allowed = set(result.cross_domain_edges), set(baseline)
+    return sorted(current - allowed), sorted(allowed - current)
+
+
 def check_against_allowlist(
     result: AnalysisResult,
     allowlist: dict[str, list[str]],
@@ -338,6 +491,110 @@ def check_against_allowlist(
         new_bad[key] = sorted(cur_set - allowed)
         resolved[key] = sorted(allowed - cur_set)
     return new_bad, resolved
+
+
+@dataclass(frozen=True)
+class ShimSpec:
+    canonical: str
+    importers: frozenset[str]
+
+
+def load_shims(shim_dir: Path) -> dict[str, ShimSpec]:
+    """Read `<shim>.txt` files: a `canonical: <module>` line, then one importer per line."""
+    shims: dict[str, ShimSpec] = {}
+    if not shim_dir.is_dir():
+        return shims
+    for path in sorted(shim_dir.glob("*.txt")):
+        canonical = ""
+        importers: set[str] = set()
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("canonical:"):
+                canonical = line.split(":", 1)[1].strip()
+            else:
+                importers.add(line)
+        shims[path.stem] = ShimSpec(canonical, frozenset(importers))
+    return shims
+
+
+def write_shim_baseline(shim_dir: Path, shim: str, spec: ShimSpec) -> None:
+    lines = [f"canonical: {spec.canonical}", *sorted(spec.importers)]
+    (shim_dir / f"{shim}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _referenced_modules(tree: ast.AST, pkg_parts: list[str]) -> set[str]:
+    """Dotted names a file imports or names in a string (e.g. a mock.patch target)."""
+    refs: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            refs.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level > 0:
+                trim = node.level - 1
+                if trim > len(pkg_parts):
+                    continue
+                base = ".".join(pkg_parts[: len(pkg_parts) - trim] + ([node.module] if node.module else []))
+            else:
+                base = node.module or ""
+            refs.add(base)
+            refs.update(f"{base}.{alias.name}" for alias in node.names if alias.name != "*")
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("arp."):
+            refs.add(node.value)
+    return refs
+
+
+def find_shim_users(backend_root: Path, shims: dict[str, ShimSpec]) -> dict[str, set[str]]:
+    """Map shim module -> importer ids (`arp.x.y`, `tests.test_z`) that reference it."""
+    users: dict[str, set[str]] = {shim: set() for shim in shims}
+    for top in SHIM_SCAN_DIRS:
+        top_dir = backend_root / top
+        if not top_dir.is_dir():
+            continue
+        for path in sorted(top_dir.rglob("*.py")):
+            rel = path.relative_to(backend_root).with_suffix("")
+            parts = list(rel.parts)
+            is_pkg = parts[-1] == "__init__"
+            if is_pkg:
+                parts = parts[:-1]
+            importer = ".".join(parts)
+            if importer in shims:
+                continue
+            pkg_parts = parts if is_pkg else parts[:-1]
+            refs = _referenced_modules(ast.parse(path.read_text(encoding="utf-8"), filename=str(path)), pkg_parts)
+            for shim in shims:
+                if any(ref == shim or ref.startswith(f"{shim}.") for ref in refs):
+                    users[shim].add(importer)
+    return users
+
+
+def check_shims(backend_root: Path, shim_dir: Path) -> tuple[list[str], list[str]]:
+    """Return (new shim imports, baseline entries that no longer import their shim)."""
+    shims = load_shims(shim_dir)
+    users = find_shim_users(backend_root, shims)
+    new_bad: list[str] = []
+    stale: list[str] = []
+    for shim, spec in sorted(shims.items()):
+        new_bad += [f"shim_import: {u} -> {shim} (use {spec.canonical})" for u in sorted(users[shim] - spec.importers)]
+        stale += [f"{shim}: {u}" for u in sorted(spec.importers - users[shim])]
+        shim_file = backend_root / Path(*shim.split("."))
+        if not shim_file.with_suffix(".py").exists() and not (shim_file / "__init__.py").exists():
+            stale.append(f"{shim}: shim module is gone, delete {shim_dir.name}/{shim}.txt")
+    return new_bad, stale
+
+
+def prune_shim_baselines(backend_root: Path, shim_dir: Path) -> int:
+    """Drop baseline entries that no longer import their shim. Never adds any."""
+    shims = load_shims(shim_dir)
+    users = find_shim_users(backend_root, shims)
+    pruned = 0
+    for shim, spec in shims.items():
+        kept = spec.importers & users[shim]
+        if kept != spec.importers:
+            pruned += len(spec.importers - kept)
+            write_shim_baseline(shim_dir, shim, ShimSpec(spec.canonical, frozenset(kept)))
+    return pruned
 
 
 def _write_tree(base: Path, files: dict[str, str]) -> Path:
@@ -445,16 +702,156 @@ def selftest() -> None:
         new_bad3, _ = check_against_allowlist(res3, load_allowlist(allow_path))
         assert new_bad3["layer_violations"] == ["no_upward_to_entrypoint: arp.pkg_a.one -> arp.api"], new_bad3
 
+    # 4. Legacy packages mapped to domains: cross-domain edges, unmapped packages, baseline ratchet.
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d)
+        root = _write_tree(
+            base,
+            {
+                "arp/__init__.py": "",
+                "arp/db/__init__.py": "",
+                "arp/reader/__init__.py": "from arp.db import x\n",
+                "arp/research/__init__.py": "",
+                "arp/research/run.py": "from arp.extraction import pipeline\nfrom arp.db import x\n",
+                "arp/extraction/__init__.py": "",
+                "arp/extraction/pipeline.py": "from ..research import run\nfrom arp.domains.rd_lab.public import go\n",
+                "arp/domains/__init__.py": "",
+                "arp/domains/rd_lab/__init__.py": "",
+                "arp/domains/rd_lab/public.py": "from arp.research.run import go\n",
+                "arp/domains/argus/__init__.py": "",
+                "arp/domains/argus/public.py": "from arp.research import run\n",
+            },
+        )
+        mapping = {"db": SHARED, "research": "rd_lab", "extraction": "argus"}
+        res = analyze(root, mapping)
+        assert res.cross_domain_edges == [
+            "arp.domains.argus.public -> arp.research",
+            "arp.domains.argus.public -> arp.research.run",
+            "arp.extraction.pipeline -> arp.research",
+            "arp.extraction.pipeline -> arp.research.run",
+            "arp.research.run -> arp.extraction",
+            "arp.research.run -> arp.extraction.pipeline",
+        ], res.cross_domain_edges
+        assert res.unmapped_packages == ["reader"], res.unmapped_packages
+        assert not res.layer_violations, res.layer_violations
+
+        baseline_path = base / "baseline.json"
+        write_domain_baseline(baseline_path, res.cross_domain_edges)
+        assert check_domain_baseline(res, load_domain_baseline(baseline_path)) == ([], [])
+
+        # Removing an edge leaves a stale entry; pruning drops it and never adds.
+        (root / "research" / "run.py").write_text("from arp.db import x\n", encoding="utf-8")
+        res2 = analyze(root, mapping)
+        new2, stale2 = check_domain_baseline(res2, load_domain_baseline(baseline_path))
+        assert new2 == [] and stale2 == res.cross_domain_edges[4:], (new2, stale2)
+        assert main(["--root", str(root), "--domain-baseline", str(baseline_path), "--prune-domain-baseline"]) == 0
+        assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:4]
+
+        # On the real map (LEGACY_DOMAINS), --strict passes on the baseline and fails on a new edge.
+        (root / "reader" / "__init__.py").unlink()
+        (root / "reader").rmdir()
+        (root / "extraction" / "pipeline.py").write_text("f = 1\n", encoding="utf-8")
+        args = [
+            "--root", str(root), "--domain-baseline", str(baseline_path),
+            "--allowlist", str(base / "none.json"), "--shims", str(base / "no_shims"),
+        ]
+        assert main([*args, "--prune-domain-baseline"]) == 0
+        assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:2]
+        assert main([*args, "--strict"]) == 0
+        (root / "research" / "run.py").write_text("from arp.extraction.pipeline import f\n", encoding="utf-8")
+        new3, stale3 = check_domain_baseline(analyze(root), load_domain_baseline(baseline_path))
+        assert new3 == ["arp.research.run -> arp.extraction.pipeline"] and not stale3, (new3, stale3)
+        assert main([*args, "--strict"]) == 1
+
+    # 5. Shim imports: baseline users pass, new users (incl. patch strings) fail, stale entries show.
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d)
+        _write_tree(
+            base,
+            {
+                "arp/__init__.py": "",
+                "arp/core/__init__.py": "",
+                "arp/core/errors.py": "class AppError(Exception): pass\n",
+                "arp/errors.py": "from arp.core.errors import AppError\n",
+                "arp/old_user.py": "from arp.errors import AppError\n",
+                "arp/gone_user.py": "from arp.core.errors import AppError\n",
+                "arp/new_user.py": "from arp import errors\n",
+                "arp/sub/__init__.py": "",
+                "arp/sub/rel_user.py": "from ..errors import AppError\n",
+                "tests/test_x.py": "PATCH = 'arp.errors.AppError'\n",
+                "tests/test_ok.py": "import arp.core.errors\n",
+            },
+        )
+        shim_dir = base / "shims"
+        shim_dir.mkdir()
+        (shim_dir / "arp.errors.txt").write_text("canonical: arp.core.errors\narp.old_user\narp.gone_user\n", encoding="utf-8")
+        new_bad, stale = check_shims(base, shim_dir)
+        assert new_bad == [
+            "shim_import: arp.new_user -> arp.errors (use arp.core.errors)",
+            "shim_import: arp.sub.rel_user -> arp.errors (use arp.core.errors)",
+            "shim_import: tests.test_x -> arp.errors (use arp.core.errors)",
+        ], new_bad
+        assert stale == ["arp.errors: arp.gone_user"], stale
+        assert prune_shim_baselines(base, shim_dir) == 1
+        assert load_shims(shim_dir)["arp.errors"].importers == {"arp.old_user"}
+        (base / "arp" / "errors.py").unlink()
+        _, stale2 = check_shims(base, shim_dir)
+        assert stale2[-1] == "arp.errors: shim module is gone, delete shims/arp.errors.txt", stale2
+
     print("arch_guard selftest ok")
+
+
+def report_domain_isolation(result: AnalysisResult, baseline: list[str]) -> bool:
+    """Print the domain-isolation findings; True if any of them fails the guard."""
+    new_edges, stale_edges = check_domain_baseline(result, baseline)
+    print(
+        f"arch_guard domain isolation: {len(result.cross_domain_edges)} cross-domain edge(s) "
+        "between legacy packages, all must be in the baseline."
+    )
+    failed = False
+    if result.unmapped_packages:
+        failed = True
+        print(
+            "\nFAIL: legacy package(s) missing from LEGACY_DOMAINS in .github/scripts/arch_guard.py "
+            "(map each to a domain or SHARED):"
+        )
+        for name in result.unmapped_packages:
+            print(f"  arp.{name}")
+    if new_edges:
+        failed = True
+        print(
+            f"\nFAIL: {len(new_edges)} new cross-domain import(s). "
+            "Call the other domain through arp.domains.<domain>.public instead:"
+        )
+        for edge in new_edges:
+            print(f"  {edge}")
+    if stale_edges:
+        failed = True
+        print(
+            f"\nFAIL: {len(stale_edges)} baseline edge(s) no longer exist. Shrink the baseline with "
+            "`python3 .github/scripts/arch_guard.py --prune-domain-baseline`:"
+        )
+        for edge in stale_edges:
+            print(f"  {edge}")
+    return failed
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Enforce arp architecture DAG and prevent new import cycles.")
     parser.add_argument("--root", type=Path, default=DEFAULT_PACKAGE_ROOT, help="Path to backend/arp")
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST, help="Path to arch_allowlist.json")
+    parser.add_argument("--shims", type=Path, default=DEFAULT_SHIM_DIR, help="Directory of <shim>.txt baselines")
     parser.add_argument("--strict", action="store_true", help="Ignore allowlist and fail on any violation")
     parser.add_argument("--update-allowlist", action="store_true", help="Write current violations to allowlist file")
     parser.add_argument("--selftest", action="store_true", help="Run built-in self-tests and exit")
+    parser.add_argument(
+        "--domain-baseline", type=Path, default=DEFAULT_DOMAIN_BASELINE, help="Path to arch_domain_baseline.json"
+    )
+    parser.add_argument(
+        "--prune-domain-baseline",
+        action="store_true",
+        help="Drop fixed edges from the cross-domain baseline (never adds edges)",
+    )
     args = parser.parse_args(argv)
 
     if args.selftest:
@@ -462,13 +859,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     result = analyze(args.root)
+    if args.prune_domain_baseline:
+        baseline = load_domain_baseline(args.domain_baseline)
+        kept = sorted(set(baseline) & set(result.cross_domain_edges))
+        write_domain_baseline(args.domain_baseline, kept)
+        print(f"Pruned {args.domain_baseline}: {len(baseline) - len(kept)} removed, {len(kept)} left.")
+        return 0
+    backend_root = args.root.parent
     if args.update_allowlist:
         write_allowlist(args.allowlist, result)
+        pruned = prune_shim_baselines(backend_root, args.shims)
         print(
             f"Updated {args.allowlist}: "
             f"{len(result.layer_violations)} layer violations, "
             f"{len(result.module_cycle_edges)} module cycle edges, "
-            f"{len(result.package_cycle_edges)} package cycle edges."
+            f"{len(result.package_cycle_edges)} package cycle edges. "
+            f"Pruned {pruned} shim baseline entries."
         )
         return 0
 
@@ -493,6 +899,18 @@ def main(argv: list[str] | None = None) -> int:
             "Run `python3 .github/scripts/arch_guard.py --update-allowlist` to shrink the baseline."
         )
 
+    shim_bad, shim_stale = check_shims(backend_root, args.shims)
+    if shim_bad:
+        new_bad["shim_imports"] = shim_bad
+    if shim_stale:
+        print(f"\nShim baseline has {len(shim_stale)} stale entry(ies); run with --update-allowlist to prune:")
+        for item in shim_stale:
+            print(f"  {item}")
+        if args.strict:
+            new_bad["stale_shim_baseline"] = shim_stale
+
+    domain_failed = report_domain_isolation(result, load_domain_baseline(args.domain_baseline))
+
     total_new = sum(len(v) for v in new_bad.values())
     if total_new:
         print(f"\nFAIL: {total_new} new architecture violation(s) introduced:")
@@ -504,6 +922,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {item}")
             if len(items) > 50:
                 print(f"  ... and {len(items) - 50} more")
+        return 1
+    if domain_failed:
         return 1
 
     print("arch_guard ok (no new violations).")
