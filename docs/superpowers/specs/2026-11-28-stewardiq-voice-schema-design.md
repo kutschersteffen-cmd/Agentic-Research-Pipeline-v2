@@ -6,7 +6,7 @@ Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-
 Risk: this spec PR is `risk:low` (one docs file). The slice 1 PR it describes is `risk:high` (database schema,
 `.github/scripts/ci_changes.py`).
 
-Status: draft, waiting for the owner's approval.
+Status: **approved by the owner on 2026-11-28** (button, on head `a8af3d8`).
 
 ## Summary
 
