@@ -97,6 +97,6 @@ CATALOG: list[Capability] = [
     _run("document_discovery", "Find and download each company's documents.", DocumentDiscovery),
     _run("extraction", "Extract a schema's fields from each company's documents.", Extraction),
     _run("xbrl_facts", "Fetch each company's XBRL facts.", XbrlFacts),
-    _run("report_render", "Render a report from runs.", ReportRender),
+    _run("report_render", "Draft a house deck from runs; it stops at its storyline for review.", ReportRender),
     _run("identity_resolution", "Resolve each company's website, CIK and LEI.", IdentityResolution),
 ]
