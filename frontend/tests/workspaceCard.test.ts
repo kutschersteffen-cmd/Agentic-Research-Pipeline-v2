@@ -14,8 +14,8 @@ const flowWith = (open: Record<string, number>) =>
   ({ stages: Object.entries(open).map(([id, n]) => ({ id, decisions: Array.from({ length: n }, () => ({ kind: "outreach", decision: null })) })) }) as unknown as StewardshipFlow;
 
 const busy = {
-  runs: [run("extraction", "completed", 7), run("theme", "failed"), run("transition_plan", "running"), run("proxy_voting", "completed", 3)],
-  flow: flowWith({ drafting: 2 }),
+  runs: [run("extraction", "completed", 7), run("theme", "failed"), run("transition_plan", "running")],
+  flow: flowWith({ drafting: 2, checkpoint: 1 }),
 };
 const calm = { runs: [run("extraction", "completed")], flow: flowWith({}) };
 const ws = (name: string) => WORKSPACES.find((w) => w.name === name)!;
@@ -26,7 +26,7 @@ const down = { runs: null, flow: null };
 
 test("AC-4: busy R&D Lab first dot is failed", () => assert.equal(view("R&D Lab", busy).dots[0], "failed"));
 test("AC-5: busy Argus first dot is wait", () => assert.equal(view("Argus", busy).dots[0], "wait"));
-test("AC-6: busy StewardIQ first two dots wait", () => assert.deepEqual(view("StewardIQ", busy).dots.slice(0, 2), ["wait", "wait"]));
+test("AC-6: busy StewardIQ first dot waits", () => assert.equal(view("StewardIQ", busy).dots[0], "wait"));
 test("AC-7: busy Transition Intelligence Platform has a running dot", () => assert.ok(view("Transition Intelligence Platform", busy).dots.includes("now")));
 test("AC-8: busy Data Hub dots are idle", () => assert.deepEqual(view("Data Hub", busy).dots, ["idle"]));
 
@@ -48,9 +48,9 @@ test("AC-13: down cards have an empty now line and unknown dots", () => {
 });
 
 test("AC-14: busy Argus label lists process states, no count", () =>
-  assert.equal(view("Argus", busy).label, "Argus. Extract and score: waiting on a person; XBRL facts: no activity yet"));
+  assert.equal(view("Argus", busy).label, "Argus. Extract and score: waiting on a person"));
 test("AC-21: down Argus label", () =>
-  assert.equal(view("Argus", down).label, "Argus. Extract and score: status unknown; XBRL facts: status unknown"));
+  assert.equal(view("Argus", down).label, "Argus. Extract and score: status unknown"));
 
 test("AC-20: DESIGN.md no longer promises a status line on the card", () => {
   // Walk up to the repo root: Stryker runs this file from a sandbox copy one or two folders deeper.
@@ -155,23 +155,16 @@ test("pol_menu_purpose", () => {
 // UI polish 1, F11: titles of a workspace's failed processes.
 test("pol_ac11_failed_processes", () => {
   const lab = ws("R&D Lab");
-  const watching = lab.processes.filter((p) => p.steps.some((s) => s.runTypes?.includes("calibration"))).map((p) => p.title);
+  const watching = lab.processes.filter((p) => p.steps.some((s) => s.runTypes?.includes("taxonomy_research"))).map((p) => p.title);
   assert.ok(watching.length >= 1);
-  assert.deepEqual(failedProcesses(lab, [run("calibration", "failed")], null, null), watching);
+  assert.deepEqual(failedProcesses(lab, [run("taxonomy_research", "failed")], null, null), watching);
   assert.deepEqual(failedProcesses(lab, [run("emerging_themes", "failed")], null, null), ["Build a thematic portfolio"]);
   assert.deepEqual(failedProcesses(lab, [], null, null), []);
   assert.deepEqual(failedProcesses(lab, null, null, null), []);
 });
 test("pol_failed_with_wait", () => {
-  // StewardIQ waits on open decisions while a proxy-voting run failed: the failed line still names it.
-  const sq = ws("StewardIQ");
-  const out = failedProcesses(sq, [run("proxy_voting", "failed")], flowWith({ drafting: 2 }), null);
-  const voting = sq.processes.filter((p) => p.steps.some((s) => s.runTypes?.includes("proxy_voting"))).map((p) => p.title);
-  assert.deepEqual(out, voting);
-  assert.deepEqual(voting, ["Proxy season"]);
-});
-
-test("rd-lab-rename AC-11: Argus Template step names R&D Lab", () => {
-  const steps = WORKSPACES.find((w) => w.id === "argus")!.processes.flatMap((p) => p.steps);
-  assert.equal(steps.find((s) => s.label === "Template")!.does, "Build and ratify scoring templates in Decision Studio (R&D Lab); only ratified versions reach Argus.");
+  // R&D Lab waits on theme review while an emerging_themes run failed: the failed line still names it.
+  const lab = ws("R&D Lab");
+  const out = failedProcesses(lab, [run("emerging_themes", "failed"), run("theme", "completed", 2)], null, null);
+  assert.deepEqual(out, ["Build a thematic portfolio"]);
 });

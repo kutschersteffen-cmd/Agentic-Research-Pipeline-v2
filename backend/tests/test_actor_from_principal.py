@@ -11,8 +11,8 @@ from arp.api.auth import current_user
 from arp.api.routers import engagement, stewardship, taxonomies
 from arp.config import Settings
 from arp.schemas.taxonomy import DerivationMethod
-from arp.stewardship.process import StreamStore
-from arp.storage.engagement_store import EngagementStore
+from arp.stewardship.config_store import StreamStore
+from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.conftest import PRINCIPAL
 from tests.test_taxonomy_store import _theme
@@ -36,8 +36,8 @@ def test_taxonomy_ratify_ignores_supplied_ratified_by(tmp_path):
     assert res.status_code == 200 and res.json()["ratified_by"] == PRINCIPAL.name
 
 
-def test_engagement_validate_and_verify_ignore_supplied_names(tmp_path):
-    store = EngagementStore(tmp_path)
+def test_engagement_validate_and_verify_ignore_supplied_names(pg):
+    store = PostgresEngagementStore(pg)
     _, issue = store.open_issue("ACME", "Acme", theme="climate_transition")
     client = _client(engagement, {deps.get_engagement_store: lambda: store})
     base = f"/api/engagement/records/ACME/issues/{issue.issue_id}"
@@ -53,7 +53,7 @@ def test_engagement_validate_and_verify_ignore_supplied_names(tmp_path):
 
 @pytest.fixture
 def stew(tmp_path, pg):
-    streams, engagements = StreamStore(tmp_path / "s"), EngagementStore(tmp_path / "e")
+    streams, engagements = StreamStore(tmp_path / "s"), PostgresEngagementStore(pg)
     client = _client(
         stewardship,
         {
@@ -73,32 +73,11 @@ def test_put_universe_works_without_set_by_and_records_the_principal(stew):
     assert res.json()["set_by"] == PRINCIPAL.name
 
 
-def test_stewardship_commitment_benchmark_and_run_ignore_supplied_names(stew, monkeypatch):
+def test_stewardship_draft_ignores_supplied_name(stew):
     client, _, engagements = stew
     _, issue = engagements.open_issue("ACME", "Acme", theme="climate_transition")
     res = client.post(
-        "/api/stewardship/tracking/commitments",
-        json={"company_id": "ACME", "issue_id": issue.issue_id, "text": "Cut", "recorded_by": MALLORY},
+        "/api/stewardship/drafts",
+        json={"company_id": "ACME", "issue_id": issue.issue_id, "text": "Hello", "created_by": MALLORY},
     )
-    assert res.status_code == 200 and res.json()["recorded_by"] == PRINCIPAL.name
-
-    csv = (
-        "Fund Holdings as of,\"Sep 26, 2026\"\n\n"
-        "Ticker,Name,Sector,Asset Class,Market Value,Weight (%),Location\n"
-        "AAPL,APPLE INC,Information Technology,Equity,100,60,United States\n"
-    )
-    monkeypatch.setattr(stewardship, "parse_ishares_holdings", lambda _t: {"name": "F", "as_of": "2026-09-26", "constituents": []})
-    res = client.post("/api/stewardship/benchmarks", json={"text": csv, "uploaded_by": MALLORY})
-    assert res.status_code == 200 and res.json()["uploaded_by"] == PRINCIPAL.name
-
-    stream_id = client.post("/api/stewardship/streams", json={"name": "Fund"}).json()["stream_id"]
-    seen = {}
-
-    def fake_record_run(stream, kpis, by):
-        seen["by"] = by
-        return {**stream, "program_runs": [{"recorded_by": by}]}
-
-    monkeypatch.setattr(stewardship, "record_run", fake_record_run)
-    monkeypatch.setattr(stewardship, "monitor", lambda *a: {})
-    res = client.post(f"/api/stewardship/streams/{stream_id}/program/runs", json={"recorded_by": MALLORY})
-    assert res.status_code == 200 and seen["by"] == PRINCIPAL.name
+    assert res.status_code == 200 and res.json()["created_by"] == PRINCIPAL.user_id

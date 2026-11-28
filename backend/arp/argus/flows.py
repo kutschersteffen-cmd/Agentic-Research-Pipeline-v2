@@ -13,12 +13,9 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import Depends
 from pydantic import BaseModel, Field
 
-from arp.api.auth import Principal
-from arp.api.deps import settings_dep
-from arp.config import Settings
+from arp.core.auth import Principal
 from arp.schemas.common import CompanyRef, now_iso
 from arp.storage.atomic_io import atomic_write_text, read_text_utf8
 from arp.storage.locks import KeyedLock
@@ -45,26 +42,18 @@ class SkippedUpload(BaseModel):
 
 
 class SchemaChoice(BaseModel):
-    """What step 3 extracts: a saved schema version, or a fixed profile."""
+    """What step 3 extracts: a saved schema version."""
 
-    kind: Literal["schema", "profile"]
+    kind: Literal["schema"] = "schema"
     schema_id: str | None = None
     version: int | None = None
-    profile: Literal["financials", "tnfd"] | None = None
-
-    def model_post_init(self, _context) -> None:
-        if self.kind == "profile":
-            self.schema_id = self.version = None
-        else:
-            self.profile = None
+    profile: None = None
 
 
 class FlowSettings(BaseModel):
     mode: Literal["cheap", "normal", "max"] = "normal"
     evidence_passages: int | None = Field(default=None, ge=1, le=50)
     batch: bool = False
-    decision_framework_id: str | None = None
-    decision_framework_version: int | None = None
 
 
 class ArgusFlow(BaseModel):
@@ -169,7 +158,3 @@ class FlowStore:
                 return False
             self._path(flow_id).unlink(missing_ok=True)
             return True
-
-
-def get_flow_store(settings: Settings = Depends(settings_dep)) -> FlowStore:
-    return FlowStore(settings.runs_dir / "_flows")

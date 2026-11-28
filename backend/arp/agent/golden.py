@@ -17,8 +17,8 @@ from urllib.parse import urlparse
 import httpx
 
 from arp.agent.explorations import run_question
-from arp.api.auth import Principal
 from arp.config import Settings
+from arp.core.auth import Principal
 from arp.llm.base import LLMClient
 
 SANDBOX_DIR = Path(__file__).resolve().parents[3] / "sandbox"
@@ -69,10 +69,10 @@ def tool_route() -> Iterator[str]:
     import uvicorn
     from fastapi import FastAPI
 
-    from arp.api.routers import sandbox_tools
+    from arp.agent import tool_router
 
     app = FastAPI()
-    app.include_router(sandbox_tools.router)
+    app.include_router(tool_router.router)
     app.get("/health")(lambda: {"ok": True})
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))

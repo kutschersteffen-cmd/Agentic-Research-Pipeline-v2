@@ -1,13 +1,11 @@
 import json
-import sys
-import types
 from datetime import datetime, timedelta
 
 import httpx
 import numpy as np
 import pytest
 
-from arp.compute import client
+from arp import compute_client as client
 from arp.config import Settings
 from arp.extraction.field_graph import field_evidence
 from arp.retrieval import embeddings, rerank
@@ -141,7 +139,7 @@ def test_embed_409_falls_back(transport, monkeypatch):  # AC-46
 
 
 def test_emerging_themes_embeds_in_cloud(transport, monkeypatch):  # AC-23
-    from arp.emerging_themes import clustering
+    from arp import text_clustering as clustering
 
     transport.route(EMBED, lambda request: httpx.Response(
         200, json={"vectors": [[0.0] * embeddings.EMBED_DIM for _ in json.loads(request.content)["texts"]]}
@@ -150,21 +148,6 @@ def test_emerging_themes_embeds_in_cloud(transport, monkeypatch):  # AC-23
     monkeypatch.setattr(clustering, "_run_once", lambda emb, size, seed: np.full(len(emb), -1))
     assert clustering.cluster_tags([object()] * 3, {}, {}, "2026-09") == []
     assert len(transport.calls(EMBED)) >= 1
-
-
-def test_signal_lab_embedder_stays_local(transport, monkeypatch):  # AC-48
-    from arp.signal_lab.methods.embedding import default_embedder
-
-    class FakeTextEmbedding:
-        def __init__(self, model_name, **kw):
-            pass
-
-        def embed(self, texts):
-            return [np.ones(4) for _ in texts]
-
-    monkeypatch.setitem(sys.modules, "fastembed", types.SimpleNamespace(TextEmbedding=FakeTextEmbedding))
-    assert default_embedder().embed(["a", "b"]).shape == (2, 4)
-    assert transport.calls(EMBED) == []
 
 
 def test_models_unset_makes_no_requests(transport, monkeypatch):  # AC-1

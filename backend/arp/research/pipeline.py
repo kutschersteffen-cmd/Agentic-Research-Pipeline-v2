@@ -8,13 +8,13 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.batch_runner import run_company_batch
+from arp.job_runtime.job_manager import JobManager
 from arp.llm.base import LLMClient, LLMUsage
-from arp.orchestration.batch_runner import run_company_batch
-from arp.orchestration.cost_tracker import combine_usage, estimate_cost_usd
-from arp.orchestration.job_manager import JobManager
+from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.research.funnel import funnel_query
 from arp.research.funnel_thresholds import thresholds_for
-from arp.research.indirect_exposure.company_mapper import resolve_company_isic
+from arp.research.indirect_exposure.company_mapper import company_nace_sectors, resolve_company_sector
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.match_graph import match_company_activity
@@ -47,8 +47,9 @@ class CompanyMatchesResult:
 
 
 def theme_review_items(company: CompanyRef, r: CompanyMatchesResult) -> list[tuple[str, dict]]:
-    """Flagged activity matches, plus the sector code when the model chose it:
-    rules before models, so a model-chosen code always goes to review."""
+    """Flagged activity matches, plus the company's sector when the model chose it:
+    rules before models, so a model-chosen sector always goes to review. The `sector_code`
+    item keeps its stored `isic_code` key, but the value is an EXIOBASE sector name."""
     rows = [(f"{company.company_id}:{m.activity_id}", m.model_dump(mode="json")) for m in r.matches if m.flagged_for_review]
     if r.isic_from_model:
         rows.append((sector_item_key(company.company_id), {
@@ -80,11 +81,12 @@ async def _match_company(
     # the indirect-exposure tier, the revenue-exposure resolver's, and the
     # rd-exposure resolver's sector-relevance gates, so enabling more than
     # one doesn't force a redundant classification call.
-    company_isic: str | None = None
+    company_sector: str | None = None
     isic_model = indirect_model or (revenue_resolver.isic_model if revenue_resolver else None) or (rd_resolver.isic_model if rd_resolver else None)
     if isic_model is not None:
-        company_isic, u_isic = await resolve_company_isic(company, isic_model, llm)
-        usages.append(u_isic)
+        company_sector, u_sector = await resolve_company_sector(company, isic_model, llm)
+        usages.append(u_sector)
+    company_sectors = company_nace_sectors(company) or ({company_sector} if company_sector else set())
 
     funnel_thresholds = thresholds_for(theme.theme_id) if settings.models_universe_funnel_enabled else None
     for activity in theme.activities:
@@ -99,7 +101,7 @@ async def _match_company(
             indirect_model=indirect_model,
             revenue_resolver=revenue_resolver,
             rd_resolver=rd_resolver,
-            company_isic=company_isic,
+            company_sectors=company_sectors,
             funnel_thresholds=funnel_thresholds,
             funnel_query=funnel_query(theme, activity) if funnel_thresholds is not None else None,
         )
@@ -111,9 +113,9 @@ async def _match_company(
     # resolution) and llm_verifier_model (the revenue-exposure resolver's
     # path-2 extraction fallback) calls within one company.
     cost = sum(estimate_cost_usd(u.model or settings.llm_model, u) for u in usages)
-    isic_from_model = company_isic is not None and company.isic_code != company_isic
+    isic_from_model = company_sector is not None
     return CompanyMatchesResult(
-        matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_isic, isic_from_model=isic_from_model,
+        matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
     )
 
 
@@ -145,7 +147,7 @@ def create_theme_run(
     """
     # The merged company links, overlay and classify_unlinked see; stored with the run, so a resume (and
     # run_company_batch, which reads the stored set) gets it too. API and CLI both create runs here.
-    sectors = IssuerSectorStore(settings.identifier_map_path.with_name("issuer_sectors.json"))
+    sectors = IssuerSectorStore(settings.identifier_map_path.with_name("issuer_sectors.json"), dsn=settings.postgres_dsn)
     companies = [apply_master(c, sectors) for c in companies]
     job_manager = JobManager(run_store)
     manifest = job_manager.create_run(
@@ -188,7 +190,7 @@ async def resume_theme_run(
 ) -> str:
     """Reconstructs and re-invokes execute_theme_run for an existing run_id
     from what create_theme_run persisted. Called by
-    arp.orchestration.jobs.resume_run, which checks the run is resumable,
+    arp.job_runtime.jobs.resume_run, which checks the run is resumable,
     holds its lease and resets it to RUNNING first; nothing is redone:
     run_batch's own resumability (skipping item keys already in
     results.jsonl) picks up exactly where the run left off.

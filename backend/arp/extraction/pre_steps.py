@@ -26,10 +26,10 @@ from typing import TYPE_CHECKING
 from arp.config import Settings
 from arp.ingestion.parsing import chunk_document
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.batch_runner import ReviewRequired
+from arp.job_runtime.step_tally import record_cost, record_step
 from arp.llm.base import LLMClient
-from arp.orchestration.batch_runner import ReviewRequired
-from arp.orchestration.cost_tracker import combine_usage
-from arp.orchestration.step_tally import record_cost, record_step
+from arp.platform.cost_tracker import combine_usage
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.discovery import IdentityVerdict
 from arp.storage.safe_path import safe_id
@@ -124,7 +124,7 @@ async def _identity(company: CompanyRef, settings: Settings, llm: LLMClient):
         search_client=build_web_search_client(settings.discovery_user_agent),
         max_search_results=settings.identity_resolution_max_search_results,
         confidence_threshold=settings.identity_resolution_confidence_threshold,
-        identifier_map=IdentifierMapStore(settings.identifier_map_path),
+        identifier_map=IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn),
     )
     if usages:
         record_cost(settings.llm_model, combine_usage(*usages))

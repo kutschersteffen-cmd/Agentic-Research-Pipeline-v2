@@ -12,7 +12,7 @@ from arp.api.routers import stewardship as stewardship_router
 from arp.cli._shared import cli_principal
 from arp.config import Settings
 from arp.orchestration.review_queue import latest_decisions, record_review_decision
-from arp.stewardship.process import StreamStore
+from arp.stewardship.config_store import StreamStore
 from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
 
@@ -63,18 +63,18 @@ def test_stewardship_approved_by_comes_from_principal(tmp_path):
     app.dependency_overrides[current_user] = lambda: PRINCIPAL
     with TestClient(app) as c:
         # Another user saved v1; the body's `approved_by` must not be able to impersonate them.
-        r = c.post("/api/stewardship/policies/house_voting/activate", json={"version": 0, "approved_by": "Mallory"})
+        r = c.post("/api/stewardship/policies/priority_weights/activate", json={"version": 0, "approved_by": "Mallory"})
         assert r.status_code == 200
         assert r.json()["approved_by"] == "u_test"
 
 
-def test_engagement_sent_by_comes_from_principal(tmp_path):
+def test_engagement_sent_by_comes_from_principal(pg):
     from arp.api.auth import current_user
     from arp.api.deps import get_engagement_store
     from arp.api.routers import engagement as engagement_router
-    from arp.storage.engagement_store import EngagementStore
+    from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
-    store = EngagementStore(tmp_path / "eng")
+    store = PostgresEngagementStore(pg)
     _, issue = store.open_issue("ACME", "Acme", theme="climate_transition")
     app = FastAPI()
     app.include_router(engagement_router.router)
@@ -89,30 +89,17 @@ def test_engagement_sent_by_comes_from_principal(tmp_path):
     assert "Mallory" not in r.text and "Test" in r.text
 
 
-def test_draft_sent_by_comes_from_principal(tmp_path):
+def test_draft_sent_by_comes_from_principal(tmp_path, pg):
     from arp.api.routers.stewardship import SentRequest, mark_draft_sent
     from arp.schemas.engagement import CorrespondenceType
     from arp.stewardship import drafting
-    from arp.storage.engagement_store import EngagementStore
+    from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
     streams = StreamStore(tmp_path / "streams")
-    eng = EngagementStore(tmp_path / "eng")
+    eng = PostgresEngagementStore(pg)
     _, issue = eng.open_issue("ACME", "Acme", theme="climate_transition")
     drafts = stewardship_router._drafts(streams)
     d = drafting.create(drafts, eng, stewardship_router._blocklist(streams), company_id="ACME", issue_id=issue.issue_id, type=CorrespondenceType.LETTER, text="Dear board", created_by="author")
     drafting.approve(drafts, d["draft_id"], "approver_x")
     out = mark_draft_sent(d["draft_id"], SentRequest(**{"sent_by": "Mallory"}), streams, eng, PRINCIPAL)
     assert out["history"][-1]["by"] == "u_test"
-
-
-def test_cli_decision_import_has_no_by_option_and_uses_principal(tmp_path, monkeypatch):
-    from typer.testing import CliRunner
-
-    from arp.cli.decision import decision_app
-
-    monkeypatch.delenv("ARP_CLI_TOKEN", raising=False)
-    f = tmp_path / "t.json"
-    f.write_text("{}")
-    assert CliRunner().invoke(decision_app, ["import", str(f), "--by", "x"]).exit_code != 0  # option gone
-    res = CliRunner().invoke(decision_app, ["import", str(f)])
-    assert res.exit_code == 1 and "ARP_CLI_TOKEN" in res.output

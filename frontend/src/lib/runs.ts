@@ -4,14 +4,12 @@ import type { ExtractionRecord, ReviewableRunKind, RunManifest } from "../types"
 export const ACTIVE_STATUSES = new Set(["running", "pending"]);
 
 // Run types whose flagged items go to the Review Queue.
-export const REVIEWABLE_RUN_TYPES: ReadonlySet<string> = new Set<ReviewableRunKind>(["theme", "extraction", "financials", "identity", "transition_plan", "tnfd", "transition_barrier_derivation", "discovery"]);
+export const REVIEWABLE_RUN_TYPES: ReadonlySet<string> = new Set<ReviewableRunKind>(["theme", "extraction", "identity", "transition_plan", "transition_barrier_derivation", "discovery"]);
 
 // Run types the backend can resume, and the statuses a resume applies to.
 export const RESUMABLE_RUN_TYPES: ReadonlySet<string> = new Set([
   "theme",
   "extraction",
-  "financials",
-  "tnfd",
   "identity",
   "discovery",
   "xbrl_fetch",
@@ -60,16 +58,13 @@ export const RUN_TYPE_LABEL: Record<string, string> = {
   theme: "Thematic universe",
   extraction: "Data extraction",
   discovery: "Document discovery",
-  proxy_voting: "Proxy voting",
   transition_plan: "Transition plan assessment",
   transition_barrier_refresh: "Transition barrier source refresh",
   transition_barrier_derivation: "Transition barrier derivation",
   taxonomy_research: "Taxonomy Researcher",
   calibration: "Calibration Agent",
-  financials: "Company financials",
   identity: "Identity resolution",
   emerging_themes: "Emerging themes",
-  tnfd: "TNFD extraction",
 };
 
 /** A run's timestamp as tables show it: date and minute, no seconds. */
@@ -86,10 +81,9 @@ export function runTypeLabel(runType: string): string {
   return RUN_TYPE_LABEL[runType] ?? runType.replace(/_/g, " ");
 }
 
-/** Items in this run that wait on a person: flagged figures, or ballot items
- * for a voting run. Other run types have no queue, so they count zero. */
+/** Items in this run that wait on a person: flagged figures. Other run types have no queue, so they count zero. */
 export function waitingCount(r: RunManifest): number {
-  return REVIEWABLE_RUN_TYPES.has(r.run_type) || r.run_type === "proxy_voting" ? r.review_count : 0;
+  return REVIEWABLE_RUN_TYPES.has(r.run_type) ? r.review_count : 0;
 }
 
 /** The wait line for a run parked on an Anthropic message batch. */
@@ -105,18 +99,6 @@ export function ago(iso: string, now: Date = new Date()): string {
   if (min < 60) return `${Math.max(min, 1)} min ago`;
   if (min < 48 * 60) return `${Math.round(min / 60)} h ago`;
   return `${Math.round(min / 1440)} days ago`;
-}
-
-/** One row per proxy voting run with ballots waiting on a person, for the start page's Needs you list. */
-export function ballotRows(runs: RunManifest[]): { runId: string; count: number; what: string; href: string }[] {
-  return runs
-    .filter((r) => r.run_type === "proxy_voting" && r.review_count > 0)
-    .map((r) => ({
-      runId: r.run_id,
-      count: r.review_count,
-      what: `Decide ${r.review_count === 1 ? "1 ballot" : `${r.review_count} ballots`}`,
-      href: `#/voting/${encodeURIComponent(r.run_id)}`,
-    }));
 }
 
 const NOT_FOUND_LABELS = { no_passage: "no passage", passages_silent: "passages silent", held: "held" } as const;
