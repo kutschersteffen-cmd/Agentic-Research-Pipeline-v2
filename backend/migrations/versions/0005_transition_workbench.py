@@ -1,6 +1,6 @@
 """Add the Transition Intel workbench tables (spec transition-intel-workbench §4).
 
-Revision ID: 0003_transition_workbench
+Revision ID: 0005_transition_workbench
 Revises: 0002_signal_store_desk_uploads
 Create Date: 2026-11-28
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0003_transition_workbench"
+revision: str = "0005_transition_workbench"
 down_revision: str | Sequence[str] | None = "0002_signal_store_desk_uploads"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -139,6 +139,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the tables introduced by revision 0003."""
+    """Drop the tables introduced by revision 0005."""
     for table in reversed(TABLES):
         op.drop_table(table, if_exists=True)

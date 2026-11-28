@@ -22,7 +22,7 @@ from arp.storage.postgres_models import Base, SignalItemModel, SignalScanModel
 
 BASELINE_REV = "0001_baseline"
 M2_REV = "0002_signal_store_desk_uploads"
-HEAD_REV = "0003_transition_workbench"
+HEAD_REV = "0005_transition_workbench"
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
 
@@ -173,7 +173,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002_signal_store_desk_uploads -> 0003_transition_workbench.
+        # Upgrade 0001_baseline -> 0002_signal_store_desk_uploads -> 0005_transition_workbench.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
