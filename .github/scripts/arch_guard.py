@@ -23,6 +23,13 @@ that reaches zero by PR 5 of the modular-monolith refactoring:
 3. No new circular dependencies:
    - Neither at the module level nor at the logical package level (Tarjan SCCs).
 
+4. No new imports of compatibility shims:
+   - Each file in .github/arch_shims/<shim>.txt names a shim module, its canonical
+     module(s) and the files that still import it. Any other file under backend/
+     (arp, tests, scripts, migrations) that imports the shim, or names it in a string
+     such as a mock.patch target, fails. This baseline applies in --strict too; it
+     only shrinks, and --strict also fails on entries that no longer import the shim.
+
 Any violation already present in the allowlist is permitted temporarily so the
 guard can land immediately; ANY new violation fails CI. Deleting or fixing
 allowlisted edges always passes and reports how many entries can be pruned.
@@ -50,6 +57,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PACKAGE_ROOT = REPO_ROOT / "backend" / "arp"
 DEFAULT_ALLOWLIST = REPO_ROOT / ".github" / "arch_allowlist.json"
 DEFAULT_DOMAIN_BASELINE = REPO_ROOT / ".github" / "arch_domain_baseline.json"
+DEFAULT_SHIM_DIR = REPO_ROOT / ".github" / "arch_shims"
+SHIM_SCAN_DIRS = ("arp", "tests", "scripts", "migrations")
 
 ENTRYPOINT_SUBPACKAGES = frozenset({"api", "cli", "worker", "__main__"})
 
@@ -484,6 +493,110 @@ def check_against_allowlist(
     return new_bad, resolved
 
 
+@dataclass(frozen=True)
+class ShimSpec:
+    canonical: str
+    importers: frozenset[str]
+
+
+def load_shims(shim_dir: Path) -> dict[str, ShimSpec]:
+    """Read `<shim>.txt` files: a `canonical: <module>` line, then one importer per line."""
+    shims: dict[str, ShimSpec] = {}
+    if not shim_dir.is_dir():
+        return shims
+    for path in sorted(shim_dir.glob("*.txt")):
+        canonical = ""
+        importers: set[str] = set()
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("canonical:"):
+                canonical = line.split(":", 1)[1].strip()
+            else:
+                importers.add(line)
+        shims[path.stem] = ShimSpec(canonical, frozenset(importers))
+    return shims
+
+
+def write_shim_baseline(shim_dir: Path, shim: str, spec: ShimSpec) -> None:
+    lines = [f"canonical: {spec.canonical}", *sorted(spec.importers)]
+    (shim_dir / f"{shim}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _referenced_modules(tree: ast.AST, pkg_parts: list[str]) -> set[str]:
+    """Dotted names a file imports or names in a string (e.g. a mock.patch target)."""
+    refs: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            refs.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level > 0:
+                trim = node.level - 1
+                if trim > len(pkg_parts):
+                    continue
+                base = ".".join(pkg_parts[: len(pkg_parts) - trim] + ([node.module] if node.module else []))
+            else:
+                base = node.module or ""
+            refs.add(base)
+            refs.update(f"{base}.{alias.name}" for alias in node.names if alias.name != "*")
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("arp."):
+            refs.add(node.value)
+    return refs
+
+
+def find_shim_users(backend_root: Path, shims: dict[str, ShimSpec]) -> dict[str, set[str]]:
+    """Map shim module -> importer ids (`arp.x.y`, `tests.test_z`) that reference it."""
+    users: dict[str, set[str]] = {shim: set() for shim in shims}
+    for top in SHIM_SCAN_DIRS:
+        top_dir = backend_root / top
+        if not top_dir.is_dir():
+            continue
+        for path in sorted(top_dir.rglob("*.py")):
+            rel = path.relative_to(backend_root).with_suffix("")
+            parts = list(rel.parts)
+            is_pkg = parts[-1] == "__init__"
+            if is_pkg:
+                parts = parts[:-1]
+            importer = ".".join(parts)
+            if importer in shims:
+                continue
+            pkg_parts = parts if is_pkg else parts[:-1]
+            refs = _referenced_modules(ast.parse(path.read_text(encoding="utf-8"), filename=str(path)), pkg_parts)
+            for shim in shims:
+                if any(ref == shim or ref.startswith(f"{shim}.") for ref in refs):
+                    users[shim].add(importer)
+    return users
+
+
+def check_shims(backend_root: Path, shim_dir: Path) -> tuple[list[str], list[str]]:
+    """Return (new shim imports, baseline entries that no longer import their shim)."""
+    shims = load_shims(shim_dir)
+    users = find_shim_users(backend_root, shims)
+    new_bad: list[str] = []
+    stale: list[str] = []
+    for shim, spec in sorted(shims.items()):
+        new_bad += [f"shim_import: {u} -> {shim} (use {spec.canonical})" for u in sorted(users[shim] - spec.importers)]
+        stale += [f"{shim}: {u}" for u in sorted(spec.importers - users[shim])]
+        shim_file = backend_root / Path(*shim.split("."))
+        if not shim_file.with_suffix(".py").exists() and not (shim_file / "__init__.py").exists():
+            stale.append(f"{shim}: shim module is gone, delete {shim_dir.name}/{shim}.txt")
+    return new_bad, stale
+
+
+def prune_shim_baselines(backend_root: Path, shim_dir: Path) -> int:
+    """Drop baseline entries that no longer import their shim. Never adds any."""
+    shims = load_shims(shim_dir)
+    users = find_shim_users(backend_root, shims)
+    pruned = 0
+    for shim, spec in shims.items():
+        kept = spec.importers & users[shim]
+        if kept != spec.importers:
+            pruned += len(spec.importers - kept)
+            write_shim_baseline(shim_dir, shim, ShimSpec(spec.canonical, frozenset(kept)))
+    return pruned
+
+
 def _write_tree(base: Path, files: dict[str, str]) -> Path:
     for rel, content in files.items():
         p = base / rel
@@ -638,7 +751,10 @@ def selftest() -> None:
         (root / "reader" / "__init__.py").unlink()
         (root / "reader").rmdir()
         (root / "extraction" / "pipeline.py").write_text("f = 1\n", encoding="utf-8")
-        args = ["--root", str(root), "--domain-baseline", str(baseline_path), "--allowlist", str(base / "none.json")]
+        args = [
+            "--root", str(root), "--domain-baseline", str(baseline_path),
+            "--allowlist", str(base / "none.json"), "--shims", str(base / "no_shims"),
+        ]
         assert main([*args, "--prune-domain-baseline"]) == 0
         assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:2]
         assert main([*args, "--strict"]) == 0
@@ -646,6 +762,41 @@ def selftest() -> None:
         new3, stale3 = check_domain_baseline(analyze(root), load_domain_baseline(baseline_path))
         assert new3 == ["arp.research.run -> arp.extraction.pipeline"] and not stale3, (new3, stale3)
         assert main([*args, "--strict"]) == 1
+
+    # 5. Shim imports: baseline users pass, new users (incl. patch strings) fail, stale entries show.
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d)
+        _write_tree(
+            base,
+            {
+                "arp/__init__.py": "",
+                "arp/core/__init__.py": "",
+                "arp/core/errors.py": "class AppError(Exception): pass\n",
+                "arp/errors.py": "from arp.core.errors import AppError\n",
+                "arp/old_user.py": "from arp.errors import AppError\n",
+                "arp/gone_user.py": "from arp.core.errors import AppError\n",
+                "arp/new_user.py": "from arp import errors\n",
+                "arp/sub/__init__.py": "",
+                "arp/sub/rel_user.py": "from ..errors import AppError\n",
+                "tests/test_x.py": "PATCH = 'arp.errors.AppError'\n",
+                "tests/test_ok.py": "import arp.core.errors\n",
+            },
+        )
+        shim_dir = base / "shims"
+        shim_dir.mkdir()
+        (shim_dir / "arp.errors.txt").write_text("canonical: arp.core.errors\narp.old_user\narp.gone_user\n", encoding="utf-8")
+        new_bad, stale = check_shims(base, shim_dir)
+        assert new_bad == [
+            "shim_import: arp.new_user -> arp.errors (use arp.core.errors)",
+            "shim_import: arp.sub.rel_user -> arp.errors (use arp.core.errors)",
+            "shim_import: tests.test_x -> arp.errors (use arp.core.errors)",
+        ], new_bad
+        assert stale == ["arp.errors: arp.gone_user"], stale
+        assert prune_shim_baselines(base, shim_dir) == 1
+        assert load_shims(shim_dir)["arp.errors"].importers == {"arp.old_user"}
+        (base / "arp" / "errors.py").unlink()
+        _, stale2 = check_shims(base, shim_dir)
+        assert stale2[-1] == "arp.errors: shim module is gone, delete shims/arp.errors.txt", stale2
 
     print("arch_guard selftest ok")
 
@@ -689,6 +840,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Enforce arp architecture DAG and prevent new import cycles.")
     parser.add_argument("--root", type=Path, default=DEFAULT_PACKAGE_ROOT, help="Path to backend/arp")
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST, help="Path to arch_allowlist.json")
+    parser.add_argument("--shims", type=Path, default=DEFAULT_SHIM_DIR, help="Directory of <shim>.txt baselines")
     parser.add_argument("--strict", action="store_true", help="Ignore allowlist and fail on any violation")
     parser.add_argument("--update-allowlist", action="store_true", help="Write current violations to allowlist file")
     parser.add_argument("--selftest", action="store_true", help="Run built-in self-tests and exit")
@@ -713,13 +865,16 @@ def main(argv: list[str] | None = None) -> int:
         write_domain_baseline(args.domain_baseline, kept)
         print(f"Pruned {args.domain_baseline}: {len(baseline) - len(kept)} removed, {len(kept)} left.")
         return 0
+    backend_root = args.root.parent
     if args.update_allowlist:
         write_allowlist(args.allowlist, result)
+        pruned = prune_shim_baselines(backend_root, args.shims)
         print(
             f"Updated {args.allowlist}: "
             f"{len(result.layer_violations)} layer violations, "
             f"{len(result.module_cycle_edges)} module cycle edges, "
-            f"{len(result.package_cycle_edges)} package cycle edges."
+            f"{len(result.package_cycle_edges)} package cycle edges. "
+            f"Pruned {pruned} shim baseline entries."
         )
         return 0
 
@@ -743,6 +898,16 @@ def main(argv: list[str] | None = None) -> int:
             f"Progress: {total_resolved} allowlisted violation(s) have been fixed! "
             "Run `python3 .github/scripts/arch_guard.py --update-allowlist` to shrink the baseline."
         )
+
+    shim_bad, shim_stale = check_shims(backend_root, args.shims)
+    if shim_bad:
+        new_bad["shim_imports"] = shim_bad
+    if shim_stale:
+        print(f"\nShim baseline has {len(shim_stale)} stale entry(ies); run with --update-allowlist to prune:")
+        for item in shim_stale:
+            print(f"  {item}")
+        if args.strict:
+            new_bad["stale_shim_baseline"] = shim_stale
 
     domain_failed = report_domain_isolation(result, load_domain_baseline(args.domain_baseline))
 

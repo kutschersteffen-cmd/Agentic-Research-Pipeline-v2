@@ -1,0 +1,1 @@
+canonical: arp.platform.storage.indexing_config

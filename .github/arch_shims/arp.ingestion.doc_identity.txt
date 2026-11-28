@@ -1,0 +1,5 @@
+canonical: arp.db.doc_identity
+arp.argus.documents
+arp.discovery.doc_check
+arp.ingestion.local_files
+tests.test_doc_identity

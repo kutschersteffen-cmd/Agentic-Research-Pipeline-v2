@@ -1,0 +1,10 @@
+canonical: arp.storage.xbrl_models
+arp.xbrl_pipeline._common
+arp.xbrl_pipeline.esef_json
+arp.xbrl_pipeline.fetch
+arp.xbrl_pipeline.fetch_esef
+arp.xbrl_pipeline.flatten
+arp.xbrl_pipeline.required
+arp.xbrl_pipeline.segments
+tests.test_xbrl_required
+tests.test_xbrl_store

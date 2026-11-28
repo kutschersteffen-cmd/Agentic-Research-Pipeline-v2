@@ -1,0 +1,5 @@
+canonical: arp.schemas.showcase
+arp.api.routers.climate
+arp.api.routers.companies
+arp.showcase.load
+tests.test_showcase_load
