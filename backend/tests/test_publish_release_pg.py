@@ -7,11 +7,11 @@ import pytest
 
 from arp.api.auth import Principal
 from arp.orchestration.review_queue import append_decision
+from arp.platform.storage.document_blob_store import LocalBlobStore
 from arp.publish.candidates import Skip
 from arp.publish.release import SYSTEM, publish_run, withdraw
 from arp.schemas.common import RunManifest
 from arp.schemas.review import ReviewDecision
-from arp.storage.document_blob_store import LocalBlobStore
 from arp.storage.run_store import RunStore
 from tests.postgres_helpers import reset_postgres_tables
 

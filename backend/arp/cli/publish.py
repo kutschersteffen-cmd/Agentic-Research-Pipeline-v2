@@ -9,10 +9,10 @@ from arp.api.auth import ROLE_RANK, Principal
 from arp.cli._shared import _document_content_store, _run_store, cli_principal
 from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
-from arp.ingestion.indexing_config import IndexingConfig
+from arp.platform.storage.document_blob_store import CaptureStoreError, blob_store_for
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.publish.facts import ConcurrentPublish, PublishStore, public_release
 from arp.publish.release import WithdrawalError, publish_run, withdraw
-from arp.storage.document_blob_store import CaptureStoreError, blob_store_for
 
 publish_app = typer.Typer(help="Publish reviewed facts, withdraw releases, backfill old runs.")
 
