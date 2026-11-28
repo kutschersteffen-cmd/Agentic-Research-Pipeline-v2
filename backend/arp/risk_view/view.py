@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -20,6 +22,7 @@ THEMES: dict[str, str] = json.loads((DATA / "themes.json").read_text())
 THRESHOLDS: dict[str, float] = json.loads((DATA / "thresholds.json").read_text())
 _HTML_SUFFIXES = (".htm", ".html")
 _BOLD = re.compile(r"font-weight\s*:\s*(bold|600|700)|font-style\s*:\s*italic", re.I)
+logger = logging.getLogger(__name__)
 
 
 def _html_headings(html: str) -> tuple[str, list[tuple[int, int, str]]]:
@@ -53,10 +56,16 @@ def _line_headings(text: str) -> list[tuple[int, int, str]]:
     return found
 
 
+@functools.cache
+def _warn_no_models() -> None:
+    logger.warning("risk themes need the [models] extra (pip install 'arp[models]'); every risk is labelled 'other'")
+
+
 def _theme(heading: str) -> str:
     try:
         scores = models.classify([heading], list(THEMES.values()), hypothesis="This risk is about {}.")[0][0]
     except ImportError:  # the optional [models] extra (transformers/torch) is not installed
+        _warn_no_models()
         return "other"
     key, label = max(THEMES.items(), key=lambda kv: scores.get(kv[1], 0.0))
     return key if scores.get(label, 0.0) >= 0.5 else "other"

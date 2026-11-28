@@ -259,3 +259,17 @@ def test_golden_recall_ignores_dropped_prior_risks(env, monkeypatch):
         {"company_id": "m", "fiscal_year": 2025, "file": "m25.htm", "prior_file": "m24.htm", "risks": risks}]))
     result = env.run("golden", "--documents-dir", str(env.dir / "D"), "--labels", str(labels), "--min-recall", "0")
     assert "m25.htm: heading recall 0.667" in result.output, result.output
+
+
+def test_theme_without_models_extra_warns_once(monkeypatch, caplog):
+    from arp import models
+    from arp.risk_view import view
+
+    def missing(*_a, **_k):
+        raise ImportError("transformers")
+
+    monkeypatch.setattr(models, "classify", missing)
+    view._warn_no_models.cache_clear()
+    with caplog.at_level("WARNING", logger="arp.risk_view.view"):
+        assert view._theme("a") == "other" and view._theme("b") == "other"
+    assert len(caplog.records) == 1 and "[models]" in caplog.records[0].message
