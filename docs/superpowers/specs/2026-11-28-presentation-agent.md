@@ -4,10 +4,7 @@ Slug: presentation-agent
 
 Risk: this spec PR is `risk:low`. The build is size L, delivered as 5 slices (see the Slices section); each slice names its own risk label.
 
-Status: **Draft for owner review** (rev 2, 28 Nov 2026). Created from a `/grill-me` design session; rev 2 rebuilt the
-acceptance section in the template format, checked every named file, route and field against `main` (`7ea6293`),
-reuses the Refine turn machinery instead of two new tables, and adds D9 to D11. Decisions D1 to D11 await owner
-sign-off before implementation begins.
+Status: **approved by the owner on 28 Nov 2026** (button in the spec session, head 2db43ce; rev 2, decisions D1 to D11 as recommended).
 
 Source: `/grill-me` session (28 Nov 2026). The owner asked for an in-app Presentation Agent built exclusively on top of
 ARP's house-deck presentation architecture (`backend/arp/reporting/`). Builds on approved specs
