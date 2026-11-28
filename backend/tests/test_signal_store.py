@@ -7,13 +7,12 @@ import asyncio
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
-from urllib.parse import quote
 
 import httpx
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import create_engine, make_url, pool, text
 
 from arp.api.deps import (
     get_emerging_themes_scheduler,
@@ -655,15 +654,18 @@ def test_record_scan_invalid_timestamp_raises(store):
 
 
 def test_ac13_ac41_legacy_signal_scans_upgrade_and_read_coercion(pg):
-    # Create an isolated schema on the test Postgres database, build a legacy signal_scans table
-    # without fetch_failures / lag_hours / unclustered_share, insert one row, then run ensure_schema twice.
-    base_dsn = pg.split("?", 1)[0]
-    schema = f"t_ac41_{uuid.uuid4().hex[:10]}"
-    schema_dsn = f"{base_dsn}?options={quote(f'-csearch_path={schema},public', safe='')}"
+    # Create a fresh, isolated database, build a legacy signal_scans table without
+    # fetch_failures / lag_hours / unclustered_share, insert one row, then run ensure_schema twice.
+    # A fresh database, not a schema on search_path=<schema>,public: create_all treats a table that
+    # is visible through public as existing and would skip creating signal_items.
+    fresh_db = f"t_ac41_{uuid.uuid4().hex[:10]}"
+    schema_dsn = make_url(pg).set(database=fresh_db).render_as_string(hide_password=False)
+    schema = "public"
 
-    admin_engine = get_engine(base_dsn)
-    with admin_engine.begin() as conn:
-        conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+    admin_engine = create_engine(pg, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
+    with admin_engine.connect() as conn:
+        conn.execute(text(f"CREATE DATABASE {fresh_db}"))
+    with create_engine(schema_dsn, poolclass=pool.NullPool).begin() as conn:
         conn.execute(
             text(
                 f"""
@@ -725,5 +727,5 @@ def test_ac13_ac41_legacy_signal_scans_upgrade_and_read_coercion(pg):
         assert scan.unclustered_share is None
     finally:
         get_engine(schema_dsn).dispose()
-        with admin_engine.begin() as conn:
-            conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        with admin_engine.connect() as conn:
+            conn.execute(text(f"DROP DATABASE IF EXISTS {fresh_db} WITH (FORCE)"))
