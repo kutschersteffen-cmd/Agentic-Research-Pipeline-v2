@@ -5,7 +5,7 @@ Slug: stewardiq-slicing-design
 Risk: this spec PR is `risk:low` (one docs file). Each slice PR carries the risk label its row in the Slices
 table below gives.
 
-Status: draft, waiting for the owner's approval. Scope "core without the removed features" chosen by the owner
+Status: **approved by the owner on 2026-11-28** (button, on head `947a2fe`). Scope "core without the removed features" chosen by the owner
 on 2026-11-28 (button).
 
 ## Summary
