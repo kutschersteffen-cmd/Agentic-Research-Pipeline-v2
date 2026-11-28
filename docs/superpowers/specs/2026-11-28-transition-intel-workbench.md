@@ -1,6 +1,6 @@
 # Transition Intelligence Platform — Research Workbench & Scorecard Specification
 
-Status: Approved 2026-11-28; amended and approved 2026-11-28 (StewardIQ dependency now PR #71, not #63)
+Status: Approved 2026-11-28; amended and approved 2026-11-28 (StewardIQ dependency now PR #71, not #63); amendment 2 (D27, D1/D10 readings) awaiting approval
 Slug: `transition-intel-workbench`
 Base commit: `7ea6293`
 Risk: this spec PR is docs only. Slices 1 and 2 are `risk:high` (migration and auth; CI rule); slices 3–6 are `risk:normal` (see `## Slices`).
@@ -334,7 +334,8 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   `arp/transition_plan/indicators.py` as `status = "bundled"`. Repeating the GET never creates a second one.
   The indicator id in every URL and body is the preset `field_id` (`tp_a_ambition_4`); the bundled
   `identifier` (`A_ambition_4`) is returned as a separate field. `theme` is one of `climate_transition`,
-  `nature_tnfd`, `custom`; a `nature_tnfd` or `custom` project starts with zero indicators (N4).
+  `nature_tnfd`, `custom`; a project POSTed with `theme = "climate_transition"` gets the same bundled matrix, pathways and 64 indicators;
+  a `nature_tnfd` or `custom` project starts with zero indicators (N4).
 - **D2 Overlay status.** An overlay (barrier cell, criterion, pathway, indicator) is `bundled`, `proposed` or
   `ratified`. `PUT` creates or replaces the one open proposal; it never changes the live value. Ratify makes
   the proposal live. `GET .../barriers/matrix` returns, per cell, the live `rating` (ratified overlay, else
@@ -366,7 +367,7 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   detail `group weights sum to <n>, must be 100`.
 - **D10 Versions.** A scorecard version is `draft` until ratified; a ratified version cannot change (409
   `scorecard version <v> is ratified`); saving a change to it creates version `v + 1` as `draft`.
-  `POST .../assessments` uses the highest ratified version and returns 409 `no ratified scorecard` if none.
+  `POST .../assessments` takes an empty body `{}` and uses the highest ratified version and returns 409 `no ratified scorecard` if none.
 - **D11 Ranking.** Composite descending, ties by company name ascending; `rank` is the 1-based position.
 - **D12 Four-eyes** applies to rating overrides only: the ratifier must differ from the proposer, else 403
   `four-eyes: the proposer cannot ratify their own override`. Overlays and scorecards need role `approver`
@@ -448,6 +449,11 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   grade, it stays `null`. Across projects, the most recent handoff wins. Slice 3 regenerates the OpenAPI
   file and the frontend API types for the new `provenance` field (`scripts/export_openapi.py`,
   `npm run gen:api`).
+- **D27 Drafting agents' model call.** Each of the three drafting agents (barrier, benchmark, indicator)
+  makes exactly one model call whose output model is `TransitionResearchDraft` =
+  `{"values": {<field>: value}, "quotes": {<field>: "<verbatim quote>"}}`. A field whose quote is not found
+  verbatim in an approved source goes to `ungrounded` (AC-38). In the e2e stack the stand-in model answers it
+  from `model/TransitionResearchDraft.json` in `ARP_STANDINS_DIR`, which slice 2 adds.
 
 ## 7. Slices
 
