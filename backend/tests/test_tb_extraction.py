@@ -17,7 +17,7 @@ from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType, DocumentChunk
 from arp.transition_barrier import extraction
 from arp.transition_barrier.facts import pdf_pages
-from arp.transition_barrier.rule_book import FactDef, load_rule_book
+from arp.transition_data.rule_book import FactDef, load_rule_book
 from tests.transition_barrier_helpers import DOCS, FIXTURES, QUOTES, FactStub, fixture_pdf
 
 CELL = "Steel, European Union, STL-R1"

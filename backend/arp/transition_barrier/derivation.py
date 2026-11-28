@@ -19,7 +19,7 @@ from arp.transition_barrier.dataset import data_dir, load_criteria
 from arp.transition_barrier.engine import Result, derive
 from arp.transition_barrier.extraction import find, fingerprint
 from arp.transition_barrier.ratings import Ratings, item_key
-from arp.transition_barrier.rule_book import CriterionRules, load_rule_book
+from arp.transition_data.rule_book import CriterionRules, load_rule_book
 
 NOT_FETCHED = "Sources not fetched: refresh is disabled"
 

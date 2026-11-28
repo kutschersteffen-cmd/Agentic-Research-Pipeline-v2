@@ -19,7 +19,7 @@ from arp.schemas.common import Citation, DocType
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
 from arp.transition_barrier import RUN_TYPE, clock, dataset, derivation
-from arp.transition_barrier.rule_book import sign_rule_book
+from arp.transition_data.rule_book import sign_rule_book
 from tests.postgres_helpers import pg_dsn
 from tests.transition_barrier_helpers import (
     A_ANALYST,

@@ -15,11 +15,11 @@ from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.transition_barrier import PrimarySource
 from arp.storage.document_blob_store import blob_store_for, upload_or_fail
 from arp.transition_barrier import clock
-from arp.transition_barrier.data_files import data_dir
 from arp.transition_barrier.engine import Value, _show, fact_confidence
 from arp.transition_barrier.extraction import Answer, check, fingerprint
 from arp.transition_barrier.facts import FactRefused
-from arp.transition_barrier.rule_book import CriterionRules, load_rule_book
+from arp.transition_data.data_files import data_dir
+from arp.transition_data.rule_book import CriterionRules, load_rule_book
 
 
 def _row(obj) -> dict:

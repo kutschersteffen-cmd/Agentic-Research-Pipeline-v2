@@ -12,8 +12,8 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from arp.cli.transition_alignment import transition_alignment_app
-from arp.transition_alignment import benchmarks
-from arp.transition_alignment.benchmarks import (
+from arp.transition_data import benchmarks
+from arp.transition_data.benchmarks import (
     MATRIX_SECTORS,
     BenchmarksError,
     count_redlines,
@@ -479,7 +479,7 @@ def test_delivery_kpi_bad_shapes_give_one_line(ta_dirs):  # noqa: F811  Review F
 
 
 def test_range_text():
-    from arp.transition_alignment.benchmarks import KpiPoint, range_text
+    from arp.transition_data.benchmarks import KpiPoint, range_text
 
     assert range_text([KpiPoint(value=30)]) == "0% → 30%"
     assert range_text([KpiPoint(value=95, year=2040)]) == "0% → 95% (2040)"

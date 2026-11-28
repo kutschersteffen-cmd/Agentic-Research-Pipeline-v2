@@ -71,8 +71,8 @@ from arp.errors import ClientInputError, NotConfigured
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.stewardship.universe import wait_for_fill
-from arp.transition_alignment.benchmarks import check_benchmarks
 from arp.transition_barrier.dataset import check_rule_book
+from arp.transition_data.benchmarks import check_benchmarks
 
 wire_runtime()
 

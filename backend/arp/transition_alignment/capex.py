@@ -18,8 +18,8 @@ from arp.schemas.transition_alignment import (
     RndResultOut,
     ShareOut,
 )
-from arp.transition_alignment.benchmarks import RndTest, SectorEntry, citation
-from arp.transition_barrier.render import fmt_number
+from arp.transition_data.benchmarks import RndTest, SectorEntry, citation
+from arp.transition_data.render import fmt_number
 
 NO_CAPEX_SHARE = "No reporting-year low-carbon capex share"
 NO_RND = "No reporting-year R&D figures"

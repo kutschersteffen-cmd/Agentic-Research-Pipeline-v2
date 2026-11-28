@@ -23,8 +23,8 @@ from arp.presets.transition_plan_actions import TARGET_FIELDS
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.portfolio_store import PortfolioStore
-from arp.transition_alignment import benchmarks
 from arp.transition_barrier import clock, dataset
+from arp.transition_data import benchmarks
 from tests.postgres_helpers import pg_dsn
 from tests.test_transition_alignment_plan_extraction import O1, P1, T1, _plan, _record, _script
 from tests.transition_alignment_helpers import (  # noqa: F401 - fixtures
