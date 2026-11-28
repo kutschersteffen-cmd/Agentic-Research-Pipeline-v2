@@ -133,9 +133,9 @@ def documents_reground(
     version; moved or lost spans go to review (E51). Without --force, only
     when the parser version differs from the last recorded one."""
     from arp.config import get_settings
-    from arp.ingestion.indexing_config import IndexingConfig
     from arp.orchestration.reground import reground_if_parser_changed, reground_runs
-    from arp.storage.document_blob_store import blob_store_for
+    from arp.platform.storage.document_blob_store import blob_store_for
+    from arp.platform.storage.indexing_config import IndexingConfig
 
     settings = get_settings()
     stores = {"blob_store": blob_store_for(IndexingConfig.from_settings(settings)),
