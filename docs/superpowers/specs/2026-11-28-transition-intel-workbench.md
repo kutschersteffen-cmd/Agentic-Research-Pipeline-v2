@@ -1,6 +1,6 @@
 # Transition Intelligence Platform — Research Workbench & Scorecard Specification
 
-Status: Approved 2026-11-28
+Status: Approved 2026-11-28; amended and approved 2026-11-28 (StewardIQ dependency now PR #71, not #63)
 Slug: `transition-intel-workbench`
 Base commit: `7ea6293`
 Risk: this spec PR is docs only. Slices 1 and 2 are `risk:high` (migration and auth; CI rule); slices 3–6 are `risk:normal` (see `## Slices`).
@@ -304,12 +304,15 @@ and `arp/runtime/container.py::wire()` registers transition's function there, th
 | Show published presets | new hook `register_preset_provider(fn)`; `GET /api/extraction/presets` appends the provider's schemas after `PRESETS` | new in slice 3 |
 | Launch an extraction flow | `POST /api/argus/flows` from the frontend; the backend does not call Argus flows | exists |
 
-**Open PR #63 (StewardIQ consolidated).** It rewrites `arp/stewardship/worklist.py` (+102 lines) and
-`arp/stewardship/programmes.py` and adds `stewardship_programmes.py`. Only slice 3 touches those files.
-The contract above (the `ProgrammeLog` export and the worklist calling the grade provider) is what slice 3
-relies on; whichever of #63 and slice 3 merges second keeps those two names working and rebases onto the
-other. Slices 1, 2, 4 and 5 do not depend on #63. Slice 3 is not started while #63 is still open and
-unresolved; the dispatcher checks this before starting its builder.
+**StewardIQ slicing (`stewardiq-slicing-design`, PR #71).** PR #63 is not merged; StewardIQ moves into
+`arp/domains/stewardiq/` in 13 slices. Programme membership stays in `ProgrammeLog` (its F06 row), so the
+programme handoff (D15) is unchanged. StewardIQ slice 3 splits the stewardship router and moves code into
+`arp/domains/stewardiq/`, so the worklist module this spec's slice 3 hooks may move. Therefore this spec's
+slice 3 starts only after StewardIQ slice 3 is merged; it then adds the grade-provider call to the worklist
+wherever that slice put it, and imports StewardIQ only through `arp.domains.stewardiq.public`
+(`ProgrammeLog` must stay exported there). If a later StewardIQ slice renames either name, it keeps a
+`public.py` export under the old name until this spec's slice 3 is merged. Slices 1, 2, 4 and 5 do not
+depend on the StewardIQ slices.
 
 ---
 
@@ -460,7 +463,7 @@ Slices 1 and 2 are `risk:high` (slice 1: migration and auth; slice 2: CI rule fo
   `tests/golden/transition_intel/` (one line per case: target, approved source text, expected values), and a
   `.github/scripts/ci_changes.py` + workflow rule running it on PRs touching `arp/domains/transition/research.py`
   (so slice 2 touches `.github/**` and is `risk:high`). Rows: AC-37 to AC-45.
-3. **Evidence audit, assessments and handoffs** (`risk:normal`; waits for the #63 decision, see §4).
+3. **Evidence audit, assessments and handoffs** (`risk:normal`; waits for StewardIQ slice 3, see §4).
    Evidence and action-barrier audit, assessments, overrides, CSV, both StewardIQ handoffs, the two platform
    hooks, the `argus.public` exports, schema compose and preset publishing, API contract regeneration.
    Rows: AC-46 to AC-63, AC-83, AC-84, AC-86 to AC-89.
@@ -468,8 +471,8 @@ Slices 1 and 2 are `risk:high` (slice 1: migration and auth; slice 2: CI rule fo
 5. **Screens 3 and 4** (`risk:normal`). Rows: AC-72 to AC-75.
 6. **Screens 5, 6 and 7** (`risk:normal`). Rows: AC-76 to AC-79.
 
-Order: slice 1 first. Slice 2 and slice 4 may start once 1 is merged; slice 3 once 2 is merged and #63 is
-decided; slice 5 once 3 is merged (Screen 4 reads the audit endpoint); slice 6 once 3 and 4 are merged.
+Order: slice 1 first. Slice 2 and slice 4 may start once 1 is merged; slice 3 once 2 and StewardIQ slice 3
+(`stewardiq-slicing-design`) are merged; slice 5 once 3 is merged (Screen 4 reads the audit endpoint); slice 6 once 3 and 4 are merged.
 
 ### Left to the builder
 

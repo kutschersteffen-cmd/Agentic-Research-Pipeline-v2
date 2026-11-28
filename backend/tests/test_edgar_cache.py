@@ -7,9 +7,9 @@ import pytest
 
 from arp.ingestion import edgar as edgar_module
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.ingestion.indexing_config import IndexingConfig
+from arp.platform.storage.document_blob_store import LocalBlobStore
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
-from arp.storage.document_blob_store import LocalBlobStore
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from tests.postgres_helpers import pg_dsn
 
@@ -136,10 +136,10 @@ async def test_indexing_config_hooks_on_cache_hit_does_not_reupload(tmp_path, mo
     a second time."""
     upload_calls = []
     monkeypatch.setattr(
-        "arp.storage.document_blob_store.blob_store_for", lambda config: type("S", (), {"exists": lambda self, k: True})()
+        "arp.platform.storage.document_blob_store.blob_store_for", lambda config: type("S", (), {"exists": lambda self, k: True})()
     )
     monkeypatch.setattr(
-        "arp.storage.document_blob_store.upload_or_fail", lambda *a, **k: upload_calls.append((a, k))
+        "arp.platform.storage.document_blob_store.upload_or_fail", lambda *a, **k: upload_calls.append((a, k))
     )
     cache_dir = tmp_path / "cache"
     store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
@@ -169,9 +169,9 @@ async def test_indexing_config_hooks_on_cache_hit_does_not_reupload(tmp_path, mo
 
 async def test_indexing_config_hooks_on_fresh_fetch_archives_raw_bytes(tmp_path, monkeypatch):
     upload_calls = []
-    monkeypatch.setattr("arp.storage.document_blob_store.blob_store_for", lambda config: None)
+    monkeypatch.setattr("arp.platform.storage.document_blob_store.blob_store_for", lambda config: None)
     monkeypatch.setattr(
-        "arp.storage.document_blob_store.upload_or_fail",
+        "arp.platform.storage.document_blob_store.upload_or_fail",
         lambda store, content_key, data: upload_calls.append((content_key, data)) or "s3://arp-documents/fake",
     )
     cache_dir = tmp_path / "cache"
@@ -274,8 +274,7 @@ async def test_edgar_store_failure_then_retry_archives_before_returning(tmp_path
 
 async def test_edgar_one_failing_filing_does_not_abort_the_other(tmp_path, monkeypatch):
     source, _ = _setup(tmp_path, monkeypatch, _TWO, tmp_path / "blobs")
-    from arp.storage import document_blob_store as dbs
-
+    from arp.platform.storage import document_blob_store as dbs
     orig = dbs.upload_or_fail
 
     def flaky(store, key, data):
