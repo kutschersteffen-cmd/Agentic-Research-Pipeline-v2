@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from arp.api.auth import load_users
 from arp.api.main import app
 from arp.config import Settings
-from arp.errors import ClientInputError, NotConfigured
+from arp.core.errors import ClientInputError, NotConfigured
 from arp.llm.factory import build_llm_client
 from arp.net_safety import UnsafeURLError
 from arp.storage.safe_path import UnsafeIdentifierError

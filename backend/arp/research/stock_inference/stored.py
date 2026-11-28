@@ -9,10 +9,10 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from arp.core.nace import nace_sectors
 from arp.db.companies import lookup
 from arp.db.company_view import facts as company_facts
 from arp.db.models import Company, IdScheme
-from arp.research.indirect_exposure.nace import nace_sectors
 from arp.research.revenue_exposure.catalogue import _TOTAL_LABELS, by_company, load_catalogue, total_value
 from arp.research.stock_inference.schemas import InferStock
 from arp.schemas.revenue_exposure import CatalogueDataPoint

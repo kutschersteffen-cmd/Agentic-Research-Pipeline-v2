@@ -11,8 +11,8 @@ from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
 from arp.api.routers import extraction
 from arp.config import Settings
+from arp.core.errors import NotConfigured
 from arp.db.fields import SchemaRegistry
-from arp.errors import NotConfigured
 from arp.ingestion.registry import KeptDocuments
 from arp.schemas.common import CompanyRef, DocType, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema

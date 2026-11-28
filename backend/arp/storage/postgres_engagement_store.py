@@ -14,8 +14,8 @@ from pydantic import BaseModel
 from sqlalchemy import DateTime, func, inspect, select, text, true
 from sqlalchemy.orm import Session
 
+from arp.core.errors import ClientInputError
 from arp.db.session import transaction
-from arp.errors import ClientInputError
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.engagement import (
     Commitment,
