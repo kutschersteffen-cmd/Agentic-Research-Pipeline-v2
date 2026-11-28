@@ -39,7 +39,12 @@ def test_t1_risk_view_cli_lives_in_entrypoint_and_runs_without_postgres(
 
     assert rv_cli is not None
     monkeypatch.delenv("ARP_POSTGRES_DSN", raising=False)
-    monkeypatch.setattr(arp_models, "classify", lambda pairs, **_kw: [{"entailment": 0.9 if "water" in p[1].lower() else 0.1} for p in pairs])
+    prov = {"capability": "nli", "source": "local"}
+    monkeypatch.setattr(
+        arp_models,
+        "classify",
+        lambda texts, labels, **_kw: ([{lab: (0.9 if "water" in lab.lower() else 0.1) for lab in labels} for _ in texts], prov),
+    )
 
     filing = isolated_env["runs_dir"].parent / "k1.html"
     filing.write_text(SAMPLE_10K_HTML, encoding="utf-8")
@@ -80,7 +85,10 @@ def test_t1_risk_view_yoy_prior_comparison_labels_same_reworded_new_and_dropped(
     from arp.retrieval import embeddings
 
     monkeypatch.delenv("ARP_POSTGRES_DSN", raising=False)
-    monkeypatch.setattr(arp_models, "classify", lambda pairs, **_kw: [{"entailment": 0.2} for _ in pairs])
+    prov = {"capability": "nli", "source": "local"}
+    monkeypatch.setattr(
+        arp_models, "classify", lambda texts, labels, **_kw: ([{lab: 0.2 for lab in labels} for _ in texts], prov)
+    )
     standins_dir.write_model("MitigationQuotes", {"output": {"quotes": []}})
 
     def fake_embed(texts, **_kw):
@@ -110,7 +118,8 @@ def test_t1_risk_view_yoy_prior_comparison_labels_same_reworded_new_and_dropped(
                 "status": "ok",
                 "risks": [
                     {"id": "p1", "heading": "Identical risk factor exceeding forty characters in length for matching.", "theme": "other", "mitigations": []},
-                    {"id": "p2", "heading": "Retired legacy risk factor exceeding forty characters that disappeared.", "theme": "other", "mitigations": []},
+                    {"id": "p2", "heading": "Prior supply chain concentration risk exceeding forty characters in length.", "theme": "other", "mitigations": []},
+                    {"id": "p3", "heading": "Retired legacy risk factor exceeding forty characters that disappeared.", "theme": "other", "mitigations": []},
                 ],
                 "dropped_quotes": 0,
             }
@@ -119,6 +128,7 @@ def test_t1_risk_view_yoy_prior_comparison_labels_same_reworded_new_and_dropped(
     )
     curr_html = """<html><body><h2>Item 1A. Risk Factors</h2>
     <p><strong>Identical risk factor exceeding forty characters in length for matching.</strong> Details.</p>
+    <p><strong>Reworded supply chain concentration risk exceeding forty characters in length.</strong> Details.</p>
     <p><strong>Brand new cyber risk factor exceeding forty characters in length this year.</strong> Details.</p>
     <h2>Item 1B. Unresolved Staff Comments</h2></body></html>"""
     curr_file = isolated_env["runs_dir"].parent / "curr.html"
@@ -131,7 +141,7 @@ def test_t1_risk_view_yoy_prior_comparison_labels_same_reworded_new_and_dropped(
     assert res.exit_code == 0, res.output
     risks = json.loads((out_dir / "c_yoy" / "2025.json").read_text(encoding="utf-8"))["risks"]
     changes = {r["change"] for r in risks}
-    assert {"same", "new", "dropped"} <= changes
+    assert {"same", "reworded", "new", "dropped"} <= changes
 
 
 @pytest.mark.tier1
@@ -170,8 +180,8 @@ def test_t1_risk_mode_post_and_get_risk_run_endpoints(
         run_id,
         {
             "company_id": "c1",
-            "company_name": "AquaFab",
-            "matches": [],
+            "name": "AquaFab",
+            "company_matches": [],
             "risk": {
                 "company_id": "c1",
                 "name": "AquaFab",
@@ -215,11 +225,13 @@ async def test_t1_risk_mode_assess_risk_classifies_disclosed_and_extracts_mitiga
     matches = [
         CompanyMatch(
             company_id="c1",
-            company_name="AquaFab",
+            name="AquaFab",
             activity_id=theme.activities[0].activity_id,
             activity_name=theme.activities[0].name,
             verdict="include",
+            exposure_estimate="significant",
             confidence=0.9,
+            adjudicator_rationale="Operational water-scarcity exposure.",
         )
     ]
     llm = fake_llm({"MitigationQuotes": [MitigationQuotes(quotes=["We invested in closed-loop water recycling systems."])]})
@@ -231,8 +243,9 @@ async def test_t1_risk_mode_assess_risk_classifies_disclosed_and_extracts_mitiga
 
 
 @pytest.mark.tier1
-def test_t1_risk_scorecard_water_scarcity_taxonomy_and_13_line_cli_output(isolated_env, run_cli):
+def test_t1_risk_scorecard_water_scarcity_taxonomy_and_13_line_cli_output(isolated_pg_db, isolated_env, run_cli):
     """tax_water_scarcity_exposed uses core_sectors and `arp golden-set theme` scores risk sets (13-line block)."""
+    ensure_schema(isolated_pg_db)
     gs_root = BACKEND_ROOT / "tests" / "golden"
     matches = list(gs_root.rglob("tax_water_scarcity_exposed/v1.json"))
     assert len(matches) == 1, f"Expected tax_water_scarcity_exposed/v1.json under {gs_root}"
@@ -427,11 +440,13 @@ async def test_t2_assess_risk_boundary_whole_word_empty_docs_and_all_uncertain(f
     inc = [
         CompanyMatch(
             company_id="c1",
-            company_name="C1",
+            name="C1",
             activity_id=theme.activities[0].activity_id,
             activity_name=theme.activities[0].name,
             verdict="include",
+            exposure_estimate="significant",
             confidence=0.9,
+            adjudicator_rationale="Exposed operations.",
         )
     ]
     a_undisc, _ = await assess_risk(theme, [doc_arid], inc, llm)
@@ -442,11 +457,13 @@ async def test_t2_assess_risk_boundary_whole_word_empty_docs_and_all_uncertain(f
     unc = [
         CompanyMatch(
             company_id="c1",
-            company_name="C1",
+            name="C1",
             activity_id=theme.activities[0].activity_id,
             activity_name=theme.activities[0].name,
             verdict="uncertain",
+            exposure_estimate="none",
             confidence=0.4,
+            adjudicator_rationale="Insufficient evidence.",
         )
     ]
     a_not_exp, _ = await assess_risk(theme, [doc_arid], unc, llm)
@@ -454,8 +471,9 @@ async def test_t2_assess_risk_boundary_whole_word_empty_docs_and_all_uncertain(f
 
 
 @pytest.mark.tier2
-def test_t2_risk_scorecard_cli_rejects_min_recall_core_and_kind_mismatches(isolated_env, run_cli):
+def test_t2_risk_scorecard_cli_rejects_min_recall_core_and_kind_mismatches(isolated_pg_db, isolated_env, run_cli):
     """Risk set refuses --min-recall-core and activity taxonomy; activity set refuses risk taxonomy."""
+    ensure_schema(isolated_pg_db)
     r1 = run_cli("golden-set", "theme", "--set", "water_scarcity_exposed", "--min-recall-core", "0.5")
     assert r1.exit_code == 1
     assert "--min-recall-core needs an activity set." in r1.output
@@ -468,7 +486,7 @@ def test_t2_risk_scorecard_cli_rejects_min_recall_core_and_kind_mismatches(isola
         "--taxonomy",
         "tax_ai_datacentre_operators",
         "--taxonomies-dir",
-        str(BACKEND_ROOT / "tests" / "golden" / "ai_datacentre_operators" / "taxonomies"),
+        str(BACKEND_ROOT / "tests" / "golden" / "exposure" / "ai_datacentre_operators" / "taxonomies"),
     )
     assert r2.exit_code == 1
     assert "is not a risk theme." in r2.output

@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
 
 import pytest
 
-from arp.db import models as m
 from arp.db.postgres_schema import ensure_schema
 from arp.db.runs import RunStore
-from arp.db.session import transaction
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.storage.xbrl_models import FactRow
 from arp.storage.xbrl_store import XbrlStore
@@ -58,33 +55,30 @@ def _seed_review_value(
     )
     store.save_companies(run_id, [CompanyRef(company_id=company_id, name=company_name)])
     item_key = f"{company_id}:{field_id}:2025-12-31"
-    with transaction(dsn) as s:
-        s.add(
-            m.ReviewItem(
-                run_id=run_id,
-                item_key=item_key,
-                payload={
-                    "company_id": company_id,
-                    "company_name": company_name,
-                    "field_id": field_id,
-                    "period_end": "2025-12-31",
-                    "field": {"field_id": field_id, "value": value, "unit": unit, "period_end": "2025-12-31"},
-                },
-            )
-        )
-        s.flush()
-        for idx, (kind, edited) in enumerate(decisions):
-            s.add(
-                m.ReviewDecision(
-                    run_id=run_id,
-                    item_key=item_key,
-                    decision=m.DecisionKind(kind),
-                    edited_value=edited,
-                    reviewer_id=f"rev_{idx}",
-                    reviewer_name=f"Reviewer {idx}",
-                    decided_at=datetime(2026, 10, 2 + idx, tzinfo=UTC),
-                )
-            )
+    store.append_review_item(
+        run_id,
+        {
+            "item_key": item_key,
+            "company_id": company_id,
+            "company_name": company_name,
+            "field_id": field_id,
+            "period_end": "2025-12-31",
+            "field": {"field_id": field_id, "value": value, "unit": unit, "period_end": "2025-12-31"},
+        },
+    )
+    for idx, (kind, edited) in enumerate(decisions):
+        row: dict[str, object] = {
+            "item_key": item_key,
+            "decision": kind,
+            "reviewer": f"Reviewer {idx}",
+            "user_id": f"rev_{idx}",
+            "role": "analyst",
+            "decided_at": f"2026-10-{2 + idx:02d}T00:00:00+00:00",
+        }
+        if edited is not None:
+            row["edited_value"] = edited
+            row["corrected_value"] = {"value": edited, "unit": unit} if not isinstance(edited, dict) else edited
+        store.append_decision_row(run_id, row)
     return item_key
 
 
@@ -428,31 +422,30 @@ def test_t2_desk_saved_rows_capped_at_20_per_turn(
         )
     )
     store.save_companies("run_cap_25", [CompanyRef(company_id="acme", name="Acme")])
-    with transaction(isolated_pg_db) as s:
-        for i in range(25):
-            key = f"acme:capex_{i}:2025-12-31"
-            s.add(
-                m.ReviewItem(
-                    run_id="run_cap_25",
-                    item_key=key,
-                    payload={
-                        "company_id": "acme",
-                        "company_name": "Acme",
-                        "field_id": f"capex_{i}",
-                        "period_end": "2025-12-31",
-                        "field": {"field_id": f"capex_{i}", "value": float(i + 1), "unit": "USD", "period_end": "2025-12-31"},
-                    },
-                )
-            )
-            s.add(
-                m.ReviewDecision(
-                    run_id="run_cap_25",
-                    item_key=key,
-                    decision=m.DecisionKind.APPROVE,
-                    reviewer_id="rev1",
-                    reviewer_name="Rev1",
-                )
-            )
+    for i in range(25):
+        key = f"acme:capex_{i}:2025-12-31"
+        store.append_review_item(
+            "run_cap_25",
+            {
+                "item_key": key,
+                "company_id": "acme",
+                "company_name": "Acme",
+                "field_id": f"capex_{i}",
+                "period_end": "2025-12-31",
+                "field": {"field_id": f"capex_{i}", "value": float(i + 1), "unit": "USD", "period_end": "2025-12-31"},
+            },
+        )
+        store.append_decision_row(
+            "run_cap_25",
+            {
+                "item_key": key,
+                "decision": "approve",
+                "reviewer": "Rev1",
+                "user_id": "rev1",
+                "role": "analyst",
+                "decided_at": "2026-10-02T00:00:00+00:00",
+            },
+        )
     standins_dir.write_model("DeskAnswer", {"output": {"sentences": [{"text": "Acme capex.", "citations": []}]}})
     set_principal("analyst", "alice", "Alice")
     cid = live_api_client.post("/api/desk/chats", json={}).json()["id"]

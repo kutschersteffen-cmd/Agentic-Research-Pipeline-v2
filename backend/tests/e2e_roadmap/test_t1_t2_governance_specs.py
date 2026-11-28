@@ -32,16 +32,16 @@ ALL_13_ROADMAP_SPECS = [
 ]
 
 
-def _imported_roots(py_file: Path) -> set[str]:
+def _imported_modules(py_file: Path) -> set[str]:
     tree = ast.parse(py_file.read_text(encoding="utf-8"))
-    roots: set[str] = set()
+    modules: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                roots.add(alias.name.split(".")[0])
+                modules.add(alias.name)
         elif isinstance(node, ast.ImportFrom) and node.module:
-            roots.add(node.module.split(".")[0])
-    return roots
+            modules.add(node.module)
+    return modules
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +125,13 @@ def test_t2_gov_no_stale_opensearch_or_retrieval_backend_in_specs():
     ):
         body = read_spec_text(name)
         assert 'retrieval_backend="bm25"' not in body, f"stale retrieval_backend in {name}"
-        assert "opensearch_client" not in body, f"stale opensearch_client in {name}"
+        assert "opensearch_client=" not in body, f"stale opensearch_client= kwarg in {name}"
+        for line in body.splitlines():
+            if "opensearch_client" in line or "retrieval_backend" in line:
+                low = line.lower()
+                assert "removed" in low or "retired" in low, (
+                    f"stale active OpenSearch/retrieval_backend reference in {name}: {line.strip()}"
+                )
 
 
 @pytest.mark.tier2
@@ -172,4 +178,5 @@ def test_t2_gov_all_13_specs_present_and_scorecard_funnel_keep_runtime_in_resear
     assert "core_sectors" in scorecard
     assert "arp/research/" in scorecard
     assert "arp/research/" in funnel
-    assert "arp.golden_set" not in _imported_roots(BACKEND_ROOT / "arp" / "research" / "match_graph.py")
+    mods = _imported_modules(BACKEND_ROOT / "arp" / "research" / "match_graph.py")
+    assert not any(mod == "arp.golden_set" or mod.startswith("arp.golden_set.") for mod in mods)

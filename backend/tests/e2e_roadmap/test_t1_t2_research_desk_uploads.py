@@ -10,7 +10,7 @@ from sqlalchemy import update
 
 from arp.db.postgres_schema import ensure_schema
 from arp.db.session import transaction
-from tests.e2e_roadmap.helpers import minimal_docx_bytes, minimal_pdf_bytes, minimal_xlsx_bytes
+from tests.e2e_roadmap.helpers import minimal_docx_bytes, minimal_pdf_bytes, minimal_xlsx_bytes, seed_registry_company
 
 
 def _wait_upload(client, chat_id: int, upload_id: int, timeout: float = 20.0) -> dict:
@@ -25,17 +25,7 @@ def _wait_upload(client, chat_id: int, upload_id: int, timeout: float = 20.0) ->
 
 
 def _seed_registry_company(dsn: str, company_id: str, name: str, *, lei: str | None = None, isin: str | None = None) -> None:
-    from arp.db import models as m
-
-    with transaction(dsn) as s:
-        comp = m.Company(name=name, canonical_name=name)
-        s.add(comp)
-        s.flush()
-        s.add(m.CompanyIdentifier(company_id=comp.id, scheme="company_key", value=company_id, active=True))
-        if lei:
-            s.add(m.CompanyIdentifier(company_id=comp.id, scheme="LEI", value=lei, active=True))
-        if isin:
-            s.add(m.CompanyIdentifier(company_id=comp.id, scheme="ISIN", value=isin, active=True))
+    seed_registry_company(dsn, company_id, name, lei=lei, isin=isin)
 
 
 # ---------------------------------------------------------------------------
@@ -156,11 +146,23 @@ def test_t1_uploads_retention_cleanup_dry_run_and_apply(
 
     u1 = live_api_client.post(
         f"/api/desk/chats/{cid}/uploads",
-        files={"file": ("old.pdf", minimal_pdf_bytes(["Old report."]), "application/pdf")},
+        files={
+            "file": (
+                "old.pdf",
+                minimal_pdf_bytes(["Old annual sustainability report containing audited FY2024 disclosures."]),
+                "application/pdf",
+            )
+        },
     ).json()["id"]
     u2 = live_api_client.post(
         f"/api/desk/chats/{cid}/uploads",
-        files={"file": ("fresh.pdf", minimal_pdf_bytes(["Fresh report."]), "application/pdf")},
+        files={
+            "file": (
+                "fresh.pdf",
+                minimal_pdf_bytes(["Fresh annual sustainability report containing audited FY2025 disclosures."]),
+                "application/pdf",
+            )
+        },
     ).json()["id"]
     _wait_upload(live_api_client, cid, u1)
     _wait_upload(live_api_client, cid, u2)
@@ -310,7 +312,13 @@ def test_t2_uploads_owner_isolation_and_foreign_scope_upload_422(
     cid_a2 = live_api_client.post("/api/desk/chats", json={}).json()["id"]
     uid = live_api_client.post(
         f"/api/desk/chats/{cid_a}/uploads",
-        files={"file": ("priv.pdf", minimal_pdf_bytes(["Private text."]), "application/pdf")},
+        files={
+            "file": (
+                "priv.pdf",
+                minimal_pdf_bytes(["Private research desk financial report text with sufficient page length."]),
+                "application/pdf",
+            )
+        },
     ).json()["id"]
     _wait_upload(live_api_client, cid_a, uid)
 
@@ -338,7 +346,13 @@ def test_t2_uploads_save_refusals_422_and_409(isolated_pg_db, isolated_env, live
 
     uid = live_api_client.post(
         f"/api/desk/chats/{cid}/uploads",
-        files={"file": ("undetected.pdf", minimal_pdf_bytes(["No matching entity."]), "application/pdf")},
+        files={
+            "file": (
+                "undetected.pdf",
+                minimal_pdf_bytes(["Generic industry whitepaper with no matching company identifier or name."]),
+                "application/pdf",
+            )
+        },
     ).json()["id"]
     _wait_upload(live_api_client, cid, uid)
 
@@ -387,7 +401,13 @@ def test_t2_uploads_saved_upload_40_days_old_never_purged_by_retention(
     cid = live_api_client.post("/api/desk/chats", json={}).json()["id"]
     uid = live_api_client.post(
         f"/api/desk/chats/{cid}/uploads",
-        files={"file": ("saved.pdf", minimal_pdf_bytes(["KeepCo report."]), "application/pdf")},
+        files={
+            "file": (
+                "saved.pdf",
+                minimal_pdf_bytes(["KeepCo annual sustainability report for FY2025 capital expenditures."]),
+                "application/pdf",
+            )
+        },
     ).json()["id"]
     _wait_upload(live_api_client, cid, uid)
     assert live_api_client.post(f"/api/desk/chats/{cid}/uploads/{uid}/save", json={"company_id": "keep_co"}).status_code == 200
@@ -414,7 +434,13 @@ def test_t2_uploads_unsaved_upload_never_pollutes_documents_dir_or_other_chats(
     cid = live_api_client.post("/api/desk/chats", json={}).json()["id"]
     uid = live_api_client.post(
         f"/api/desk/chats/{cid}/uploads",
-        files={"file": ("private.pdf", minimal_pdf_bytes([f"LEI {lei} confidential."]), "application/pdf")},
+        files={
+            "file": (
+                "private.pdf",
+                minimal_pdf_bytes([f"Confidential annual disclosure filing for LEI {lei} FY2025."]),
+                "application/pdf",
+            )
+        },
     ).json()["id"]
     settled = _wait_upload(live_api_client, cid, uid)
     assert settled["status"] == "ready"

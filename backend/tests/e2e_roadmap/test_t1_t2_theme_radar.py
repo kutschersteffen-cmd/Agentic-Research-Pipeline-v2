@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
+import numpy as np
 import pytest
 
 from arp.db.postgres_schema import ensure_schema
@@ -18,12 +18,20 @@ from arp.schemas.emerging_themes import (
     TopicCluster,
 )
 from arp.storage.topic_store import TopicStateStore
-from tests.e2e_roadmap.helpers import BACKEND_ROOT, read_frontend_text, read_openapi, run_node_ts
+from tests.e2e_roadmap.helpers import BACKEND_ROOT, extract_jsx_visible_text, read_frontend_text, read_openapi, run_node_ts
 
 
-def _cluster(cid: str, label: str, count: int, source_counts: dict[str, int] | None = None) -> TopicCluster:
+def _cluster(
+    cid: str,
+    label: str,
+    count: int,
+    *,
+    period: str = "2026-W40",
+    source_counts: dict[str, int] | None = None,
+) -> TopicCluster:
     return TopicCluster(
         cluster_id=cid,
+        period=period,
         representative_label=label,
         member_labels=[label],
         member_tag_ids=[f"t_{cid}"],
@@ -57,8 +65,8 @@ def test_t1_radar_empty_store_and_multi_period_lineage_burst_ordering(
         tstore.save_period(
             period,
             [
-                _cluster(f"a{idx}", "Solid-state batteries", 2, {"news": 2}),
-                _cluster(f"bg{idx}", "Background topic", 98, {"news": 98}),
+                _cluster(f"a{idx}", "Solid-state batteries", 2, period=period, source_counts={"news": 2}),
+                _cluster(f"bg{idx}", "Background topic", 98, period=period, source_counts={"news": 98}),
             ],
         )
         if idx > 0:
@@ -72,9 +80,9 @@ def test_t1_radar_empty_store_and_multi_period_lineage_burst_ordering(
     tstore.save_period(
         "2026-W44",
         [
-            _cluster("a4", "Solid-state batteries", 25, {"news": 10, "filings": 10, "regulators": 5}),
-            _cluster("e4", "Quantum networking", 10, {"news": 5, "filings": 5}),
-            _cluster("bg4", "Background topic", 65, {"news": 65}),
+            _cluster("a4", "Solid-state batteries", 25, period="2026-W44", source_counts={"news": 10, "filings": 10, "regulators": 5}),
+            _cluster("e4", "Quantum networking", 10, period="2026-W44", source_counts={"news": 5, "filings": 5}),
+            _cluster("bg4", "Background topic", 65, period="2026-W44", source_counts={"news": 65}),
         ],
     )
     tstore.save_lineage_events(
@@ -109,8 +117,20 @@ def test_t1_radar_eligible_cluster_ids_includes_birth_and_accelerating_without_c
         tstore.save_period(
             period,
             [
-                _cluster(f"a{idx}", "Grid Storage", 2 if idx == 0 else 40, {"news": 20, "filings": 20} if idx else {"news": 2}),
-                _cluster(f"b{idx}", "Steady Topic", 98 if idx == 0 else 60, {"news": 60}),
+                _cluster(
+                    f"a{idx}",
+                    "Grid Storage",
+                    2 if idx == 0 else 40,
+                    period=period,
+                    source_counts={"news": 20, "filings": 20} if idx else {"news": 2},
+                ),
+                _cluster(
+                    f"b{idx}",
+                    "Steady Topic",
+                    98 if idx == 0 else 60,
+                    period=period,
+                    source_counts={"news": 60},
+                ),
             ],
         )
     tstore.save_lineage_events(
@@ -147,22 +167,47 @@ def test_t1_radar_action_strength_tier_math_and_strongest_tag():
 
 
 @pytest.mark.tier1
-def test_t1_radar_canonical_text_clustering_populates_source_counts():
+def test_t1_radar_canonical_text_clustering_populates_source_counts(monkeypatch):
     """arp/text_clustering.py::cluster_tags populates TopicCluster.source_counts mapped via SIGNAL_SOURCE_TYPE."""
     from arp import text_clustering
+    from arp.retrieval import embeddings
 
-    src = Path(text_clustering.__file__).read_text(encoding="utf-8")
-    assert "source_counts" in src
-    c = TopicCluster(
-        cluster_id="c_sc",
-        representative_label="AI Cooling",
-        member_labels=["AI Cooling"],
-        member_tag_ids=["t1"],
-        mention_count=2,
-        source_types=[MentionSourceType.GDELT, MentionSourceType.EDGAR_FTS],
-        source_counts={"news": 1, "filings": 1},
+    # Build 2 clearly separated clusters (6 tags each) with mixed GDELT (news) and EDGAR_FTS (filings) mentions
+    tags: list[ExtractedTag] = []
+    mentions_by_id: dict[str, RawMention] = {}
+    for idx in range(6):
+        mid = f"m_a_{idx}"
+        stype = MentionSourceType.GDELT if idx < 4 else MentionSourceType.EDGAR_FTS
+        mentions_by_id[mid] = RawMention(
+            mention_id=mid, source_type=stype, title=f"Liquid cooling {idx}", text="AI liquid cooling", url=f"https://a.ex/{idx}"
+        )
+        tags.append(ExtractedTag(mention_id=mid, label="AI liquid cooling", claim="Direct liquid cooling racks", quote="x", grounded=True))
+    for idx in range(6):
+        mid = f"m_b_{idx}"
+        stype = MentionSourceType.REGULATORY_RSS if idx < 3 else MentionSourceType.GDELT
+        mentions_by_id[mid] = RawMention(
+            mention_id=mid, source_type=stype, title=f"Grid tariff {idx}", text="Grid tariff update", url=f"https://b.ex/{idx}"
+        )
+        tags.append(ExtractedTag(mention_id=mid, label="Grid tariff reform", claim="Interconnection queue rule", quote="y", grounded=True))
+
+    def fake_embed(texts, **_kw):
+        vecs = []
+        for idx, t in enumerate(texts):
+            if "cooling" in t.lower():
+                vecs.append([1.0, 0.01 * (idx % 6), 0.0, 0.0])
+            else:
+                vecs.append([0.0, 0.0, 1.0, 0.01 * (idx % 6)])
+        return np.array(vecs, dtype=np.float32)
+
+    monkeypatch.setattr(embeddings, "embed_texts", fake_embed)
+    clusters = text_clustering.cluster_tags(
+        tags, mentions_by_id, {}, "2026-W44", min_cluster_size=3, stability_reruns=0
     )
-    assert c.source_counts == {"news": 1, "filings": 1}
+    assert len(clusters) >= 1
+    assert all(isinstance(c.source_counts, dict) and sum(c.source_counts.values()) == c.mention_count for c in clusters)
+    all_keys = {k for c in clusters for k in c.source_counts}
+    assert all_keys <= {"news", "filings", "regulators", "research", "jobs"}
+    assert "news" in all_keys and ("filings" in all_keys or "regulators" in all_keys)
 
 
 @pytest.mark.tier1
@@ -213,14 +258,28 @@ def test_t2_radar_split_tiebreak_and_merge_absorbs_smaller_prior(isolated_pg_sch
     schema_dsn, _ = isolated_pg_schema
     ensure_schema(schema_dsn)
     tstore = TopicStateStore(isolated_env["emerging_themes_state_dir"] / "topics", dsn=schema_dsn)
-    tstore.save_period("2026-W40", [_cluster("p1", "Big", 30), _cluster("p2", "Small", 10)])
-    tstore.save_period("2026-W41", [_cluster("m1", "Merged", 35), _cluster("s1", "SplitA", 12), _cluster("s2", "SplitB", 8)])
+    tstore.save_period(
+        "2026-W40",
+        [
+            _cluster("p1", "Big", 30, period="2026-W40"),
+            _cluster("p2", "Small", 10, period="2026-W40"),
+            _cluster("p3", "ParentSplit", 20, period="2026-W40"),
+        ],
+    )
+    tstore.save_period(
+        "2026-W41",
+        [
+            _cluster("m1", "Merged", 35, period="2026-W41"),
+            _cluster("s1", "SplitWinner", 12, period="2026-W41"),
+            _cluster("s2", "SplitLoser", 8, period="2026-W41"),
+        ],
+    )
     tstore.save_lineage_events(
         "2026-W41",
         [
             LineageEvent(transition=LineageTransition.MERGE, period="2026-W41", cluster_id="m1", prior_cluster_ids=["p1", "p2"], overlap_score=0.8),
-            LineageEvent(transition=LineageTransition.SPLIT, period="2026-W41", cluster_id="s1", prior_cluster_ids=["p1"], overlap_score=0.7),
-            LineageEvent(transition=LineageTransition.SPLIT, period="2026-W41", cluster_id="s2", prior_cluster_ids=["p1"], overlap_score=0.4),
+            LineageEvent(transition=LineageTransition.SPLIT, period="2026-W41", cluster_id="s1", prior_cluster_ids=["p3"], overlap_score=0.7),
+            LineageEvent(transition=LineageTransition.SPLIT, period="2026-W41", cluster_id="s2", prior_cluster_ids=["p3"], overlap_score=0.4),
         ],
     )
     set_principal("viewer", "vic", "Vic")
@@ -229,6 +288,9 @@ def test_t2_radar_split_tiebreak_and_merge_absorbs_smaller_prior(isolated_pg_sch
     ids = {t["radar_id"] for t in r.json()["themes"]}
     assert "p2" not in ids
     assert "p1" in ids
+    assert "p3" in ids
+    assert "s1" not in ids
+    assert "s2" in ids
 
 
 @pytest.mark.tier2
@@ -239,6 +301,7 @@ def test_t2_radar_legacy_topic_cluster_without_source_counts_and_legacy_company_
     legacy_cluster = TopicCluster.model_validate(
         {
             "cluster_id": "c_leg",
+            "period": "2026-W40",
             "representative_label": "Legacy",
             "member_labels": ["Legacy"],
             "member_tag_ids": ["t1"],
@@ -251,8 +314,8 @@ def test_t2_radar_legacy_topic_cluster_without_source_counts_and_legacy_company_
     legacy_exp = CompanyExposure.model_validate(
         {
             "company_id": "c1",
-            "company_name": "LegacyCo",
-            "exposure_score": 0.5,
+            "role": "enabler",
+            "role_rationale": "Legacy company exposure record.",
             "momentum": 0.9,
         }
     )
@@ -314,6 +377,5 @@ def test_t2_radar_frontend_has_no_product_wording_and_retires_recent_scans():
 
     det = read_frontend_text("src/pages/EmergingThemesDetector.tsx")
     assert "Recent scans" not in det
-    literals = re.findall(r'"([^"\\]*(?:\\.[^"\\]*)*)"', det)
-    bad = [lit for lit in literals if re.search(r"\bproduct\b", lit, re.IGNORECASE)]
-    assert bad == [], f"Unexpected 'product' wording in EmergingThemesDetector.tsx: {bad}"
+    visible = extract_jsx_visible_text(det)
+    assert not re.search(r"\bproduct\b", visible, re.IGNORECASE), "Unexpected 'product' wording in EmergingThemesDetector.tsx"

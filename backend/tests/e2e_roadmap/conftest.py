@@ -52,6 +52,9 @@ def clear_runtime_caches() -> None:
         fn = getattr(api_deps, attr, None)
         if fn is not None and hasattr(fn, "cache_clear"):
             fn.cache_clear()
+    from arp.retrieval import rerank as rerank_mod
+
+    rerank_mod._unavailable = False
 
 
 def _dispose_cached_engines() -> None:
@@ -244,8 +247,12 @@ def clear_auth(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[], None]]:
     yield _apply
     if saved_authorize is not None:
         app.dependency_overrides[authorize] = saved_authorize
+    else:
+        app.dependency_overrides.pop(authorize, None)
     if saved_current_user is not None:
         app.dependency_overrides[current_user] = saved_current_user
+    else:
+        app.dependency_overrides.pop(current_user, None)
     clear_runtime_caches()
 
 

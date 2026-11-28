@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -11,7 +12,14 @@ import pytest
 from arp.db.postgres_schema import ensure_schema
 from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
-from tests.e2e_roadmap.helpers import BACKEND_ROOT, make_citation, make_source_doc, read_frontend_text
+from tests.e2e_roadmap.helpers import (
+    BACKEND_ROOT,
+    extract_jsx_visible_text,
+    make_citation,
+    make_source_doc,
+    read_frontend_text,
+    write_exposure_golden_set,
+)
 
 
 def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> None:
@@ -66,32 +74,34 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
     rows = [
         {
             "company_id": "c_alpha",
-            "company_name": "Alpha",
-            "matches": [
+            "name": "Alpha",
+            "company_matches": [
                 {
                     "company_id": "c_alpha",
-                    "company_name": "Alpha",
+                    "name": "Alpha",
                     "activity_id": "a_core",
                     "activity_name": "Core Tech",
                     "verdict": "include",
                     "confidence": 0.9,
                     "exposure_estimate": "pure_play",
+                    "adjudicator_rationale": "Core pure-play manufacturer.",
                     "revenue_exposure": {"revenue": {"source": "extracted", "value_pct": 0.82}, "capex": {"source": "extracted", "value_pct": 0.37}},
                 }
             ],
         },
         {
             "company_id": "c_beta",
-            "company_name": "Beta",
-            "matches": [
+            "name": "Beta",
+            "company_matches": [
                 {
                     "company_id": "c_beta",
-                    "company_name": "Beta",
+                    "name": "Beta",
                     "activity_id": "a_enab",
                     "activity_name": "Enabling Supply",
                     "verdict": "include",
                     "confidence": 0.8,
                     "exposure_estimate": "significant",
+                    "adjudicator_rationale": "Enabling supplier.",
                     "revenue_exposure": {
                         "revenue": {"source": "modelled", "value_pct": 0.08, "low_pct": 0.05, "high_pct": 0.11}
                     },
@@ -100,32 +110,34 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
         },
         {
             "company_id": "c_gamma",
-            "company_name": "Gamma",
-            "matches": [
+            "name": "Gamma",
+            "company_matches": [
                 {
                     "company_id": "c_gamma",
-                    "company_name": "Gamma",
+                    "name": "Gamma",
                     "activity_id": "a_core",
                     "activity_name": "Core Tech",
                     "verdict": "include",
                     "confidence": 0.85,
                     "exposure_estimate": "significant",
+                    "adjudicator_rationale": "Operates core technology assets.",
                     "relation": "operates",
                 }
             ],
         },
         {
             "company_id": "c_delta",
-            "company_name": "Delta",
-            "matches": [
+            "name": "Delta",
+            "company_matches": [
                 {
                     "company_id": "c_delta",
-                    "company_name": "Delta",
+                    "name": "Delta",
                     "activity_id": "a_core",
                     "activity_name": "Core Tech",
                     "verdict": "exclude",
                     "confidence": 0.95,
                     "exposure_estimate": "none",
+                    "adjudicator_rationale": "No theme exposure.",
                 }
             ],
         },
@@ -135,6 +147,24 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
 
 
 def _write_golden_set(set_dir: Path, docs_dir: Path, *, set_id: str = "fixture_set") -> None:
+    write_exposure_golden_set(
+        set_dir.parent,
+        set_dir.name,
+        cases=[
+            {"case_id": "c1", "company": "CoreCo", "split": "tune", "label": "core"},
+            {"case_id": "c2", "company": "NotCo", "split": "tune", "label": "not"},
+            {"case_id": "h1", "company": "HoldCore", "split": "holdout", "label": "core"},
+            {"case_id": "h2", "company": "HoldNot", "split": "holdout", "label": "not"},
+        ],
+        kind="activity",
+        subject="Manufactures electrolysers",
+    )
+    # Override set_id in cases.json to match requested set_id
+    cases_path = set_dir / "cases.json"
+    cases_doc = json.loads(cases_path.read_text(encoding="utf-8"))
+    cases_doc["set_id"] = set_id
+    cases_path.write_text(json.dumps(cases_doc, indent=2), encoding="utf-8")
+
     (set_dir / "taxonomies" / f"tax_{set_id}").mkdir(parents=True, exist_ok=True)
     tax = {
         "taxonomy_id": f"tax_{set_id}",
@@ -161,16 +191,6 @@ def _write_golden_set(set_dir: Path, docs_dir: Path, *, set_id: str = "fixture_s
     }
     (set_dir / "taxonomies" / f"tax_{set_id}" / "v1.json").write_text(json.dumps(tax), encoding="utf-8")
     (set_dir / "taxonomies" / f"tax_{set_id}" / "latest.json").write_text('{"latest_version": 1}', encoding="utf-8")
-    cases = [
-        {"case_id": "c1", "company_id": "c1", "company_name": "CoreCo", "split": "tune", "label": "core"},
-        {"case_id": "c2", "company_id": "c2", "company_name": "NotCo", "split": "tune", "label": "not"},
-        {"case_id": "h1", "company_id": "h1", "company_name": "HoldCore", "split": "holdout", "label": "core"},
-        {"case_id": "h2", "company_id": "h2", "company_name": "HoldNot", "split": "holdout", "label": "not"},
-    ]
-    (set_dir / "set.json").write_text(
-        json.dumps({"set_id": set_id, "kind": "activity", "cases": cases}),
-        encoding="utf-8",
-    )
     for cid in ("c1", "c2", "h1", "h2"):
         p = docs_dir / cid / "other"
         p.mkdir(parents=True, exist_ok=True)
@@ -196,8 +216,9 @@ def test_t1_quick_fixes_theme_builder_and_layers_table_copy_and_defaults():
 
 
 @pytest.mark.tier1
-def test_t1_scorecard_ai_datacentre_taxonomy_uses_core_sectors_and_runs_cli(isolated_env, run_cli):
+def test_t1_scorecard_ai_datacentre_taxonomy_uses_core_sectors_and_runs_cli(isolated_pg_db, isolated_env, run_cli):
     """Repo golden set `ai_datacentre_operators` uses core_sectors and `arp golden-set theme` runs cleanly."""
+    ensure_schema(isolated_pg_db)
     gs_root = BACKEND_ROOT / "tests" / "golden"
     matches = list(gs_root.rglob("tax_ai_datacentre_operators/v1.json"))
     assert len(matches) == 1, f"Expected tax_ai_datacentre_operators/v1.json under {gs_root}"
@@ -237,18 +258,33 @@ def test_t1_scorecard_cli_writes_holdout_scorecard_and_omits_on_tune_only(
     docs_dir = isolated_env["documents_dir"] / "golden_docs"
     _write_golden_set(set_dir, docs_dir)
     standins_dir.write_model(
-        "AdvocateOutput",
-        {"output": {"supports": True, "rationale": "r", "citations": [{"doc_id": "d", "quote": "electrolyser"}]}},
-    )
-    standins_dir.write_model(
-        "OpposingOutput",
-        {"output": {"challenges": False, "rationale": "r", "citations": []}},
+        "AgentOpinion",
+        [
+            {"output": {"stance": "for", "rationale": "r", "exposure_estimate": "pure_play", "citations": []}},
+            {"output": {"stance": "against", "rationale": "r", "exposure_estimate": "none", "citations": []}},
+        ],
     )
     standins_dir.write_model(
         "AdjudicatorOutput",
         [
-            {"output": {"verdict": "include", "confidence": 0.92, "exposure_estimate": "pure_play", "rationale": "r", "citations": []}},
-            {"output": {"verdict": "exclude", "confidence": 0.91, "exposure_estimate": "none", "rationale": "r", "citations": []}},
+            {
+                "output": {
+                    "verdict": "include",
+                    "confidence": 0.92,
+                    "exposure_estimate": "pure_play",
+                    "adjudicator_rationale": "r",
+                    "citations": [],
+                }
+            },
+            {
+                "output": {
+                    "verdict": "exclude",
+                    "confidence": 0.91,
+                    "exposure_estimate": "none",
+                    "adjudicator_rationale": "r",
+                    "citations": [],
+                }
+            },
         ],
     )
 
@@ -329,8 +365,9 @@ def test_t1_exposure_rollup_respects_live_tier_threshold_env_vars(
 
 
 @pytest.mark.tier1
-def test_t1_calibrate_cli_pools_tune_bins_to_settings_path(isolated_env, run_cli):
+def test_t1_calibrate_cli_pools_tune_bins_to_settings_path(isolated_pg_db, isolated_env, run_cli):
     """`arp golden-set calibrate --report ...` pools tune bins and writes ARP_CONFIDENCE_CALIBRATION_PATH."""
+    ensure_schema(isolated_pg_db)
     r1 = isolated_env["runs_dir"].parent / "r1.json"
     r2 = isolated_env["runs_dir"].parent / "r2.json"
     r1.write_text(
@@ -392,8 +429,8 @@ async def test_t1_calibrated_confidence_routes_review_threshold_in_matcher(isola
     """Matcher reads ARP_CONFIDENCE_CALIBRATION_PATH, sets calibrated_confidence, and routes review on it."""
     from arp.config import Settings
     from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
-    from arp.schemas.thematic import ActivityDefinition
+    from arp.research.matcher_agents import AdjudicatorOutput
+    from arp.schemas.thematic import ActivityDefinition, AgentOpinion
 
     cal_path = isolated_env["confidence_calibration_path"]
     cal_path.parent.mkdir(parents=True, exist_ok=True)
@@ -423,14 +460,21 @@ async def test_t1_calibrated_confidence_routes_review_threshold_in_matcher(isola
     )
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="We manufacture PEM electrolysers")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="significant",
+                    citations=[make_citation(doc_id="d1", quote="We manufacture PEM electrolysers")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
             "AdjudicatorOutput": [
                 AdjudicatorOutput(
                     verdict="include",
                     confidence=0.65,
                     exposure_estimate="significant",
-                    rationale="ok",
+                    adjudicator_rationale="ok",
                     citations=[make_citation(doc_id="d1", quote="We manufacture PEM electrolysers")],
                 )
             ],
@@ -441,21 +485,30 @@ async def test_t1_calibrated_confidence_routes_review_threshold_in_matcher(isola
         rerank_enabled=False,
         confidence_calibration_path=cal_path,
     )
-    match, _ = await match_company_activity(CompanyRef(company_id="c1", name="C1"), act, [doc], llm, settings)
+    match, _ = await match_company_activity(
+        CompanyRef(company_id="c1", name="C1"),
+        act,
+        documents=[doc],
+        documents_by_id={doc.doc_id: doc},
+        llm=llm,
+        settings=settings,
+    )
     assert match.confidence == 0.65
     assert match.calibrated_confidence == 0.2
     assert match.flagged_for_review is True
 
 
 @pytest.mark.tier1
-async def test_t1_judge_relation_propagates_to_company_match_and_exposure_role(isolated_env, fake_llm):
-    """AdjudicatorOutput.relation='buys' copies onto CompanyMatch.relation and maps to role='adopter'."""
+async def test_t1_judge_relation_propagates_to_company_match_and_exposure_role(
+    isolated_pg_db, isolated_env, api_client, set_principal, fake_llm
+):
+    """AdjudicatorOutput.relation='buys' copies onto CompanyMatch.relation and maps to role='adopter' via /exposure."""
     from arp.config import Settings
-    from arp.research.company_exposure import build_company_exposure
     from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
-    from arp.schemas.thematic import ActivityDefinition
+    from arp.research.matcher_agents import AdjudicatorOutput
+    from arp.schemas.thematic import ActivityDefinition, AgentOpinion
 
+    ensure_schema(isolated_pg_db)
     doc = make_source_doc("d1", "c_nu", "Nu buys electrolysers from third-party suppliers.")
     act = ActivityDefinition(
         activity_id="a1",
@@ -466,14 +519,21 @@ async def test_t1_judge_relation_propagates_to_company_match_and_exposure_role(i
     )
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="Nu buys electrolysers")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="significant",
+                    citations=[make_citation(doc_id="d1", quote="Nu buys electrolysers")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
             "AdjudicatorOutput": [
                 AdjudicatorOutput(
                     verdict="include",
                     confidence=0.9,
                     exposure_estimate="significant",
-                    rationale="ok",
+                    adjudicator_rationale="ok",
                     relation="buys",
                     citations=[make_citation(doc_id="d1", quote="Nu buys electrolysers")],
                 )
@@ -481,9 +541,26 @@ async def test_t1_judge_relation_propagates_to_company_match_and_exposure_role(i
         }
     )
     settings = Settings(hybrid_retrieval_enabled=False, rerank_enabled=False)
-    match, _ = await match_company_activity(CompanyRef(company_id="c_nu", name="Nu"), act, [doc], llm, settings)
+    match, _ = await match_company_activity(
+        CompanyRef(company_id="c_nu", name="Nu"),
+        act,
+        documents=[doc],
+        documents_by_id={doc.doc_id: doc},
+        llm=llm,
+        settings=settings,
+    )
     assert match.relation == "buys"
-    assert build_company_exposure is not None
+
+    store = RunStore(isolated_pg_db, isolated_env["runs_dir"])
+    store.save_manifest(
+        RunManifest(run_id="r_rel_buys", run_type="theme", status=JobStatus.COMPLETED, created_at="2026-11-01T00:00:00Z", company_count=1)
+    )
+    store.save_companies("r_rel_buys", [CompanyRef(company_id="c_nu", name="Nu")])
+    store.append_result("r_rel_buys", {"company_id": "c_nu", "name": "Nu", "company_matches": [match.model_dump(mode="json")]})
+    set_principal("viewer", "vic", "Vic")
+    exp_res = api_client.get("/api/themes/runs/r_rel_buys/exposure")
+    assert exp_res.status_code == 200, exp_res.text
+    assert exp_res.json()["rows"][0]["role"] == "adopter"
 
 
 # ---------------------------------------------------------------------------
@@ -497,14 +574,16 @@ def test_t2_quick_fixes_no_legacy_jargon_or_product_wording_in_theme_builder():
     tb = read_frontend_text("src/pages/ThemeBuilder.tsx")
     assert "bundled sample dataset" not in tb
     assert "Revenue/CapEx catalogue (CSV)" not in tb
-    literals = re.findall(r'"([^"\\]*(?:\\.[^"\\]*)*)"', tb)
-    bad = [lit for lit in literals if re.search(r"\bproduct\b", lit, re.IGNORECASE)]
-    assert bad == [], f"Unexpected 'product' copy in ThemeBuilder.tsx: {bad}"
+    visible = extract_jsx_visible_text(tb)
+    assert not re.search(r"\bproduct\b", visible, re.IGNORECASE), "Unexpected 'product' copy in ThemeBuilder.tsx"
 
 
 @pytest.mark.tier2
-def test_t2_scorecard_cli_rejects_gate_with_tune_only_and_unknown_set_before_llm(isolated_env, standins_dir, run_cli):
+def test_t2_scorecard_cli_rejects_gate_with_tune_only_and_unknown_set_before_llm(
+    isolated_pg_db, isolated_env, standins_dir, run_cli
+):
     """--min-precision with --split tune, unknown set, and unknown taxonomy exit 1 with 0 LLM calls."""
+    ensure_schema(isolated_pg_db)
     r_gate = run_cli("golden-set", "theme", "--set", "ai_datacentre_operators", "--split", "tune", "--min-precision", "0.5")
     assert r_gate.exit_code == 1
     assert "The gate needs the holdout split." in r_gate.output
@@ -528,11 +607,24 @@ def test_t2_scorecard_cli_gate_failure_exits_1_but_still_saves_holdout_scorecard
     set_dir = isolated_env["runs_dir"].parent / "golden_fail_gate"
     docs_dir = isolated_env["documents_dir"] / "golden_fail_docs"
     _write_golden_set(set_dir, docs_dir, set_id="gate_fail_set")
-    standins_dir.write_model("AdvocateOutput", {"output": {"supports": True, "rationale": "r", "citations": []}})
-    standins_dir.write_model("OpposingOutput", {"output": {"challenges": False, "rationale": "r", "citations": []}})
+    standins_dir.write_model(
+        "AgentOpinion",
+        [
+            {"output": {"stance": "for", "rationale": "r", "exposure_estimate": "pure_play", "citations": []}},
+            {"output": {"stance": "against", "rationale": "r", "exposure_estimate": "none", "citations": []}},
+        ],
+    )
     standins_dir.write_model(
         "AdjudicatorOutput",
-        {"output": {"verdict": "include", "confidence": 0.9, "exposure_estimate": "pure_play", "rationale": "r", "citations": []}},
+        {
+            "output": {
+                "verdict": "include",
+                "confidence": 0.9,
+                "exposure_estimate": "pure_play",
+                "adjudicator_rationale": "r",
+                "citations": [],
+            }
+        },
     )
     res = run_cli(
         "golden-set", "theme", "--set", str(set_dir), "--documents-dir", str(docs_dir), "--split", "holdout", "--min-precision", "0.95"
@@ -604,10 +696,30 @@ def test_t2_exposure_caps_share_sum_at_1_and_handles_missing_theme_json(
         "r_clamp",
         {
             "company_id": "c1",
-            "company_name": "CapCo",
-            "matches": [
-                {"company_id": "c1", "company_name": "CapCo", "activity_id": "a1", "activity_name": "A1", "verdict": "include", "confidence": 0.9, "revenue_exposure": {"revenue": {"source": "reported", "value_pct": 0.7}}},
-                {"company_id": "c1", "company_name": "CapCo", "activity_id": "a2", "activity_name": "A2", "verdict": "include", "confidence": 0.9, "revenue_exposure": {"revenue": {"source": "reported", "value_pct": 0.6}}},
+            "name": "CapCo",
+            "company_matches": [
+                {
+                    "company_id": "c1",
+                    "name": "CapCo",
+                    "activity_id": "a1",
+                    "activity_name": "A1",
+                    "verdict": "include",
+                    "confidence": 0.9,
+                    "exposure_estimate": "pure_play",
+                    "adjudicator_rationale": "Reported segment share.",
+                    "revenue_exposure": {"revenue": {"source": "reported", "value_pct": 0.7}},
+                },
+                {
+                    "company_id": "c1",
+                    "name": "CapCo",
+                    "activity_id": "a2",
+                    "activity_name": "A2",
+                    "verdict": "include",
+                    "confidence": 0.9,
+                    "exposure_estimate": "pure_play",
+                    "adjudicator_rationale": "Reported segment share.",
+                    "revenue_exposure": {"revenue": {"source": "reported", "value_pct": 0.6}},
+                },
             ],
         },
     )
@@ -620,8 +732,9 @@ def test_t2_exposure_caps_share_sum_at_1_and_handles_missing_theme_json(
 
 
 @pytest.mark.tier2
-def test_t2_calibrate_cli_rejects_holdout_only_report_and_handles_sparse_bins(isolated_env, run_cli):
+def test_t2_calibrate_cli_rejects_holdout_only_report_and_handles_sparse_bins(isolated_pg_db, isolated_env, run_cli):
     """Report missing splits.tune exits 1 without writing; bins with <5 calls write rate: null."""
+    ensure_schema(isolated_pg_db)
     h_only = isolated_env["runs_dir"].parent / "holdout_only.json"
     h_only.write_text(json.dumps({"splits": {"holdout": {"confidence": []}}}), encoding="utf-8")
     r_err = run_cli("golden-set", "calibrate", "--report", str(h_only))
@@ -661,8 +774,8 @@ async def test_t2_corrupt_calibration_and_missing_relation_fall_back_gracefully(
     """Malformed calibration JSON logs warning and leaves calibrated_confidence=None; omitted relation stays None."""
     from arp.config import Settings
     from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
-    from arp.schemas.thematic import ActivityDefinition
+    from arp.research.matcher_agents import AdjudicatorOutput
+    from arp.schemas.thematic import ActivityDefinition, AgentOpinion
 
     bad_cal = isolated_env["confidence_calibration_path"]
     bad_cal.parent.mkdir(parents=True, exist_ok=True)
@@ -678,21 +791,37 @@ async def test_t2_corrupt_calibration_and_missing_relation_fall_back_gracefully(
     )
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="We build electrolyser systems")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="significant",
+                    citations=[make_citation(doc_id="d1", quote="We build electrolyser systems")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
             "AdjudicatorOutput": [
                 AdjudicatorOutput(
                     verdict="include",
                     confidence=0.85,
                     exposure_estimate="significant",
-                    rationale="ok",
+                    adjudicator_rationale="ok",
                     citations=[make_citation(doc_id="d1", quote="We build electrolyser systems")],
                 )
             ],
         }
     )
     settings = Settings(hybrid_retrieval_enabled=False, rerank_enabled=False, confidence_calibration_path=bad_cal)
-    match, _ = await match_company_activity(CompanyRef(company_id="c1", name="C1"), act, [doc], llm, settings)
+    with caplog.at_level(logging.WARNING):
+        match, _ = await match_company_activity(
+            CompanyRef(company_id="c1", name="C1"),
+            act,
+            documents=[doc],
+            documents_by_id={doc.doc_id: doc},
+            llm=llm,
+            settings=settings,
+        )
     assert match.calibrated_confidence is None
     assert match.relation is None
     assert match.flagged_for_review is False
+    assert any(rec.levelno >= logging.WARNING for rec in caplog.records)

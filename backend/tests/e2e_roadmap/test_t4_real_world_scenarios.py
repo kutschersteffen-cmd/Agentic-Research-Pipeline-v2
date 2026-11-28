@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import json
@@ -18,7 +19,6 @@ from sqlalchemy import create_engine, pool, text, update
 from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.migrations import alembic_config, current_revision, upgrade_head
 from arp.db.postgres_schema import ensure_schema, schema_report
@@ -27,6 +27,7 @@ from arp.db.session import transaction
 from arp.extraction.field_graph import field_evidence
 from arp.ingestion.local_files import LocalFileDocumentSource, parser_version
 from arp.job_runtime import trace as canonical_trace
+from arp.llm.base import LLMUsage
 from arp.retrieval import rerank
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
 from arp.schemas.datapoints import DataPointSchema, DerivedRule, FieldDataType, FieldDefinition
@@ -40,23 +41,55 @@ from arp.schemas.emerging_themes import (
     TopicCluster,
 )
 from arp.schemas.review import field_item_key
-from arp.schemas.thematic import ActivityDefinition
+from arp.schemas.thematic import ActivityDefinition, AgentOpinion
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.parsed_content_cache import SCHEMA as PARSED_SCHEMA
+from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.topic_store import TopicStateStore
-from arp.storage.xbrl_models import FactRow, SegmentRow
+from arp.storage.xbrl_models import FactRow
 from arp.storage.xbrl_store import XbrlStore
+from tests.e2e_roadmap.conftest import clear_runtime_caches
 from tests.e2e_roadmap.helpers import (
     BACKEND_ROOT,
+    build_fixture_value_chain,
     load_arch_guard,
     make_citation,
+    make_revenue_resolver_ctx,
+    make_segment_row,
     make_source_doc,
     minimal_pdf_bytes,
     parse_sse_events,
     read_frontend_text,
     read_openapi,
     run_node_ts,
+    seed_registry_company,
+    write_exposure_golden_set,
 )
+
+LEGACY_PARSED_SCHEMA = """
+CREATE TABLE IF NOT EXISTS parsed_content (
+    id              INTEGER PRIMARY KEY,
+    content_key     TEXT    NOT NULL,
+    key_kind        TEXT    NOT NULL,
+    parser_version  TEXT    NOT NULL,
+    source_suffix   TEXT    NOT NULL,
+    full_text       TEXT    NOT NULL,
+    page_breaks     TEXT    NOT NULL DEFAULT '[]',
+    table_spans     TEXT    NOT NULL DEFAULT '[]',
+    text_sha256     TEXT    NOT NULL,
+    char_len        INTEGER NOT NULL,
+    byte_size       INTEGER NOT NULL,
+    created_at      TEXT    NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_parsed_content_key
+    ON parsed_content (content_key, parser_version);
+CREATE TABLE IF NOT EXISTS file_identity (
+    abs_path     TEXT    PRIMARY KEY,
+    size_bytes   INTEGER NOT NULL,
+    mtime_ns     INTEGER NOT NULL,
+    content_key  TEXT    NOT NULL,
+    seen_at      TEXT    NOT NULL
+);
+"""
 
 
 def _poll_upload(client, cid: int, uid: int, timeout: float = 20.0) -> dict:
@@ -86,20 +119,34 @@ def test_t4_01_overview_desk_upload_lei_detect_save_and_thorough_qa_with_saved_d
     """T4-01: Argus Overview -> Desk upload -> LEI detection -> save -> Thorough Q&A citing upload + review + XBRL."""
     upgrade_head(isolated_pg_db)
     lei = "549300T401ACME000011"  # gitleaks:allow
-    with transaction(isolated_pg_db) as s:
-        co = m.Company(name="Acme Energy", canonical_name="Acme Energy")
-        s.add(co)
-        s.flush()
-        s.add(m.CompanyIdentifier(company_id=co.id, scheme="company_key", value="acme_energy", active=True))
-        s.add(m.CompanyIdentifier(company_id=co.id, scheme="LEI", value=lei, active=True))
+    seed_registry_company(isolated_pg_db, "acme_energy", "Acme Energy", lei=lei, cik="0000401401")
 
     # Seed approved review value + annual XBRL fact for acme_energy
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_prev", run_type="extraction", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1))
     rstore.save_companies("r_prev", [CompanyRef(company_id="acme_energy", name="Acme Energy")])
-    with transaction(isolated_pg_db) as s:
-        s.add(m.ReviewItem(run_id="r_prev", item_key="acme_energy:capex:2025-12-31", payload={"company_id": "acme_energy", "company_name": "Acme Energy", "field_id": "capex", "period_end": "2025-12-31", "field": {"field_id": "capex", "value": 3100.0, "unit": "EUR m"}}))
-        s.add(m.ReviewDecision(run_id="r_prev", item_key="acme_energy:capex:2025-12-31", decision=m.DecisionKind.APPROVE, reviewer_id="ada", reviewer_name="Ada"))
+    rstore.append_review_item(
+        "r_prev",
+        {
+            "item_key": "acme_energy:capex:2025-12-31",
+            "company_id": "acme_energy",
+            "company_name": "Acme Energy",
+            "field_id": "capex",
+            "period_end": "2025-12-31",
+            "field": {"field_id": "capex", "value": 3100.0, "unit": "EUR m", "period_end": "2025-12-31"},
+        },
+    )
+    rstore.append_decision_row(
+        "r_prev",
+        {
+            "item_key": "acme_energy:capex:2025-12-31",
+            "decision": "approve",
+            "reviewer": "Ada",
+            "user_id": "ada",
+            "role": "approver",
+            "decided_at": now_iso(),
+        },
+    )
     xstore = XbrlStore(isolated_env["xbrl_dir"])
     xstore.set_meta("0000401401", source_sha="a" * 64, tags=None, company_id="acme_energy", company_name="Acme Energy", fact_count=1)
     xstore.write_facts(
@@ -171,8 +218,31 @@ def test_t4_02_desk_answer_to_extraction_handoff_step3_and_step5_assist(
     # Complete run attached to flow and verify Step 5 assist for a second reviewer
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_t402", run_type="extraction", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1))
-    with transaction(isolated_pg_db) as s:
-        s.add(m.ReviewItem(run_id="r_t402", item_key="acme:capex:2025-12-31", payload={"company_id": "acme", "field_id": "capex", "field": {"field_id": "capex", "value": 1200.0}, "suggested_correction": 1180.0}))
+    rstore.save_companies("r_t402", [CompanyRef(company_id="acme", name="Acme")])
+    field_row = {
+        "field_id": "capex",
+        "field_name": "Capex",
+        "value": 1200.0,
+        "unit": "EUR m",
+        "period_end": "2025-12-31",
+        "route": "review",
+        "alternatives": [{"source": "verifier", "value": 1180.0, "raw_value_text": "1,180", "citations": []}],
+    }
+    rstore.append_result(
+        "r_t402",
+        {"run_id": "r_t402", "schema_id": "sch_t402", "company_id": "acme", "name": "Acme", "fields": [field_row], "documents": []},
+    )
+    rstore.append_review_item(
+        "r_t402",
+        {
+            "item_key": "acme:capex:2025-12-31",
+            "company_id": "acme",
+            "company_name": "Acme",
+            "field_id": "capex",
+            "period_end": "2025-12-31",
+            "field": field_row,
+        },
+    )
     fstore = FlowStore(isolated_env["runs_dir"] / "_flows")
     fl = fstore.get(flow_id)
     assert fl is not None
@@ -193,11 +263,7 @@ def test_t4_03_step1_assist_multi_user_privacy_matrix_and_retention_cleanup(
     from arp.db.models import DeskUpload
 
     upgrade_head(isolated_pg_db)
-    with transaction(isolated_pg_db) as s:
-        co = m.Company(name="RetainCo", canonical_name="RetainCo")
-        s.add(co)
-        s.flush()
-        s.add(m.CompanyIdentifier(company_id=co.id, scheme="company_key", value="retain_co", active=True))
+    seed_registry_company(isolated_pg_db, "retain_co", "RetainCo")
 
     fstore = FlowStore(isolated_env["runs_dir"] / "_flows")
     flow = fstore.create(Principal(user_id="alice", name="Alice", role="analyst"))
@@ -209,9 +275,36 @@ def test_t4_03_step1_assist_multi_user_privacy_matrix_and_retention_cleanup(
     assert s1.status_code == 200 and s1.json()["say"] == "1 of 1 companies need a look."
 
     cid = live_api_client.post("/api/desk/chats", json={"title": "Alice Private"}).json()["id"]
-    u_old = live_api_client.post(f"/api/desk/chats/{cid}/uploads", files={"file": ("u1.pdf", minimal_pdf_bytes(["A"]), "application/pdf")}).json()["id"]
-    u_fresh = live_api_client.post(f"/api/desk/chats/{cid}/uploads", files={"file": ("u2.pdf", minimal_pdf_bytes(["B"]), "application/pdf")}).json()["id"]
-    u_saved = live_api_client.post(f"/api/desk/chats/{cid}/uploads", files={"file": ("u3.pdf", minimal_pdf_bytes(["C"]), "application/pdf")}).json()["id"]
+    u_old = live_api_client.post(
+        f"/api/desk/chats/{cid}/uploads",
+        files={
+            "file": (
+                "u1.pdf",
+                minimal_pdf_bytes(["RetainCo historical sustainability filing aged 31 days without save."]),
+                "application/pdf",
+            )
+        },
+    ).json()["id"]
+    u_fresh = live_api_client.post(
+        f"/api/desk/chats/{cid}/uploads",
+        files={
+            "file": (
+                "u2.pdf",
+                minimal_pdf_bytes(["RetainCo recent sustainability filing aged 29 days without save."]),
+                "application/pdf",
+            )
+        },
+    ).json()["id"]
+    u_saved = live_api_client.post(
+        f"/api/desk/chats/{cid}/uploads",
+        files={
+            "file": (
+                "u3.pdf",
+                minimal_pdf_bytes(["RetainCo permanent audited annual report saved to company library."]),
+                "application/pdf",
+            )
+        },
+    ).json()["id"]
     for u in (u_old, u_fresh, u_saved):
         _poll_upload(live_api_client, cid, u)
     assert live_api_client.post(f"/api/desk/chats/{cid}/uploads/{u_saved}/save", json={"company_id": "retain_co"}).status_code == 200
@@ -250,6 +343,7 @@ def test_t4_04_multi_run_extraction_review_to_company_ledger_json_and_csv(
         schema_id="sch_t404",
         name="ESG",
         fields=[
+            FieldDefinition(field_id="a", name="Input A", description="Boolean input A", data_type=FieldDataType.BOOLEAN, extraction_instructions="x"),
             FieldDefinition(field_id="capex", name="Capex", description="Capex", data_type=FieldDataType.NUMBER, unit="EUR m", extraction_instructions="x"),
             FieldDefinition(field_id="water", name="Water", description="Water", data_type=FieldDataType.NUMBER, unit="m3", extraction_instructions="x"),
             FieldDefinition(field_id="aligned", name="Aligned", description="Aligned", data_type=FieldDataType.BOOLEAN, extraction_instructions="x", derived_rule=DerivedRule(all_of=["a"])),
@@ -262,9 +356,11 @@ def test_t4_04_multi_run_extraction_review_to_company_ledger_json_and_csv(
         store.append_result(
             rid,
             {
+                "run_id": rid,
+                "schema_id": "sch_t404",
                 "company_id": "kay",
                 "issuer_key": "kay",
-                "company_name": "Kay AG",
+                "name": "Kay AG",
                 "fields": [
                     {"field_id": "capex", "field_name": "Capex", "value": cap_val, "unit": "EUR m", "period_end": "2025-12-31", "route": "auto_accept", "value_state": "found"},
                     {"field_id": "water", "field_name": "Water", "value": 50.0, "unit": "m3", "period_end": "2025-12-31", "route": "review", "value_state": "found"},
@@ -274,11 +370,33 @@ def test_t4_04_multi_run_extraction_review_to_company_ledger_json_and_csv(
         )
     k_cap = field_item_key("kay", "capex", "2025-12-31")
     k_wat = field_item_key("kay", "water", "2025-12-31")
-    with transaction(isolated_pg_db) as s:
-        s.add(m.ReviewItem(run_id="r1", item_key=k_cap, payload={"company_id": "kay", "field_id": "capex"}))
-        s.add(m.ReviewDecision(run_id="r1", item_key=k_cap, decision=m.DecisionKind.CORRECT, edited_value={"value": 175.0, "unit": "EUR m"}, reviewer_id="ada", reviewer_name="Ada", decided_at=datetime(2026, 10, 20, tzinfo=UTC)))
-        s.add(m.ReviewItem(run_id="r2", item_key=k_wat, payload={"company_id": "kay", "field_id": "water"}))
-        s.add(m.ReviewDecision(run_id="r2", item_key=k_wat, decision=m.DecisionKind.REJECT, reason_code="not_disclosed", reviewer_id="ada", reviewer_name="Ada", decided_at=datetime(2026, 10, 21, tzinfo=UTC)))
+    store.append_review_item("r1", {"item_key": k_cap, "company_id": "kay", "field_id": "capex"})
+    store.append_decision_row(
+        "r1",
+        {
+            "item_key": k_cap,
+            "decision": "correct",
+            "edited_value": {"value": 175.0, "unit": "EUR m"},
+            "corrected_value": {"value": 175.0, "unit": "EUR m"},
+            "reviewer": "Ada",
+            "user_id": "ada",
+            "role": "approver",
+            "decided_at": "2026-10-20T00:00:00+00:00",
+        },
+    )
+    store.append_review_item("r2", {"item_key": k_wat, "company_id": "kay", "field_id": "water"})
+    store.append_decision_row(
+        "r2",
+        {
+            "item_key": k_wat,
+            "decision": "reject",
+            "reason_code": "not_disclosed",
+            "reviewer": "Ada",
+            "user_id": "ada",
+            "role": "approver",
+            "decided_at": "2026-10-21T00:00:00+00:00",
+        },
+    )
 
     set_principal("viewer", "vic", "Vic")
     led = api_client.get("/api/argus/ledger").json()
@@ -294,12 +412,13 @@ def test_t4_04_multi_run_extraction_review_to_company_ledger_json_and_csv(
 
 
 @pytest.mark.tier4
-def test_t4_05_legacy_sqlite_upgrade_retrieval_bundle_and_ranking_trace_pipeline(tmp_path, monkeypatch):
+def test_t4_05_legacy_sqlite_upgrade_retrieval_bundle_and_ranking_trace_pipeline(tmp_path, isolated_pg_db, monkeypatch):
     """T4-05: Legacy SQLite content.db upgrade -> parse_report -> retrieval bundle -> ranking & sub_seconds trace."""
+    ensure_schema(isolated_pg_db)
     store_dir = tmp_path / "store"
     store_dir.mkdir()
     conn = sqlite3.connect(store_dir / "content.db")
-    conn.executescript("\n".join(line for line in PARSED_SCHEMA.splitlines() if "parse_report" not in line))
+    conn.executescript(LEGACY_PARSED_SCHEMA)
     conn.close()
 
     docs_dir = tmp_path / "docs"
@@ -307,9 +426,9 @@ def test_t4_05_legacy_sqlite_upgrade_retrieval_bundle_and_ranking_trace_pipeline
     doc_path = docs_dir / "c1" / "other" / "rep.txt"
     doc_path.write_text(("Scope 1 direct emissions 500 tCO2e. " * 20) + "\n\n" + ("Unrelated " * 20), encoding="utf-8")
 
-    store = DocumentContentStore(store_dir, enabled=True)
-    docs = LocalFileDocumentSource(docs_dir, content_store=store).fetch(CompanyRef(company_id="c1", name="C1"))
-    cached = store.lookup(store._content.content_key_for_file(doc_path), parser_version())
+    store = DocumentContentStore(store_dir, enabled=True, dsn=isolated_pg_db)
+    docs = asyncio.run(LocalFileDocumentSource(docs_dir, content_store=store).fetch(CompanyRef(company_id="c1", name="C1")))
+    cached = store.lookup(store.content_key_for_file(doc_path), parser_version())
     assert cached is not None and cached.parse_report is not None and cached.parse_report["parser"] == "text"
 
     monkeypatch.setattr(rerank, "_score", lambda _q, texts, **_kw: [float(len(texts) - i) for i in range(len(texts))])
@@ -327,9 +446,16 @@ def test_t4_05_legacy_sqlite_upgrade_retrieval_bundle_and_ranking_trace_pipeline
 
 
 @pytest.mark.tier4
-def test_t4_06_exiobase_cutover_lifecycle_file_and_postgres(isolated_pg_db, isolated_env, api_client, set_principal, run_cli):
+def test_t4_06_exiobase_cutover_lifecycle_file_and_postgres(
+    tmp_path, monkeypatch, isolated_pg_db, isolated_env, api_client, set_principal, run_cli
+):
     """T4-06: Legacy core_isic_codes rejected (422) -> --dry-run -> migrate-exiobase -> idempotent 0 changed -> codes & PUT links."""
     upgrade_head(isolated_pg_db)
+    vc_dir = build_fixture_value_chain(tmp_path, run_cli)
+    monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
+    clear_runtime_caches()
+    PortfolioStore(isolated_env["portfolios_dir"]).save_company(CompanyRef(company_id="c_cut", name="CutCo", country="DE"))
+
     legacy = {
         "taxonomy_id": "tax_cut",
         "name": "Cutover",
@@ -360,7 +486,7 @@ async def test_t4_07_activity_theme_precision_calibration_and_quality_loop(
 ):
     """T4-07: golden-set theme -> holdout scorecard -> calibrate -> matcher calibrated routing -> GET /quality."""
     from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
+    from arp.research.matcher_agents import AdjudicatorOutput
 
     upgrade_head(isolated_pg_db)
     rep = isolated_env["runs_dir"].parent / "rep_t407.json"
@@ -394,17 +520,33 @@ async def test_t4_07_activity_theme_precision_calibration_and_quality_loop(
     act = ActivityDefinition(activity_id="a1", name="Electrolyser", in_scope_description="Makes.", out_of_scope_description="No.", seed_keywords=["electrolyser"])
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="Electrolyser manufacturing plant.")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
-            "AdjudicatorOutput": [AdjudicatorOutput(verdict="include", confidence=0.62, exposure_estimate="significant", rationale="ok", citations=[make_citation(doc_id="d1", quote="Electrolyser manufacturing plant.")])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="significant",
+                    citations=[make_citation(doc_id="d1", quote="Electrolyser manufacturing plant.")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
+            "AdjudicatorOutput": [
+                AdjudicatorOutput(
+                    verdict="include",
+                    confidence=0.62,
+                    exposure_estimate="significant",
+                    adjudicator_rationale="ok",
+                    citations=[make_citation(doc_id="d1", quote="Electrolyser manufacturing plant.")],
+                )
+            ],
         }
     )
     match, _ = await match_company_activity(
         CompanyRef(company_id="c1", name="C1"),
         act,
-        [doc],
-        llm,
-        Settings(hybrid_retrieval_enabled=False, rerank_enabled=False, confidence_calibration_path=isolated_env["confidence_calibration_path"]),
+        documents=[doc],
+        documents_by_id={doc.doc_id: doc},
+        llm=llm,
+        settings=Settings(hybrid_retrieval_enabled=False, rerank_enabled=False, confidence_calibration_path=isolated_env["confidence_calibration_path"]),
     )
     assert match.calibrated_confidence == 0.2 and match.flagged_for_review is True
 
@@ -422,8 +564,7 @@ async def test_t4_08_xbrl_revenue_share_and_judge_relation_to_exposure_and_l1(
     """T4-08: Reported XBRL short-circuits & enters L1; modelled runs debate with relation -> /exposure rollup."""
     from arp.research.exposure_layers import run_company_l1
     from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
-    from arp.research.revenue_exposure.resolver import RevenueResolverContext
+    from arp.research.matcher_agents import AdjudicatorOutput
 
     upgrade_head(isolated_pg_db)
     xstore = XbrlStore(isolated_env["xbrl_dir"])
@@ -431,42 +572,64 @@ async def test_t4_08_xbrl_revenue_share_and_judge_relation_to_exposure_and_l1(
     xstore.write_segments(
         "0000408001",
         [
-            SegmentRow(company_id="c_rep", cik="0000408001", axis="segment", scheme=None, segment="Hydrogen Systems", fiscal_year=2025, revenue=750.0, unit="USD", sum_matches_total=True, reconciling=False),
-            SegmentRow(company_id="c_rep", cik="0000408001", axis="segment", scheme=None, segment="Other", fiscal_year=2025, revenue=250.0, unit="USD", sum_matches_total=True, reconciling=False),
+            make_segment_row("c_rep", "Hydrogen Systems", 750.0),
+            make_segment_row("c_rep", "Other", 250.0),
         ],
     )
     xstore.set_meta("0000408002", source_sha="b" * 64, tags=None, company_id="c_mod", company_name="ModCo", fact_count=2)
     xstore.write_segments(
         "0000408002",
         [
-            SegmentRow(company_id="c_mod", cik="0000408002", axis="segment", scheme=None, segment="Power Systems", fiscal_year=2025, revenue=400.0, unit="USD", sum_matches_total=True, reconciling=False),
-            SegmentRow(company_id="c_mod", cik="0000408002", axis="segment", scheme=None, segment="Other", fiscal_year=2025, revenue=600.0, unit="USD", sum_matches_total=True, reconciling=False),
+            make_segment_row("c_mod", "Power Systems", 400.0),
+            make_segment_row("c_mod", "Other", 600.0),
         ],
     )
     (xstore.company_dir("0000408002") / "segment_note.txt").write_text("Power Systems buys hydrogen electrolyser units.", encoding="utf-8")
 
     act = ActivityDefinition(activity_id="a_h2", name="Hydrogen", in_scope_description="H2", out_of_scope_description="No", seed_keywords=["hydrogen"])
-    ctx = RevenueResolverContext(catalogue_by_company={}, mappings=[], xbrl_store=xstore, extract_enabled=False)
+    ctx = make_revenue_resolver_ctx(xbrl_store=xstore, extract_enabled=False, activity_id=act.activity_id)
     settings = Settings(hybrid_retrieval_enabled=False, rerank_enabled=False)
-    m_rep, _ = await match_company_activity(CompanyRef(company_id="c_rep", name="RepCo"), act, [], fake_llm({}), settings, revenue_ctx=ctx)
-    assert run_company_l1([m_rep]) == pytest.approx(0.75)
+    rep_ref = CompanyRef(company_id="c_rep", name="RepCo")
+    mod_ref = CompanyRef(company_id="c_mod", name="ModCo")
+    m_rep, _ = await match_company_activity(
+        rep_ref, act, documents=[], documents_by_id={}, llm=fake_llm({}), settings=settings, revenue_resolver=ctx
+    )
+    assert run_company_l1([rep_ref], [{"company_id": "c_rep", "company_matches": [m_rep.model_dump(mode="json")]}])[0][2] == pytest.approx(0.75)
 
     doc = make_source_doc("d1", "c_mod", "Power Systems buys hydrogen electrolyser units.")
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="hydrogen electrolyser units")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
-            "AdjudicatorOutput": [AdjudicatorOutput(verdict="include", confidence=0.9, exposure_estimate="significant", rationale="ok", relation="buys", citations=[make_citation(doc_id="d1", quote="hydrogen electrolyser units")])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="significant",
+                    citations=[make_citation(doc_id="d1", quote="hydrogen electrolyser units")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
+            "AdjudicatorOutput": [
+                AdjudicatorOutput(
+                    verdict="include",
+                    confidence=0.9,
+                    exposure_estimate="significant",
+                    adjudicator_rationale="ok",
+                    relation="buys",
+                    citations=[make_citation(doc_id="d1", quote="hydrogen electrolyser units")],
+                )
+            ],
         }
     )
-    m_mod, _ = await match_company_activity(CompanyRef(company_id="c_mod", name="ModCo"), act, [doc], llm, settings, revenue_ctx=ctx)
-    assert run_company_l1([m_mod]) is None
+    m_mod, _ = await match_company_activity(
+        mod_ref, act, documents=[doc], documents_by_id={doc.doc_id: doc}, llm=llm, settings=settings, revenue_resolver=ctx
+    )
+    assert run_company_l1([mod_ref], [{"company_id": "c_mod", "company_matches": [m_mod.model_dump(mode="json")]}])[0][2] is None
 
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_408", run_type="theme", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=2))
-    rstore.save_companies("r_408", [CompanyRef(company_id="c_rep", name="RepCo"), CompanyRef(company_id="c_mod", name="ModCo")])
-    rstore.append_result("r_408", {"company_id": "c_rep", "company_name": "RepCo", "matches": [m_rep.model_dump(mode="json")]})
-    rstore.append_result("r_408", {"company_id": "c_mod", "company_name": "ModCo", "matches": [m_mod.model_dump(mode="json")]})
+    rstore.save_companies("r_408", [rep_ref, mod_ref])
+    rstore.append_result("r_408", {"company_id": "c_rep", "name": "RepCo", "company_matches": [m_rep.model_dump(mode="json")]})
+    rstore.append_result("r_408", {"company_id": "c_mod", "name": "ModCo", "company_matches": [m_mod.model_dump(mode="json")]})
 
     set_principal("viewer", "vic", "Vic")
     rows = {r["name"]: r for r in api_client.get("/api/themes/runs/r_408/exposure").json()["rows"]}
@@ -476,21 +639,31 @@ async def test_t4_08_xbrl_revenue_share_and_judge_relation_to_exposure_and_l1(
 
 @pytest.mark.tier4
 async def test_t4_09_funnel_tune_to_production_activation_and_model_failure_fallback(
-    isolated_env, monkeypatch, run_cli, fake_llm, caplog
+    isolated_pg_db, isolated_env, monkeypatch, run_cli, fake_llm, caplog
 ):
     """T4-09: Untuned skips -> failing tune keeps file intact -> passing tune activates -> classify failure falls back."""
     from arp import models as arp_models
-    from arp.research import funnel as funnel_mod
+    from arp.research import match_graph
     from arp.research.funnel_thresholds import thresholds_for
-    from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
+    from arp.research.matcher_agents import AdjudicatorOutput
 
+    ensure_schema(isolated_pg_db)
     tf = isolated_env["runs_dir"].parent / "t409_thresholds.json"
     tf.write_text(json.dumps({"default": {"k1": 25, "k2": 6, "t_rerank": 1.0, "t_entail": 0.5}}), encoding="utf-8")
     assert thresholds_for("theme_t409", path=tf, tuned_only=True) is None
 
     set_dir = isolated_env["runs_dir"].parent / "s409"
     docs_dir = isolated_env["documents_dir"] / "d409"
+    write_exposure_golden_set(
+        set_dir.parent,
+        set_dir.name,
+        cases=[
+            {"case_id": "t1", "company": "T1", "split": "tune", "label": "core"},
+            {"case_id": "h1", "company": "H1", "split": "holdout", "label": "core"},
+        ],
+        kind="activity",
+        subject="Wind turbine manufacturing",
+    )
     (set_dir / "taxonomies" / "tax_s409").mkdir(parents=True, exist_ok=True)
     tax = {
         "taxonomy_id": "tax_s409",
@@ -503,34 +676,59 @@ async def test_t4_09_funnel_tune_to_production_activation_and_model_failure_fall
     }
     (set_dir / "taxonomies" / "tax_s409" / "v1.json").write_text(json.dumps(tax), encoding="utf-8")
     (set_dir / "taxonomies" / "tax_s409" / "latest.json").write_text('{"latest_version": 1}', encoding="utf-8")
-    (set_dir / "set.json").write_text(
-        json.dumps({"set_id": "s409", "kind": "activity", "cases": [{"case_id": "t1", "company_id": "t1", "company_name": "T1", "split": "tune", "label": "core"}, {"case_id": "h1", "company_id": "h1", "company_name": "H1", "split": "holdout", "label": "core"}]}),
-        encoding="utf-8",
-    )
     for cid, txt in (("t1", "wind turbine positive"), ("h1", "wind turbine positive")):
         (docs_dir / cid / "other").mkdir(parents=True, exist_ok=True)
         (docs_dir / cid / "other" / f"{cid}.txt").write_text(txt, encoding="utf-8")
 
     monkeypatch.setenv("ARP_FUNNEL_THRESHOLDS_PATH", str(tf))
-    monkeypatch.setattr(arp_models, "embed", lambda texts, **_kw: [[1.0, 0.0]] * len(texts))
-    monkeypatch.setattr(arp_models, "rerank", lambda _q, texts, **_kw: [3.0] * len(texts))
-    monkeypatch.setattr(arp_models, "classify", lambda pairs, **_kw: [{"entailment": 0.9} for _ in pairs])
+    prov = {"capability": "test", "source": "local"}
+    monkeypatch.setattr(
+        arp_models, "embed", lambda texts, **_kw: (np.tile(np.array([1.0, 0.0], dtype=np.float32), (len(texts), 1)), prov)
+    )
+    monkeypatch.setattr(arp_models, "rerank", lambda _q, texts, **_kw: ([3.0] * len(texts), prov))
+    monkeypatch.setattr(
+        arp_models, "classify", lambda texts, labels, **_kw: ([{lab: 0.9 for lab in labels} for _ in texts], prov)
+    )
 
     assert run_cli("golden-set", "funnel-tune", "--set", str(set_dir), "--documents-dir", str(docs_dir), "--min-recall", "0.5").exit_code == 0
-    assert thresholds_for("theme_t409", path=tf, tuned_only=True) is not None
+    tuned = thresholds_for("theme_t409", path=tf, tuned_only=True)
+    assert tuned is not None
 
-    monkeypatch.setattr(funnel_mod, "score_pair", lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("gpu down")))
+    monkeypatch.setattr(match_graph, "score_pair", lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("gpu down")))
     doc = make_source_doc("d1", "c1", "Wind turbine manufacturing.")
     act = ActivityDefinition(activity_id="a1", name="Wind", in_scope_description="Wind.", out_of_scope_description="No.", seed_keywords=["wind"])
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="Wind turbine manufacturing.")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
-            "AdjudicatorOutput": [AdjudicatorOutput(verdict="include", confidence=0.9, exposure_estimate="significant", rationale="ok", citations=[make_citation(doc_id="d1", quote="Wind turbine manufacturing.")])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="significant",
+                    citations=[make_citation(doc_id="d1", quote="Wind turbine manufacturing.")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
+            "AdjudicatorOutput": [
+                AdjudicatorOutput(
+                    verdict="include",
+                    confidence=0.9,
+                    exposure_estimate="significant",
+                    adjudicator_rationale="ok",
+                    citations=[make_citation(doc_id="d1", quote="Wind turbine manufacturing.")],
+                )
+            ],
         }
     )
     with caplog.at_level("WARNING"):
-        match, _ = await match_company_activity(CompanyRef(company_id="c1", name="C1"), act, [doc], llm, Settings(hybrid_retrieval_enabled=False, rerank_enabled=False, models_universe_funnel_enabled=True))
+        match, _ = await match_graph.match_company_activity(
+            CompanyRef(company_id="c1", name="C1"),
+            act,
+            documents=[doc],
+            documents_by_id={doc.doc_id: doc},
+            llm=llm,
+            settings=Settings(hybrid_retrieval_enabled=False, rerank_enabled=False, models_universe_funnel_enabled=True),
+            funnel_thresholds=tuned,
+        )
     assert match.funnel is None and match.verdict == "include"
 
 
@@ -543,7 +741,12 @@ def test_t4_10_risk_view_cli_to_risk_mode_api_to_risk_scorecard(
     from arp.api.routers import themes as themes_router
 
     upgrade_head(isolated_pg_db)
-    monkeypatch.setattr(arp_models, "classify", lambda pairs, **_kw: [{"entailment": 0.8 if "water" in p[1].lower() else 0.1} for p in pairs])
+    prov = {"capability": "nli", "source": "local"}
+    monkeypatch.setattr(
+        arp_models,
+        "classify",
+        lambda texts, labels, **_kw: ([{lab: (0.8 if "water" in lab.lower() else 0.1) for lab in labels} for _ in texts], prov),
+    )
     standins_dir.write_model("MitigationQuotes", {"output": {"quotes": ["We installed closed-loop water recycling."]}})
 
     filing = isolated_env["runs_dir"].parent / "k410.html"
@@ -594,13 +797,22 @@ async def test_t4_11_signal_store_full_lifecycle_retries_limiter_light_scan_and_
         return httpx.Response(200, json={"articles": [{"url": "https://n.ex/411", "title": "Grid AI", "seendate": "20261110T000000Z"}]})
 
     store = SignalStore(isolated_pg_db)
-    light_scan = await et_pipe.run_light_scan([GdeltSource(transport=httpx.MockTransport(handler))], store, Settings())
+    light_scan = await et_pipe.run_light_scan(
+        [GdeltSource(query_terms=["one"], transport=httpx.MockTransport(handler))], store, Settings()
+    )
     assert light_scan.kind == "light" and light_scan.items_new["gdelt"] >= 1
 
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     tstore = TopicStateStore(isolated_env["emerging_themes_state_dir"] / "topics", dsn=isolated_pg_db)
-    run_id = et_pipe.create_emerging_themes_run([], Settings(), rstore)
-    monkeypatch.setattr(et_pipe, "tag_mention", lambda m, _llm: (ExtractedTag(mention_id=m.mention_id, label="Grid AI", claim="Grid", quote="Grid", grounded=True), []))
+    run_id = et_pipe.create_emerging_themes_run(rstore, [], triggered_by="test")
+
+    async def _fake_tag(m, _llm, fuzzy_threshold=0.92):
+        return (
+            [ExtractedTag(mention_id=m.mention_id, label="Grid AI", claim="Grid", quote="Grid", grounded=True)],
+            LLMUsage(),
+        )
+
+    monkeypatch.setattr(et_pipe, "tag_mention", _fake_tag)
     await et_pipe.execute_emerging_themes_run(
         run_id, [], llm=fake_llm({}), settings=Settings(), run_store=rstore, topic_store=tstore, sources=[], signal_store=store, fetch=False
     )
@@ -624,8 +836,20 @@ def test_t4_12_multi_scan_theme_radar_lineage_action_strength_and_promotion(
     rstore = RunStore(schema_dsn, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_412", run_type="emerging_themes", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1))
 
-    tstore.save_period("2026-W42", [TopicCluster(cluster_id="p1", representative_label="Liquid Cooling", member_labels=["Liquid Cooling"], member_tag_ids=["t1"], mention_count=2, source_types=[MentionSourceType.GDELT], source_counts={"news": 2}), TopicCluster(cluster_id="bg1", representative_label="BG", member_labels=["BG"], member_tag_ids=["t2"], mention_count=98, source_types=[MentionSourceType.GDELT], source_counts={"news": 98})])
-    tstore.save_period("2026-W43", [TopicCluster(cluster_id="p2", representative_label="Liquid Cooling", member_labels=["Liquid Cooling"], member_tag_ids=["t3"], mention_count=30, source_types=[MentionSourceType.GDELT, MentionSourceType.EDGAR_FTS], source_counts={"news": 15, "filings": 15}), TopicCluster(cluster_id="bg2", representative_label="BG", member_labels=["BG"], member_tag_ids=["t4"], mention_count=70, source_types=[MentionSourceType.GDELT], source_counts={"news": 70})])
+    tstore.save_period(
+        "2026-W42",
+        [
+            TopicCluster(cluster_id="p1", period="2026-W42", representative_label="Liquid Cooling", member_labels=["Liquid Cooling"], member_tag_ids=["t1"], mention_count=2, source_types=[MentionSourceType.GDELT], source_counts={"news": 2}),
+            TopicCluster(cluster_id="bg1", period="2026-W42", representative_label="BG", member_labels=["BG"], member_tag_ids=["t2"], mention_count=98, source_types=[MentionSourceType.GDELT], source_counts={"news": 98}),
+        ],
+    )
+    tstore.save_period(
+        "2026-W43",
+        [
+            TopicCluster(cluster_id="p2", period="2026-W43", representative_label="Liquid Cooling", member_labels=["Liquid Cooling"], member_tag_ids=["t3"], mention_count=30, source_types=[MentionSourceType.GDELT, MentionSourceType.EDGAR_FTS], source_counts={"news": 15, "filings": 15}),
+            TopicCluster(cluster_id="bg2", period="2026-W43", representative_label="BG", member_labels=["BG"], member_tag_ids=["t4"], mention_count=70, source_types=[MentionSourceType.GDELT], source_counts={"news": 70}),
+        ],
+    )
     tstore.save_lineage_events("2026-W43", [LineageEvent(transition=LineageTransition.GROWTH, period="2026-W43", cluster_id="p2", prior_cluster_ids=["p1"], overlap_score=0.9), LineageEvent(transition=LineageTransition.GROWTH, period="2026-W43", cluster_id="bg2", prior_cluster_ids=["bg1"], overlap_score=0.9)])
 
     m1 = RawMention(mention_id="m1", source_type=MentionSourceType.EDGAR_FTS, title="Capex", text="x", url="https://sec.gov/1")
@@ -639,8 +863,19 @@ def test_t4_12_multi_scan_theme_radar_lineage_action_strength_and_promotion(
             cluster_id="p2",
             theme_name="Liquid Cooling",
             description="Datacentre liquid cooling",
-            period="2026-W43",
-            company_exposures=[CompanyExposure(company_id="cool1", company_name="CoolCo", exposure_score=0.9, action_strength=strength, strongest_action=ActionType.CAPEX, strongest_claim="Expanded fab", source_count=1)],
+            first_detected_date="2026-10-15",
+            signal_velocity=3.0,
+            company_exposure=[
+                CompanyExposure(
+                    company_id="cool1",
+                    role="enabler",
+                    role_rationale="Expanded liquid-cooling fab capacity.",
+                    action_strength=strength,
+                    strongest_action=ActionType.CAPEX,
+                    strongest_claim="Expanded fab",
+                    source_count=1,
+                )
+            ],
         )
     )
     set_principal("viewer", "vic", "Vic")
@@ -648,7 +883,7 @@ def test_t4_12_multi_scan_theme_radar_lineage_action_strength_and_promotion(
     assert rad1["themes"][0]["flag"] == "accelerating"
     assert rad1["companies"][0]["action_strength"] == 76
 
-    rstore.append_decision("r_412", {"theme_id": "th_412", "action": "promote", "decided_at": now_iso(), "decided_by": "ada"})
+    rstore.append_decision_row("r_412", {"theme_id": "th_412", "action": "promote", "decided_at": now_iso(), "decided_by": "ada"})
     rad2 = api_client.get("/api/emerging-themes/radar").json()
     assert rad2["themes"][0]["status"] == "promoted"
 
@@ -684,7 +919,7 @@ async def test_t4_14_cross_track_signal_store_to_radar_to_exiobase_theme_exposur
     """T4-14: Cross-Track C -> B workflow: SignalStore -> Radar -> EXIOBASE Taxonomy -> Shared Retrieval -> Exposure & Quality."""
     from arp.emerging_themes.signal_store import SignalStore
     from arp.research.match_graph import match_company_activity
-    from arp.research.matcher_agents import AdjudicatorOutput, AdvocateOutput, OpposingOutput
+    from arp.research.matcher_agents import AdjudicatorOutput
     from arp.retrieval import embeddings
     from arp.schemas.taxonomy import DerivationMethod
     from arp.schemas.thematic import ThemeDefinition
@@ -696,7 +931,7 @@ async def test_t4_14_cross_track_signal_store_to_radar_to_exiobase_theme_exposur
     assert sig_store.add_items([RawMention(source_type=MentionSourceType.GDELT, title="Grid Battery", text="Utility battery capex", url="https://u/414")], seen_at=datetime.now(UTC)) == 1
 
     tstore = TopicStateStore(isolated_env["emerging_themes_state_dir"] / "topics", dsn=isolated_pg_db)
-    tstore.save_period("2026-W45", [TopicCluster(cluster_id="c414", representative_label="Grid Battery", member_labels=["Grid Battery"], member_tag_ids=["t1"], mention_count=5, source_types=[MentionSourceType.GDELT], source_counts={"news": 5})])
+    tstore.save_period("2026-W45", [TopicCluster(cluster_id="c414", period="2026-W45", representative_label="Grid Battery", member_labels=["Grid Battery"], member_tag_ids=["t1"], mention_count=5, source_types=[MentionSourceType.GDELT], source_counts={"news": 5})])
     set_principal("viewer", "vic", "Vic")
     assert len(api_client.get("/api/emerging-themes/radar").json()["themes"]) == 1
 
@@ -707,18 +942,41 @@ async def test_t4_14_cross_track_signal_store_to_radar_to_exiobase_theme_exposur
     doc = make_source_doc("d1", "c_bat", "Utility grid battery manufacturing expansion.")
     llm = fake_llm(
         {
-            "AdvocateOutput": [AdvocateOutput(supports=True, rationale="ok", citations=[make_citation(doc_id="d1", quote="grid battery manufacturing")])],
-            "OpposingOutput": [OpposingOutput(challenges=False, rationale="ok", citations=[])],
-            "AdjudicatorOutput": [AdjudicatorOutput(verdict="include", confidence=0.92, exposure_estimate="pure_play", rationale="ok", relation="makes", citations=[make_citation(doc_id="d1", quote="grid battery manufacturing")])],
+            "AgentOpinion": [
+                AgentOpinion(
+                    stance="for",
+                    rationale="ok",
+                    exposure_estimate="pure_play",
+                    citations=[make_citation(doc_id="d1", quote="grid battery manufacturing")],
+                ),
+                AgentOpinion(stance="against", rationale="ok", exposure_estimate="none", citations=[]),
+            ],
+            "AdjudicatorOutput": [
+                AdjudicatorOutput(
+                    verdict="include",
+                    confidence=0.92,
+                    exposure_estimate="pure_play",
+                    adjudicator_rationale="ok",
+                    relation="makes",
+                    citations=[make_citation(doc_id="d1", quote="grid battery manufacturing")],
+                )
+            ],
         }
     )
-    match, _ = await match_company_activity(CompanyRef(company_id="c_bat", name="GridBat"), act, [doc], llm, Settings(hybrid_retrieval_enabled=False, rerank_enabled=False))
+    match, _ = await match_company_activity(
+        CompanyRef(company_id="c_bat", name="GridBat"),
+        act,
+        documents=[doc],
+        documents_by_id={doc.doc_id: doc},
+        llm=llm,
+        settings=Settings(hybrid_retrieval_enabled=False, rerank_enabled=False),
+    )
     assert match.evidence_status == "selected" and match.relation == "makes"
 
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_414", run_type="theme", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1, params={"taxonomy_id": tax.taxonomy_id, "taxonomy_version": tax.version}))
     rstore.save_companies("r_414", [CompanyRef(company_id="c_bat", name="GridBat")])
-    rstore.append_result("r_414", {"company_id": "c_bat", "company_name": "GridBat", "matches": [match.model_dump(mode="json")]})
+    rstore.append_result("r_414", {"company_id": "c_bat", "name": "GridBat", "company_matches": [match.model_dump(mode="json")]})
     exp = api_client.get("/api/themes/runs/r_414/exposure")
     assert exp.status_code == 200 and exp.json()["rows"][0]["role"] == "maker"
 

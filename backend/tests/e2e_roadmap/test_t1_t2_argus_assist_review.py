@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 
 import pytest
@@ -14,7 +15,8 @@ from arp.db.postgres_schema import ensure_schema
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
-from tests.e2e_roadmap.helpers import read_frontend_text, read_openapi
+from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from tests.e2e_roadmap.helpers import read_argus_page_text, read_frontend_text, read_openapi
 
 
 def _create_flow(runs_dir, *, started_by: str = "alice", companies: list[CompanyRef] | None = None, run_id: str | None = None) -> ArgusFlow:
@@ -27,7 +29,14 @@ def _create_flow(runs_dir, *, started_by: str = "alice", companies: list[Company
     return store.save(flow)
 
 
-def _seed_review_flow(dsn: str, runs_dir, *, flow_owner: str = "alice", suggested: float | None = 1180.0) -> tuple[str, str, str]:
+def _seed_review_flow(
+    dsn: str,
+    runs_dir,
+    *,
+    flow_owner: str = "alice",
+    suggested: float | None = 1180.0,
+    high_risk: bool = False,
+) -> tuple[str, str, str]:
     run_id = "run_assist_s5"
     item_key = "kay:capex:2025-12-31"
     store = RunStore(dsn, runs_dir)
@@ -35,26 +44,59 @@ def _seed_review_flow(dsn: str, runs_dir, *, flow_owner: str = "alice", suggeste
         RunManifest(run_id=run_id, run_type="extraction", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1)
     )
     store.save_companies(run_id, [CompanyRef(company_id="kay", name="Kay AG")])
+    schema = DataPointSchema(
+        schema_id="sch_assist",
+        name="Assist Schema",
+        fields=[
+            FieldDefinition(
+                field_id="capex",
+                name="Capex",
+                description="Capital expenditure.",
+                data_type=FieldDataType.CURRENCY_AMOUNT,
+                unit="EUR m",
+                extraction_instructions="Extract total capex.",
+                high_risk=high_risk,
+            )
+        ],
+    )
+    (store.run_dir(run_id) / "schema.json").write_text(schema.model_dump_json(indent=2), encoding="utf-8")
+    alternatives = (
+        [{"source": "verifier", "value": suggested, "raw_value_text": f"{suggested:,.0f}", "citations": []}]
+        if suggested is not None
+        else []
+    )
+    field_row = {
+        "field_id": "capex",
+        "field_name": "Capex",
+        "value": 1200.0,
+        "unit": "EUR m",
+        "period_end": "2025-12-31",
+        "route": "review",
+        "confidence": 0.65,
+        "citations": [{"doc_id": "d1", "quote": "Capex reached EUR 1,180 million.", "page": 4}],
+        "alternatives": alternatives,
+    }
+    store.append_result(
+        run_id,
+        {
+            "run_id": run_id,
+            "schema_id": "sch_assist",
+            "company_id": "kay",
+            "name": "Kay AG",
+            "fields": [field_row],
+            "documents": [],
+        },
+    )
     payload = {
+        "item_key": item_key,
         "company_id": "kay",
         "company_name": "Kay AG",
         "field_id": "capex",
         "field_name": "Capex",
         "period_end": "2025-12-31",
-        "field": {
-            "field_id": "capex",
-            "field_name": "Capex",
-            "value": 1200.0,
-            "unit": "EUR m",
-            "period_end": "2025-12-31",
-            "route": "review",
-            "confidence": 0.65,
-            "citations": [{"doc_id": "d1", "quote": "Capex reached EUR 1,180 million.", "page": 4}],
-        },
-        "suggested_correction": suggested,
+        "field": field_row,
     }
-    with transaction(dsn) as s:
-        s.add(m.ReviewItem(run_id=run_id, item_key=item_key, payload=payload))
+    store.append_review_item(run_id, payload)
     flow = _create_flow(runs_dir, started_by=flow_owner, companies=[CompanyRef(company_id="kay", name="Kay AG")], run_id=run_id)
     return flow.flow_id, run_id, item_key
 
@@ -210,10 +252,10 @@ def test_t1_assist_and_handoff_registered_in_openapi_and_frontend_review_compone
     assert "/api/argus/flows/{flow_id}/assist" in openapi["paths"]
     assert "/api/desk/turns/{turn_id}/extraction" in openapi["paths"]
 
-    review_tsx = read_frontend_text("src/pages/argus/ArgusReviewValue.tsx")
+    review_tsx = read_argus_page_text("ArgusReviewValue.tsx")
     pdf_tsx = read_frontend_text("src/components/argus/PdfPageView.tsx")
     assert "Review a value" in review_tsx
-    assert 'aria-label="Queue"' in review_tsx
+    assert re.search(r"""aria-label\s*=\s*["']Queue["']""", review_tsx)
     assert "Open the page in the PDF" in review_tsx
     assert "Close the PDF" in pdf_tsx
     assert "Zoom in" in pdf_tsx and "Zoom out" in pdf_tsx
@@ -222,9 +264,9 @@ def test_t1_assist_and_handoff_registered_in_openapi_and_frontend_review_compone
 @pytest.mark.tier1
 def test_t1_review_value_frontend_scopes_keyboard_nav_and_omits_escalate():
     """ArgusReviewValue scopes J/K/A/E/R inside Queue (never global window listener) and omits Escalate."""
-    review_tsx = read_frontend_text("src/pages/argus/ArgusReviewValue.tsx")
-    assert "window.addEventListener(\"keydown\"" not in review_tsx
-    assert "document.addEventListener(\"keydown\"" not in review_tsx
+    review_tsx = read_argus_page_text("ArgusReviewValue.tsx")
+    assert not re.search(r"""window\.addEventListener\(\s*["']keydown["']""", review_tsx)
+    assert not re.search(r"""document\.addEventListener\(\s*["']keydown["']""", review_tsx)
     assert "Approve" in review_tsx and "Edit value" in review_tsx and "Reject" in review_tsx
     assert "Escalate" not in review_tsx
     citation_panel = read_frontend_text("src/components/argus/CitationPanel.tsx")
@@ -360,18 +402,24 @@ def test_t2_assist_step_5_blind_second_reviewer_prompt_never_leaks_first_decisio
 ):
     """A blind second reviewer's Step 5 assist prompt must never include the first reviewer's decision."""
     ensure_schema(isolated_pg_db)
-    flow_id, run_id, item_key = _seed_review_flow(isolated_pg_db, isolated_env["runs_dir"], flow_owner="alice")
-    with transaction(isolated_pg_db) as s:
-        s.add(
-            m.ReviewDecision(
-                run_id=run_id,
-                item_key=item_key,
-                decision=m.DecisionKind.APPROVE,
-                comment="SECRET_FIRST_REVIEWER_NOTE_XYZ",
-                reviewer_id="alice",
-                reviewer_name="Alice",
-            )
-        )
+    flow_id, run_id, item_key = _seed_review_flow(
+        isolated_pg_db, isolated_env["runs_dir"], flow_owner="alice", high_risk=True
+    )
+    store = RunStore(isolated_pg_db, isolated_env["runs_dir"])
+    store.append_decision_row(
+        run_id,
+        {
+            "item_key": item_key,
+            "decision": "approve",
+            "step": "first",
+            "second_required": True,
+            "comment": "SECRET_FIRST_REVIEWER_NOTE_XYZ",
+            "reviewer": "Alice",
+            "user_id": "alice",
+            "role": "analyst",
+            "decided_at": now_iso(),
+        },
+    )
     standins_dir.write_model("AssistReply", {"output": {"say": "Check page 4.", "action_ids": [], "edits": [], "ask": []}})
 
     set_principal("analyst", "bob", "Bob")

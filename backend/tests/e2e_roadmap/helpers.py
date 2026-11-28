@@ -5,12 +5,13 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import re
 import subprocess
 import zipfile
 from pathlib import Path
 from typing import Any
 
-from arp.schemas.common import DocType, DocumentChunk, SourceDocument
+from arp.schemas.common import CompanyRef, DocType, DocumentChunk, SourceDocument
 
 TESTS_DIR = Path(__file__).resolve().parent
 BACKEND_ROOT = TESTS_DIR.parents[1]
@@ -298,9 +299,219 @@ def build_standin_company_match_payload(
         "verdict": verdict,
         "confidence": confidence,
         "exposure_estimate": exposure_estimate,
-        "rationale": "Grounded evidence supports the match.",
+        "adjudicator_rationale": "Grounded evidence supports the match.",
         "citations": [citation],
     }
     if relation is not None:
         out["relation"] = relation
     return {"output": out}
+
+
+def extract_jsx_visible_text(tsx_source: str) -> str:
+    """Extract user-visible JSX text nodes and UI copy props (label, title, placeholder, aria-label, description)."""
+    cleaned = re.sub(r"/\*.*?\*/", " ", tsx_source, flags=re.DOTALL)
+    cleaned = re.sub(r"//[^\n]*", " ", cleaned)
+    parts: list[str] = []
+    for match in re.finditer(r">([^<>{}]+)<", cleaned):
+        text = match.group(1).strip()
+        if text:
+            parts.append(text)
+    for match in re.finditer(r"""\b(?:label|title|placeholder|aria-label|description)\s*=\s*(?:"([^"]*)"|'([^']*)')""", cleaned):
+        val = (match.group(1) or match.group(2) or "").strip()
+        if val:
+            parts.append(val)
+    return "\n".join(parts)
+
+
+def seed_registry_company(
+    dsn: str,
+    company_id: str,
+    name: str,
+    *,
+    lei: str | None = None,
+    isin: str | None = None,
+    cik: str | None = None,
+):
+    """Seed a company into the Postgres `companies` / `company_identifiers` registry via public `resolve_company`."""
+    from arp.db.companies import resolve_company
+    from arp.db.session import transaction
+
+    ref = CompanyRef(company_id=company_id, name=name, lei=lei, isin=isin, cik=cik)
+    with transaction(dsn) as s:
+        res = resolve_company(s, ref)
+        assert res.company_id is not None
+        return res.company_id
+
+
+def make_segment_row(
+    company_id: str,
+    segment: str,
+    value: float,
+    *,
+    market: str = "sec",
+    fiscal_year: int = 2025,
+    metric: str = "revenue",
+    concept: str = "us-gaap:Revenues",
+    axis: str = "srt:StatementBusinessSegmentsAxis",
+    member: str | None = None,
+    unit: str = "USD",
+    period_start: str = "2025-01-01",
+    period_end: str = "2025-12-31",
+    accession: str = "0000123456-25-000001",
+    sum_matches_total: bool = True,
+    reconciling: float | None = None,
+    axis_kind: str = "segment",
+    level: str | None = "standard",
+):
+    """Construct a valid `arp.storage.xbrl_models.SegmentRow` matching the v2 schema."""
+    from arp.storage.xbrl_models import SegmentRow
+
+    member_id = member or f"co:{re.sub(r'[^A-Za-z0-9]+', '', segment)}Member"
+    return SegmentRow(
+        company_id=company_id,
+        market=market,
+        fiscal_year=fiscal_year,
+        metric=metric,
+        concept=concept,
+        axis=axis,
+        member=member_id,
+        segment=segment,
+        value=value,
+        unit=unit,
+        period_start=period_start,
+        period_end=period_end,
+        accession=accession,
+        sum_matches_total=sum_matches_total,
+        reconciling=reconciling,
+        axis_kind=axis_kind,
+        level=level,
+    )
+
+
+def build_fixture_value_chain(tmp_path: Path, run_cli) -> Path:
+    """Build a minimal valid EXIOBASE ValueChain directory in `tmp_path` via `arp io build-full`."""
+    from tests.io_tier_fixture import write_fixture_v
+
+    vc_dir = tmp_path / "vc_built"
+    res = run_cli("io", "build-full", str(write_fixture_v(tmp_path / "vc_src")), "--out", str(vc_dir))
+    assert res.exit_code == 0, res.output
+    return vc_dir
+
+
+def write_exposure_golden_set(
+    root: Path,
+    set_id: str,
+    cases: list[dict[str, Any]],
+    *,
+    kind: str = "activity",
+    subject: str = "Electrolyser manufacturing",
+    labels: list[str] | None = None,
+    checked_on: str = "2026-11-25",
+) -> Path:
+    """Write a valid exposure golden set (`cases.json` + local docs) matching `arp.golden_set.exposure.ExposureSet`."""
+    set_dir = root / set_id
+    docs_dir = set_dir / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    default_labels = (
+        ["exposed_disclosed", "exposed_undisclosed", "not_exposed"]
+        if kind == "risk"
+        else ["core", "peripheral", "not"]
+    )
+    normalized_cases: list[dict[str, Any]] = []
+    for idx, case in enumerate(cases, start=1):
+        case_id = case.get("case_id", f"c{idx}")
+        doc_rel = f"docs/{case_id}.txt"
+        doc_text = case.get("doc_text") or (
+            f"{case['company']} annual report 2025: detailed operational disclosure for {subject}."
+        )
+        (set_dir / doc_rel).write_text(doc_text, encoding="utf-8")
+        entry: dict[str, Any] = {
+            "case_id": case_id,
+            "company": case["company"],
+            "label": case["label"],
+            "role": case.get("role", "pure_player" if case["label"] not in ("not", "not_exposed", "negative") else "none"),
+            "rationale": case.get("rationale", f"Documented evidence for {case['company']}."),
+            "label_sources": case.get("label_sources", [f"https://example.com/filings/{case_id}"]),
+            "documents": case.get("documents", [{"path": doc_rel}]),
+        }
+        if "split" in case and case["split"] is not None:
+            entry["split"] = case["split"]
+        if "nace_code" in case and case["nace_code"] is not None:
+            entry["nace_code"] = case["nace_code"]
+        normalized_cases.append(entry)
+    payload = {
+        "set_id": set_id,
+        "kind": kind,
+        "subject": subject,
+        "labels": labels or default_labels,
+        "checked_on": checked_on,
+        "cases": normalized_cases,
+    }
+    (set_dir / "cases.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return set_dir
+
+
+def release_taxonomy_schema(dsn: str, taxonomy):
+    """Build, save, and release the extraction `DataPointSchema` for a ratified taxonomy version."""
+    from arp.db.fields import SchemaRegistry
+    from arp.research.taxonomy_schema import build_taxonomy_schema
+
+    reg = SchemaRegistry(dsn)
+    saved = reg.save(build_taxonomy_schema(taxonomy))
+    return reg.release(saved.schema_id, saved.version, released_by="e2e_tester")
+
+
+def make_minimal_revenue_schema(activity_id: str = "elec", taxonomy_id: str = "t_rev"):
+    """Build a minimal `DataPointSchema` suitable for `RevenueResolverContext` unit/E2E tests."""
+    from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+
+    return DataPointSchema(
+        schema_id=f"sch_{taxonomy_id}_v1",
+        name=f"Schema {taxonomy_id}",
+        description="Minimal revenue schema",
+        fields=[
+            FieldDefinition(
+                field_id=f"{taxonomy_id}_{activity_id}_revenue_pct",
+                name="Activity revenue %",
+                description="Share of revenue from activity",
+                data_type=FieldDataType.PERCENTAGE,
+                extraction_instructions="Extract explicitly stated revenue percentage.",
+            )
+        ],
+    )
+
+
+def make_revenue_resolver_ctx(
+    *,
+    catalogue_by_company: dict[str, list] | None = None,
+    mappings: list | None = None,
+    settings=None,
+    schema=None,
+    activity_id: str = "elec",
+    **extra_kwargs: Any,
+):
+    """Build a valid `RevenueResolverContext` with required `registry`, `settings`, and `schema`."""
+    from arp.config import Settings
+    from arp.ingestion.registry import DocumentSourceRegistry
+    from arp.research.revenue_exposure.resolver import RevenueResolverContext
+
+    return RevenueResolverContext(
+        catalogue_by_company=catalogue_by_company or {},
+        mappings=mappings or [],
+        registry=DocumentSourceRegistry([]),
+        settings=settings or Settings(),
+        schema=schema or make_minimal_revenue_schema(activity_id=activity_id),
+        **extra_kwargs,
+    )
+
+
+def read_argus_page_text(page_filename: str) -> str:
+    """Read an Argus page from `frontend/src/pages/<name>` (or `frontend/src/pages/argus/<name>` if placed there)."""
+    direct = FRONTEND_ROOT / "src" / "pages" / page_filename
+    nested = FRONTEND_ROOT / "src" / "pages" / "argus" / page_filename
+    if direct.is_file():
+        return direct.read_text(encoding="utf-8")
+    if nested.is_file():
+        return nested.read_text(encoding="utf-8")
+    raise AssertionError(f"Expected Argus frontend page missing at {direct} (and {nested})")
+

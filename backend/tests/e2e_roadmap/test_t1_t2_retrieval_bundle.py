@@ -49,8 +49,11 @@ def test_t1_bundle_settings_default_false_and_toggle_via_env(monkeypatch):
 
 
 @pytest.mark.tier1
-def test_t1_bundle_field_query_passed_to_embedder_and_reranker(monkeypatch):
+def test_t1_bundle_field_query_passed_to_embedder_and_reranker(isolated_pg_db, monkeypatch):
     """With retrieval_field_query_enabled=True, embedder & reranker receive name+description+instructions."""
+    from arp.db.postgres_schema import ensure_schema
+
+    ensure_schema(isolated_pg_db)
     seen_embed_queries: list[str] = []
     seen_rerank_queries: list[str] = []
 
@@ -68,6 +71,7 @@ def test_t1_bundle_field_query_passed_to_embedder_and_reranker(monkeypatch):
 
     doc = make_source_doc("d1", "c1", "Scope 1 emissions for the group were 420,000 tCO2e in FY2025.")
     settings = Settings(
+        postgres_dsn=isolated_pg_db,
         hybrid_retrieval_enabled=True,
         rerank_enabled=True,
         retrieval_field_query_enabled=True,
@@ -234,6 +238,7 @@ def test_t2_bundle_rerank_pieces_noop_without_parents_and_tiebreak_lowest_char_s
 @pytest.mark.tier2
 def test_t2_bundle_reranker_failure_fails_open_and_still_applies_drop_overlaps(monkeypatch):
     """If rerank._score raises RuntimeError, retrieval order is preserved and drop_overlaps still runs."""
+    monkeypatch.setattr(rerank, "_unavailable", False)
     monkeypatch.setattr(rerank, "_score", lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("model unavailable")))
     a = make_chunk("A", "emissions emissions emissions", doc_id="d1", char_start=0, char_end=500)
     dup = make_chunk("DUP", "emissions emissions", doc_id="d1", char_start=10, char_end=490)

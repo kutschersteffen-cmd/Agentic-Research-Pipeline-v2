@@ -2,18 +2,46 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import sqlite3
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from arp.db.postgres_schema import ensure_schema
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.job_runtime import trace as canonical_trace
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.parsed_content_cache import SCHEMA as PARSED_SCHEMA
 from tests.e2e_roadmap.helpers import make_chunk, minimal_pdf_bytes
+
+LEGACY_PARSED_SCHEMA = """
+CREATE TABLE IF NOT EXISTS parsed_content (
+    id              INTEGER PRIMARY KEY,
+    content_key     TEXT    NOT NULL,
+    key_kind        TEXT    NOT NULL,
+    parser_version  TEXT    NOT NULL,
+    source_suffix   TEXT    NOT NULL,
+    full_text       TEXT    NOT NULL,
+    page_breaks     TEXT    NOT NULL DEFAULT '[]',
+    table_spans     TEXT    NOT NULL DEFAULT '[]',
+    text_sha256     TEXT    NOT NULL,
+    char_len        INTEGER NOT NULL,
+    byte_size       INTEGER NOT NULL,
+    created_at      TEXT    NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_parsed_content_key
+    ON parsed_content (content_key, parser_version);
+CREATE TABLE IF NOT EXISTS file_identity (
+    abs_path     TEXT    PRIMARY KEY,
+    size_bytes   INTEGER NOT NULL,
+    mtime_ns     INTEGER NOT NULL,
+    content_key  TEXT    NOT NULL,
+    seen_at      TEXT    NOT NULL
+);
+"""
 
 EXPECTED_REPORT_KEYS = {
     "parser",
@@ -158,13 +186,14 @@ def test_t1_parse_report_text_and_html_exact_8_keys(tmp_path):
 
 
 @pytest.mark.tier1
-def test_t1_parse_report_persisted_and_cached_in_sqlite_document_store(tmp_path):
+def test_t1_parse_report_persisted_and_cached_in_sqlite_document_store(tmp_path, isolated_pg_db):
     """DocumentContentStore persists parse_report and returns identical dict on cache hit without re-parsing."""
     from arp.ingestion.local_files import parse_file_with_report
 
+    ensure_schema(isolated_pg_db)
     doc_path = tmp_path / "sample.txt"
     doc_path.write_text("Total capex was EUR 1,200 million in 2025.", encoding="utf-8")
-    store = DocumentContentStore(tmp_path / "content_store", enabled=True)
+    store = DocumentContentStore(tmp_path / "content_store", enabled=True, dsn=isolated_pg_db)
 
     calls = 0
 
@@ -188,12 +217,13 @@ def test_t1_parse_report_persisted_and_cached_in_sqlite_document_store(tmp_path)
 
 
 @pytest.mark.tier1
-def test_t1_parse_report_pdf_parser_version_and_local_source_wiring(tmp_path, monkeypatch):
+def test_t1_parse_report_pdf_parser_version_and_local_source_wiring(tmp_path, isolated_pg_db, monkeypatch):
     """parser_version stays logic=3|... and LocalFileDocumentSource stores parse_report in content.db."""
     from arp.ingestion import local_files
     from arp.ingestion.local_files import LocalFileDocumentSource
     from arp.schemas.common import CompanyRef
 
+    ensure_schema(isolated_pg_db)
     assert parser_version().startswith("logic=3|")
     docs_root = tmp_path / "docs"
     comp_dir = docs_root / "acme" / "annual_report"
@@ -209,11 +239,11 @@ def test_t1_parse_report_pdf_parser_version_and_local_source_wiring(tmp_path, mo
         lambda _p: (f"{long_p1}\n\n{short_p2}", [0, len(long_p1) + 2], []),
     )
 
-    store = DocumentContentStore(tmp_path / "store", enabled=True)
+    store = DocumentContentStore(tmp_path / "store", enabled=True, dsn=isolated_pg_db)
     source = LocalFileDocumentSource(docs_root, content_store=store)
-    docs = source.fetch(CompanyRef(company_id="acme", name="Acme"))
+    docs = asyncio.run(source.fetch(CompanyRef(company_id="acme", name="Acme")))
     assert len(docs) == 1
-    ckey = store._content.content_key_for_file(pdf_path)
+    ckey = store.content_key_for_file(pdf_path)
     cached = store.lookup(ckey, parser_version())
     assert cached is not None and cached.parse_report is not None
     assert cached.parse_report["page_count"] == 2
@@ -269,10 +299,14 @@ def test_t2_trace_empty_query_and_reused_explain_clears_stale_pieces():
 
 
 @pytest.mark.tier2
-def test_t2_trace_explain_causes_zero_selection_drift_and_walkthrough_strips_internals():
+def test_t2_trace_explain_causes_zero_selection_drift_and_walkthrough_strips_internals(isolated_env, isolated_pg_db):
     """select_relevant_chunks output is identical with vs without explain; walkthrough hides ranking/sub_seconds."""
+    from arp.config import Settings
+    from arp.db.runs import RunStore
+    from arp.schemas.common import JobStatus, RunManifest
     from arp.walkthrough import view as wt_view
 
+    ensure_schema(isolated_pg_db)
     chunks = [make_chunk(f"c{i}", f"Scope emissions figure {i} {'emissions ' * (5 - i)}") for i in range(6)]
     without_exp = select_relevant_chunks(chunks, ["emissions"], max_chunks=4)
     with_exp = select_relevant_chunks(chunks, ["emissions"], max_chunks=4, explain={})
@@ -286,8 +320,44 @@ def test_t2_trace_explain_causes_zero_selection_drift_and_walkthrough_strips_int
     )
     assert set(base_entry.keys()) == EXPECTED_FIELD_ENTRY_KEYS
     assert set(rich_entry.keys()) == EXPECTED_FIELD_ENTRY_KEYS
-    for helper_name in dir(wt_view):
-        assert "sub_seconds" not in helper_name
+
+    run_store = RunStore(isolated_pg_db, isolated_env["runs_dir"])
+    settings = Settings(runs_dir=isolated_env["runs_dir"], postgres_dsn=isolated_pg_db)
+    outputs: list[dict] = []
+    for run_id, trace_entry in (("wt_base", base_entry), ("wt_rich", rich_entry)):
+        run_store.save_manifest(RunManifest(run_id=run_id, run_type="extraction", status=JobStatus.COMPLETED))
+        run_store.append_result(
+            run_id,
+            {
+                "company_id": "c1",
+                "name": "Acme Corp",
+                "schema_id": "sch_wt",
+                "run_id": run_id,
+                "fields": [
+                    {
+                        "field_id": "f1",
+                        "field_name": "Scope 1",
+                        "value": 420.0,
+                        "unit": "tCO2e",
+                        "period_end": "2025-12-31",
+                        "basis": None,
+                        "citations": [],
+                    }
+                ],
+                "documents": [],
+            },
+        )
+        canonical_trace.write_trace(run_store, run_id, "c1", {"fields": {"f1": trace_entry}})
+        wt = wt_view.build_walkthrough(
+            run_store, None, settings, run_id=run_id, company_id="c1", item="f1", period_end="2025-12-31", basis=None
+        )
+        outputs.append(wt)
+
+    wt_base, wt_rich = outputs
+    rich_json = json.dumps(wt_rich)
+    assert '"ranking"' not in rich_json
+    assert '"sub_seconds"' not in rich_json
+    assert {k: v for k, v in wt_base.items() if k != "run_id"} == {k: v for k, v in wt_rich.items() if k != "run_id"}
 
 
 @pytest.mark.tier2
@@ -303,18 +373,18 @@ def test_t2_parse_report_first_three_elements_identical_to_parse_file_to_text_wi
 
 
 @pytest.mark.tier2
-def test_t2_parse_report_legacy_sqlite_content_db_upgrades_without_reparsing(tmp_path):
+def test_t2_parse_report_legacy_sqlite_content_db_upgrades_without_reparsing(tmp_path, isolated_pg_db):
     """Legacy content.db without parse_report column upgrades cleanly and reads legacy rows as None."""
+    ensure_schema(isolated_pg_db)
     store_dir = tmp_path / "legacy_store"
     store_dir.mkdir(parents=True)
     db_path = store_dir / "content.db"
     doc_path = tmp_path / "legacy.txt"
     doc_path.write_text("Legacy cached text.", encoding="utf-8")
 
-    # Build legacy SQLite schema explicitly WITHOUT parse_report column
+    # Build legacy SQLite schema explicitly WITHOUT parse_report column (no trailing comma)
     conn = sqlite3.connect(db_path)
-    legacy_ddl = "\n".join(line for line in PARSED_SCHEMA.splitlines() if "parse_report" not in line)
-    conn.executescript(legacy_ddl)
+    conn.executescript(LEGACY_PARSED_SCHEMA)
     import hashlib
 
     ckey = hashlib.sha256(doc_path.read_bytes()).hexdigest()
@@ -327,7 +397,7 @@ def test_t2_parse_report_legacy_sqlite_content_db_upgrades_without_reparsing(tmp
     conn.commit()
     conn.close()
 
-    store = DocumentContentStore(store_dir, enabled=True)
+    store = DocumentContentStore(store_dir, enabled=True, dsn=isolated_pg_db)
     cached = store.get_or_parse(
         doc_path,
         parser_version=parser_version(),

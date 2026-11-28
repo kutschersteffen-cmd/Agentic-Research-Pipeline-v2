@@ -14,7 +14,13 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import DataPointSchema, DerivedRule, FieldDataType, FieldDefinition
-from tests.e2e_roadmap.helpers import read_frontend_text, read_openapi, run_node_ts
+from tests.e2e_roadmap.helpers import (
+    extract_jsx_visible_text,
+    read_argus_page_text,
+    read_frontend_text,
+    read_openapi,
+    run_node_ts,
+)
 
 
 def _seed_extraction_run_with_field(
@@ -48,23 +54,38 @@ def _seed_extraction_run_with_field(
         )
     )
     store.save_companies(run_id, [CompanyRef(company_id=company_id, name=company_name)])
-    field_def = FieldDefinition(
-        field_id=field_id,
-        name=field_name,
-        description=field_name,
-        data_type=FieldDataType.BOOLEAN if derived else FieldDataType.NUMBER,
-        unit=unit,
-        extraction_instructions="Extract value.",
-        derived_rule=DerivedRule(all_of=["a"]) if derived else None,
+    fields = []
+    if derived:
+        fields.append(
+            FieldDefinition(
+                field_id="a",
+                name="Input A",
+                description="Boolean input A for derived rule.",
+                data_type=FieldDataType.BOOLEAN,
+                extraction_instructions="Extract input A.",
+            )
+        )
+    fields.append(
+        FieldDefinition(
+            field_id=field_id,
+            name=field_name,
+            description=field_name,
+            data_type=FieldDataType.BOOLEAN if derived else FieldDataType.NUMBER,
+            unit=unit,
+            extraction_instructions="Extract value.",
+            derived_rule=DerivedRule(all_of=["a"]) if derived else None,
+        )
     )
-    schema = DataPointSchema(schema_id="sch_ledger", name="Ledger Schema", fields=[field_def])
+    schema = DataPointSchema(schema_id="sch_ledger", name="Ledger Schema", fields=fields)
     (store.run_dir(run_id) / "schema.json").write_text(schema.model_dump_json(indent=2), encoding="utf-8")
     store.append_result(
         run_id,
         {
+            "run_id": run_id,
+            "schema_id": "sch_ledger",
             "company_id": company_id,
             "issuer_key": company_id,
-            "company_name": company_name,
+            "name": company_name,
             "fields": [
                 {
                     "field_id": field_id,
@@ -179,19 +200,21 @@ def test_t1_argus_ledger_latest_decision_wins_and_calculated_status(
     from arp.schemas.review import field_item_key
 
     item_key = field_item_key("acme", "capex", "2025-12-31")
-    with transaction(isolated_pg_db) as s:
-        s.add(m.ReviewItem(run_id="r_old", item_key=item_key, payload={"company_id": "acme", "field_id": "capex"}))
-        s.add(
-            m.ReviewDecision(
-                run_id="r_old",
-                item_key=item_key,
-                decision=m.DecisionKind.CORRECT,
-                edited_value={"value": 155.0, "unit": "EUR m"},
-                reviewer_id="ada",
-                reviewer_name="Ada",
-                decided_at=datetime(2026, 10, 10, tzinfo=UTC),
-            )
-        )
+    store = RunStore(isolated_pg_db, isolated_env["runs_dir"])
+    store.append_review_item("r_old", {"item_key": item_key, "company_id": "acme", "field_id": "capex"})
+    store.append_decision_row(
+        "r_old",
+        {
+            "item_key": item_key,
+            "decision": "correct",
+            "edited_value": {"value": 155.0, "unit": "EUR m"},
+            "corrected_value": {"value": 155.0, "unit": "EUR m"},
+            "reviewer": "Ada",
+            "user_id": "ada",
+            "role": "approver",
+            "decided_at": "2026-10-10T00:00:00+00:00",
+        },
+    )
 
     set_principal("viewer", "vic", "Vic")
     r = api_client.get("/api/argus/ledger")
@@ -287,7 +310,7 @@ def test_t1_argus_overview_and_ledger_openapi_and_lazy_barrel_contracts():
         assert path in openapi["paths"], f"Missing {path} in openapi.json"
     barrel = read_frontend_text("src/features/argus/index.ts")
     assert "ArgusLedger" in barrel
-    ledger_tsx = read_frontend_text("src/pages/argus/ArgusLedger.tsx")
+    ledger_tsx = read_argus_page_text("ArgusLedger.tsx")
     assert "Company ledger" in ledger_tsx
     assert "Only what needs me" in ledger_tsx
 
@@ -344,29 +367,33 @@ def test_t2_argus_ledger_not_disclosed_and_wrong_value_rejection_semantics(
     )
     k_nd = field_item_key("c1", "f_nd", "2025-12-31")
     k_wv = field_item_key("c1", "f_wv", "2025-12-31")
-    with transaction(isolated_pg_db) as s:
-        s.add(m.ReviewItem(run_id="r_rej_nd", item_key=k_nd, payload={"company_id": "c1", "field_id": "f_nd"}))
-        s.add(
-            m.ReviewDecision(
-                run_id="r_rej_nd",
-                item_key=k_nd,
-                decision=m.DecisionKind.REJECT,
-                reason_code="not_disclosed",
-                reviewer_id="ada",
-                reviewer_name="Ada",
-            )
-        )
-        s.add(m.ReviewItem(run_id="r_rej_wv", item_key=k_wv, payload={"company_id": "c1", "field_id": "f_wv"}))
-        s.add(
-            m.ReviewDecision(
-                run_id="r_rej_wv",
-                item_key=k_wv,
-                decision=m.DecisionKind.REJECT,
-                reason_code="wrong_value",
-                reviewer_id="ada",
-                reviewer_name="Ada",
-            )
-        )
+    store = RunStore(isolated_pg_db, isolated_env["runs_dir"])
+    store.append_review_item("r_rej_nd", {"item_key": k_nd, "company_id": "c1", "field_id": "f_nd"})
+    store.append_decision_row(
+        "r_rej_nd",
+        {
+            "item_key": k_nd,
+            "decision": "reject",
+            "reason_code": "not_disclosed",
+            "reviewer": "Ada",
+            "user_id": "ada",
+            "role": "approver",
+            "decided_at": "2026-05-02T00:00:00+00:00",
+        },
+    )
+    store.append_review_item("r_rej_wv", {"item_key": k_wv, "company_id": "c1", "field_id": "f_wv"})
+    store.append_decision_row(
+        "r_rej_wv",
+        {
+            "item_key": k_wv,
+            "decision": "reject",
+            "reason_code": "wrong_value",
+            "reviewer": "Ada",
+            "user_id": "ada",
+            "role": "approver",
+            "decided_at": "2026-05-02T00:00:00+00:00",
+        },
+    )
 
     set_principal("viewer", "vic", "Vic")
     cells = {c["field_id"]: c for c in api_client.get("/api/argus/ledger").json()["cells"]}
@@ -454,9 +481,6 @@ def test_t2_argus_overview_and_ledger_zero_product_copy_in_frontend():
     """ArgusStart and ArgusLedger frontend screens contain zero whole-word 'product' copy."""
     import re
 
-    for rel in ("src/pages/argus/ArgusStart.tsx", "src/pages/argus/ArgusLedger.tsx"):
-        src = read_frontend_text(rel)
-        # Strip imports/comments and check visible string literals for whole-word "product"
-        literals = re.findall(r'"([^"\\]*(?:\\.[^"\\]*)*)"', src)
-        bad = [lit for lit in literals if re.search(r"\bproduct\b", lit, re.IGNORECASE) and not lit.startswith(".")]
-        assert bad == [], f"Unexpected 'product' wording in {rel}: {bad}"
+    for page_name in ("ArgusStart.tsx", "ArgusLedger.tsx"):
+        visible = extract_jsx_visible_text(read_argus_page_text(page_name))
+        assert not re.search(r"\bproduct\b", visible, re.IGNORECASE), f"Unexpected 'product' wording in {page_name}"

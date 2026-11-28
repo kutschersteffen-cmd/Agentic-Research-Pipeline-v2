@@ -11,6 +11,9 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_schema import ensure_schema
 from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
+from arp.storage.portfolio_store import PortfolioStore
+from tests.e2e_roadmap.conftest import clear_runtime_caches
+from tests.e2e_roadmap.helpers import build_fixture_value_chain
 
 OLD_FORMAT_SUBSTR = "core_isic_codes (ICIO) is no longer supported"
 
@@ -145,9 +148,19 @@ def test_t1_exiobase_value_chain_codes_returns_163_exiobase_sectors(api_client, 
 
 
 @pytest.mark.tier1
-def test_t1_exiobase_put_company_split_link_and_csv_import(isolated_pg_db, isolated_env, api_client, set_principal, run_cli):
-    """PUT /api/value-chain/links/company/{id} and `arp io links-import` accept EXIOBASE sector splits."""
+def test_t1_exiobase_put_company_split_link_and_csv_import(
+    tmp_path, monkeypatch, isolated_pg_db, isolated_env, api_client, set_principal, run_cli
+):
+    """PUT /api/value-chain/links/company/{id} and `arp io links import` accept EXIOBASE sector splits."""
     ensure_schema(isolated_pg_db)
+    vc_dir = build_fixture_value_chain(tmp_path, run_cli)
+    monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
+    clear_runtime_caches()
+
+    pstore = PortfolioStore(isolated_env["portfolios_dir"])
+    pstore.save_company(CompanyRef(company_id="comp_exio_1", name="Exio One", country="DE"))
+    pstore.save_company(CompanyRef(company_id="comp_exio_2", name="Exio Two", country="DE"))
+
     set_principal("analyst", "alice", "Alice")
     codes = api_client.get("/api/value-chain/codes").json()
     s0, s1 = codes[0]["name"], codes[1]["name"]
@@ -157,11 +170,11 @@ def test_t1_exiobase_put_company_split_link_and_csv_import(isolated_pg_db, isola
     assert put_res.status_code == 200, put_res.text
     got = api_client.get("/api/value-chain/links/company/comp_exio_1")
     assert got.status_code == 200, got.text
-    assert got.json()["parts"] == body["parts"]
+    assert got.json()["rule"]["parts"] == body["parts"]
 
     csv_file = isolated_env["runs_dir"].parent / "links.csv"
     csv_file.write_text(f"company_id,sector,share\ncomp_exio_2,{s0},1.0\n", encoding="utf-8")
-    imp = run_cli("io", "links-import", str(csv_file))
+    imp = run_cli("io", "links", "import", str(csv_file))
     assert imp.exit_code == 0, imp.output
 
 
@@ -186,16 +199,17 @@ def test_t1_exiobase_legacy_run_results_upgrade_icio_edition_to_io_edition(isola
         run_id,
         {
             "company_id": "c1",
-            "company_name": "Legacy Co",
-            "matches": [
+            "name": "Legacy Co",
+            "company_matches": [
                 {
                     "company_id": "c1",
-                    "company_name": "Legacy Co",
+                    "name": "Legacy Co",
                     "activity_id": "act_1",
                     "activity_name": "Mining",
                     "verdict": "include",
                     "confidence": 0.8,
                     "exposure_estimate": "significant",
+                    "adjudicator_rationale": "Legacy ICIO run match.",
                     "indirect_exposure": {
                         "icio_edition": "OECD_ICIO_2023",
                         "code_scheme": "icio",
@@ -210,7 +224,7 @@ def test_t1_exiobase_legacy_run_results_upgrade_icio_edition_to_io_edition(isola
     set_principal("viewer", "vic", "Vic")
     r = api_client.get(f"/api/themes/runs/{run_id}/results")
     assert r.status_code == 200, r.text
-    ie = r.json()["results"][0]["matches"][0]["indirect_exposure"]
+    ie = r.json()["results"][0]["indirect_exposure"]
     assert ie["io_edition"] == "OECD_ICIO_2023"
     assert ie["code_scheme"] == "icio"
 
@@ -270,13 +284,13 @@ def test_t2_exiobase_api_returns_422_old_format_message_on_core_isic_codes(isola
     }
     post_res = api_client.post("/api/taxonomies", json=payload)
     assert post_res.status_code == 422, post_res.text
-    assert OLD_FORMAT_MESSAGE in post_res.json()["detail"]
+    assert OLD_FORMAT_MESSAGE in json.dumps(post_res.json()["detail"])
 
     JsonDocumentRepo(isolated_pg_db, "taxonomy_versions").put("tax_old_pg:v1", _legacy_taxonomy_doc("tax_old_pg"))
     JsonDocumentRepo(isolated_pg_db, "taxonomy_latest").put("tax_old_pg", {"latest_version": 1})
     get_res = api_client.get("/api/taxonomies/tax_old_pg")
     assert get_res.status_code == 422, get_res.text
-    assert OLD_FORMAT_MESSAGE in get_res.json()["detail"]
+    assert OLD_FORMAT_MESSAGE in json.dumps(get_res.json()["detail"])
 
 
 @pytest.mark.tier2
@@ -284,16 +298,26 @@ def test_t2_exiobase_cli_rejects_unmigrated_theme_with_exit_1(isolated_pg_db, is
     """`arp theme classify-sectors` exits 1 with OLD_FORMAT_MESSAGE on unmigrated theme JSON."""
     ensure_schema(isolated_pg_db)
     theme_file = isolated_env["runs_dir"].parent / "old_theme.json"
+    out_file = isolated_env["runs_dir"].parent / "classified_out.json"
     theme_file.write_text(json.dumps(_legacy_taxonomy_doc()["theme"]), encoding="utf-8")
-    res = run_cli("theme", "classify-sectors", "--theme", str(theme_file))
+    res = run_cli("theme", "classify-sectors", "--theme", str(theme_file), "--out", str(out_file))
     assert res.exit_code == 1
     assert OLD_FORMAT_SUBSTR in res.output
 
 
 @pytest.mark.tier2
-def test_t2_exiobase_split_link_validation_422_exact_messages(isolated_pg_db, api_client, set_principal):
+def test_t2_exiobase_split_link_validation_422_exact_messages(
+    tmp_path, monkeypatch, isolated_pg_db, isolated_env, api_client, set_principal, run_cli
+):
     """PUT /api/value-chain/links/company/{id} rejects invalid sector split rules with exact 422 details."""
     ensure_schema(isolated_pg_db)
+    vc_dir = build_fixture_value_chain(tmp_path, run_cli)
+    monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
+    clear_runtime_caches()
+    PortfolioStore(isolated_env["portfolios_dir"]).save_company(
+        CompanyRef(company_id="comp_bad_split", name="Bad Split Co", country="DE")
+    )
+
     set_principal("analyst", "alice", "Alice")
     codes = api_client.get("/api/value-chain/codes").json()
     s0 = codes[0]["name"]
@@ -309,15 +333,21 @@ def test_t2_exiobase_split_link_validation_422_exact_messages(isolated_pg_db, ap
     for body, expected_detail in cases:
         res = api_client.put("/api/value-chain/links/company/comp_bad_split", json=body)
         assert res.status_code == 422, f"body={body} got {res.status_code} {res.text}"
-        assert expected_detail in res.json()["detail"], f"expected {expected_detail!r} in {res.json()}"
+        assert expected_detail in json.dumps(res.json()["detail"]), f"expected {expected_detail!r} in {res.json()}"
 
 
 @pytest.mark.tier2
-def test_t2_exiobase_old_csv_header_rejected_and_empty_legacy_codes_migrate_cleanly(isolated_env, run_cli):
-    """`arp io links-import` rejects old icio_code CSV header, while 5 empty legacy ICIO codes migrate to []."""
+def test_t2_exiobase_old_csv_header_rejected_and_empty_legacy_codes_migrate_cleanly(
+    tmp_path, monkeypatch, isolated_env, run_cli
+):
+    """`arp io links import` rejects old icio_code CSV header, while 5 empty legacy ICIO codes migrate to []."""
+    vc_dir = build_fixture_value_chain(tmp_path, run_cli)
+    monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
+    clear_runtime_caches()
+
     bad_csv = isolated_env["runs_dir"].parent / "old_links.csv"
     bad_csv.write_text("company_id,icio_code,share\nc1,B07,1.0\n", encoding="utf-8")
-    res = run_cli("io", "links-import", str(bad_csv))
+    res = run_cli("io", "links", "import", str(bad_csv))
     assert res.exit_code == 1
     assert "header must be company_id,sector,share" in res.output
 
