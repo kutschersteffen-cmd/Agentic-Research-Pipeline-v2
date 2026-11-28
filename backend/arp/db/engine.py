@@ -10,7 +10,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine

@@ -42,6 +42,9 @@ scenario test_failure 2 test__bad.py
 echo 'X = 1' > "$tmp/backend/arp/_ok.py"
 scenario no_matching_tests 0 ""
 
+echo 'import arp.api.main  # noqa: F401' > "$tmp/backend/arp/core/_up.py"
+scenario arch_violation 2 no_upward_to_entrypoint
+
 git -C "$tmp" rm -q backend/arp/api/routers/climate.py
 scenario deleted_file 0 ""
 

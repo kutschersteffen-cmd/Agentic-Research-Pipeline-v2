@@ -30,7 +30,6 @@
     "arp.review.decide -> arp.transition_barrier.ratings",
     "arp.review.items -> arp.transition_barrier",
     "arp.showcase.load -> arp.stewardship.universe",
-    "arp.transition_alignment.action_check -> arp.checks.action_check",
     "arp.transition_alignment.actions -> arp.presets.transition_plan_actions",
     "arp.transition_alignment.capex -> arp.presets.transition_capex",
     "arp.transition_alignment.flags -> arp.presets.transition_plan_actions",

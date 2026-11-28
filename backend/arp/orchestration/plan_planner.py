@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pydantic import BaseModel, Field
 
 from arp.config import get_settings
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.orchestration.cost_tracker import estimate_cost_usd
 from arp.orchestration.plan_api import BUILTINS, STEPS
 from arp.orchestration.plan_check import MAX_LINES

@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 
 RULE_BOOK_FILE = "rule_book.json"
 
