@@ -1,2 +1,0 @@
-canonical: arp.core.web_search
-arp.discovery.site_finder

@@ -13,7 +13,7 @@ from arp.api.auth import load_users
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 
 M3 = ('ARP_AUTH_MODE=dev with "*" in ARP_ALLOWED_ORIGINS lets any website act as the dev approver. '
       "List the real origins in ARP_ALLOWED_ORIGINS, or set ARP_AUTH_MODE=local.")
