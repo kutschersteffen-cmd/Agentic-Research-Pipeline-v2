@@ -10,8 +10,8 @@ from arp.emerging_themes.ingestion.regulatory_rss import RegulatoryRssSource
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.base import LLMClient
 from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.llm.base import LLMClient
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig
 from arp.storage.run_store import RunStore

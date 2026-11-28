@@ -8,7 +8,7 @@ from datetime import date
 from pydantic import BaseModel, Field
 
 from arp.grounding import ground_citations
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.rfp.detect import prompt_lines
 from arp.rfp.locations import Layout, document_date
 from arp.rfp.text import plus_12_months

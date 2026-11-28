@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 

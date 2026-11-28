@@ -116,7 +116,7 @@ async def test_news_down_but_transcripts_found(fake_llm, monkeypatch):  # AC-34
         return [CorpusSnippet(text="We build electrolysers.", source_type=CorpusSourceType.TRANSCRIPT, source_ref="c1:d1")]
 
     async def synth(theme_name, description, corpus, llm):
-        from arp.llm.base import LLMUsage
+        from arp.platform.llm.base import LLMUsage
         return [], "ok.", LLMUsage()
 
     monkeypatch.setattr(news_mining, "gather_corpus_from_transcripts", transcripts)

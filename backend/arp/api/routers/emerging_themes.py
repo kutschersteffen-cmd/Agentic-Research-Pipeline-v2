@@ -27,7 +27,7 @@ from arp.emerging_themes.pipeline import (
 )
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, default_sources
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE

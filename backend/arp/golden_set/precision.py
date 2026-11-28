@@ -11,7 +11,7 @@ from arp.golden_set.schema import ExpectedValue, PrecisionReport, RecordGoldenCa
 from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldQuality, FieldStatus, RouteKind
 from arp.storage.identifier_map import IdentifierMapStore

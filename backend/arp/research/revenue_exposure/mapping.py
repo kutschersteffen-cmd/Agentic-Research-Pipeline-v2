@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, RevenueCapexMetric
 from arp.schemas.thematic import ThemeDefinition
 

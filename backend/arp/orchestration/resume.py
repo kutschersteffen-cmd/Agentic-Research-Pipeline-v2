@@ -16,7 +16,7 @@ from arp.storage.run_store import RunStore
 if TYPE_CHECKING:
     from arp.config import Settings
     from arp.ingestion.registry import DocumentSourceRegistry
-    from arp.llm.base import LLMClient
+    from arp.platform.llm.base import LLMClient
 
 
 class NotResumable(ClientInputError):

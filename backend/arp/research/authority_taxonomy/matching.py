@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.schemas.authority_taxonomy import merge_key
 from arp.schemas.thematic import ActivityDefinition
 
