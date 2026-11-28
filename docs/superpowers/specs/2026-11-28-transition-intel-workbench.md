@@ -1,6 +1,6 @@
 # Transition Intelligence Platform — Research Workbench & Scorecard Specification
 
-Status: Approved 2026-11-28; amended 2026-11-28 (StewardIQ dependency now PR #71, not #63), awaiting approval
+Status: Approved 2026-11-28; amended and approved 2026-11-28 (StewardIQ dependency now PR #71, not #63)
 Slug: `transition-intel-workbench`
 Base commit: `7ea6293`
 Risk: this spec PR is docs only. Slices 1 and 2 are `risk:high` (migration and auth; CI rule); slices 3–6 are `risk:normal` (see `## Slices`).
