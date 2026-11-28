@@ -15,10 +15,11 @@ PY=python3
 for v in "$PWD/backend/.venv/bin/python" "$PWD/backend/.venv/Scripts/python.exe"; do [ -x "$v" ] && { PY=$v; break; }; done
 base=$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)
 
-py=() mods=() tests=() frontend=0  # py: existing files to lint; mods: modules whose tests to run
+py=() mods=() tests=() frontend=0 arch=0  # py: existing files to lint; mods: modules whose tests to run; arch: run arch_guard
 while IFS= read -r f; do
   case "$f" in
     backend/tests/*.py) [ -f "$f" ] && { py+=("${f#backend/}"); tests+=("${f#backend/}"); } ;;
+    backend/arp/*.py) arch=1; mods+=("${f#backend/}"); [ -f "$f" ] && py+=("${f#backend/}") ;;
     backend/*.py) mods+=("${f#backend/}"); [ -f "$f" ] && py+=("${f#backend/}") ;;
     frontend/node_modules/*) ;;
     frontend/*) frontend=1 ;;  # deletions count too: they can break imports
@@ -54,6 +55,12 @@ postgres_up() {  # conftest fails, not skips, without Postgres; only manageable 
   [[ "$ARP_TEST_POSTGRES_DSN" != *@localhost:5432/* ]] && return 0
   ensure postgres
 }
+
+# Layer DAG and import cycles, as CI's "Architecture & import cycles" job. Stdlib only, about 1 s.
+# Head, not tail: the layer violations come first and a cycle can list hundreds of edges.
+if [ $arch -eq 1 ] && ! out=$(python3 .github/scripts/arch_guard.py --strict 2>&1); then
+  failures+=$'\n'"\$ python3 .github/scripts/arch_guard.py --strict"$'\n'"$(head -n 40 <<<"$out")"$'\n'
+fi
 
 if { [ ${#py[@]} -gt 0 ] || [ ${#mods[@]} -gt 0 ]; } && ensure backend; then
   [ ${#py[@]} -gt 0 ] && run backend "$PY" -m ruff check "${py[@]}"

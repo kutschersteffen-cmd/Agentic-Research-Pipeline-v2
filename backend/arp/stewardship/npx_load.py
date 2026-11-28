@@ -12,11 +12,11 @@ from pathlib import Path
 
 from sqlalchemy import insert, select, update
 
+from arp.core.errors import ClientInputError
 from arp.db import models as m
 from arp.db.company_view import resolve_ref
 from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
-from arp.errors import ClientInputError
 from arp.schemas.common import new_id
 from arp.schemas.vote_ledger import VoteValue, against_management
 

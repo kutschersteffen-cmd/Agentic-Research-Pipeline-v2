@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime
 
 from arp.company_graph import Edge
 from arp.config import Settings
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import issuer_key
 

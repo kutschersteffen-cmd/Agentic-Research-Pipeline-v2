@@ -3,9 +3,9 @@ import threading
 import pytest
 from sqlalchemy import func, select
 
+from arp.core.errors import ClientInputError
 from arp.db.postgres_models import StwActivityModel, StwEventModel
 from arp.db.session import transaction
-from arp.errors import ClientInputError
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
     ActivityType,

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 from arp.orchestration.jobs import RunBusy, run_lease
 from arp.orchestration.plan_interp import run_script
 from arp.orchestration.plan_store import PlanStore, kept_calls
