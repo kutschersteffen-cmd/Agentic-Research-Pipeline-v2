@@ -16,11 +16,11 @@ from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion.html_text import extract_html_text
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
 from arp.models.device import torch_device
 from arp.normalise.locale import decimal_for, detect_language
 from arp.normalise.units import lookup_scale
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType, SourceDocument, TableCell, TableSpan
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from arp.storage.safe_path import UnsafeIdentifierError, safe_id
@@ -319,7 +319,7 @@ class LocalFileDocumentSource(DocumentSource):
 
     @functools.cached_property
     def _blob_store(self):
-        from arp.storage.document_blob_store import blob_store_for
+        from arp.platform.storage.document_blob_store import blob_store_for
 
         return blob_store_for(self._indexing_config)
 
@@ -412,7 +412,7 @@ class LocalFileDocumentSource(DocumentSource):
         """Mandatory blob-store archival, run synchronously here since this whole
         method (via _parse_and_identify) already executes off the event loop in
         a to_thread worker. A failed or unverified copy raises."""
-        from arp.storage.document_blob_store import upload_or_fail
+        from arp.platform.storage.document_blob_store import upload_or_fail
 
         # CaptureStoreError propagates: _fetch_one drops the file this fetch.
         ref = self._content_store.resolve_document(doc_id) if self._content_store is not None else None
