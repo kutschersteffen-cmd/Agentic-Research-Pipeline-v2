@@ -10,6 +10,8 @@ Status: **approved by the owner on 2026-11-28** (button, on head `a8af3d8`). Rev
 `0004_stewardiq_voice` on top of PR #94's `0003_semantic_layer_slice1`, so there is one Alembic head; approved by
 the agent under the owner's overnight rule (spec-critic findings fixed, then self-approval).
 
+This spec's revision id (`0004_stewardiq_voice`) supersedes the id named in the parent's slice table.
+
 Order: the slice 1 builder starts once PR #94 has merged into `main`. If #94 is abandoned, this spec goes back to
 `0003_stewardiq_voice` on `0002_signal_store_desk_uploads` before the builder starts.
 
@@ -77,9 +79,11 @@ keeps calling only `ensure_schema`. `0004` is **not** idempotent (plain `CREATE`
 `backend/tests/test_alembic_pg.py` that upgrade the shared `pg` database to head read `current_revision(pg)`
 and, only when it is `0004_stewardiq_voice`, run `command.downgrade(cfg, "0003_semantic_layer_slice1")`, both
 before they stamp an earlier revision (`0001_baseline`, or `0002_signal_store_desk_uploads` in
-`test_0003_semantic_layer_seed_is_idempotent`, which also downgrades between its two passes) and in a `finally`
-before they end. The two other tests that run
-`arp db init-postgres` against `pg` (`backend/tests/db/test_runs.py::test_init_postgres_masks_the_password` and the
+`test_0003_semantic_layer_seed_is_idempotent`, which also downgrades between its two passes) or drop
+`alembic_version` (`test_alembic_upgrade_from_unversioned_and_fresh_database`), and in a `finally` before they end.
+The three other tests that run `arp db init-postgres` against `pg`
+(`backend/tests/db/test_runs.py::test_init_postgres_masks_the_password`,
+`backend/tests/db/test_rekey.py::test_init_postgres_links_rows_whose_company_arrived_later` and the
 `init-postgres` test in `backend/tests/test_embed_rerank_models.py`) do the same in a `finally`. So the shared
 database is never left at `0004` for another test. Slice 1's own tests
 (`test_stewardiq_voice_migration.py`) create their own databases, as `test_alembic_pg.py` already does for the
@@ -383,12 +387,15 @@ adding (generated columns before the columns they read). It leaves every row of 
 - `backend/tests/test_stewardiq_slicing_guards.py` (new): parent AC-1 to AC-10, one test each, named
   `test_ac_<n>_<short_name>`; AC-6, AC-8, AC-9 skip without `ARP_TEST_POSTGRES_DSN`.
 - `backend/tests/test_alembic_pg.py` (each change listed in the PR): `HEAD_REV` becomes `"0004_stewardiq_voice"`;
-  `head_script.down_revision` is asserted `== "0003_semantic_layer_slice1"`, plus a new assertion that
-  `0003_semantic_layer_slice1`'s `down_revision` is `M2_REV` (PR #94's existing assertions on `M2_REV` stay); each `report["drift"] == []` taken at head becomes
+  a new module constant `SEM_REV = "0003_semantic_layer_slice1"`; PR #94's
+  `assert head_script.down_revision == M2_REV` becomes `assert head_script.down_revision == SEM_REV` (the one
+  rewritten assertion, listed as such in the PR), plus a new `assert script.get_revision(SEM_REV).down_revision ==
+  M2_REV`; `script.get_revision(M2_REV).down_revision == BASELINE_REV` and every other use of `M2_REV` (such as
+  `command.stamp(..., M2_REV)`) stay; each `report["drift"] == []` taken at head becomes
   `== EXPECTED_0004_DRIFT`, a module constant listing the 59 notes of D1 (taken at `0001`, `0002` or `0003_semantic_layer_slice1` it stays `[]`);
   the downgrade steps of D2; the offline-SQL marker list gains `v_voice_layer_a_external`. No assertion is
   removed.
-- `backend/tests/db/test_runs.py`, `backend/tests/test_embed_rerank_models.py`: the `finally` downgrade of D2
+- `backend/tests/db/test_runs.py`, `backend/tests/db/test_rekey.py`, `backend/tests/test_embed_rerank_models.py`: the `finally` downgrade of D2
   (listed in the PR).
 
 ## Acceptance
