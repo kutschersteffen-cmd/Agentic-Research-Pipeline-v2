@@ -4,10 +4,10 @@ import hashlib
 
 import pytest
 
+from arp.platform.storage.document_blob_store import LocalBlobStore
 from arp.publish.facts import Fact, FactCandidate, Release, fact_key
 from arp.publish.release import WithdrawalError, plan_release, plan_withdrawal, split_by_gate
 from arp.schemas.common import Citation
-from arp.storage.document_blob_store import LocalBlobStore
 
 T0 = "2026-01-01T00:00:00.000000+00:00"
 T1 = "2026-02-01T00:00:00.000000+00:00"

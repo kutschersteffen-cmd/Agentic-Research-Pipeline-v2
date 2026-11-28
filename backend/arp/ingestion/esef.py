@@ -24,12 +24,12 @@ from lxml import etree
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.ingestion.base import DocumentSource
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.xbrl_models import XbrlFact, _full_year
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
 from arp.normalise.locale import context_decimal, decimal_for, detect_language
+from arp.platform.storage.document_blob_store import CaptureStoreError
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
-from arp.storage.document_blob_store import CaptureStoreError
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 
 logger = logging.getLogger(__name__)
@@ -527,7 +527,7 @@ class EsefDocumentSource(DocumentSource):
         fiscal_period: str | None = None,
     ) -> None:
         """Mirrors EdgarDocumentSource._index_and_archive; the blob key is the content_key (sha256 of the bytes)."""
-        from arp.storage.document_blob_store import blob_store_for, upload_or_fail
+        from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 
         storage_uri = upload_or_fail(blob_store_for(self._indexing_config), content_key, raw)
         self._content_store.set_storage_uri(doc_id, storage_uri)
