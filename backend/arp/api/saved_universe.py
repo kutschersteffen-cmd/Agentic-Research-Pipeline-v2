@@ -8,8 +8,8 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from arp.config import Settings
+from arp.core.safe_path import file_inside
 from arp.schemas.common import CompanyRef
-from arp.storage.safe_path import file_inside
 from arp.universe import UniverseRejected, load_company_universe
 
 logger = logging.getLogger(__name__)

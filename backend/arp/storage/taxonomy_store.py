@@ -5,14 +5,14 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from arp.core.atomic_io import atomic_write_text, read_text_utf8, write_text_exclusive
+from arp.core.safe_path import safe_id
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.errors import NotConfigured
 from arp.schemas.common import now_iso
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE, ThemeDefinition
-from arp.storage.atomic_io import atomic_write_text, read_text_utf8, write_text_exclusive
 from arp.storage.locks import KeyedLock
-from arp.storage.safe_path import safe_id
 
 # How many times new_version re-reads and re-bumps when the version it
 # picked was claimed by another *process* between the read and the write

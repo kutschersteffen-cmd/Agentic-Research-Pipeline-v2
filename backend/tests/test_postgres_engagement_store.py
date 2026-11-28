@@ -3,6 +3,7 @@ import threading
 import pytest
 from sqlalchemy import func, select
 
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.db.session import transaction
 from arp.errors import ClientInputError
 from arp.schemas.common import now_iso
@@ -28,7 +29,6 @@ from arp.schemas.engagement import (
 )
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.postgres_models import StwActivityModel, StwEventModel
-from arp.storage.safe_path import UnsafeIdentifierError
 
 
 def _count(dsn, model):

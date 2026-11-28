@@ -14,6 +14,7 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel
 
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.indexing_config import IndexingConfig
@@ -21,7 +22,6 @@ from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.discovery import EdgarNameMatch
 from arp.storage.document_blob_store import CaptureStoreError
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 logger = logging.getLogger(__name__)
 

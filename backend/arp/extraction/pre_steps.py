@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from arp.config import Settings
+from arp.core.safe_path import safe_id
 from arp.ingestion.parsing import chunk_document
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import ReviewRequired
@@ -32,7 +33,6 @@ from arp.llm.base import LLMClient
 from arp.platform.cost_tracker import combine_usage
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.discovery import IdentityVerdict
-from arp.storage.safe_path import safe_id
 
 if TYPE_CHECKING:
     from arp.discovery.crawler import CandidateDocumentLink

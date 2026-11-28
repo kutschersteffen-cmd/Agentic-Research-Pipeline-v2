@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from arp.core.jsonl_io import append_jsonl
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.doc_check import check_document
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
@@ -16,9 +18,7 @@ from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.discovery import CaptureRecord, DiscoveredDocument
 from arp.storage.capture_log import CAPTURE_LOG, latest_capture  # noqa: F401
 from arp.storage.document_blob_store import CaptureStoreError, upload_or_fail
-from arp.storage.jsonl_io import append_jsonl
 from arp.storage.locks import KeyedLock
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 logger = logging.getLogger(__name__)
 

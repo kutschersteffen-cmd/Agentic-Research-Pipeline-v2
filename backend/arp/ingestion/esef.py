@@ -22,6 +22,7 @@ from urllib.parse import urljoin
 import httpx
 from lxml import etree
 
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.xbrl_models import XbrlFact, _full_year
@@ -30,7 +31,6 @@ from arp.normalise.locale import context_decimal, decimal_for, detect_language
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.storage.document_blob_store import CaptureStoreError
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 logger = logging.getLogger(__name__)
 

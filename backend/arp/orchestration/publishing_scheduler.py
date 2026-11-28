@@ -10,13 +10,13 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from arp.config import Settings
+from arp.core.jsonl_io import append_jsonl
 from arp.db.session import require_dsn
 from arp.orchestration.reground import reground_if_parser_changed
 from arp.platform.interval_scheduler import IntervalScheduler
 from arp.publish.facts import Fact, PublishStore, ts_now
 from arp.publish.gate import reground, sample
 from arp.publish.reader import facts_as_of
-from arp.storage.jsonl_io import append_jsonl
 
 logger = logging.getLogger(__name__)
 
