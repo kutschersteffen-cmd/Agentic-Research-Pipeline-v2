@@ -86,8 +86,7 @@ LEGACY_DOMAINS: dict[str, str] = {
     "text_clustering": "rd_lab",
     "themes": "rd_lab",
     "universe_narrow": "rd_lab",
-    # stewardiq: stewardship, engagement, RFPs
-    "engagement": "stewardiq",
+    # stewardiq: stewardship, RFPs
     "refine": "stewardiq",
     "rfp": "stewardiq",
     "stewardship": "stewardiq",

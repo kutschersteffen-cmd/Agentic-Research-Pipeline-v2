@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from arp.extraction.extractor_agent import format_evidence
+from arp.domains.argus.public import format_evidence
 from arp.grounding import ground_citations
 from arp.ingestion.parsing import chunk_document
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import Citation, CompanyRef, DocumentChunk
 from arp.schemas.engagement import EngagementIssue, EngagementRecord, ResearchDossier

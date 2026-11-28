@@ -22,8 +22,6 @@ arp.emerging_themes.extraction
 arp.emerging_themes.pipeline
 arp.emerging_themes.scheduler
 arp.emerging_themes.synthesis
-arp.engagement.drafting_agent
-arp.engagement.research_agent
 arp.extraction.adjudicator
 arp.extraction.evidence_gate
 arp.extraction.extractor_agent

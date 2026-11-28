@@ -5,7 +5,6 @@
     "arp.checks.action_check -> arp.transition_data.benchmarks",
     "arp.checks.action_check -> arp.transition_data.data_files",
     "arp.checks.action_check -> arp.transition_data.rule_book",
-    "arp.engagement.research_agent -> arp.extraction.extractor_agent",
     "arp.extraction.pipeline -> arp.publish.facts",
     "arp.extraction.pipeline -> arp.publish.reader",
     "arp.extraction.pipeline -> arp.transition_data.benchmarks",
