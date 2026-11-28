@@ -436,19 +436,40 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
 
 
 class _Values:
-    """Per-company values of one metric for a set of holdings, with what the provenance envelope needs."""
+    """Values of one metric for a set of holdings, keyed by (company, snapshot date), with what the provenance
+    envelope needs. `by_company` is each company's value at the latest snapshot that holds it."""
 
     def __init__(self) -> None:
-        self.by_company: dict[str, StoredFact] = {}
-        self.picked: list[tuple[StoredFact, Pick]] = []
+        self.by_key: dict[tuple[str, str], tuple[StoredFact, Pick]] = {}
         self.filtered: set[str] = set()
+
+    def at(self, company: str | None, snapshot: str) -> StoredFact | None:
+        hit = self.by_key.get((company, snapshot)) if company else None
+        return hit[0] if hit else None
+
+    @property
+    def _latest(self) -> dict[str, tuple[StoredFact, Pick]]:
+        out: dict[str, tuple[str, tuple[StoredFact, Pick]]] = {}
+        for (cid, snap), hit in self.by_key.items():
+            if cid not in out or snap > out[cid][0]:
+                out[cid] = (snap, hit)
+        return {cid: hit for cid, (_snap, hit) in out.items()}
+
+    @property
+    def by_company(self) -> dict[str, StoredFact]:
+        return {cid: hit[0] for cid, hit in self._latest.items()}
+
+    @property
+    def picked(self) -> list[tuple[StoredFact, Pick]]:
+        return list(self._latest.values())
 
 
 def _fact_values(
     stored: str, holdings: list[HoldingRow], floor: TrustFloor, principal: Principal, as_of: str | None,
 ) -> _Values:
-    """For each held company: the fact Phase 1.2 picks with the latest period_end on or before the snapshot date
-    (spec Phase 2.2 defaults). Data points resolve as of the snapshot date, exactly as `compute_waci` does."""
+    """For each held company and each snapshot date holding it: the fact Phase 1.2 picks with the latest
+    period_end on or before that date (spec Phase 2.2 defaults). Data points resolve as of the snapshot date,
+    exactly as `compute_waci` does."""
     out = _Values()
     by_date: dict[str, set[str]] = defaultdict(set)
     for h in holdings:
@@ -461,10 +482,10 @@ def _fact_values(
         for sf, pick in picked.rows:
             if sf.period_end is not None and sf.period_end > snap:
                 continue
-            current = out.by_company.get(sf.company_uuid)
-            if current is None or (sf.period_end or "") > (current.period_end or ""):
-                out.by_company[sf.company_uuid] = sf
-                out.picked = [(s, p) for s, p in out.picked if s.company_uuid != sf.company_uuid] + [(sf, pick)]
+            key = (sf.company_uuid, snap)
+            current = out.by_key.get(key)
+            if current is None or (sf.period_end or "") > (current[0].period_end or ""):
+                out.by_key[key] = (sf, pick)
     return out
 
 
@@ -553,14 +574,16 @@ def _ratio(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Re
 
 
 def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+    """Each holding weighted with its company's value as of the holding's own snapshot date."""
     vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
-    numbers = {cid: v for cid, sf in vals.by_company.items() if (v := _number(sf.value)) is not None}
+    numbers = [_number(sf.value) if (sf := vals.at(h.company_uuid, h.as_of_date)) else None for h in holdings]
     res = _Result(registry.get("HoldingsSource").weighted_average(holdings, numbers))
-    res.picked = [(sf, p) for sf, p in vals.picked if sf.company_uuid in numbers]
+    used = {(h.company_uuid, h.as_of_date) for h, v in zip(holdings, numbers, strict=True) if v is not None}
+    res.picked = [vals.by_key[k] for k in sorted(used)]
     res.filtered = vals.filtered
-    res.covered = set(numbers)
-    res.missing = sum(1 for h in holdings if h.company_uuid not in numbers)
-    res.covered_mv = sum(h.market_value_eur for h in holdings if h.company_uuid in numbers)
+    res.covered = {cid for cid, _snap in used}
+    res.missing = sum(v is None for v in numbers)
+    res.covered_mv = sum(h.market_value_eur for h, v in zip(holdings, numbers, strict=True) if v is not None)
     return res
 
 
@@ -656,7 +679,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
         if key not in GROUP_DIMENSIONS:
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
     source = registry.get("HoldingsSource")
-    holdings = source.holdings(req.portfolio_ids or source.portfolio_ids(), req.as_of)
+    pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
+    holdings = source.holdings(pids, req.as_of)
     holdings = [h for h in holdings if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
     res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog)
     groups = None

@@ -100,26 +100,34 @@ class PortfolioHoldingsSource:
             ))
         return rows
 
-    def weighted_average(self, holdings: list[HoldingRow], values: dict[str, float]) -> float | None:
-        """`aggregation.aggregate`'s market-value weighted average over the given holdings, as one group."""
+    def weighted_average(self, holdings: list[HoldingRow], values: list[float | None]) -> float | None:
+        """`aggregation.aggregate`'s market-value weighted average over the given holdings, as one group;
+        `values[i]` is holding i's value, already resolved as of that holding's own snapshot date."""
         if not holdings:
             return None
-        hs = [Holding.model_construct(holder_id="*", kind="portfolio", security_id=f"{i}:{h.security_id}",
+        hs = [Holding.model_construct(holder_id="*", kind="portfolio", security_id=str(i),
                                       as_of_date=h.as_of_date, market_value_eur=h.market_value_eur)
               for i, h in enumerate(holdings)]
         secs = {x.security_id: SecurityRef.model_construct(security_id=x.security_id, name=x.security_id,
-                                                           asset_class="other", currency="EUR", company_id=h.company_uuid)
-                for x, h in zip(hs, holdings, strict=True)}
+                                                           asset_class="other", currency="EUR", company_id=x.security_id)
+                for x in hs}
+        per_holding = {str(i): v for i, v in enumerate(values) if v is not None}
         result = aggregation.aggregate(hs, secs, {}, group_by="portfolio_id", metric="weighted_avg_datapoint",
-                                       as_of=max(h.as_of_date for h in holdings), data_point_values=values)
+                                       as_of=max(h.as_of_date for h in holdings), data_point_values=per_holding)
         return result.rows[0].weighted_avg_value if result.rows else None
 
     def financed_emissions(self, holdings: list[HoldingRow], allowed_tiers: frozenset[str]) -> dict:
-        """`compute_financed_emissions` (PCAF) over exactly these holdings, on the data points the floor admits."""
+        """`compute_financed_emissions` (PCAF) over exactly these holdings, on the data points the floor admits,
+        once per snapshot date so each holding's issuer data resolves as of its own snapshot; the parts are summed."""
         keys = {(h.portfolio_id, h.security_id, h.as_of_date) for h in holdings}
         store = self.store
-        real = [h for pid, date in sorted({(k[0], k[2]) for k in keys}) for h in store.load_snapshot(pid, date)
-                if (h.portfolio_id, h.security_id, h.as_of_date) in keys]
         securities, _companies = portfolio_directories(store)
-        as_of = max((h.as_of_date for h in holdings), default="")
-        return compute_financed_emissions(_TierFilteredStore(store, allowed_tiers), real, securities, as_of=as_of)
+        filtered = _TierFilteredStore(store, allowed_tiers)
+        total = {"financed_emissions_tco2e": 0.0, "covered_market_value_eur": 0.0, "uncovered_holding_count": 0}
+        for snap in sorted({k[2] for k in keys}):
+            real = [h for pid in sorted({k[0] for k in keys if k[2] == snap}) for h in store.load_snapshot(pid, snap)
+                    if (h.portfolio_id, h.security_id, h.as_of_date) in keys]
+            part = compute_financed_emissions(filtered, real, securities, as_of=snap)
+            for k in total:
+                total[k] += part[k]
+        return total

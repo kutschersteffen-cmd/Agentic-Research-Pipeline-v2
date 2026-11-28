@@ -18,6 +18,7 @@ from arp.platform.semantic.ports import StoredFact
 from arp.portfolio import datapoint_mapping
 
 SIMULATED_SLUG = "simulated"
+UNKNOWN_SOURCE = "unknown"  # entitlement key of a provider observation without a data source
 _STATUS_TIER = {
     m.FactStatus.APPROVED: "approved", m.FactStatus.EDITED: "approved", m.FactStatus.AUTO_ACCEPTED: "auto_accepted",
     m.FactStatus.PENDING_REVIEW: "pending_review", m.FactStatus.HELD: "held",
@@ -155,7 +156,9 @@ class PostgresFactSource:
                 company_uuid=str(o.company_id), field_id=o.field_id, period_end=_iso(o.period_end), basis=o.basis,
                 tier=tier, value=o.value, unit=o.unit, canonical_value=_float(o.canonical_value),
                 canonical_unit=o.canonical_unit, valid_from=o.created_at,
-                source=src.slug if src else o.source_kind.value, source_slug=src.slug if src else None,
+                # a provider value with no recorded source fails closed under an entitlement filter (D15)
+                source=src.slug if src else o.source_kind.value,
+                source_slug=src.slug if src else (UNKNOWN_SOURCE if o.source_kind == m.SourceKind.PROVIDER else None),
                 licence=src.licence.value if src else None, observation_id=o.id,
             ))
         return out
