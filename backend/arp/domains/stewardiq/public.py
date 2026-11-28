@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from arp.rfp.store import project_out, project_summaries, questions_of
 from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
@@ -16,6 +17,7 @@ __all__ = [
     "HouseBuild",
     "NoteLog",
     "PostgresEngagementStore",
+    "PostgresStewardshipSource",
     "ProgrammeLog",
     "TriggerStore",
     "from_portfolio",
