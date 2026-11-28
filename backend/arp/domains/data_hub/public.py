@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arp.domains.data_hub.semantic.metric_source import PostgresMetricSource
 from arp.holdings import security_master
 from arp.publish.facts import PublishStore
 from arp.publish.reader import facts_as_of
@@ -17,6 +18,7 @@ __all__ = [
     "IdentifierMapStore",
     "IssuerSectorStore",
     "PortfolioStore",
+    "PostgresMetricSource",
     "PublishStore",
     "build_portfolio_store",
     "facts_as_of",

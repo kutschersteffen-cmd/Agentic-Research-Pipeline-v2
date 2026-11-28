@@ -680,6 +680,20 @@
     "title": "AgentAskRequest",
     "type": "object"
    },
+   "AggregationPolicy": {
+    "enum": [
+     "sum",
+     "mv_weighted_avg",
+     "evic_weighted",
+     "ratio_of_sums",
+     "latest",
+     "count",
+     "count_distinct",
+     "non_additive"
+    ],
+    "title": "AggregationPolicy",
+    "type": "string"
+   },
    "AggregationResult": {
     "properties": {
      "as_of": {
@@ -7175,6 +7189,59 @@
     "title": "Engaged",
     "type": "object"
    },
+   "EntityKind": {
+    "enum": [
+     "Company",
+     "Sector",
+     "Security",
+     "Portfolio",
+     "Holding",
+     "Fact",
+     "Document",
+     "TransitionBarrier",
+     "ThemeDossier",
+     "EmergingThemeCandidate",
+     "Taxonomy",
+     "BusinessActivity",
+     "ThemeResearchNote",
+     "ValueChainSector",
+     "Engagement",
+     "VoteMeeting",
+     "Run"
+    ],
+    "title": "EntityKind",
+    "type": "string"
+   },
+   "EntitySpec": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "store": {
+      "title": "Store",
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Workspaces",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "key",
+     "store",
+     "workspaces"
+    ],
+    "title": "EntitySpec",
+    "type": "object"
+   },
    "EscalateRequest": {
     "properties": {
      "reason": {
@@ -9783,6 +9850,173 @@
     "title": "MergeResponse",
     "type": "object"
    },
+   "MetricDef": {
+    "properties": {
+     "aggregation_policy": {
+      "$ref": "#/components/schemas/AggregationPolicy"
+     },
+     "canonical_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Canonical Unit"
+     },
+     "denominator_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Denominator Field Id"
+     },
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "numerator_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numerator Field Id"
+     },
+     "provider_codes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Provider Codes",
+      "type": "array"
+     },
+     "relations": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MetricRelation"
+      },
+      "title": "Relations",
+      "type": "array"
+     },
+     "retired": {
+      "default": false,
+      "title": "Retired",
+      "type": "boolean"
+     },
+     "source_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Field Id"
+     },
+     "source_kind": {
+      "enum": [
+       "builtin",
+       "extracted",
+       "provider",
+       "preset"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "synonyms": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Synonyms",
+      "type": "array"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "xbrl_tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Xbrl Tags",
+      "type": "array"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "aggregation_policy",
+     "source_kind"
+    ],
+    "title": "MetricDef",
+    "type": "object"
+   },
+   "MetricRelation": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "part_of",
+       "sum_of",
+       "ratio_of",
+       "le_of",
+       "alias_of",
+       "xbrl_equivalent"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "target": {
+      "title": "Target",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "target"
+    ],
+    "title": "MetricRelation",
+    "type": "object"
+   },
    "MonthlyRunRequest": {
     "properties": {
      "esg_provider": {
@@ -10284,6 +10518,38 @@
      "run_date"
     ],
     "title": "OlderRun",
+    "type": "object"
+   },
+   "OntologySpec": {
+    "properties": {
+     "entity_kinds": {
+      "items": {
+       "$ref": "#/components/schemas/EntitySpec"
+      },
+      "title": "Entity Kinds",
+      "type": "array"
+     },
+     "relation_kinds": {
+      "items": {
+       "$ref": "#/components/schemas/RelationSpec"
+      },
+      "title": "Relation Kinds",
+      "type": "array"
+     },
+     "trust_tiers": {
+      "items": {
+       "$ref": "#/components/schemas/TrustTier"
+      },
+      "title": "Trust Tiers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "entity_kinds",
+     "relation_kinds",
+     "trust_tiers"
+    ],
+    "title": "OntologySpec",
     "type": "object"
    },
    "OpenFromTriggerRequest": {
@@ -11112,6 +11378,20 @@
    },
    "Principal": {
     "properties": {
+     "entitled_sources": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entitled Sources"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -11139,6 +11419,17 @@
      "user_id": {
       "title": "User Id",
       "type": "string"
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
      }
     },
     "required": [
@@ -12669,6 +12960,80 @@
      "reason"
     ],
     "title": "Rejection",
+    "type": "object"
+   },
+   "RelationKind": {
+    "enum": [
+     "HELD_IN",
+     "ISSUES",
+     "HAS_FACT",
+     "CITES",
+     "EXPOSED_TO_THEME",
+     "SUPPLIES_TO",
+     "FLOWS_TO",
+     "IN_SECTOR",
+     "SUBJECT_TO_BARRIER",
+     "ORIGINATED_FROM",
+     "DEFINED_BY",
+     "HAS_RESEARCH_NOTE",
+     "HAS_ENGAGEMENT",
+     "HAS_VOTE_MEETING"
+    ],
+    "title": "RelationKind",
+    "type": "string"
+   },
+   "RelationSpec": {
+    "properties": {
+     "attributes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Attributes",
+      "type": "array"
+     },
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "from_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/RelationKind"
+     },
+     "optional": {
+      "title": "Optional",
+      "type": "boolean"
+     },
+     "store": {
+      "title": "Store",
+      "type": "string"
+     },
+     "to_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unavailable Reason"
+     }
+    },
+    "required": [
+     "kind",
+     "from_kind",
+     "to_kind",
+     "attributes",
+     "store",
+     "optional",
+     "available"
+    ],
+    "title": "RelationSpec",
     "type": "object"
    },
    "RepeatRow": {
@@ -17835,6 +18200,23 @@
     ],
     "title": "TriggerTransitionRequest",
     "type": "object"
+   },
+   "TrustTier": {
+    "description": "Highest authority first; the declaration order is the ranking.",
+    "enum": [
+     "published",
+     "approved",
+     "auto_accepted",
+     "xbrl",
+     "provider",
+     "pending_review",
+     "held",
+     "estimated_proxy",
+     "simulated",
+     "exploratory"
+    ],
+    "title": "TrustTier",
+    "type": "string"
    },
    "UniverseRequest": {
     "properties": {
@@ -31906,6 +32288,108 @@
     "summary": "Upload",
     "tags": [
      "security-master"
+    ]
+   }
+  },
+  "/api/semantic/metrics": {
+   "get": {
+    "description": "Built-in, live and preset metrics with overlays applied, filtered by keyword, domain and retirement.",
+    "operationId": "list_metrics_api_semantic_metrics_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     },
+     {
+      "in": "query",
+      "name": "include_retired",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Include Retired",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/MetricDef"
+         },
+         "title": "Response List Metrics Api Semantic Metrics Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Metrics",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/ontology": {
+   "get": {
+    "description": "Entity kinds, relation kinds (optional ones with `available`) and trust tiers, highest first.",
+    "operationId": "get_ontology_api_semantic_ontology_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OntologySpec"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Ontology",
+    "tags": [
+     "semantic"
     ]
    }
   },
