@@ -1,0 +1,8 @@
+canonical: arp.schemas.golden_set
+arp.golden_set.export
+arp.golden_set.precision
+arp.golden_set.runner
+tests.test_evidence_gate
+tests.test_golden_long_cases
+tests.test_golden_precision
+tests.test_walkthrough_pipeline

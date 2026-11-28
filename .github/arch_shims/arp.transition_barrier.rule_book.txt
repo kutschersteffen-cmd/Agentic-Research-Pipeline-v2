@@ -1,0 +1,22 @@
+canonical: arp.transition_data.rule_book
+arp.api.routers.transition_alignment
+arp.cli.transition_alignment
+arp.cli.transition_barrier
+arp.transition_barrier.derivation
+arp.transition_barrier.engine
+arp.transition_barrier.extraction
+arp.transition_barrier.facts
+arp.transition_barrier.golden
+arp.transition_barrier.ratings
+arp.transition_barrier.store
+tests.e2e.test_transition_section
+tests.test_api_error_handlers
+tests.test_tb_derivation
+tests.test_tb_engine
+tests.test_tb_extraction
+tests.test_tb_extraction_runs
+tests.test_tb_facts
+tests.test_tb_golden
+tests.test_tb_ratings
+tests.test_transition_barrier_render
+tests.test_transition_barrier_rule_book

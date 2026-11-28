@@ -1,0 +1,10 @@
+canonical: arp.job_runtime.batch_runner
+tests.db.test_conflicts
+tests.db.test_observations
+tests.db.test_runs
+tests.test_argus_no_text
+tests.test_argus_progress
+tests.test_batch_runner
+tests.test_batching_client
+tests.test_identity_lookup_errors
+tests.test_run_company_batch

@@ -1,0 +1,2 @@
+canonical: arp.platform.interval_scheduler
+tests.test_calendar_triggers

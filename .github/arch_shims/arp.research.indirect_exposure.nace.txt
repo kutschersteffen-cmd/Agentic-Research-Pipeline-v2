@@ -1,0 +1,3 @@
+canonical: arp.core.nace
+arp.research.stock_inference.stored
+tests.test_nace_table
