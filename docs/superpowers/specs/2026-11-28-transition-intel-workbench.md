@@ -3,7 +3,7 @@
 Status: Draft, for owner approval (revised 2026-11-28: rebased on main, acceptance table, domain boundaries)
 Slug: `transition-intel-workbench`
 Base commit: `7ea6293`
-Risk: this spec PR is docs only. Slice 1 adds an Alembic migration and is `risk:high`; slices 2–6 are `risk:normal` (see `## Slices`).
+Risk: this spec PR is docs only. Slices 1 and 2 are `risk:high` (migration and auth; CI rule); slices 3–6 are `risk:normal` (see `## Slices`).
 Size: six PR slices, each with `Spec: transition-intel-workbench` and a `Rows:` line (see `## Slices`)
 
 ---
@@ -401,17 +401,23 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
 - **D21 Company inputs.** `PUT .../companies/{ref}/inputs` (role `analyst`) with
   `{"company": str, "sector": str, "region": "European Union"|"United States"|"China",
   "indicators": {<field_id>: value}, "levers": [{"name", "status", "region", "promised_abatement_share",
-  "capex_allocated", "capex_needed"}], "redlines_breached": int, "consistency_flags": int,
+  "capex_allocated", "capex_needed", "criterion_code"?}], "redlines_breached": int, "consistency_flags": int,
   "walk_pct": num, "talk_pct": num, "coverage_pct": num}`. Analyst inputs take precedence over Argus
   accepted values per field and are recorded with `origin = "analyst_assessment"`. The project's companies
   are those with inputs or Argus values. Lever region: `EU`, `US`, `CN` in the UI map to the three `Region`
-  values. A lever's matched Tech barrier is the lowest-rated `Technology` criterion of the company's sector
-  in the lever's region (`L` < `M` < `H`).
+  values. A lever's matched Tech barrier is the live rating of its `criterion_code` in the lever's region;
+  without a `criterion_code`, the lowest-rated `Technology` criterion of the company's sector in that region
+  (`L` < `M` < `H`). `{ref}` is the StewardIQ `issuer_id`. Company inputs are live on save: they are not
+  overlays and are not subject to propose/ratify (G1 covers overlays only).
 - **D22 Preview wire format.** Request `{"scorecard": <definition>, "values": {<company_ref>: {<id>: value}}}`
   where `<definition>` = `{"groups": [{"id", "weight", "normalisation", "cap"?, "indicators": [{"id",
   "weight", "missing_policy", "rule"}]}], "rating_scale": "7_band"|"5_band"|{"bands": [...]}}` and `rule` is
   one of `{"type": "yes_no"}`, `{"type": "scale", "bands": [{"op", "value", "score"}]}`,
-  `{"type": "enum", "map": {...}}`, `{"type": "conditional", "ast": <D5>}`. Response
+  `{"type": "enum", "map": {...}}`, `{"type": "conditional", "ast": <D5>}`; optional `"gates":
+  {"redline_cap": bool, "flag_penalty": bool, "divergence_tag": bool, "provisional": bool}` (default all
+  true). `values.<ref>` may also carry the D21 company fields (`redlines_breached`, `consistency_flags`,
+  `walk_pct`, `talk_pct`, `coverage_pct`) and `abatement_on_l_or_m_tech_pct` under those names; any not
+  given are read from the company's stored inputs and audit. Response
   `{"companies": {<ref>: {"groups": {<id>: {"score", "indicators": {<id>: {"output"}}}}, "composite",
   "letter_rating", "stewardiq_grade", "tags", "provisional"}}}`. Assessments return the same per-company
   object plus `rank`, `issuer_ref`, `company`, `override_status`.
@@ -419,16 +425,21 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   "rationale"}`. Pathway `PUT`: `{"low_carbon_capex_pct", "rd_tests", "redlines", "delivery_kpis",
   "scenario_prices"}` (all optional). Indicator `PUT`/`POST`: `{"category", "classification", "data_type",
   "question", "guideline", "rules": [RequiresRule|ThresholdRule|SeriesRule]}` using `arp/schemas/rules.py`.
-  Draft endpoints: `{"session_id", "source_ids": [...], "target": {...}}`. Override `POST`:
+  Criterion `POST`: `{"code", "sector", "category", "criterion", "pillar"}`; the matrix lists it in
+  `criteria[]` as that object plus `status`. The pathway path segment is the sector name of
+  `arp/transition_data/benchmarks.py` (e.g. `Power & Utilities`), URL-encoded; `low_carbon_capex_pct` is the
+  pathway's `capex.value`. Draft endpoints: `{"session_id", "source_ids": [...], "target": {...}}`. Override `POST`:
   `{"issuer_ref", "letter_rating", "rationale", "evidence_url"}`.
 - **D24 Published presets** in `GET /api/extraction/presets` appear as
   `{"preset_id": <schema_id>, "name", "field_count"}` after the bundled ones; `GET /presets/{id}` and
   `POST /presets/{id}/install` serve them through the same provider.
 - **D25 Test sign-in.** Slice 1 changes `arp/api/auth.py::current_user` so that a request carrying a
   `Bearer` token is looked up in `users_file` even in `auth_mode = "dev"`; a request without one keeps
-  today's loopback sign-in as `dev` (approver). `backend/scripts/e2e_stack.sh` starts the API with
+  today's loopback sign-in as `dev` (approver). In dev mode an unknown token, or a missing `users_file`,
+  falls back to the loopback sign-in as before (no 401, no 500); in `local` mode both stay as today. `backend/scripts/e2e_stack.sh` starts the API with
   `ARP_USERS_FILE=config/users.e2e.json`, which maps tokens `t_analyst1`, `t_approver1`, `t_approver2` to
-  users `analyst1` (`analyst`), `approver1`, `approver2` (`approver`). This is why slice 1 is `risk:high`
+  users `analyst1` (`analyst`), `approver1`, `approver2` (`approver`). These test-only tokens are committed with
+  `# gitleaks:allow` on each line. This is why slice 1 is `risk:high`
   on two counts (migration, auth).
 - **D26 Live grades, more.** When the worklist's `transition_grade` is `null` and the issuer has no live
   grade, it stays `null`. Across projects, the most recent handoff wins. Slice 3 regenerates the OpenAPI
@@ -437,14 +448,18 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
 
 ## 7. Slices
 
-Six pull requests, each with `Spec: transition-intel-workbench` and a `Rows:` line listing exactly its rows.
+Slices 1 and 2 are `risk:high` (slice 1: migration and auth; slice 2: CI rule for the golden set); 3–6 are
+`risk:normal`. Six pull requests, each with `Spec: transition-intel-workbench` and a `Rows:` line listing exactly its rows.
 
 1. **Domain store, overlays, inputs and scorecard engine** (`risk:high`: Alembic migration and the D25
    auth change). Tables, project registry, overlay propose/ratify/history for criteria, cells, pathways and
    indicators, company inputs, scorecard store, versions and pure evaluator, `POST .../scorecards/preview`,
-   the e2e users file. Rows: AC-1 to AC-36, AC-80, AC-81, AC-82.
-2. **Research agents and document stream** (`risk:normal`). Search, upload, document stream, grounded
-   extraction, the three drafting agents, the drafting golden set. Rows: AC-37 to AC-45.
+   the e2e users file. Rows: AC-1 to AC-36, AC-80 to AC-82, AC-90 to AC-93.
+2. **Research agents and document stream** (`risk:high`). Search, upload, document stream, grounded
+   extraction, the three drafting agents, the drafting golden set: CLI `arp transition-intel draft-golden --min-precision <x>`, cases as JSONL in
+  `tests/golden/transition_intel/` (one line per case: target, approved source text, expected values), and a
+  `.github/scripts/ci_changes.py` + workflow rule running it on PRs touching `arp/domains/transition/research.py`
+  (so slice 2 touches `.github/**` and is `risk:high`). Rows: AC-37 to AC-45.
 3. **Evidence audit, assessments and handoffs** (`risk:normal`; waits for the #63 decision, see §4).
    Evidence and action-barrier audit, assessments, overrides, CSV, both StewardIQ handoffs, the two platform
    hooks, the `argus.public` exports, schema compose and preset publishing, API contract regeneration.
@@ -465,7 +480,8 @@ first.
 ## Acceptance
 
 Fixtures: the e2e stack (`backend/scripts/e2e_stack.sh up`) with its demo seed and `config/users.e2e.json`
-(D25). "As analyst1" means `Authorization: Bearer t_analyst1`, likewise `approver1`, `approver2`. Project
+(D25). "As analyst1" means `Authorization: Bearer t_analyst1`, likewise `approver1`, `approver2`; in the UI,
+"signed in as analyst1" means `localStorage["arp.token"] = "t_analyst1"` before loading the page. Project
 `climate_transition` (D1). Cell `PWR-T1` / `European Union` has bundled rating `H` and no derivation run.
 Company state is set with `PUT .../companies/{ref}/inputs` (D21); a row's "company with …" means those
 inputs. Preview rows send the D22 body.
@@ -473,7 +489,8 @@ inputs. Preview rows send the D22 body.
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
 | AC-1 | Any database after `arp db upgrade` | `GET /api/transition-projects` twice | both responses contain exactly one project with `project_id` `climate_transition`, `theme` `climate_transition` | holdout |
-| AC-2 | AC-1 done | `GET .../indicators` of `climate_transition` | 64 items, every `status` `bundled`, ids start with `tp_`, item for `tp_a_ambition_4` has `identifier` `A_ambition_4` | holdout |
+| AC-2 | AC-1 done | `GET .../indicators` of `climate_transition` | 64 items, every `status` `bundled` | holdout |
+| AC-90 | AC-1 done | `GET .../indicators` of `climate_transition` | the item with id `tp_a_ambition_4` has `identifier` `A_ambition_4` | holdout |
 | AC-3 | As analyst1 | `POST /api/transition-projects` `{"name": "Nature pilot", "theme": "nature_tnfd"}` | 201 with a new `project_id` | holdout |
 | AC-4 | AC-3 done | `GET .../indicators` of that project | `[]` | holdout |
 | AC-5 | As analyst1 | `POST /api/transition-projects` with `theme` `water` | 422 | holdout |
@@ -483,7 +500,7 @@ inputs. Preview rows send the D22 body.
 | AC-9 | AC-8 done | `GET .../barriers/cells/PWR-T1/European%20Union/history` | 3 entries, `origin` in order `bundled`, `analyst_assessment`, `ratified`; entry 2 has `previous_value.rating` `H`, `value.rating` `L` | holdout |
 | AC-10 | AC-8 done in `climate_transition` | `GET /api/transition-barrier/matrix` (existing endpoint) | `cells["PWR-T1"]["European Union"].rating` is `H` | holdout |
 | AC-11 | As analyst1 | `POST .../barriers/criteria` with a new Technology criterion `PWR-T9` for `Power & Utilities`, then `GET .../barriers/matrix` | `PWR-T9` is in `criteria` with `status` `proposed` | holdout |
-| AC-12 | As analyst1 | `PUT .../pathways/Power%20%26%20Utilities` `{"low_carbon_capex_pct": 40}` | 200; `GET .../pathways` shows the old value and `proposed.low_carbon_capex_pct` `40` | holdout |
+| AC-12 | As analyst1 | `PUT .../pathways/Power%20%26%20Utilities` `{"low_carbon_capex_pct": 40}` | 200; in `GET .../pathways` that sector's `low_carbon_capex_pct` equals its value before the PUT, and `proposed.low_carbon_capex_pct` is `40` | holdout |
 | AC-13 | AC-12 done, as analyst1 | ratify the pathway | 403 `Requires role 'approver' or higher` | holdout |
 | AC-14 | AC-12 done, as approver1 | ratify, then `GET .../pathways` | `low_carbon_capex_pct` `40`, `status` `ratified` | holdout |
 | AC-15 | As analyst1 | `PUT .../indicators/tp_a_ambition_4` with a `RequiresRule` on `tp_nonexistent` | 422, detail contains `tp_nonexistent` | holdout |
@@ -507,7 +524,8 @@ inputs. Preview rows send the D22 body.
 | AC-33 | Custom scale with one band lacking `stewardiq_grade` | `POST .../scorecards` | 422 | holdout |
 | AC-34 | 7-band, composite `90.0`, `redlines_breached` 1 | preview | `letter_rating` `BB` | holdout |
 | AC-35 | Composite `60.0`, `consistency_flags` 5 | preview | `composite` `40.0` | holdout |
-| AC-36 | `coverage_pct` 40, `walk_pct` 20, `talk_pct` 60 | preview | `provisional` `true`; `tags` contains `walk_talk_divergence` | holdout |
+| AC-36 | `coverage_pct` 40 | preview | `provisional` `true` | holdout |
+| AC-91 | `walk_pct` 20, `talk_pct` 60 | preview | `tags` contains `walk_talk_divergence` | holdout |
 | AC-37 | Research session with approved sources `S1` only, as analyst1 | `POST .../research/draft-barrier` with `source_ids` `["S2"]` | 422 `source not approved: S2` | holdout |
 | AC-38 | Stand-in model returns a quote that is not in the approved document | draft-barrier | 200; the field is listed under `ungrounded` and absent from `value` | unit |
 | AC-39 | Draft-barrier for `PWR-T1`/EU succeeds | `GET .../barriers/matrix` | cell `rating` unchanged; `proposed.origin` `agent_draft` | holdout |
@@ -517,7 +535,7 @@ inputs. Preview rows send the D22 body.
 | AC-43 | No such document | `GET .../research/documents/doc_missing` | 404 | holdout |
 | AC-44 | A `.txt` file | `POST .../research/upload` | 415 | holdout |
 | AC-45 | Drafting golden cases in `tests/golden/transition_intel/` | `arp transition-intel draft-golden --min-precision 0.9` | exits 0 | golden |
-| AC-46 | Company in `Power & Utilities`/EU with levers 40% (all funded, Tech `H`), 35% (Tech `M`), 25% (Tech `L`) via bundled or overlay ratings | `GET .../companies/{ref}/evidence-audit` | `abatement_on_l_or_m_tech_pct` `60.0` | holdout |
+| AC-46 | `PWR-T2` ratified `L` in `China`; a `Power & Utilities` company with funded levers 40% (`criterion_code` `PWR-T1`, `European Union`, bundled `H`), 35% (`PWR-T2`, `United States`, bundled `M`), 25% (`PWR-T2`, `China`, `L`) | `GET .../companies/{ref}/evidence-audit` | `abatement_on_l_or_m_tech_pct` `60.0` | holdout |
 | AC-47 | AC-46 company | evidence-audit | verdicts in lever order `credible`, `tech_barrier_dependent`, `tech_barrier_dependent` | holdout |
 | AC-48 | Lever with Tech `H`, `capex_allocated` 80, `capex_needed` 100 | evidence-audit | verdict `unfunded_delayed` | holdout |
 | AC-49 | Lever with status `Delayed`, Tech `M` | evidence-audit | verdict `unfunded_delayed` | holdout |
@@ -531,7 +549,7 @@ inputs. Preview rows send the D22 body.
 | AC-57 | Override to `BBB` proposed by analyst1 | approver2 ratifies, then `GET .../assessments/{id}` | the company's `letter_rating` `BBB` | holdout |
 | AC-58 | AC-57 done | `GET .../assessments/{id}` | the company's `override_status` `ratified` | holdout |
 | AC-59 | Assessment with groups G1, G2 | `GET .../assessments/{id}/export.csv` | line 1 exactly `rank,issuer_ref,company,composite_score,letter_rating,G1,G2,abatement_on_l_or_m_tech_pct,coverage_pct,override_status`; then one line per company in rank order | holdout |
-| AC-60 | A worklist issuer (demo seed) rated `AA` (7-band) in a ratified assessment | `POST .../handoff/stewardship-grades`, then `GET /api/stewardship/worklist` | its `transition_grade`: `value` `B`, `simulated` `false`, `provenance` `live_ratified` | holdout |
+| AC-60 | The first issuer of `GET /api/stewardship/worklist` (demo seed), given inputs and rated `AA` (7-band) in a ratified assessment | `POST .../handoff/stewardship-grades`, then `GET /api/stewardship/worklist` | its `transition_grade`: `value` `B`, `simulated` `false`, `provenance` `live_ratified` | holdout |
 | AC-61 | 3 worklist issuers, `programme_name` `Transition laggards` | `POST .../handoff/stewardship-programme`, then `GET /api/stewardship/programmes/{id}` | name `Transition laggards`, exactly those 3 members, each `status` `proposed` | holdout |
 | AC-62 | AC-61 done; one member had 2 indicators scoring 0 and 1 `unfunded_delayed` lever | `GET .../handoffs/{handoff_id}` | that member has exactly 3 asks | holdout |
 | AC-63 | Indicator `tp_custom_1` (boolean) added and ratified | `GET .../schemas/compose` | the schema has a field with `field_id` `tp_custom_1` | holdout |
@@ -561,5 +579,7 @@ inputs. Preview rows send the D22 body.
 | AC-87 | Valid composed schema `sch_ti_custom_1` published | `GET /api/extraction/presets` | contains `{"preset_id": "sch_ti_custom_1", ...}` | holdout |
 | AC-88 | AC-87 done | `GET /api/extraction/presets/sch_ti_custom_1` | equals the published schema | holdout |
 | AC-89 | Publishing with `schema_id` `sch_green_lowcarbon` | `POST .../schemas/publish-preset` | 409 `preset id sch_green_lowcarbon is bundled` | holdout |
+| AC-92 | Must not change: dev mode, loopback, `Authorization: Bearer t_unknown` | `GET /api/me` | 200, `user_id` `dev`, `role` `approver` | holdout |
+| AC-93 | Must not change: dev mode, `users_file` points to a missing file, loopback without a token | `GET /api/me` | 200, `user_id` `dev` | unit |
 
-Must not change: AC-10, AC-80 to AC-85.
+Must not change: AC-10, AC-80 to AC-85, AC-92, AC-93.
