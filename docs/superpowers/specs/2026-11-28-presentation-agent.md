@@ -137,8 +137,8 @@ flowchart LR
   `exploration`: `id` is an `agent_explorations.id` (UUID); a non-UUID or unknown id counts as not found. `plan`: a plan id.
   Not found → 404 `"Source thread not found"`; exploration with `accepted_at` null → 422
   `"Only an accepted exploration can seed a deck"`.
-  Response 202 `{"report_id": "<id>"}`. Before answering, the route saves a manifest with that id, `status: "pending"`
-  and `presentation` set; gathering, then `create_and_plan(request, llm, report_id=<id>, presentation=…)`, run in the
+  Response 202 `{"report_id": "<id>"}`. Before answering, the route saves a manifest with that id, `title`, `output_format: house_deck`,
+  `status: "pending"` and `presentation` set (`created_by` = the caller's `user_id`); gathering, then `create_and_plan(request, llm, report_id=<id>, presentation=…)`, run in the
   background via `schedule_llm_run` (its `create_fn` makes one RunStore run of type `presentation`, as Refine makes a `refine`
   run) and end in `storyline_ready`, or `failed` with `error` set.
 - Gathering (`backend/arp/agent/presentation/gather.py`) builds the `ReportRequest`. Every dataset it adds has
@@ -161,7 +161,7 @@ flowchart LR
 - `GET /api/agent/presentations`: every report with `presentation` set, newest `created_at` first:
   `[{report_id, title, status, source_kind, source_id, has_deck, deck_edited_since_render, input_tokens, output_tokens, updated_at}]`.
 - `GET /api/agent/presentations/{report_id}` (the Sources view):
-  `{"run_refs": [...], "datasets": [{"dataset_id", "name", "rows": <row count>}], "notes": "<qualitative_notes>", "images": ["<name>", ...]}`;
+  `{"run_refs": [...], "datasets": [{"dataset_id", "name", "rows": <row count>}], "notes": "<qualitative_notes>", "images": ["<name>", ...], "theme": "light" | "dark"}`;
   404 `"Report not found"` for an unknown id or a report without `presentation`.
 - `GET /api/agent/inbox` adds one row per Present report in `storyline_ready` whose `presentation.source_kind` is not
   `plan` (a plan's report already has its `step_review` row; one gate, one row):
@@ -190,7 +190,7 @@ and changes nothing; the turn's other ops still apply.
   dataset and columns exist, Mermaid parses, image names registered); `add_slide(after, text, visual)` with `text` as
   the headline (`after = 0` inserts first); `set_chart_kind(slide, kind)` with `kind` from `Chart.kind`, refused when the
   chart's Vega-Lite spec fails to build for that kind; `set_emphasis(slide, index)` on `kpi_row`, `points`,
-  `next_steps`, `flow`, `image`, `index` 0-based into `tiles` / `points` / `steps` / `steps` / `points`; for `flow` it
+  `next_steps`, `flow`, `image`, `index` 0-based into `tiles` / `points` / `actions` / `steps` / `points`; for `flow` it
   stores that step's `id` in `emphasis`; refused when `index` is out of range; `set_flow_mermaid(slide, mermaid)` validated by
   `parse_mermaid`, then `layout_flows` for that slide.
 - `apply_deck_ops(deck, ops, datasets, findings_text, *, request: ReportRequest | None = None)` keeps its signature
@@ -221,8 +221,8 @@ restores them. The `LLMUsage` of every storyline and deck turn on a Present repo
 `ReportRender` gains `title: str = "Research plan report"`, `goal: str = ""`, `qualitative_notes: str = ""`,
 `profile`, `purpose`, `detail` (the `DeckSettings` literals and defaults), `theme: Literal["light", "dark"] = "light"`.
 `_report_step`'s start builds the `ReportRequest` from them with `layout.output_format = house_deck` and calls
-`create_and_plan(…, presentation={source_kind: "plan", source_id: <plan_id>})`, with `plan_id` parsed from the launch key
-`plan:<plan_id>:v<version>:<seq>:a<attempt>` (`source_id: null` when the key is `None`); its result keeps `result_ref: "report:<id>"`.
+`create_and_plan(…, presentation={source_kind: "plan", source_id: <plan_id>, created_by: "plan:<plan_id>"})`, with `plan_id` parsed from the launch key
+`plan:<plan_id>:v<version>:<seq>:a<attempt>` (`source_id: null` and `created_by: "system"` when the key is `None`); its result keeps `result_ref: "report:<id>"`.
 **Turn into a deck…** calls `POST /api/agent/presentations` with `source` set and the thread's question as `prompt`.
 
 ### Slice 5: Agent screen
@@ -261,7 +261,7 @@ Each PR puts `Spec: presentation-agent` and its `Rows:` line in its description.
 | Slice | PR contents | Risk | Needs | Rows |
 |---|---|---|---|---|
 | 1 | `arp.agent_board.store` imports from `arp.db.agent_models`; `PresentationOrigin` + manifest field; `create_and_plan` keyword arguments; `POST`/`GET /api/agent/presentations`, `GET …/{id}`; gathering; inbox row; refine thread filter | `risk:normal` | — | AC-1b, AC-1c, AC-2b, AC-3, AC-4, AC-4b, AC-4c, AC-4d, AC-4e, AC-5, AC-6, AC-6b, AC-6c, AC-6d, AC-7, AC-8, AC-8b, AC-12, AC-27, AC-30, AC-25, AC-26 |
-| 2 | Visual ops in `refine/deck_ops.py` (+ `refine/visual_ops.py` if `C901` needs it), `RefineOp` fields, post-edit checks | `risk:normal` | slice 1 | AC-10b, AC-13, AC-13b, AC-13c, AC-14, AC-14b, AC-15, AC-15b, AC-16, AC-17, AC-18, AC-19, AC-19b, AC-28, AC-28b, AC-28c, AC-25, AC-26 |
+| 2 | Visual ops in `refine/deck_ops.py` (+ `refine/visual_ops.py` if `C901` needs it), `RefineOp` fields, post-edit checks | `risk:normal` | slice 1 | AC-10b, AC-13, AC-13b, AC-13c, AC-14, AC-14b, AC-15, AC-15b, AC-16, AC-17, AC-18, AC-19, AC-19b, AC-28, AC-28b, AC-28c, AC-31, AC-25, AC-26 |
 | 3 | Refine kind `storyline`, `StorylineOps`, token totals | `risk:normal` | slice 1 | AC-9, AC-9b, AC-9c, AC-10, AC-11, AC-24, AC-25, AC-26 |
 | 4 | `ReportRender` fields, `_report_step` handoff | `risk:normal` | slice 1 | AC-20, AC-20b, AC-20c, AC-25, AC-26 |
 | 5 | Frontend Present mode, stage tabs, inbox routing, Turn into a deck… | `risk:normal` | slices 1 to 4 | AC-1, AC-2, AC-21, AC-21b, AC-22, AC-23, AC-24b, AC-29, AC-25, AC-26 |
@@ -280,8 +280,7 @@ slide each. Request datasets: `d1` (`dataset_id` and `name` `d1`, columns `name`
 "Demo deck" is a Present report made by `POST P` `{"prompt": "Q3 climate update", "datasets": [d1]}` with those
 stand-ins, then `POST R/storyline/approve`; the test checks with `GET R/deck` that it holds 4 slides: 1 cover
 (headline `Q3 climate update`), 2 `chart` (`kind: "bar"` on `d1`, headline `A and B compared`), 3 `flow` (headline
-`How it works`, 2 steps, 1 arrow), 4 `next_steps`, and that `GET R` shows `layout.theme` light and
-`deck_edited_since_render: false`. `Finding.slide` is 0-based: "the 2nd slide" is `slide: 1`. Ops and `changed` are 1-based.
+`How it works`, 2 steps, 1 arrow), 4 `next_steps`, and that `GET R` shows `deck_edited_since_render: false` and `GET P/<id>` shows `theme: "light"`. `Finding.slide` is 0-based: "the 2nd slide" is `slide: 1`. Ops and `changed` are 1-based.
 IDs AC-1 to AC-25 keep the numbers of rev 1; rows with a letter suffix or from AC-26 on are new in rev 2.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
@@ -292,7 +291,7 @@ IDs AC-1 to AC-25 keep the numbers of rev 1; rows with a letter suffix or from A
 | AC-2 | Present reports in `storyline_ready`, `completed`, `failed` | Open the Agent screen | Their rail chips read `storyline ready`, `ready`, `failed` | evaluator |
 | AC-2b | Same three reports plus one report made by `POST /api/reports` | `GET P` | HTTP 200, exactly the three Present reports, newest `created_at` first | holdout |
 | AC-3 | AC-1b's report in `storyline_ready` | `GET R/storyline` | HTTP 200, 2 slides with headlines `A and B compared`, `How it works`, `approved: false` | holdout |
-| AC-4 | Completed run `run_1` of a type with a dataset; default stand-ins | `POST P` with `run_refs: [{"kind": "run", "ref_id": "run_1"}]`, wait for `storyline_ready` | `GET P/<id>`: `run_refs` contains `run_1`; `datasets` has one entry with `dataset_id: "run_run_1"` | holdout |
+| AC-4 | Completed run `run_1` of a type with a dataset; default stand-ins | `POST P` with `run_refs: [{"kind": "run", "ref_id": "run_1"}]`, wait for `storyline_ready` | `GET P/<id>`: `run_refs` contains `run_1`; `datasets` contains exactly one entry with `dataset_id: "run_run_1"`, besides `d1` | holdout |
 | AC-4b | Stand-in `GatherPlan` naming 6 reads: 3× `portfolio_exposure`, 3× `smart_search`; `call_capability` replaced by a fake whose `portfolio_exposure` answer is `{"rows": [{"a": 1}]}` and `smart_search` answer is `{"answer": "ok"}` | Run gathering for `{"prompt": "x"}` | The fake was called exactly 4 times (3 `portfolio_exposure`, then 1 `smart_search`); the request has datasets `portfolio_exposure_1` to `portfolio_exposure_3`, each with 1 row, and the note line `Source: smart_search 1` | unit |
 | AC-4c | Accepted exploration `<e1>` (UUID) whose Board has a `table` block `<b1>` with 2 rows and a `note` block `<b2>` | `POST P` with `source: {"kind": "exploration", "id": "<e1>"}`, wait for `storyline_ready` | `GET P/<id>`: `datasets` contains `{"dataset_id": "board_<b1>", "name": "board_<b1>", "rows": 2}`; `notes` contains the line `Source: board <b2>` | holdout |
 | AC-5 | Default stand-ins except `GatherPlan` = `{"reads": [{"capability_id": "universe_build", "args": {}}, {"capability_id": "extraction", "args": {}}]}` | `POST P` `{"prompt": "x"}`, wait for `storyline_ready` | `GET /api/runs` gained exactly one run, of type `presentation`; `GET P/<id>` `datasets` holds only `d1` | holdout |
@@ -313,18 +312,18 @@ IDs AC-1 to AC-25 keep the numbers of rev 1; rows with a letter suffix or from A
 | AC-11 | A storyline turn `running` on report X | A second `POST /api/refine/storyline/X/turns` | HTTP 409 `{"detail": "A change is already running on this document."}` | holdout |
 | AC-12 | AC-1b's report in `storyline_ready` | `POST R/storyline/approve` | HTTP 200, `status: "completed"`; `GET R/deck` has 4 slides (cover, `A and B compared`, `How it works`, next steps); `GET R/download?file=output.pptx` returns HTTP 200 | holdout |
 | AC-13 | Demo deck | Deck turn, stand-in `RefineOps` = `{"reply": "Done", "ops": [{"op": "replace_visual", "slide": 2, "visual": {"type": "points", "points": ["A rose", "B rose", "C fell"]}}]}` | Turn `done`, `changed` contains 2; `GET R/deck` slide 2 `visual.type` is `points`; slides 1 and 3 equal their state before | holdout |
-| AC-13b | Demo deck | Deck turn `[{"op": "add_slide", "after": 0, "text": "Agenda", "visual": {"type": "section", "number": 1, "title": "Agenda"}}]` | `GET R/deck` has 4 slides; slide 1 headline is `Agenda` | holdout |
+| AC-13b | Demo deck | Deck turn `[{"op": "add_slide", "after": 0, "text": "Agenda", "visual": {"type": "section", "number": 1, "title": "Agenda"}}]` | `GET R/deck` has 5 slides; slide 1 headline is `Agenda`, slide 2 headline is `Q3 climate update` | holdout |
 | AC-13c | Demo deck | Deck turn `[{"op": "replace_visual", "slide": 2, "visual": {"type": "points", "points": ["only one"]}}]` | `not_changed` has exactly 1 entry with `id: 2`; slide 2 `visual.type` stays `chart` | holdout |
 | AC-14 | Demo deck | Deck turn `[{"op": "set_chart_kind", "slide": 2, "kind": "line"}]` | Slide 2 `visual.kind` is `line` | holdout |
 | AC-14b | Demo deck | Deck turn `[{"op": "set_chart_kind", "slide": 2, "kind": "heatmap"}]` (`d1` has one category column only) | `not_changed` has exactly 1 entry with `id: 2`; slide 2 `visual.kind` stays `bar` | holdout |
-| AC-15 | Demo deck | Deck turn `[{"op": "set_flow_mermaid", "slide": 3, "mermaid": "flowchart LR\n  a[Start] --> b[End]"}]` | `GET R/deck` slide 3 `visual.steps` has 2 entries and `visual.arrows` has 1; `GET R/deck/html` returns HTTP 200 | holdout |
+| AC-15 | Demo deck | Deck turn `[{"op": "set_flow_mermaid", "slide": 3, "mermaid": "flowchart LR\n  a[Start] --> b[End]"}]` | `GET R/deck` slide 3 `visual.steps` labels are `Start`, `End` and `visual.arrows` has 1 entry; `GET R/deck/html` returns HTTP 200 | holdout |
 | AC-15b | Demo deck | Deck turn `[{"op": "set_flow_mermaid", "slide": 3, "mermaid": "flowchart LR\n  a -->"}]` | `not_changed` has exactly 1 entry with `id: 3`; slide 3 equals its state before | holdout |
 | AC-16 | Demo deck with no `exclamation` finding | Deck turn `[{"op": "set_headline", "slide": 2, "text": "A beats B!"}]` | `GET R/findings` contains a finding with `slide: 1`, `stage: "lint"`, `rule: "exclamation"` | holdout |
 | AC-17 | Demo deck | Deck turn `[{"op": "set_headline", "slide": 2, "text": "B is 45"}]` | Turn `done`, `changed` contains 2, `check_figures: [2]`; `GET R/findings` contains a finding with `slide: 1`, `stage: "lint"`, `rule: "number_not_in_source"` | holdout |
 | AC-18 | A legacy deck (`layout`/`variant`/`slots`, no `visual`) | The existing `test_refine_deck_ops.py`, `test_refine_agent.py` and `test_refine_api.py` cases, including undo of a turn whose `before` has no `_request` key | All pass unchanged | unit |
 | AC-19 | Demo deck rendered (`deck_edited_since_render: false`) | Deck turn as AC-14, then `GET R` | `deck_edited_since_render: true`; `calls.jsonl` gained exactly 1 line, `"name": "RefineOps"` | holdout |
 | AC-19b | After AC-19 | `POST R/render` | HTTP 200, `deck_edited_since_render: false`; `calls.jsonl` gained no line | holdout |
-| AC-20 | `_report_step(settings)` with the demo `Storyline` stand-in | Its start is called with launch key `plan:pl_1:v1:1:a0`, `source_ids=["run_1"], title="Board pack", theme="dark"`, then its finish | The report's manifest has `title: "Board pack"`, `status: "storyline_ready"`, `presentation.source_kind: "plan"`, `presentation.source_id: "pl_1"`; its request has `layout.theme: "dark"`; finish returns `result_ref: "report:<id>"`, `gate: true` | unit |
+| AC-20 | `_report_step(settings)` with the demo `Storyline` stand-in | Its start is called with launch key `plan:pl_1:v1:1:a0`, `source_ids=["run_1"], title="Board pack", theme="dark"`, then its finish | The report's manifest has `title: "Board pack"`, `status: "storyline_ready"`, `presentation.source_kind: "plan"`, `presentation.source_id: "pl_1"`, `presentation.created_by: "plan:pl_1"`; its request has `layout.theme: "dark"`; finish returns `result_ref: "report:<id>"`, `gate: true` | unit |
 | AC-20b | Same | Start called with only `source_ids=["run_1"]` | Request `title: "Research plan report"`, `layout.theme: "light"`, `deck.profile: "committee"` | unit |
 | AC-20c | A plan's `report_render` report in `storyline_ready` (AC-20) | `GET /api/agent/inbox` | Its `step_review` row is there and no `storyline_review` row has its `report_id` | unit |
 | AC-21 | AC-4c's accepted exploration | Click **Turn into a deck…** on it | A Present thread opens; once its chip reads `storyline ready`, the Sources tab lists `board_<b1> (2 rows)` | evaluator |
@@ -339,7 +338,8 @@ IDs AC-1 to AC-25 keep the numbers of rev 1; rows with a letter suffix or from A
 | AC-28 | Demo deck | Deck turn `[{"op": "set_theme", "theme": "dark"}]` | `GET R/deck/html` returns HTTP 200 and differs from its body before the turn; after `POST F(deck)/undo` it equals that body again | holdout |
 | AC-28b | Demo deck | Deck turn `[{"op": "set_emphasis", "slide": 3, "index": 9}]`, then one with `"index": 1` | First: `not_changed` has exactly 1 entry with `id: 3`. Second: slide 3 `visual.emphasis` equals `visual.steps[1].id` | holdout |
 | AC-28c | Demo deck after 3 deck turns deleting slides 4, 3 and 2 (1 slide left) | Deck turn `[{"op": "delete_slide", "slide": 1}]` | `not_changed` = `[{"id": 1, "reason": "A deck needs at least one slide"}]`; the deck still has 1 slide | holdout |
-| AC-30 | A Present report | `ReportingService.rerun` on it | The new report's manifest has `presentation: null`, `rerun_of` the old id | unit |
+| AC-30 | Demo deck (`completed`), default stand-ins | `ReportingService.rerun` on it | The new report's manifest has `presentation: null`, `rerun_of` the old id | unit |
+| AC-31 | Demo deck | Deck turn `[{"op": "move_slide", "slide": 3, "to": 2}]` | `GET R/deck` slide 2 `visual.type` is `flow`, slide 3 `visual.type` is `chart` | holdout |
 | AC-29 | Demo deck after AC-19 (banner shown) | Click **Re-render**, then **Download PPTX** | The `Re-render PPTX & PDF` banner disappears; the browser receives a file ending in `.pptx` | evaluator |
 
 Must not change: `ReportBuilder.tsx` creation and the existing report routes (AC-12, AC-20b); legacy deck refine
