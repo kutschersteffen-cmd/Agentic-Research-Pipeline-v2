@@ -168,15 +168,24 @@ def _step(s, req: ItemDecisionRequest, principal: Principal, *, rating_change: b
     return "first"  # pending, second_done or final: a new round
 
 
-def _barrier_refused(run_store: RunStore, payload: dict, state: str, decision: str) -> str | None:
+def _barrier_refused(
+    run_store: RunStore,
+    payload: dict,
+    state: str,
+    decision: str,
+    *,
+    ratings=None,
+) -> str | None:
     """A final barrier item is never decided again, and an approve only ratifies a result
     derived from the cell's current rating: otherwise one person could undo a two-person change."""
     if state in FINAL_STATES:
         return FINAL_ITEM
     if decision != "approve" or payload["kind"] not in ("changed", "unchanged"):
         return None
-    # shortcut: a full Ratings pass per approve (twice per bulk item); share one per bulk call if bulk accept gets slow
-    current = current_cell(payload["code"], payload["region"], run_store).rating.value
+    if ratings is not None:
+        current = ratings.cell(payload["code"], payload["region"]).rating.value
+    else:
+        current = current_cell(payload["code"], payload["region"], run_store).rating.value
     return STALE_RESULT if payload["current"] != current else None
 
 
@@ -260,6 +269,7 @@ def _run_post_decision_hooks(
 def _decide_locked(
     run_store: RunStore, run_id: str, item_key: str, req: ItemDecisionRequest, principal: Principal, *,
     settings: Settings, content_store: DocumentContentStore | None, extra_reasons: tuple[str, ...] = (),
+    ratings=None,
 ) -> dict:
     """One decision; the caller holds the run lock. `extra_reasons`: second-review reasons the caller adds."""
     item = get_item(run_store, run_id, item_key, principal)
@@ -278,7 +288,7 @@ def _decide_locked(
     if req.reason_code is None or (req.context_etag is None and kind != "conflict"):
         raise DecisionError(422, "reason_code and context_etag are required")
     s = _state(run_store, run_id, item_key)
-    if barrier and (why := _barrier_refused(run_store, item.payload, s.state, req.decision)):
+    if barrier and (why := _barrier_refused(run_store, item.payload, s.state, req.decision, ratings=ratings)):
         raise DecisionError(409, why)
     step = _step(s, req, principal, rating_change=barrier and item.payload["kind"] == "changed")
     bundle = build_context(run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
@@ -323,8 +333,16 @@ def _bulk_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: Pri
     return None
 
 
-def _barrier_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: Principal, *,
-                     settings: Settings, content_store: DocumentContentStore | None) -> str | None:
+def _barrier_refusal(
+    run_store: RunStore,
+    run_id: str,
+    it: BulkItem,
+    principal: Principal,
+    *,
+    settings: Settings,
+    content_store: DocumentContentStore | None,
+    ratings=None,
+) -> str | None:
     item = get_item(run_store, run_id, it.item_key, principal)
     if item is None:
         return "was not found"
@@ -338,7 +356,7 @@ def _barrier_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: 
         return ENTERED_FACT
     if item.state != "pending" or item.escalated:
         return "is not pending" if item.state != "pending" else "is escalated"
-    if why := _barrier_refused(run_store, item.payload, item.state, "approve"):
+    if why := _barrier_refused(run_store, item.payload, item.state, "approve", ratings=ratings):
         return why
     bundle = build_context(run_store, run_id, it.item_key, principal, settings=settings, content_store=content_store)
     return "changed since you loaded it; reload" if bundle["etag"] != it.context_etag else None
@@ -350,10 +368,23 @@ def _bulk_accept_barrier(
 ) -> dict:
     """Approves what it can and lists the refused items with their reasons. The sample for a second
     reviewer is `bulk_accept_sample_rate` alone: at 0 no item goes to one."""
+    from arp.transition_barrier.ratings import Ratings
+
     approve = {"decision": "approve", "reason_code": "confirmed"}
     accepted, second, refused = 0, [], []
+    if not req.items:
+        return {"accepted": 0, "second_review": [], "refused": []}
+    shared_ratings = Ratings(run_store)
     for it in req.items:
-        why = _barrier_refusal(run_store, req.run_id, it, principal, settings=settings, content_store=content_store)
+        why = _barrier_refusal(
+            run_store,
+            req.run_id,
+            it,
+            principal,
+            settings=settings,
+            content_store=content_store,
+            ratings=shared_ratings,
+        )
         if why:
             refused.append({"item_key": it.item_key, "reason": why})
             continue
@@ -361,6 +392,7 @@ def _bulk_accept_barrier(
             run_store, req.run_id, it.item_key, ItemDecisionRequest(**approve, context_etag=it.context_etag),
             principal, settings=settings, content_store=content_store,
             extra_reasons=("bulk_sample",) if sampled(it.item_key, settings.bulk_accept_sample_rate) else (),
+            ratings=shared_ratings,
         )
         accepted += 1
         if out["second_reasons"]:
@@ -376,6 +408,8 @@ def bulk_accept(
     before anything is written. The usual second-review rules apply, and a sample, never empty,
     is also sent to a second reviewer. An item's etag does not depend on other items' decisions."""
     keys = [it.item_key for it in req.items]
+    if not keys:
+        return {"accepted": 0, "second_review": [], "refused": []}
     if len(set(keys)) != len(keys):
         raise DecisionError(409, "an item is listed twice; nothing was accepted")
     manifest = run_store.load_manifest(req.run_id)

@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.atomic_io import atomic_write_text
 from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
@@ -174,7 +175,32 @@ def from_portfolio(
     if not dates:
         return {"source": "portfolio", "note": "No portfolio holdings loaded.", "issuers": [], "engagements": [], "meetings": []}
     obs_as_of, as_of = as_of or dates[-1], dates[-1]
-    securities, companies = portfolio_directories(store)
+    if hasattr(store, "_engine"):
+        from sqlalchemy import text as sa_text
+
+        securities = {s.security_id: s for s in store.list_securities()}
+        companies = {}
+        with store._session() as session:
+            for row in session.execute(
+                sa_text("SELECT id::text AS cid, name, country, sector FROM companies")
+            ).mappings().all():
+                c_ref = CompanyRef(
+                    company_id=row["cid"],
+                    name=row["name"],
+                    country=row["country"],
+                    sector=row["sector"],
+                )
+                companies[row["cid"]] = c_ref
+            for id_row in session.execute(
+                sa_text(
+                    "SELECT company_id::text AS cid, value FROM company_identifiers "
+                    "WHERE scheme IN ('UNIVERSE', 'LEGACY_STW') AND valid_to IS NULL"
+                )
+            ).mappings().all():
+                if id_row["cid"] in companies:
+                    companies[str(id_row["value"])] = companies[id_row["cid"]]
+    else:
+        securities, companies = portfolio_directories(store)
     resolutions = store.list_resolutions()
     held = company_by_security(store, securities.values(), resolutions)
     latest = store.load_holdings_as_of(as_of)
@@ -227,7 +253,7 @@ def from_portfolio(
 # works out the inputs' version first (the shared check below); nothing is stored, nothing is read from another
 # process. Owner decision 16 Nov 2026: build once, rebuild when a holdings, data or settings input changes.
 
-_VERSION_TABLES = ("holdings", "securities", "legacy_companies", "security_resolutions", "portfolios")
+_VERSION_TABLES = ("holdings", "securities", "companies", "security_resolutions", "portfolios")
 _VERSION_SQL = (
     "SELECT "
     + ", ".join(

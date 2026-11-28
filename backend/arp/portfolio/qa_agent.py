@@ -9,6 +9,7 @@ from arp.llm.base import LLMClient, LLMUsage
 from arp.portfolio import analytics, datapoint_mapping
 from arp.portfolio.aggregation import DIMENSIONS, _passes_filter
 from arp.portfolio.climate.schemas import build_climate_schema
+from arp.schemas.chart_spec import ChartSpec
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AggregationResult, AnalyticSpec, SecurityRef, TrendPoint
 from arp.storage.portfolio_store import PortfolioStore
@@ -56,6 +57,7 @@ class QAAnswer(BaseModel):
     question: str
     resolvable: bool
     clarification_needed: str = ""
+    clarification: str | None = None
     spec: AnalyticSpec | None = None
     result: AggregationResult | None = None
     answer_text: str = ""
@@ -64,6 +66,11 @@ class QAAnswer(BaseModel):
     snapshot_dates: list[str] = Field(default_factory=list)  # the snapshot dates the figures were computed from
     scale: Literal["units", "millions"] = "units"  # how answer_text and the page write EUR; `result` stays plain EUR
     unit: str = ""
+    currency: Literal["EUR"] = "EUR"
+    as_of_date: str | None = None
+    coverage_pct: float | None = None
+    chart_spec: ChartSpec | None = None
+    cli_command: str | None = None
 
 
 def _field_directory() -> str:
@@ -154,10 +161,22 @@ async def answer_question(
         # would only repeat the snapshot before it
         trend = sorted((p for p in result if p.as_of in dates), key=lambda p: p.as_of)
         note = next((n for p in reversed(trend) if (n := _simulated_note(store, securities, companies, spec, p.as_of))), "")
+        chart_spec, cli_cmd = _build_qa_trend_chart(spec, trend, unit)
         return QAAnswer(
-            question=question, resolvable=True, spec=spec, trend=trend, snapshot_dates=[p.as_of for p in trend],
-            answer_text=_template_trend(spec, trend, parsed.scale, companies) + note, vintage={"date_range": list(date_range)},
-            scale=parsed.scale, unit=unit), usage
+            question=question,
+            resolvable=True,
+            spec=spec,
+            trend=trend,
+            snapshot_dates=[p.as_of for p in trend],
+            answer_text=_template_trend(spec, trend, parsed.scale, companies) + note,
+            vintage={"date_range": list(date_range)},
+            scale=parsed.scale,
+            unit=unit,
+            as_of_date=trend[-1].as_of if trend else None,
+            coverage_pct=100.0 if trend else 0.0,
+            chart_spec=chart_spec,
+            cli_command=cli_cmd,
+        ), usage
 
     vintage: dict = {"holdings_as_of": result.as_of}
     if spec.metric == "weighted_avg_datapoint":
@@ -170,10 +189,139 @@ async def answer_question(
                                                and isinstance(o.value, (int, float)) and not isinstance(o.value, bool)})
     # each scoped portfolio's newest snapshot on or before the date: what load_holdings_as_of reads
     used = sorted({max(d for d in ds if d <= result.as_of) for ds in dates_of.values() if ds and ds[0] <= result.as_of})
+    coverage_pct = _compute_coverage_pct(spec, result)
+    chart_spec, cli_cmd = _build_qa_result_chart(spec, result, unit, coverage_pct)
     return QAAnswer(
-        question=question, resolvable=True, spec=spec, result=result, vintage=vintage, snapshot_dates=used,
+        question=question,
+        resolvable=True,
+        spec=spec,
+        result=result,
+        vintage=vintage,
+        snapshot_dates=used,
         answer_text=_template_answer(spec, result, parsed.scale, companies) + _simulated_note(store, securities, companies, spec, result.as_of),
-        scale=parsed.scale, unit=unit), usage
+        scale=parsed.scale,
+        unit=unit,
+        as_of_date=result.as_of,
+        coverage_pct=coverage_pct,
+        chart_spec=chart_spec,
+        cli_command=cli_cmd,
+    ), usage
+
+
+def _compute_coverage_pct(spec: AnalyticSpec, result: AggregationResult) -> float:
+    total = float(result.total_market_value_eur or 0.0)
+    if total <= 0:
+        return 0.0
+    if spec.metric == "weighted_avg_datapoint":
+        covered = max(0.0, total - float(result.unresolved_market_value_eur or 0.0))
+        return round((covered / total) * 100.0, 2)
+    return 100.0
+
+
+def _qa_cli_group_by(group_by: str) -> str:
+    return {
+        "company_id": "issuer",
+        "company_name": "issuer",
+        "country": "region",
+        "portfolio_id": "portfolio",
+        "asset_class": "asset_class",
+        "sector": "sector",
+    }.get(group_by, "sector")
+
+
+def _qa_cli_metric(spec: AnalyticSpec) -> str:
+    if spec.metric == "weighted_avg_datapoint":
+        fid = (spec.data_point_field_id or "").lower()
+        if "emission" in fid:
+            return "financed_emissions"
+        return "waci"
+    return "exposure_eur"
+
+
+def _qa_cli_command(spec: AnalyticSpec, chart_type: str, top: int) -> str:
+    grp = _qa_cli_group_by(spec.group_by)
+    met = _qa_cli_metric(spec)
+    parts = [f"arp portfolio chart --type {chart_type} --group-by {grp} --metric {met} --top {max(1, top)}"]
+    if len(spec.portfolio_filter) == 1:
+        parts.append(f"--filter portfolio_id={spec.portfolio_filter[0]}")
+    for key, val in sorted(spec.security_filter.items()):
+        if key in ("sector", "country", "asset_class"):
+            mapped = "region" if key == "country" else key
+            parts.append(f"--filter {mapped}={val}")
+    return " ".join(parts)
+
+
+def _build_qa_result_chart(
+    spec: AnalyticSpec, result: AggregationResult, unit: str, coverage_pct: float
+) -> tuple[ChartSpec, str]:
+    rows = []
+    for row in result.rows:
+        if spec.metric == "market_value_sum":
+            val = float(row.market_value_eur or 0.0)
+        elif spec.metric == "count":
+            val = float(row.holding_count)
+        else:
+            val = float(row.weighted_avg_value) if row.weighted_avg_value is not None else 0.0
+        rows.append({"label": row.group_value, "value": round(val, 4), "market_value_eur": row.market_value_eur})
+    rows.sort(key=lambda r: float(r["value"]), reverse=True)
+    top = max(1, min(len(rows), 10))
+    cli_cmd = _qa_cli_command(spec, "bar", top)
+    safe_unit = unit if (unit and "$" not in unit and "£" not in unit) else "EUR"
+    chart = ChartSpec(
+        chart_type="bar",
+        title=spec.name[:200] or f"{spec.metric} by {spec.group_by}",
+        subtitle=f"Deterministic EUR rollup · {len(rows)} groups",
+        currency="EUR",
+        x_field="label",
+        y_field="value",
+        x_label=spec.group_by.replace("_", " ").title(),
+        y_label=spec.data_point_field_id or spec.metric,
+        unit=safe_unit,
+        as_of_date=result.as_of,
+        coverage_pct=coverage_pct,
+        metric=_qa_cli_metric(spec),
+        group_by=_qa_cli_group_by(spec.group_by),
+        cli_command=cli_cmd,
+        data=rows[:top],
+    )
+    return chart, cli_cmd
+
+
+def _build_qa_trend_chart(spec: AnalyticSpec, trend: list[TrendPoint], unit: str) -> tuple[ChartSpec, str]:
+    rows = [
+        {
+            "label": pt.as_of,
+            "value": round(
+                float(pt.result.total_market_value_eur)
+                if spec.metric == "market_value_sum"
+                else float(sum(r.holding_count for r in pt.result.rows))
+                if spec.metric == "count"
+                else float(next((r.weighted_avg_value for r in pt.result.rows if r.weighted_avg_value is not None), 0.0)),
+                4,
+            ),
+        }
+        for pt in trend
+    ]
+    cli_cmd = _qa_cli_command(spec, "trend", max(1, len(rows)))
+    safe_unit = unit if (unit and "$" not in unit and "£" not in unit) else "EUR"
+    chart = ChartSpec(
+        chart_type="trend",
+        title=spec.name[:200] or f"Trend: {spec.metric}",
+        subtitle="Deterministic EUR trend",
+        currency="EUR",
+        x_field="label",
+        y_field="value",
+        x_label="As-of Date",
+        y_label=spec.data_point_field_id or spec.metric,
+        unit=safe_unit,
+        as_of_date=trend[-1].as_of if trend else None,
+        coverage_pct=100.0 if trend else 0.0,
+        metric=_qa_cli_metric(spec),
+        group_by=_qa_cli_group_by(spec.group_by),
+        cli_command=cli_cmd,
+        data=rows,
+    )
+    return chart, cli_cmd
 
 
 def _simulated_note(

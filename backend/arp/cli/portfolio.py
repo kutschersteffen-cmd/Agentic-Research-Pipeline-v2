@@ -306,3 +306,66 @@ def portfolio_monitoring_alerts_transition(
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"{updated.alert_id} -> {updated.status}")
+
+
+@portfolio_app.command("chart")
+def portfolio_chart(
+    chart_type: str = typer.Option("bar", "--type", help="bar | stacked | bubble | heatmap | pareto | donut | trend"),
+    group_by: str = typer.Option("issuer", "--group-by", help="issuer | sector | region | portfolio | programme | asset_class"),
+    metric: str = typer.Option(
+        "exposure_eur",
+        "--metric",
+        help="exposure_eur | financed_emissions | waci | climate_gap | nature_gap | governance_gap | ai_gap | supply_chain_gap | norm_severity",
+    ),
+    top: int = typer.Option(10, "--top", help="Maximum rows to include (must be > 0)."),
+    filters: list[str] = typer.Option(None, "--filter", help="Safe key=value filter (repeatable), e.g. sector=Utilities."),
+    export: str = typer.Option("json", "--export", help="json | svg | png"),
+    output: Path | None = typer.Option(None, "--output", "--out", "-o", help="Optional output file path."),
+) -> None:
+    """Build and render a deterministic EUR ChartSpec via vl-convert-python (Feature F18, Rules R2 & R5)."""
+    import sys
+
+    from arp.config import Settings
+    from arp.db.session import require_dsn
+    from arp.portfolio.chart_engine import render_png, render_svg
+    from arp.portfolio.monitor import build_portfolio_chart_spec
+
+    export_fmt = export.strip().lower()
+    if export_fmt not in ("json", "svg", "png"):
+        typer.echo(f"Unsupported --export format {export!r}. Valid: json, svg, png", err=True)
+        raise typer.Exit(2)
+
+    try:
+        dsn = require_dsn(Settings())
+        spec = build_portfolio_chart_spec(
+            dsn,
+            chart_type=chart_type.strip().lower(),
+            group_by=group_by.strip().lower(),
+            metric=metric.strip().lower(),
+            top=top,
+            filters=filters or [],
+        )
+    except Exception as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+
+    if export_fmt == "json":
+        payload = spec.model_dump_json(indent=2)
+        if output is not None:
+            output.write_text(payload, encoding="utf-8")
+        else:
+            typer.echo(payload)
+    elif export_fmt == "svg":
+        svg = render_svg(spec)
+        if output is not None:
+            output.write_text(svg, encoding="utf-8")
+        else:
+            typer.echo(svg)
+    else:
+        png_bytes = render_png(spec)
+        if output is not None:
+            output.write_bytes(png_bytes)
+        else:
+            sys.stdout.buffer.write(png_bytes)
+            sys.stdout.buffer.flush()
+

@@ -44,6 +44,8 @@ dependencies = [
     "rapidfuzz>=3.14,<4.0",
     "cleanco>=2.3,<3.0",
     "tldextract>=5.4,<6.0",
+    # StewardIQ Policy Simulator lockstep with frontend @gorules/zen-engine-wasm32-wasi@2.0.2.
+    "zen-engine==2.0.2",
 ]
 
 [project.optional-dependencies]

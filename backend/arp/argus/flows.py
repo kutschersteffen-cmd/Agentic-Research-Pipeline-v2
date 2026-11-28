@@ -58,10 +58,11 @@ class FlowSettings(BaseModel):
 
 class ArgusFlow(BaseModel):
     flow_id: str
-    created_at: str
-    updated_at: str
-    started_by: str
-    started_by_name: str
+    name: str = ""
+    created_at: str = Field(default_factory=now_iso)
+    updated_at: str = Field(default_factory=now_iso)
+    started_by: str = "system"
+    started_by_name: str = "System"
     step: int = 1  # the furthest step reached, 1..5
     companies: list[CompanyRef] = []
     identity_run_id: str | None = None

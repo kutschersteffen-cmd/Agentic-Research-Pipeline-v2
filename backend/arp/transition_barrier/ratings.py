@@ -57,7 +57,9 @@ class Ratings:
                 queue = queue or {r["item_key"]: r for r in run_store.read_review_queue(m.run_id)}
                 if key in queue and queue[key]["kind"] in ("changed", "unchanged"):
                     deciding = s.second if s.state == "second_done" else s.effective
-                    self._ratified[key].append((deciding["decided_at"], deciding, Result.model_validate(results[key])))
+                    res_row = results[key]
+                    if all(k in res_row for k in ("run_id", "rule_book_version", "snapshot")):
+                        self._ratified[key].append((deciding["decided_at"], deciding, Result.model_validate(res_row)))
         for rows in self._ratified.values():
             rows.sort(key=lambda r: r[0])
         self._bundled = {(s.code, s.region.value): s for s in load_scores()}
@@ -69,7 +71,13 @@ class Ratings:
     def latest(self, code: str, region: str) -> Result | None:
         """The result of the newest finished derivation run that covered the cell."""
         row = self._latest.get(item_key(code, region))
-        return None if row is None else Result.model_validate(row)
+        if row is None or not all(k in row for k in ("run_id", "rule_book_version", "snapshot")):
+            return None
+        return Result.model_validate(row)
+
+    def all_cells(self) -> list[CellView]:
+        """Return the current CellView for every bundled (code, region) cell."""
+        return [self.cell(code, region) for code, region in self._bundled]
 
     def cell(self, code: str, region: str) -> CellView:
         key = item_key(code, region)

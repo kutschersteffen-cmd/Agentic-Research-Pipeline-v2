@@ -1,6 +1,7 @@
 """Compatibility re-export; canonical home is `arp.db.postgres_models`."""
 
 from arp.db.postgres_models import (
+    STEWARDIQ_TABLES,
     STEWARDSHIP_TABLES,
     WATCH_TABLES,
     Base,
@@ -41,6 +42,7 @@ __all__ = [
     "PortfolioModel",
     "PublishedFactModel",
     "ReleaseModel",
+    "STEWARDIQ_TABLES",
     "STEWARDSHIP_TABLES",
     "SecurityModel",
     "SecurityResolutionModel",

@@ -8,6 +8,8 @@ from arp.schemas.triggers import from_alert
 from arp.stewardship.alerts_feed import issuer_fields
 from arp.stewardship.trigger_store import TriggerStore
 
+pytestmark = pytest.mark.usefixtures("pg")
+
 
 def _t(issuer="ACME", rule="r1"):
     return {
@@ -51,12 +53,17 @@ def test_trigger_absent_next_month_stays_listed_until_resolved(store):
     assert {t.issuer_id for t in store.list_triggers("open")} == {"BMW"}
 
 
-def test_transition_changes_status_and_keeps_history(store, tmp_path):
+def test_transition_changes_status_and_keeps_history(store, pg, tmp_path):
+    from arp.db.session import transaction
+    from arp.storage.stewardship_models import StwTriggerModel
+
     tid = store.record_run("2026-09", [_t()])[0].trigger_id
     store.transition(tid, "acknowledged", "alice", "looking")
     assert store.transition(tid, "resolved", "bob").status == "resolved"
-    lines = (tmp_path / "triggers" / "events.jsonl").read_text().splitlines()
-    assert len(lines) == 3  # run + two transitions, nothing rewritten
+    assert not (tmp_path / "triggers" / "events.jsonl").exists()  # Rule R3: zero JSONL writes
+    with transaction(pg) as s:
+        row = s.get(StwTriggerModel, tid)
+        assert row is not None and len(row.event_history) == 3  # run + two transitions, append-only history
 
 
 def test_unknown_trigger_id_raises_keyerror(store):

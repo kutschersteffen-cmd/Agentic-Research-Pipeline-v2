@@ -375,11 +375,16 @@ def test_non_numeric_observation_is_no_data():
 
 
 def test_programmes_built_in_and_new_names(client):
-    # AC-113, AC-114, AC-137
+    # AC-113, AC-114, AC-137 + StewardIQ F06 (6 built-in programmes)
     progs = client.get("/api/stewardship/programmes").json()["programmes"]
     assert [(p["programme_id"], p["confirmed"], p["proposed"], p["built_in"]) for p in progs] == [
-        ("climate", 0, 0, True), ("nature", 0, 0, True), ("ai", 0, 0, True), ("governance", 0, 0, True)
-    ]  # fmt: skip
+        ("climate", 0, 0, True),
+        ("nature", 0, 0, True),
+        ("governance", 0, 0, True),
+        ("ai", 0, 0, True),
+        ("supply_chain", 0, 0, True),
+        ("norm_violations", 0, 0, True),
+    ]
     r = client.post("/api/stewardship/programmes", json={"name": "Water engagement programme"})
     assert r.status_code == 200, r.text
     assert r.json() == {
@@ -396,7 +401,15 @@ def test_programmes_built_in_and_new_names(client):
         r = client.post("/api/stewardship/programmes", json={"name": name})
         assert (r.status_code, r.json()["detail"]) == (422, detail)
     progs = client.get("/api/stewardship/programmes").json()["programmes"]
-    assert [p["programme_id"] for p in progs] == ["climate", "nature", "ai", "governance", "water_engagement_programme"]
+    assert [p["programme_id"] for p in progs] == [
+        "climate",
+        "nature",
+        "governance",
+        "ai",
+        "supply_chain",
+        "norm_violations",
+        "water_engagement_programme",
+    ]
 
 
 def test_programme_members_propose_confirm_remove_end(client):
@@ -497,8 +510,10 @@ def test_selection_remove_of_an_unknown_id_is_a_422(client):
     assert (r.status_code, r.json()["detail"]) == (422, "unknown company: NOPE")
 
 
-def test_selection_later_added_never_overwrites_a_confirmed_row(root):
+def test_selection_later_added_never_overwrites_a_confirmed_row(pg, root):
     # finding 2
+    from arp.stewardship.import_jsonl import import_stewardship_jsonl
+
     log, q = worklist.SelectionLog(root), worklist.cycle_of(datetime.now(UTC).date())
     path = root / "selection" / q / "house.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -506,6 +521,7 @@ def test_selection_later_added_never_overwrites_a_confirmed_row(root):
     path.write_text("".join(json.dumps(x) + "\n" for x in [
         {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"}
     ]))  # fmt: skip
+    import_stewardship_jsonl(pg, root)
     [row] = log.rows(q)
     assert (row["status"], row["proposed_by"], row["confirmed_by"]) == ("confirmed", "a", "b")
 

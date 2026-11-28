@@ -10,7 +10,7 @@ export const HUBS: { label: string; tabs: [string, string][] }[] = [
   { label: "Runs", tabs: [["history", "Run history"], ["agent", "Agent"], ["backgroundAgents", "Standing agents"]] },
 ];
 
-// Removed screens and the screen that now does their job.
+// Removed screens and the screen that now does their job (longest prefix wins).
 const RETIRED: [string, string][] = [
   ["dashboard", "#/home"],
   ["tape", "#/review"],
@@ -20,18 +20,45 @@ const RETIRED: [string, string][] = [
   ["identity", "#/argus/new"],
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
+  // StewardIQ 7-workspace consolidation (Feature F28): retire legacy StewardWorkflow, EngagementDashboard & Risk sub-tabs.
+  ["stewardiq/cockpit", "#/stewardiq/triage"],
+  ["stewardship/monitoring", "#/stewardiq/monitor"],
+  ["stewardship/selection", "#/stewardiq/selection"],
+  ["stewardship/drafting", "#/stewardiq/war-room"],
+  ["stewardship/tracking", "#/stewardiq/war-room"],
+  ["stewardship/voting", "#/stewardiq/triage"],
+  ["stewardship/checkpoint", "#/stewardiq/triage"],
+  ["stewardship/policy", "#/stewardiq/policy"],
+  ["stewardship/program", "#/stewardiq/overlay"],
+  ["stewardship/client_policy", "#/stewardiq/overlay"],
+  ["stewardship/reporting", "#/stewardiq/reporting"],
+  ["stewardship", "#/stewardiq/triage"],
+  ["steward-workflow", "#/stewardiq/triage"],
+  ["engagements", "#/stewardiq/war-room"],
+  ["engagement", "#/stewardiq/war-room"],
+  ["portfolio-monitoring/monitoring", "#/stewardiq/monitor"],
+  ["portfolio-monitoring/companies", "#/stewardiq/monitor"],
+  ["portfolio-monitoring/ask", "#/stewardiq/monitor"],
+  ["portfolio-monitoring/alerts", "#/stewardiq/monitor"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [["plans", "agent"]];
 
-/** Where an old link to a removed or moved screen (or any path under it) lands, else null. */
+/** Where an old link to a removed or moved screen (or any path under it) lands, else null. Preserves query strings. */
 export function redirectHash(hash: string): string | null {
-  const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
+  if (!hash || typeof hash !== "string") return null;
+  const qIdx = hash.indexOf("?");
+  const base = qIdx >= 0 ? hash.slice(0, qIdx) : hash;
+  const query = qIdx >= 0 ? hash.slice(qIdx) : "";
+  const under = (id: string) => base === `#/${id}` || base.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
-  if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;
+  if (moved) return `#/${moved[1]}${base.slice(`#/${moved[0]}`.length)}${query}`;
   const hit = RETIRED.find(([id]) => under(id));
-  return hit ? hit[1] : null;
+  if (!hit) return null;
+  const target = hit[1];
+  if (!query) return target;
+  return target.includes("?") ? `${target}&${query.slice(1)}` : `${target}${query}`;
 }
 
 /** Opening ARP with no page in the address (or #/welcome) lands on the landing page;

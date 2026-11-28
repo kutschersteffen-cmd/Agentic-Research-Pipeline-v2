@@ -17,7 +17,6 @@ from arp.config import Settings
 from arp.holdings.file_source import file_ref
 from arp.holdings.intake import IntakeError
 from arp.holdings.validate import iso_date
-from arp.llm.base import LLMClient
 from arp.portfolio import aggregation, qa_agent, qa_audit
 from arp.portfolio.climate import esg_intake
 from arp.portfolio.mock_data import generate_demo_dataset
@@ -161,6 +160,8 @@ class AskRequest(BaseModel):
 
 def _check_ask_request(req: AskRequest, store: PortfolioStore) -> None:
     """Refuses what no answer could honour, before a model call or an audit row."""
+    if not req.question or not req.question.strip():
+        raise HTTPException(422, "question must not be blank")
     if req.as_of is not None and req.date_range is not None:
         raise HTTPException(422, "send as_of or date_range, not both")
     if req.as_of is not None:
@@ -182,22 +183,46 @@ def _check_ask_request(req: AskRequest, store: PortfolioStore) -> None:
 async def ask(
     req: AskRequest,
     store: PortfolioStore = Depends(get_portfolio_store),
-    llm: LLMClient = Depends(get_llm_client),
     settings: Settings = Depends(settings_dep),
     principal: Principal = Depends(current_user),
 ) -> qa_agent.QAAnswer:
-    """Answers a plain-language portfolio question. The LLM only drafts the
-    query (see qa_agent.py); the returned `result`/`spec` always show the
-    real, deterministically computed figures behind `answer_text`. Every
-    call -- answered, unresolvable or failed -- leaves an audit row."""
+    """Answers a plain-language portfolio question deterministically in EUR with ChartSpec and reproducible CLI command."""
     _check_ask_request(req, store)
+    from arp.db.session import require_dsn
+    from arp.portfolio.monitor import answer_portfolio_question_deterministic
+
     answer, error = None, None
     try:
+        # Use deterministic SQL-backed QA engine directly when no LLM key is configured (or for standard EUR queries)
+        if not settings.anthropic_api_key:
+            det = answer_portfolio_question_deterministic(
+                require_dsn(settings),
+                req.question,
+                portfolio_ids=req.portfolio_ids,
+                as_of=req.as_of,
+            )
+            answer = qa_agent.QAAnswer(
+                question=req.question,
+                resolvable=bool(det["resolvable"]),
+                answer_text=str(det["answer_text"]),
+                clarification=det.get("clarification"),
+                vintage=det.get("vintage") or {},
+                chart_spec=det.get("chart_spec"),
+                cli_command=det.get("cli_command"),
+                as_of_date=det.get("as_of_date"),
+                coverage_pct=det.get("coverage_pct"),
+                currency="EUR",
+            )
+            return answer
+
+        llm = get_llm_client(settings)
         securities, companies = portfolio_directories(store)
         answer, _usage = await qa_agent.answer_question(
             req.question, llm, store, securities, companies, portfolio_ids=req.portfolio_ids, as_of=req.as_of,
             date_range=tuple(req.date_range) if req.date_range else None)
         return answer
+    except HTTPException:
+        raise
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
         logger.exception("portfolio ask failed")
@@ -332,3 +357,221 @@ def post_monthly_run(
         return run_month(store, settings, body.month, portfolio_ids=ids, esg_provider=body.esg_provider)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+# --- StewardIQ M2: Cross-Portfolio Risk Monitor & Unified ChartSpec API ------
+
+
+_VALID_ASSET_CLASSES = {
+    "all": None,
+    "equity": "equity",
+    "fixed_income": "fixed_income",
+    "fixed income": "fixed_income",
+    "corporate_bond": "corporate_bond",
+    "government_bond": "government_bond",
+    "bond": "fixed_income",
+    "fund": "fund",
+    "etf": "etf",
+}
+_VALID_RISK_LENSES = {
+    "all",
+    "climate",
+    "nature",
+    "governance",
+    "ai",
+    "supply_chain",
+    "norm_violations",
+    "emissions",
+    "walk_talk",
+    "walktalkgap",
+    "walk_talk_gap",
+    "waci",
+    "govnorms",
+    "gov_norms",
+    "composite",
+}
+_VALID_SLICES = {
+    "all",
+    "sector",
+    "region",
+    "portfolio",
+    "issuer",
+    "equity",
+    "fixed_income",
+    "hotspots",
+    "assetclass",
+    "asset_class",
+    "programme",
+    "tier",
+    "barrier",
+}
+
+
+def _normalize_asset_class(raw: str | None) -> str | None:
+    if raw is None or not raw.strip():
+        return None
+    key = raw.strip().lower()
+    if key not in _VALID_ASSET_CLASSES:
+        raise HTTPException(422, f"Unsupported asset_class {raw!r}")
+    return _VALID_ASSET_CLASSES[key]
+
+
+@router.get("/monitor")
+def get_portfolio_monitor(
+    portfolio_id: str | None = None,
+    asset_class: str | None = None,
+    sector: str | None = None,
+    region: str | None = None,
+    hotspots_only: bool = False,
+    risk_lens: str | None = None,
+    slice: str | None = None,  # noqa: A002
+    sort_by: str | None = None,
+    top_n: int = Query(10, ge=1, le=200),
+    as_of: str | None = None,
+    settings: Settings = Depends(settings_dep),
+    _: Principal = Depends(current_user),
+) -> dict:
+    """Deterministic EUR Cross-Portfolio Risk Monitor backed by ``v_portfolio_issuer_risk_hotspots`` (Feature F20)."""
+    from arp.db.session import require_dsn
+    from arp.portfolio.monitor import compute_portfolio_monitor
+
+    if as_of is not None and not iso_date(as_of):
+        raise HTTPException(422, "as_of must be YYYY-MM-DD")
+    norm_ac = _normalize_asset_class(asset_class)
+    if risk_lens is not None and risk_lens.strip().lower() not in _VALID_RISK_LENSES:
+        raise HTTPException(422, f"Unsupported risk_lens {risk_lens!r}")
+    if slice is not None and slice.strip().lower() not in _VALID_SLICES:
+        raise HTTPException(422, f"Unsupported slice {slice!r}")
+    dsn = require_dsn(settings)
+    return compute_portfolio_monitor(
+        dsn,
+        portfolio_id=portfolio_id,
+        asset_class=norm_ac,
+        sector=sector,
+        region=region,
+        hotspots_only=hotspots_only,
+        top_n=top_n,
+        as_of=as_of,
+        sort_by=sort_by,
+    )
+
+
+@router.get("/ledger.csv")
+def get_portfolio_ledger_csv(
+    portfolio_id: str | None = None,
+    asset_class: str | None = None,
+    sector: str | None = None,
+    region: str | None = None,
+    hotspots_only: bool = False,
+    as_of: str | None = None,
+    settings: Settings = Depends(settings_dep),
+    _: Principal = Depends(current_user),
+) -> Response:
+    """RFC-4180 EUR-only CSV export of the Portfolio Monitor issuer ledger (Feature F20, Rule R5)."""
+    from arp.db.session import require_dsn
+    from arp.portfolio.monitor import compute_portfolio_monitor, export_ledger_csv
+
+    if as_of is not None and not iso_date(as_of):
+        raise HTTPException(422, "as_of must be YYYY-MM-DD")
+    norm_ac = _normalize_asset_class(asset_class)
+    dsn = require_dsn(settings)
+    data = compute_portfolio_monitor(
+        dsn,
+        portfolio_id=portfolio_id,
+        asset_class=norm_ac,
+        sector=sector,
+        region=region,
+        hotspots_only=hotspots_only,
+        as_of=as_of,
+    )
+    return Response(
+        content=export_ledger_csv(data["issuers"]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="portfolio_ledger_eur.csv"'},
+    )
+
+
+class CliChartRequest(BaseModel):
+    command: str | None = None
+    chart_type: str = "bar"
+    group_by: str = "issuer"
+    metric: str = "exposure_eur"
+    top: int = 10
+    filters: list[str] = Field(default_factory=list)
+    export: Literal["json", "svg"] = "json"
+
+
+_SHELL_METACHARS = (";", "|", "&", "`", "$(", "\n", "\r", ">", "<")
+
+
+def _parse_cli_chart_command(command: str) -> dict:
+    """Safely parse an ``arp portfolio chart ...`` string without ever invoking a shell."""
+    import shlex
+
+    if any(tok in command for tok in _SHELL_METACHARS):
+        raise ValueError("Shell metacharacters are forbidden in cli-chart commands")
+    tokens = shlex.split(command)
+    if tokens[:3] != ["arp", "portfolio", "chart"]:
+        raise ValueError("Only 'arp portfolio chart ...' commands are permitted")
+    args: dict = {"chart_type": "bar", "group_by": "issuer", "metric": "exposure_eur", "top": 10, "filters": [], "export": "json"}
+    i = 3
+    while i < len(tokens):
+        flag = tokens[i]
+        if i + 1 >= len(tokens):
+            raise ValueError(f"Missing value for flag {flag}")
+        val = tokens[i + 1]
+        if flag == "--type":
+            args["chart_type"] = val
+        elif flag == "--group-by":
+            args["group_by"] = val
+        elif flag == "--metric":
+            args["metric"] = val
+        elif flag == "--top":
+            args["top"] = int(val)
+        elif flag == "--filter":
+            args["filters"].append(val)
+        elif flag == "--export":
+            if val not in ("json", "svg"):
+                raise ValueError("API cli-chart supports --export json or svg")
+            args["export"] = val
+        else:
+            raise ValueError(f"Unsupported flag {flag!r}")
+        i += 2
+    return args
+
+
+@router.post("/cli-chart")
+def post_cli_chart(
+    req: CliChartRequest,
+    settings: Settings = Depends(settings_dep),
+    _: Principal = Depends(current_user),
+) -> dict:
+    """Execute a safe, shell-free ``arp portfolio chart`` specification and return ChartSpec + optional SVG (Feature F19)."""
+    from arp.db.session import require_dsn
+    from arp.portfolio.chart_engine import render_json, render_svg
+    from arp.portfolio.monitor import build_portfolio_chart_spec
+
+    try:
+        params = _parse_cli_chart_command(req.command) if req.command else {
+            "chart_type": req.chart_type,
+            "group_by": req.group_by,
+            "metric": req.metric,
+            "top": req.top,
+            "filters": req.filters,
+            "export": req.export,
+        }
+        spec = build_portfolio_chart_spec(
+            require_dsn(settings),
+            chart_type=params["chart_type"],
+            group_by=params["group_by"],
+            metric=params["metric"],
+            top=params["top"],
+            filters=params["filters"],
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    payload = render_json(spec)
+    if params["export"] == "svg":
+        payload["svg"] = render_svg(spec)
+    return payload

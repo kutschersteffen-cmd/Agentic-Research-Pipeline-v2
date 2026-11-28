@@ -8,6 +8,8 @@ from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.style import check, load_blocklist
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
+pytestmark = pytest.mark.usefixtures("pg")
+
 BLOCKLIST = load_blocklist()
 
 

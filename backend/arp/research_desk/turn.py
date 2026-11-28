@@ -82,19 +82,22 @@ def scope_companies(kind: str, ref: str) -> list[str]:
 
 
 def reap_stale_desk_turns(now: datetime | None = None) -> int:
-    """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn."""
-    q = update(m.DeskTurn).where(m.DeskTurn.status == "running")
-    if now is not None:
-        q = q.where(m.DeskTurn.updated_at < now - timedelta(minutes=TIMEOUT_MIN))
+    """Fail `running` desk turns whose heartbeat/progress has exceeded `TIMEOUT_MIN` (safe for multi-worker)."""
+    from datetime import UTC
+
+    effective_now = now if now is not None else datetime.now(UTC)
+    cutoff = effective_now - timedelta(minutes=TIMEOUT_MIN)
+    last_seen = func.coalesce(m.DeskTurn.heartbeat_at, m.DeskTurn.updated_at, m.DeskTurn.created_at)
+    q = update(m.DeskTurn).where(m.DeskTurn.status == "running", last_seen < cutoff)
     with transaction() as s:
         return s.execute(q.values(status="failed", error="interrupted", finished_at=func.now())).rowcount
 
 
 def _save(turn_id: int, **values) -> None:
-    """Writes onto a `running` turn only, bumping `updated_at`."""
+    """Writes onto a `running` turn only, bumping `updated_at` and `heartbeat_at`."""
     with transaction() as s:
         s.execute(update(m.DeskTurn).where(m.DeskTurn.id == turn_id, m.DeskTurn.status == "running")
-                  .values(**values, updated_at=func.now()))
+                  .values(**values, updated_at=func.now(), heartbeat_at=func.now()))
 
 
 def _pick_sources(keys: list[str]) -> tuple[list, dict[str, SourceDocument]]:

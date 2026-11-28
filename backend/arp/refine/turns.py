@@ -36,13 +36,13 @@ def start_turn(kind: str, doc_id: str, user_id: str, message: str) -> int:
 
 def save_progress(turn_id: int, *, done: int | None = None, total: int | None = None, result: dict | None = None,
                   before: dict | None = None, after: dict | None = None, ops: list | None = None) -> bool:
-    """Writes onto a `running` turn only (`result` keys are merged in) and bumps `updated_at`; False when it is not running."""
+    """Writes onto a `running` turn only (`result` keys are merged in) and bumps `updated_at` & `heartbeat_at`; False when it is not running."""
     fields = {"done": done, "total": total, "before": before, "after": after, "ops": ops}
     fields = {k: v for k, v in fields.items() if v is not None}
     if result is not None:
         fields["result"] = m.RefineTurn.result.op("||")(type_coerce(result, JSONB))
     with transaction() as s:
-        return s.execute(_running(turn_id).values(**fields, updated_at=func.now())).rowcount == 1
+        return s.execute(_running(turn_id).values(**fields, updated_at=func.now(), heartbeat_at=func.now())).rowcount == 1
 
 
 def finish_turn(turn_id: int, status: str, *, error: str | None = None) -> bool:
@@ -62,10 +62,13 @@ def _running(turn_id: int):
 
 
 def reap_stale_turns(now: datetime | None = None) -> int:
-    """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn."""
-    q = update(m.RefineTurn).where(m.RefineTurn.status == "running")
-    if now is not None:
-        q = q.where(func.coalesce(m.RefineTurn.updated_at, m.RefineTurn.created_at) < now - timedelta(minutes=REFINE_TURN_TIMEOUT_MIN))
+    """Fail `running` turns whose heartbeat/progress has exceeded `REFINE_TURN_TIMEOUT_MIN` (safe for multi-worker)."""
+    from datetime import UTC
+
+    effective_now = now if now is not None else datetime.now(UTC)
+    cutoff = effective_now - timedelta(minutes=REFINE_TURN_TIMEOUT_MIN)
+    last_seen = func.coalesce(m.RefineTurn.heartbeat_at, m.RefineTurn.updated_at, m.RefineTurn.created_at)
+    q = update(m.RefineTurn).where(m.RefineTurn.status == "running", last_seen < cutoff)
     with transaction() as s:
         return s.execute(q.values(status="failed", error="interrupted")).rowcount
 

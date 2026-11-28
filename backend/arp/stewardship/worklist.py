@@ -26,12 +26,10 @@ The engagement selection is an append-only log per cycle and scope (`selection/<
 
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from datetime import UTC, date, datetime
 from pathlib import Path
-from urllib.parse import quote, unquote
 
 from arp.schemas.engagement import FIR_THEME_LABELS, EngagementRecord, EscalationStage
 from arp.schemas.showcase import FIELD_IDS as SIMULATED_FIELDS
@@ -41,8 +39,6 @@ from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
 from arp.stewardship.trigger_store import TriggerStore
 from arp.stewardship.universe import company_by_security
-from arp.storage.jsonl_io import complete_rows
-from arp.storage.locks import KeyedLock
 
 POLICY = "priority_weights"
 TIERS = ("bilateral", "letter", "monitor")
@@ -58,9 +54,6 @@ HOUSE = "All house holdings"
 FUND_SCOPE = "Fund scopes need the portfolio universe"
 TOP = 25
 CYCLE = re.compile(r"\d{4}-Q[1-4]")
-# a selection change reads the log, then appends: one at a time per log file, across processes too
-_LOCKS = KeyedLock(lock_path=lambda key: Path(key).with_name(Path(key).name + ".lock"))
-SELECTION_KEYS = ("event", "issuer_id", "by", "at", "weights_version")  # a line without one of them is damaged
 
 
 def cycle_of(today: date) -> str:
@@ -472,53 +465,21 @@ def preview(candidate: dict, active: dict, rows: list[dict]) -> dict:
     }
 
 
-def _scope_file(scope: str) -> str:
-    """`house`, `portfolio__<id>` or `group__<id>`; the id is %-quoted, so it never leaves the cycle's directory."""
-    kind, _, ref = scope.partition(":")
-    return f"{kind}__{quote(ref, safe='')}" if ref else kind
-
-
 class SelectionLog:
-    """The engagement selection per cycle and scope: an append-only log of added, removed and confirmed events."""
+    """The engagement selection per cycle and scope, backed by PostgreSQL (``stw_selection_reviews``; zero ``.jsonl`` writes)."""
 
-    def __init__(self, root: Path) -> None:
-        self.root = root / "selection"
+    def __init__(self, root: Path | None = None, *, dsn: str | None = None) -> None:
+        from arp.stewardship.stores.selection_store import PostgresSelectionStore
 
-    def _dir(self, cycle: str) -> Path:
-        if not CYCLE.fullmatch(cycle):
-            raise ValueError(f"A cycle looks like 2026-Q4, not {cycle!r}")
-        return self.root / cycle
-
-    def _path(self, cycle: str, scope: str = "house") -> Path:
-        return self._dir(cycle) / f"{_scope_file(scope)}.jsonl"
+        self.root = (root / "selection") if root is not None else None
+        self._store = PostgresSelectionStore(dsn=dsn)
 
     def all_rows(self, cycle: str) -> dict[str, dict[str, dict]]:
-        """scope key -> issuer id -> row, for every scope with a log this cycle."""
-        out = {}
-        for path in sorted(self._dir(cycle).glob("*.jsonl")):
-            kind, _, ref = path.stem.partition("__")
-            out[f"{kind}:{unquote(ref)}" if ref else kind] = {r["issuer_id"]: r for r in self._fold(path)}
-        return out
+        """scope key -> issuer id -> row, for every scope with selections this cycle."""
+        return self._store.all_rows(cycle)
 
     def rows(self, cycle: str, scope: str = "house") -> list[dict]:
-        return self._fold(self._path(cycle, scope))
-
-    @staticmethod
-    def _fold(path: Path) -> list[dict]:
-        folded: dict[str, dict] = {}
-        for e in complete_rows(path, lambda e: SELECTION_KEYS):
-            iid = e["issuer_id"]
-            if e["event"] == "added" and iid not in folded:  # a later `added` never overwrites a row
-                folded[iid] = {
-                    "issuer_id": iid, "company": e.get("company", iid), "status": "proposed",
-                    "proposed_by": e["by"], "proposed_at": e["at"], "confirmed_by": None, "confirmed_at": None,
-                    "weights_version": e["weights_version"],
-                }  # fmt: skip
-            elif e["event"] == "removed" and folded.get(iid, {}).get("status") != "confirmed":  # confirmed rows stay
-                folded.pop(iid, None)
-            elif e["event"] == "confirmed" and iid in folded:
-                folded[iid].update(status="confirmed", confirmed_by=e["by"], confirmed_at=e["at"])
-        return list(folded.values())
+        return self._store.rows(cycle, scope=scope)
 
     def change(
         self,
@@ -532,53 +493,14 @@ class SelectionLog:
         scope: str = "house",
         in_scope: set[str] | None = None,
     ) -> None:
-        """Adds rows as proposed and removes proposed rows. Nothing is written when any id is refused. `names` are the
-        house companies; `in_scope` the scope's rows (default: all of `names`)."""
-        current = cycle_of(today)
-        if cycle != current:
-            raise ValueError(f"only {current} can be changed")
-        with _LOCKS.acquire(str(self._path(cycle, scope))):
-            self._change(cycle, scope, names, names.keys() if in_scope is None else in_scope, add, remove, by, weights_version)
-
-    def _change(self, cycle, scope, names, in_scope, add: list[str], remove: list[str], by: str, weights_version: int) -> None:
-        state = {r["issuer_id"]: r["status"] for r in self.rows(cycle, scope)}
-        # a company that left the universe (or the scope) can still be removed from this cycle's rows
-        if unknown := [i for i in dict.fromkeys(add + remove) if i not in names and (i in add or i not in state)]:
-            raise ValueError(f"unknown company: {', '.join(unknown)}")
-        if outside := [i for i in dict.fromkeys(add) if i not in in_scope]:
-            raise ValueError(f"not in scope {scope}: {', '.join(outside)}")
-        if any(state.get(i) == "confirmed" for i in remove):
-            raise ValueError("confirmed selections cannot be removed")
-        events = [{"event": "added", "issuer_id": i, "company": names[i]} for i in dict.fromkeys(add) if i not in state]
-        events += [{"event": "removed", "issuer_id": i} for i in dict.fromkeys(remove) if state.get(i) == "proposed" and i not in add]
-        self._write(cycle, scope, events, by, weights_version)
+        """Adds rows as proposed and removes proposed rows. Nothing is written when any id is refused."""
+        self._store.change(cycle, today, names, add, remove, by, weights_version, scope=scope, in_scope=in_scope)
 
     def confirm(
         self, cycle: str, today: date, by: str, weights_version: int, scope: str = "house", in_scope: set[str] | None = None
     ) -> tuple[int, list[str]]:
-        """Confirms the proposed rows whose company is in `in_scope` (default: all) and removes the other proposed rows,
-        in one write. Returns how many were confirmed and the stored names of the removed rows, sorted."""
-        current = cycle_of(today)
-        if cycle != current:
-            raise ValueError(f"only {current} can be changed")
-        with _LOCKS.acquire(str(self._path(cycle, scope))):
-            proposed = [r for r in self.rows(cycle, scope) if r["status"] == "proposed"]
-            keep = [r["issuer_id"] for r in proposed if in_scope is None or r["issuer_id"] in in_scope]
-            drop = [r for r in proposed if in_scope is not None and r["issuer_id"] not in in_scope]
-            events = [{"event": "confirmed", "issuer_id": i} for i in keep] + [{"event": "removed", "issuer_id": r["issuer_id"]} for r in drop]
-            self._write(cycle, scope, events, by, weights_version)
-        return len(keep), sorted(r["company"] for r in drop)
-
-    def _write(self, cycle: str, scope: str, events: list[dict], by: str, weights_version: int) -> None:
-        if not by.strip():
-            raise ValueError("A selection change needs the signed-in user")
-        if not events:
-            return
-        at = datetime.now(UTC).isoformat()
-        path = self._path(cycle, scope)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:  # one write, so a change lands whole or not at all
-            f.write("".join(json.dumps({**e, "by": by, "at": at, "weights_version": weights_version}, ensure_ascii=False) + "\n" for e in events))
+        """Confirms the proposed rows whose company is in ``in_scope`` and removes the other proposed rows."""
+        return self._store.confirm(cycle, today, by, weights_version, scope=scope, in_scope=in_scope)
 
 
 def last_meetings(dsn: str) -> dict[str, date]:

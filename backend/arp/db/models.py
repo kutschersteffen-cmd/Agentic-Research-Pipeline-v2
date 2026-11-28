@@ -746,6 +746,8 @@ class RefineTurn(Base):
     created_at: Mapped[datetime] = _ts()
     # the timeout counts from here; client default too, as a reconciled ADD COLUMN gets no server default
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
+    worker_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -794,6 +796,8 @@ class DeskTurn(Base):
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
+    worker_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

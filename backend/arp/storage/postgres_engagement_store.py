@@ -98,8 +98,8 @@ def _entry(row: StwActivityModel) -> CorrespondenceEntry:
 
 
 def _objective(row: StwObjectiveModel) -> Objective:
-    # intake requires a description, but an older or directly written row may have none: it reads as an empty one
-    return Objective.model_validate({"description": ""} | _cols(row))
+    # intake requires a description/type, but an older or directly written row may omit them
+    return Objective.model_validate({"description": "", "objective_type": "operational"} | _cols(row))
 
 
 class PostgresEngagementStore:
@@ -195,7 +195,8 @@ class PostgresEngagementStore:
             moves = transitions[row.engagement_id]
             issues[row.company_id].append(
                 EngagementIssue.model_validate(
-                    _cols(row, issue_id="engagement_id", opened_at="started_at", data_source="source", source="trigger_source")
+                    {"theme": "other"}
+                    | _cols(row, issue_id="engagement_id", opened_at="started_at", data_source="source", source="trigger_source")
                     | {
                         "objectives": [_objective(o) for o in objectives[row.engagement_id]],
                         "correspondence": [_entry(a) for a in activities[row.engagement_id]],

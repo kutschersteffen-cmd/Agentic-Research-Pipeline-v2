@@ -111,7 +111,6 @@ def db_current() -> None:
     rev = current_revision(require_dsn(get_settings()))
     typer.echo(rev or "unversioned")
 
-
 @db_app.command("stamp-head")
 def db_stamp_head() -> None:
     """Stamp an existing database at Alembic `head` without executing migration DDL."""
@@ -120,3 +119,48 @@ def db_stamp_head() -> None:
     dsn = require_dsn(get_settings())
     stamp_head(dsn)
     typer.echo(f"Alembic stamped at {current_revision(dsn)}.")
+
+
+@db_app.command("import-stewardship")
+def db_import_stewardship(
+    streams_dir: str | None = typer.Option(
+        None,
+        "--streams-dir",
+        "--source-dir",
+        help="Path to the stewardship streams/source directory (defaults to ARP_STEWARDSHIP_STREAMS_DIR).",
+    ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Run the import inside a transaction that is rolled back.",
+    ),
+    strict_companies: bool = typer.Option(
+        False,
+        "--strict-companies",
+        help="Quarantine records whose issuer_id does not resolve to a canonical companies.id UUID.",
+    ),
+) -> None:
+    """Idempotently imports all 6 legacy stewardship JSONL/JSON stores (programmes, tiers/picks, policies,
+    notes, triggers, worklist selection logs) into PostgreSQL (Rule R3)."""
+    from pathlib import Path
+
+    from arp.config import Settings
+    from arp.stewardship.import_jsonl import import_stewardship_jsonl
+
+    settings = Settings()
+    root = Path(streams_dir) if streams_dir else settings.stewardship_streams_dir
+    report = import_stewardship_jsonl(
+        require_dsn(settings),
+        root,
+        dry_run=dry_run,
+        strict_companies=strict_companies,
+    )
+    prefix = "Dry run (nothing written): " if dry_run else "Imported stewardship stores: "
+    typer.echo(prefix + ", ".join(f"{k}={v}" for k, v in report.counts.items()))
+    typer.echo(f"Skipped duplicates: {report.skipped_duplicates}")
+    typer.echo(f"Skipped malformed: {len(report.skipped_malformed)}")
+    for msg in report.skipped_malformed[:20]:
+        typer.echo(f"  {msg}")
+    if report.unresolved_issuers:
+        label = "Quarantined unknown/unmapped issuers" if strict_companies else "Unmapped / quarantined issuers (stored via legacy_issuer_id)"
+        typer.echo(f"{label}: {', '.join(report.unresolved_issuers[:20])}")

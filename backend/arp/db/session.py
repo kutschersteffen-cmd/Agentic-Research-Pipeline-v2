@@ -14,13 +14,17 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sqlalchemy.orm import Session
 
 from arp.config import get_settings
-from arp.db.postgres import get_engine
+from arp.db.postgres import get_engine as _raw_get_engine
 from arp.errors import NotConfigured
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
 _WRITE_RETRIES = 3
 _RETRY_BACKOFF_S = 0.5
+
+
+def get_engine(dsn: str | None = None) -> Engine:
+    return _raw_get_engine(dsn or require_dsn(get_settings()))
 
 
 def require_dsn(settings) -> str:
@@ -67,7 +71,7 @@ def require_cutover(settings) -> None:
 
 
 def engine(dsn: str | None = None) -> Engine:
-    return get_engine(dsn or require_dsn(get_settings()))
+    return get_engine(dsn)
 
 
 @contextmanager

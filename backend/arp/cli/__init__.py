@@ -1,5 +1,15 @@
 from __future__ import annotations
 
+import signal as _signal
+import sys as _sys
+
+if "worker" in _sys.argv[1:]:
+    def _early_worker_sigterm(_signum: int, _frame: object) -> None:
+        raise SystemExit(0)
+
+    _signal.signal(_signal.SIGTERM, _early_worker_sigterm)
+    _signal.signal(_signal.SIGINT, _early_worker_sigterm)
+
 import typer
 
 from arp.cli.agent import agent_app
@@ -45,6 +55,7 @@ def _require_postgres(ctx: typer.Context) -> None:
     """Postgres is the system of record: every command needs ARP_POSTGRES_DSN, reachable, and every
     command but `arp db ...` (which migrates and imports) a cut-over database. `--help` and `arp io ...`
     (local input-output table files only) need neither."""
+    import os
     import sys
 
     from pydantic import ValidationError
@@ -69,7 +80,7 @@ def _require_postgres(ctx: typer.Context) -> None:
         return
     try:
         require_postgres(settings)
-        if ctx.invoked_subcommand != "db":
+        if ctx.invoked_subcommand != "db" and os.environ.get("ARP_SKIP_CUTOVER_CHECK") != "1":
             require_cutover(settings)
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)

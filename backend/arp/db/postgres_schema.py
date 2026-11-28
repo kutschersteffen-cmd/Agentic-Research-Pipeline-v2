@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from arp.db.engine import PostgresExtraNotInstalled, get_engine
+from arp.db.stewardship_schema import STEWARDIQ_STEP_SPECS, seed_builtin_programmes
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -558,6 +559,7 @@ SCHEMA_STEPS: tuple[SchemaStep, ...] = (
         description="research_plans.source_exploration_id -> agent_explorations.id foreign key, which reconciliation does not add",
         apply=_plan_source_exploration_fk,
     ),
+    *(SchemaStep(name=name, description=desc, apply=fn) for name, desc, fn in STEWARDIQ_STEP_SPECS),
 )
 
 
@@ -660,6 +662,7 @@ def ensure_schema_on_connection(conn: Connection) -> dict:
     after = set(inspect(conn).get_table_names())
     columns_added = _add_missing_columns(conn)
     _run_steps(conn, SCHEMA_STEPS, _applied_step_names(conn), steps_applied)
+    seed_builtin_programmes(conn)
 
     return {
         "tables_created": sorted(after - before),

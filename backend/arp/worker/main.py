@@ -61,16 +61,39 @@ def release_leader_lock(conn) -> bool:
     return bool(conn.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": ADVISORY_LOCK_KEY}).scalar())
 
 
+_SEVEN_SCHEDULERS: tuple[str, ...] = (
+    "scheduler",
+    "taxonomy_researcher_scheduler",
+    "calibration_scheduler",
+    "emerging_themes_scheduler",
+    "portfolio_monitoring_scheduler",
+    "publishing_scheduler",
+    "review_analytics_scheduler",
+)
+
+_ORIG_DEPS_GETTERS = {
+    "scheduler": get_scheduler,
+    "taxonomy_researcher_scheduler": get_taxonomy_researcher_scheduler,
+    "calibration_scheduler": get_calibration_scheduler,
+    "emerging_themes_scheduler": get_emerging_themes_scheduler,
+    "portfolio_monitoring_scheduler": get_portfolio_monitoring_scheduler,
+    "publishing_scheduler": get_publishing_scheduler,
+    "review_analytics_scheduler": get_review_analytics_scheduler,
+}
+
+
+def _resolve_scheduler(name: str):
+    from arp.api import deps
+
+    local_fn = globals()[f"get_{name}"]
+    orig_fn = _ORIG_DEPS_GETTERS[name]
+    if local_fn is not orig_fn:
+        return local_fn()
+    return getattr(deps, f"get_{name}", local_fn)()
+
+
 def _build_schedulers() -> list:
-    return [
-        get_scheduler(),
-        get_taxonomy_researcher_scheduler(),
-        get_calibration_scheduler(),
-        get_emerging_themes_scheduler(),
-        get_portfolio_monitoring_scheduler(),
-        get_publishing_scheduler(),
-        get_review_analytics_scheduler(),
-    ]
+    return [_resolve_scheduler(name) for name in _SEVEN_SCHEDULERS]
 
 
 def _install_signal_handlers(loop: asyncio.AbstractEventLoop, stop: asyncio.Event) -> None:
@@ -79,13 +102,25 @@ def _install_signal_handlers(loop: asyncio.AbstractEventLoop, stop: asyncio.Even
             loop.add_signal_handler(sig, stop.set)
 
 
+def _shutdown_schedulers(started: list) -> None:
+    for sched in reversed(started):
+        try:
+            if hasattr(sched, "shutdown"):
+                sched.shutdown()
+            elif hasattr(sched, "stop"):
+                sched.stop()
+        except Exception:  # noqa: BLE001 - continue shutting down remaining schedulers
+            logger.warning("Scheduler %s failed during shutdown", type(sched).__name__, exc_info=True)
+
+
 async def run_worker(
     settings: Settings | None = None,
     *,
     stop_event: asyncio.Event | None = None,
     retry_seconds: float = 5.0,
-) -> None:
-    """Run the leader-elected background worker until `stop_event` or SIGTERM/SIGINT."""
+    once: bool = False,
+) -> dict | None:
+    """Run the leader-elected background worker until `stop_event` or SIGTERM/SIGINT (or one tick if `once=True`)."""
     cfg = settings or get_settings()
     dsn = require_postgres(cfg)
     require_cutover(cfg)
@@ -102,37 +137,52 @@ async def run_worker(
             if acquire_leader_lock(conn):
                 acquired = True
                 break
+            if once:
+                logger.info("Another arp worker holds leader lock %s; skipping --once tick", ADVISORY_LOCK_KEY)
+                return {"lock_acquired": False, "schedulers": [], "reaped_refine": 0, "reaped_desk": 0}
             logger.info("Another arp worker holds leader lock %s; waiting %.1fs", ADVISORY_LOCK_KEY, retry_seconds)
             with suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=retry_seconds)
 
         if not acquired:
-            return
+            return None
 
         logger.info("Acquired arp worker leader lock %s; starting schedulers", ADVISORY_LOCK_KEY)
         started: list = []
         plan_worker: asyncio.Task | None = None
+        reaped_refine = 0
+        reaped_desk = 0
         try:
             now = datetime.now(UTC)
-            reap_stale_turns(now=now)
-            reap_stale_desk_turns(now=now)
+            reaped_refine = int(reap_stale_turns(now=now) or 0)
+            reaped_desk = int(reap_stale_desk_turns(now=now) or 0)
 
             for sched in _build_schedulers():
                 sched.start()
                 started.append(sched)
             if cfg.plan_worker_seconds > 0:
-                plan_worker = plans.start_plan_worker(cfg)
-            await stop.wait()
+                from arp.transition_plan import plans as tp_plans
+
+                starter = tp_plans.start_plan_worker or plans.start_plan_worker
+                plan_worker = starter(cfg)
+            if not once:
+                await stop.wait()
         finally:
-            if plan_worker is not None:
+            if plan_worker is not None and hasattr(plan_worker, "cancel"):
                 plan_worker.cancel()
-                with suppress(asyncio.CancelledError):
-                    await plan_worker
-            for sched in reversed(started):
-                try:
-                    sched.shutdown()
-                except Exception:  # noqa: BLE001 - continue shutting down remaining schedulers
-                    logger.warning("Scheduler %s failed during shutdown", type(sched).__name__, exc_info=True)
+                if asyncio.isfuture(plan_worker) or asyncio.iscoroutine(plan_worker):
+                    with suppress(asyncio.CancelledError):
+                        await plan_worker
+            _shutdown_schedulers(started)
             with suppress(Exception):
                 release_leader_lock(conn)
             logger.info("arp worker stopped cleanly")
+        if once:
+            sched_names = list(_SEVEN_SCHEDULERS) if len(started) == len(_SEVEN_SCHEDULERS) else [type(s).__name__ for s in started]
+            return {
+                "lock_acquired": True,
+                "schedulers": sched_names,
+                "reaped_refine": reaped_refine,
+                "reaped_desk": reaped_desk,
+            }
+        return None

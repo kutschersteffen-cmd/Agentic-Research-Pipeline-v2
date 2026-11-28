@@ -8,15 +8,12 @@ Stored under `<stewardship_root>/policies/<policy_id>/vN.json` + `activations.js
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 
 from arp.stewardship import monitoring, style
 from arp.stewardship.style import load
-from arp.storage.atomic_io import atomic_write_text, read_text_utf8
 
 
 def _validate_monitoring(graph: dict, sample: dict) -> None:
@@ -63,78 +60,45 @@ POLICIES: dict[str, dict[str, Callable]] = {
 
 
 class PolicyStore:
-    def __init__(self, root: Path) -> None:
+    """Postgres-backed house stewardship config store (delegates to ``arp.stewardship.policies.PolicyStore``; Rule R3)."""
+
+    def __init__(self, root: Path, *, dsn: str | None = None) -> None:
+        from arp.stewardship.policies import PolicyStore as _PgPolicyStore
+
         self.root = root / "policies"
-
-    def _spec(self, policy_id: str, key: str) -> Callable:
-        fn = POLICIES.get(policy_id, {}).get(key)
-        if fn is None:
-            raise KeyError(policy_id)
-        return fn
-
-    def _dir(self, policy_id: str) -> Path:
-        self._spec(policy_id, "default")
-        return self.root / policy_id
+        self._store = _PgPolicyStore(root, dsn=dsn)
+        # Allow callers/tests monkeypatching config_store.component_ids to affect priority_weights validation & reads.
+        self._store._store._component_ids = lambda: component_ids()
 
     def versions(self, policy_id: str) -> list[dict]:
-        d = self._dir(policy_id)
-        metas = [{"version": 0, "note": "Bundled draft", "created_by": "system", "created_at": None}]
-        if d.exists():
-            for path in sorted(d.glob("v*.json"), key=lambda p: int(p.stem[1:])):
-                metas.append({k: v for k, v in json.loads(read_text_utf8(path)).items() if k != "content"})
-        return metas
+        return self._store.versions(policy_id)
 
     def content(self, policy_id: str, version: int) -> dict:
-        if version == 0:
-            return self._spec(policy_id, "default")()
-        path = self._dir(policy_id) / f"v{version}.json"
-        if not path.exists():
-            raise KeyError(f"{policy_id} v{version}")
-        content = json.loads(read_text_utf8(path))["content"]
-        if policy_id == "priority_weights":
-            have = {c["id"] for c in content["components"]}
-            content = {**content, "components": [*content["components"], *({"id": i, "weight": 0} for i in component_ids() if i not in have)]}
-        return content
+        return self._store.content(policy_id, version)
 
     def activations(self, policy_id: str) -> list[dict]:
-        path = self._dir(policy_id) / "activations.jsonl"
-        return [json.loads(line) for line in read_text_utf8(path).splitlines() if line.strip()] if path.exists() else []
+        return self._store.activations(policy_id)
 
     def active_version(self, policy_id: str) -> int:
-        log = self.activations(policy_id)
-        return log[-1]["version"] if log else 0
+        return self._store.active_version(policy_id)
 
     def active(self, policy_id: str) -> dict:
-        return self.content(policy_id, self.active_version(policy_id))
+        return self._store.active(policy_id)
 
     def save(self, policy_id: str, content: dict, note: str, created_by: str, sample: dict) -> int:
-        if not created_by.strip():
-            raise ValueError("A policy version needs created_by")
-        self._spec(policy_id, "validate")(content, sample)
-        version = max(v["version"] for v in self.versions(policy_id)) + 1
-        d = self._dir(policy_id)
-        d.mkdir(parents=True, exist_ok=True)
-        record = {
-            "version": version,
-            "note": note,
-            "created_by": created_by,
-            "created_at": datetime.now(UTC).isoformat(),
-            "content": content,
-        }
-        atomic_write_text(d / f"v{version}.json", json.dumps(record, indent=2, ensure_ascii=False))
-        return version
+        if policy_id == "priority_weights":
+            from arp.stewardship import policies as _pol
+
+            orig = _pol.component_ids
+            _pol.component_ids = component_ids
+            try:
+                return self._store.save(policy_id, content, note, created_by, sample)
+            finally:
+                _pol.component_ids = orig
+        return self._store.save(policy_id, content, note, created_by, sample)
 
     def activate(self, policy_id: str, version: int, approved_by: str) -> dict:
-        if not approved_by.strip():
-            raise ValueError("Activating a policy version needs approved_by")
-        self.content(policy_id, version)
-        meta = next(v for v in self.versions(policy_id) if v["version"] == version)
-        if version > 0 and meta["created_by"].strip().lower() == approved_by.strip().lower():
-            raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
-        row = {"version": version, "approved_by": approved_by, "approved_at": datetime.now(UTC).isoformat()}
-        log = [*self.activations(policy_id), row]
-        atomic_write_text(self._dir(policy_id) / "activations.jsonl", "\n".join(json.dumps(r) for r in log) + "\n")
-        return row
+        return self._store.activate(policy_id, version, approved_by)
 
 
 class StreamStore:

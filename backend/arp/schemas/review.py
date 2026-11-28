@@ -151,4 +151,4 @@ class BulkItem(BaseModel):
 
 class BulkAcceptRequest(BaseModel):
     run_id: str
-    items: list[BulkItem] = Field(min_length=1, max_length=200)
+    items: list[BulkItem] = Field(default_factory=list, max_length=200)

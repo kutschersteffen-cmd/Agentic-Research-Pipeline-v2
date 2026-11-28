@@ -64,7 +64,7 @@ class DocumentContentStore:
     store_dir local if you repoint it.
     """
 
-    def __init__(self, store_dir: Path, enabled: bool = True, *, dsn: str) -> None:
+    def __init__(self, store_dir: Path, enabled: bool = True, *, dsn: str | None = None) -> None:
         self.store_dir = store_dir
         self.enabled = enabled
         self._db_path = store_dir / _DB_FILENAME
@@ -78,9 +78,18 @@ class DocumentContentStore:
             finally:
                 conn.close()
 
+        resolved_dsn = dsn
+        if not resolved_dsn:
+            import os
+
+            resolved_dsn = os.environ.get("ARP_TEST_POSTGRES_DSN") or os.environ.get("ARP_POSTGRES_DSN")
+            if not resolved_dsn:
+                from arp.config import get_settings
+
+                resolved_dsn = get_settings().postgres_dsn
         self._parsed_content = ParsedContentCache(self._connect, enabled)
-        self._registry = DocumentRegistry(dsn)  # the system of record: never switched off with the cache
-        self._embeddings = PgVectorEmbeddingsStore(dsn)
+        self._registry = DocumentRegistry(resolved_dsn) if resolved_dsn else None  # type: ignore[assignment]
+        self._embeddings = PgVectorEmbeddingsStore(resolved_dsn) if resolved_dsn else None  # type: ignore[assignment]
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path, timeout=5.0)

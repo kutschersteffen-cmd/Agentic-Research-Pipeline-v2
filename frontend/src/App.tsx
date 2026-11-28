@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
@@ -21,6 +21,7 @@ import { listAllRuns } from "./lib/poll";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
+import { MandateProvider } from "./context/MandateContext";
 import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
@@ -41,6 +42,14 @@ import {
 } from "./features/rd_lab";
 import { Company, DataLibrary, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
+
+const TriageInbox = lazy(() => import("./pages/steward/TriageInbox").then((x) => ({ default: x.TriageInbox })));
+const PortfolioMonitor = lazy(() => import("./pages/steward/PortfolioMonitor").then((x) => ({ default: x.PortfolioMonitor })));
+const SelectionWorkbench = lazy(() => import("./pages/steward/SelectionWorkbench").then((x) => ({ default: x.SelectionWorkbench })));
+const IssuerWarRoom = lazy(() => import("./pages/steward/IssuerWarRoom").then((x) => ({ default: x.IssuerWarRoom })));
+const PolicySimulator = lazy(() => import("./pages/steward/PolicySimulator").then((x) => ({ default: x.PolicySimulator })));
+const ClientOverlay = lazy(() => import("./pages/steward/ClientOverlay").then((x) => ({ default: x.ClientOverlay })));
+const StewardshipReporting = lazy(() => import("./pages/steward/StewardshipReporting").then((x) => ({ default: x.StewardshipReporting })));
 
 const TABS = [
   { id: "home", label: "Start" },
@@ -291,7 +300,14 @@ function App() {
         {active === "home" && <StartPage />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] !== "new" && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} /> : <ArgusStart />)}
-        {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
+        {isWorkspace(active) && active !== "argus" && !(active === "stewardiq" && route.params[0]) && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
+        {active === "stewardiq" && route.params[0] === "triage" && <TriageInbox />}
+        {active === "stewardiq" && route.params[0] === "monitor" && <PortfolioMonitor />}
+        {active === "stewardiq" && route.params[0] === "selection" && <SelectionWorkbench />}
+        {active === "stewardiq" && route.params[0] === "war-room" && <IssuerWarRoom key={route.params[1] ?? "index"} companyUuid={route.params[1]} />}
+        {active === "stewardiq" && route.params[0] === "policy" && <PolicySimulator />}
+        {active === "stewardiq" && route.params[0] === "overlay" && <ClientOverlay />}
+        {active === "stewardiq" && route.params[0] === "reporting" && <StewardshipReporting />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -332,7 +348,7 @@ function App() {
 /** Opening ARP lands on the landing page; any other address opens the app as before. */
 export function AppEntry() {
   const { pathname } = useLocation();
-  return entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <App />;
+  return entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <MandateProvider><App /></MandateProvider>;
 }
 
 function Root() {

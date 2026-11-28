@@ -20,17 +20,22 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
+    Computed,
     Date,
     DateTime,
     Float,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -39,11 +44,9 @@ from sqlalchemy import (
 )
 from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
-
-class Base(DeclarativeBase):
-    pass
+from arp.db.base import Base
 
 
 def _company_ref(table: str, column: str = "company_id") -> Mapped[uuid.UUID | None]:
@@ -294,17 +297,26 @@ def _fk(table: str, column: str, nullable: bool = False) -> Mapped[str]:
     return mapped_column(Text, ForeignKey(f"{table}.{column}"), nullable=nullable)
 
 
+# PostgreSQL E'...' treats \v as literal 'v'; use \x0b for vertical tab (plus NBSP \u00a0).
+_WS_CHARS = r"E' \t\n\r\f\x0b\u00a0'"
+
+
+def _btrim(col: str) -> str:
+    return f"btrim({col}, {_WS_CHARS})"
+
+
 def _src_unique(table: str) -> UniqueConstraint:
     return UniqueConstraint("source", "external_id", name=f"uq_{table}_source_external_id")
 
 
 class StwCompanyModel(Base):
     __tablename__ = "stw_companies"
-    __table_args__ = (_src_unique(__tablename__),)
+    __table_args__ = (_src_unique(__tablename__), Index("ix_stw_companies_company_uuid", "company_uuid"))
 
     company_id: Mapped[str] = mapped_column(Text, primary_key=True)
     source: Mapped[str] = _src()
     external_id: Mapped[str | None] = _ext()
+    company_uuid: Mapped[uuid.UUID | None] = _company_ref("stw_companies", "company_uuid")
     name: Mapped[str | None] = _text()
     sector: Mapped[str | None] = _text()
     created_at: Mapped[datetime | None] = _ts()
@@ -313,12 +325,18 @@ class StwCompanyModel(Base):
 
 class StwEngagementModel(Base):
     __tablename__ = "stw_engagements"
-    __table_args__ = (_src_unique(__tablename__), Index("ix_stw_engagements_company_id", "company_id"))
+    __table_args__ = (
+        _src_unique(__tablename__),
+        Index("ix_stw_engagements_company_id", "company_id"),
+        Index("ix_stw_engagements_company_uuid", "company_uuid"),
+        Index("ix_stw_engagements_voice_eligible", "voice_eligible"),
+    )
 
     engagement_id: Mapped[str] = mapped_column(Text, primary_key=True)
     source: Mapped[str] = _src()
     external_id: Mapped[str | None] = _ext()
     company_id: Mapped[str] = _fk("stw_companies", "company_id")
+    company_uuid: Mapped[uuid.UUID | None] = _company_ref("stw_engagements", "company_uuid")
     theme: Mapped[str | None] = _text()
     fir_theme: Mapped[str | None] = _text()
     esg_pillars: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
@@ -333,17 +351,74 @@ class StwEngagementModel(Base):
     escalation_stage: Mapped[str | None] = _text()
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     planned_meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # spec stewardship-cockpit
+    interaction_class: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default="Engagement",
+        server_default="Engagement",
+    )
+    voice_eligible: Mapped[bool] = mapped_column(
+        Boolean,
+        Computed("interaction_class = 'Engagement'", persisted=True),
+        nullable=False,
+    )
+    coverage_tier: Mapped[str | None] = _text()
+    selection_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    selection_rule_ref: Mapped[str | None] = _text()
+    materiality_tier: Mapped[str | None] = _text()
+    collaboration_mode: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default="Individual",
+        server_default="Individual",
+    )
+    coalition_name: Mapped[str | None] = _text()
+    coalition_role: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default="N/A (Individual)",
+        server_default="N/A (Individual)",
+    )
+    max_allowed_influence: Mapped[int] = mapped_column(
+        SmallInteger,
+        Computed(
+            "CASE WHEN coalition_role = 'Passive Signatory' THEN 2 "
+            "WHEN coalition_role = 'Active Participant' THEN 4 ELSE 5 END",
+            persisted=True,
+        ),
+        nullable=False,
+    )
+    lead_engager: Mapped[str | None] = _text()
+    pm_owner: Mapped[str | None] = _text()
+    case_open_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    case_close_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    case_status: Mapped[str | None] = _text()
+    current_escalation_step: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default="1")
+    schema_version: Mapped[str] = mapped_column(Text, nullable=False, default="1.0", server_default="1.0")
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, server_default=func.now())
 
 
 class StwObjectiveModel(Base):
     __tablename__ = "stw_objectives"
-    __table_args__ = (_src_unique(__tablename__), Index("ix_stw_objectives_engagement_id", "engagement_id"))
+    __table_args__ = (
+        _src_unique(__tablename__),
+        Index("ix_stw_objectives_engagement_id", "engagement_id"),
+        Index("ix_stw_objectives_programme_id", "programme_id"),
+        Index("ix_stw_objectives_library_code", "library_code"),
+    )
 
     objective_id: Mapped[str] = mapped_column(Text, primary_key=True)
     source: Mapped[str] = _src()
     external_id: Mapped[str | None] = _ext()
     engagement_id: Mapped[str] = _fk("stw_engagements", "engagement_id")
-    description: Mapped[str | None] = _text()
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     objective_type: Mapped[str | None] = _text()
     status: Mapped[str | None] = _text()
     result: Mapped[str | None] = _text()
@@ -358,14 +433,65 @@ class StwObjectiveModel(Base):
     influence_evidence: Mapped[str | None] = _text()
     evidence_url: Mapped[str | None] = _text()
     proof_statement: Mapped[str | None] = _text()
+    programme_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("stw_programmes.programme_id", name="fk_stw_objectives_programme_id"),
+        nullable=True,
+    )
+    library_code: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("stw_objective_library.library_code", name="fk_stw_objectives_library_code"),
+        nullable=True,
+    )
+    esg_pillar: Mapped[str | None] = _text()
+    esg_theme: Mapped[str | None] = _text()
+    ambition_level: Mapped[str | None] = _text()
+    house_expectation: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    current_milestone: Mapped[str | None] = _text()
+    current_performance: Mapped[str | None] = _text()
+    milestone_progress_pct: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0.00",
+    )
+    objective_status: Mapped[str | None] = _text()
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, server_default=func.now())
 
 
 class StwActivityModel(Base):
     __tablename__ = "stw_activities"
     __table_args__ = (
         _src_unique(__tablename__),
+        CheckConstraint(
+            "e6_interaction_type <> 'advocacy_pressure' OR workflow_status = 'draft' "
+            f"OR (approved_by IS NOT NULL AND length({_btrim('approved_by')}) > 0)",
+            name="ck_stw_activities_e6_advocacy_gate",
+        ),
+        CheckConstraint(
+            "e6_interaction_type <> 'advocacy_pressure' OR approved_by IS NULL OR logged_by IS NULL "
+            f"OR lower({_btrim('approved_by')}) <> lower({_btrim('logged_by')})",
+            name="ck_stw_activities_e6_four_eyes",
+        ),
+        CheckConstraint(
+            f"(approved_by IS NULL OR lower({_btrim('approved_by')}) <> 'model') "
+            f"AND (logged_by IS NULL OR lower({_btrim('logged_by')}) <> 'model')",
+            name="ck_stw_activities_no_model_approver",
+        ),
+        CheckConstraint(
+            f"(logged_by IS NULL OR length({_btrim('logged_by')}) > 0) "
+            f"AND (approved_by IS NULL OR length({_btrim('approved_by')}) > 0)",
+            name="ck_stw_activities_nonblank_actors",
+        ),
         Index("ix_stw_activities_engagement_id", "engagement_id"),
         Index("ix_stw_activities_objective_id", "objective_id"),
+        Index("ix_stw_activities_e6_status", "e6_interaction_type", "workflow_status"),
     )
 
     activity_id: Mapped[str] = mapped_column(Text, primary_key=True)
@@ -381,6 +507,39 @@ class StwActivityModel(Base):
     summary: Mapped[str | None] = _text()
     doc_ref: Mapped[str | None] = _text()
     logged_by: Mapped[str | None] = _text()
+    activity_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    channel: Mapped[str | None] = _text()
+    company_counterparty_level: Mapped[str | None] = _text()
+    participants: Mapped[str | None] = _text()
+    company_receptiveness: Mapped[str | None] = _text()
+    e6_interaction_type: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default="informational",
+        server_default="informational",
+    )
+    workflow_status: Mapped[str] = mapped_column(Text, nullable=False, default="draft", server_default="draft")
+    approved_by: Mapped[str | None] = _text()
+    approved_at: Mapped[datetime | None] = _ts()
+    document_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("documents.doc_id", name="fk_stw_activities_document_id"),
+        nullable=True,
+    )
+    citation_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list, server_default="{}")
+    provenance: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, server_default=func.now())
 
 
 class StwCommitmentModel(Base):
@@ -401,6 +560,26 @@ class StwCommitmentModel(Base):
     validated_at: Mapped[datetime | None] = _ts()
     evidence: Mapped[str | None] = _text()
     proof_statement: Mapped[str | None] = _text()
+    source_activity_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("stw_activities.activity_id", ondelete="SET NULL", name="fk_stw_commitments_source_activity_id"),
+        nullable=True,
+    )
+    watchdog_verdict: Mapped[str | None] = _text()
+    verified_doc_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("documents.doc_id", name="fk_stw_commitments_verified_doc_id"),
+        nullable=True,
+    )
+    verified_xbrl_tag: Mapped[str | None] = _text()
+    verified_by: Mapped[str | None] = _text()
+    verified_at: Mapped[datetime | None] = _ts()
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
 
 
 class StwContactModel(Base):
@@ -519,42 +698,71 @@ class StwEvidenceSuggestionModel(Base):
 
 class VoteMeetingModel(Base):
     __tablename__ = "vote_meetings"
-    __table_args__ = (_src_unique(__tablename__), Index("ix_vote_meetings_company_id", "company_id"))
+    __table_args__ = (
+        _src_unique(__tablename__),
+        Index("ix_vote_meetings_company_id", "company_id"),
+        Index("ix_vote_meetings_company_uuid", "company_uuid"),
+    )
 
     meeting_id: Mapped[str] = mapped_column(Text, primary_key=True)
     source: Mapped[str] = _src()
     external_id: Mapped[str | None] = _ext()
     company_id: Mapped[str | None] = _fk("stw_companies", "company_id", nullable=True)
+    company_uuid: Mapped[uuid.UUID | None] = _company_ref("vote_meetings", "company_uuid")
     issuer_name: Mapped[str | None] = _text()
     isin: Mapped[str | None] = _text()
     cusip: Mapped[str | None] = _text()
     meeting_date: Mapped[datetime | None] = _ts()
     meeting_type: Mapped[str | None] = _text()
+    source_type: Mapped[str | None] = _text()
+    source_accession: Mapped[str | None] = _text()
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
 
 
 class VoteItemModel(Base):
     __tablename__ = "vote_items"
-    __table_args__ = (_src_unique(__tablename__), Index("ix_vote_items_meeting_id", "meeting_id"))
+    __table_args__ = (
+        _src_unique(__tablename__),
+        Index("ix_vote_items_meeting_id", "meeting_id"),
+        Index("ix_vote_items_company_uuid", "company_uuid"),
+    )
 
     item_id: Mapped[str] = mapped_column(Text, primary_key=True)
     source: Mapped[str] = _src()
     external_id: Mapped[str | None] = _ext()
     meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    company_uuid: Mapped[uuid.UUID | None] = _company_ref("vote_items", "company_uuid")
     item_number: Mapped[str | None] = _text()
     description: Mapped[str | None] = _text()
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     proponent: Mapped[str | None] = _text()
     management_recommendation: Mapped[str | None] = _text()
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
 
 
 class VoteDecisionModel(Base):
     __tablename__ = "vote_decisions"
-    __table_args__ = (_src_unique(__tablename__), Index("ix_vote_decisions_item_id", "item_id"))
+    __table_args__ = (
+        _src_unique(__tablename__),
+        Index("ix_vote_decisions_item_id", "item_id"),
+        Index("ix_vote_decisions_source_accession", "source_accession"),
+    )
 
     decision_id: Mapped[str] = mapped_column(Text, primary_key=True)
     source: Mapped[str] = _src()
     external_id: Mapped[str | None] = _ext()
     item_id: Mapped[str] = _fk("vote_items", "item_id")
+    company_uuid: Mapped[uuid.UUID | None] = _company_ref("vote_decisions", "company_uuid")
     vote: Mapped[str] = mapped_column(Text)
     vote_label: Mapped[str | None] = _text()
     against_management: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
@@ -563,6 +771,20 @@ class VoteDecisionModel(Base):
     decided_by: Mapped[str | None] = _text()
     decided_at: Mapped[datetime | None] = _ts()
     run_id: Mapped[str | None] = _text()
+    portfolio_id: Mapped[str | None] = _text()
+    vote_series: Mapped[str | None] = _text()
+    policy_recommendation: Mapped[str | None] = _text()
+    for_against_management: Mapped[str | None] = _text()
+    shares_on_loan: Mapped[float | None] = mapped_column(Float, nullable=True)
+    engagement_conflict_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    override_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    source_accession: Mapped[str | None] = _text()
+    extension_metadata: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=sql_text("'{}'::jsonb"),
+    )
 
 
 class SignalItemModel(Base):
@@ -604,3 +826,9 @@ class SignalScanModel(Base):
         JSONB, nullable=True, default=dict, server_default=sql_text("'{}'::jsonb")
     )
     unclustered_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+# Register all 18 StewardIQ M1A tables on Base.metadata without altering len(STEWARDSHIP_TABLES) == 11.
+import arp.db.stewardship_models as _stewardship_models  # noqa: E402
+
+STEWARDIQ_TABLES = _stewardship_models.STEWARDIQ_TABLES

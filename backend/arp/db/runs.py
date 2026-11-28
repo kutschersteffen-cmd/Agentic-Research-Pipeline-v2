@@ -182,9 +182,23 @@ class RunStore:
         with self._tx(run_id) as s:
             s.execute(delete(RunError).where(RunError.run_id == run_id, RunError.error["key"].astext.in_(keys)))
 
+    def write_results(self, run_id: str, rows: list[dict]) -> None:
+        for row in rows:
+            self.append_result(run_id, row)
+
     def read_review_queue(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(ReviewItem.payload).where(ReviewItem.run_id == run_id).order_by(ReviewItem.id)))
+
+    def write_review_queue(self, run_id: str, rows: list[dict]) -> None:
+        for row in rows:
+            if isinstance(row.get("payload"), dict) and "item_key" in row:
+                flat = {"item_key": row["item_key"], **row["payload"]}
+                if "queued_at" in row and "queued_at" not in flat:
+                    flat["queued_at"] = row["queued_at"]
+                self.append_review_item(run_id, flat)
+            else:
+                self.append_review_item(run_id, row)
 
     def append_review_item(self, run_id: str, row: dict, *, observation_id: int | None = None) -> None:
         """Requires `item_key`; re-queueing a key replaces its row. `company_id` is the company's
@@ -392,6 +406,9 @@ class RunStore:
             return s.scalar(select(Run.companies_saved_at).where(Run.run_id == run_id)) is not None
 
     # --- manifests ------------------------------------------------------------
+
+    def create_run(self, manifest: RunManifest) -> None:
+        self.save_manifest(manifest)
 
     def save_manifest(self, manifest: RunManifest) -> None:
         manifest.updated_at = now_iso()

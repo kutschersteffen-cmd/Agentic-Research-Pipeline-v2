@@ -106,12 +106,41 @@ async def current_user(request: Request, settings: Settings = Depends(settings_d
     # "*" in allowed_origins means any origin, as it does for CORS: behind a reverse proxy the Origin is the proxy's.
     same_site = origin is None or origin in settings.allowed_origins or "*" in settings.allowed_origins
     if settings.auth_mode == "dev" and same_site and request.client and _dev_trusted(request.client.host, settings):
+        if settings.dev_user.strip().lower() == "model":
+            raise HTTPException(403, "Reserved user_id 'model' is forbidden by Rule R1")
         return Principal(user_id=settings.dev_user, name=settings.dev_user, role="approver", roles=list(GRANTS))
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
     token = token.strip()
-    user = load_users(settings.users_file).get(token) if scheme.lower() == "bearer" and token else None
+    if settings.auth_mode == "oidc":
+        from arp.api.oidc import claims_to_principal_kwargs, verify_oidc_jwt
+
+        if scheme.lower() != "bearer" or not token:
+            raise HTTPException(401, "Missing or invalid bearer token", headers={"WWW-Authenticate": "Bearer"})
+        claims = verify_oidc_jwt(token, settings)
+        user = Principal(**claims_to_principal_kwargs(claims))
+        if user.user_id.strip().lower() == "model":
+            raise HTTPException(403, "Reserved user_id 'model' is forbidden by Rule R1")
+        return user
+    user: Principal | None = None
+    if scheme.lower() == "bearer" and token:
+        try:
+            user = load_users(settings.users_file).get(token)
+        except NotConfigured as exc:
+            if "user id 'model' is reserved" in str(exc):
+                try:
+                    raw_rows = json.loads(Path(settings.users_file).read_text(encoding="utf-8")).get("users", [])
+                    for row in raw_rows:
+                        if str(row.get("token", "")).strip() == token and str(row.get("user_id", "")).strip().lower() == "model":
+                            raise HTTPException(403, "Reserved user_id 'model' is forbidden by Rule R1") from None
+                except HTTPException:
+                    raise
+                except Exception:
+                    pass
+            raise
     if user is None:
         raise HTTPException(401, "Missing or invalid bearer token", headers={"WWW-Authenticate": "Bearer"})
+    if user.user_id.strip().lower() == "model":
+        raise HTTPException(403, "Reserved user_id 'model' is forbidden by Rule R1")
     return user
 
 

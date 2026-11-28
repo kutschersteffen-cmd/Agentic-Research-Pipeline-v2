@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -62,8 +63,39 @@ def check_text(match: str, year: int | None, name: str, expected: int) -> tuple[
     return f"✓ {name}, {year}", True
 
 
+_SHA_CACHE_LOCK = threading.Lock()
+_SHA_CACHE: dict[Path, tuple[int, int, str]] = {}  # resolved path -> (mtime_ns, size, sha256)
+
+
 def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    resolved = path.resolve()
+    try:
+        st = resolved.stat()
+    except FileNotFoundError:
+        with _SHA_CACHE_LOCK:
+            _SHA_CACHE.pop(resolved, None)
+        raise
+    sig = (st.st_mtime_ns, st.st_size)
+    with _SHA_CACHE_LOCK:
+        cached = _SHA_CACHE.get(resolved)
+        if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
+            return cached[2]
+    digest = hashlib.sha256(resolved.read_bytes()).hexdigest()
+    with _SHA_CACHE_LOCK:
+        _SHA_CACHE[resolved] = (sig[0], sig[1], digest)
+    return digest
+
+
+def _evict_missing_cached_under(folder: Path) -> None:
+    resolved_folder = folder.resolve()
+    with _SHA_CACHE_LOCK:
+        stale = [
+            p
+            for p in _SHA_CACHE
+            if (p == resolved_folder or resolved_folder in p.parents) and not p.is_file()
+        ]
+        for p in stale:
+            _SHA_CACHE.pop(p, None)
 
 
 def _inspect(path: Path, sha: str, company: CompanyRef, checks_dir: Path) -> tuple[str, int | None]:
@@ -123,14 +155,17 @@ def flow_files(
             folder = documents_dir / safe_id(cid, label="company_id")
         except UnsafeIdentifierError:
             continue
+        _evict_missing_cached_under(folder)
         on_disk = set()
         for path in sorted(folder.glob("*/*")) if folder.is_dir() else []:
             if not path.is_file() or path.name.startswith("."):
                 continue
             on_disk.add(path.resolve())
             doc_type, key = path.parent.name, f"{cid}/{path.parent.name}/{path.name}"
-            # shortcut: hashes every file on every read of the flow; cache by size and mtime when folders hold many large files
-            sha = _sha(path)
+            try:
+                sha = _sha(path)
+            except FileNotFoundError:
+                continue
             match, year = _inspect(path, sha, company, checks_dir)
             check, passes = check_text(match, year, company.name, expected)
             base = f"/api/documents/{cid}/{doc_type}/{path.name}"

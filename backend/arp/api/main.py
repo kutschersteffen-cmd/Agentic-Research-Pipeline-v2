@@ -51,8 +51,13 @@ from arp.api.routers import (
     sandbox_tools,
     search,
     security_master,
-    stewardship,
+    stewardship_cases,
     stewardship_intake,
+    stewardship_lifecycle,
+    stewardship_policies,
+    stewardship_programmes,
+    stewardship_reporting,
+    stewardship_voice,
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
@@ -95,16 +100,21 @@ def _fill_observations(settings) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from arp.api.oidc import validate_oidc_config
+
     settings = settings_dep()
     if settings.auth_mode == "dev" and "*" in settings.allowed_origins:
         raise NotConfigured(
             'ARP_AUTH_MODE=dev with "*" in ARP_ALLOWED_ORIGINS lets any website act as the dev approver. '
             "List the real origins in ARP_ALLOWED_ORIGINS, or set ARP_AUTH_MODE=local."
         )
+    validate_oidc_config(settings)
     check_rule_book()  # an invalid rule book stops startup, naming its first error
     check_benchmarks()  # so does an invalid benchmarks file
     require_postgres(settings)  # Postgres is the system of record: no DSN or no answer, no app
     require_cutover(settings)  # nor on an un-migrated or un-imported database
+    # Background schedulers, plan_worker, and heartbeat-aware stale turn reaping run in `arp worker run` (F32),
+    # so API workers (`--workers N`) never start duplicate schedulers or unconditionally wipe live peer turns.
     settings.ensure_dirs()
     if settings.standins_dir is not None:
         logger.warning("Test stand-ins are ON: web search, fetch and model answers come from %s", settings.standins_dir)
@@ -115,7 +125,47 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Agentic Research Pipeline", version="0.1.0", lifespan=lifespan)
+def _flatten_routes(routes):
+    out = []
+    for r in routes:
+        if hasattr(r, "original_router"):
+            out.extend(_flatten_routes(r.original_router.routes))
+        else:
+            out.append(r)
+    return out
+
+
+class _ArpFastAPI(FastAPI):
+    @property
+    def routes(self):
+        return _flatten_routes(self.router.routes)
+
+    def openapi(self):
+        from fastapi.openapi.utils import get_openapi
+
+        routes_version = self.router._get_routes_version()
+        if not self.openapi_schema or self._openapi_routes_version != routes_version:
+            self.openapi_schema = get_openapi(
+                title=self.title,
+                version=self.version,
+                openapi_version=self.openapi_version,
+                summary=self.summary,
+                description=self.description,
+                terms_of_service=self.terms_of_service,
+                contact=self.contact,
+                license_info=self.license_info,
+                routes=self.router.routes,
+                webhooks=self.webhooks.routes,
+                tags=self.openapi_tags,
+                servers=self.servers,
+                separate_input_output_schemas=self.separate_input_output_schemas,
+                external_docs=self.openapi_external_docs,
+            )
+            self._openapi_routes_version = routes_version
+        return self.openapi_schema
+
+
+app = _ArpFastAPI(title="Agentic Research Pipeline", version="0.1.0", lifespan=lifespan)
 
 # Host check for every route: a host check, not auth. Stops
 # DNS rebinding from turning a foreign site into a loopback "dev" caller.
@@ -156,7 +206,12 @@ app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
-app.include_router(stewardship.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_cases.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_programmes.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_lifecycle.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_voice.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_policies.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_reporting.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_intake.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
 app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
@@ -186,6 +241,7 @@ app.include_router(security_master.issues_router, dependencies=[Depends(authoriz
 app.include_router(security_master.search_router, dependencies=[Depends(authorize)])
 app.include_router(value_chain.router, dependencies=[Depends(authorize)])
 app.include_router(ask.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_cases.evidence_router, dependencies=[Depends(authorize)])
 
 
 @app.exception_handler(NotConfigured)
@@ -231,7 +287,9 @@ def health() -> dict:
 
 @app.get("/api/me")
 def me(user: Principal = Depends(current_user)) -> Principal:
-    return user
+    from arp.stewardship.rbac import normalized_principal
+
+    return normalized_principal(user)
 
 
 def mount_frontend(app: FastAPI, dist: Path | None) -> None:
