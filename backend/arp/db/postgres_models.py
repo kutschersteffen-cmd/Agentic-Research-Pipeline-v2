@@ -604,3 +604,140 @@ class SignalScanModel(Base):
         JSONB, nullable=True, default=dict, server_default=sql_text("'{}'::jsonb")
     )
     unclustered_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+# Transition Intel workbench (arp/domains/transition/, spec transition-intel-workbench §4). Every table carries
+# `project_id`. An overlay row holds the ratified `live` value (NULL: still bundled), the one open `proposed`
+# value and the append-only `history` (D2, D4).
+
+
+class AssessmentProjectModel(Base):
+    __tablename__ = "assessment_projects"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    theme: Mapped[str] = mapped_column(String, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class ResearchSessionModel(Base):
+    __tablename__ = "research_sessions"
+
+    session_id: Mapped[str] = mapped_column(String, primary_key=True)
+    project_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class ProjectBarrierCriterionModel(Base):
+    __tablename__ = "project_barrier_criteria"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    code: Mapped[str] = mapped_column(String, primary_key=True)
+    live: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    proposed: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    history: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class BarrierCellAssessmentModel(Base):
+    __tablename__ = "barrier_cell_assessments"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    code: Mapped[str] = mapped_column(String, primary_key=True)
+    region: Mapped[str] = mapped_column(String, primary_key=True)
+    live: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    proposed: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    history: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class ProjectBenchmarkModel(Base):
+    __tablename__ = "project_benchmarks"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    sector: Mapped[str] = mapped_column(String, primary_key=True)
+    live: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    proposed: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    history: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class ProjectIndicatorModel(Base):
+    __tablename__ = "project_indicators"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    indicator_id: Mapped[str] = mapped_column(String, primary_key=True)
+    live: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    proposed: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    history: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class ScorecardModel(Base):
+    """One version of a bottom-up scorecard; `status` is `draft` or `ratified` (D10)."""
+
+    __tablename__ = "scorecards"
+
+    scorecard_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    indicator_rules_jsonb: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    groups_jsonb: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    conditional_functions_jsonb: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    rating_scale_jsonb: Mapped[dict | str] = mapped_column(JSONB, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    ratified_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class AssessmentSnapshotModel(Base):
+    __tablename__ = "assessment_snapshots"
+
+    assessment_id: Mapped[str] = mapped_column(String, primary_key=True)
+    project_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    scorecard_id: Mapped[str] = mapped_column(String, nullable=False)
+    scorecard_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class AssessmentIssuerScoreModel(Base):
+    __tablename__ = "assessment_issuer_scores"
+
+    assessment_id: Mapped[str] = mapped_column(String, primary_key=True)
+    issuer_ref: Mapped[str] = mapped_column(String, primary_key=True)
+    project_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    override: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+
+
+class AssessmentHandoffModel(Base):
+    __tablename__ = "assessment_handoffs"
+
+    handoff_id: Mapped[str] = mapped_column(String, primary_key=True)
+    project_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    assessment_id: Mapped[str] = mapped_column(String, nullable=False)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class CustomArgusPresetModel(Base):
+    __tablename__ = "custom_argus_presets"
+
+    schema_id: Mapped[str] = mapped_column(String, primary_key=True)
+    project_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    schema_jsonb: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class CompanyInputModel(Base):
+    """Analyst-entered company facts, indicator values and levers (D21); live on save."""
+
+    __tablename__ = "company_inputs"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    issuer_ref: Mapped[str] = mapped_column(String, primary_key=True)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    updated_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

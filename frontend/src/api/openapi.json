@@ -3509,6 +3509,62 @@
     "title": "CapexOut",
     "type": "object"
    },
+   "CellProposal": {
+    "properties": {
+     "confidence": {
+      "anyOf": [
+       {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "evidence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence"
+     },
+     "rating": {
+      "enum": [
+       "H",
+       "M",
+       "L"
+      ],
+      "title": "Rating",
+      "type": "string"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     }
+    },
+    "required": [
+     "rating"
+    ],
+    "title": "CellProposal",
+    "type": "object"
+   },
    "CellRef": {
     "properties": {
      "code": {
@@ -4465,6 +4521,134 @@
      "name"
     ],
     "title": "CompanyInput",
+    "type": "object"
+   },
+   "CompanyInputs": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "consistency_flags": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consistency Flags"
+     },
+     "coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage Pct"
+     },
+     "indicators": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "default": {},
+      "title": "Indicators",
+      "type": "object"
+     },
+     "levers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Lever"
+      },
+      "title": "Levers",
+      "type": "array"
+     },
+     "redlines_breached": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Redlines Breached"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "enum": [
+         "European Union",
+         "United States",
+         "China"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "talk_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Talk Pct"
+     },
+     "walk_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Walk Pct"
+     }
+    },
+    "title": "CompanyInputs",
     "type": "object"
    },
    "CompanyProgress": {
@@ -9087,6 +9271,99 @@
     "title": "IndicatorCategory",
     "type": "string"
    },
+   "IndicatorProposal": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "enum": [
+         "target",
+         "governance",
+         "strategy",
+         "tracking"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "classification": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Classification"
+     },
+     "data_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "boolean",
+         "percentage",
+         "number",
+         "currency_amount",
+         "enum"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Type"
+     },
+     "guideline": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Guideline"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "title": "IndicatorProposal",
+    "type": "object"
+   },
    "InstantiateRequest": {
     "properties": {
      "source": {
@@ -9546,6 +9823,94 @@
     "title": "LayoutInstructions",
     "type": "object"
    },
+   "Lever": {
+    "properties": {
+     "capex_allocated": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Allocated"
+     },
+     "capex_needed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Needed"
+     },
+     "criterion_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criterion Code"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "promised_abatement_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Promised Abatement Share"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "enum": [
+         "European Union",
+         "United States",
+         "China"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "title": "Lever",
+    "type": "object"
+   },
    "Licence": {
     "enum": [
      "internal_only",
@@ -9854,6 +10219,170 @@
      "status"
     ],
     "title": "MonthlyRunResult",
+    "type": "object"
+   },
+   "NewCriterion": {
+    "properties": {
+     "category": {
+      "default": "",
+      "title": "Category",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "criterion": {
+      "default": "",
+      "title": "Criterion",
+      "type": "string"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     },
+     "sector": {
+      "default": "",
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "NewCriterion",
+    "type": "object"
+   },
+   "NewIndicator": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "enum": [
+         "target",
+         "governance",
+         "strategy",
+         "tracking"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "classification": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Classification"
+     },
+     "data_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "boolean",
+         "percentage",
+         "number",
+         "currency_amount",
+         "enum"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Type"
+     },
+     "guideline": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Guideline"
+     },
+     "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "NewIndicator",
+    "type": "object"
+   },
+   "NewProject": {
+    "properties": {
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "theme": {
+      "enum": [
+       "climate_transition",
+       "nature_tnfd",
+       "custom"
+      ],
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "theme"
+    ],
+    "title": "NewProject",
     "type": "object"
    },
    "NewVersionRequest": {
@@ -10497,6 +11026,83 @@
      "empty_pages"
     ],
     "title": "PassageSummary",
+    "type": "object"
+   },
+   "PathwayProposal": {
+    "properties": {
+     "delivery_kpis": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivery Kpis"
+     },
+     "low_carbon_capex_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low Carbon Capex Pct"
+     },
+     "rd_tests": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rd Tests"
+     },
+     "redlines": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Redlines"
+     },
+     "scenario_prices": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Prices"
+     }
+    },
+    "title": "PathwayProposal",
     "type": "object"
    },
    "PhaseoutOut": {
@@ -35672,6 +36278,1325 @@
     "summary": "Get Transition Plan Review Queue",
     "tags": [
      "transition-plan"
+    ]
+   }
+  },
+  "/api/transition-projects": {
+   "get": {
+    "operationId": "list_projects_api_transition_projects_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Projects Api Transition Projects Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Projects",
+    "tags": [
+     "transition-projects"
+    ]
+   },
+   "post": {
+    "operationId": "create_project_api_transition_projects_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewProject"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Create Project Api Transition Projects Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Project",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}": {
+   "get": {
+    "operationId": "get_project_api_transition_projects__project_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Project Api Transition Projects  Project Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Project",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}": {
+   "put": {
+    "operationId": "propose_cell_api_transition_projects__project_id__barriers_cells__code___region__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "region",
+      "required": true,
+      "schema": {
+       "title": "Region",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CellProposal"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Cell Api Transition Projects  Project Id  Barriers Cells  Code   Region  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Cell",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history": {
+   "get": {
+    "operationId": "cell_history_api_transition_projects__project_id__barriers_cells__code___region__history_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "region",
+      "required": true,
+      "schema": {
+       "title": "Region",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Cell History Api Transition Projects  Project Id  Barriers Cells  Code   Region  History Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cell History",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify": {
+   "post": {
+    "operationId": "ratify_cell_api_transition_projects__project_id__barriers_cells__code___region__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "region",
+      "required": true,
+      "schema": {
+       "title": "Region",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Cell Api Transition Projects  Project Id  Barriers Cells  Code   Region  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Cell",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/criteria": {
+   "post": {
+    "operationId": "propose_criterion_api_transition_projects__project_id__barriers_criteria_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCriterion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Criterion Api Transition Projects  Project Id  Barriers Criteria Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Criterion",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/criteria/{code}/ratify": {
+   "post": {
+    "operationId": "ratify_criterion_api_transition_projects__project_id__barriers_criteria__code__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Criterion Api Transition Projects  Project Id  Barriers Criteria  Code  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Criterion",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/matrix": {
+   "get": {
+    "operationId": "barrier_matrix_api_transition_projects__project_id__barriers_matrix_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Barrier Matrix Api Transition Projects  Project Id  Barriers Matrix Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Barrier Matrix",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/companies/{ref}/inputs": {
+   "put": {
+    "operationId": "save_inputs_api_transition_projects__project_id__companies__ref__inputs_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyInputs"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Save Inputs Api Transition Projects  Project Id  Companies  Ref  Inputs Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Inputs",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/indicators": {
+   "get": {
+    "operationId": "indicators_api_transition_projects__project_id__indicators_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Indicators Api Transition Projects  Project Id  Indicators Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicators",
+    "tags": [
+     "transition-projects"
+    ]
+   },
+   "post": {
+    "operationId": "add_indicator_api_transition_projects__project_id__indicators_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewIndicator"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Add Indicator Api Transition Projects  Project Id  Indicators Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Indicator",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/indicators/{indicator_id}": {
+   "put": {
+    "operationId": "propose_indicator_api_transition_projects__project_id__indicators__indicator_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "indicator_id",
+      "required": true,
+      "schema": {
+       "title": "Indicator Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IndicatorProposal"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Indicator Api Transition Projects  Project Id  Indicators  Indicator Id  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Indicator",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/indicators/{indicator_id}/ratify": {
+   "post": {
+    "operationId": "ratify_indicator_api_transition_projects__project_id__indicators__indicator_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "indicator_id",
+      "required": true,
+      "schema": {
+       "title": "Indicator Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Indicator Api Transition Projects  Project Id  Indicators  Indicator Id  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Indicator",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/pathways": {
+   "get": {
+    "operationId": "pathways_api_transition_projects__project_id__pathways_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Pathways Api Transition Projects  Project Id  Pathways Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pathways",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/pathways/{sector}": {
+   "put": {
+    "operationId": "propose_pathway_api_transition_projects__project_id__pathways__sector__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "sector",
+      "required": true,
+      "schema": {
+       "title": "Sector",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PathwayProposal"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Pathway Api Transition Projects  Project Id  Pathways  Sector  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Pathway",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/pathways/{sector}/ratify": {
+   "post": {
+    "operationId": "ratify_pathway_api_transition_projects__project_id__pathways__sector__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "sector",
+      "required": true,
+      "schema": {
+       "title": "Sector",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Pathway Api Transition Projects  Project Id  Pathways  Sector  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Pathway",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scorecards": {
+   "get": {
+    "operationId": "list_scorecards_api_transition_projects__project_id__scorecards_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Scorecards Api Transition Projects  Project Id  Scorecards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Scorecards",
+    "tags": [
+     "transition-projects"
+    ]
+   },
+   "post": {
+    "operationId": "create_scorecard_api_transition_projects__project_id__scorecards_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Create Scorecard Api Transition Projects  Project Id  Scorecards Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Scorecard",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scorecards/preview": {
+   "post": {
+    "operationId": "preview_scorecard_api_transition_projects__project_id__scorecards_preview_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Preview Scorecard Api Transition Projects  Project Id  Scorecards Preview Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Scorecard",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}": {
+   "get": {
+    "operationId": "get_scorecard_api_transition_projects__project_id__scorecards__scorecard_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "scorecard_id",
+      "required": true,
+      "schema": {
+       "title": "Scorecard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Scorecard Api Transition Projects  Project Id  Scorecards  Scorecard Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Scorecard",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions": {
+   "post": {
+    "operationId": "new_version_api_transition_projects__project_id__scorecards__scorecard_id__versions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "scorecard_id",
+      "required": true,
+      "schema": {
+       "title": "Scorecard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response New Version Api Transition Projects  Project Id  Scorecards  Scorecard Id  Versions Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "New Version",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}": {
+   "put": {
+    "operationId": "update_version_api_transition_projects__project_id__scorecards__scorecard_id__versions__version__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "scorecard_id",
+      "required": true,
+      "schema": {
+       "title": "Scorecard Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Update Version Api Transition Projects  Project Id  Scorecards  Scorecard Id  Versions  Version  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Version",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}/ratify": {
+   "post": {
+    "operationId": "ratify_version_api_transition_projects__project_id__scorecards__scorecard_id__versions__version__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "scorecard_id",
+      "required": true,
+      "schema": {
+       "title": "Scorecard Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Version Api Transition Projects  Project Id  Scorecards  Scorecard Id  Versions  Version  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Version",
+    "tags": [
+     "transition-projects"
     ]
    }
   },

@@ -60,6 +60,7 @@ from arp.api.routers import (
     transition_alignment,
     transition_barrier,
     transition_plan,
+    transition_projects,
     universe,
     universe_workbench,
     value_chain,
@@ -68,6 +69,7 @@ from arp.api.routers import (
 )
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
+from arp.domains.transition.public import WorkbenchError
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.stewardship.universe import wait_for_fill
@@ -163,6 +165,7 @@ app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)
 app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
+app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst
@@ -192,6 +195,11 @@ app.include_router(ask.router, dependencies=[Depends(authorize)])
 @app.exception_handler(NotConfigured)
 async def runtime_error_handler(request: Request, exc: NotConfigured) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(WorkbenchError)
+async def workbench_error_handler(request: Request, exc: WorkbenchError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
 @app.exception_handler(ClientInputError)

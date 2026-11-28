@@ -105,11 +105,17 @@ async def current_user(request: Request, settings: Settings = Depends(settings_d
     # (no preflight) to loopback; those carry its Origin, so no bypass for them.
     # "*" in allowed_origins means any origin, as it does for CORS: behind a reverse proxy the Origin is the proxy's.
     same_site = origin is None or origin in settings.allowed_origins or "*" in settings.allowed_origins
-    if settings.auth_mode == "dev" and same_site and request.client and _dev_trusted(request.client.host, settings):
-        return Principal(user_id=settings.dev_user, name=settings.dev_user, role="approver", roles=list(GRANTS))
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    token = token.strip()
-    user = load_users(settings.users_file).get(token) if scheme.lower() == "bearer" and token else None
+    token = token.strip() if scheme.lower() == "bearer" else ""
+    if settings.auth_mode == "dev" and same_site and request.client and _dev_trusted(request.client.host, settings):
+        # A bearer token signs in as its user even here (tests act as analyst or approver); an unknown token
+        # or a missing users file keeps the dev sign-in.
+        try:
+            user = load_users(settings.users_file).get(token) if token else None
+        except NotConfigured:
+            user = None
+        return user or Principal(user_id=settings.dev_user, name=settings.dev_user, role="approver", roles=list(GRANTS))
+    user = load_users(settings.users_file).get(token) if token else None
     if user is None:
         raise HTTPException(401, "Missing or invalid bearer token", headers={"WWW-Authenticate": "Bearer"})
     return user

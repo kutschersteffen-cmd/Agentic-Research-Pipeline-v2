@@ -21,7 +21,8 @@ from arp.db.postgres_schema import ensure_schema, ensure_schema_on_connection, s
 from arp.storage.postgres_models import Base, SignalItemModel, SignalScanModel
 
 BASELINE_REV = "0001_baseline"
-HEAD_REV = "0002_signal_store_desk_uploads"
+M2_REV = "0002_signal_store_desk_uploads"
+HEAD_REV = "0003_transition_workbench"
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
 
@@ -41,7 +42,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == BASELINE_REV
+    assert head_script.down_revision == M2_REV
+    assert script.get_revision(M2_REV).down_revision == BASELINE_REV
 
     baseline_script = script.get_revision(BASELINE_REV)
     assert baseline_script is not None
@@ -77,6 +79,8 @@ def test_alembic_config_and_baseline_script_metadata():
         "ix_desk_uploads_chat_id",
         "ix_desk_uploads_created_at",
         "ADD COLUMN IF NOT EXISTS fetch_failures",
+        "assessment_projects",
+        "barrier_cell_assessments",
     ):
         assert marker in sql
 
@@ -169,7 +173,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002_signal_store_desk_uploads.
+        # Upgrade 0001_baseline -> 0002_signal_store_desk_uploads -> 0003_transition_workbench.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
