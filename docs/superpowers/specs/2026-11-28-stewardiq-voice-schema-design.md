@@ -1,4 +1,4 @@
-# StewardIQ slice 1: Alembic revision `0003_stewardiq_voice`
+# StewardIQ slice 1: Alembic revision `0004_stewardiq_voice`
 
 Date: 2026-11-28
 Slug: stewardiq-voice-schema-design
@@ -6,12 +6,17 @@ Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-
 Risk: this spec PR is `risk:low` (one docs file). The slice 1 PR it describes is `risk:high` (database schema,
 `.github/scripts/ci_changes.py`).
 
-Status: **approved by the owner on 2026-11-28** (button, on head `a8af3d8`).
+Status: **approved by the owner on 2026-11-28** (button, on head `a8af3d8`). Revised the same night to revision
+`0004_stewardiq_voice` on top of PR #94's `0003_semantic_layer_slice1`, so there is one Alembic head; approved by
+the agent under the owner's overnight rule (spec-critic findings fixed, then self-approval).
+
+Order: the slice 1 builder starts once PR #94 has merged into `main`. If #94 is abandoned, this spec goes back to
+`0003_stewardiq_voice` on `0002_signal_store_desk_uploads` before the builder starts.
 
 ## Summary
 
-Slice 1 adds the StewardIQ database schema to ARP v2 as one Alembic revision, `0003_stewardiq_voice`, on top of
-`0002_signal_store_desk_uploads`. It creates 12 `stw_*` tables, adds columns to 8 existing stewardship and
+Slice 1 adds the StewardIQ database schema to ARP v2 as one Alembic revision, `0004_stewardiq_voice`, on top of
+`0003_semantic_layer_slice1` (PR #94, Semantic Layer slice 1). It creates 12 `stw_*` tables, adds columns to 8 existing stewardship and
 voting tables, installs the CHECK constraints and three triggers that enforce the FIR VOICE rules (role cap,
 four eyes, no `model` actor, E6 advocacy gate), seeds 6 programmes and creates 3 read-only views. No route,
 page, ORM class or store changes. Later slices (2 to 11) build on these tables.
@@ -32,7 +37,7 @@ no escalation ladder, no policy studio or GoRules, no ballot override, no worker
 
 ## Goals
 
-- G1: `alembic upgrade head` on an empty database ends at `0003_stewardiq_voice`, and `downgrade -1` removes
+- G1: `alembic upgrade head` on an empty database ends at `0004_stewardiq_voice`, and `downgrade -1` removes
   everything the revision added (AC-1, AC-27, AC-28, parent AC-6).
 - G2: The app stack and CI databases get the revision without a manual step: `arp db init-postgres` upgrades to
   head (AC-2, AC-3, AC-4).
@@ -52,29 +57,31 @@ new tables (AC-29); DDL anywhere outside `backend/migrations/versions/` (parent 
 
 **D1. No ORM classes, no ORM columns.** `0001_baseline` runs `ensure_schema_on_connection`, which calls
 `Base.metadata.create_all` on today's models. If slice 1 declared the new tables or columns on `Base`, a fresh
-database would get them from `0001` (as plain columns, without generated expressions or triggers) and `0003`
-would then fail on "already exists". So `0003` defines everything with `op.create_table`, `op.add_column` and
+database would get them from `0001` (as plain columns, without generated expressions or triggers) and `0004`
+would then fail on "already exists". So `0004` defines everything with `op.create_table`, `op.add_column` and
 `op.execute`, imports nothing from `arp`, and `backend/arp/db/postgres_models.py` and
-`backend/arp/db/models.py` stay byte-identical. Rule for later slices: a table or column created by `0003` is
+`backend/arp/db/models.py` stay byte-identical. Rule for later slices: a table or column created by `0004` is
 never declared on the shared `Base`. A slice that needs to map them uses a separate declarative base under
 `backend/arp/domains/stewardiq/` whose metadata `ensure_schema` never sees, or SQL. Known side effect:
-`schema_report` (and so `arp db check-postgres`) lists each of the 59 columns `0003` adds to the 8 existing tables
+`schema_report` (and so `arp db check-postgres`) lists each of the 59 columns `0004` adds to the 8 existing tables
 as `<table>.<column> exists in the database but not in the models`; drift does not change its verdict (`current`
 ignores it), so it still exits 0.
 
 **D2. `arp db init-postgres` upgrades to head.** After `ensure_schema` and `rekey_company_ids`, it calls
 `arp.db.migrations.upgrade_head(settings.postgres_dsn)` and prints one more line, `  Alembic revision: <rev>`,
 as its last line, after the existing lines (including `  Already current -- nothing to change.`). On an
-unversioned database this runs `0001` (idempotent), `0002` (idempotent) and `0003`; at head it does nothing.
+unversioned database this runs `0001` (idempotent), `0002` (idempotent), `0003_semantic_layer_slice1` (idempotent) and `0004`; at head it does nothing.
 `backend/scripts/e2e_stack.sh`, the Holdout job and the CI jobs that call `arp db init-postgres` therefore get
 the new schema without a change to those files. The test fixture `_pg_schema` in `backend/tests/conftest.py`
-keeps calling only `ensure_schema`. `0003` is **not** idempotent (plain `CREATE`, no `IF NOT EXISTS`). Tests in
+keeps calling only `ensure_schema`. `0004` is **not** idempotent (plain `CREATE`, no `IF NOT EXISTS`). Tests in
 `backend/tests/test_alembic_pg.py` that upgrade the shared `pg` database to head read `current_revision(pg)`
-and, only when it is `0003_stewardiq_voice`, run `command.downgrade(cfg, "0002_signal_store_desk_uploads")`, both
-before they stamp `0001_baseline` and in a `finally` before they end. The two other tests that run
+and, only when it is `0004_stewardiq_voice`, run `command.downgrade(cfg, "0003_semantic_layer_slice1")`, both
+before they stamp an earlier revision (`0001_baseline`, or `0002_signal_store_desk_uploads` in
+`test_0003_semantic_layer_seed_is_idempotent`, which also downgrades between its two passes) and in a `finally`
+before they end. The two other tests that run
 `arp db init-postgres` against `pg` (`backend/tests/db/test_runs.py::test_init_postgres_masks_the_password` and the
 `init-postgres` test in `backend/tests/test_embed_rerank_models.py`) do the same in a `finally`. So the shared
-database is never left at `0003` for another test. Slice 1's own tests
+database is never left at `0004` for another test. Slice 1's own tests
 (`test_stewardiq_voice_migration.py`) create their own databases, as `test_alembic_pg.py` already does for the
 fresh-database case.
 
@@ -109,7 +116,7 @@ foreign key changes its `ON DELETE`. (#63 made `stw_objectives.description` `NOT
 | step `stewardiq_triggers_defaults_v9` | `stw_triggers` not created |
 
 **D6. Hotspots view without tiers and escalation.** #63's `active_engagement` CTE picked one engagement per
-company by coverage tier, then escalation step. In `0003` it orders by `updated_at DESC NULLS LAST,
+company by coverage tier, then escalation step. In `0004` it orders by `updated_at DESC NULLS LAST,
 engagement_id DESC` only, keeps engagements whose `case_status` is `Active` or `Stalled`, or whose `case_status`
 is NULL and whose lower-cased `status` is `open` or `stalled`, and the view outputs that engagement's id as
 `active_engagement_id` in place of the two dropped columns.
@@ -368,17 +375,17 @@ adding (generated columns before the columns they read). It leaves every row of 
 
 ## Files the slice 1 PR touches
 
-- `backend/migrations/versions/0003_stewardiq_voice.py` (new; `revision = "0003_stewardiq_voice"`,
-  `down_revision = "0002_signal_store_desk_uploads"`; works in offline `--sql` mode, so no inspector calls).
+- `backend/migrations/versions/0004_stewardiq_voice.py` (new; `revision = "0004_stewardiq_voice"`,
+  `down_revision = "0003_semantic_layer_slice1"`; works in offline `--sql` mode, so no inspector calls).
 - `backend/arp/cli/db.py`: `init-postgres` per D2.
 - `.github/scripts/ci_changes.py`: one rule, one case (D7).
 - `backend/tests/test_stewardiq_voice_migration.py` (new): this spec's `unit` rows.
 - `backend/tests/test_stewardiq_slicing_guards.py` (new): parent AC-1 to AC-10, one test each, named
   `test_ac_<n>_<short_name>`; AC-6, AC-8, AC-9 skip without `ARP_TEST_POSTGRES_DSN`.
-- `backend/tests/test_alembic_pg.py` (each change listed in the PR): `HEAD_REV` becomes `"0003_stewardiq_voice"`;
-  `head_script.down_revision == BASELINE_REV` becomes `== "0002_signal_store_desk_uploads"`, plus a new assertion
-  that `0002`'s `down_revision` is `BASELINE_REV`; each `report["drift"] == []` taken at head becomes
-  `== EXPECTED_0003_DRIFT`, a module constant listing the 59 notes of D1 (taken at `0001`/`0002` it stays `[]`);
+- `backend/tests/test_alembic_pg.py` (each change listed in the PR): `HEAD_REV` becomes `"0004_stewardiq_voice"`;
+  `head_script.down_revision` is asserted `== "0003_semantic_layer_slice1"`, plus a new assertion that
+  `0003_semantic_layer_slice1`'s `down_revision` is `M2_REV` (PR #94's existing assertions on `M2_REV` stay); each `report["drift"] == []` taken at head becomes
+  `== EXPECTED_0004_DRIFT`, a module constant listing the 59 notes of D1 (taken at `0001`, `0002` or `0003_semantic_layer_slice1` it stays `[]`);
   the downgrade steps of D2; the offline-SQL marker list gains `v_voice_layer_a_external`. No assertion is
   removed.
 - `backend/tests/db/test_runs.py`, `backend/tests/test_embed_rerank_models.py`: the `finally` downgrade of D2
@@ -403,13 +410,13 @@ the row names.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |---|---|---|---|---|
-| AC-1 | Head DB | `arp db current` | Prints `0003_stewardiq_voice`, exit 0 | unit |
-| AC-2 | Stack DB | `SELECT version_num FROM alembic_version` | One row, `0003_stewardiq_voice` | holdout |
-| AC-3 | An empty database | `arp db init-postgres` | Exit 0; last output line is `  Alembic revision: 0003_stewardiq_voice` | unit |
-| AC-4 | The database of AC-3 | `arp db init-postgres` again | Exit 0; output contains `  Already current -- nothing to change.` and ends with `  Alembic revision: 0003_stewardiq_voice` | unit |
+| AC-1 | Head DB | `arp db current` | Prints `0004_stewardiq_voice`, exit 0 | unit |
+| AC-2 | Stack DB | `SELECT version_num FROM alembic_version` | One row, `0004_stewardiq_voice` | holdout |
+| AC-3 | An empty database | `arp db init-postgres` | Exit 0; last output line is `  Alembic revision: 0004_stewardiq_voice` | unit |
+| AC-4 | The database of AC-3 | `arp db init-postgres` again | Exit 0; output contains `  Already current -- nothing to change.` and ends with `  Alembic revision: 0004_stewardiq_voice` | unit |
 | AC-5 | Stack DB | `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename IN (<the 12 new table names>)` | `12` | holdout |
 | AC-6 | Head DB | for each of the 12 new tables, `SELECT column_name, data_type, is_nullable, column_default, is_generated FROM information_schema.columns WHERE table_name = <t> ORDER BY ordinal_position` | Exactly the columns, order, types, nullability, defaults and generated flags of "New tables" | unit |
-| AC-7 | Head DB and a database at `0002_signal_store_desk_uploads` | the AC-6 query for each of the 8 extended tables | The Head DB lists the 0002 database's columns unchanged (same name, type, nullability, default) and in the same order, followed by exactly the columns of "Columns added to existing tables" | unit |
+| AC-7 | Head DB and a database at `0003_semantic_layer_slice1` | the AC-6 query for each of the 8 extended tables | The Head DB lists the `0003_semantic_layer_slice1` database's columns unchanged (same name, type, nullability, default) and in the same order, followed by exactly the columns of "Columns added to existing tables" | unit |
 | AC-8 | Stack DB | `SELECT programme_id, label, fir_theme, built_in, active FROM stw_programmes WHERE built_in ORDER BY programme_id` | Exactly 6 rows: `ai, AI, digital_responsibility`; `climate, Climate, climate_mitigation`; `governance, Governance, governance_board_pay`; `nature, Nature, natural_capital`; `norm_violations, Norm Violations, business_ethics`; `supply_chain, Supply Chain, human_rights`; each `true, true` | holdout |
 | AC-9 | Stack DB | `SELECT table_name, column_name FROM information_schema.columns WHERE (table_name LIKE 'stw\_%' OR table_name LIKE 'vote\_%') AND column_name IN ('coverage_tier','current_escalation_step','gorules_recommendation','proposed_tier','policy_versions','house_step','client_step','evaluation_id','house_evaluation_id','override_flag','as_of_date')` | 0 rows | holdout |
 | AC-10 | Stack DB, fixture engagement with no coalition columns given | `SELECT interaction_class, voice_eligible, collaboration_mode, coalition_role, max_allowed_influence` for it | `Engagement, true, Individual, N/A (Individual), 5` | holdout |
@@ -428,9 +435,9 @@ the row names.
 | AC-23 | Stack DB, fixture engagement and objective | insert evidence at level 2, read it; insert evidence at level 3 without `validation_status`, read it | `validation_required` is `false`, then `true`; the level-3 row's `validation_status` is `Pending Review` | holdout |
 | AC-24 | Stack DB, fixture engagement | insert `stw_activities` rows with `e6_interaction_type = 'advocacy_pressure'`: (a) `workflow_status = 'approved'`, `approved_by` NULL; (b) `approved_by = 'Bo'`, `logged_by = 'bo'`; (c) `logged_by = 'model'`, `workflow_status = 'draft'` | (a) a 23514 error naming `ck_stw_activities_e6_advocacy_gate`; (b) naming `ck_stw_activities_e6_four_eyes`; (c) naming `ck_stw_activities_no_model_approver` | holdout |
 | AC-25 | Stack DB | insert `stw_selection_reviews` rows: (a) `analyst_id = 'Ana'`, `company_uuid` and `legacy_issuer_id` NULL; (b) a fresh `company_uuid`, `four_eyes_required = true`, `analyst_id = 'Ana'`, `ratified_by = 'ANA'`; insert `stw_programme_lifecycle_events` (c) a fresh `company_uuid`, `programme_id = 'climate'`, `actor_id = 'Ana'`, `action = 'TERMINATE'`, no `exit_reason_code`; insert `stw_report_runs` (d) `e8_style_status = 'flagged'`, `ratified_by = 'Bo'` | (a) a 23514 error naming `ck_stw_selection_reviews_company_ref`; (b) `ck_stw_selection_reviews_four_eyes`; (c) `ck_stw_lifecycle_terminate_exit_code`; (d) `ck_stw_report_runs_e8_gate` | holdout |
-| AC-26 | A database at `0002_signal_store_desk_uploads` with one `stw_commitments` row `status = 'legacy'` and one `stw_objectives` row `status = 'legacy'` | `alembic upgrade head` | Exit 0; both rows still there with `status = 'legacy'`; inserting a new `stw_commitments` row with `status = 'legacy'` fails with a 23514 error naming `ck_stw_commitments_status` | unit |
-| AC-27 | Head DB | `alembic downgrade -1` | Exit 0; `arp db current` prints `0002_signal_store_desk_uploads`; none of the 12 tables, 3 views, 3 functions or 3 triggers exists | unit |
-| AC-28 | Head DB after AC-27 | AC-7's query, `SELECT conname FROM pg_constraint` and `SELECT indexname FROM pg_indexes` for the 8 extended tables | Each equals the result on a database at `0002_signal_store_desk_uploads` | unit |
+| AC-26 | A database at `0003_semantic_layer_slice1` with one `stw_commitments` row `status = 'legacy'` and one `stw_objectives` row `status = 'legacy'` | `alembic upgrade head` | Exit 0; both rows still there with `status = 'legacy'`; inserting a new `stw_commitments` row with `status = 'legacy'` fails with a 23514 error naming `ck_stw_commitments_status` | unit |
+| AC-27 | Head DB | `alembic downgrade -1` | Exit 0; `arp db current` prints `0003_semantic_layer_slice1`; none of the 12 tables, 3 views, 3 functions or 3 triggers exists | unit |
+| AC-28 | Head DB after AC-27 | AC-7's query, `SELECT conname FROM pg_constraint` and `SELECT indexname FROM pg_indexes` for the 8 extended tables | Each equals the result on a database at `0003_semantic_layer_slice1` | unit |
 | AC-29 | Slice 1 PR head | `git diff origin/main -- backend/arp/db/postgres_models.py backend/arp/db/models.py backend/arp/storage` and `python -c "import arp.db.models; from arp.db.postgres_models import Base; print(sorted(set(Base.metadata.tables) & {<the 12 names>}))"` | Empty diff; prints `[]` | unit |
 | AC-30 | Stack DB | `SELECT column_name FROM information_schema.columns WHERE table_name = 'v_voice_layer_a_external' ORDER BY ordinal_position` | Exactly the 50 VOICE columns in the order under Views | holdout |
 | AC-31 | Stack DB | same for `v_voice_layer_a_internal_audit` | The 50 VOICE columns, then `proposed_influence_level` (51) | holdout |
@@ -470,6 +477,6 @@ parent spec's AC-1 to AC-14 apply to this PR as well.
   versions, ballot override.
 - Making `0001_baseline` independent of today's ORM, or making `ensure_schema` aware of Alembic.
 - Importing data into the new tables, or backfilling `company_uuid` on existing rows.
-- `arp db companies merge` repointing the `company_uuid` columns `0003` adds (they are not on `Base`, so it does
+- `arp db companies merge` repointing the `company_uuid` columns `0004` adds (they are not on `Base`, so it does
   not see them); a later slice that writes them does that.
 - Changing, rebasing or closing PR #63.
