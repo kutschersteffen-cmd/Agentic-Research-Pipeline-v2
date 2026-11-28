@@ -466,11 +466,17 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   stand-in quote shares no sentence with the source.
 - **D29 Research sessions and sources.** `POST .../research/sessions` → 201 `{"session_id"}`.
   `POST .../research/sessions/{session_id}/sources/{source_id}/approve` (role `analyst`) → 200. A `source_id`
-  is a search result's `source_id` or an upload's `doc_id`; upload takes an optional `session_id`. Source
-  text is the fetched page text for a URL source and the extracted text for a PDF.
+  is a search result's `source_id` or an upload's `doc_id`. Search: `POST .../research/search`
+  `{"session_id", "query"}` → 200 `{"results": [{"source_id", "title", "url", "snippet", "authority_score"}]}`.
+  Upload: `POST .../research/upload`, multipart, field `file`, optional form field `session_id` → 201
+  `{"doc_id"}`. Source text is the extracted text for a PDF. A URL source's text is fetched once, on approve,
+  through `arp/standins.py` `fetch_text` in tests (a `fetch.json` entry for the result's `url`); a fetch that
+  returns nothing makes approve return 422 `source text unavailable: <source_id>`.
 - **D30 Draft response.** 200 `{"value": {<grounded fields>}, "ungrounded": [<field>], "proposal": <overlay or
   null>}`. With at least one grounded field, `proposal` is the new `proposed` overlay with `origin`
-  `agent_draft`; with none, `proposal` is `null` and nothing is stored.
+  `agent_draft`; with none, `proposal` is `null` and nothing is stored. For draft-barrier, `proposal` is
+  `null` unless `rating` is grounded; for the other agents any grounded field is enough. Ungrounded fields
+  are left out of the stored overlay.
 
 ## 7. Slices
 
