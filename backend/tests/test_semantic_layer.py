@@ -341,8 +341,8 @@ def test_init_postgres_tightens_is_restricted_on_an_existing_database(pg):
     default and NOT NULL, so `WHERE NOT is_restricted` matches the old rows and check-postgres reports no drift."""
     from sqlalchemy import text
 
+    from arp.db.postgres import get_engine
     from arp.db.postgres_schema import ensure_schema, schema_report
-    from arp.storage.postgres import get_engine
 
     with get_engine(pg).begin() as conn:
         conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))
@@ -366,7 +366,7 @@ def test_alembic_0003_tightens_a_nullable_is_restricted(pg):
     from sqlalchemy import text
 
     from arp.db.migrations import alembic_config, upgrade_head
-    from arp.storage.postgres import get_engine
+    from arp.db.postgres import get_engine
 
     with get_engine(pg).begin() as conn:
         conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))
