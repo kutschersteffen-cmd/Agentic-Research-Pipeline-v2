@@ -15,16 +15,16 @@ from arp.discovery.scheduler import DiscoveryScheduler
 from arp.discovery.site_finder import WebSearchClient, build_web_search_client
 from arp.emerging_themes.scheduler import EmergingThemesScheduler
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.orchestration.publishing_scheduler import PublishingScheduler
 from arp.platform.llm.base import LLMClient
+from arp.platform.storage.document_blob_store import blob_store_for
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.portfolio.monitoring.scheduler import PortfolioMonitoringScheduler
 from arp.publish.facts import PublishStore
 from arp.review.analytics import ReviewAnalyticsScheduler
 from arp.stewardship.config_store import StreamStore
-from arp.storage.document_blob_store import blob_store_for
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.topic_store import TopicStateStore

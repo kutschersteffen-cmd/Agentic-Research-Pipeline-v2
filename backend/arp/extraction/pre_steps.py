@@ -196,8 +196,8 @@ async def _document_mgmt(
     from arp.discovery.change_detector import ChangeDetector
     from arp.discovery.downloader import download_documents
     from arp.discovery.refresh import refresh_hook
-    from arp.ingestion.indexing_config import IndexingConfig
-    from arp.storage.document_blob_store import blob_store_for
+    from arp.platform.storage.document_blob_store import blob_store_for
+    from arp.platform.storage.indexing_config import IndexingConfig
 
     downloaded, changed = [], 0
     if candidates:
