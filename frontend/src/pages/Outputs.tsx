@@ -8,20 +8,17 @@ const KINDS: { id: OutputKind | "all"; label: string }[] = [
   { id: "run", label: "Runs" },
   { id: "publication", label: "Published scores" },
   { id: "taxonomy", label: "Taxonomies" },
-  { id: "calibration", label: "Index calibrations" },
 ];
 const KIND_LABEL: Record<OutputKind, string> = {
-  universe: "Universe", run: "Run", publication: "Published scores", taxonomy: "Taxonomy", calibration: "Index calibration",
+  universe: "Universe", run: "Run", publication: "Published scores", taxonomy: "Taxonomy",
 };
 const DRAFTY = new Set(["draft", "failed", "cancelled", "pending", "running"]);
 const SHOWN = 200;
 
 /** Where an output (or a consumer of it) is opened. */
-function href(kind: string, id: string, runType?: string): string | null {
-  if (kind === "run") return runType === "proxy_voting" ? `#/voting/${encodeURIComponent(id)}` : "#/history";
-  if (kind === "publication" || kind === "dataset") return "#/decision";
+function href(kind: string, _id: string): string | null {
+  if (kind === "run") return "#/history";
   if (kind === "taxonomy") return "#/taxonomy";
-  if (kind === "calibration" || kind === "index_review") return "#/index";
   if (kind === "report") return "#/reporting";
   return null;
 }
@@ -44,8 +41,8 @@ export function Outputs() {
     <div className="page">
       <h1>Outputs</h1>
       <p className="help-text">
-        Every stored result one step produces and another can use: saved universes, runs, published scores, taxonomies
-        and index calibrations, newest first. &ldquo;Used by&rdquo; lists what has already read each one, so you can see
+        Every stored result one step produces and another can use: saved universes, runs, published scores and
+        taxonomies, newest first. &ldquo;Used by&rdquo; lists what has already read each one, so you can see
         what a change would affect. Drafts and unfinished runs are marked.
       </p>
       {error && <p className="error-text" role="alert">Outputs could not be loaded: {error}</p>}
@@ -67,7 +64,7 @@ export function Outputs() {
             {!items && !error && <tr><td colSpan={6} className="muted">Loading…</td></tr>}
             {items && shown.length === 0 && <tr><td colSpan={6} className="muted">Nothing stored here yet.</td></tr>}
             {shown.slice(0, SHOWN).map((o) => {
-              const link = href(o.kind, o.id, o.run_type);
+              const link = href(o.kind, o.id);
               return (
                 <tr key={`${o.kind}/${o.id}`}>
                   <td>{link ? <a href={link}>{o.name}</a> : o.name}{o.version != null && <span className="muted"> v{o.version}</span>}</td>

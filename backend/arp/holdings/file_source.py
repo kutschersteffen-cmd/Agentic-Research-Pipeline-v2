@@ -5,17 +5,32 @@ import hashlib
 import io
 import json
 import re
-import zipfile
 from pathlib import Path
 from typing import Literal
 
 import openpyxl
 from pydantic import BaseModel
 
-from arp.decision.parsing import sniff_delimiter
 from arp.holdings.validate import TEMPLATE_COLUMNS
 
 MAPPINGS_DIR = Path(__file__).parent / "mappings"
+_DELIMITERS = (";", ",", "\t", "|")
+
+
+def _sniff_delimiter(text: str) -> str:
+    lines = [ln for ln in text.splitlines()[:20] if ln.strip()]
+    if not lines:
+        return ","
+    best, best_score = ",", -1.0
+    for delim in _DELIMITERS:
+        counts = [len(next(csv.reader([ln], delimiter=delim))) for ln in lines]
+        if max(counts) < 2:
+            continue
+        consistent = sum(1 for c in counts if c == counts[0]) / len(counts)
+        score = consistent * 10 + counts[0]
+        if score > best_score:
+            best, best_score = delim, score
+    return best
 
 
 class Mapping(BaseModel):
@@ -37,26 +52,16 @@ def _cell(v):
     return v.strip() if isinstance(v, str) else v
 
 
+from arp.core.zip_guard import MAX_RATIO, MAX_UNZIPPED, RATIO_MIN_SIZE, _check_zip  # noqa: E402, F401
+
 MAX_ROWS = 200_000
-MAX_UNZIPPED = 200_000_000
-MAX_RATIO, RATIO_MIN_SIZE = 100, 10_000_000
 MAX_CELL = 10_000
-
-
-def _check_zip(data: bytes) -> None:
-    """openpyxl inflates whatever the archive holds: a 300 KB file can expand to gigabytes."""
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        infos = z.infolist()
-    if sum(i.file_size for i in infos) > MAX_UNZIPPED or any(
-        i.file_size > RATIO_MIN_SIZE and i.file_size > MAX_RATIO * max(i.compress_size, 1) for i in infos
-    ):
-        raise ValueError("unreadable file: decompressed size too large")
 
 
 def _records(data: bytes, suffix: str, mapping: Mapping, max_rows: int):
     if suffix == ".csv":
         text = data.decode("utf-8-sig")
-        reader = csv.DictReader(io.StringIO(text, newline=""), delimiter=sniff_delimiter(text))
+        reader = csv.DictReader(io.StringIO(text, newline=""), delimiter=_sniff_delimiter(text))
         yield from ((i, {k: v for k, v in rec.items() if k is not None}) for i, rec in enumerate(reader, start=2))
         return
     _check_zip(data)

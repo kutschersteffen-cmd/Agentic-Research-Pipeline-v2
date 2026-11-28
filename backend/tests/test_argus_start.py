@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
-from arp.api.routers import extraction, financials, tnfd
+from arp.api.routers import extraction
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.errors import NotConfigured
@@ -65,8 +65,6 @@ def calls(monkeypatch):
         return start
 
     monkeypatch.setattr(extraction, "start_extraction_run", fake("custom"))
-    monkeypatch.setattr(financials, "start_financials_extraction_run", fake("financials"))
-    monkeypatch.setattr(tnfd, "start_tnfd_extraction_run", fake("tnfd"))
     return calls
 
 
@@ -111,13 +109,12 @@ def _choose(client, fid, schema, **settings):
 
 def test_start_released_schema_on_kept_files(client, fid, calls, settings, run_store):
     schema = _schema(settings, released=True)
-    _choose(client, fid, schema, evidence_passages=3, decision_framework_id="fw", decision_framework_version=2)
+    _choose(client, fid, schema, evidence_passages=3)
     r = client.post(f"/api/argus/flows/{fid}/start")
     assert r.status_code == 200, r.text
     name, req, kwargs = calls[0]
     assert name == "custom" and req.trial is False and req.datapoint_schema.schema_id == "sch_s"
     assert [c.company_id for c in req.companies] == ["aapl", "msft"]  # SAP has no kept file
-    assert (req.decision_framework_id, req.decision_framework_version) == ("fw", 2)  # AC-77
     keys = kwargs["registry"].only
     assert set(keys) == {"aapl", "msft"} and all(len(v) == 1 for v in keys.values())
     flow = r.json()
@@ -134,12 +131,6 @@ def test_draft_schema_is_a_trial_on_one_company(client, fid, calls, settings):
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
     req = calls[0][1]
     assert req.trial is True and [c.company_id for c in req.companies] == ["aapl"]
-
-
-def test_tnfd_profile_uses_the_reporting_year(client, fid, calls):
-    client.patch(f"/api/argus/flows/{fid}", json={"schema_choice": {"kind": "profile", "profile": "tnfd"}})
-    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
-    assert calls[0][0] == "tnfd" and calls[0][1].as_of == "FY2025"
 
 
 def test_skipped_company_is_left_out_and_unanswered_repeat_blocks(client, fid, calls, settings, run_store, tmp_path):
@@ -204,7 +195,7 @@ def test_a_failed_start_clears_the_marker(client, fid, monkeypatch, settings):
 
 def test_resume_reads_only_the_kept_documents(run_store, monkeypatch, tmp_path):
     from arp.ingestion.registry import ONLY_DOCUMENTS
-    from arp.orchestration import jobs
+    from arp.orchestration import resume
 
     run_store.save_manifest(RunManifest(run_id="extraction_r", run_type="extraction", company_count=1, status="failed"))
     run_store.save_companies("extraction_r", [CompanyRef(company_id="aapl", name="Apple")])
@@ -215,9 +206,9 @@ def test_resume_reads_only_the_kept_documents(run_store, monkeypatch, tmp_path):
         seen["docs"] = await registry.fetch_all(companies[0])
         return run_id
 
-    monkeypatch.setitem(jobs._RESUME, "extraction", fake)
+    monkeypatch.setitem(resume._RESUME, "extraction", fake)
     inner = _Registry([_doc("a"), _doc("b")])
-    asyncio.run(jobs.resume_run("extraction_r", settings=Settings(), run_store=run_store, registry=inner, llm="x", verifier_llm="y", lease=False))
+    asyncio.run(resume.resume_run("extraction_r", settings=Settings(), run_store=run_store, registry=inner, llm="x", verifier_llm="y", lease=False))
     assert [d.content_key for d in seen["docs"]] == ["a"]
 
 

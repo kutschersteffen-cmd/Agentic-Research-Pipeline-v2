@@ -10,13 +10,10 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import Depends
 from pydantic import BaseModel
 
-from arp.api.deps import settings_dep
-from arp.api.review_endpoints import get_review_queue
-from arp.config import Settings
 from arp.emerging_themes.pipeline import load_candidates_with_status
+from arp.job_runtime.review_queue import get_review_queue
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
 from arp.schemas.emerging_themes import CandidateStatus, ContextBrief
 from arp.schemas.taxonomy import TaxonomyStatus
@@ -25,13 +22,12 @@ from arp.storage.locks import KeyedLock
 from arp.storage.run_store import RunStore
 from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 from arp.storage.taxonomy_store import TaxonomyStore
-from arp.themes.position import PositionStore, step5
 from arp.themes.research import ResearchRecord
 
 logger = logging.getLogger(__name__)
 
 StepState = Literal["done", "waiting", "running", "failed", "not_started", "skipped", "not_built"]
-STEP_TITLES = ("Spot", "Define", "Research", "Find companies", "Position and standards")
+STEP_TITLES = ("Spot", "Define", "Research", "Find companies")
 
 
 class Dossier(BaseModel):
@@ -143,10 +139,6 @@ class DossierStore:
             return self._save(dossier)
 
 
-def get_dossier_store(settings: Settings = Depends(settings_dep)) -> DossierStore:
-    return DossierStore(settings.runs_dir / "_dossiers")
-
-
 def context_brief(d: Dossier, run_store: RunStore) -> ContextBrief | None:
     """The origin candidate's brief; None for a topic dossier, a missing candidate or one without a brief."""
     if d.origin == "topic":
@@ -247,10 +239,8 @@ def exposed_companies(d: Dossier, run_store: RunStore, taxonomy_store: TaxonomyS
 
 
 def derive_steps(d: Dossier, run_store: RunStore, taxonomy_store: TaxonomyStore, research: ResearchRecord,
-                 theme_runs: list[RunManifest] | None = None, *, positions: PositionStore, streams_root: Path,
-                 extraction_runs: list[RunManifest] | None = None) -> list[DossierStep]:
-    """The five steps, read fresh from the stores. Pass `theme_runs` and `extraction_runs` to share one run listing
-    across dossiers."""
+                 theme_runs: list[RunManifest] | None = None) -> list[DossierStep]:
+    """The four steps, read fresh from the stores. Pass `theme_runs` to share one run listing across dossiers."""
     latest_ratified = None
     if not d.taxonomy_id:
         define: tuple[StepState, str, str | None] = ("not_started", "choose a taxonomy", None)
@@ -272,7 +262,6 @@ def derive_steps(d: Dossier, run_store: RunStore, taxonomy_store: TaxonomyStore,
         define,
         _research(d, research, latest_ratified),
         _find_companies(d, run_store, theme_runs, latest_ratified),
-        step5(d.dossier_id, research, positions, streams_root, run_store, extraction_runs),
     ]
     return [DossierStep(number=i + 1, title=STEP_TITLES[i], state=s, detail=detail, href=href)
             for i, (s, detail, href) in enumerate(states)]

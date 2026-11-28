@@ -15,12 +15,8 @@ from arp.api.routers import (
     discovery,
     emerging_themes,
     extraction,
-    financials,
     identity,
     taxonomies,
-    tnfd,
-    voting,
-    xbrl,
 )
 from arp.config import Settings
 from arp.discovery.scheduler import DiscoveryScheduler
@@ -32,18 +28,14 @@ from tests.conftest import PRINCIPAL
 SAVED_ONLY = {"detail": "Universe file must be a saved universe."}
 UNIVERSE = "company_id,name\nc1,Acme\n"
 
-ROUTES = [  # (route, body) as in the spec's table, routes 1 to 12
+ROUTES = [  # (route, body) as in the spec's table
     ("/api/themes/runs", {"taxonomy_id": "none"}),
-    ("/api/voting/runs", {}),
-    ("/api/tnfd/runs", {"as_of": "FY2025"}),
     ("/api/discovery/runs", {}),
     ("/api/emerging-themes/runs", {}),
     ("/api/extraction/runs", {"datapoint_schema": {"name": "x"}}),
-    ("/api/extraction/start", {"profile": "tnfd", "as_of": "FY2025"}),
+    ("/api/extraction/start", {"profile": "custom", "datapoint_schema": {"name": "x"}}),
     ("/api/identity/runs", {}),
-    ("/api/financials/runs", {}),
     ("/api/taxonomies", {"name": "x"}),
-    ("/api/xbrl/runs", {}),
     ("/api/documents/readiness", {}),
 ]
 
@@ -69,17 +61,16 @@ def env(pg, tmp_path, monkeypatch):
         recorded.append("x")
         raise HTTPException(409, "recorded")
 
-    for mod in (voting, tnfd, extraction, identity, financials):
+    for mod in (extraction, identity):
         monkeypatch.setattr(mod, "schedule_llm_run", record)
     monkeypatch.setattr(discovery, "create_discovery_run", record)
     monkeypatch.setattr(emerging_themes, "create_emerging_themes_run", record)
     monkeypatch.setattr(taxonomies, "get_llm_client", record)
-    monkeypatch.setattr(xbrl, "create_xbrl_run", record)
 
     rs = RunStore(pg, tmp_path / "runs")
     app.dependency_overrides[current_user] = lambda: PRINCIPAL
     app.dependency_overrides[deps.get_run_store] = lambda: rs
-    for dep in (deps.get_registry, deps.get_decision_store, deps.get_xbrl_source, deps.get_edgar_source,
+    for dep in (deps.get_registry, deps.get_xbrl_source, deps.get_edgar_source,
                 deps.get_web_search_client, deps.get_llm_client, deps.get_topic_store, deps.get_engagement_store):
         app.dependency_overrides[dep] = lambda: None
     yield TestClient(app, raise_server_exceptions=False), u, outside, recorded
@@ -98,12 +89,12 @@ def test_ac7_a_symlink_leaving_the_universes_folder_is_refused(env):
 
 def test_ac12_a_saved_universe_still_starts_each_run(env):
     client, u, _outside, recorded = env
-    for route, body in ROUTES[:11]:
+    for route, body in ROUTES[:-1]:
         r = client.post(route, json={**body, "universe_path": str(u)})
         assert r.status_code < 500, (route, r.status_code, r.text)
         assert r.json() != SAVED_ONLY, route
-    # route 1 stops at the unknown taxonomy after the universe step; the other ten reach the recorder
-    assert len(recorded) == 10
+    # route 1 stops at the unknown taxonomy after the universe step; the rest reach the recorder
+    assert len(recorded) == len(ROUTES) - 2
 
 
 def _put(router, scheduler_dep, scheduler, settings, path):

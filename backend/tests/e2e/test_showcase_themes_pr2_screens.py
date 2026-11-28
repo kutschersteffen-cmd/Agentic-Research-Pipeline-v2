@@ -1,7 +1,5 @@
 """Showcase fixes, R&D Lab screens (spec showcase-themes-fixes, PR 2), with the API stubbed by Playwright routing."""
 
-import json
-
 import pytest
 
 from arp.config import Settings
@@ -213,94 +211,6 @@ def test_plans_list_follows_the_open_plan(page):  # AC-90
     row = page.locator("li").filter(has=page.get_by_role("button", name="b", exact=True))
     row.get_by_text("running").wait_for()
     row.get_by_text("failed").wait_for(timeout=8_000)
-
-
-def _catalogue(page, available=True):
-    def handle(route):
-        body = route.fetch().json()
-        body["constraint_solver"]["available"] = available
-        route.fulfill(json=body)
-
-    page.route("**/api/index/catalogue", handle)
-
-
-def test_index_banner_and_missing_solver(page):  # AC-65, AC-69
-    _catalogue(page, available=False)
-    page.goto(f"{URL}/#/index")
-    page.get_by_text("The optimiser is not installed on this server. A calibration that asks for it").wait_for()
-    banner = "Demo data: reviews on this page run on a built-in synthetic universe of 60 companies. The results describe nothing real."
-    for tab in ("Compose", "Result"):
-        page.get_by_role("tab", name=tab).click()
-        page.get_by_text(banner).wait_for()
-    page.get_by_role("tab", name="Compose").click()
-    assert "pip install" not in page.locator("body").inner_text()
-
-
-def _review(page, answer):
-    _catalogue(page)
-    page.route("**/api/index/run", answer)
-    page.goto(f"{URL}/#/index")
-    page.get_by_role("button", name="Preview").click()
-
-
-def test_cvxpy_fallback_in_plain_words(page):  # AC-66
-    def answer(route):  # the real review, with the server's fallback exception added
-        body = route.fetch().json()
-        body["exceptions"] = ["solver.method='least_squares' but cvxpy is not installed; fell back to the deterministic "
-                              'waterfall (pip install -e ".[optimize]")']
-        route.fulfill(json=body)
-
-    _review(page, answer)
-    page.get_by_text('The optimiser is not installed on this server, so this review used step-by-step capping instead of '
-                     '"Least-squares projection". Ask your administrator.').wait_for()
-
-
-def test_screen_error_named_like_the_card(page):  # AC-70, AC-71
-    _review(page, lambda r: r.fulfill(status=422, json={"detail": [{
-        "loc": ["body", "spec", "screens", 0, "metric_threshold"],
-        "msg": "Value error, metric_threshold needs at least one of min_value / max_value"}]}))
-    page.get_by_text("Screen 1 (Metric threshold): needs at least one of min_value / max_value", exact=True).wait_for()
-
-
-def test_metric_tilt_card_title(page):  # AC-124
-    _catalogue(page)
-    page.goto(f"{URL}/#/index")
-    page.get_by_role("button", name="+ Metric tilt").click()
-    page.locator(".activity-editor strong", has_text="Metric tilt").wait_for()
-
-
-EXPERIMENT = {"method": "price_momentum", "category": "c", "universe": "u", "window_start": "2016-01-31",
-              "window_end": "2019-04-30", "n_trials": 1, "model": None, "cutoff": None, "cutoff_status": "not_applicable",
-              "decision": "none"}
-
-
-def test_signals_columns_rerun_and_samples(page):  # AC-72, AC-73, AC-74, AC-123
-    rows = [dict(EXPERIMENT, experiment_id="aaaaaaaa1111", created_at="2026-11-11T09:05:00Z"),
-            dict(EXPERIMENT, experiment_id="bbbbbbbb2222", created_at="2026-11-11T09:07:00Z")]
-    detail = {**rows[0], "recipe": {"method": "price_momentum"}, "decided_by": None, "evidence": {"windows": [
-        {"window": "out_of_window", "periods": 10, "ic": {"mean": 0.0423456, "t_nw": 2.34567, "n": 10}},
-        {"window": "in_window", "periods": 10, "ic": {"mean": None, "t_nw": None, "n": 0}}]}}
-    page.route("**/api/signals/experiments", lambda r: r.fulfill(json=rows))
-    page.route("**/api/signals/experiments/*", lambda r: r.fulfill(json=detail))
-    page.route("**/api/signals/methods", lambda r: r.fulfill(json=[]))
-    page.route("**/api/signals/runs", lambda r: r.fulfill(json=detail))
-    page.goto(f"{URL}/#/signals")
-    assert page.get_by_role("link", name="Sample recipe (JSON)").get_attribute("href") == "samples/signals-recipe.json"
-    assert page.get_by_role("link", name="Sample prices (CSV)").get_attribute("href") == "samples/signals-prices.csv"
-    page.get_by_role("columnheader", name="Created").wait_for()
-    page.get_by_role("columnheader", name="ID", exact=True).wait_for()
-    texts = page.locator("tbody tr").all_inner_texts()
-    assert "aaaaaaaa" in texts[0] and "bbbbbbbb" in texts[1]
-    assert "2026-11-11 09:05" in texts[0] and "2026-11-11 09:07" in texts[1]  # the CI browser runs in UTC
-    page.locator("input[type=file][accept='.json,application/json']").set_input_files(
-        files=[{"name": "r.json", "mimeType": "application/json", "buffer": json.dumps({"method": "x"}).encode()}])
-    page.locator("input[type=file][accept='.csv']").first.set_input_files(
-        files=[{"name": "p.csv", "mimeType": "text/csv", "buffer": b"date,A\n"}])
-    page.get_by_role("button", name="Submit").click()
-    page.get_by_text("This recipe was already run on this data. Showing the existing result (aaaaaaaa1111).").wait_for()
-    page.get_by_role("cell", name="0.042", exact=True).wait_for()
-    assert page.get_by_role("cell", name="2.346", exact=True).count() == 1
-    assert page.get_by_role("cell", name="—", exact=True).count() >= 2
 
 
 TAXONOMY = {"taxonomy_id": "tax1", "name": "Grid", "version": 1, "status": "ratified", "derivation_method": "manual",

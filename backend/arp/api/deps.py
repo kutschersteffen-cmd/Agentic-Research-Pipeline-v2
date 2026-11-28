@@ -9,47 +9,27 @@ from starlette.datastructures import UploadFile
 
 from arp.agents.calibration_agent import CalibrationAgentScheduler
 from arp.agents.taxonomy_researcher import TaxonomyResearcherScheduler
-from arp.bi.superset_client import SupersetClient
 from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.discovery.site_finder import WebSearchClient, build_web_search_client
 from arp.emerging_themes.scheduler import EmergingThemesScheduler
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.ingestion.esef import EsefDocumentSource
 from arp.ingestion.indexing_config import IndexingConfig
-from arp.ingestion.local_files import LocalFileDocumentSource
-from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.llm.base import LLMClient
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
+from arp.orchestration.publishing_scheduler import PublishingScheduler
 from arp.portfolio.monitoring.scheduler import PortfolioMonitoringScheduler
-from arp.projects.store import ProjectStore
 from arp.publish.facts import PublishStore
-from arp.publish.scheduler import PublishingScheduler
-from arp.reporting.scheduler import ReportScheduler
-from arp.retrieval.content_store_factory import content_store_for
 from arp.review.analytics import ReviewAnalyticsScheduler
-from arp.stewardship.process import StreamStore
-from arp.storage.decision_store import DecisionStore
+from arp.stewardship.config_store import StreamStore
 from arp.storage.document_blob_store import blob_store_for
-from arp.storage.document_store import DocumentContentStore
-from arp.storage.engagement_store import EngagementStore
-from arp.storage.engagement_store_factory import build_engagement_store
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.index_store import IndexStore
-from arp.storage.opensearch_client import OpenSearchNotConfigured
-from arp.storage.opensearch_client import get_client as get_opensearch_client
-from arp.storage.portfolio_store_factory import build_portfolio_store
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.reporting_store import ReportingStore
-from arp.storage.run_store import RunStore
-from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 
 if TYPE_CHECKING:
-    from opensearchpy import OpenSearch
-
     from arp.schemas.common import CompanyRef
     from arp.schemas.datapoints import DataPointSchema
 
@@ -70,85 +50,30 @@ def publish_store_dep(settings: Settings = Depends(settings_dep)) -> PublishStor
     return PublishStore(require_dsn(settings))
 
 
-def authoritative_store_dep(settings: Settings = Depends(settings_dep)):
-    from arp.authoritative.store import AuthoritativeStore
-
-    return AuthoritativeStore(require_dsn(settings))
-
-
 def blob_store_dep(settings: Settings = Depends(settings_dep)):
     return blob_store_for(IndexingConfig.from_settings(settings))
 
 
-@lru_cache
-def get_run_store() -> RunStore:
-    settings = get_settings()
-    return RunStore(require_dsn(settings), settings.runs_dir)
+from arp.argus.flows import FlowStore  # noqa: E402
+from arp.retrieval.registry_factory import (  # noqa: E402, F401
+    build_registry,
+    get_document_content_store,
+    get_registry,
+)
+from arp.storage.factories import (  # noqa: E402, F401
+    get_portfolio_store,
+    get_reporting_store,
+    get_run_store,
+    get_taxonomy_store,
+)
+
+
+def get_flow_store(settings: Settings = Depends(settings_dep)) -> FlowStore:
+    return FlowStore(settings.runs_dir / "_flows")
 
 
 def get_identifier_map(settings: Settings = Depends(settings_dep)) -> IdentifierMapStore:
-    return IdentifierMapStore(settings.identifier_map_path)
-
-
-@lru_cache
-def get_taxonomy_store() -> TaxonomyStore:
-    return TaxonomyStore(get_settings().taxonomies_dir)
-
-
-@lru_cache
-def get_decision_store() -> DecisionStore:
-    return DecisionStore(get_settings().frameworks_dir)
-
-
-def get_index_store() -> IndexStore:
-    return IndexStore(get_settings().indices_dir)
-
-
-@lru_cache
-def get_portfolio_store():
-    return build_portfolio_store(get_settings())
-
-
-def get_project_store() -> ProjectStore:
-    return ProjectStore(get_settings().projects_dir)
-
-
-@lru_cache
-def get_document_content_store() -> DocumentContentStore:
-    settings = get_settings()
-    return content_store_for(settings)
-
-
-@lru_cache
-def get_registry() -> DocumentSourceRegistry:
-    settings = get_settings()
-    return build_registry(settings, get_document_content_store())
-
-
-def build_registry(settings: Settings, content_store: DocumentContentStore) -> DocumentSourceRegistry:
-    """get_registry's sources, for a run that needs its own content store
-    (a restart from Find evidence re-parses rather than reading the cache)."""
-    indexing_config = IndexingConfig.from_settings(settings)
-    return DocumentSourceRegistry(
-        [
-            LocalFileDocumentSource(
-                settings.documents_dir,
-                content_store=content_store,
-                max_concurrent_parses=settings.max_concurrent_parses,
-                indexing_config=indexing_config,
-            ),
-            EdgarDocumentSource(
-                settings.edgar_user_agent,
-                settings.cache_dir,
-                content_store=content_store,
-                submissions_ttl_hours=settings.edgar_submissions_ttl_hours,
-                indexing_config=indexing_config,
-            ),
-            *([EsefDocumentSource(settings.esef_index_url, settings.cache_dir, content_store=content_store,
-                                  indexing_config=indexing_config)] if settings.esef_enabled else []),
-        ],
-        settings=settings,
-    )
+    return IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
 
 
 @lru_cache
@@ -191,28 +116,6 @@ def get_llm_client() -> LLMClient:
     return build_llm_client(get_settings())
 
 
-def get_superset_client() -> SupersetClient:
-    """Per-request, like get_llm_client. 503 when BI is not configured."""
-    s = get_settings()
-    if s.superset_password is None:
-        raise HTTPException(503, "Superset is not configured: set ARP_SUPERSET_PASSWORD.")
-    return SupersetClient(s.superset_url, s.superset_user, s.superset_password)
-
-
-def get_opensearch_client_or_503() -> OpenSearch:
-    """Not cached, same rationale as get_llm_client: raises
-    OpenSearchNotConfigured (a RuntimeError, so arp.api.main's global
-    RuntimeError handler turns it into a clean 503) when opensearch_url
-    isn't set, so the "you haven't opted into this feature" error surfaces
-    per-request rather than being baked into a cached dependency. The
-    underlying client itself is still cached, per-URL, by
-    opensearch_client.get_client's own lru_cache."""
-    settings = get_settings()
-    if not settings.opensearch_url:
-        raise OpenSearchNotConfigured()
-    return get_opensearch_client(settings.opensearch_url)
-
-
 def get_verifier_llm_client() -> LLMClient:
     """The Verifier/Kritiker client, deliberately on a different model
     (settings.llm_verifier_model) than get_llm_client()'s extractor model
@@ -227,7 +130,8 @@ def get_scheduler() -> DiscoveryScheduler:
 
 @lru_cache
 def get_topic_store() -> TopicStateStore:
-    return TopicStateStore(get_settings().emerging_themes_state_dir / "topics")
+    settings = get_settings()
+    return TopicStateStore(settings.emerging_themes_state_dir / "topics", dsn=settings.postgres_dsn)
 
 
 @lru_cache
@@ -265,24 +169,13 @@ def get_review_analytics_scheduler() -> ReviewAnalyticsScheduler:
 
 
 @lru_cache
-def get_report_scheduler() -> ReportScheduler:
-    return ReportScheduler(get_settings(), llm_factory=get_llm_client)
-
-
-@lru_cache
-def get_engagement_store() -> EngagementStore | PostgresEngagementStore:
-    return build_engagement_store(get_settings())
+def get_engagement_store() -> PostgresEngagementStore:
+    return PostgresEngagementStore(require_dsn(get_settings()))
 
 
 @lru_cache
 def get_stream_store() -> StreamStore:
     return StreamStore(get_settings().stewardship_streams_dir)
-
-
-@lru_cache
-def get_reporting_store() -> ReportingStore:
-    settings = get_settings()
-    return ReportingStore(settings.reports_dir, settings.report_templates_dir, settings.report_images_dir)
 
 
 def resolve(request: Request, dep: Callable):

@@ -1,8 +1,8 @@
-"""Votes from the vote ledger (vote_meetings, vote_items, vote_decisions) in the `voting_feed.items()` row shape,
-so monitoring reads them like Proxy Voting votes."""
+"""Votes from the vote ledger (vote_meetings, vote_items, vote_decisions) for stewardship monitoring."""
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -11,8 +11,16 @@ from sqlalchemy.orm import aliased
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
 from arp.db.session import transaction
-from arp.stewardship.cockpit import DEMO_SOURCES
 from arp.storage.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
+
+DEMO_SOURCES = ("mock_voice_seed", "npx_urth_demo", "cockpit_demo")
+
+
+def ledger_rows_for_settings(settings, house_issuers: list[dict] | None = None, held_isins: dict | None = None) -> list[dict]:
+    """`ledger_rows` using the DSN and vote monitoring window from `settings`."""
+    from arp.db.session import require_dsn
+
+    return ledger_rows(require_dsn(settings), settings.vote_monitoring_window_days, house_issuers, held_isins)
 
 
 def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = None, held_isins: dict | None = None) -> list[dict]:
@@ -37,9 +45,7 @@ def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = N
         found = s.execute(q).all()
         if not found:
             return []
-        from arp.stewardship.process import house_isins
-
-        held = house_isins() if held_isins is None else held_isins  # ISIN -> house issuer holding it in the latest snapshot
+        held = {} if held_isins is None else held_isins  # ISIN -> house issuer holding it in the latest snapshot
         # monitoring keys on house issuer ids: the house issuer that holds the ISIN wins; else the stw_companies
         # key (set only for a known company); else the registry's universe id for the ISIN; else `isin_<ISIN>`
         by_isin = _registry_ids(s, {r.isin for r in found if r.isin and not held.get(r.isin) and r.company_id is None}, house_issuers)
@@ -71,6 +77,29 @@ def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = N
         return rows
 
 
+def issuer_fields(rows: list[dict]) -> dict[str, dict]:
+    """issuer id -> `vote.*` company fields, over decided and cast items only."""
+    fields: dict[str, dict] = defaultdict(
+        lambda: {
+            "vote.decided": 0,
+            "vote.against_management": 0,
+            "vote.against_management_non_demo": 0,
+            "vote.overrode_policy": 0,
+            "vote.last_meeting_date": None,
+        }
+    )
+    for r in rows:
+        if r["vote"] is None:
+            continue
+        f = fields[r["company_id"]]
+        f["vote.decided"] += 1
+        f["vote.against_management"] += r["against_management"]
+        f["vote.against_management_non_demo"] += r["against_management"] and not r.get("demo")
+        f["vote.overrode_policy"] += r["overrode_policy"]
+        f["vote.last_meeting_date"] = max(filter(None, [f["vote.last_meeting_date"], r["meeting_date"]]), default=None)
+    return dict(fields)
+
+
 def _registry_ids(s, isins: set[str], house_issuers: list[dict] | None) -> dict[str, str]:
     """ISIN -> the house issuer the company registry names for it (through the company's active UNIVERSE ids), else
     `isin_<ISIN>`: a company outside the house universe keeps the showcase key. One query for every ISIN."""
@@ -88,11 +117,8 @@ def _registry_ids(s, isins: set[str], house_issuers: list[dict] | None) -> dict[
         if value:
             values.setdefault(key, []).append(value)
     house: dict[str, str] = {}
-    if values:  # the registry upper-cases UNIVERSE values; issuer ids keep their case
-        from arp.stewardship.process import house_universe
-
-        issuers = house_universe()["issuers"] if house_issuers is None else house_issuers
-        house = {i["issuer_id"].upper(): i["issuer_id"] for i in issuers}
+    if values and house_issuers:  # the registry upper-cases UNIVERSE values; issuer ids keep their case
+        house = {i["issuer_id"].upper(): i["issuer_id"] for i in house_issuers}
     out = {}
     for i in isins:
         found = values.get(normalise_identifier(m.IdScheme.ISIN, i), ())

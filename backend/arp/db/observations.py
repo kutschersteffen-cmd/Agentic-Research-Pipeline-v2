@@ -7,11 +7,9 @@ from __future__ import annotations
 
 import logging
 import math
-from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
-from uuid import UUID
 
 from sqlalchemy import delete, func, select, true, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
@@ -20,7 +18,6 @@ from sqlalchemy.orm import Session
 
 from arp.db.fields import ensure_extracted_field
 from arp.db.models import (
-    CitationRole,
     CompanyFact,
     DecisionKind,
     Document,
@@ -38,66 +35,18 @@ from arp.db.models import (
     Run,
     RunError,
     RunResult,
-    SourceKind,
     ValueCitation,
     ValueState,
 )
+from arp.db.observation_types import RULE_NOT_APPLICABLE, CitationIn, ObservationIn  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
 FactAction = Literal["insert", "supersede", "noop", "keep", "conflict"]
 
 
-@dataclass(kw_only=True)
-class CitationIn:
-    doc_id: str
-    role: CitationRole = CitationRole.PRIMARY
-    content_key: str | None = None
-    page: int | None = None
-    sheet: str | None = None
-    location: str | None = None
-    quote: str | None = None
-    span_text: str | None = None
-    char_start: int | None = None
-    char_end: int | None = None
-    table_ref: dict | None = None
-    passage_id: str | None = None
-    grounded: bool = False
-    match_method: str | None = None
-    match_score: float | None = None
-
-
-@dataclass(kw_only=True)
-class ObservationIn:
-    company_id: UUID
-    field_id: str
-    field_version: int
-    source_kind: SourceKind
-    period_end: date | None
-    basis: str = ""
-    value: Any
-    value_state: ValueState
-    unit: str | None = None
-    canonical_value: float | None = None
-    canonical_unit: str | None = None
-    scale_applied: float | None = None
-    fx_rate: float | None = None
-    confidence: float | None = None
-    checks: list | dict | None = None
-    route: Route | None = None
-    method: str | None = None
-    period_start: date | None = None
-    run_id: str | None = None
-    source_id: int | None = None
-    load_id: int | None = None
-    citations: list[CitationIn] = field(default_factory=list)
-    conflicting_sources: bool = False
-    trial: bool = False
-    held: bool = False
-
-
 def _same(a, b) -> bool:
-    from arp.orchestration.review_queue import same_value  # review_queue -> RunStore -> this module
+    from arp.core.review_state import same_value
 
     if isinstance(a, dict | list) or isinstance(b, dict | list):
         return a == b
@@ -105,7 +54,6 @@ def _same(a, b) -> bool:
 
 
 _ACCEPTED = {FactStatus.AUTO_ACCEPTED, FactStatus.APPROVED, FactStatus.EDITED}
-RULE_NOT_APPLICABLE = "not_applicable_by_rule"  # observation method of a row the applicability rules skipped
 
 
 def decide(
@@ -271,7 +219,7 @@ def record(
     A run's value against an accepted fact (data rule 1): the same value stores nothing (None in the result);
     a different one is stored, leaves the fact and is appended to `conflicts` as (observation, row, fact);
     the same one is appended to `settled`, so its review item is not queued either."""
-    from arp.db.runs import _jsonb_safe  # runs imports this module
+    from arp.db.run_files import _jsonb_safe
 
     if not observations:
         return []
@@ -514,8 +462,7 @@ def apply_review(
     needs one), the facts behind it take it (`apply_decision` decides which).
     Until then they stay as they are. `*_upto` (row ids) replay the item as it stood then, `at`
     dates the fact change (default: now)."""
-    from arp.orchestration.review_queue import FINAL_STATES, item_state
-    from arp.review.items import cosign_rule  # imports the extraction pipeline
+    from arp.core.review_state import FINAL_STATES, cosign_rule, item_state
 
     item = session.scalar(select(ReviewItem).where(ReviewItem.run_id == run_id, ReviewItem.item_key == item_key))
     if item is None:

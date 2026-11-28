@@ -54,8 +54,6 @@ def client(store, runs_dir, fake_llm, monkeypatch):
     app.include_router(plans.templates_router)
     app.dependency_overrides[plans.plan_store] = lambda: store
     app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="approver")
-    monkeypatch.setattr("arp.api.deps.get_decision_store", lambda: type("D", (), {"list_frameworks": lambda s: []})())
-    monkeypatch.setattr("arp.api.deps.get_index_store", lambda: type("I", (), {"list_calibrations": lambda s: []})())
 
     def use(outputs):
         llm = fake_llm({"PlanScript": list(outputs)})
@@ -84,7 +82,7 @@ def test_context_lists_saved_universes(client, runs_dir):  # AC-1 (unit side)
 
 
 def test_context_none_saved():  # AC-103
-    ctx = planner_context([], [], [], [])
+    ctx = planner_context([], [])
     assert ctx.endswith("Saved universes (universe_build source):\n- none saved yet")
 
 
@@ -143,7 +141,7 @@ def _stub_theme_run(monkeypatch, run_store):
     monkeypatch.setattr(research, "execute_theme_run", fake_execute)
     monkeypatch.setattr(research, "load_theme_run_matches", lambda rs, rid: [])
     monkeypatch.setattr("arp.research.indirect_exposure.factory.resolve_indirect_exposure_model", lambda *a, **k: None)
-    monkeypatch.setattr("arp.api.deps.get_registry", lambda: None)
+    monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)
 
 
 def test_universe_build_loads_a_saved_universe(runs_dir, run_store, monkeypatch):  # AC-8

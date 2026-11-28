@@ -1,64 +1,27 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
+import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
-import { profileEmbedParams } from "../lib/biEmbed";
-import { cockpitPath } from "../lib/cockpit";
-import type { RowLineage } from "../lib/lineage";
 import type { Me } from "../lib/reviewKeys";
 import type {
-  AuthoritativeValue,
-  Objective,
-  WatchItemKind,
-  WatchTopic,
-  EvidenceSuggestion,
-  WatchCheckResult,
-  FindCommitmentsResult,
   ArgusDraft,
   ArgusFlow,
-  Cockpit,
   FlowProgress,
   WorkbenchResponse,
-  CompanyBallot,
-  ClientEscalationPreview,
-  BenchmarkInfo,
   CaseStudy,
-  ClientReport,
-  TrackedCommitment,
-  TrackedEngagement,
   InteractionType,
   OutreachDraft,
   StyleFlag,
-  ProgramMonitor,
-  ProgramParams,
-  ProgramRun,
-  ProgramSimulation,
-  ProgramVersion,
-  CoveragePreview,
-  EscalationPreview,
-  EscalationRecommendation,
-  MonitoringPreview,
   MonitoringTrigger,
-  IssueCatalogue,
   ResearchDossier,
   StewardPolicyId,
   StewardPolicyInfo,
-  StewardshipFlow,
-  StewardshipStream,
   TriggerEvent,
   UnifiedTrigger,
-  VoteRecord,
-  VoteReviewDecision,
-  VotingPreview,
   HolderStatus,
   IntakeResult,
-  XbrlCompanyFiles,
-  XbrlFact,
-  XbrlPivot,
-  XbrlRequiredRow,
-  XbrlTag,
-  XbrlVerifyRow,
   RfpDocument,
   RfpLibraryEntry,
   RfpProject,
@@ -67,11 +30,6 @@ import type {
   RefineThread,
   RefineTurn,
   RefineTurnOut,
-  SignalComparison,
-  SignalExperimentDetail,
-  SignalExperimentSummary,
-  SignalMethod,
-  BilateralPick,
   SelectionConfirmed,
   StewardNote,
   StewardNoteList,
@@ -84,23 +42,10 @@ import type {
   WorkProgramme,
   Worklist,
   WorklistScopes,
-  FundOverlap,
-  OverlapMatrix,
 } from "../types";
-import { tagQuery } from "../lib/xbrlTags";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
 import type { CompanyFactRow, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, ThemeLayers } from "../types";
 import type {
-  DatasetSummary,
-  DecisionComparison,
-  DecisionResult,
-  EntitySensitivity,
-  MechanismConfig,
-  MechanismEnvelope,
-  RuleGraph,
-  RunDecision,
-  LevelOverride,
-  OverridesView,
   RunScoringKind,
   DataIssue,
   SmartSearchAnswer,
@@ -109,16 +54,9 @@ import type {
   FeedRow,
   SecurityMasterStatus,
   UnmatchedSecurity,
-  TemplateMatch,
   Alert,
   AlertRule,
   AlertStatus,
-  ConstructionSpec,
-  IndexCalibration,
-  IndexCatalogue,
-  IndexStartingUniverse,
-  IndexStartingUniverseDetail,
-  IndexReviewResult,
   CompanyRef,
   DataPointSchema,
   RuleSuggestions,
@@ -132,37 +70,25 @@ import type {
   PipelineShape,
   RunCompany,
   RunSteps,
-  TnfdRecord,
   TransitionPlanIndicatorDef,
 } from "../types";
-import type { XbrlRunMarket } from "../types";
 import type { AuthorityDraft, AuthorityRunRequest, AuthorityRunState } from "../types";
-import type { VcExposure, VcFootprint, VcIcioCode, VcLinkRuleIn, VcLinks, VcMaterialFootprint, VcMaterialTree, VcNode, VcPortfolio, VcPriceShock, VcQuantityShock, VcRecipe, VcRecipeIn, VcRecipeList, VcRoutes, VcSearch, VcStatus, VcTree } from "../types";
+import type { VcExposure, VcFootprint, VcSector, VcLinkRuleIn, VcLinks, VcMaterialFootprint, VcMaterialTree, VcNode, VcPortfolio, VcPriceShock, VcQuantityShock, VcRecipe, VcRecipeIn, VcRecipeList, VcRoutes, VcSearch, VcStatus, VcTree } from "../types";
 import type { RunFailure } from "../types";
 import type {
   Dossier,
   DossierItem,
-  PositionDraft,
-  PositionVersion,
-  PositionView,
   ProposalStarted,
   ResearchRound,
   ResearchSource,
   ResearchView,
   RunStarted,
   SourceCategory,
-  StandardsActivation,
-  StandardsCheck,
-  StandardsDraft,
-  StandardsSaved,
-  StandardsView,
 } from "../types";
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
-import type { DecisionInput, DocType, DocumentPassages, PublishedDecision, Readiness } from "../types";
-import { formatValidationErrors } from "../lib/projects";
-import type { BIChartPlan, BIDesignResult, BIEmbedToken, DashboardItem, ExportedDashboard, OpenedDashboard, OpenResult, ProjectSummary } from "../types";
+import type { DocType, DocumentPassages, Readiness } from "../types";
+import { formatValidationErrors } from "../lib/apiError";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
-import type { PaperCandidate, ReplicationDatasetUpload, ReplicationRunDetail, RegimeStratifiedReport, SanityCheckAssessment, SpecReviewState, StrategySpec } from "../types";
 import type {
   BarrierCriterionDetail,
   BarrierMatrix,
@@ -187,9 +113,6 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   const qs = usp.toString();
   return qs ? `?${qs}` : "";
 }
-
-/** Policy endpoints act on the house by default, or on a client stream's own policies. */
-const streamQuery = (stream?: string) => (stream ? `?stream=${encodeURIComponent(stream)}` : "");
 
 async function errorFor(res: Response): Promise<Error> {
   let detail = res.statusText;
@@ -279,7 +202,6 @@ export async function openFile(url: string, fallbackName: string): Promise<void>
 
 const rfpQuestion = (projectId: number, qid: number, action = "") => `/api/rfp/projects/${projectId}/questions/${qid}${action}`;
 const research = (dossierId: string, action = "") => `/api/dossiers/${encodeURIComponent(dossierId)}/research${action}`;
-const step5 = (dossierId: string, path: string) => `/api/dossiers/${encodeURIComponent(dossierId)}/${path}`;
 const jsonBody = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 export type BoardKind = "plan" | "exploration";
 const board = (id: string, rest = "", kind: BoardKind = "plan") => `/api/agent/boards/${kind}/${encodeURIComponent(id)}${rest}`;
@@ -376,7 +298,7 @@ export const api = {
   rfpExportUrl: (id: number) => `${API_BASE}/api/rfp/projects/${id}/export`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
-  getWaiting: () => request<WaitingCounts>("/api/waiting"),
+  getWaiting: () => typedApi.GET("/api/waiting").then((r) => unwrap(r) as unknown as WaitingCounts),
   getItemContext: (runId: string, itemKey: string) =>
     request<ItemContext>(`/api/review/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/context`),
   getWalkthrough: (runId: string, companyId: string, q: { item: string; period_end?: string; basis?: string }) =>
@@ -412,23 +334,6 @@ export const api = {
     form.append("file", f.file);
     for (const k of ["holder_id", "kind", "as_of", "provider", "override_reason", "decimal", "weight_unit"] as const) if (f[k]) form.append(k, f[k]!);
     return request<IntakeResult>("/api/holdings/upload", { method: "POST", body: form });
-  },
-  pullHolder: (kind: string, holderId: string) =>
-    request<IntakeResult>(`/api/holdings/holders/${kind}/${encodeURIComponent(holderId)}/pull`, { method: "POST" }),
-  // Signals workbench
-  signalExperiments: () => request<SignalExperimentSummary[]>("/api/signals/experiments"),
-  signalExperiment: (id: string) => request<SignalExperimentDetail>(`/api/signals/experiments/${encodeURIComponent(id)}`),
-  signalMethods: () => request<SignalMethod[]>("/api/signals/methods"),
-  signalCompare: (a: string, b: string) =>
-    request<SignalComparison>("/api/signals/compare", { method: "POST", body: JSON.stringify({ a, b }) }),
-  signalDecide: (id: string, decision: "graduate" | "shelve") =>
-    request<SignalExperimentDetail>(`/api/signals/experiments/${encodeURIComponent(id)}/decision`, { method: "POST", body: JSON.stringify({ decision }) }),
-  signalRun: ({ recipe, prices, panels }: { recipe: File; prices: File; panels: Record<string, File> }) => {
-    const form = new FormData();
-    form.append("recipe", recipe);
-    form.append("prices", prices);
-    for (const [name, f] of Object.entries(panels)) form.append(`panel_${name}`, f);
-    return request<SignalExperimentDetail>("/api/signals/runs", { method: "POST", body: form });
   },
   listOutputs: (kind?: OutputKind) => request<{ outputs: OutputItem[] }>(`/api/outputs${buildQuery({ kind })}`),
   listIssues: () => request<{ issues: DataIssue[] }>("/api/issues"),
@@ -468,7 +373,7 @@ export const api = {
     }),
   esgTemplateUrl: (format: string) => `${API_BASE}/api/portfolio/esg/template${buildQuery({ format })}`,
 
-  getMe: () => request<Me>("/api/me"),
+  getMe: () => typedApi.GET("/api/me").then((r) => unwrap(r) as unknown as Me),
 
   // Search
   searchAll: (q: string, types?: string[], limit?: number) =>
@@ -527,24 +432,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  getTnfdResults: (runId: string, offset = 0, limit = 500) =>
-    request<{ total: number; results: TnfdRecord[] }>(`/api/tnfd/runs/${runId}/results?offset=${offset}&limit=${limit}`),
-  getFinancialsResults: (runId: string, offset = 0, limit = 500) =>
-    request(`/api/financials/runs/${runId}/results?offset=${offset}&limit=${limit}`),
-  submitFinancialsReview: (runId: string, body: unknown) =>
-    request(`/api/financials/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
-  getFinancialsReviewDecisions: (runId: string) => request(`/api/financials/runs/${runId}/review-decisions`),
-  getFinancialsReviewHistory: (runId: string, itemKey: string) =>
-    request(`/api/financials/runs/${runId}/review-history?item_key=${encodeURIComponent(itemKey)}`),
-  getFinancialsResultsForCompany: (companyId: string) =>
-    request(`/api/financials/companies/${encodeURIComponent(companyId)}/results`),
 
   // Transition Plan Assessment (64-indicator walk/talk RAG disclosure assessment)
   getTransitionPlanIndicators: () => request<TransitionPlanIndicatorDef[]>("/api/transition-plan/indicators"),
-  getTnfdReviewHistory: (runId: string, itemKey: string) =>
-    request(`/api/tnfd/runs/${runId}/review-history?item_key=${encodeURIComponent(itemKey)}`),
-  submitTnfdReview: (runId: string, body: unknown) =>
-    request(`/api/tnfd/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
   submitTransitionPlanReview: (runId: string, body: unknown) =>
     request(`/api/transition-plan/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
   getTransitionPlanReviewDecisions: (runId: string) => request(`/api/transition-plan/runs/${runId}/review-decisions`),
@@ -618,52 +508,6 @@ export const api = {
     request<{ run_id: string; company_count: number }>("/api/discovery/runs", { method: "POST", body: JSON.stringify(body) }),
   getDiscoveryResults: (runId: string, offset = 0, limit = 500) =>
     request(`/api/discovery/runs/${runId}/results?offset=${offset}&limit=${limit}`),
-
-  // XBRL
-  startXbrlRun: (body: { companies?: unknown[]; universe_path?: string; tags?: string[]; refresh?: boolean; market?: XbrlRunMarket }) =>
-    request<{ run_id: string; company_count: number }>("/api/xbrl/runs", { method: "POST", body: JSON.stringify(body) }),
-  getXbrlRun: (runId: string) => request(`/api/xbrl/runs/${encodeURIComponent(runId)}`),
-  getXbrlResults: (runId: string, offset = 0, limit = 100) =>
-    request(`/api/xbrl/runs/${encodeURIComponent(runId)}/results${buildQuery({ offset: String(offset), limit: String(limit) })}`),
-  retryXbrlRun: (runId: string) =>
-    request<{ run_id: string; company_count: number }>(`/api/xbrl/runs/${encodeURIComponent(runId)}/retry`, { method: "POST" }),
-  searchXbrlTags: (p: Parameters<typeof tagQuery>[0]) =>
-    request<{ items: XbrlTag[]; total: number }>(`/api/xbrl/tags${tagQuery(p)}`),
-  updateXbrlTaxonomy: () => request("/api/xbrl/taxonomy/update", { method: "POST" }),
-  saveXbrlSelection: (name: string, tags: string[]) =>
-    request<{ name: string; tags: string[]; row_count: number }>(`/api/xbrl/selections/${encodeURIComponent(name)}`, {
-      method: "PUT",
-      body: JSON.stringify({ tags }),
-    }),
-  listXbrlSelections: () => request<Record<string, unknown>[]>("/api/xbrl/selections"),
-  listXbrlCompanies: (offset = 0, limit = 50) =>
-    request<{ items: XbrlCompanyFiles[]; total: number }>(
-      `/api/xbrl/companies${buildQuery({ offset: String(offset), limit: String(limit) })}`,
-    ),
-  // Used with downloadFile() (bearer token), like the other file URLs.
-  xbrlDownloadUrl: (cik: string, kind: string) =>
-    `${API_BASE}/api/xbrl/companies/${encodeURIComponent(cik)}/files/${encodeURIComponent(kind)}`,
-  getXbrlFacts: (
-    cik: string,
-    p: { q?: string; taxonomy?: string; form?: string; period_year?: number; annual_only?: boolean;
-         sort?: string; order?: "asc" | "desc"; offset?: number; limit?: number } = {},
-  ) =>
-    request<{ items: XbrlFact[]; total: number }>(
-      `/api/xbrl/companies/${encodeURIComponent(cik)}/facts${buildQuery({
-        q: p.q, taxonomy: p.taxonomy, form: p.form,
-        period_year: p.period_year?.toString(), annual_only: p.annual_only ? "true" : undefined,
-        sort: p.sort, order: p.order, offset: p.offset?.toString(), limit: p.limit?.toString(),
-      })}`,
-    ),
-  getXbrlPivot: (cik: string, p: { q?: string; taxonomy?: string; offset?: number; limit?: number } = {}) =>
-    request<XbrlPivot>(
-      `/api/xbrl/companies/${encodeURIComponent(cik)}/pivot${buildQuery({
-        q: p.q, taxonomy: p.taxonomy, offset: p.offset?.toString(), limit: p.limit?.toString(),
-      })}`,
-    ),
-  getXbrlRequired: (runId: string) => request<XbrlRequiredRow[]>(`/api/xbrl/required${buildQuery({ run_id: runId })}`),
-  verifyXbrl: (body: { run_id: string; mapping: Record<string, string>; tolerance?: number }) =>
-    request<XbrlVerifyRow[]>("/api/xbrl/verify", { method: "POST", body: JSON.stringify(body) }),
 
   // Taxonomy Researcher (standing agent)
   startTaxonomyResearcherRun: (body: unknown) =>
@@ -832,18 +676,6 @@ export const api = {
   writeNote: (id: string) => request<RunStarted>(research(id, "/note"), { method: "POST" }),
   approveNote: (id: string) => request<ResearchRound>(research(id, "/note/approve"), { method: "POST" }),
   rejectNote: (id: string, reason: string) => request<ResearchRound>(research(id, "/note/reject"), jsonBody("POST", { reason })),
-  getPosition: (id: string) => request<PositionView>(step5(id, "position")),
-  draftPosition: (id: string, instructions: string | null) =>
-    request<PositionVersion>(step5(id, "position/draft"), jsonBody("POST", { instructions })),
-  savePosition: (id: string, body: PositionDraft) => request<PositionVersion>(step5(id, "position/versions"), jsonBody("POST", body)),
-  approvePosition: (id: string, version: number) => request(step5(id, "position/approve"), jsonBody("POST", { version })),
-  getStandards: (id: string) => request<StandardsView>(step5(id, "standards")),
-  draftStandards: (id: string, instructions: string | null) =>
-    request<StandardsSaved>(step5(id, "standards/draft"), jsonBody("POST", { instructions })),
-  saveStandards: (id: string, body: StandardsDraft) => request<StandardsSaved>(step5(id, "standards/versions"), jsonBody("POST", body)),
-  activateStandards: (id: string, version: number) =>
-    request<StandardsActivation>(step5(id, "standards/activate"), jsonBody("POST", { version })),
-  checkStandards: (id: string) => request<StandardsCheck>(step5(id, "standards/check"), { method: "POST" }),
   newTaxonomyVersion: (taxonomyId: string, body: unknown) =>
     request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
@@ -899,59 +731,17 @@ export const api = {
     request<{ triggers: UnifiedTrigger[] }>(`/api/stewardship/triggers${status ? `?status=${status}` : ""}`),
   transitionTrigger: (triggerId: string, body: { status: UnifiedTrigger["status"]; decided_by: string; reason?: string }) =>
     request<UnifiedTrigger>(`/api/stewardship/triggers/${encodeURIComponent(triggerId)}/transition`, { method: "POST", body: JSON.stringify(body) }),
-  getCockpit: (asOf?: string, portfolioId?: string | null) => request<Cockpit>(cockpitPath(asOf, portfolioId)),
-  listStewardshipStreams: () => request<{ streams: StewardshipStream[] }>("/api/stewardship/streams"),
-  createStewardshipStream: (body: { name: string; vehicle_type: string; client_policy?: unknown }) =>
-    request<{ stream_id: string }>("/api/stewardship/streams", { method: "POST", body: JSON.stringify(body) }),
-  getStewardshipFlow: (streamId: string) => request<StewardshipFlow>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/flow`),
-  recordPolicyDecision: (streamId: string, body: { issue_id: string; decision: string; note?: string }) =>
-    request(`/api/stewardship/streams/${encodeURIComponent(streamId)}/decisions`, { method: "POST", body: JSON.stringify(body) }),
-  confirmTiers: (body: { issuer_ids?: string[] }) =>
-    request<{ confirmed: number }>("/api/stewardship/tiers/confirm", { method: "POST", body: JSON.stringify(body) }),
-  getBilateralPicks: () => request<{ picks: BilateralPick[] }>("/api/stewardship/tiers"),
-  pickBilateral: (body: { issuer_id: string; reason: string }) =>
-    request<{ picked: string }>("/api/stewardship/tiers/bilateral", { method: "POST", body: JSON.stringify(body) }),
-  withdrawBilateral: (issuerId: string) =>
-    request<{ withdrawn: string }>(`/api/stewardship/tiers/bilateral/${encodeURIComponent(issuerId)}/withdraw`, { method: "POST" }),
-  getStewardPolicy: (policyId: StewardPolicyId, stream?: string) =>
-    request<StewardPolicyInfo>(`/api/stewardship/policies/${policyId}${streamQuery(stream)}`),
-  getStewardPolicyVersion: (policyId: StewardPolicyId, version: number, stream?: string) =>
-    request<Record<string, unknown>>(`/api/stewardship/policies/${policyId}/versions/${version}${streamQuery(stream)}`),
-  saveStewardPolicyVersion: (policyId: StewardPolicyId, body: { content: unknown; note: string }, stream?: string) =>
-    request<{ version: number }>(`/api/stewardship/policies/${policyId}/versions${streamQuery(stream)}`, {
+  getStewardPolicy: (policyId: StewardPolicyId) =>
+    request<StewardPolicyInfo>(`/api/stewardship/policies/${policyId}`),
+  getStewardPolicyVersion: (policyId: StewardPolicyId, version: number) =>
+    request<Record<string, unknown>>(`/api/stewardship/policies/${policyId}/versions/${version}`),
+  saveStewardPolicyVersion: (policyId: StewardPolicyId, body: { content: unknown; note: string }) =>
+    request<{ version: number }>(`/api/stewardship/policies/${policyId}/versions`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  activateStewardPolicy: (policyId: StewardPolicyId, body: { version: number }, stream?: string) =>
-    request(`/api/stewardship/policies/${policyId}/activate${streamQuery(stream)}`, { method: "POST", body: JSON.stringify(body) }),
-  listBenchmarks: () => request<{ benchmarks: BenchmarkInfo[] }>("/api/stewardship/benchmarks"),
-  uploadBenchmark: (text: string) =>
-    request<BenchmarkInfo>("/api/stewardship/benchmarks", { method: "POST", body: JSON.stringify({ text }) }),
-  getProgram: (streamId: string) =>
-    request<{
-      saved: { params: ProgramParams; updated_by: string; updated_at: string } | null;
-      versions: ProgramVersion[];
-      runs: ProgramRun[];
-      simulation: ProgramSimulation;
-    }>(
-      `/api/stewardship/streams/${encodeURIComponent(streamId)}/program`,
-    ),
-  simulateProgram: (streamId: string, params: ProgramParams) =>
-    request<ProgramSimulation>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/program/simulate`, {
-      method: "POST",
-      body: JSON.stringify({ params }),
-    }),
-  saveProgram: (streamId: string, params: ProgramParams) =>
-    request(`/api/stewardship/streams/${encodeURIComponent(streamId)}/program`, {
-      method: "PUT",
-      body: JSON.stringify({ params }),
-    }),
-  approveProgram: (streamId: string) =>
-    request<ProgramVersion>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/program/approve`, { method: "POST", body: "{}" }),
-  monitorProgram: (streamId: string) => request<ProgramMonitor>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/program/monitor`),
-  recordProgramRun: (streamId: string) =>
-    request<ProgramRun>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/program/runs`, { method: "POST" }),
-  programProposalUrl: (streamId: string) => `${API_BASE}/api/stewardship/streams/${encodeURIComponent(streamId)}/program/proposal.pptx`,
+  activateStewardPolicy: (policyId: StewardPolicyId, body: { version: number }) =>
+    request(`/api/stewardship/policies/${policyId}/activate`, { method: "POST", body: JSON.stringify(body) }),
   checkStyle: (text: string) =>
     request<{ flags: StyleFlag[] }>("/api/stewardship/style/check", { method: "POST", body: JSON.stringify({ text }) }),
   listDrafts: () => request<{ drafts: OutreachDraft[] }>("/api/stewardship/drafts"),
@@ -965,39 +755,13 @@ export const api = {
     request<OutreachDraft>(`/api/stewardship/drafts/${encodeURIComponent(draftId)}/sent`, {
       method: "POST",
     }),
-  getTracking: () => request<{ commitments: TrackedCommitment[]; engagements: TrackedEngagement[] }>("/api/stewardship/tracking"),
-  addCommitment: (body: { company_id: string; issue_id: string; text: string; target_date?: string }) =>
-    request("/api/stewardship/tracking/commitments", { method: "POST", body: JSON.stringify(body) }),
-  setCommitmentStatus: (
-    commitmentId: string,
-    body: { company_id: string; issue_id: string; status: "verified" | "missed"; evidence?: string },
-  ) =>
-    request(`/api/stewardship/tracking/commitments/${encodeURIComponent(commitmentId)}`, { method: "POST", body: JSON.stringify(body) }),
   closeEngagement: (body: { company_id: string; issue_id: string; status: "resolved" | "closed"; outcome: string }) =>
-    request("/api/stewardship/tracking/close", { method: "POST", body: JSON.stringify(body) }),
+    request("/api/stewardship/close", { method: "POST", body: JSON.stringify(body) }),
   getCaseStudy: (companyId: string, issueId: string) =>
-    request<CaseStudy>(`/api/stewardship/tracking/case-study/${encodeURIComponent(companyId)}/${encodeURIComponent(issueId)}`),
-  getClientReport: (streamId: string) => request<ClientReport>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/report`),
-  clientReportPptxUrl: (streamId: string) => `${API_BASE}/api/stewardship/streams/${encodeURIComponent(streamId)}/report.pptx`,
-  getClientEscalationExample: () => request<Record<string, unknown>>("/api/stewardship/studio/escalation/client-example"),
-  previewClientEscalation: (streamId: string, graph: unknown) =>
-    request<ClientEscalationPreview>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/studio/escalation/preview`, {
-      method: "POST",
-      body: JSON.stringify({ graph }),
-    }),
-  decideClientException: (
-    streamId: string,
-    body: { issue_id: string; client_step: string; decision: "adopt" | "decline"; note?: string },
-  ) => request(`/api/stewardship/streams/${encodeURIComponent(streamId)}/exceptions`, { method: "POST", body: JSON.stringify(body) }),
-  getIssueCatalogue: () => request<IssueCatalogue>("/api/stewardship/catalogue"),
-  getCoverageInputs: () => request<{ contexts: Record<string, unknown>[] }>("/api/stewardship/studio/coverage/inputs"),
+    request<CaseStudy>(`/api/stewardship/case-study/${encodeURIComponent(companyId)}/${encodeURIComponent(issueId)}`),
   // The stewardship workbench (spec stewardship-priority-worklist)
   getWorklist: (scope: string) => request<Worklist>(`/api/stewardship/worklist${buildQuery({ scope })}`),
   getWorklistScopes: () => request<WorklistScopes>("/api/stewardship/worklist/scopes"),
-  getFundOverlap: () => request<FundOverlap>("/api/stewardship/overlap"),
-  // `n` counts for basis top, `scope` for basis selection; the server ignores the other one.
-  getOverlapMatrix: (basis: "top" | "selection", n: number, scope?: string) =>
-    request<OverlapMatrix>(`/api/stewardship/overlap/matrix${buildQuery({ basis, n: String(n), scope })}`),
   getSelection: (scope: string, cycle?: string) => request<SelectionList>(`/api/stewardship/selection${buildQuery({ scope, cycle })}`),
   changeSelection: (body: { cycle: string; scope: string; add?: string[]; remove?: string[] }) =>
     request<SelectionList>("/api/stewardship/selection", jsonBody("POST", body)),
@@ -1015,21 +779,9 @@ export const api = {
   getNotes: (companyId: string) => request<StewardNoteList>(`/api/stewardship/notes${buildQuery({ company_id: companyId })}`),
   addNote: (body: { company_id: string; text: string; scope: string }) => request<StewardNote>("/api/stewardship/notes", jsonBody("POST", body)),
   getVotes: (companyId: string) => request<VoteList>(`/api/stewardship/votes${buildQuery({ company_id: companyId })}`),
-  previewCoverage: (graph: unknown) =>
-    request<CoveragePreview>("/api/stewardship/studio/coverage/preview", { method: "POST", body: JSON.stringify({ graph }) }),
   getMonitoringTriggers: () => request<{ triggers: MonitoringTrigger[] }>("/api/stewardship/studio/monitoring/triggers"),
-  previewMonitoring: (graph: unknown) =>
-    request<MonitoringPreview>("/api/stewardship/studio/monitoring/preview", { method: "POST", body: JSON.stringify({ graph }) }),
   openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>
     request<{ issue_id: string }>("/api/stewardship/monitoring/open-engagement", { method: "POST", body: JSON.stringify(body) }),
-  getEscalationRecommendations: () =>
-    request<{ recommendations: EscalationRecommendation[] }>("/api/stewardship/studio/escalation/recommendations"),
-  previewEscalation: (graph: unknown) =>
-    request<EscalationPreview>("/api/stewardship/studio/escalation/preview", { method: "POST", body: JSON.stringify({ graph }) }),
-  previewVoting: (policy: unknown) =>
-    request<VotingPreview>("/api/stewardship/studio/voting/preview", { method: "POST", body: JSON.stringify({ policy }) }),
-  buildStreamPolicy: (streamId: string) =>
-    request<{ positions_from_client: number }>(`/api/stewardship/streams/${encodeURIComponent(streamId)}/build`, { method: "POST" }),
   listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
   createEngagementRecord: (body: { company_id: string; name: string; sector?: string | null }) =>
     request("/api/engagement/records", { method: "POST", body: JSON.stringify(body) }),
@@ -1090,43 +842,6 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  // Watch list (spec stewardship-commitment-loop)
-  setProofStatement: (kind: WatchItemKind, id: string, body: { company_id: string; issue_id: string; proof_statement: string }) =>
-    request<unknown>(`/api/stewardship/watch-items/${kind}/${encodeURIComponent(id)}/proof-statement`, jsonBody("POST", body)),
-  listWatchTopics: (companyId: string) =>
-    request<{ topics: WatchTopic[] }>(`/api/stewardship/watch-topics?company_id=${encodeURIComponent(companyId)}`),
-  addWatchTopic: (body: { company_id: string; issue_id: string; question: string; proof_statement?: string; target_date?: string }) =>
-    request<WatchTopic>("/api/stewardship/watch-topics", jsonBody("POST", body)),
-  closeWatchTopic: (topicId: string) => request<WatchTopic>(`/api/stewardship/watch-topics/${encodeURIComponent(topicId)}/close`, { method: "POST" }),
-  recordObjectiveResult: (
-    objectiveId: string,
-    body: { company_id: string; issue_id: string; result: string; influence_level: string | null; outcome: string },
-  ) => request<Objective>(`/api/stewardship/objectives/${encodeURIComponent(objectiveId)}/result`, jsonBody("POST", body)),
-  listSuggestions: (companyId: string, status: "pending" | "confirmed" | "rejected") =>
-    request<{ suggestions: EvidenceSuggestion[] }>(`/api/stewardship/evidence-suggestions?company_id=${encodeURIComponent(companyId)}&status=${status}`),
-  confirmSuggestion: (id: string, body: { text?: string; proof_statement?: string; target_date?: string } = {}) =>
-    request<EvidenceSuggestion>(`/api/stewardship/evidence-suggestions/${encodeURIComponent(id)}/confirm`, jsonBody("POST", body)),
-  rejectSuggestion: (id: string, reason: string) =>
-    request<EvidenceSuggestion>(`/api/stewardship/evidence-suggestions/${encodeURIComponent(id)}/reject`, jsonBody("POST", { reason })),
-  checkWatchItem: (kind: WatchItemKind, id: string, companyId: string) =>
-    request<WatchCheckResult>(`/api/stewardship/watch-items/${kind}/${encodeURIComponent(id)}/check`, jsonBody("POST", { company_id: companyId })),
-  findCommitments: (activityId: string) =>
-    request<FindCommitmentsResult>(`/api/stewardship/activities/${encodeURIComponent(activityId)}/find-commitments`, { method: "POST" }),
-
-  // Voting (proxy)
-  startVotingRun: (body: { companies?: unknown[]; universe_path?: string; meeting_dates?: Record<string, string> }) =>
-    request<{ run_id: string; company_count: number }>("/api/voting/runs", { method: "POST", body: JSON.stringify(body) }),
-  getVotingBallots: (runId: string) => request<{ ballots: CompanyBallot[] }>(`/api/voting/runs/${runId}/ballots`),
-  getVotingReviewQueue: (runId: string) =>
-    request<{ pending: Record<string, unknown>[]; decided: { item: Record<string, unknown>; decision: VoteReviewDecision }[] }>(
-      `/api/voting/runs/${runId}/review-queue`,
-    ),
-  submitVotingReview: (
-    runId: string,
-    body: { item_key: string; decision: "approve" | "edit" | "reject"; reviewer: string; vote?: string | null; co_signed_by?: string | null; comment?: string | null },
-  ) => request(`/api/voting/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
-  castVotes: (runId: string) => request<{ cast_count: number; votes: VoteRecord[] }>(`/api/voting/runs/${runId}/cast`, { method: "POST" }),
-  getCastVotes: (runId: string) => request<{ votes: VoteRecord[] }>(`/api/voting/runs/${runId}/cast`),
   // Portfolio risk & exposure monitoring
   seedPortfolioDemo: () => request<DemoSeedSummary>("/api/portfolio/demo/seed", { method: "POST" }),
   listPortfolios: () => request<PortfolioSummary[]>("/api/portfolio/portfolios"),
@@ -1158,35 +873,6 @@ export const api = {
     }),
   evaluateMonitoringNow: () =>
     request<{ threshold_alerts_raised: number; news_alerts_raised: number }>("/api/portfolio/monitoring/evaluate-now", { method: "POST" }),
-
-  // Superset BI designer (/api/bi): drafts dashboards in Superset itself
-  designBI: (body: { brief: string }) => request<BIDesignResult>("/api/bi/design", { method: "POST", body: JSON.stringify(body) }),
-  askBI: (question: string) => request<BIDesignResult>("/api/bi/ask", { method: "POST", body: JSON.stringify({ question }) }),
-  biDashboards: () => request<DashboardItem[]>("/api/bi/dashboards"),
-  biEmbedToken: (dashboardId: number, companyId: string | null = null) =>
-    request<BIEmbedToken>("/api/bi/embed-token", {
-      method: "POST",
-      body: JSON.stringify({ dashboard_id: String(dashboardId), ...profileEmbedParams(companyId) }),
-    }),
-
-  // Projects (/api/projects)
-  listProjects: () => request<ProjectSummary[]>("/api/projects"),
-  createProject: (body: { name: string; description: string }) =>
-    request<{ id: string; name: string }>("/api/projects", { method: "POST", body: JSON.stringify(body) }),
-  uploadProjectData: (id: string, file: File, notionalEur: number) => {
-    const form = new FormData();
-    form.append("file", file);
-    form.append("notional_eur", String(notionalEur));
-    return request<{ id: string }>(`/api/projects/${encodeURIComponent(id)}/data`, { method: "POST", body: form });
-  },
-  openProject: (id: string) => request<OpenResult>(`/api/projects/${encodeURIComponent(id)}/open`, { method: "POST" }),
-  saveProjectDashboard: (id: string, body: { title: string; plan: BIChartPlan }) =>
-    request<OpenedDashboard>(`/api/projects/${encodeURIComponent(id)}/dashboards`, { method: "POST", body: JSON.stringify(body) }),
-  exportProjectDashboard: (id: string, dashboardId: number) =>
-    request<ExportedDashboard>(`/api/projects/${encodeURIComponent(id)}/dashboards/export`, {
-      method: "POST",
-      body: JSON.stringify({ dashboard_id: dashboardId }),
-    }),
 
   // Climate analytics
   getClimateSchema: () => request<DataPointSchema>("/api/climate/schema"),
@@ -1230,177 +916,12 @@ export const api = {
   getReportPreview: (reportId: string) => request<{ page_count: number }>(`/api/reports/${encodeURIComponent(reportId)}/preview`),
   reportPreviewPageUrl: (reportId: string, page: number) => `${API_BASE}/api/reports/${encodeURIComponent(reportId)}/preview/${page}`,
 
-
-  // Investment Strategy Replication
-  discoverReplicationPapers: (topic: string, maxCandidates = 10) =>
-    request<{ candidates: PaperCandidate[] }>("/api/replication/discover", {
-      method: "POST",
-      body: JSON.stringify({ topic, max_candidates: maxCandidates }),
-    }),
-  createSpecDraft: (paperCitation: string, paperText: string) =>
-    request<{ spec_run_id: string; spec: StrategySpec; approved: boolean }>("/api/replication/specs", {
-      method: "POST",
-      body: JSON.stringify({ paper_citation: paperCitation, paper_text: paperText }),
-    }),
-  getSpecDraft: (specRunId: string) => request<SpecReviewState>(`/api/replication/specs/${encodeURIComponent(specRunId)}`),
-  updateSpecDraft: (specRunId: string, spec: StrategySpec) =>
-    request<{ spec_run_id: string; spec: StrategySpec; approved: boolean }>(`/api/replication/specs/${encodeURIComponent(specRunId)}`, {
-      method: "PUT",
-      body: JSON.stringify(spec),
-    }),
-  reviseSpecDraft: (specRunId: string, instruction: string) =>
-    request<{ spec_run_id: string; spec: StrategySpec; approved: boolean }>(`/api/replication/specs/${encodeURIComponent(specRunId)}/revise`, {
-      method: "POST",
-      body: JSON.stringify({ instruction }),
-    }),
-  approveSpecDraft: (specRunId: string) =>
-    request<{ spec_run_id: string; spec: StrategySpec; approved: boolean }>(`/api/replication/specs/${encodeURIComponent(specRunId)}/approve`, {
-      method: "POST",
-      body: JSON.stringify({}),
-    }),
-  uploadPriceDataset: (specRunId: string, file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<ReplicationDatasetUpload>(`/api/replication/specs/${encodeURIComponent(specRunId)}/datasets/prices`, {
-      method: "POST",
-      headers: {},
-      body: form,
-    });
-  },
-  uploadCharacteristicsDataset: (specRunId: string, name: string, file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<ReplicationDatasetUpload>(
-      `/api/replication/specs/${encodeURIComponent(specRunId)}/datasets/characteristics/${encodeURIComponent(name)}`,
-      { method: "POST", headers: {}, body: form }
-    );
-  },
-  runReplicationBacktest: (
-    specRunId: string,
-    body: {
-      tickers: string[];
-      prices_ref: string;
-      characteristics_refs?: Record<string, string>;
-      price_kind?: string;
-      benchmark?: string | null;
-      out_of_sample_start?: string | null;
-      out_of_sample_end?: string | null;
-    }
-  ) =>
-    request<{ run_id: string; verdict: string }>(`/api/replication/specs/${encodeURIComponent(specRunId)}/backtest`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  getReplicationRunDetail: (runId: string) => request<ReplicationRunDetail>(`/api/replication/runs/${encodeURIComponent(runId)}`),
-  runReplicationSanityCheck: (runId: string) =>
-    request<SanityCheckAssessment>(`/api/replication/runs/${encodeURIComponent(runId)}/sanity-check`, { method: "POST" }),
-  runReplicationRegimeReport: (runId: string, trailingWindowMonths = 12) =>
-    request<RegimeStratifiedReport>(
-      `/api/replication/runs/${encodeURIComponent(runId)}/regime-report${buildQuery({ trailing_window_months: String(trailingWindowMonths) })}`,
-      { method: "POST" }
-    ),
-
-  // trail records.
-  uploadDecisionDataset: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<DatasetSummary>("/api/decision/datasets", { method: "POST", body: form });
-  },
-  decisionDatasetFromSource: (body: { source: string; run_id?: string; run_ids?: string[]; as_of?: string; portfolio_ids?: string[]; region?: string; sectors?: string[]; include_indicators?: boolean }) =>
-    request<DatasetSummary>("/api/decision/datasets/from-source", { method: "POST", body: JSON.stringify(body) }),
-  listDecisionDatasets: () => request<DatasetSummary[]>("/api/decision/datasets"),
-  calculatedColumns: (datasetId: string, ruleGraph: RuleGraph) =>
-    request<DatasetSummary>(`/api/decision/datasets/${datasetId}/calculated`, { method: "POST", body: JSON.stringify({ rule_graph: ruleGraph }) }),
-  deriveMechanism: (body: { dataset_id: string; name?: string; cluster_threshold?: number; save?: boolean; framework_id?: string }) =>
-    request<MechanismEnvelope>("/api/decision/mechanisms/derive", { method: "POST", body: JSON.stringify(body) }),
-  saveMechanism: (body: { config: MechanismConfig; base_version?: number | null }) =>
-    request<MechanismEnvelope>("/api/decision/mechanisms", { method: "POST", body: JSON.stringify(body) }),
-  ratifyMechanism: (frameworkId: string, version: number | undefined) =>
-    request<MechanismConfig>(`/api/decision/mechanisms/${frameworkId}/ratify${buildQuery({ version: version ? String(version) : undefined })}`, {
-      method: "POST",
-    }),
-  scoreDecision: (body: { dataset_id: string; config?: MechanismConfig; framework_id?: string; version?: number }) =>
-    request<DecisionResult>("/api/decision/score", { method: "POST", body: JSON.stringify(body) }),
-  decisionSensitivity: (body: { dataset_id: string; config?: MechanismConfig; entity_keys?: string[]; steps?: number }) =>
-    request<EntitySensitivity[]>("/api/decision/sensitivity", { method: "POST", body: JSON.stringify(body) }),
-  compareDecisions: (body: { dataset_id_before: string; dataset_id_after: string; config?: MechanismConfig; framework_id?: string; version?: number }) =>
-    request<DecisionComparison>("/api/decision/compare", { method: "POST", body: JSON.stringify(body) }),
-  decisionExportUrl: () => `${API_BASE}/api/decision/export.csv`,
-  getMechanism: (frameworkId: string, version?: number) =>
-    request<MechanismEnvelope>(`/api/decision/mechanisms/${frameworkId}${buildQuery({ version: version ? String(version) : undefined })}`),
-  exportMechanismUrl: (frameworkId: string, version?: number) =>
-    `${API_BASE}/api/decision/mechanisms/${frameworkId}/export${buildQuery({ version: version ? String(version) : undefined })}`,
-  importMechanism: (template: unknown) =>
-    request<MechanismEnvelope>("/api/decision/mechanisms/import", { method: "POST", body: JSON.stringify({ template }) }),
-  importIndicatorList: (file: File, name: string) => {
-    const form = new FormData();
-    form.append("file", file);
-    form.append("name", name);
-    return request<MechanismEnvelope>("/api/decision/mechanisms/from-indicators", { method: "POST", body: form });
-  },
-  matchTemplates: (body: { run_type?: RunScoringKind; field_names?: string[]; columns?: string[]; ratified_only?: boolean }) =>
-    request<TemplateMatch[]>("/api/decision/templates/match", { method: "POST", body: JSON.stringify(body) }),
-  attachRunFramework: (runId: string, frameworkId: string, version?: number) =>
-    request(`/api/decision/runs/${runId}/framework`, { method: "PUT", body: JSON.stringify({ framework_id: frameworkId, version }) }),
-  getRunDecision: (runId: string) => request<RunDecision>(`/api/decision/runs/${runId}/decision`),
-  setRunOverride: (runId: string, body: LevelOverride) =>
-    request<RunDecision>(`/api/decision/runs/${runId}/overrides`, { method: "POST", body: JSON.stringify(body) }),
-  removeRunOverride: (runId: string, body: { entity_key: string; criterion_id: string; reason: string }) =>
-    request<RunDecision>(`/api/decision/runs/${runId}/overrides/remove`, { method: "POST", body: JSON.stringify(body) }),
-  setDatasetOverride: (datasetId: string, body: LevelOverride) =>
-    request<OverridesView>(`/api/decision/datasets/${datasetId}/overrides`, { method: "POST", body: JSON.stringify(body) }),
-  removeDatasetOverride: (datasetId: string, body: { entity_key: string; criterion_id: string; reason: string }) =>
-    request<OverridesView>(`/api/decision/datasets/${datasetId}/overrides/remove`, { method: "POST", body: JSON.stringify(body) }),
-  rescoreRunDecision: (runId: string) => request<RunDecision>(`/api/decision/runs/${runId}/decision/rescore`, { method: "POST" }),
-  publishRunDecision: (runId: string) =>
-    request<PublishedDecision>(`/api/decision/runs/${runId}/publish`, { method: "POST", body: "{}" }),
-  publishDecision: (body: { dataset_id: string; framework_id: string; version?: number; id_column?: string; note?: string }) =>
-    request<PublishedDecision>("/api/decision/publish", { method: "POST", body: JSON.stringify(body) }),
-  listPublishedDecisions: () => request<PublishedDecision[]>("/api/decision/published"),
-  listAuthoritativeValues: (frameworkId: string) =>
-    request<AuthoritativeValue[]>(`/api/authoritative/values?framework_id=${encodeURIComponent(frameworkId)}`),
-  getAuthoritativeValue: (id: number) => request<AuthoritativeValue>(`/api/authoritative/values/${id}`),
-  getRowLineage: (snapshotId: string, entityId: string) =>
-    request<RowLineage>(`/api/decision/published/${encodeURIComponent(snapshotId)}/rows/${encodeURIComponent(entityId)}/lineage`),
-  lineageUrl: (snapshotId: string, format: "csv" | "json") => `${API_BASE}/api/decision/published/${encodeURIComponent(snapshotId)}/lineage.${format}`,
   getHouseUniverse: () =>
     request<{ source: "sample" | "portfolio"; set_by: string | null; set_at: string | null; issuers: number; note: string | null }>(
       "/api/stewardship/universe",
     ),
   setHouseUniverse: (body: { source: "sample" | "portfolio" }) =>
     request<{ source: "sample" | "portfolio"; issuers: number }>("/api/stewardship/universe", { method: "PUT", body: JSON.stringify(body) }),
-  getDecisionInputs: () => request<{ in_scope: number; published: DecisionInput[] }>("/api/stewardship/decision-inputs"),
-  // Index construction
-  getIndexCatalogue: () => request<IndexCatalogue>("/api/index/catalogue"),
-  listIndexUniverses: () => request<IndexStartingUniverse[]>("/api/index/universes"),
-  getIndexUniverse: (universeId: string) =>
-    request<IndexStartingUniverseDetail>(`/api/index/universes/${encodeURIComponent(universeId)}`),
-  getIndexPreset: (name: string) => request<ConstructionSpec>(`/api/index/presets/${name}`),
-  getIndexScreenBundle: (name: string) =>
-    request<{ name: string; screens: ConstructionSpec["screens"] }>(`/api/index/screen-bundles/${name}`),
-  listIndexCalibrations: () => request<IndexCalibration[]>("/api/index/calibrations"),
-  getIndexCalibration: (calibrationId: string, version?: number) =>
-    request<IndexCalibration>(`/api/index/calibrations/${calibrationId}${buildQuery({ version: version?.toString() })}`),
-  approveIndexCalibration: (calibrationId: string) =>
-    request<IndexCalibration>(`/api/index/calibrations/${calibrationId}/approve`, { method: "POST" }),
-  listIndexCalibrationVersions: (calibrationId: string) =>
-    request<IndexCalibration[]>(`/api/index/calibrations/${calibrationId}/versions`),
-  createIndexCalibration: (body: { name: string; effective_from: string; spec: ConstructionSpec; notes?: string }) =>
-    request<IndexCalibration>("/api/index/calibrations", { method: "POST", body: JSON.stringify(body) }),
-  createIndexCalibrationVersion: (
-    calibrationId: string,
-    body: { name: string; effective_from: string; spec: ConstructionSpec; notes?: string },
-  ) => request<IndexCalibration>(`/api/index/calibrations/${calibrationId}/versions`, { method: "POST", body: JSON.stringify(body) }),
-  runIndexReview: (body: {
-    index_id: string;
-    review_date: string;
-    spec?: ConstructionSpec;
-    calibration_id?: string;
-    persist?: boolean;
-    use_prior_state?: boolean;
-    decision_snapshot_ids?: string[];
-    universe?: string;
-  }) => request<IndexReviewResult>("/api/index/run", { method: "POST", body: JSON.stringify(body) }),
   // Value chain explorer
   valueChainStatus: () => request<VcStatus>("/api/value-chain/status"),
   valueChainSearch: (q: string, limit?: number) =>
@@ -1430,7 +951,7 @@ export const api = {
     request<VcPriceShock>(
       `/api/value-chain/shock/price${buildQuery({ carbon_eur_per_t: String(opts.carbon), region: opts.region, top: "6", focus: opts.focus, portfolio: opts.portfolio })}`,
     ),
-  valueChainCodes: () => request<VcIcioCode[]>("/api/value-chain/codes"),
+  valueChainCodes: () => request<VcSector[]>("/api/value-chain/codes"),
   valueChainPortfolio: (id: string, opts: { asOf?: string; indicator: "ghg" | "energy" | "jobs"; taxonomy?: string; activity?: string }) =>
     request<VcPortfolio>(
       `/api/value-chain/portfolio/${encodeURIComponent(id)}${buildQuery({ as_of: opts.asOf, indicator: opts.indicator, top: "6", taxonomy: opts.taxonomy, activity: opts.activity })}`,

@@ -34,7 +34,6 @@ export type Exploration = Served<S["Exploration"]>;
 export type DocumentPassage = DocumentPassages["passages"][number];
 export type ArgusFlow = Served<S["ArgusFlowView"]>;
 export type ArgusDraft = Served<S["ArgusFlow"]>; // as GET /api/argus/flows lists it, without rows
-export type Cockpit = Served<S["CockpitResponse"]>; // GET /api/stewardship/cockpit
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
 export type RepeatRow = Served<S["RepeatRow"]>;
@@ -49,26 +48,6 @@ export type ResearchSource = Served<S["ResearchSource"]>;
 export type ResearchNote = NonNullable<ResearchRound["note"]>;
 export type SourceCategory = ResearchSource["category"];
 export type ProposalStarted = Served<S["ProposalStarted"]>;
-export type PositionView = Served<S["PositionView"]>;
-export type PositionVersion = Served<S["PositionVersion"]>;
-export type PositionDraft = Served<S["PositionDraft"]>;
-export type Standard = Served<S["Standard"]>;
-export type StandardsDraft = S["StandardsDraft"];
-export type StandardsCheck = Served<S["StandardsCheck"]>;
-export type StandardsActivation = Served<S["Activation"]>;
-export type StandardsSaved = Served<S["StandardsSaved"]>;
-// The backend serves versions as plain dicts (a policy version's meta plus its content); version 0 has no
-// dossier_id, position_version or path.
-export interface StandardsVersion {
-  version: number;
-  created_by: string;
-  created_at: string | null;
-  position_version?: number;
-  path?: "model_draft" | "owner_edit";
-  standards: Standard[];
-  schema: Served<S["DataPointSchema"]> | null;
-}
-export type StandardsView = Omit<Served<S["StandardsView"]>, "versions"> & { versions: StandardsVersion[] };
 export type RunStarted = Served<S["RunStarted"]>;
 export type PriorRun = Served<S["PriorRun"]>;
 
@@ -86,7 +65,7 @@ export type AskResponse = Served<S["AskResponse"]>;
 
 // The run types the Review Queue endpoints exist for -- a subset of every
 // run_type, since most run types have no review queue.
-export type ReviewableRunKind = "theme" | "extraction" | "financials" | "identity" | "transition_plan" | "tnfd" | "transition_barrier_derivation" | "discovery";
+export type ReviewableRunKind = "theme" | "extraction" | "identity" | "transition_plan" | "transition_barrier_derivation" | "discovery";
 
 export interface CompanyRef {
   company_id: string;
@@ -140,7 +119,7 @@ export interface ActivityDefinition {
   in_scope_description: string;
   out_of_scope_description: string;
   seed_keywords: string[];
-  core_isic_codes?: string[];
+  core_sectors?: string[];
   source_citation?: Citation | null;
   standards_mapping?: ActivityStandardsMapping | null;
 }
@@ -196,7 +175,7 @@ export interface IndirectExposureResult {
   upstream_exposure: number;
   downstream_exposure: number;
   core_sector: boolean;
-  icio_edition: string;
+  io_edition: string;
   generated_at: string;
 }
 
@@ -905,12 +884,25 @@ export interface Commitment {
   proof_statement?: string | null;
 }
 
-export type Objective = Served<S["Objective"]>;
-export type WatchTopic = Served<S["WatchTopic"]>;
-export type WatchItemKind = "objective" | "commitment" | "topic";
-export type EvidenceSuggestion = Served<S["EvidenceSuggestion"]>;
-export type WatchCheckResult = Served<S["WatchCheckResult"]>;
-export type FindCommitmentsResult = Served<S["FindCommitmentsResult"]>;
+export interface Objective {
+  objective_id: string;
+  description: string;
+  objective_type: string;
+  status: string;
+  result?: string | null;
+  receptiveness?: string | null;
+  escalated?: boolean;
+  follows_objective_id?: string | null;
+  started_at?: string | null;
+  target_date?: string | null;
+  closed_at?: string | null;
+  outcome?: string | null;
+  influence_level?: string | null;
+  influence_evidence?: string | null;
+  evidence_url?: string | null;
+  source?: string | null;
+  proof_statement?: string | null;
+}
 
 export interface MilestoneTransition {
   stage: MilestoneStage;
@@ -1025,80 +1017,6 @@ export interface MeetingSummaryDraft {
   follow_up_actions: string[];
 }
 
-// --- Voting (proxy) ---
-
-export type ProposalType =
-  | "director_election"
-  | "say_on_pay"
-  | "auditor_ratification"
-  | "shareholder_resolution"
-  | "merger_acquisition"
-  | "capital_action"
-  | "other";
-
-export type VotePosition = "for" | "against" | "abstain" | "withhold";
-export type CastStatus = "confirmed" | "failed";
-
-export interface Proposal {
-  proposal_id: string;
-  company_id: string;
-  meeting_id: string;
-  meeting_date?: string | null;
-  proposal_number: string;
-  type: ProposalType;
-  sponsor: string;
-  resolution_text: string;
-  management_recommendation?: VotePosition | null;
-  supporting_data: Record<string, string>;
-  citations: Citation[];
-  confidence: number;
-  source_doc_id?: string | null;
-}
-
-export interface PolicyRecommendation {
-  vote: VotePosition;
-  rationale: string;
-  policy_rule_id?: string | null;
-  confidence: number;
-  engagement_alignment_flag: boolean;
-  engagement_alignment_note?: string | null;
-}
-
-export interface HumanVoteDecision {
-  vote: VotePosition;
-  decided_by: string;
-  decided_at: string;
-  override_note?: string | null;
-  co_signed_by?: string | null;
-}
-
-export interface CastConfirmation {
-  platform: string;
-  cast_at: string;
-  confirmation_id: string;
-  status: CastStatus;
-  detail?: string | null;
-}
-
-export interface VoteRecord {
-  vote_record_id: string;
-  run_id: string;
-  proposal: Proposal;
-  policy_recommendation?: PolicyRecommendation | null;
-  human_decision?: HumanVoteDecision | null;
-  cast_confirmation?: CastConfirmation | null;
-}
-
-export interface CompanyBallot {
-  company_id: string;
-  name: string;
-  meeting_id: string;
-  meeting_date?: string | null;
-  votes: VoteRecord[];
-  generated_at: string;
-  watch_flags?: WatchFlag[];
-}
-
 /** An overdue or broken commitment or objective of the company (spec stewardship-commitment-loop, PR 3). */
 export interface WatchFlag {
   item_kind: "commitment" | "objective";
@@ -1109,15 +1027,6 @@ export interface WatchFlag {
   target_date: string | null;
   since: string | null;
   message: string;
-}
-
-export interface VoteReviewDecision {
-  item_key: string;
-  decision: "approve" | "edit" | "reject";
-  reviewer?: string | null;
-  edited_value?: { vote?: string | null; co_signed_by?: string | null } | null;
-  comment?: string | null;
-  decided_at: string;
 }
 
 // --- Portfolio risk & exposure monitoring ---
@@ -1170,14 +1079,14 @@ export interface SecurityMasterStatus {
   identifiers: Record<"ISIN" | "CUSIP" | "SEDOL" | "FIGI" | "LEI" | "CIK" | "PERMID", number>;
   last_load: { status: "ok" | "failed"; detail: string; at: string; content_hash: string } | null;
 }
-export type OutputKind = "universe" | "run" | "publication" | "taxonomy" | "calibration";
+export type OutputKind = "universe" | "run" | "publication" | "taxonomy";
 export interface OutputItem {
   kind: OutputKind;
   id: string;
   name: string;
   version: number | null;
   as_of: string | null;
-  /** saved · completed/failed/… (runs) · published · draft/ratified (taxonomies) · draft/approved (calibrations) */
+  /** saved · completed/failed/… (runs) · published · draft/ratified (taxonomies) */
   status: string;
   by: string | null;
   run_type?: string;
@@ -1288,7 +1197,7 @@ export type Tone = "formal" | "conversational" | "persuasive" | "neutral_analyti
 
 export type AudienceProfile = Served<S["AudienceProfile"]>;
 
-export type OutputFormat = "pptx" | "docx" | "pdf" | "house_deck";
+export type OutputFormat = "pptx" | "pdf" | "house_deck";
 
 export type LayoutInstructions = Served<S["LayoutInstructions"]>;
 
@@ -1324,7 +1233,7 @@ export const CHART_TYPES: ChartType[] = [
   "bar", "column", "stacked_column", "line", "area", "pie", "doughnut", "scatter", "radar", "waterfall", "heatmap", "table",
 ];
 
-export type ChartSpec = Served<S["arp__schemas__chart_specs__ChartSpec"]>;
+export type ChartSpec = Served<S["ChartSpec"]>;
 
 export interface TableSpec {
   dataset_id: string;
@@ -1385,99 +1294,6 @@ export interface Finding {
   rule: string;
   message: string;
 }
-
-// ---- Investment Strategy Replication ---------------------------------------
-
-export interface PaperCandidate {
-  candidate_id: string;
-  title: string;
-  url: string;
-  snippet: string;
-  replication_worthiness_score?: number | null;
-  worthiness_reasoning?: string | null;
-  suggested_signal_type?: SignalType | null;
-}
-
-export type SignalType = "momentum" | "value" | "text_sentiment" | "composite";
-export type WeightingScheme = "equal" | "value";
-export type RebalanceFrequency = "monthly" | "quarterly" | "annual" | "custom";
-
-export type CompositeSignalComponent = Served<S["CompositeSignalComponent"]>;
-
-export type LegPerformance = Served<S["LegPerformance"]>;
-
-export type ReportedPerformance = Served<S["ReportedPerformance"]>;
-
-export interface ProvenanceInfo {
-  extractor_model?: string | null;
-  extractor_prompt_version?: string | null;
-  verifier_model?: string | null;
-  verifier_prompt_version?: string | null;
-}
-
-export type StrategySpec = Served<S["StrategySpec"]>;
-export type ReplicationDatasetUpload = Served<S["DatasetUploadResponse"]>;
-
-export interface SpecReviewDecision {
-  item_key: string;
-  decision: "approve" | "edit" | "reject";
-  reviewer?: string | null;
-  edited_value?: Record<string, unknown> | null;
-  comment?: string | null;
-  decided_at: string;
-}
-
-export interface SpecReviewState {
-  spec_run_id: string;
-  spec: StrategySpec;
-  approved: boolean;
-  history: SpecReviewDecision[];
-}
-
-export interface PortfolioPeriodReturn {
-  period_end: string;
-  long_return_pct: number;
-  short_return_pct: number;
-  long_short_return_pct: number;
-  num_long: number;
-  num_short: number;
-  benchmark_return_pct?: number | null;
-}
-
-export interface BacktestResult {
-  result_id: string;
-  spec_id: string;
-  period_label: string;
-  period_start: string;
-  period_end: string;
-  data_source: string;
-  universe_size: number;
-  periods: PortfolioPeriodReturn[];
-  long_leg: LegPerformance;
-  short_leg: LegPerformance;
-  long_short: LegPerformance;
-  avg_num_long: number;
-  avg_num_short: number;
-  monthly_turnover_pct?: number | null;
-  warnings: string[];
-  generated_at: string;
-}
-
-export type ReplicationVerdict = "replicated" | "partially_replicated" | "not_replicated" | "decayed_out_of_sample" | "insufficient_data";
-
-export type DeflatedSharpeAssessment = Served<S["DeflatedSharpeAssessment"]>;
-
-export type ReplicationComparisonReport = Served<S["ReplicationComparisonReport"]>;
-
-export type SanityCheckFinding = Served<S["SanityCheckFinding"]>;
-
-export type SanityCheckAssessment = Served<S["SanityCheckAssessment"]>;
-
-export type RegimeBucketPerformance = Served<S["RegimeBucketPerformance"]>;
-
-export type RegimeStratifiedReport = Served<S["RegimeStratifiedReport"]>;
-
-export type ReplicationRunDetail = Served<S["ReplicationRunDetail"]>;
 
 // --- Transition Barrier Assessment (105-cell sector x region
 // transition-feasibility matrix: 35 criteria x EU/US/China) ---
@@ -1668,359 +1484,13 @@ export interface BarrierRefreshCoverage {
 
 // --- Decision Mechanism (scoring, ranking, tiering) ---
 
-export type ColumnType = "numeric" | "ordinal" | "boolean" | "categorical" | "identifier" | "text";
-export type ColumnRole = "label" | "reference" | "size" | "gate" | "criterion" | "segment" | "excluded";
-export type Direction = "higher" | "lower";
-export type NormMethod = "percentile" | "minmax" | "zscore";
-export type MissingPolicy = "renormalise" | "neutral" | "mean" | "penalise";
-export type WeightPreset = "balanced" | "equal" | "entropy" | "manual";
-export type CutMode = "quantile" | "breaks" | "absolute";
-export type GateOp = "is" | "isnot" | "lt" | "gt" | "eq";
-export type GateOutcome = "exclude" | "demote" | "flag";
-export type EntityStatus = "scored" | "excluded" | "insufficient";
-
-export const COLUMN_ROLES: ColumnRole[] = ["label", "reference", "size", "gate", "criterion", "segment", "excluded"];
-
-export type ColumnStats = Served<S["ColumnStats"]>;
-
-export type ColumnProfile = Served<S["ColumnProfile"]>;
-
-export type RoleProposal = Served<S["RoleProposal"]>;
-
-// `rule_inputs`: Preview rows typed exactly as the rule engine sees them.
-export type DatasetSummary = Served<S["DatasetSummary"]>;
-
-export type Dimension = Served<S["Dimension"]>;
-
-export type Criterion = Served<S["Criterion"]>;
-
-export type GateRule = Served<S["GateRule"]>;
-
-export type VetoRule = Served<S["VetoRule"]>;
-
-export type TierDefinition = Served<S["TierDefinition"]>;
-
-export interface MechanismConfig {
-  framework_id: string;
-  purpose?: "score" | "authoritative";
-  no_score_rows?: "include" | "exclude";
-  version: number;
-  name: string;
-  notes: string;
-  ratified: boolean;
-  ratified_at?: string | null;
-  ratified_by?: string | null;
-  created_at: string;
-  /** relative: normalised against the other entities. levels: fixed-scale levels from rules over each entity's own data. */
-  mode?: ScoringMode;
-  level_min?: number;
-  level_max?: number;
-  /** levels mode: criteria with their level grids. Clusters are `dimensions`. */
-  level_criteria?: LevelCriterion[];
-  norm: NormMethod;
-  winsor_pct: number;
-  missing: MissingPolicy;
-  weighting: WeightPreset;
-  min_coverage_pct: number;
-  normalise_within?: string | null;
-  min_cohort_size: number;
-  require_grounded_coverage: boolean;
-  grounded_confidence_min: number;
-  dimensions: Dimension[];
-  criteria: Criterion[];
-  gates: GateRule[];
-  cut_mode: CutMode;
-  pinned_cuts?: number[] | null;
-  veto: VetoRule;
-  tiers: TierDefinition[];
-  label_column?: string | null;
-  size_column?: string | null;
-  segment_column?: string | null;
-  /** Columns of the table the framework was derived on; anything else it uses comes from its rule graph. */
-  source_columns?: string[];
-  cluster_threshold: number;
-  /** GoRules JSON Decision Model: calculated columns, evaluated per row before scoring. */
-  rule_graph?: RuleGraph | null;
-  /** GoRules JSON Decision Model setting the final tier after scoring; replaces gates and the dimension floor. */
-  tier_graph?: RuleGraph | null;
-}
-
-export type ScoringMode = "relative" | "levels";
-
-/** One cell of a level grid: the level an entity gets when `when` (a ZEN expression over its columns) holds. */
-export type LevelRule = Served<S["LevelRule"]>;
-
-/** A criterion scored on the fixed scale; rules are tried in order, first match wins, else `otherwise`. */
-export interface LevelCriterion {
-  id: string;
-  name: string;
-  dimension_id: string;
-  weight: number;
-  enabled: boolean;
-  rules: LevelRule[];
-  otherwise?: number | null;
-  /** Whether `otherwise` also applies when a value a rule reads is blank. */
-  otherwise_on_blank?: boolean;
-  hint?: string;
-}
-
 export interface RuleGraph {
   nodes: { id: string; type: string; name?: string; content?: unknown; position?: { x: number; y: number } }[];
   edges: { id: string; sourceId: string; targetId: string; sourceHandle?: string | null; type?: string }[];
 }
 
-export type AuditEntry = Served<S["AuditEntry"]>;
-
-export interface MechanismEnvelope {
-  config: MechanismConfig;
-  audit: AuditEntry[];
-}
-
-/** Run types a scoring template can be attached to. */
 export type RunScoringKind = "extraction" | "transition_plan" | "financials" | "tnfd";
 
-/** A saved framework and the columns it needs that a table or schema would not supply. */
-export type TemplateMatch = Served<S["TemplateMatch"]>;
-
-/** A run's results scored with the template version pinned on it. */
-export interface RunDecision {
-  framework: { framework_id: string; version: number; name: string };
-  /** Only a ratified version can be published. */
-  ratified: boolean;
-  run_status: string;
-  /** When the run's rules step stored this result; absent while the run is still going. */
-  scored_at?: string | null;
-  missing_columns: string[];
-  result: DecisionResult;
-  /** Levels mode: [lowest, highest] level, the range an override may set. */
-  level_scale?: [number, number] | null;
-}
-
-/** A reviewer setting one criterion's level for one entity by hand (levels mode). */
-export interface LevelOverride {
-  entity_key: string;
-  criterion_id: string;
-  level: number;
-  reason: string;
-  reviewer?: string;
-  at?: string;
-}
-
-// `criterion_id`: Levels mode: the criterion, and when overridden, the rules' level and the override.
-export type CriterionContribution = Served<S["CriterionContribution"]>;
-
-export type OverridesView = Served<S["OverridesView"]>;
-
-export type EntityDecision = Served<S["EntityDecision"]>;
-
-export type TierSummary = Served<S["TierSummary"]>;
-
-export type HistogramBin = Served<S["HistogramBin"]>;
-
-// `missing_columns`: Columns the framework uses that this table lacks; such a result cannot be published.
-// `tier_inputs`: What a tier graph sees for the first rows (band, score, rank, columns…).
-export type DecisionResult = Served<S["DecisionResult"]>;
-
-export type TippingPoint = Served<S["TippingPoint"]>;
-
-export type EntitySensitivity = Served<S["EntitySensitivity"]>;
-
-export type EntityMovement = Served<S["EntityMovement"]>;
-
-export type DecisionComparison = Served<S["DecisionComparison"]>;
-
-// ---------------------------------------------------------------- index
-
-// Named for the index engine specifically: `MissingPolicy` is already taken by
-// Decision Studio's missing-data handling, which is a different question about
-// a different kind of gap.
-export type IndexMissingPolicy = "block" | "fail" | "pass";
-
-export interface RuleBase {
-  rule_id?: string;
-  label?: string;
-  enabled?: boolean;
-}
-
-export type ScreenRule = RuleBase &
-  (
-    | { type: "metric_threshold"; field: string; min_value?: number | null; max_value?: number | null; missing?: IndexMissingPolicy }
-    | { type: "flag_exclusion"; field: string; exclude_when?: boolean; missing?: IndexMissingPolicy }
-    | { type: "category_screen"; field: string; allow?: string[]; deny?: string[]; missing?: IndexMissingPolicy }
-  );
-
-export type SelectionRule = RuleBase &
-  (
-    | { type: "select_all" }
-    | {
-        type: "best_in_class_coverage";
-        score_field: string;
-        group_by?: string;
-        target_pct?: number;
-        basis?: "float_mcap" | "count";
-        buffer_pct?: number;
-        higher_is_better?: boolean;
-        missing?: IndexMissingPolicy;
-      }
-    | {
-        type: "absolute_threshold";
-        score_field: string;
-        threshold: number;
-        group_by?: string;
-        group_thresholds?: Record<string, number>;
-        higher_is_better?: boolean;
-        on_empty_group?: "leave_empty" | "fallback_relative" | "block";
-        fallback_target_pct?: number;
-        missing?: IndexMissingPolicy;
-      }
-    | { type: "top_n"; score_field: string; n: number; group_by?: string; higher_is_better?: boolean; missing?: IndexMissingPolicy }
-  );
-
-export type TiltRule = RuleBase &
-  (
-    | {
-        type: "metric_tilt";
-        field: string;
-        normalisation?: "none" | "max" | "group_max" | "rank_percentile" | "zscore";
-        group_by?: string;
-        floor?: number;
-        ceiling?: number;
-        higher_is_better?: boolean;
-        missing?: IndexMissingPolicy;
-      }
-    | { type: "bucket_tilt"; field: string; multipliers: Record<string, number>; default_multiplier?: number; missing?: IndexMissingPolicy }
-  );
-
-export interface BaseWeighting {
-  scheme: "free_float_mcap" | "equal" | "metric" | "inverse_metric";
-  field?: string | null;
-  floor?: number;
-}
-
-export interface GroupCap {
-  dimension: string;
-  max_weight: number;
-  label?: string;
-}
-
-export type RiskModelSpec = Served<S["RiskModelSpec"]>;
-
-export type ConstraintSolver = Served<S["ConstraintSolver"]>;
-
-export interface ConstraintSet {
-  single_name_cap?: number | null;
-  group_caps: GroupCap[];
-  ucits_5_10_40: boolean;
-  min_weight?: number | null;
-  max_constituents?: number | null;
-  min_constituents?: number | null;
-  max_iterations?: number;
-  solver: ConstraintSolver;
-}
-
-export interface DecarbonisationTrajectory {
-  enabled: boolean;
-  metric_field: string;
-  annual_reduction_rate: number;
-  base_date?: string | null;
-  universe_reduction_pct?: number | null;
-  compensate_missed_targets: boolean;
-  max_tilt_strength?: number;
-  tolerance?: number;
-  missing?: IndexMissingPolicy;
-}
-
-export interface ConstructionSpec {
-  index_currency: string;
-  screens: ScreenRule[];
-  selection: SelectionRule;
-  base_weighting: BaseWeighting;
-  tilts: TiltRule[];
-  constraints: ConstraintSet;
-  trajectory: DecarbonisationTrajectory;
-  calendar: { review_frequency: string; selection_lag_days: number; base_level: number };
-  rounding: { weight_decimals: number; shares_decimals: number; level_decimals: number };
-}
-
-export type IndexCalibration = Served<S["IndexCalibration"]>;
-
-export type StageTrace = Served<S["StageTrace"]>;
-
-export type IndexConstituent = Served<S["Constituent"]>;
-
-export interface IndexState {
-  index_id: string;
-  review_date: string;
-  base_date?: string | null;
-  base_metric_value?: number | null;
-  required_metric_value?: number | null;
-  achieved_metric_value?: number | null;
-  universe_metric_value?: number | null;
-  shortfall_carry: number;
-  binding_constraint: "none" | "trajectory" | "universe_relative";
-  divisor?: number | null;
-  index_level?: number | null;
-}
-
-export type ReviewDiagnostics = Served<S["ReviewDiagnostics"]>;
-
-export type IndexReviewResult = Served<S["ReviewResult"]>;
-
-export interface IndexFieldInventory {
-  metrics: string[];
-  flags: string[];
-  categories: string[];
-}
-
-/** A starting universe for Index Construction: the demo universe, a holdings file or a stored portfolio. */
-export interface IndexStartingUniverse {
-  universe_id: string;
-  label: string;
-  kind: "demo" | "file" | "portfolio";
-  as_of_date: string | null;
-}
-
-export interface IndexStartingUniverseDetail extends IndexStartingUniverse {
-  company_count: number;
-  notes: string[];
-  fields: IndexFieldInventory;
-}
-
-export interface RuleParamSpec {
-  name: string;
-  kind: string;
-  required?: boolean;
-  default?: unknown;
-  options?: string[];
-  help?: string;
-}
-
-export interface RuleTypeSpec {
-  type: string;
-  label: string;
-  help: string;
-  params: RuleParamSpec[];
-}
-
-export interface IndexCatalogue {
-  screens: RuleTypeSpec[];
-  selection: RuleTypeSpec[];
-  base_weighting: { scheme: string; label: string; needs_field: boolean }[];
-  tilts: RuleTypeSpec[];
-  constraints: RuleParamSpec[];
-  constraint_solver: {
-    help: string;
-    params: RuleParamSpec[];
-    available: boolean;
-    integer_available: boolean;
-    methods: { name: string; label: string; needs_solver: boolean; needs_risk_model: boolean }[];
-    risk_model: { help: string; params: RuleParamSpec[] };
-  };
-  trajectory: { help: string; params: RuleParamSpec[] };
-  presets: { name: string; label: string; description: string }[];
-  screen_bundles: { name: string; label: string; description: string }[];
-  fields: IndexFieldInventory;
-}
 
 // Stewardship process page (backend/arp/stewardship/process.py)
 export type MetricSource = "live" | "sample" | "portfolio" | "not_built";
@@ -2235,9 +1705,6 @@ export type SelectionConfirmed = Served<S["SelectionConfirmed"]>;
 export type StewardNote = Served<S["Note"]>;
 export type StewardNoteList = Served<S["NoteList"]>;
 export type VoteList = Served<S["VoteList"]>;
-// The fund overlap tab (backend/arp/schemas/overlap.py)
-export type FundOverlap = Served<S["FundOverlap"]>;
-export type OverlapMatrix = Served<S["OverlapMatrix"]>;
 
 export interface PolicyVersionMeta {
   version: number;
@@ -2384,81 +1851,6 @@ export interface ClientReport {
   notes: string[];
 }
 
-export type ProgramParams = Served<S["ProgramParams"]>;
-
-export interface ProgramTarget {
-  issuer_id: string;
-  company: string;
-  theme: string;
-  reason: string;
-  portfolio_pct: number;
-  leverage: number;
-  tier: string | null;
-  origin: "house" | "client_only";
-  weight_ratio: number;
-  step_now: string;
-  house_step: string;
-  client_step: string;
-  above_house: boolean;
-  max_step: string;
-  at_vote_step: boolean;
-}
-
-export interface ProgramSimulation {
-  client: string;
-  benchmark: string;
-  vehicle: string;
-  voting_policy: string;
-  escalation_rules: string;
-  params: ProgramParams;
-  kpis: Record<string, number>;
-  holdings: { company: string; sector: string; clti: number | null; benchmark_pct: number; portfolio_pct: number; active_pct: number; role: string }[];
-  candidates: number;
-  targets: ProgramTarget[];
-  votes: { company: string; resolution: string; house: string; client: string; sanction: string }[];
-  checks: { check: string; value: string; status: "green" | "amber" | "red"; note: string }[];
-  data_note: string;
-  constituents: number;
-  score_note: string | null;
-}
-
-export interface ProgramVersion {
-  version: number;
-  params: ProgramParams;
-  targets: { issuer_id: string; company: string; theme: string; client_step: string; origin: string }[];
-  kpis: Record<string, number>;
-  proposed_by: string;
-  approved_by: string;
-  approved_at: string;
-}
-
-export interface ProgramRun {
-  as_of: string;
-  version: number;
-  kpis: Record<string, number>;
-  alerts: number;
-  recorded_by: string;
-}
-
-export interface ProgramMonitor {
-  approved: { version: number; proposed_by: string; approved_by: string; approved_at: string; kpis: Record<string, number> } | null;
-  calibration_changed?: boolean;
-  kpis?: Record<string, number>;
-  alerts?: { kpi: string; status: "green" | "amber" | "red" | "not_built"; detail: string }[];
-  targets?: Record<string, string>[];
-}
-
-export interface BenchmarkInfo {
-  benchmark_id: string;
-  name: string;
-  as_of: string;
-  source: string;
-  constituents: number;
-  dropped: number;
-  uploaded_by: string;
-  uploaded_at: string;
-}
-
 export interface VotingPreview {
   resolutions: number;
   changed: number;
@@ -2469,24 +1861,6 @@ export interface VotingPreview {
   changed_rows: { resolution_id: string; category: string; base_vote: string; other_vote: string; issues: string[] }[];
   unused_parameters: Record<string, string[]>;
   no_vote_effect: string[];
-}
-
-/** A ratified Decision Studio result, frozen for Steward Workflow and Index Construction. */
-// `cuts_held_from`: The first publication of this framework version, whose cut-points were reused.
-export type PublishedDecision = Served<S["PublishedDecision"]>;
-export type AuthoritativeValue = Served<S["AuthoritativeValueOut"]>;
-
-export interface DecisionInput {
-  snapshot_id: string;
-  framework_name: string;
-  framework_version: number;
-  dataset_name: string;
-  as_of?: string | null;
-  published_by: string;
-  published_at: string;
-  field: string;
-  rows: number;
-  matched: number;
 }
 
 /** One TNFD recommendation as extracted for a company (subset of the backend's DisclosureExtraction). */
@@ -2522,7 +1896,7 @@ export interface TnfdRecord {
   needs_review: boolean;
 }
 
-export type ExtractionProfile = "custom" | "financials" | "tnfd" | "transition_plan";
+export type ExtractionProfile = "custom" | "transition_plan";
 
 /** Per-run step settings from the node editor; a key left out keeps the app's setting. */
 export interface StepSettings {
@@ -2599,28 +1973,6 @@ export interface RunCompany {
   entity_id?: string | null;
 }
 
-/** Superset BI designer (/api/bi). A plan that fails validation is a 200 with `rejected` reasons and no dashboard;
- * a question back from the model is a 200 with `clarification_needed`. */
-export type BIChartSpec = Served<S["ChartSpec-Output"]>;
-
-export type BIChartPlan = Served<S["ChartPlan"]>;
-
-export type BIDesignResult = Served<S["DesignResult"]>;
-
-export type BIEmbedToken = Served<S["EmbedToken"]>;
-
-/** An embeddable Superset dashboard (slug starts with `arp-`), from GET /api/bi/dashboards. */
-export type DashboardItem = Served<S["DashboardItem"]>;
-
-/** Projects (/api/projects): a named data set plus its dashboards. */
-export type ProjectSummary = Served<S["ProjectSummary"]>;
-
-export type OpenedDashboard = Served<S["OpenedDashboard"]>;
-
-export type OpenResult = Served<S["OpenResult"]>;
-
-export type ExportedDashboard = Served<S["ExportedDashboard"]>;
-
 export interface HolderStatus {
   holder_id: string;
   kind: "index" | "portfolio";
@@ -2660,98 +2012,6 @@ export interface UnifiedTrigger {
   rule: string;
   demo: boolean; // raised by demo votes alone, as the last monthly run said
   company: string;
-}
-
-// XBRL fact pipeline (wire format: snake_case, mirrors backend arp/xbrl_pipeline/models.py)
-export interface XbrlTag {
-  taxonomy: string;
-  concept: string;
-  label: string | null;
-  data_type: string | null;
-  period_type: string | null;
-  balance: string | null;
-  documentation: string | null;
-  deprecated: boolean;
-  extension: boolean;
-  seen_count: number;
-}
-
-export type XbrlMarket = "sec" | "esef";
-/** The Fetch market control: Auto routes each company by its own data. */
-export type XbrlRunMarket = "auto" | XbrlMarket;
-
-export interface XbrlCompanyStatus {
-  market: XbrlMarket | null; // null for unrouted and no_source rows
-  company_id: string;
-  cik: string | null;
-  status: "ok" | "unchanged" | "no_cik" | "no_lei" | "not_found" | "unrouted" | "no_source";
-  note?: string | null;
-  source_sha: string | null;
-  fact_count: number;
-  report: "stored" | "unchanged" | "none" | "error";
-}
-
-export interface XbrlReportMeta {
-  accession: string;
-  form: string;
-  filing_date: string | null;
-  source_url: string;
-  primary_document: string;
-  filename: string;
-  sha256: string;
-  size: number;
-  inline_xbrl: boolean;
-}
-
-export interface XbrlCompanyFiles {
-  market: XbrlMarket;
-  cik: string;
-  company_id: string;
-  name: string | null;
-  fetched_at: string;
-  fact_count: number;
-  tags: string[] | null;
-  original_size: number;
-  report: XbrlReportMeta | null;
-}
-
-export interface XbrlFact {
-  market: XbrlMarket;
-  company_id: string;
-  cik: string;
-  taxonomy: string;
-  concept: string;
-  unit: string;
-  value: number;
-  period_start: string | null;
-  period_end: string;
-  fiscal_year: number | null;
-  fiscal_period: string | null;
-  form: string;
-  filed: string | null;
-  accession: string | null;
-  source_sha: string;
-  label: string | null;
-}
-
-export interface XbrlPivot {
-  years: number[]; // calendar year of the period end, newest first
-  rows: { tag_id: string; label: string | null; unit: string; values: Record<string, number | null> }[];
-  total: number;
-}
-
-export type XbrlRequiredRow = Served<S["RequiredRow"]>;
-
-export interface XbrlVerifyRow {
-  company_id: string;
-  metric: string;
-  fiscal_year: number;
-  outcome: "match" | "mismatch" | "missing_in_run" | "missing_in_xbrl";
-  run_value: number | null;
-  xbrl_value: number | null;
-  run_unit: string | null; // unit of the run's value; null when the run has none
-  unit: string | null; // the XBRL unit
-  detail: string;
 }
 
 // Universe workbench (wire format mirrors backend arp/api/routers/universe_workbench.py)
@@ -2961,41 +2221,6 @@ export type TransitionComparison = Served<S["ComparisonOut"]>;
 export type TransitionAssumption = Served<S["AssumptionOut"]>;
 export type TransitionScenario = Served<S["ScenarioOut"]>;
 
-export type CutoffStatus = "none" | "recorded" | "unknown";
-export interface SignalWindow {
-  window: "in_window" | "post_cutoff";
-  periods: number;
-  ic: { n: number; mean: number | null; t_nw: number | null; hit_rate: number | null };
-}
-export interface SignalExperimentSummary {
-  experiment_id: string;
-  method: string;
-  category: string;
-  universe: string;
-  window_start: string;
-  window_end: string;
-  n_trials: number;
-  model: string | null;
-  cutoff: string | null;
-  cutoff_status: CutoffStatus;
-  decision: "none" | "graduate" | "shelve";
-  created_at: string;
-}
-export interface SignalExperimentDetail {
-  experiment_id: string;
-  model: string | null;
-  cutoff: string | null;
-  cutoff_status: CutoffStatus;
-  decision: "none" | "graduate" | "shelve";
-  decided_by: string | null;
-  decided_at: string | null;
-  created_at: string;
-  recipe: { method: string; category: string; universe: string; window_start: string; window_end: string; cost_bps: number };
-  evidence: { n_trials: number; contamination_gap_ic: number | null; windows: SignalWindow[] };
-}
-export type SignalMethod = Served<S["MethodInfo"]>;
-export type SignalComparison = Served<S["Comparison"]>;
-
 /** GET /api/themes/runs/{run_id}/layers: theme exposure layers, computed on read. */
 export type ThemeLayerRow = Served<S["ThemeLayerRow"]>;
 
@@ -3019,7 +2244,7 @@ export type VcMaterialTreeNode = Served<S["ValueChainMaterialTreeNode"]>;
 export type VcLinks = Served<S["ValueChainLinks"]>;
 export type VcLinkRuleIn = S["LinkRuleIn"];
 export type VcPortfolio = Served<S["ValueChainPortfolio"]>;
-export type VcIcioCode = Served<S["IcioCode"]>;
+export type VcSector = Served<S["Sector"]>;
 export type VcExposure = Served<S["Exposure"]>;
 export type VcRoutes = Served<S["RevenueRoutes"]>;
 export type VcRecipe = Served<S["RecipeOut"]>;
