@@ -43,6 +43,13 @@ class XbrlFacts(_Step):
 class ReportRender(_Step):
     source_ids: list[str]
     template_id: str | None = None
+    title: str = "Research plan report"
+    goal: str = ""
+    qualitative_notes: str = ""
+    profile: Literal["executive", "client_pitch", "committee", "workshop"] = "committee"
+    purpose: Literal["recommendation", "review", "process", "briefing"] = "recommendation"
+    detail: Literal["concise", "balanced", "comprehensive"] = "balanced"
+    theme: Literal["light", "dark"] = "light"
 
 
 class IdentityResolution(_Step):
