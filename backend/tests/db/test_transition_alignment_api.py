@@ -628,7 +628,7 @@ def k_fact(pg, run_store, ids):
 def kpi_ids(pg, ids, monkeypatch):
     """H, X and F, over the bundled benchmarks and barrier data (BM has no Chemicals or Heavy-Duty Road Transport)."""
     # by package path, not config's REPO_ROOT default, which is wrong inside mutmut's backend/mutants/ copy
-    monkeypatch.setenv("ARP_TRANSITION_ALIGNMENT_DATA_DIR", str(Path(benchmarks.__file__).parent / "data"))
+    monkeypatch.setenv("ARP_TRANSITION_ALIGNMENT_DATA_DIR", str(benchmarks.BUNDLED_DIR))
     monkeypatch.setenv("ARP_TRANSITION_BARRIER_DATA_DIR", str(Path(dataset.__file__).parent / "data"))
     get_settings.cache_clear()
     dataset.reset_caches()
