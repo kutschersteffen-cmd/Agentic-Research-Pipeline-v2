@@ -10,21 +10,17 @@
 #    the non-Docker setup.
 #
 # 2. Local development infrastructure: Postgres/pgvector (required -- the
-#    system of record, see backend/arp/db/), plus the opt-in OpenSearch and
-#    object-storage backends (opensearch_client.py, object_store_client.py).
-#    Point the `backend` service's .env at them
-#    (ARP_POSTGRES_DSN=postgresql+psycopg://arp:arp@postgres:5432/arp,
-#    ARP_OPENSEARCH_URL=http://opensearch:9200, etc.), or at localhost
-#    equivalents for a venv-based `uvicorn --reload` run.
+#    system of record, see backend/arp/db/), plus the opt-in object-storage
+#    backend (object_store_client.py). Point the `backend` service's .env at
+#    them (ARP_POSTGRES_DSN=postgresql+psycopg://arp:arp@postgres:5432/arp,
+#    etc.), or at localhost equivalents for a venv-based `uvicorn --reload` run.
 #
 # Usage:
 #   docker compose up --build                        # everything
 #   docker compose up backend frontend --build        # just the app (starts `sandbox` too: Agent explorations)
 #   docker compose up -d postgres                      # required; then: arp db init-postgres
-#   docker compose up -d opensearch minio              # optional; then: arp db init-opensearch && arp db init-object-store
+#   docker compose up -d minio                         # optional; then: arp db init-object-store
 #   docker compose up -d neo4j                         # optional: company graph for theme exposure layers
-#   docker compose --env-file backend/.env up -d postgres superset   # BI (arp/bi/), then:
-#          arp db init-postgres && arp bi bootstrap
 #   docker compose --profile compute up -d compute     # optional: compute service (rerank, embeddings, ...)
 #
 # Published images (docs/DEPLOY_WITH_DOCKER.md): `backend`, `frontend` and
@@ -90,6 +86,39 @@ services:
       # created from config/users.example.json. Not needed in dev mode. The
       # whole directory is mounted so a missing users.json is not turned into
       # an empty directory by Docker. Edits take effect without a restart.
+      - ./config:/app/config:ro
+
+  worker:
+    image: ghcr.io/kutschersteffen-cmd/arp-backend:${ARP_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["arp", "worker", "run"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@postgres:5432/arp
+      ARP_NEO4J_URI: bolt://neo4j:7687
+      ARP_NEO4J_PASSWORD: arp_neo4j_test
+      ARP_SANDBOX_URL: http://sandbox:8790
+    volumes:
+      - arp_runs:/app/runs
+      - arp_schemas:/app/schemas
+      - arp_taxonomies:/app/taxonomies
+      - arp_portfolios:/app/portfolios
+      - arp_documents:/app/data/documents
+      - arp_blobs:/app/data/blobs
+      - arp_engagements:/app/engagements
+      - arp_ballots:/app/ballots
+      - arp_cache:/app/backend/.cache
+      - arp_discovery_state:/app/backend/.discovery_state
+      - arp_document_store:/app/backend/.document_store
       - ./config:/app/config:ro
 
   frontend:
@@ -179,36 +208,6 @@ services:
     volumes:
       - arp_neo4j_data:/data
 
-  opensearch:
-    image: opensearchproject/opensearch:2.15.0
-    environment:
-      - discovery.type=single-node
-      # Dev-only: disables auth/TLS so a local instance needs no
-      # certs/admin password. Never set this on a real deployment.
-      - DISABLE_SECURITY_PLUGIN=true
-      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
-    ports:
-      - "127.0.0.1:9200:9200"
-    volumes:
-      - arp_opensearch_data:/usr/share/opensearch/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  # Optional: browse/query OpenSearch indices in a UI. Comment out if not needed.
-  opensearch-dashboards:
-    image: opensearchproject/opensearch-dashboards:2.15.0
-    environment:
-      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
-      - 'OPENSEARCH_HOSTS=["http://opensearch:9200"]'
-    ports:
-      - "127.0.0.1:5601:5601"
-    depends_on:
-      opensearch:
-        condition: service_healthy
-
   minio:
     image: minio/minio
     command: server /data --console-address ":9001"
@@ -226,40 +225,6 @@ services:
       timeout: 5s
       retries: 10
 
-  # Apache Superset for the BI designer (arp/bi/). Its metadata lives in a
-  # separate `superset` database in the postgres service above (created on
-  # boot if missing); ARP data is read through the `bi_reader` role that
-  # `arp bi bootstrap` registers. Secrets (SUPERSET_SECRET_KEY,
-  # SUPERSET_GUEST_TOKEN_JWT_SECRET, ARP_SUPERSET_PASSWORD) come from
-  # backend/.env via `docker compose --env-file backend/.env ...` and have no
-  # defaults. Loopback-only like everything here.
-  superset:
-    build: ./superset  # apache/superset:5.0.0 plus the Postgres driver
-    image: arp-superset:5.0.0
-    entrypoint: ["/app/pythonpath/entrypoint.sh"]
-    # Only what Superset needs, interpolated from the shell or `--env-file
-    # backend/.env` -- never the whole backend env (LLM keys, DSNs, ...).
-    # `:-` rather than `:?`, so the other services still start without these;
-    # superset_config.py/entrypoint.sh refuse empty or placeholder values.
-    environment:
-      SUPERSET_DATABASE_URI: postgresql+psycopg2://arp:arp@postgres:5432/superset
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
-      SUPERSET_GUEST_TOKEN_JWT_SECRET: ${SUPERSET_GUEST_TOKEN_JWT_SECRET:-}
-      ARP_SUPERSET_USER: ${ARP_SUPERSET_USER:-arp_designer}
-      ARP_SUPERSET_PASSWORD: ${ARP_SUPERSET_PASSWORD:-}
-    ports:
-      - "127.0.0.1:8088:8088"
-    volumes:
-      - ./superset:/app/pythonpath:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8088/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 30
-
 volumes:
   arp_runs:
   arp_schemas:
@@ -274,5 +239,4 @@ volumes:
   arp_document_store:
   arp_postgres_data:
   arp_neo4j_data:
-  arp_opensearch_data:
   arp_minio_data:

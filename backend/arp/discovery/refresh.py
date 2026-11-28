@@ -15,7 +15,7 @@ from arp.storage.jsonl_io import append_jsonl, read_jsonl
 if TYPE_CHECKING:
     from arp.config import Settings
     from arp.ingestion.registry import DocumentSourceRegistry
-    from arp.orchestration.jobs import LocalJobLauncher
+    from arp.job_runtime.jobs import LocalJobLauncher
     from arp.schemas.datapoints import DataPointSchema
     from arp.storage.run_store import RunStore
 
@@ -39,10 +39,11 @@ def _universe(settings: Settings) -> dict[str, CompanyRef]:
 def _job(run_id: str, schema: DataPointSchema, companies: list[CompanyRef], settings: Settings,
          run_store: RunStore, registry: DocumentSourceRegistry):
     async def job() -> None:
-        from arp.extraction.pipeline import execute_extraction_run
         from arp.llm.factory import build_llm_client, build_verifier_llm_client
-        from arp.orchestration.jobs import _xbrl_source
+        from arp.platform.hooks import get_extraction_runner
+        from arp.retrieval.registry_factory import _xbrl_source
 
+        _, execute_extraction_run = get_extraction_runner()
         await execute_extraction_run(
             run_id, schema, companies, llm=build_llm_client(settings), verifier_llm=build_verifier_llm_client(settings),
             registry=registry, settings=settings, run_store=run_store, xbrl_source=_xbrl_source(settings),
@@ -71,9 +72,10 @@ async def refresh_on_events(
     if not events:
         return []
     from arp.db.fields import SchemaRegistry, UnreleasedFieldError
-    from arp.extraction.pipeline import create_extraction_run
-    from arp.orchestration.jobs import get_job_launcher
+    from arp.job_runtime.jobs import get_job_launcher
+    from arp.platform.hooks import get_extraction_runner
 
+    create_extraction_run, _ = get_extraction_runner()
     schemas = []
     for schema_id in settings.event_refresh_schema_ids:
         try:
@@ -123,34 +125,18 @@ async def refresh_on_events(
 
 
 def refresh_hook(settings: Settings, run_store: RunStore | None = None, *, parent: tuple[str, str, str] | None = None):
-    """The ChangeDetector `on_events` callback when event refresh or the watch check (spec stewardship-commitment-loop)
-    is on, else None. The watch check runs first; its failure is logged and stops neither refresh nor discovery.
+    """The ChangeDetector `on_events` callback when event refresh is on, else None.
     `parent`: see refresh_on_events."""
-    refresh_on = bool(settings.event_refresh_enabled and settings.event_refresh_schema_ids)
-    watch_on = settings.watch_check_on_new_documents and settings.engagement_store == "postgres"
-    if not (refresh_on or watch_on):
+    if not (settings.event_refresh_enabled and settings.event_refresh_schema_ids):
         return None
 
     async def on_events(events: list[DocumentEvent], company: CompanyRef | None = None) -> None:
-        from arp.api.deps import build_registry
         from arp.retrieval.content_store_factory import content_store_for
+        from arp.retrieval.registry_factory import build_registry
         from arp.storage.run_store import RunStore
 
         registry = build_registry(settings, content_store_for(settings))
-        if watch_on:
-            from arp.llm.factory import build_llm_client
-            from arp.stewardship.watch_check import check_on_events
-            from arp.storage.postgres_engagement_store import PostgresEngagementStore
-
-            try:
-                await check_on_events(
-                    events, company, store=PostgresEngagementStore(require_dsn(settings)), llm=build_llm_client(settings),
-                    registry=registry, fuzzy_threshold=settings.grounding_fuzzy_threshold,
-                )
-            except Exception:  # noqa: BLE001 - a watch check failure never stops the refresh
-                logger.exception("Watch check failed for %s", [e.company_id for e in events])
-        if refresh_on:
-            store = run_store or RunStore(require_dsn(settings), settings.runs_dir)
-            await refresh_on_events(events, settings=settings, run_store=store, registry=registry, parent=parent, company_hint=company)
+        store = run_store or RunStore(require_dsn(settings), settings.runs_dir)
+        await refresh_on_events(events, settings=settings, run_store=store, registry=registry, parent=parent, company_hint=company)
 
     return on_events

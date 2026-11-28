@@ -44,7 +44,6 @@ class AudienceProfile(BaseModel):
 
 class OutputFormat(StrEnum):
     PPTX = "pptx"
-    DOCX = "docx"
     PDF = "pdf"
     HOUSE_DECK = "house_deck"
 
@@ -292,7 +291,7 @@ class Finding(BaseModel):
 
 
 class RunRef(BaseModel):
-    kind: Literal["decision", "run"]
+    kind: Literal["run"]
     ref_id: str
 
 

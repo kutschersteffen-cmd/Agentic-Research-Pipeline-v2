@@ -14,15 +14,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-pytest.importorskip("zen")
-
-from arp.api.deps import get_stream_store  # noqa: E402
-from arp.api.main import app  # noqa: E402
-from arp.config import get_settings  # noqa: E402
-from arp.stewardship import worklist  # noqa: E402
-from arp.stewardship.notes import NoteLog  # noqa: E402
-from arp.stewardship.process import StreamStore  # noqa: E402
-from arp.stewardship.programmes import ProgrammeLog  # noqa: E402
+from arp.api.deps import get_stream_store
+from arp.api.main import app
+from arp.config import get_settings
+from arp.stewardship import worklist
+from arp.stewardship.config_store import StreamStore
+from arp.stewardship.notes import NoteLog
+from arp.stewardship.programmes import ProgrammeLog
 
 Q = worklist.cycle_of(datetime.now(UTC).date())
 BACKEND = Path(__file__).resolve().parents[1]
@@ -157,7 +155,6 @@ def root(sample_house_universe, pg):
 @pytest.fixture
 def client(root, monkeypatch, tmp_path):
     monkeypatch.setenv("ARP_ENGAGEMENTS_DIR", str(tmp_path / "engagements"))
-    monkeypatch.setenv("ARP_ENGAGEMENT_STORE", "postgres")
     get_settings.cache_clear()
     app.dependency_overrides[get_stream_store] = lambda: StreamStore(root)
     with TestClient(app) as c:
@@ -219,9 +216,18 @@ def test_selection_keeps_a_confirmed_row_and_skips_damaged_lines(client, root):
 
 def test_programme_log_skips_damaged_lines(client, root):
     # AC-21
+    from arp.db.json_document_repo import JsonDocumentRepo
+
     assert _change(client, add=["SYN03"]).status_code == 200
-    with (root / "programmes" / "events.jsonl").open("a") as f:
-        f.write("".join(json.dumps(line) + "\n" for line in ({"event": "proposed", "programme_id": "climate"}, {"programme_id": "climate"}, ["x"])))
+    damaged = [{"event": "proposed", "programme_id": "climate"}, {"programme_id": "climate"}, ["x"]]
+    dsn = get_settings().postgres_dsn
+    if dsn:
+        JsonDocumentRepo(dsn, "stewardship_programmes").update(
+            "events", lambda cur: {"events": [*(cur or {}).get("events", []), *damaged]}
+        )
+    else:
+        with (root / "programmes" / "events.jsonl").open("a") as f:
+            f.write("".join(json.dumps(line) + "\n" for line in damaged))
     assert client.get("/api/stewardship/programmes").status_code == 200
     assert _members(client) == [("SYN03", "proposed")]
     assert client.get("/api/stewardship/worklist").status_code == 200

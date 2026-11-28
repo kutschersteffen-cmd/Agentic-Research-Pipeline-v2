@@ -50,16 +50,14 @@ def test_context_lists_only_ratified():
 
     tax = [NS(taxonomy_id="tax_a", theme=NS(name="Grid storage"), status="ratified"),
            NS(taxonomy_id="tax_b", theme=NS(name="Draft theme"), status="draft")]
-    fw = [NS(framework_id="fw_1", name="Capex quality", ratified=True), NS(framework_id="fw_2", name="x", ratified=False)]
-    ctx = planner_context(tax, fw)
+    ctx = planner_context(tax)
     assert "- tax_a: Grid storage" in ctx and "tax_b" not in ctx
-    assert "- fw_1: Capex quality" in ctx and "fw_2" not in ctx
 
 
 def test_stubs_list_every_step():
     stubs = step_stubs()
     assert "def extraction(*, universe_run_id: str, schema_id: str, companies: list[str] | None = None)" in stubs
-    assert stubs.count("def ") == 10  # agent-panel-code-mode D8 adds identity_resolution, tnfd_extraction
+    assert stubs.count("def ") == 6
 
 
 @pytest.fixture(autouse=True)
@@ -73,11 +71,3 @@ async def test_dry_run_error_is_retried(pg, fake_llm):  # review: dry-run failur
     plan_id = await draft_plan("b", llm, PlanStore(pg))
     assert "name nope is not defined" in llm.prompts[1]
     assert PlanStore(pg).get(plan_id)["status"] == "draft"
-
-
-def test_context_lists_index_calibrations():
-    from types import SimpleNamespace as NS
-
-    ctx = planner_context([], [], [NS(calibration_id="cal_pab", name="EU PAB")])
-    assert "- cal_pab: EU PAB" in ctx
-    assert "not available" not in ctx

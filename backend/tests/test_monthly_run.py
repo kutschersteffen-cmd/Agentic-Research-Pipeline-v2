@@ -21,9 +21,7 @@ MONTH = "2026-09"
 @pytest.fixture
 def settings(tmp_path):
     return Settings(
-        engagements_dir=tmp_path / "eng",
         stewardship_streams_dir=tmp_path / "streams",
-        frameworks_dir=tmp_path / "fw",
         runs_dir=tmp_path / "runs",
     )
 
@@ -61,7 +59,7 @@ def test_blocked_when_esg_load_failed_evaluates_nothing(store, settings):
     _ready(store, esg_status="failed")
     r = run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     assert r.status == "blocked" and any("esg" in x for x in r.blocked_reasons)
-    assert list_alerts(store) == [] and TriggerStore(settings.stewardship_streams_dir).list_triggers() == []
+    assert list_alerts(store) == [] and TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers() == []
 
 
 def test_later_failed_load_beats_earlier_ok(store, settings):
@@ -75,7 +73,7 @@ def test_runs_all_steps_in_order_on_seeded_demo(store, settings):
     r = run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     assert r.status == "ran" and r.blocked_reasons == []
     assert r.alerts == len(list_alerts(store)) > 0
-    stored = TriggerStore(settings.stewardship_streams_dir).list_triggers()
+    stored = TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers()
     assert r.triggers == len(stored) > 0 and all(t.is_new for t in stored)
 
 
@@ -85,7 +83,7 @@ def test_rerun_same_month_creates_no_duplicate_alerts_or_new_flags(store, settin
     n_alerts = len(list_alerts(store))
     again = run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     assert len(list_alerts(store)) == n_alerts and again.alerts == 0
-    assert all(t.is_new for t in TriggerStore(settings.stewardship_streams_dir).list_triggers())  # unchanged: still the first run's flags
+    assert all(t.is_new for t in TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers())  # unchanged: still the first run's flags
 
 
 def test_empty_universe_runs_with_zero_triggers(tmp_path, settings):
@@ -129,7 +127,7 @@ def test_run_follows_the_activated_monitoring_rules(store, settings):
     import copy
 
     from arp.stewardship import monitoring
-    from arp.stewardship.policies import PolicyStore
+    from arp.stewardship.config_store import PolicyStore
     from arp.stewardship.universe import from_portfolio
 
     _ready(store)
@@ -142,33 +140,11 @@ def test_run_follows_the_activated_monitoring_rules(store, settings):
     rule = table["content"]["rules"][0]["_id"]
     run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     issuers = [i["issuer_id"] for i in from_portfolio(store)["issuers"]]
-    stored = {t.trigger_id for t in TriggerStore(settings.stewardship_streams_dir).list_triggers()}
+    stored = {t.trigger_id for t in TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers()}
     assert issuers and {trigger_id(i, rule) for i in issuers} <= stored
 
 
-def _spy(store, monkeypatch):
-    calls = []
-    monkeypatch.setattr(store, "publish_rows", lambda dataset, month, rows: calls.append((dataset, month, rows)), raising=False)
-    return calls
-
-
-def test_publishes_four_datasets_after_a_non_blocked_run(store, settings, monkeypatch):
-    calls = _spy(store, monkeypatch)
-    _ready(store)
-    run_month(store, settings, MONTH, portfolio_ids=_ids(store))
-    assert [(d, m) for d, m, _ in calls] == [
-        (d, MONTH) for d in ("portfolio_climate_metrics", "alerts", "triggers", "company_profile")
-    ]
-    assert all(rows for _, _, rows in calls)
-
-
-def test_publishes_nothing_on_a_blocked_run(store, settings, monkeypatch):
-    calls = _spy(store, monkeypatch)
-    run_month(store, settings, MONTH, portfolio_ids=_ids(store))
-    assert calls == []
-
-
-def test_esg_uploaded_after_month_end_is_used_by_publishers_and_stewardship(store, settings, monkeypatch):
+def test_esg_uploaded_after_month_end_is_used_by_stewardship(store, settings, monkeypatch):
     from arp.portfolio import monthly_run
     from arp.portfolio.climate.esg_intake import ESG_TEMPLATE_COLUMNS, FIELD_IDS, ingest_esg_bytes
 
@@ -178,14 +154,10 @@ def test_esg_uploaded_after_month_end_is_used_by_publishers_and_stewardship(stor
     ingest_esg_bytes(store, body.encode(), "e.csv", provider="default", month=MONTH, source_ref=None)  # observed today, after 09-30
     for pid in _ids(store):
         _load(store, "holdings", pid)
-    calls = _spy(store, monkeypatch)
     samples = []
     real = monthly_run.from_portfolio
     monkeypatch.setattr(monthly_run, "from_portfolio", lambda *a, **k: samples.append(real(*a, **k)) or samples[-1])
     assert run_month(store, settings, MONTH, portfolio_ids=_ids(store)).status == "ran"
-    rows = {d: r for d, _, r in calls}
-    assert {r["value"] for r in rows["company_profile"] if r["field_id"] in FIELD_IDS} == {4242.5}
-    assert rows["portfolio_climate_metrics"] and all(r["waci"] == pytest.approx(4242.5) for r in rows["portfolio_climate_metrics"])
     issuers = samples[0]["issuers"]
     assert issuers and {i["fields"]["portfolio.climate_carbon_intensity"] for i in issuers} == {4242.5}
 
@@ -299,7 +271,7 @@ def test_status_route_reports_loads_and_the_reasons_run_month_would_block_on(sto
         assert c.get("/api/portfolio/monthly-run/status", params={"month": "2026-9"}).status_code == 422
     finally:
         app.dependency_overrides.clear()
-    assert TriggerStore(settings.stewardship_streams_dir).list_triggers() == []  # read-only: nothing persisted
+    assert TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers() == []  # read-only: nothing persisted
 
 
 def test_seeded_demo_records_the_loads_its_latest_month_needs(store, settings):

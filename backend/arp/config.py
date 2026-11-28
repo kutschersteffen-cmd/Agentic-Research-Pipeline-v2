@@ -102,14 +102,8 @@ class Settings(BaseSettings):
     taxonomies_dir: Path = Field(default=REPO_ROOT / "taxonomies")
     portfolios_dir: Path = Field(default=REPO_ROOT / "portfolios")
     qa_audit_path: Path | None = Field(default=None, description="Q&A audit log; defaults to portfolios_dir/qa_audit.jsonl.")
-    projects_dir: Path = Field(default=REPO_ROOT / "projects")
     documents_dir: Path = Field(default=REPO_ROOT / "data" / "documents")
     xbrl_dir: Path = Field(default=REPO_ROOT / "data" / "xbrl")
-    training_cutoffs_path: Path = Field(default=REPO_ROOT / "data" / "training_cutoffs.json")
-    snapshot_store_dir: Path = REPO_ROOT / "data" / "snapshot_store"
-    snapshot_pull_dir: Path = REPO_ROOT / "data" / "snapshots"  # where `arp snapshots pull` writes
-    holdings_api_url: str | None = None  # base URL of the ARP instance snapshots are pulled from
-    holdings_api_token: str | None = None
     esg_api_base_url: str | None = Field(  # corporate ESG provider; ARP_ESG_API_URL (or ARP_ESG_API_BASE_URL)
         default=None,
         validation_alias=AliasChoices("ARP_ESG_API_URL", "ARP_ESG_API_BASE_URL"),
@@ -118,11 +112,9 @@ class Settings(BaseSettings):
     news_api_url: str = "https://api.refinitiv.com"  # Refinitiv Data Platform; ARP_NEWS_API_URL (portfolio/news/api_source.py)
     news_api_client_id: str | None = None  # RDP service account, ARP_NEWS_API_CLIENT_ID
     news_api_client_secret: str | None = None  # ARP_NEWS_API_CLIENT_SECRET: never logged or stored in a load detail
-    holdings_pull_day: int = Field(default=2, ge=1, le=28)
-    publishing_schedule_enabled: bool = Field(default=False)  # daily re-ground sample, pull, snapshot, corrections
+    publishing_schedule_enabled: bool = Field(default=False)  # daily re-ground sample
     publish_state_dir: Path = REPO_ROOT / "data" / "publish"
     reground_sample_size: int = Field(default=20, ge=0)
-    snapshot_day: int = Field(default=1, ge=1, le=10)  # n-th business day of the month the snapshot is built
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
@@ -132,24 +124,11 @@ class Settings(BaseSettings):
         description="SQLite content-addressed cache of parsed document text; see arp.storage.document_store.",
     )
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
-    engagements_dir: Path = Field(default=REPO_ROOT / "engagements")
-    engagement_store: Literal["file", "postgres"] = Field(default="file", description="Where engagement records live: JSON files under engagements_dir, or Postgres (needs postgres_dsn).")
     vote_monitoring_window_days: int = Field(default=365, description="Days a vote stays in the monitoring window.")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
-    indices_dir: Path = Field(
-        default=REPO_ROOT / "indices",
-        description="Index construction calibrations (versioned, effective-dated) and the reviews run from them; see arp/storage/index_store.py.",
-    )
-    holdings_dir: Path = Field(default=REPO_ROOT / "data" / "holdings", description="Holdings files Index Construction offers as starting universes.")
-    simulated_esg_path: Path = Field(
-        default=REPO_ROOT / "data" / "simulated" / "esg_simulated.csv",
-        description="Simulated ESG dataset joined onto loaded starting universes, when the file exists.",
-    )
-    ballots_dir: Path = Field(default=REPO_ROOT / "ballots", description="Where the manual-instruction ballot platform writes vote instruction files, absent a real custodian/proxy-platform integration.")
     reports_dir: Path = Field(default=REPO_ROOT / "reports", description="Presentation/Reporting Tool: one directory per generated report (manifest, request, plan, rendered output file).")
     report_templates_dir: Path = Field(default=REPO_ROOT / "report_templates", description="Presentation/Reporting Tool: ingested .pptx template style profiles + the original template file each is cloned from.")
     report_images_dir: Path = Field(default=REPO_ROOT / "report_images", description="House deck: uploaded images staged until a report request names them (POST /api/reports/images).")
-    frameworks_dir: Path = Field(default=REPO_ROOT / "frameworks", description="Decision Mechanism: versioned scoring/tiering frameworks and the tables they are applied to; see arp.storage.decision_store.")
 
     # Batch / concurrency
     max_concurrent_llm_calls: int = Field(default=8)
@@ -407,10 +386,6 @@ class Settings(BaseSettings):
     event_refresh_schema_ids: list[str] = Field(default=[], description="Released schemas each new filing is extracted with.")
     event_refresh_max_runs_per_day: int = Field(default=20, description="Cap on refresh runs started per UTC day.")
     event_refresh_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".event_refresh_state")
-    watch_check_on_new_documents: bool = Field(
-        default=True,
-        description="Check a company's open objectives, commitments and watch topics against each new or updated document discovery records (Postgres engagement store only).",
-    )
 
     # Emerging Themes Scanner ("Tool 0" -- arp/emerging_themes/). Ingests
     # public news/filings/regulatory flow across a universe, clusters it
@@ -542,78 +517,10 @@ class Settings(BaseSettings):
         description="Extra connections beyond postgres_pool_size under load (to_thread's worker threads, the API's "
         "thread pool). pool_size + max_overflow per process must fit the server's max_connections.",
     )
-    # Apache Superset BI integration (arp/bi/). Needs postgres_dsn: Superset
-    # reads only the read-only 'bi' views, never base tables.
-    superset_url: str = Field(
-        default="http://127.0.0.1:8088",
-        description="Base URL of the Superset instance the BI designer talks to.",
-    )
-    superset_user: str = Field(
-        default="arp_designer",
-        description="Superset account used by bootstrap and the BI designer at runtime.",
-    )
-    superset_password: str | None = Field(
-        default=None,
-        description="Password for superset_user. None (default) leaves BI features unconfigured; no built-in default.",
-    )
-    bi_reader_password: str | None = Field(
-        default=None,
-        description="Password of the bi_reader Postgres role (SELECT on schema 'bi' only) that Superset connects "
-        "with. None (default) means the role is not provisioned; no built-in default.",
-    )
-    # Optional OpenSearch store (arp/storage/opensearch_client.py, requires
-    # the `opensearch` extra: pip install -e ".[opensearch]"). Additive:
-    # powers a new user-facing search feature (arp/api/routers/search.py)
-    # and, opt-in, an alternate BM25 backend for select_relevant_chunks.
-    # Never authoritative for anything -- OpenSearch holds retrieval-only
-    # evidence/embeddings, never approved facts (see company_facts_* below).
-    opensearch_url: str | None = Field(
-        default=None,
-        description="OpenSearch endpoint, e.g. http://localhost:9200. None (default) disables the user-facing "
-        "search feature and the 'opensearch' retrieval_backend option; BM25/hybrid retrieval and every other "
-        "feature are unaffected.",
-    )
-    search_live_indexing_enabled: bool = Field(
-        default=False,
-        description="When true (and opensearch_url is set), index each newly registered document into OpenSearch "
-        "at ingestion time (arp/ingestion/local_files.py, edgar.py), best-effort -- an indexing failure is logged, "
-        "never fails ingestion. Off by default so opting into OpenSearch never changes ingestion behavior; run "
-        "'arp db reindex opensearch' for a one-time backfill regardless of this flag.",
-    )
-    retrieval_backend: Literal["bm25", "opensearch"] = Field(
-        default="bm25",
-        description="'bm25' (default, in-memory LlamaIndex BM25Retriever, see arp/retrieval/index_cache.py) or "
-        "'opensearch' (requires opensearch_url) for select_relevant_chunks' keyword-ranking component. Either way "
-        "the hybrid_retrieval_enabled local-embedding fusion is unaffected -- this only changes who computes the "
-        "BM25 half.",
-    )
 
-    # Optional S3-compatible object store (arp/storage/object_store_client.py,
-    # requires the `object_storage` extra: pip install -e ".[object_storage]").
-    # Additive: holds an immutable copy of each source document's original
-    # bytes (MinIO locally, any S3-compatible endpoint in production),
-    # keyed by the same content hash DocumentContentStore already computes.
-    # Never a replacement for the parsed-text cache or for any queryable/
-    # searchable store -- it exists purely so an original source file is
-    # always retrievable even if the local working copy is gone.
-    object_store_endpoint_url: str | None = Field(
-        default=None,
-        description="S3-compatible endpoint, e.g. http://localhost:9000 (MinIO). None (default) disables object "
-        "storage entirely -- documents stay only in the local documents_dir, exactly as today.",
-    )
-    object_store_access_key: str | None = Field(default=None, description="Access key for object_store_endpoint_url.")
-    object_store_secret_key: str | None = Field(default=None, description="Secret key for object_store_endpoint_url.")
-    object_store_bucket: str = Field(default="arp-documents", description="Bucket for immutable source-document copies.")
-    object_store_live_upload_enabled: bool = Field(
-        default=False,
-        description="When true (and object_store_endpoint_url is set), the object store is used instead of the "
-        "local blob store (blob_store_dir) for each document's raw original bytes. A failed or unverified "
-        "upload now fails the document -- it is not collected. Run 'arp db reindex object-store' to backfill.",
-    )
     blob_store_dir: Path = Field(
         default=REPO_ROOT / "data" / "blobs",
-        description="Local store for each captured document's original bytes (<dir>/<key[:2]>/<key>). Used "
-        "unless the object store is enabled.",
+        description="Local store for each captured document's original bytes (<dir>/<key[:2]>/<key>).",
     )
     retention_runs_days: int = Field(
         default=3650, ge=365, description="Run files are deleted only once the newest of them is this old."
@@ -623,12 +530,6 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
-    )
-
-    # Each entry: the setting, the value that needs a connection, the
-    # setting that must then be set, and what to do instead.
-    _BACKEND_REQUIREMENTS = (
-        ("retrieval_backend", "opensearch", "opensearch_url", "ARP_OPENSEARCH_URL", "ARP_RETRIEVAL_BACKEND=bm25"),
     )
 
     @field_validator("model_device", mode="before")
@@ -651,25 +552,6 @@ class Settings(BaseSettings):
                 "llm_batch is set per run (the batch switch / batch_settings), never globally: unset ARP_LLM_BATCH"
             )
         return value
-
-    @model_validator(mode="after")
-    def _selected_backends_have_their_connection(self) -> "Settings":
-        """Refuses to start when a backend is selected without the
-        connection it needs.
-
-        Checked here, once, at startup -- not in the factories that build
-        those stores: the retrieval store is built per field per company
-        inside the retrieval graph, so raising there would fail runs
-        mid-flight over a configuration mistake. Failing at construction
-        makes it loud before any work starts, in the API and the CLI alike.
-        """
-        for setting, needs_connection, connection_setting, env_var, alternative in self._BACKEND_REQUIREMENTS:
-            if getattr(self, setting) == needs_connection and not getattr(self, connection_setting):
-                raise ValueError(
-                    f"{setting} is '{needs_connection}' but {connection_setting} is not set. "
-                    f"Set {env_var}, or use {alternative}."
-                )
-        return self
 
     @field_validator("frontend_dist", mode="before")
     @classmethod
@@ -709,16 +591,13 @@ class Settings(BaseSettings):
             self.runs_dir,
             self.taxonomies_dir,
             self.portfolios_dir,
-            self.projects_dir,
             self.documents_dir,
             self.xbrl_dir,
             self.cache_dir,
             self.document_store_dir,
             self.discovery_state_dir,
             self.event_refresh_state_dir,
-            self.engagements_dir,
             self.stewardship_streams_dir,
-            self.ballots_dir,
             self.reports_dir,
             self.report_templates_dir,
             self.report_images_dir,
@@ -726,8 +605,6 @@ class Settings(BaseSettings):
             self.taxonomy_researcher_state_dir,
             self.calibration_agent_state_dir,
             self.portfolio_monitoring_state_dir,
-            self.frameworks_dir,
-            self.indices_dir,
             self.review_analytics_state_dir,
         ):
             d.mkdir(parents=True, exist_ok=True)

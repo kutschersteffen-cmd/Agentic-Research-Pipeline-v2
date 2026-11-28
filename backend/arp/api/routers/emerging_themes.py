@@ -13,6 +13,7 @@ from arp.api.deps import (
     get_xbrl_source,
     settings_dep,
 )
+from arp.api.dossier_deps import get_dossier_store
 from arp.api.run_scheduling import keep_task
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
@@ -29,10 +30,11 @@ from arp.ingestion.xbrl import XbrlFactSource
 from arp.llm.base import LLMClient
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig
+from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
-from arp.themes.dossiers import DossierStore, TaxonomyTaken, get_dossier_store
+from arp.themes.dossiers import DossierStore, TaxonomyTaken
 
 router = APIRouter(prefix="/api/emerging-themes", tags=["emerging-themes"])
 
@@ -99,6 +101,8 @@ async def promote(
     try:
         candidate = await promote_candidate(run_store, taxonomy_store, llm, run_id, theme_id, req.reason, taxonomy_id=req.taxonomy_id)
     except ValueError as exc:
+        if OLD_FORMAT_MESSAGE in str(exc):
+            raise
         raise HTTPException(400, str(exc)) from exc
     tid = candidate.promoted_to_taxonomy_id
     try:

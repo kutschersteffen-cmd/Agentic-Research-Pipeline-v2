@@ -6,9 +6,8 @@ import { listAllRuns, usePoll } from "../lib/poll";
 import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
 import { useMe } from "../lib/reviewer";
 import { STATE_LABEL, askBox, cardView, heroCaption, needsYouText, runningDetail, workingSentence, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
-import { Drawing, WorkspaceDrawing } from "../components/WorkspaceDrawing";
+import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { Orb } from "../components/Orb";
-import { cockpitDrawing } from "../lib/workspaceDrawing";
 import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
@@ -36,12 +35,32 @@ export function useRuns() {
 }
 
 
-/** The house stewardship flow, loaded once: its stages carry StewardIQ's numbers. */
-export function useHouseFlow() {
+/** StewardIQ pending outreach drafts shaped as the drafting stage so card/menu states settle cleanly. */
+export function useHouseFlow(): { flow: StewardshipFlow | null; error: string | null } {
   const [flow, setFlow] = useState<StewardshipFlow | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api.getStewardshipFlow("house").then(setFlow, (err: Error) => setError(err.message));
+    api.listDrafts().then(
+      (r) => {
+        const pending = r.drafts.filter((d) => d.status === "draft");
+        setFlow({
+          stream_id: "house",
+          stream_name: "House programme",
+          stages: [
+            {
+              id: "drafting",
+              number: 1,
+              title: "Drafting",
+              layer: "house",
+              summary: "",
+              metrics: [],
+              decisions: pending.map((d) => ({ kind: "outreach", draft_id: d.draft_id, decision: null })),
+            },
+          ],
+        } as unknown as StewardshipFlow);
+      },
+      (err: Error) => setError(err.message),
+    );
   }, []);
   return { flow, error };
 }
@@ -103,8 +122,6 @@ function useWaitingTotal() {
   return total;
 }
 
-const COCKPIT_SHAPES = cockpitDrawing();
-
 export function StartPage() {
   const { runs, error, retry } = useRuns();
   const { flow, error: flowError } = useHouseFlow();
@@ -155,17 +172,6 @@ export function StartPage() {
           <WorkspaceCard key={w.id} w={w} runs={runs} flow={flow} known={drawnKnown(w)} />
         ))}
       </div>
-      {/* Not a workspace card: one StewardIQ screen with its own way in, so the cards stay five workspaces. */}
-      <a className="hub-entry" href="#/stewardiq/cockpit" aria-label="Cockpit, StewardIQ" aria-describedby="hub-entry-cockpit-purpose">
-        <span className="hub-entry-fig">
-          <Drawing shapes={COCKPIT_SHAPES} />
-        </span>
-        <span className="hub-card-body">
-          <span className="hub-card-cap hub-entry-cap">StewardIQ</span>
-          <span className="hub-card-name">Cockpit</span>
-          <span className="hub-card-purpose" id="hub-entry-cockpit-purpose">Engagement coverage, upcoming meetings, control gaps, escalation and votes on one page.</span>
-        </span>
-      </a>
     </div>
   );
 }

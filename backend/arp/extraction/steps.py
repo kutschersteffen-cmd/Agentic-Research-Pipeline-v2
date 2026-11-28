@@ -3,7 +3,7 @@
 The shape is read from the compiled per-item LangGraph itself, so the
 diagram cannot drift from what runs. Around it sit the two company-level
 steps every profile shares: the company record the items are assembled
-into, and the rules step (arp.orchestration.batch_runner).
+into, and the rules step (arp.job_runtime.batch_runner).
 
 `StepSettings` are the per-run knobs a node exposes; a run started with
 some applies them over the app's settings (see `apply`).
@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from arp.config import Settings
 
-ExtractionProfile = Literal["custom", "financials", "tnfd", "transition_plan"]
+ExtractionProfile = Literal["custom", "transition_plan"]
 
 
 class StepSettings(BaseModel):
@@ -97,7 +97,6 @@ STEP_INFO: dict[str, dict[str, str]] = {
     "finalize_answer_error": {"label": "Answer failed", "about": "The model never returned a valid answer; recorded as failed and flagged for review."},
     "aggregate": {"label": "Ground & score", "about": "Every quote is re-matched against its source; ungrounded or low-confidence answers go to review."},
     "company": {"label": "Company record", "about": "The company's items are assembled into one record and saved to the run."},
-    "rules": {"label": "Rules step", "about": "Once every company is done, the attached Decision Studio framework scores and tiers the run."},
 }
 
 _REVIEW = ["grounding_fuzzy_threshold", "confidence_review_threshold"]
@@ -106,21 +105,13 @@ PROFILES: dict[str, dict] = {
         "try_tagged": ["xbrl_facts_enabled"], "gather_evidence": ["hybrid_retrieval_enabled", "evidence_max_chunks", "rerank_enabled"],
         "extract": ["llm_model", "extraction_group_size"], "verify": ["llm_verifier_model"], "adjudicate": ["llm_verifier_model"],
         "aggregate": [*_REVIEW, "vision_fallback_enabled"]}},
-    "financials": {"item": "each company", "settings": {
-        "gather_evidence": ["hybrid_retrieval_enabled", "xbrl_facts_enabled"], "extract": ["llm_model"], "verify": ["llm_verifier_model"], "aggregate": _REVIEW}},
-    "tnfd": {"item": "each company", "settings": {
-        "gather_evidence": ["hybrid_retrieval_enabled"], "extract": ["llm_model"], "verify": ["llm_verifier_model"], "aggregate": _REVIEW}},
 }
 PROFILES["transition_plan"] = PROFILES["custom"]  # the preset runs the field pipeline
 
 
 def _graph(profile: str):
-    if profile in ("custom", "transition_plan"):
-        from arp.extraction.field_graph import _COMPILED_GRAPH
-    elif profile == "financials":
-        from arp.extraction.financials_graph import _COMPILED_GRAPH
-    else:
-        from arp.extraction.tnfd_graph import _COMPILED_GRAPH
+    from arp.extraction.field_graph import _COMPILED_GRAPH
+
     return _COMPILED_GRAPH.get_graph()
 
 
@@ -130,7 +121,7 @@ PRE_STEPS = ("identity", "content_search", "document_mgmt", "parse_index")
 def pipeline_shape(profile: str, settings: Settings) -> dict:
     """Nodes and edges for the diagram: the start, the optional steps before
     extraction, then the per-item graph -- `__start__` becomes the per-item
-    entry and `__end__` the company record -- and the rules step."""
+    entry and `__end__` the company record."""
     graph = _graph(profile)
     rename = {"__start__": "item", "__end__": "company"}
     node_settings = PROFILES[profile]["settings"]
@@ -148,11 +139,9 @@ def pipeline_shape(profile: str, settings: Settings) -> dict:
         }
         for n in graph.nodes
     ]
-    nodes.append({"id": "rules", **STEP_INFO["rules"], "per_item": False, "settings": []})
     chain = ["start", *PRE_STEPS, "item"]
     edges = [{"source": a, "target": b, "conditional": False} for a, b in zip(chain, chain[1:], strict=False)]
     edges += [{"source": rename.get(e.source, e.source), "target": rename.get(e.target, e.target), "conditional": e.conditional} for e in graph.edges]
-    edges.append({"source": "company", "target": "rules", "conditional": False})
     return {
         "profile": "custom" if profile == "transition_plan" else profile,  # the same body as custom's
         "nodes": nodes,

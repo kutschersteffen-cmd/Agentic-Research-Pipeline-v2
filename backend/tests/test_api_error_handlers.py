@@ -172,45 +172,35 @@ def test_ac48_http_exception_unchanged(client, caplog):
 # AC-55: every class that answers 400/503 today keeps that status. (module, class)
 _400 = [
     ("arp.universe", "UniverseRejected"), ("arp.storage.safe_path", "UnsafeIdentifierError"),
-    ("arp.net_safety", "UnsafeURLError"), ("arp.projects.store", "ProjectError"),
+    ("arp.net_safety", "UnsafeURLError"),
     ("arp.research.value_chain.model", "ShockError"), ("arp.research.value_chain.model", "UnknownMaterial"),
     ("arp.research.value_chain.links", "LinkError"), ("arp.research.value_chain.revenue", "RecipeError"),
     ("arp.research.taxonomy_schema", "ThemeRunRefused"), ("arp.research.exposure_layers", "LayerSettingsError"),
-    ("arp.orchestration.jobs", "NotResumable"), ("arp.orchestration.plan_interp", "PlanScriptError"),
-    ("arp.orchestration.plan_planner", "PlanRejected"), ("arp.snapshots.client", "SnapshotInvalid"),
-    ("arp.snapshots.build", "SnapshotSettling"), ("arp.publish.release", "WithdrawalError"),
+    ("arp.orchestration.resume", "NotResumable"), ("arp.orchestration.plan_interp", "PlanScriptError"),
+    ("arp.orchestration.plan_planner", "PlanRejected"),
+    ("arp.publish.release", "WithdrawalError"),
     ("arp.publish.facts", "LicenceRefused"), ("arp.transition_alignment.benchmarks", "BenchmarksError"),
     ("arp.holdings.intake", "IntakeError"), ("arp.holdings.security_master", "MasterRejected"),
-    ("arp.transition_barrier.rule_book", "RuleBookError"), ("arp.reporting.chart_builder", "ChartDataError"),
+    ("arp.transition_barrier.rule_book", "RuleBookError"), ("arp.reporting.chart_data", "ChartDataError"),
 ]
 _503 = [
-    ("arp.storage.opensearch_client", "OpenSearchNotConfigured"),
     ("arp.transition_barrier.refresh.pipeline", "RefreshDisabledError"),
     ("arp.reporting.browser", "BrowserUnavailable"), ("arp.orchestration.jobs", "RunBusy"),
     ("arp.orchestration.plan_store", "PlanNotReplannable"), ("arp.orchestration.plan_executor", "PlanNotRunnable"),
-    ("arp.orchestration.plan_interp", "StepLimitExceeded"), ("arp.snapshots.client", "SnapshotHashMismatch"),
-    ("arp.snapshots.build", "SnapshotFrozen"), ("arp.publish.facts", "ConcurrentPublish"),
+    ("arp.orchestration.plan_interp", "StepLimitExceeded"),
+    ("arp.publish.facts", "ConcurrentPublish"),
 ]
 
 # Not in the spec's table; the owner chose to keep today's status.
 _EXTRA = [
-    ("arp.storage.opensearch_client", "OpenSearchExtraNotInstalled", 503),
     ("arp.storage.taxonomy_store", "TaxonomyVersionConflict", 503),
     ("arp.storage.postgres", "PostgresExtraNotInstalled", 503),
     ("arp.storage.document_blob_store", "CaptureStoreError", 503),
-    ("arp.storage.object_store_client", "ObjectStoreExtraNotInstalled", 503),
-    ("arp.xbrl_pipeline.verify", "CircularRunError", 400),
-    ("arp.xbrl_pipeline.verify", "UnsupportedRunError", 400),
     ("arp.argus.start", "StartError", 400),
     ("arp.rfp.fill", "FillRefused", 400),
-    ("arp.db.importer", "ImportFailed", 503),
     ("arp.db.fields", "FieldIdCollision", 400),
     ("arp.db.fields", "UnreleasedFieldError", 400),
     ("arp.db.fields", "FieldVersionError", 400),
-    ("arp.index.optimize", "RiskModelCoverageError", 400),
-    ("arp.index.fields", "DataQualityBlock", 503),
-    ("arp.index.risk", "RiskModelError", 400),
-    ("arp.authoritative.store", "StalePublish", 400),
     ("arp.company_graph", "CompanyGraphError", 503),
 ]
 

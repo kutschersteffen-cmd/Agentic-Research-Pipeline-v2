@@ -5,23 +5,31 @@ latest ESG load are `ok`. Re-running a month adds no alerts (the evaluators skip
 
 from __future__ import annotations
 
+import calendar
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
 
-from arp.bi import published
 from arp.config import Settings
+from arp.db.session import require_dsn
 from arp.portfolio.climate.esg_intake import MONTH
 from arp.portfolio.loads import latest_load
 from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_threshold_rules, list_alerts
-from arp.stewardship import monitoring
+from arp.stewardship import alerts_feed, monitoring, vote_ledger_feed
 from arp.stewardship.alerts_feed import LIVE
-from arp.stewardship.policies import PolicyStore
-from arp.stewardship.process import load_sample, vote_items
+from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.trigger_store import TriggerStore
 from arp.stewardship.universe import from_portfolio
-from arp.storage.engagement_store_factory import build_engagement_store
 from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_engagement_store import PostgresEngagementStore
+
+GRADE_LETTERS = "ABCDEF"  # the transition grades of arp/showcase/simulate.py GRADES
+
+
+def month_end(month: str) -> str:
+    first = datetime.strptime(month, "%Y-%m")  # ValueError if malformed
+    return f"{month}-{calendar.monthrange(first.year, first.month)[1]:02d}"
 
 
 class MonthlyRunResult(BaseModel):
@@ -65,19 +73,20 @@ def run_month(
     if reasons:
         return MonthlyRunResult(status="blocked", blocked_reasons=reasons)
     # ESG for month M usually arrives after M ends: date observation lookups to the latest OK ESG load, not the month end
-    obs_as_of = max(published.month_end(month), latest_load(store, "esg", esg_provider, month).at[:10])
-    raised = evaluate_threshold_rules(store, as_of=published.month_end(month))
+    obs_as_of = max(month_end(month), latest_load(store, "esg", esg_provider, month).at[:10])
+    raised = evaluate_threshold_rules(store, as_of=month_end(month))
     raised += evaluate_news_triggers(store, min_severity=settings.portfolio_monitoring_news_min_severity)
     live = [a for a in list_alerts(store) if a.status in LIVE]
-    sample = load_sample(settings.frameworks_dir, vote_items(settings.runs_dir), live, from_portfolio(store, as_of=obs_as_of))
-    records = build_engagement_store(settings).list_all()
+    held: dict[str, str] = {}
+    sample = from_portfolio(store, as_of=obs_as_of, held_isins_out=held)
+    votes = vote_ledger_feed.ledger_rows_for_settings(settings, sample["issuers"], held)
+    for fields in (vote_ledger_feed.issuer_fields(votes), alerts_feed.issuer_fields(live)):
+        for issuer in sample["issuers"]:
+            issuer["fields"].update(fields.get(issuer["issuer_id"], {}))
+    records = PostgresEngagementStore(require_dsn(settings)).list_all()
     triggers = monitoring.evaluate(PolicyStore(settings.stewardship_streams_dir).active("monitoring_rules"), sample, records)
-    trigger_store = TriggerStore(settings.stewardship_streams_dir)
+    trigger_store = TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn)
     stored = trigger_store.record_run(month, triggers)
-    store.publish_rows("portfolio_climate_metrics", month, published.climate_metric_rows(store, month, portfolio_ids, obs_as_of))
-    store.publish_rows("alerts", month, published.alert_rows(store))
-    store.publish_rows("triggers", month, published.trigger_rows(trigger_store.list_triggers()))
-    store.publish_rows("company_profile", month, published.profile_rows(store, month, obs_as_of))
     # what the Home hub's "Monitoring & Alerts" step reads; a blocked run records nothing
     store.append_governance_event("monthly_run_recorded", {"month": month, "alerts": len(raised), "triggers": len(stored)})
     return MonthlyRunResult(status="ran", alerts=len(raised), triggers=len(stored))
