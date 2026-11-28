@@ -195,7 +195,7 @@ _503 = [
 _EXTRA = [
     ("arp.storage.taxonomy_store", "TaxonomyVersionConflict", 503),
     ("arp.storage.postgres", "PostgresExtraNotInstalled", 503),
-    ("arp.storage.document_blob_store", "CaptureStoreError", 503),
+    ("arp.platform.storage.document_blob_store", "CaptureStoreError", 503),
     ("arp.argus.start", "StartError", 400),
     ("arp.rfp.fill", "FillRefused", 400),
     ("arp.db.fields", "FieldIdCollision", 400),
