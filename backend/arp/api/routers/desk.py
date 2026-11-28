@@ -3,11 +3,14 @@ from the scope's stored reports (spec research-desk-wave1, slice 1). A chat is v
 
 from __future__ import annotations
 
+import asyncio
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +21,7 @@ from arp.api.run_scheduling import keep_task
 from arp.config import get_settings
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.research_desk.saved import company_saved_summaries
 from arp.research_desk.turn import (
     STAGES,
     company_names,
@@ -92,6 +96,9 @@ class DeskCompany(BaseModel):
     company_id: str
     name: str
     reports: int
+    reviewed_values: int = 0
+    xbrl_first_year: int | None = None
+    xbrl_last_year: int | None = None
 
 
 class DeskCompanies(BaseModel):
@@ -178,11 +185,16 @@ def put_scope(chat_id: int, body: DeskScopeIn, user: Principal = Depends(_analys
     if len(items) > MAX_SCOPE:
         raise HTTPException(422, "Scope is limited to 50 companies.")
     names = company_names()
+    saved_keys: set[str] | None = None
     rows, companies = [], set()
     for kind, ref in items:
         if kind == "company":
             if not _company_folder(ref) and ref.upper() not in names:
-                raise HTTPException(422, f"Unknown company: {ref}")
+                if saved_keys is None:
+                    reviewed, xbrl = company_saved_summaries()
+                    saved_keys = set(reviewed) | set(xbrl)
+                if ref not in saved_keys:
+                    raise HTTPException(422, f"Unknown company: {ref}")
             label = names.get(ref.upper(), ref)
         elif kind == "universe":
             label = Path(ref).name
@@ -213,12 +225,28 @@ def _company_folder(key: str) -> bool:
 def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Principal = Depends(_analyst)) -> dict:
     folder = get_settings().documents_dir
     names = company_names()
+    report_counts = {
+        p.name: count
+        for p in (folder.iterdir() if folder.is_dir() else ())
+        if (count := len(report_files(p.name))) > 0
+    }
+    reviewed_counts, xbrl_years = company_saved_summaries()
     items = []
-    for key in sorted(p.name for p in folder.iterdir()) if folder.is_dir() else ():
-        reports = len(report_files(key))
+    q_low = q.lower()
+    for key in set(report_counts) | set(reviewed_counts) | set(xbrl_years):
+        reports = report_counts.get(key, 0)
+        reviewed = reviewed_counts.get(key, 0)
+        first_year, last_year = xbrl_years.get(key, (None, None))
         name = names.get(key.upper(), key)
-        if reports and (q.lower() in name.lower() or q.lower() in key.lower()):
-            items.append({"company_id": key, "name": name, "reports": reports})
+        if (reports or reviewed or first_year is not None) and (q_low in name.lower() or q_low in key.lower()):
+            items.append({
+                "company_id": key,
+                "name": name,
+                "reports": reports,
+                "reviewed_values": reviewed,
+                "xbrl_first_year": first_year,
+                "xbrl_last_year": last_year,
+            })
     items.sort(key=lambda c: c["name"].lower())
     return {"total": len(items), "items": items[:limit]}
 
@@ -270,3 +298,33 @@ def get_turn(turn_id: int, user: Principal = Depends(_analyst)) -> dict:
         return {"id": t.id, "chat_id": t.chat_id, "question": t.question, "mode": t.mode, "status": t.status,
                 "error": t.error, "created_at": t.created_at, "finished_at": t.finished_at, "stages": t.stages or [],
                 "sources": t.sources or [], "answer": t.answer}
+
+
+def _turn_stages(turn_id: int, user: Principal) -> tuple[str, list[dict]]:
+    with transaction() as s:
+        t = s.get(m.DeskTurn, turn_id)
+        if t is None or s.get(m.DeskChat, t.chat_id).owner_id != user.user_id:
+            raise HTTPException(404, "Turn not found")
+        return t.status, t.stages or []
+
+
+@router.get("/turns/{turn_id}/events", response_class=StreamingResponse)
+def turn_events(turn_id: int, user: Principal = Depends(_analyst)) -> StreamingResponse:
+    """Server-sent events: every stage record, then each one that changes (polled every 0.5 s, no connection held
+    between polls), then `end` once the turn is no longer running."""
+    _turn_stages(turn_id, user)
+
+    async def stream():
+        sent: list[dict] = []
+        while True:
+            status, stages = await asyncio.to_thread(_turn_stages, turn_id, user)
+            for i, stage in enumerate(stages):
+                if i >= len(sent) or sent[i] != stage:
+                    yield f"event: stage\ndata: {json.dumps(stage)}\n\n"
+            sent = stages
+            if status != "running":
+                yield f"event: end\ndata: {json.dumps({'status': status})}\n\n"
+                return
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(stream(), media_type="text/event-stream")

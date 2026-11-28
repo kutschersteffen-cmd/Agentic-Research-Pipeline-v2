@@ -20,6 +20,7 @@ from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_vers
 from arp.ingestion.parsing import chunk_document
 from arp.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
+from arp.research_desk.saved import pick_saved_sources
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, SourceDocument
@@ -140,17 +141,37 @@ def _prompt(question: str, history: list[tuple[str, dict]], sources: list[dict])
     return "\n\n".join(parts)
 
 
+def _scope_company_runs(scope: list[tuple[str, str]]) -> tuple[list[str], dict[str, set[str] | None]]:
+    """Expand scope into ordered company keys and optional per-company run_id restrictions (for `run` scope items)."""
+    keys: list[str] = []
+    run_filters: dict[str, set[str] | None] = {}
+    for kind, ref in scope:
+        for k in scope_companies(kind, ref):
+            if k not in run_filters:
+                keys.append(k)
+                run_filters[k] = {ref} if kind == "run" else None
+            elif kind == "run" and run_filters[k] is not None:
+                run_filters[k].add(ref)
+            elif kind != "run":
+                run_filters[k] = None
+    return keys, run_filters
+
+
 def _round_robin_passages(lists: list[list]) -> list:
     merged = {}
-    for i in range(max(len(p) for p in lists)):  # round-robin across the sub-questions' lists
+    for i in range(max((len(p) for p in lists), default=0)):  # round-robin across the sub-questions' lists
         for picked in lists:
             if i < len(picked):
                 merged.setdefault(picked[i].chunk_id, picked[i])
     return list(merged.values())[:THOROUGH_PASSAGES]
 
 
-def _build_turn_sources(passages: list, docs: dict[str, SourceDocument], scores: dict[str, dict]) -> list[dict]:
-    names = company_names()
+def _build_turn_sources(
+    passages: list,
+    docs: dict[str, SourceDocument],
+    scores: dict[str, dict],
+    names: dict[str, str],
+) -> list[dict]:
     return [
         {
             "n": n, "kind": "report", "company_id": doc.company_id,
@@ -162,6 +183,21 @@ def _build_turn_sources(passages: list, docs: dict[str, SourceDocument], scores:
         for n, c in enumerate(passages, 1)
         for doc in (docs[c.doc_id],)
     ]
+
+
+def _check_sources(
+    sources: list[dict],
+    passages: list,
+    docs: dict[str, SourceDocument],
+) -> dict[int, tuple[str, list[int], int, str]]:
+    out: dict[int, tuple[str, list[int], int, str]] = {}
+    for s in sources:
+        if s["kind"] == "report":
+            p = passages[s["n"] - 1]
+            out[s["n"]] = (s["text"], docs[p.doc_id].page_breaks, p.char_start, s["kind"])
+        else:
+            out[s["n"]] = (s["text"], [], 0, s["kind"])
+    return out
 
 
 async def run_turn(turn_id: int, llm: LLMClient) -> None:
@@ -197,10 +233,14 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
 
     try:
         start("pick_sources")
-        keys = list(dict.fromkeys(k for kind, ref in scope for k in scope_companies(kind, ref)))
+        keys, run_filters = _scope_company_runs(scope)
+        names = company_names()
         chunks, docs = await asyncio.to_thread(_pick_sources, keys)
-        done({"companies": len(keys), "documents": len(docs)})
-        if not chunks:
+        saved_sources = await asyncio.to_thread(
+            pick_saved_sources, keys, run_filters=run_filters, question=question, names=names
+        )
+        done({"companies": len(keys), "documents": len(docs), "saved_rows": len(saved_sources)})
+        if not chunks and not saved_sources:
             for n in ("split", "search", "rank", "write"):
                 stages[n]["status"] = "skipped"
             stages["check"].update(status="done", ms=0, detail={"found": 0, "calculated": 0, "to_check": 1})
@@ -231,15 +271,16 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         else:
             stages["rank"]["status"] = "skipped"
 
-        sources.extend(_build_turn_sources(passages, docs, scores))
+        sources.extend(_build_turn_sources(passages, docs, scores, names))
+        offset = len(sources)
+        sources.extend({**row, "n": offset + i} for i, row in enumerate(saved_sources, 1))
 
         start("write")
         out = await model(DeskAnswer, _SYSTEM, _prompt(question, [(q, a or {}) for q, a in history], sources))
         done({"calculations": len(out.calculations[:MAX_CALCULATIONS])})
 
         start("check")
-        answer = check_answer(out, {s["n"]: (s["text"], docs[passages[s["n"] - 1].doc_id].page_breaks,
-                                             passages[s["n"] - 1].char_start) for s in sources})
+        answer = check_answer(out, _check_sources(sources, passages, docs))
         cited = {c["source"] for s in answer["sentences"] for c in s["citations"]}
         for s in sources:
             s["used"] = s["n"] in cited

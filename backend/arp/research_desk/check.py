@@ -78,9 +78,12 @@ def calculate(c: DeskCalculation) -> dict:
     return {**out, "result": result, "display": display, "formula": f"{c.label} = {c.expression} = {display}{c.unit}"}
 
 
-def check_answer(answer: DeskAnswer, sources: dict[int, tuple[str, list[int], int]]) -> dict:
-    """`sources`: n -> (text, its document's page breaks, the text's offset in the document). Every sentence gets
-    `calculated`, `found` or `to_check`; nothing can turn this off."""
+def check_answer(
+    answer: DeskAnswer,
+    sources: dict[int, tuple[str, list[int], int] | tuple[str, list[int], int, str]],
+) -> dict:
+    """`sources`: n -> (text, its document's page breaks, the text's offset in the document[, kind]). Every sentence
+    gets `calculated`, `found` or `to_check`; nothing can turn this off."""
     calculations = [calculate(c) for c in answer.calculations[:MAX_CALCULATIONS]]
     by_id = {c["id"]: c for c in calculations}
     sentences, quoted = [], set()
@@ -88,12 +91,19 @@ def check_answer(answer: DeskAnswer, sources: dict[int, tuple[str, list[int], in
         citations = []
         for c in sentence.citations:
             src = sources.get(c.source)
+            source_kind = src[3] if src is not None and len(src) > 3 else None
             grounded = src is not None and is_grounded(c.quote, src[0])
             page = None
             if grounded:
                 quoted.update(float(x) for x in _NUMBER.findall(c.quote.replace(",", "")))
                 page = _page_for_offset(src[1], src[2] + _find_match(c.quote, src[0], 0.92).char_start)
-            citations.append({"source": c.source, "quote": c.quote, "grounded": grounded, "page": page})
+            citations.append({
+                "source": c.source,
+                "quote": c.quote,
+                "grounded": grounded,
+                "page": page,
+                "source_kind": source_kind,
+            })
         sentences.append({"n": n, "text": sentence.text, "citations": citations, "calculation": sentence.calculation})
     for s in sentences:  # after every citation: a calculation may use a number quoted in any sentence
         calc = by_id.get(s["calculation"]) if s["calculation"] else None

@@ -6116,6 +6116,33 @@
      "reports": {
       "title": "Reports",
       "type": "integer"
+     },
+     "reviewed_values": {
+      "default": 0,
+      "title": "Reviewed Values",
+      "type": "integer"
+     },
+     "xbrl_first_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Xbrl First Year"
+     },
+     "xbrl_last_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Xbrl Last Year"
      }
     },
     "required": [
@@ -22731,6 +22758,42 @@
      }
     },
     "summary": "Get Turn",
+    "tags": [
+     "desk"
+    ]
+   }
+  },
+  "/api/desk/turns/{turn_id}/events": {
+   "get": {
+    "description": "Server-sent events: every stage record, then each one that changes (polled every 0.5 s, no connection held\nbetween polls), then `end` once the turn is no longer running.",
+    "operationId": "turn_events_api_desk_turns__turn_id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Turn Events",
     "tags": [
      "desk"
     ]
