@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
-from arp.api.routers import extraction, financials, identity, themes, tnfd, voting
+from arp.api.routers import extraction, identity, themes
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.llm.batching_client import BatchingLLMClient
@@ -35,10 +35,7 @@ def _released_taxonomy(tmp_path) -> tuple[TaxonomyStore, str]:
 # router, url, create_*, execute_*, body
 ROUTES = {
     "extraction": (extraction, "/api/extraction/runs", "create_extraction_run", "execute_extraction_run", {"datapoint_schema": SCHEMA}),
-    "financials": (financials, "/api/financials/runs", "create_financials_extraction_run", "execute_financials_extraction_run", {}),
-    "tnfd": (tnfd, "/api/tnfd/runs", "create_tnfd_extraction_run", "execute_tnfd_extraction_run", {"as_of": "FY2025"}),
     "themes": (themes, "/api/themes/runs", "create_theme_run", "execute_theme_run", {}),
-    "voting": (voting, "/api/voting/runs", "create_voting_run", "execute_voting_run", {}),
     "identity": (identity, "/api/identity/runs", "create_identity_run", "execute_identity_run", {}),
 }
 
@@ -78,7 +75,7 @@ def start(tmp_path, monkeypatch, pg):
             app.include_router(extraction.router)
         app.dependency_overrides[deps.settings_dep] = lambda: settings
         app.dependency_overrides[deps.get_run_store] = lambda: store
-        for dep in (deps.get_registry, deps.get_decision_store, deps.get_xbrl_source, deps.get_taxonomy_store,
+        for dep in (deps.get_registry, deps.get_xbrl_source, deps.get_taxonomy_store,
                     deps.get_engagement_store, deps.get_edgar_source, deps.get_web_search_client):
             app.dependency_overrides[dep] = lambda: None
         if name == "themes":
@@ -99,7 +96,7 @@ def test_batch_true_marks_run_and_batches_clients(start, name):
     params, seen = start(name, batch=True)
     assert params["batch"] is True
     assert isinstance(seen["llm"], BatchingLLMClient)
-    if name not in ("voting", "identity"):
+    if name != "identity":
         assert isinstance(seen["verifier"], BatchingLLMClient)
     assert seen["settings"].llm_batch and seen["settings"].max_concurrent_llm_calls == 1000
 
@@ -114,7 +111,6 @@ def test_without_batch_nothing_changes(start, name):
 
 @pytest.mark.parametrize("batch", [True, False])
 def test_extraction_start_dispatcher_passes_batch(start, batch):
-    # /start builds the profile's own RunRequest; here the financials profile
-    params, seen = start("financials", url="/api/extraction/start", profile="financials", batch=batch)
+    params, seen = start("extraction", url="/api/extraction/start", profile="custom", batch=batch)
     assert (params.get("batch") is True) == batch
     assert isinstance(seen["llm"], BatchingLLMClient) == batch

@@ -20,13 +20,9 @@ LISTED = {
     ("POST /api/emerging-themes/runs", "universe_path"): UNIVERSES,
     ("POST /api/extraction/runs", "universe_path"): UNIVERSES,
     ("POST /api/extraction/start", "universe_path"): UNIVERSES,
-    ("POST /api/financials/runs", "universe_path"): UNIVERSES,
     ("POST /api/identity/runs", "universe_path"): UNIVERSES,
     ("POST /api/taxonomies", "universe_path"): UNIVERSES,
     ("POST /api/themes/runs", "universe_path"): UNIVERSES,
-    ("POST /api/tnfd/runs", "universe_path"): UNIVERSES,
-    ("POST /api/voting/runs", "universe_path"): UNIVERSES,
-    ("POST /api/xbrl/runs", "universe_path"): UNIVERSES,
     ("POST /api/universe/workbench", "universe_path"): UNIVERSES,
     ("POST /api/universe/from-companies", "base_path"): UNIVERSES,
     ("PUT /api/discovery/schedule", "universe_path"): UNIVERSES + ", or the schedule's current value",
@@ -36,8 +32,6 @@ LISTED = {
     ("POST /api/themes/runs", "revenue_catalogue_path"): "runs/_universes (uploaded catalogue)",
     INSTANTIATE: UNIVERSES + " or a saved universe's file name",
     ("POST /api/authority-taxonomy/runs/{run_id}/sources", "files"): "documents_dir",
-    ("POST /api/replication/specs/{spec_run_id}/backtest", "prices_ref"): "the spec's own uploads in its run folder, by file name",
-    ("POST /api/replication/specs/{spec_run_id}/backtest", "characteristics_refs"): "the spec's own uploads in its run folder, by file name",
     ("POST /api/rfp/library/import", "files"): "not a server path: the uploaded file parts",
     ("POST /api/engagement/records/{company_id}/issues/{issue_id}/log-outreach-sent", "doc_ref"):
         "not a server path: a label stored with the log entry, never opened",
@@ -48,7 +42,6 @@ LISTED = {
     ("POST /api/taxonomies/{taxonomy_id}/versions", "table_ref"): "not a server path: Citation.table_ref",
     ("POST /api/themes/runs", "table_ref"): "not a server path: Citation.table_ref",
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "table_ref"): "not a server path: Citation.table_ref",
-    ("PUT /api/replication/specs/{spec_run_id}", "table_ref"): "not a server path: Citation.table_ref",
 }
 
 

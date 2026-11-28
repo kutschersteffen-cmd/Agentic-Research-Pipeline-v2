@@ -10,11 +10,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.api.auth import Principal
 from arp.argus.companies import problem_of
 from arp.argus.flows import ArgusFlow
+from arp.core.auth import Principal
 from arp.db.models import Company, CompanyIdentifier
-from arp.orchestration.review_queue import effective_decisions
+from arp.job_runtime.review_queue import effective_decisions
 from arp.review.items import list_open_items
 from arp.schemas.common import RunManifest
 from arp.schemas.review import results_field_key
@@ -32,7 +32,7 @@ DOC_TYPE_WORDS = {
     "investor_presentation": "presentation", "transition_plan": "transition-plan",
 }
 _WORD_ORDER = [*DOC_TYPE_WORDS.values(), "other"]
-_RUN_LABELS = {"financials": "Financials", "tnfd": "TNFD", "transition_plan": "Transition Plan"}
+_RUN_LABELS = {"transition_plan": "Transition Plan"}
 
 
 class PriorRun(BaseModel):

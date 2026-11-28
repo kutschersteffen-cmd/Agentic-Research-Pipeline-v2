@@ -7,10 +7,10 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from arp.api.auth import Principal
 from arp.argus.documents import FlowFile
 from arp.argus.flows import ArgusFlow, SchemaChoice
 from arp.argus.rows import _prior_runs
+from arp.core.auth import Principal
 from arp.ingestion.registry import read_only_documents
 from arp.schemas.common import RunManifest
 from arp.storage.run_store import RunStore
@@ -27,10 +27,10 @@ class RepeatRow(BaseModel):
 
 
 def chosen_version(choice: SchemaChoice | None) -> str | None:
-    """As runs record it: `<schema_id>:v<n>` for a schema, the run type for a fixed profile."""
+    """As runs record it: `<schema_id>:v<n>`."""
     if choice is None:
         return None
-    return choice.profile if choice.kind == "profile" else f"{choice.schema_id}:v{choice.version}"
+    return f"{choice.schema_id}:v{choice.version}"
 
 
 def run_version(m: RunManifest) -> str:

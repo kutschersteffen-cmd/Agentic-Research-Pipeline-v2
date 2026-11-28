@@ -509,57 +509,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/authoritative/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Publish */
-        post: operations["publish_api_authoritative_publish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/authoritative/values": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Values */
-        get: operations["list_values_api_authoritative_values_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/authoritative/values/{value_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Value */
-        get: operations["get_value_api_authoritative_values__value_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/authority-taxonomy/runs": {
         parameters: {
             query?: never;
@@ -658,77 +607,6 @@ export interface paths {
         put?: never;
         /** Upload */
         post: operations["upload_api_authority_taxonomy_uploads_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bi/ask": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ask */
-        post: operations["ask_api_bi_ask_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bi/dashboards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Dashboards */
-        get: operations["dashboards_api_bi_dashboards_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bi/design": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Design
-         * @description A rejected plan is a normal 200: the UI shows `rejected`.
-         */
-        post: operations["design_api_bi_design_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bi/embed-token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Embed Token */
-        post: operations["embed_token_api_bi_embed_token_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -937,612 +815,6 @@ export interface paths {
         get: operations["get_company_transition_api_companies__ref__transition_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Compare
-         * @description The same framework over two snapshots. Pinning the framework version
-         *     is what makes the movement attributable to the companies rather than
-         *     to a change in how they were judged.
-         */
-        post: operations["compare_api_decision_compare_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/datasets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Datasets */
-        get: operations["list_datasets_api_decision_datasets_get"];
-        put?: never;
-        /**
-         * Upload Dataset
-         * @description Uploads a CSV/TSV/XLSX table and profiles it.
-         *
-         *     Parsing happens here rather than in the browser: an Excel file needs a
-         *     parser (openpyxl, already a dependency), and a score computed in a
-         *     browser tab is not reproducible, not citable and not reviewable --
-         *     which is the whole reason this layer lives server-side.
-         */
-        post: operations["upload_dataset_api_decision_datasets_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/datasets/from-source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dataset From Source
-         * @description Builds the decision table from data this system already produced,
-         *     instead of from an upload -- which is the point of having this layer
-         *     here rather than in a spreadsheet.
-         */
-        post: operations["dataset_from_source_api_decision_datasets_from_source_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/datasets/{dataset_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Dataset */
-        get: operations["get_dataset_api_decision_datasets__dataset_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/datasets/{dataset_id}/calculated": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Calculated Columns
-         * @description The table as a rule graph extends it: calculated columns profiled over
-         *     every row and given role proposals, so they can be made criteria or
-         *     gates. Evaluated server-side over the whole table; the browser's own
-         *     evaluation only ever covers the preview rows.
-         */
-        post: operations["calculated_columns_api_decision_datasets__dataset_id__calculated_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/datasets/{dataset_id}/overrides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Dataset Overrides */
-        get: operations["get_dataset_overrides_api_decision_datasets__dataset_id__overrides_get"];
-        put?: never;
-        /**
-         * Set Dataset Override
-         * @description Sets one entity's level on one criterion by hand. Every score of this
-         *     table applies it from now on; the rules' level stays on the result.
-         */
-        post: operations["set_dataset_override_api_decision_datasets__dataset_id__overrides_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/datasets/{dataset_id}/overrides/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Remove Dataset Override */
-        post: operations["remove_dataset_override_api_decision_datasets__dataset_id__overrides_remove_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/export.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Export Csv */
-        post: operations["export_csv_api_decision_export_csv_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Mechanisms */
-        get: operations["list_mechanisms_api_decision_mechanisms_get"];
-        put?: never;
-        /**
-         * Save Mechanism
-         * @description Saves a new version of a framework. Never an in-place edit: the
-         *     version the last decision cited stays readable exactly as it was.
-         */
-        post: operations["save_mechanism_api_decision_mechanisms_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/derive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Derive */
-        post: operations["derive_api_decision_mechanisms_derive_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/from-indicators": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Mechanism From Indicators
-         * @description An indicator list (one row per indicator) -> a new, unratified
-         *     framework. Format: docs/decision-studio/indicator-list.md.
-         */
-        post: operations["mechanism_from_indicators_api_decision_mechanisms_from_indicators_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Mechanism
-         * @description A template file -> a new, unratified framework in this installation.
-         */
-        post: operations["import_mechanism_api_decision_mechanisms_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/{framework_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Mechanism */
-        get: operations["get_mechanism_api_decision_mechanisms__framework_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/{framework_id}/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Export Mechanism
-         * @description One framework version as a downloadable scoring template.
-         */
-        get: operations["export_mechanism_api_decision_mechanisms__framework_id__export_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/{framework_id}/ratify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ratify Mechanism */
-        post: operations["ratify_mechanism_api_decision_mechanisms__framework_id__ratify_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/mechanisms/{framework_id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Mechanism Versions */
-        get: operations["list_mechanism_versions_api_decision_mechanisms__framework_id__versions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Publish
-         * @description Freezes a ratified framework's result so Steward Workflow and Index
-         *     Construction can read it. Publishing proposes: coverage tiers still need
-         *     confirming at the checkpoint, and an index still needs its own run.
-         */
-        post: operations["post_publish_api_decision_publish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/published": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Published */
-        get: operations["list_published_api_decision_published_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/published/{snapshot_id}/lineage.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Published Lineage Csv */
-        get: operations["published_lineage_csv_api_decision_published__snapshot_id__lineage_csv_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/published/{snapshot_id}/lineage.json": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Published Lineage Json */
-        get: operations["published_lineage_json_api_decision_published__snapshot_id__lineage_json_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/published/{snapshot_id}/rows/{entity_id}/lineage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Published Row Lineage
-         * @description How one published row's score, rank and tier came about: each criterion, the authoritative value it read,
-         *     that value's inputs and the document citations behind them.
-         */
-        get: operations["published_row_lineage_api_decision_published__snapshot_id__rows__entity_id__lineage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/runs/{run_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Run Decision
-         * @description The run's results scored with its pinned template.
-         *
-         *     A finished run returns what its rules step stored. A run still going is
-         *     scored on the companies finished so far, on request, and nothing is
-         *     stored until the last step runs.
-         */
-        get: operations["run_decision_api_decision_runs__run_id__decision_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/runs/{run_id}/decision/rescore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rescore Run
-         * @description Runs the rules step again on a finished run, e.g. after review edits.
-         */
-        post: operations["rescore_run_api_decision_runs__run_id__decision_rescore_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/runs/{run_id}/framework": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Attach Framework
-         * @description Attaches (or replaces) the scoring template on an existing run.
-         */
-        put: operations["attach_framework_api_decision_runs__run_id__framework_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/runs/{run_id}/overrides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run Overrides */
-        get: operations["get_run_overrides_api_decision_runs__run_id__overrides_get"];
-        put?: never;
-        /**
-         * Set Run Override
-         * @description Sets one company's level on one criterion of the run's scores, then
-         *     scores the run again (a finished run) so the stored tiers include it.
-         */
-        post: operations["set_run_override_api_decision_runs__run_id__overrides_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/runs/{run_id}/overrides/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Remove Run Override */
-        post: operations["remove_run_override_api_decision_runs__run_id__overrides_remove_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/runs/{run_id}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Publish Run
-         * @description Publishes a run's tiers straight from the run, with the pinned version.
-         *
-         *     Stricter than publishing from the studio in two ways, both because nobody
-         *     looks at a table here before signing: the run must have finished (tiers
-         *     from half a run would be frozen as if they covered the universe), and no
-         *     column the template needs may be missing (criteria on a missing column
-         *     are skipped, which changes the score without saying so). The scored table
-         *     is saved as a dataset, so the snapshot's dataset_id opens in the studio.
-         */
-        post: operations["publish_run_api_decision_runs__run_id__publish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/score": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Score
-         * @description Deterministic and synchronous -- no LLM call anywhere in this path,
-         *     so there is nothing to schedule and nothing to poll.
-         */
-        post: operations["score_api_decision_score_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/sensitivity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sensitivity
-         * @description How far a weight must move before a tier changes. Re-runs the whole
-         *     mechanism once per weight step, so it is requested for the entities a
-         *     reviewer is actually questioning rather than computed for every row on
-         *     every score.
-         */
-        post: operations["sensitivity_api_decision_sensitivity_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decision/templates/match": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Match Templates
-         * @description Every saved framework (latest version), with the columns it needs that
-         *     this table or schema would not supply. Fitting templates first.
-         */
-        post: operations["match_templates_api_decision_templates_match_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1960,74 +1232,6 @@ export interface paths {
         patch: operations["patch_dossier_api_dossiers__dossier_id__patch"];
         trace?: never;
     };
-    "/api/dossiers/{dossier_id}/position": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Position */
-        get: operations["get_position_api_dossiers__dossier_id__position_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/position/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve Position */
-        post: operations["approve_position_api_dossiers__dossier_id__position_approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/position/draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Draft Position */
-        post: operations["draft_position_api_dossiers__dossier_id__position_draft_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/position/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Edit Position */
-        post: operations["edit_position_api_dossiers__dossier_id__position_versions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/dossiers/{dossier_id}/research": {
         parameters: {
             query?: never;
@@ -2175,91 +1379,6 @@ export interface paths {
         put?: never;
         /** Upload Source File */
         post: operations["upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/standards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Standards */
-        get: operations["get_standards_api_dossiers__dossier_id__standards_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/standards/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Activate Standards */
-        post: operations["activate_standards_api_dossiers__dossier_id__standards_activate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/standards/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check Companies */
-        post: operations["check_companies_api_dossiers__dossier_id__standards_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/standards/draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Draft Standards */
-        post: operations["draft_standards_api_dossiers__dossier_id__standards_draft_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/dossiers/{dossier_id}/standards/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Edit Standards */
-        post: operations["edit_standards_api_dossiers__dossier_id__standards_versions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2629,8 +1748,6 @@ export interface paths {
         /**
          * Report
          * @description Reporting Agent: compiles a stewardship report for `period_label`.
-         *     Pass `run_id` to include a voting run's cast votes in the same report;
-         *     omitted, the report covers engagement activity only.
          */
         get: operations["report_api_engagement_report_get"];
         put?: never;
@@ -2907,27 +2024,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/extraction/runs/{run_id}/remuneration-summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Remuneration Summary
-         * @description Per company, plan (STI, LTI) and period of a sch_esg_remuneration run: mechanism, ESG weight or multiplier
-         *     range, the computed effective weight and its below-10% or 10%-or-above class.
-         */
-        get: operations["get_remuneration_summary_api_extraction_runs__run_id__remuneration_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/extraction/runs/{run_id}/restart": {
         parameters: {
             query?: never;
@@ -2942,8 +2038,7 @@ export interface paths {
          * @description Starts the run again from one of its steps, as a new run with the
          *     same inputs and step settings. What comes before the step is reused
          *     from the document and LLM caches; the step and everything after it run
-         *     afresh (see arp.extraction.steps.restart_overrides). From the rules
-         *     step, the run itself is scored again instead -- nothing is extracted.
+         *     afresh (see arp.extraction.steps.restart_overrides).
          */
         post: operations["restart_run_api_extraction_runs__run_id__restart_post"];
         delete?: never;
@@ -3227,135 +2322,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/companies/{company_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Financials Results For Company
-         * @description The company-centric complement to /runs/{run_id}/results -- every
-         *     result this company has ever had across every financials run, not just
-         *     one run's, for the Data Library's "By company" view.
-         */
-        get: operations["get_financials_results_for_company_api_financials_companies__company_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/financials/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Financials Extraction Run */
-        post: operations["start_financials_extraction_run_api_financials_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/financials/runs/{run_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Financials Extraction Results */
-        get: operations["get_financials_extraction_results_api_financials_runs__run_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/financials/runs/{run_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Submit Financials Review */
-        post: operations["submit_financials_review_api_financials_runs__run_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/financials/runs/{run_id}/review-decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Financials Review Decisions
-         * @description Latest decision per item_key (keyed at company_id -- the review unit
-         *     is a company's whole segments/CapEx/R&D record, since a misread evidence
-         *     set usually affects more than one section).
-         */
-        get: operations["get_financials_review_decisions_api_financials_runs__run_id__review_decisions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/financials/runs/{run_id}/review-history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Financials Review History */
-        get: operations["get_financials_review_history_api_financials_runs__run_id__review_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/financials/runs/{run_id}/review-queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Financials Review Queue */
-        get: operations["get_financials_review_queue_api_financials_runs__run_id__review_queue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -3404,23 +2370,6 @@ export interface paths {
         /** Put Holder */
         put: operations["put_holder_api_holdings_holders__kind___holder_id__put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/holdings/holders/{kind}/{holder_id}/pull": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pull */
-        post: operations["pull_api_holdings_holders__kind___holder_id__pull_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3518,256 +2467,6 @@ export interface paths {
         };
         /** Get Identity Results */
         get: operations["get_identity_results_api_identity_runs__run_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/calibrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Calibrations */
-        get: operations["list_calibrations_api_index_calibrations_get"];
-        put?: never;
-        /** Create Calibration */
-        post: operations["create_calibration_api_index_calibrations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/calibrations/{calibration_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Calibration */
-        get: operations["get_calibration_api_index_calibrations__calibration_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete Calibration
-         * @description Refuses to delete a calibration any review was built from: a
-         *     published number must stay reconstructable from the methodology that
-         *     produced it.
-         */
-        delete: operations["delete_calibration_api_index_calibrations__calibration_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/calibrations/{calibration_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve Calibration
-         * @description Four-eyes: the latest version needs an approver other than its author.
-         */
-        post: operations["approve_calibration_api_index_calibrations__calibration_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/calibrations/{calibration_id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Calibration Versions */
-        get: operations["list_calibration_versions_api_index_calibrations__calibration_id__versions_get"];
-        put?: never;
-        /** New Calibration Version */
-        post: operations["new_calibration_version_api_index_calibrations__calibration_id__versions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/catalogue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Catalogue
-         * @description Every rule type, its parameters and defaults, plus the presets and
-         *     screen bundles. The UI builds its pickers from this, so adding a rule
-         *     type on the backend surfaces it in the UI without a frontend change.
-         */
-        get: operations["get_catalogue_api_index_catalogue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/presets/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Preset */
-        get: operations["get_preset_api_index_presets__name__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run */
-        post: operations["run_api_index_run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/screen-bundles/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Screen Bundle
-         * @description Expands a named bundle into ordinary screens the UI then shows and
-         *     lets the user edit or delete individually -- a preset is a shortcut, not
-         *     a black box.
-         */
-        get: operations["get_screen_bundle_api_index_screen_bundles__name__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/universes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Universes
-         * @description The demo universe, then the holdings files, then portfolios with a snapshot.
-         */
-        get: operations["get_universes_api_index_universes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/universes/{universe_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Universe */
-        get: operations["get_universe_api_index_universes__universe_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/{index_id}/levels/{review_date}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Levels
-         * @description Index levels from a stored review, with its index shares held fixed
-         *     across a demo price path -- the point being that weights drift with
-         *     price between rebalances rather than being recomputed daily.
-         */
-        get: operations["get_levels_api_index__index_id__levels__review_date__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/{index_id}/reviews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Reviews */
-        get: operations["list_reviews_api_index__index_id__reviews_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/index/{index_id}/reviews/{review_date}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Review */
-        get: operations["get_review_api_index__index_id__reviews__review_date__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4361,109 +3060,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Projects */
-        get: operations["list_projects_api_projects_get"];
-        put?: never;
-        /** Create Project */
-        post: operations["create_project_api_projects_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Project */
-        get: operations["get_project_api_projects__id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{id}/dashboards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Dashboard */
-        post: operations["save_dashboard_api_projects__id__dashboards_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{id}/dashboards/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Export Dashboard */
-        post: operations["export_dashboard_api_projects__id__dashboards_export_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{id}/data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Upload Data */
-        post: operations["upload_data_api_projects__id__data_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{id}/open": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Open */
-        post: operations["open__api_projects__id__open_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/publish/events": {
         parameters: {
             query?: never;
@@ -4655,236 +3251,6 @@ export interface paths {
         put?: never;
         /** Undo */
         post: operations["undo_api_refine__kind___doc_id__undo_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/discover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Discover Papers
-         * @description Searches for candidate 'outperformance' papers on `req.topic` and
-         *     ranks them by replication-worthiness -- the API equivalent of
-         *     `arp replicate discover-papers`, using every search source
-         *     (arXiv + Semantic Scholar + generic web) merged/deduped, same as that
-         *     CLI command's default. Proposes candidates; nothing is fetched or
-         *     turned into a spec automatically -- picking one is a separate
-         *     POST /specs call.
-         */
-        post: operations["discover_papers_api_replication_discover_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Replication Run */
-        get: operations["get_replication_run_api_replication_runs__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/runs/{run_id}/regime-report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Trigger Regime Report */
-        post: operations["trigger_regime_report_api_replication_runs__run_id__regime_report_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/runs/{run_id}/sanity-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger Sanity Check
-         * @description Runs the qualitative LLM sanity-check pass on demand (see
-         *     arp/replication/sanity_check.py) and appends the result -- the one
-         *     deliberate on-demand-from-the-UI action in this router, since a
-         *     real interactive review tool should let the user ask for this without
-         *     a separate CLI step.
-         */
-        post: operations["trigger_sanity_check_api_replication_runs__run_id__sanity_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Spec Draft
-         * @description Drafts a StrategySpec from `req.paper_text` via the same extractor/
-         *     independent-verifier/grounding pipeline as `arp replicate extract-spec`
-         *     -- `paper_text` may be a real paper excerpt or the user's own free-form
-         *     methodology description, handled identically. The draft is NOT approved
-         *     yet; review/edit/approve it via the endpoints below before backtesting.
-         */
-        post: operations["create_spec_draft_api_replication_specs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs/{spec_run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Spec Draft */
-        get: operations["get_spec_draft_api_replication_specs__spec_run_id__get"];
-        /**
-         * Update Spec Draft
-         * @description Direct full-object edit -- the user's own corrected StrategySpec,
-         *     validated by the schema itself. Recorded as an 'edit' decision (never
-         *     overwrites the draft row in place), which un-approves the spec.
-         */
-        put: operations["update_spec_draft_api_replication_specs__spec_run_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs/{spec_run_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve Spec Draft */
-        post: operations["approve_spec_draft_api_replication_specs__spec_run_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs/{spec_run_id}/backtest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Backtest From Spec
-         * @description Runs the deterministic backtest engine against the spec's CURRENT
-         *     (approved) state -- 403s if the latest review decision for this spec
-         *     isn't 'approve', re-checked here server-side rather than trusted from
-         *     the caller/UI.
-         */
-        post: operations["run_backtest_from_spec_api_replication_specs__spec_run_id__backtest_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs/{spec_run_id}/datasets/characteristics/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Upload Characteristics Dataset
-         * @description `name` may hold `/` ("B/M"); only the stored file name is slugged, the name itself is not changed.
-         */
-        post: operations["upload_characteristics_dataset_api_replication_specs__spec_run_id__datasets_characteristics__name__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs/{spec_run_id}/datasets/prices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Upload Price Dataset */
-        post: operations["upload_price_dataset_api_replication_specs__spec_run_id__datasets_prices_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replication/specs/{spec_run_id}/revise": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revise Spec Draft
-         * @description Applies a natural-language instruction to the current spec (see
-         *     arp/replication/spec_revision.py) -- any field it actually changes has
-         *     its grounding/confidence cleared and a note appended, enforced in code.
-         */
-        post: operations["revise_spec_draft_api_replication_specs__spec_run_id__revise_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6003,108 +4369,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/signals/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Compare */
-        post: operations["compare_api_signals_compare_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/signals/experiments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Experiments */
-        get: operations["list_experiments_api_signals_experiments_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/signals/experiments/{experiment_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Experiment */
-        get: operations["get_experiment_api_signals_experiments__experiment_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/signals/experiments/{experiment_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Decide */
-        post: operations["decide_api_signals_experiments__experiment_id__decision_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/signals/methods": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Methods */
-        get: operations["list_methods_api_signals_methods_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/signals/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run */
-        post: operations["run_api_signals_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/smart-search": {
         parameters: {
             query?: never;
@@ -6126,7 +4390,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/stewardship/activities/{activity_id}/find-commitments": {
+    "/api/stewardship/case-study/{company_id}/{issue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Case Study
+         * @description E7: a case study compiled from a closed engagement's records, with its E8 style flags.
+         */
+        get: operations["get_case_study_api_stewardship_case_study__company_id___issue_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/close": {
         parameters: {
             query?: never;
             header?: never;
@@ -6135,85 +4419,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Find Commitments In Note */
-        post: operations["find_commitments_in_note_api_stewardship_activities__activity_id__find_commitments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/benchmarks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Benchmarks */
-        get: operations["list_benchmarks_api_stewardship_benchmarks_get"];
-        put?: never;
-        /**
-         * Upload Benchmark
-         * @description An iShares holdings export (e.g. URTH for MSCI World): equities and weights.
-         *     Uploading the same fund and date again replaces it.
-         */
-        post: operations["upload_benchmark_api_stewardship_benchmarks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/catalogue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Catalogue */
-        get: operations["get_catalogue_api_stewardship_catalogue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/cockpit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Cockpit */
-        get: operations["get_cockpit_api_stewardship_cockpit_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/decision-inputs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Decision Inputs
-         * @description Decision Studio publications the coverage rules can read, and how many
-         *     issuers in scope each one matched. Unmatched issuers simply lack the field.
-         */
-        get: operations["decision_inputs_api_stewardship_decision_inputs_get"];
-        put?: never;
-        post?: never;
+        /** Close Engagement */
+        post: operations["close_engagement_api_stewardship_close_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6266,7 +4473,7 @@ export interface paths {
         put?: never;
         /**
          * Approve Draft
-         * @description The stage 5 checkpoint for outreach: nothing is sent before a second person approves it.
+         * @description Four-eyes checkpoint for outreach: nothing is sent before a second person approves it.
          */
         post: operations["approve_draft_api_stewardship_drafts__draft_id__approve_post"];
         delete?: never;
@@ -6289,57 +4496,6 @@ export interface paths {
          * @description Records that an approved draft went out: it is logged as correspondence with its interaction type.
          */
         post: operations["mark_draft_sent_api_stewardship_drafts__draft_id__sent_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/evidence-suggestions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Suggestions */
-        get: operations["list_suggestions_api_stewardship_evidence_suggestions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/evidence-suggestions/{suggestion_id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm Suggestion */
-        post: operations["confirm_suggestion_api_stewardship_evidence_suggestions__suggestion_id__confirm_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/evidence-suggestions/{suggestion_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reject Suggestion */
-        post: operations["reject_suggestion_api_stewardship_evidence_suggestions__suggestion_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6470,65 +4626,6 @@ export interface paths {
          * @description Adds a note on a company of the house universe; `scope` only records where it was written.
          */
         post: operations["post_note_api_stewardship_notes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/objectives/{objective_id}/result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Objective Result */
-        post: operations["record_objective_result_api_stewardship_objectives__objective_id__result_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/overlap": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Overlap
-         * @description Every house fund, every fund pair's shared companies and shared weight, and the companies picked in two or
-         *     more scopes in `cycle` (default: the current one).
-         */
-        get: operations["get_overlap_api_stewardship_overlap_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/overlap/matrix": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Overlap Matrix
-         * @description A fund x company grid of weights: the `n` companies with the largest house weight (`basis=top`), or every
-         *     company picked in `scope` in `cycle` (`basis=selection`).
-         */
-        get: operations["get_overlap_matrix_api_stewardship_overlap_matrix_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6707,6 +4804,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get House Report */
+        get: operations["get_house_report_api_stewardship_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/report.pptx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get House Report Pptx
+         * @description The house stewardship summary as a PowerPoint deck, rendered on request.
+         */
+        get: operations["get_house_report_pptx_api_stewardship_report_pptx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/selection": {
         parameters: {
             query?: never;
@@ -6752,380 +4886,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/stewardship/streams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Streams */
-        get: operations["list_streams_api_stewardship_streams_get"];
-        put?: never;
-        /** Create Stream */
-        post: operations["create_stream_api_stewardship_streams_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/build": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Build */
-        post: operations["post_build_api_stewardship_streams__stream_id__build_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Decision */
-        post: operations["post_decision_api_stewardship_streams__stream_id__decisions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/exceptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decide Client Exception
-         * @description The house decides a client's escalation above its own step: adopt moves the
-         *     engagement to the client's step; decline keeps the house step. Both are logged
-         *     on the stream, so the client report can show them.
-         */
-        post: operations["decide_client_exception_api_stewardship_streams__stream_id__exceptions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/flow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Flow */
-        get: operations["get_flow_api_stewardship_streams__stream_id__flow_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/program": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Program
-         * @description The simulation for the saved calibration (the defaults until one is saved).
-         */
-        get: operations["get_program_api_stewardship_streams__stream_id__program_get"];
-        /** Put Program */
-        put: operations["put_program_api_stewardship_streams__stream_id__program_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/program/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Program Approve
-         * @description Freezes the saved calibration as a new program version (four-eyes).
-         */
-        post: operations["post_program_approve_api_stewardship_streams__stream_id__program_approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/program/monitor": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Program Monitor */
-        get: operations["get_program_monitor_api_stewardship_streams__stream_id__program_monitor_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/program/proposal.pptx": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Program Proposal
-         * @description The proposal deck for the saved calibration, rendered on request.
-         */
-        get: operations["get_program_proposal_api_stewardship_streams__stream_id__program_proposal_pptx_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/program/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Program Run
-         * @description Records one monitoring run (a KPI snapshot) against the approved version.
-         */
-        post: operations["post_program_run_api_stewardship_streams__stream_id__program_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/program/simulate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Program Simulate
-         * @description Runs a calibration without saving it.
-         */
-        post: operations["post_program_simulate_api_stewardship_streams__stream_id__program_simulate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Client Report */
-        get: operations["get_client_report_api_stewardship_streams__stream_id__report_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/report.pptx": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Client Report Pptx
-         * @description The same report as a PowerPoint deck, rendered on request and not stored.
-         */
-        get: operations["get_client_report_pptx_api_stewardship_streams__stream_id__report_pptx_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/streams/{stream_id}/studio/escalation/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Client Escalation Preview */
-        post: operations["post_client_escalation_preview_api_stewardship_streams__stream_id__studio_escalation_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/coverage/inputs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Coverage Inputs
-         * @description The per-company inputs the coverage rules see (for the rule editor's live preview).
-         */
-        get: operations["coverage_inputs_api_stewardship_studio_coverage_inputs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/coverage/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Coverage Preview */
-        post: operations["post_coverage_preview_api_stewardship_studio_coverage_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/escalation/client-example": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Client Escalation Example
-         * @description An example client escalation graph (stricter on climate for CLTI laggards).
-         */
-        get: operations["client_escalation_example_api_stewardship_studio_escalation_client_example_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/escalation/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Escalation Preview */
-        post: operations["post_escalation_preview_api_stewardship_studio_escalation_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/escalation/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Escalation Recommendations
-         * @description What the active escalation rules recommend for every open engagement (sample and live).
-         */
-        get: operations["escalation_recommendations_api_stewardship_studio_escalation_recommendations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/monitoring/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Monitoring Preview */
-        post: operations["post_monitoring_preview_api_stewardship_studio_monitoring_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/stewardship/studio/monitoring/triggers": {
         parameters: {
             query?: never;
@@ -7135,8 +4895,7 @@ export interface paths {
         };
         /**
          * Monitoring Triggers
-         * @description The triggers the active monitoring rules raise on company data, matched to
-         *     open engagements, followed by the tracking triggers from the engagements themselves.
+         * @description Triggers raised by the active monitoring rules on company data, matched to open engagements.
          */
         get: operations["monitoring_triggers_api_stewardship_studio_monitoring_triggers_get"];
         put?: never;
@@ -7167,23 +4926,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/stewardship/studio/voting/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Voting Preview */
-        post: operations["post_voting_preview_api_stewardship_studio_voting_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/stewardship/style/check": {
         parameters: {
             query?: never;
@@ -7198,176 +4940,6 @@ export interface paths {
          * @description E8: blocklisted phrases in a text, with where they are. Flags only.
          */
         post: operations["post_style_check_api_stewardship_style_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tiers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Tiers
-         * @description The tier report (E1): distribution of confirmed tiers, the latest assignment
-         *     per issuer with the rule that decided it, and the changes awaiting confirmation.
-         */
-        get: operations["get_tiers_api_stewardship_tiers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tiers/bilateral": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Bilateral Pick
-         * @description Picks a company for bilateral: while the pick stands it is the company's tier
-         *     proposal, which still needs the tier confirm at stage 5 to count.
-         */
-        post: operations["post_bilateral_pick_api_stewardship_tiers_bilateral_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tiers/bilateral/{issuer_id}/withdraw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Bilateral Withdraw */
-        post: operations["post_bilateral_withdraw_api_stewardship_tiers_bilateral__issuer_id__withdraw_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tiers/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Confirm Tiers */
-        post: operations["post_confirm_tiers_api_stewardship_tiers_confirm_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tracking": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Tracking
-         * @description Every commitment with its target date and status, and the engagements, open and closed.
-         */
-        get: operations["get_tracking_api_stewardship_tracking_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tracking/case-study/{company_id}/{issue_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Case Study
-         * @description E7: a case study compiled from a closed engagement's records, with its E8 style flags.
-         */
-        get: operations["get_case_study_api_stewardship_tracking_case_study__company_id___issue_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tracking/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close Engagement */
-        post: operations["close_engagement_api_stewardship_tracking_close_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tracking/commitments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Commitment
-         * @description Logs a commitment the company made, as validated by the person recording it.
-         */
-        post: operations["add_commitment_api_stewardship_tracking_commitments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/tracking/commitments/{commitment_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set Commitment Status */
-        post: operations["set_commitment_status_api_stewardship_tracking_commitments__commitment_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7443,75 +5015,6 @@ export interface paths {
         get: operations["get_votes_api_stewardship_votes_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/watch-items/{item_kind}/{item_id}/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check Watch Item */
-        post: operations["check_watch_item_api_stewardship_watch_items__item_kind___item_id__check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/watch-items/{item_kind}/{item_id}/proof-statement": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set Proof Statement */
-        post: operations["set_proof_statement_api_stewardship_watch_items__item_kind___item_id__proof_statement_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/watch-topics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Watch Topics */
-        get: operations["list_watch_topics_api_stewardship_watch_topics_get"];
-        put?: never;
-        /** Add Watch Topic */
-        post: operations["add_watch_topic_api_stewardship_watch_topics_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/watch-topics/{topic_id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close Watch Topic */
-        post: operations["close_watch_topic_api_stewardship_watch_topics__topic_id__close_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7701,7 +5204,7 @@ export interface paths {
         put?: never;
         /**
          * Map Standards
-         * @description Cross-references every activity's core_isic_codes into NACE, NAICS,
+         * @description Cross-references every activity's core_sectors into NACE, NAICS,
          *     SIC (deterministic crosswalk) and GICS (closed-list LLM classification)
          *     and saves the result as a new taxonomy version. See
          *     docs/METHODOLOGY.md for why GICS alone needs an LLM call.
@@ -7951,113 +5454,6 @@ export interface paths {
         };
         /** Get Theme Review Queue */
         get: operations["get_theme_review_queue_api_themes_runs__run_id__review_queue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tnfd/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Tnfd Extraction Run */
-        post: operations["start_tnfd_extraction_run_api_tnfd_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tnfd/runs/{run_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tnfd Extraction Results */
-        get: operations["get_tnfd_extraction_results_api_tnfd_runs__run_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tnfd/runs/{run_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Submit Tnfd Review */
-        post: operations["submit_tnfd_review_api_tnfd_runs__run_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tnfd/runs/{run_id}/review-decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Tnfd Review Decisions
-         * @description Latest decision per item_key (keyed at company_id -- the review unit
-         *     is a company's whole TNFD record, since a misread evidence set usually
-         *     affects more than one section).
-         */
-        get: operations["get_tnfd_review_decisions_api_tnfd_runs__run_id__review_decisions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tnfd/runs/{run_id}/review-history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tnfd Review History */
-        get: operations["get_tnfd_review_history_api_tnfd_runs__run_id__review_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tnfd/runs/{run_id}/review-queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tnfd Review Queue */
-        get: operations["get_tnfd_review_queue_api_tnfd_runs__run_id__review_queue_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8589,74 +5985,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/snapshots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Months */
-        get: operations["months_api_v1_snapshots_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/snapshots/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Latest */
-        get: operations["latest_api_v1_snapshots_latest_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/snapshots/{month}/manifest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Manifest */
-        get: operations["manifest_api_v1_snapshots__month__manifest_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/snapshots/{month}/{dataset}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Dataset */
-        get: operations["dataset_api_v1_snapshots__month___dataset__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/value-chain/codes": {
         parameters: {
             query?: never;
@@ -8665,10 +5993,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Icio Codes
-         * @description The ICIO codes a revenue split may name: the 50 industries, then the five electricity split codes.
+         * Sector List
+         * @description The EXIOBASE sectors a revenue split may name, in exiobase_nace.csv order.
          */
-        get: operations["icio_codes_api_value_chain_codes_get"];
+        get: operations["sector_list_api_value_chain_codes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8922,114 +6250,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/voting/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Voting Run */
-        post: operations["start_voting_run_api_voting_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/voting/runs/{run_id}/ballots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Voting Ballots */
-        get: operations["get_voting_ballots_api_voting_runs__run_id__ballots_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/voting/runs/{run_id}/cast": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Cast Votes Endpoint */
-        get: operations["get_cast_votes_endpoint_api_voting_runs__run_id__cast_get"];
-        put?: never;
-        /** Cast Votes Endpoint */
-        post: operations["cast_votes_endpoint_api_voting_runs__run_id__cast_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/voting/runs/{run_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit Voting Review
-         * @description Every ballot item requires an explicit decision here before it can be
-         *     cast (see cast_approved_votes) -- there is no confidence-based
-         *     auto-approve path for voting, unlike the extraction review queue.
-         */
-        post: operations["submit_voting_review_api_voting_runs__run_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/voting/runs/{run_id}/review-history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Voting Review History */
-        get: operations["get_voting_review_history_api_voting_runs__run_id__review_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/voting/runs/{run_id}/review-queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Voting Review Queue */
-        get: operations["get_voting_review_queue_api_voting_runs__run_id__review_queue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/waiting": {
         parameters: {
             query?: never;
@@ -9064,333 +6284,10 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/xbrl/companies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Companies */
-        get: operations["get_companies_api_xbrl_companies_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/companies/{cik}/facts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Facts */
-        get: operations["get_facts_api_xbrl_companies__cik__facts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/companies/{cik}/files/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download File */
-        get: operations["download_file_api_xbrl_companies__cik__files__kind__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/companies/{cik}/pivot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Pivot */
-        get: operations["get_pivot_api_xbrl_companies__cik__pivot_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/required": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Required */
-        get: operations["get_required_api_xbrl_required_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Run */
-        post: operations["start_run_api_xbrl_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run */
-        get: operations["get_run_api_xbrl_runs__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/runs/{run_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run Results */
-        get: operations["get_run_results_api_xbrl_runs__run_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/runs/{run_id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Retry Run */
-        post: operations["retry_run_api_xbrl_runs__run_id__retry_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/selections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Selections */
-        get: operations["get_selections_api_xbrl_selections_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/selections/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put Selection */
-        put: operations["put_selection_api_xbrl_selections__name__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/selections/{name}/facts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Selection Facts */
-        get: operations["get_selection_facts_api_xbrl_selections__name__facts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search Tags */
-        get: operations["search_tags_api_xbrl_tags_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/taxonomy/update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Update Taxonomy */
-        post: operations["update_taxonomy_api_xbrl_taxonomy_update_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/xbrl/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verify */
-        post: operations["verify_api_xbrl_verify_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * AbsoluteThreshold
-         * @description Select every company whose score clears a threshold -- optionally a
-         *     different threshold per group, as ISS Prime status uses (C+ for most
-         *     industries, B- for high-risk ones).
-         *
-         *     Unlike a relative rule, an absolute one can leave a group empty, so the
-         *     fallback is explicit rather than discovered in production.
-         */
-        AbsoluteThreshold: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Fallback Target Pct
-             * @description Coverage target used when on_empty_group='fallback_relative'.
-             * @default 0.25
-             */
-            fallback_target_pct: number;
-            /**
-             * Group By
-             * @default sector
-             */
-            group_by: string;
-            /**
-             * Group Thresholds
-             * @description Per-group override of `threshold`.
-             */
-            group_thresholds?: {
-                [key: string]: number;
-            };
-            /**
-             * Higher Is Better
-             * @default true
-             */
-            higher_is_better: boolean;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /**
-             * On Empty Group
-             * @default leave_empty
-             * @enum {string}
-             */
-            on_empty_group: "leave_empty" | "fallback_relative" | "block";
-            /** Rule Id */
-            rule_id?: string;
-            /** Score Field */
-            score_field: string;
-            /** Threshold */
-            threshold: number;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "absolute_threshold";
-        };
         /** AcceptResponse */
         AcceptResponse: {
             /** Taxonomy Id */
@@ -9454,19 +6351,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** Activation */
-        Activation: {
-            /** Approved At */
-            approved_at: string;
-            /** Approved By */
-            approved_by: string;
-            /** Extraction Run Id */
-            extraction_run_id: string | null;
-            /** Path */
-            path: string;
-            /** Version */
-            version: number;
-        };
         /**
          * ActivityCatalogueMapping
          * @description LLM-suggested (reviewable, never auto-applied) crosswalk from one
@@ -9524,10 +6408,10 @@ export interface components {
              */
             contrast_statements?: string[];
             /**
-             * Core Isic Codes
-             * @description ISIC Rev.4 industry codes that make up this activity's core value-chain sectors, used for input-output-based indirect exposure scoring. Empty means the indirect-exposure tier is skipped for this activity. Populate via `arp theme classify-sectors` or supply by hand.
+             * Core Sectors
+             * @description EXIOBASE sector names that make up this activity's core value-chain sectors, used for input-output-based indirect exposure scoring. Empty means the indirect-exposure tier is skipped for this activity. Populate via `arp theme classify-sectors` or supply by hand.
              */
-            core_isic_codes?: string[];
+            core_sectors?: string[];
             /** Criteria */
             criteria?: components["schemas"]["ActivityCriterion"][];
             /**
@@ -9610,7 +6494,7 @@ export interface components {
         /**
          * ActivityStandardsMapping
          * @description An activity's cross-reference into external industry classification
-         *     standards, derived from its core_isic_codes.
+         *     standards, derived from its core_sectors.
          */
         ActivityStandardsMapping: {
             /** Gics */
@@ -9622,10 +6506,10 @@ export interface components {
             /** Sic Codes */
             sic_codes?: components["schemas"]["StandardCodeMatch"][];
             /**
-             * Unmapped Isic Codes
-             * @description core_isic_codes with no entry in any loaded crosswalk table -- shown for transparency rather than silently dropped.
+             * Unmapped Sectors
+             * @description core_sectors with no entry in any loaded crosswalk table -- shown for transparency rather than silently dropped.
              */
-            unmapped_isic_codes?: string[];
+            unmapped_sectors?: string[];
         };
         /**
          * ActivityTier
@@ -9949,8 +6833,6 @@ export interface components {
              */
             note: string;
         };
-        /** ApproveSpecRequest */
-        ApproveSpecRequest: Record<string, never>;
         /** ArgusFlow */
         ArgusFlow: {
             /**
@@ -10146,7 +7028,6 @@ export interface components {
             answer_text: string;
             /** Answered At */
             answered_at: string;
-            benchmark_sectors?: components["schemas"]["BenchmarkCard"] | null;
             portfolio?: components["schemas"]["QAAnswer"] | null;
             /** Question */
             question: string;
@@ -10157,7 +7038,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "portfolio" | "smart_search" | "transition_plan" | "benchmark_sectors" | "none";
+            tool: "portfolio" | "smart_search" | "transition_plan" | "none";
             transition_plan?: components["schemas"]["TransitionPlanCard"] | null;
         };
         /** AskThread */
@@ -10199,13 +7080,6 @@ export interface components {
             /** Year */
             year: number | null;
         };
-        /** AttachRequest */
-        AttachRequest: {
-            /** Framework Id */
-            framework_id: string;
-            /** Version */
-            version?: number | null;
-        };
         /**
          * AudienceLevel
          * @enum {string}
@@ -10232,99 +7106,6 @@ export interface components {
             level: components["schemas"]["AudienceLevel"];
             /** @default neutral_analytical */
             tone: components["schemas"]["Tone"];
-        };
-        /**
-         * AuditEntry
-         * @description One line of the derivation trail. `origin` is what lets a reviewer
-         *     answer the question this whole layer exists to answer: which rules
-         *     came from the data, and which came from a person.
-         */
-        AuditEntry: {
-            /** At */
-            at?: string;
-            /** By */
-            by?: string | null;
-            /** Decision */
-            decision: string;
-            /** Item */
-            item: string;
-            /**
-             * Needs Check
-             * @default false
-             */
-            needs_check: boolean;
-            /**
-             * Origin
-             * @default derived
-             * @enum {string}
-             */
-            origin: "derived" | "human";
-            /** Stage */
-            stage: string;
-            /** Why */
-            why: string;
-        };
-        /**
-         * AuthoritativeOutput
-         * @description One authoritative data point a calculate-only framework's rule graph must produce.
-         */
-        AuthoritativeOutput: {
-            /**
-             * Column
-             * @description The rule graph output key, e.g. auth_scope1_tco2e.
-             */
-            column: string;
-            /**
-             * Data Type
-             * @default number
-             * @enum {string}
-             */
-            data_type: "number" | "text" | "boolean";
-            /** Name */
-            name: string;
-            /** Unit */
-            unit?: string | null;
-        };
-        /** AuthoritativeValueOut */
-        AuthoritativeValueOut: {
-            /** Company Id */
-            company_id: string;
-            /** Dataset As Of */
-            dataset_as_of?: string | null;
-            /** Derivation */
-            derivation?: {
-                [key: string]: unknown;
-            } | null;
-            /** Framework Id */
-            framework_id: string;
-            /** Framework Version */
-            framework_version: number;
-            /** Id */
-            id: number;
-            /** Output */
-            output: string;
-            /** Period End */
-            period_end?: string | null;
-            /** Published By */
-            published_by: string;
-            /** Reason */
-            reason?: string | null;
-            /** Reconfirmed At */
-            reconfirmed_at?: string | null;
-            /** Snapshot Id */
-            snapshot_id: string;
-            /** Status */
-            status: string;
-            /** Superseded By */
-            superseded_by?: number | null;
-            /** Unit */
-            unit?: string | null;
-            /** Valid From */
-            valid_from: string;
-            /** Valid To */
-            valid_to?: string | null;
-            /** Value */
-            value?: unknown;
         };
         /** AuthorityRunRequest */
         AuthorityRunRequest: {
@@ -10366,91 +7147,6 @@ export interface components {
             met: boolean;
             /** Text */
             text: string;
-        };
-        /** BacktestRequest */
-        BacktestRequest: {
-            /** Benchmark */
-            benchmark?: string | null;
-            /**
-             * Characteristics Refs
-             * @description characteristic_name -> file name returned by POST .../datasets/characteristics/{name}.
-             */
-            characteristics_refs?: {
-                [key: string]: string;
-            };
-            /** Out Of Sample End */
-            out_of_sample_end?: string | null;
-            /** Out Of Sample Start */
-            out_of_sample_start?: string | null;
-            /**
-             * Price Kind
-             * @default price
-             */
-            price_kind: string;
-            /**
-             * Prices Ref
-             * @description File name returned by POST .../datasets/prices.
-             */
-            prices_ref: string;
-            /** Tickers */
-            tickers: string[];
-        };
-        /**
-         * BacktestResult
-         * @description A deterministic (zero-LLM) replication of one StrategySpec's signal
-         *     and portfolio construction over one date window, against whatever price
-         *     panel a PriceDataSource supplied -- see arp/replication/backtest_engine.py.
-         */
-        BacktestResult: {
-            /**
-             * Avg Num Long
-             * @default 0
-             */
-            avg_num_long: number;
-            /**
-             * Avg Num Short
-             * @default 0
-             */
-            avg_num_short: number;
-            /**
-             * Data Source
-             * @description Which PriceDataSource implementation produced the panel, e.g. 'csv' or 'yfinance' -- material to how much the replication can be trusted.
-             */
-            data_source: string;
-            /** Generated At */
-            generated_at?: string;
-            long_leg?: components["schemas"]["LegPerformance"];
-            long_short?: components["schemas"]["LegPerformance"];
-            /** Monthly Turnover Pct */
-            monthly_turnover_pct?: number | null;
-            /** @description Long-short performance after cost_bps * traded_weight per month; None when no cost was applied. */
-            net_long_short?: components["schemas"]["LegPerformance"] | null;
-            /** Period End */
-            period_end: string;
-            /**
-             * Period Label
-             * @description 'in_sample' (the paper's own sample_period) or 'out_of_sample' (any other window run against the same rules).
-             */
-            period_label: string;
-            /** Period Start */
-            period_start: string;
-            /** Periods */
-            periods?: components["schemas"]["PortfolioPeriodReturn"][];
-            /** Result Id */
-            result_id?: string;
-            short_leg?: components["schemas"]["LegPerformance"];
-            /** Spec Id */
-            spec_id: string;
-            /**
-             * Universe Size
-             * @description Number of distinct tickers in the panel actually used.
-             */
-            universe_size: number;
-            /**
-             * Warnings
-             * @description Data-quality caveats, e.g. thin coverage in early periods, gaps in the panel.
-             */
-            warnings?: string[];
         };
         /**
          * BarrierCriterion
@@ -10577,56 +7273,6 @@ export interface components {
              */
             source: string;
         };
-        /**
-         * BaseWeighting
-         * @description The starting weight before any tilt or constraint.
-         */
-        BaseWeighting: {
-            /**
-             * Field
-             * @description Required for the metric / inverse_metric schemes.
-             */
-            field?: string | null;
-            /**
-             * Floor
-             * @description Applied to the metric before inversion, so a near-zero value cannot dominate.
-             * @default 1e-9
-             */
-            floor: number;
-            /**
-             * Scheme
-             * @default free_float_mcap
-             * @enum {string}
-             */
-            scheme: "free_float_mcap" | "equal" | "metric" | "inverse_metric";
-        };
-        /** BenchmarkCard */
-        BenchmarkCard: {
-            /** Benchmark Id */
-            benchmark_id: string | null;
-            check: components["schemas"]["BenchmarkCheck"];
-            /** Is Sample */
-            is_sample: boolean;
-            /** Name */
-            name: string;
-            /** Sectors */
-            sectors: components["schemas"]["SectorWeight"][];
-        };
-        /** BenchmarkCheck */
-        BenchmarkCheck: {
-            /** As Of */
-            as_of: string | null;
-            /** Constituents */
-            constituents: number;
-            /** Dropped */
-            dropped: number;
-            /** Source */
-            source: string;
-            /** Total Pct */
-            total_pct: number;
-            /** Unclassified Pct */
-            unclassified_pct: number;
-        };
         /** BenchmarkOut */
         BenchmarkOut: {
             /** Citation */
@@ -10642,11 +7288,6 @@ export interface components {
             /** Value */
             value: number;
         };
-        /** BenchmarkUpload */
-        BenchmarkUpload: {
-            /** Text */
-            text: string;
-        };
         /** BenchmarksOut */
         BenchmarksOut: {
             /** Licence Note */
@@ -10657,81 +7298,6 @@ export interface components {
             sectors: components["schemas"]["SectorBenchmarksOut"][];
             /** Version */
             version: number;
-        };
-        /**
-         * BestInClassCoverage
-         * @description Rank within a group, then select down the ranking until coverage
-         *     reaches `target_pct` of the group -- measured either by float market
-         *     cap or by constituent count.
-         *
-         *     One rule covers three published variants: MSCI ESG Leaders (50% of
-         *     sector float cap), STOXX ESG Broad Market (80% of industry *count*) and
-         *     MSCI Climate Action (50% of sector count). `buffer_pct` is the
-         *     hysteresis band that keeps an incumbent in when its group is already
-         *     within tolerance of the target, which is what stops the index churning
-         *     at every review.
-         */
-        BestInClassCoverage: {
-            /**
-             * Basis
-             * @default float_mcap
-             * @enum {string}
-             */
-            basis: "float_mcap" | "count";
-            /**
-             * Buffer Pct
-             * @description Tolerance around target_pct; incumbents inside the band are retained.
-             * @default 0
-             */
-            buffer_pct: number;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Group By
-             * @default sector
-             */
-            group_by: string;
-            /**
-             * Higher Is Better
-             * @default true
-             */
-            higher_is_better: boolean;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /** Rule Id */
-            rule_id?: string;
-            /** Score Field */
-            score_field: string;
-            /**
-             * Target Pct
-             * @default 0.5
-             */
-            target_pct: number;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "best_in_class_coverage";
-        };
-        /** BilateralPickRequest */
-        BilateralPickRequest: {
-            /** Issuer Id */
-            issuer_id: string;
-            /** Reason */
-            reason: string;
         };
         /** Body_add_fact_api_transition_barrier_cells__code___region__facts_post */
         Body_add_fact_api_transition_barrier_cells__code___region__facts_post: {
@@ -10798,13 +7364,6 @@ export interface components {
             /** Files */
             files: string[];
         };
-        /** Body_mechanism_from_indicators_api_decision_mechanisms_from_indicators_post */
-        Body_mechanism_from_indicators_api_decision_mechanisms_from_indicators_post: {
-            /** File */
-            file: string;
-            /** Name */
-            name: string;
-        };
         /** Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post */
         Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post: {
             /** File */
@@ -10866,25 +7425,8 @@ export interface components {
             /** File */
             file: string;
         };
-        /** Body_upload_characteristics_dataset_api_replication_specs__spec_run_id__datasets_characteristics__name__post */
-        Body_upload_characteristics_dataset_api_replication_specs__spec_run_id__datasets_characteristics__name__post: {
-            /** File */
-            file: string;
-        };
         /** Body_upload_companies_api_argus_flows__flow_id__companies_upload_post */
         Body_upload_companies_api_argus_flows__flow_id__companies_upload_post: {
-            /** File */
-            file: string;
-        };
-        /** Body_upload_data_api_projects__id__data_post */
-        Body_upload_data_api_projects__id__data_post: {
-            /** File */
-            file: string;
-            /** Notional Eur */
-            notional_eur: string;
-        };
-        /** Body_upload_dataset_api_decision_datasets_post */
-        Body_upload_dataset_api_decision_datasets_post: {
             /** File */
             file: string;
         };
@@ -10942,11 +7484,6 @@ export interface components {
         };
         /** Body_upload_image_api_reports_images_post */
         Body_upload_image_api_reports_images_post: {
-            /** File */
-            file: string;
-        };
-        /** Body_upload_price_dataset_api_replication_specs__spec_run_id__datasets_prices_post */
-        Body_upload_price_dataset_api_replication_specs__spec_run_id__datasets_prices_post: {
             /** File */
             file: string;
         };
@@ -11092,49 +7629,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /**
-         * BucketTilt
-         * @description Multiply the base weight by a fixed factor per category value -- the
-         *     most auditable tilt there is, because the whole rule is a table a
-         *     committee can read.
-         */
-        BucketTilt: {
-            /**
-             * Default Multiplier
-             * @default 1
-             */
-            default_multiplier: number;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /** Field */
-            field: string;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default pass
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /** Multipliers */
-            multipliers?: {
-                [key: string]: number;
-            };
-            /** Rule Id */
-            rule_id?: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "bucket_tilt";
-        };
         /** BulkAcceptRequest */
         BulkAcceptRequest: {
             /** Items */
@@ -11148,49 +7642,6 @@ export interface components {
             context_etag: string;
             /** Item Key */
             item_key: string;
-        };
-        /** CalculatedRequest */
-        CalculatedRequest: {
-            /** Rule Graph */
-            rule_graph: {
-                [key: string]: unknown;
-            };
-        };
-        /** CalendarSpec */
-        CalendarSpec: {
-            /**
-             * Base Level
-             * @default 100
-             */
-            base_level: number;
-            /**
-             * Review Frequency
-             * @default quarterly
-             * @enum {string}
-             */
-            review_frequency: "monthly" | "quarterly" | "semi_annual" | "annual";
-            /**
-             * Selection Lag Days
-             * @description Trading days between the selection date and the announcement.
-             * @default 5
-             */
-            selection_lag_days: number;
-        };
-        /** CalibrationRequest */
-        CalibrationRequest: {
-            /**
-             * Effective From
-             * @description ISO date. The first review date this version governs.
-             */
-            effective_from: string;
-            /** Name */
-            name: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            spec: components["schemas"]["ConstructionSpec"];
         };
         /**
          * CalibrationScheduleConfig
@@ -11284,44 +7735,6 @@ export interface components {
             /** Share Used Shown */
             share_used_shown: string | null;
         };
-        /**
-         * CategoryScreen
-         * @description Allow-list and/or deny-list on a categorical field. The allow-list
-         *     form is the classification sanity overlay that stops an NLP-derived
-         *     thematic score putting an unrelated industry in the index.
-         */
-        CategoryScreen: {
-            /** Allow */
-            allow?: string[];
-            /** Deny */
-            deny?: string[];
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /** Field */
-            field: string;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /** Rule Id */
-            rule_id?: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "category_screen";
-        };
         /** CellRef */
         CellRef: {
             /** Code */
@@ -11329,45 +7742,48 @@ export interface components {
             /** Region */
             region: string;
         };
-        /** ChartPlan */
-        ChartPlan: {
-            /** Charts */
-            charts: components["schemas"]["ChartSpec-Output"][];
-            /**
-             * Goal
-             * @default
-             */
-            goal: string;
-            /** Title */
-            title: string;
-        };
         /** ChartSpec */
-        "ChartSpec-Output": {
-            /** Dataset */
-            dataset: string;
+        ChartSpec: {
             /**
-             * Filters
-             * @default {}
+             * Category Column
+             * @description Column used for category/x-axis labels. Required for every type except scatter/heatmap.
              */
-            filters: {
-                [key: string]: string;
-            };
+            category_column?: string | null;
+            /** @default bar */
+            chart_type: components["schemas"]["ChartType"];
+            /** Dataset Id */
+            dataset_id: string;
             /**
-             * Groupby
-             * @default []
-             */
-            groupby: string[];
-            /** Metrics */
-            metrics: string[];
-            /**
-             * Question
+             * Notes
+             * @description Caption/takeaway text rendered under the chart.
              * @default
              */
-            question: string;
-            /** Title */
+            notes: string;
+            /**
+             * Title
+             * @default
+             */
             title: string;
-            /** Viz Type */
-            viz_type: string;
+            /**
+             * Value Column
+             * @description heatmap only: the numeric cell value column.
+             */
+            value_column?: string | null;
+            /**
+             * Value Columns
+             * @description One or more numeric columns to plot as series.
+             */
+            value_columns?: string[];
+            /**
+             * X Column
+             * @description scatter only: numeric column for the x-axis (category_column is unused).
+             */
+            x_column?: string | null;
+            /**
+             * Y Column
+             * @description heatmap only: the row-axis category column (category_column is the column axis).
+             */
+            y_column?: string | null;
         };
         /**
          * ChartType
@@ -11433,21 +7849,6 @@ export interface components {
              * @default 0.01
              */
             sum_tolerance: number;
-        };
-        /** CheckResult */
-        CheckResult: {
-            /** Company Id */
-            company_id: string;
-            /** Name */
-            name: string;
-            /** Period End */
-            period_end: string | null;
-            /** Result */
-            result: string;
-            /** Standard Id */
-            standard_id: string;
-            /** Value */
-            value: boolean | number | string | null;
         };
         /** ChoiceRequest */
         ChoiceRequest: {
@@ -11601,371 +8002,11 @@ export interface components {
              */
             status: "resolved" | "closed";
         };
-        /** CockpitContributor */
-        CockpitContributor: {
-            /** Company */
-            company: string;
-            /** Company Id */
-            company_id: string;
-            /** Sector */
-            sector: string | null;
-            /** Share */
-            share: number;
-            /** Status */
-            status: string;
-            /** Tco2E */
-            tco2e: number;
-        };
-        /** CockpitControlGap */
-        CockpitControlGap: {
-            /** Company */
-            company: string;
-            /** Company Id */
-            company_id: string;
-            /** Engagement Id */
-            engagement_id: string;
-            /** Gaps */
-            gaps: string[];
-            /** Open Days */
-            open_days: number | null;
-            /** Theme */
-            theme: string;
-        };
-        /** CockpitDay */
-        CockpitDay: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Engagement Meetings */
-            engagement_meetings: number;
-            /** Shareholder Meetings */
-            shareholder_meetings: number;
-        };
-        /** CockpitEmissions */
-        CockpitEmissions: {
-            /** Contributors */
-            contributors: components["schemas"]["CockpitContributor"][];
-            /** Engaged Tco2E */
-            engaged_tco2e: number;
-            /** Not Selected Tco2E */
-            not_selected_tco2e: number;
-            /** Selected Not Engaged Tco2E */
-            selected_not_engaged_tco2e: number;
-            /** Total Tco2E */
-            total_tco2e: number;
-            /** Uncovered Holding Count */
-            uncovered_holding_count: number;
-        };
-        /** CockpitEngagementMeeting */
-        CockpitEngagementMeeting: {
-            /** Company */
-            company: string;
-            /** Company Id */
-            company_id: string;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Engagement Id */
-            engagement_id: string;
-            /** Objective */
-            objective: string | null;
-            /** Stage */
-            stage: string;
-            /** Step */
-            step: number;
-            /** Theme */
-            theme: string;
-        };
-        /** CockpitLadderCompany */
-        CockpitLadderCompany: {
-            /** Company */
-            company: string;
-            /** Company Id */
-            company_id: string;
-        };
-        /** CockpitLadderStep */
-        CockpitLadderStep: {
-            /** Companies */
-            companies: components["schemas"]["CockpitLadderCompany"][];
-            /** Label */
-            label: string;
-            /** Stage */
-            stage: string;
-            /** Step */
-            step: number;
-        };
-        /** CockpitPortfolioOption */
-        CockpitPortfolioOption: {
-            /** Name */
-            name: string;
-            /** Portfolio Id */
-            portfolio_id: string;
-        };
-        /** CockpitProgrammeRow */
-        CockpitProgrammeRow: {
-            /** Engaged */
-            engaged: number;
-            /** Label */
-            label: string;
-            /** Name */
-            name: string;
-            /** Programme Id */
-            programme_id: string;
-            /** Proposed */
-            proposed: number;
-            /** Selected */
-            selected: number;
-        };
-        /** CockpitProgrammeTotals */
-        CockpitProgrammeTotals: {
-            /** Engaged */
-            engaged: number;
-            /** Selected */
-            selected: number;
-        };
-        /** CockpitResponse */
-        CockpitResponse: {
-            /**
-             * As Of
-             * Format: date
-             */
-            as_of: string;
-            /** Control Gaps */
-            control_gaps: components["schemas"]["CockpitControlGap"][];
-            /** Days */
-            days: components["schemas"]["CockpitDay"][];
-            /** Demo */
-            demo: boolean;
-            emissions: components["schemas"]["CockpitEmissions"] | null;
-            /** Engagement Meetings */
-            engagement_meetings: components["schemas"]["CockpitEngagementMeeting"][];
-            /** Ladder */
-            ladder: components["schemas"]["CockpitLadderStep"][];
-            /** Portfolios */
-            portfolios: components["schemas"]["CockpitPortfolioOption"][];
-            programme_totals: components["schemas"]["CockpitProgrammeTotals"];
-            /** Programmes */
-            programmes: components["schemas"]["CockpitProgrammeRow"][];
-            scope: components["schemas"]["CockpitScope"];
-            /** Shareholder Meetings */
-            shareholder_meetings: components["schemas"]["CockpitShareholderMeeting"][];
-            summary: components["schemas"]["CockpitSummary"];
-            /** Themes */
-            themes: components["schemas"]["CockpitThemeRow"][];
-            /** Tiers */
-            tiers: components["schemas"]["CockpitTierTotal"][];
-            voting: components["schemas"]["CockpitVoting"];
-        };
-        /** CockpitScope */
-        CockpitScope: {
-            /** Label */
-            label: string;
-            /** Portfolio Id */
-            portfolio_id: string | null;
-        };
-        /** CockpitShareholderMeeting */
-        CockpitShareholderMeeting: {
-            /** Action Due */
-            action_due: boolean;
-            /** Ballot State */
-            ballot_state: string;
-            /** Company */
-            company: string;
-            /** Company Id */
-            company_id: string;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Days To Meeting */
-            days_to_meeting: number;
-            /** Flagged */
-            flagged: number | null;
-            /** Items */
-            items: number;
-            /** Run Id */
-            run_id: string | null;
-        };
-        /** CockpitSummary */
-        CockpitSummary: {
-            /** Engaged Outside Selection */
-            engaged_outside_selection: number;
-            /** Engaged Selected */
-            engaged_selected: number;
-            /** Selected */
-            selected: number;
-        };
-        /** CockpitThemeRow */
-        CockpitThemeRow: {
-            /** Engaged */
-            engaged: number;
-            /** Selected */
-            selected: number;
-            /** Theme */
-            theme: string;
-            /** Tiers */
-            tiers: components["schemas"]["CockpitTierCount"][];
-        };
-        /** CockpitTierCount */
-        CockpitTierCount: {
-            /** Engaged */
-            engaged: number;
-            /** Selected */
-            selected: number;
-            /** Tier */
-            tier: string;
-        };
-        /** CockpitTierTotal */
-        CockpitTierTotal: {
-            /** Engaged */
-            engaged: number;
-            /** Label */
-            label: string;
-            /** Selected */
-            selected: number;
-            /** Tier */
-            tier: string;
-        };
-        /** CockpitTopicCount */
-        CockpitTopicCount: {
-            /** Abstain */
-            abstain: number;
-            /** Against Management */
-            against_management: number;
-            /** Topic */
-            topic: string;
-            /** Votes */
-            votes: number;
-        };
-        /** CockpitVoting */
-        CockpitVoting: {
-            /** Abstain */
-            abstain: number;
-            /** Against */
-            against: number;
-            /** Against Management */
-            against_management: number;
-            /** For */
-            for: number;
-            /** Meetings */
-            meetings: number;
-            /** Other */
-            other: number;
-            /** Season */
-            season: number;
-            /** Topics */
-            topics: components["schemas"]["CockpitTopicCount"][];
-            /** Votes */
-            votes: number;
-        };
         /**
          * ColumnKind
          * @enum {string}
          */
         ColumnKind: "category" | "number" | "date" | "percent";
-        /**
-         * ColumnProfile
-         * @description What a column *is*, derived from its values rather than its header.
-         *     A header can lie (or be in another language); the values cannot.
-         */
-        ColumnProfile: {
-            /**
-             * Coverage
-             * @description Share of rows carrying a non-blank value.
-             */
-            coverage: number;
-            /**
-             * Decimal Comma
-             * @description Numeric locale detected from the values (German/EU exports).
-             * @default false
-             */
-            decimal_comma: boolean;
-            /**
-             * Levels
-             * @description Distinct values, for categorical/text columns (capped).
-             */
-            levels?: string[];
-            /** Name */
-            name: string;
-            /**
-             * Spread
-             * @description False when every present value is identical -- no discriminating power.
-             * @default false
-             */
-            spread: boolean;
-            stats?: components["schemas"]["ColumnStats"] | null;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "numeric" | "ordinal" | "boolean" | "categorical" | "identifier" | "text";
-            /**
-             * Unique
-             * @default 0
-             */
-            unique: number;
-        };
-        /**
-         * ColumnStats
-         * @description Quantile summary of a numeric/ordinal column. `true_share` is the
-         *     boolean analogue -- both are what the UI's profile table renders and
-         *     what `breaks` cut-point derivation works from.
-         */
-        ColumnStats: {
-            /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /** Max */
-            max?: number | null;
-            /** Mean */
-            mean?: number | null;
-            /** Median */
-            median?: number | null;
-            /** Min */
-            min?: number | null;
-            /** P5 */
-            p5?: number | null;
-            /** P95 */
-            p95?: number | null;
-            /** Q1 */
-            q1?: number | null;
-            /** Q3 */
-            q3?: number | null;
-            /** Sd */
-            sd?: number | null;
-            /** True Share */
-            true_share?: number | null;
-        };
-        /** Commitment */
-        Commitment: {
-            /** Commitment Id */
-            commitment_id?: string;
-            /** Evidence */
-            evidence?: string | null;
-            /** Made At */
-            made_at?: string;
-            /** Proof Statement */
-            proof_statement?: string | null;
-            /** Recorded By */
-            recorded_by?: string | null;
-            /** @default open */
-            status: components["schemas"]["CommitmentStatus"];
-            /** Target Date */
-            target_date?: string | null;
-            /** Text */
-            text: string;
-            /** Validated At */
-            validated_at?: string | null;
-            /** Validated By */
-            validated_by?: string | null;
-        };
         /** CommitmentFlag */
         CommitmentFlag: {
             /**
@@ -11975,38 +8016,6 @@ export interface components {
             kind: "overdue" | "broken";
             /** Message */
             message: string;
-        };
-        /** CommitmentRequest */
-        CommitmentRequest: {
-            /** Company Id */
-            company_id: string;
-            /** Issue Id */
-            issue_id: string;
-            /** Proof Statement */
-            proof_statement?: string | null;
-            /** Target Date */
-            target_date?: string | null;
-            /** Text */
-            text: string;
-        };
-        /**
-         * CommitmentStatus
-         * @enum {string}
-         */
-        CommitmentStatus: "open" | "verified" | "missed";
-        /** CommitmentStatusRequest */
-        CommitmentStatusRequest: {
-            /** Company Id */
-            company_id: string;
-            /** Evidence */
-            evidence?: string | null;
-            /** Issue Id */
-            issue_id: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "verified" | "missed";
         };
         /** CompanyActivity */
         CompanyActivity: {
@@ -12226,23 +8235,10 @@ export interface components {
             /** Sector */
             sector: string | null;
         };
-        /** Comparison */
-        Comparison: {
-            /** A */
-            a: string;
-            /** B */
-            b: string;
-            /** Months */
-            months: number;
-            /** N Comparisons */
-            n_comparisons: number;
-            /** Reason */
-            reason?: string | null;
-            /**
-             * Verdict
-             * @enum {string}
-             */
-            verdict: "a_higher" | "b_higher" | "insufficient_data";
+        /** CompareRequest */
+        CompareRequest: {
+            a: components["schemas"]["TaxonomyRef"];
+            b: components["schemas"]["TaxonomyRef"];
         };
         /** ComparisonOut */
         ComparisonOut: {
@@ -12258,46 +8254,6 @@ export interface components {
             reason: string | null;
             /** Region */
             region: string;
-        };
-        /**
-         * CompositeSignalComponent
-         * @description One sub-signal inside a COMPOSITE StrategySpec -- the same
-         *     per-signal parameters a standalone MOMENTUM/VALUE/TEXT_SENTIMENT spec
-         *     would carry, minus everything about portfolio construction (buckets,
-         *     legs, holding period, rebalancing), which is decided once at the
-         *     composite level, not per component.
-         */
-        CompositeSignalComponent: {
-            /**
-             * Characteristic Lag Months
-             * @description VALUE/TEXT_SENTIMENT only.
-             * @default 0
-             */
-            characteristic_lag_months: number;
-            /**
-             * Characteristic Name
-             * @description VALUE/TEXT_SENTIMENT only.
-             */
-            characteristic_name?: string | null;
-            /**
-             * Formation Period Months
-             * @description MOMENTUM only.
-             * @default 0
-             */
-            formation_period_months: number;
-            /** @description MOMENTUM, VALUE, or TEXT_SENTIMENT -- never COMPOSITE (no nesting). */
-            signal_type: components["schemas"]["SignalType"];
-            /**
-             * Skip Month
-             * @description MOMENTUM only.
-             * @default false
-             */
-            skip_month: boolean;
-            /**
-             * Weight
-             * @description Relative weight in the rank-average; weights need not sum to 1 (they're normalized per-ticker by the weight actually applied -- see composite_scores).
-             */
-            weight: number;
         };
         /** ComputedRule */
         ComputedRule: {
@@ -12343,237 +8299,10 @@ export interface components {
          * @enum {string}
          */
         Confidence: "high" | "medium" | "low";
-        /**
-         * ConfirmRequest
-         * @description Only read for a `new_commitment` suggestion: each field overrides what Argus worded.
-         */
-        ConfirmRequest: {
-            /** Proof Statement */
-            proof_statement?: string | null;
-            /** Target Date */
-            target_date?: string | null;
-            /** Text */
-            text?: string | null;
-        };
-        /** ConfirmTiersRequest */
-        ConfirmTiersRequest: {
-            /** Issuer Ids */
-            issuer_ids?: string[] | null;
-        };
         /** Confirmed */
         Confirmed: {
             /** Confirmed */
             confirmed: number;
-        };
-        /** Constituent */
-        Constituent: {
-            /**
-             * Base Weight
-             * @description Before tilts, capping and the trajectory.
-             */
-            base_weight: number;
-            /**
-             * Capping Factor
-             * @description Final weight / weight before constraints, for this name.
-             * @default 1
-             */
-            capping_factor: number;
-            /** Company Id */
-            company_id: string;
-            /** Country */
-            country?: string | null;
-            /**
-             * Fx Rate
-             * @default 1
-             */
-            fx_rate: number;
-            /**
-             * Index Shares
-             * @default 0
-             */
-            index_shares: number;
-            /** Metrics */
-            metrics?: {
-                [key: string]: number;
-            };
-            /** Name */
-            name: string;
-            /** Price */
-            price: number;
-            /** Sector */
-            sector?: string | null;
-            /**
-             * Tilt Multiplier
-             * @default 1
-             */
-            tilt_multiplier: number;
-            /** Weight */
-            weight: number;
-        };
-        /**
-         * ConstraintSet
-         * @description Satisfied by the deterministic waterfall by default; optionally by a
-         *     least-squares projection -- see `solver` and `arp/index/capping.py`.
-         */
-        ConstraintSet: {
-            /** Group Caps */
-            group_caps?: components["schemas"]["GroupCap"][];
-            /**
-             * Max Constituents
-             * @description Cardinality ceiling. Needs integer variables -- see solver.mip_solver.
-             */
-            max_constituents?: number | null;
-            /**
-             * Max Iterations
-             * @default 200
-             */
-            max_iterations: number;
-            /**
-             * Min Constituents
-             * @description Cardinality floor, e.g. a diversification commitment. Needs integer variables.
-             */
-            min_constituents?: number | null;
-            /**
-             * Min Weight
-             * @description Minimum weight for a held constituent. By default this is a prune-and-redistribute heuristic: names below the threshold are dropped. Set solver.enforce_semicontinuous to make it the real constraint (w = 0 or w >= min_weight), which needs integer variables.
-             */
-            min_weight?: number | null;
-            /** Single Name Cap */
-            single_name_cap?: number | null;
-            solver?: components["schemas"]["ConstraintSolver"];
-            /**
-             * Ucits 5 10 40
-             * @description No issuer above 10%, and issuers above 5% summing to at most 40%.
-             * @default false
-             */
-            ucits_5_10_40: boolean;
-        };
-        /**
-         * ConstraintSolver
-         * @description How the constraint set is satisfied.
-         *
-         *     `waterfall` is the default and needs nothing installed: pin every
-         *     breach at its cap, redistribute pro-rata, repeat. It is byte-identical
-         *     everywhere and satisfies the constraints, but applies them in sequence
-         *     and makes no claim about how far it moves the weights to do so.
-         *
-         *     `least_squares` solves `min ||w - b||^2` over the whole constraint set
-         *     as one convex programme (see `arp/index/optimize.py`), so every
-         *     constraint binds simultaneously and the result is the *closest*
-         *     feasible portfolio to what the methodology asked for. It needs the
-         *     optional `optimize` extra, and the solver choice is part of the
-         *     calibration precisely because it can move the last digits.
-         *
-         *     `min_tracking_error` minimises ex-ante tracking error against the
-         *     benchmark subject to the same constraints, and `max_score` maximises an
-         *     index-weighted score subject to a tracking-error budget. Both need a
-         *     risk model as well as the solver -- which is a data licence or an
-         *     estimator, and the reason they sit behind `tracking_error_budget` and
-         *     `risk_model` rather than being the default.
-         */
-        ConstraintSolver: {
-            /**
-             * Enforce Semicontinuous
-             * @description Treat min_weight as the disjunction it really is -- a name is held at or above it, or not at all -- instead of pruning the smallest names. Needs integer variables.
-             * @default false
-             */
-            enforce_semicontinuous: boolean;
-            /**
-             * Fallback To Waterfall
-             * @description On solver failure or a failed verification, fall back to the waterfall and record an exception rather than failing the review.
-             * @default true
-             */
-            fallback_to_waterfall: boolean;
-            /**
-             * Method
-             * @default waterfall
-             * @enum {string}
-             */
-            method: "waterfall" | "least_squares" | "min_tracking_error" | "max_score";
-            /**
-             * Min Risk Coverage
-             * @description Minimum share of index weight the risk model must cover before a tracking-error budget is trusted. Below it the budget is an understatement dressed up as a control, so the review says so.
-             * @default 0.98
-             */
-            min_risk_coverage: number;
-            /**
-             * Mip Gap
-             * @description Optimality gap the integer solve must close. Left at 0 deliberately: any positive gap means the solver may return any incumbent within it, and which one it returns varies by version and machine.
-             * @default 0
-             */
-            mip_gap: number;
-            /**
-             * Mip Solver
-             * @description Backend for the integer problem. SCIP is the free one; the rest need a commercial licence. Pinned per calibration.
-             * @default SCIP
-             * @enum {string}
-             */
-            mip_solver: "SCIP" | "HIGHS" | "GUROBI" | "MOSEK" | "CPLEX";
-            /**
-             * Mip Time Limit Seconds
-             * @description Wall-clock ceiling on the integer solve. A truncated solve raises rather than returning its incumbent, so a slow machine produces a recorded failure instead of a different index.
-             * @default 120
-             */
-            mip_time_limit_seconds: number | null;
-            risk_model?: components["schemas"]["RiskModelSpec"];
-            /**
-             * Score Field
-             * @description method='max_score' only: the numeric field whose index-weighted value is maximised.
-             */
-            score_field?: string | null;
-            /**
-             * Solver
-             * @description Pinned per calibration: a solver swap is a methodology change, not an implementation detail.
-             * @default CLARABEL
-             * @enum {string}
-             */
-            solver: "CLARABEL" | "OSQP" | "SCS";
-            /**
-             * Tie Break Epsilon
-             * @description Integer problems routinely have several holdings that score identically, and which one a solver returns is arbitrary. A vanishing penalty on a fixed name ordering makes the choice a rule instead. Set 0 to disable.
-             * @default 1e-8
-             */
-            tie_break_epsilon: number;
-            /**
-             * Tracking Error Budget
-             * @description PRECEDENCE: where a tracking-error budget and a decarbonisation target cannot both hold, the budget binds and the target is recorded as missed with its shortfall carried forward. A risk limit is treated as the harder of the two; a methodology that wants the opposite must widen the budget explicitly. Annualised ex-ante tracking error ceiling versus the benchmark, e.g. 0.015 for 1.5%. Needs a risk model. Applies as a constraint to every method except min_tracking_error, which minimises it instead.
-             */
-            tracking_error_budget?: number | null;
-            /**
-             * Verify Tolerance
-             * @description Every constraint is re-checked in plain Python at this tolerance after the solve; a solver's own 'optimal' status is never taken as proof.
-             * @default 1e-7
-             */
-            verify_tolerance: number;
-        };
-        /**
-         * ConstructionSpec
-         * @description A complete, executable index methodology: the ordered composition of
-         *     every rule above. This is the object the UI edits.
-         */
-        ConstructionSpec: {
-            base_weighting?: components["schemas"]["BaseWeighting"];
-            calendar?: components["schemas"]["CalendarSpec"];
-            constraints?: components["schemas"]["ConstraintSet"];
-            /**
-             * Index Currency
-             * @default EUR
-             */
-            index_currency: string;
-            rounding?: components["schemas"]["RoundingPolicy"];
-            /**
-             * Screens
-             * @description Applied in order. Order matters and is part of the methodology.
-             */
-            screens?: (components["schemas"]["MetricThresholdScreen"] | components["schemas"]["FlagExclusionScreen"] | components["schemas"]["CategoryScreen"])[];
-            /** Selection */
-            selection?: components["schemas"]["SelectAll"] | components["schemas"]["BestInClassCoverage"] | components["schemas"]["AbsoluteThreshold"] | components["schemas"]["TopN"];
-            /**
-             * Tilts
-             * @description Applied in order, multiplicatively, onto the base weight.
-             */
-            tilts?: (components["schemas"]["MetricTilt"] | components["schemas"]["BucketTilt"])[];
-            trajectory?: components["schemas"]["DecarbonisationTrajectory"];
         };
         /** Contact */
         Contact: {
@@ -12688,13 +8417,6 @@ export interface components {
             /** Text */
             text: string | null;
         };
-        /** CoveragePreviewRequest */
-        CoveragePreviewRequest: {
-            /** Graph */
-            graph: {
-                [key: string]: unknown;
-            };
-        };
         /** CreateDraftRequest */
         CreateDraftRequest: {
             /** Company Id */
@@ -12715,43 +8437,6 @@ export interface components {
             name: string;
             /** Sector */
             sector?: string | null;
-        };
-        /** CreateRequest */
-        CreateRequest: {
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Id */
-            id?: string | null;
-            /** Name */
-            name: string;
-        };
-        /** CreateSpecRequest */
-        CreateSpecRequest: {
-            /** Paper Citation */
-            paper_citation: string;
-            /**
-             * Paper Text
-             * @description A pasted paper excerpt, or the user's own free-form methodology description -- mechanically identical to the extractor.
-             */
-            paper_text: string;
-        };
-        /** CreateStreamRequest */
-        CreateStreamRequest: {
-            /** Client Policy */
-            client_policy?: {
-                [key: string]: unknown;
-            } | null;
-            /** Name */
-            name: string;
-            /**
-             * Vehicle Type
-             * @default SMA
-             * @enum {string}
-             */
-            vehicle_type: "SMA" | "CCF" | "ETF";
         };
         /** CreateTaxonomyRequest */
         CreateTaxonomyRequest: {
@@ -12786,89 +8471,6 @@ export interface components {
              * @default false
              */
             use_sample_io: boolean;
-        };
-        /** Criterion */
-        Criterion: {
-            /** Column */
-            column: string;
-            /** Dimension Id */
-            dimension_id: string;
-            /**
-             * Direction
-             * @default higher
-             * @enum {string}
-             */
-            direction: "higher" | "lower";
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Required
-             * @description Relative mode: a company without a usable value here gets no score, with the reason, instead of a filled-in value. Applies whatever its weight; a disabled criterion is never required.
-             * @default false
-             */
-            required: boolean;
-            /**
-             * Weight
-             * @description Relative share of its dimension's weight. 0 parks it without deleting it.
-             * @default 1
-             */
-            weight: number;
-        };
-        /** CriterionContribution */
-        CriterionContribution: {
-            /** Column */
-            column: string;
-            /**
-             * Contribution
-             * @default 0
-             */
-            contribution: number;
-            /** Criterion Id */
-            criterion_id?: string | null;
-            /**
-             * Imputed
-             * @default false
-             */
-            imputed: boolean;
-            /**
-             * Low Confidence
-             * @default false
-             */
-            low_confidence: boolean;
-            /**
-             * Missing Reason
-             * @description Why the value was missing, when it was.
-             */
-            missing_reason?: string | null;
-            /** Normalised */
-            normalised?: number | null;
-            /** Overridden From */
-            overridden_from?: number | null;
-            override?: components["schemas"]["LevelOverride"] | null;
-            /**
-             * Value Id
-             * @description The authoritative_values row this criterion read, if any.
-             */
-            value_id?: number | null;
-            /**
-             * Weight
-             * @default 0
-             */
-            weight: number;
-        };
-        /** DashboardItem */
-        DashboardItem: {
-            /** Id */
-            id: number;
-            /** Published */
-            published: boolean;
-            /** Slug */
-            slug: string;
-            /** Title */
-            title: string;
         };
         /**
          * DataPointObservation
@@ -12947,245 +8549,12 @@ export interface components {
              */
             version: number;
         };
-        /** DataSource */
-        DataSource: {
-            /** Files */
-            files?: string[];
-            /**
-             * Kind
-             * @constant
-             */
-            kind: "constituents";
-            /** Params */
-            params?: {
-                [key: string]: unknown;
-            };
-        };
         /** DatasetColumn */
         DatasetColumn: {
             /** @default number */
             kind: components["schemas"]["ColumnKind"];
             /** Name */
             name: string;
-        };
-        /** DatasetEntry */
-        DatasetEntry: {
-            /** Files */
-            files: {
-                [key: string]: string;
-            };
-            /** Major */
-            major: number;
-            /** Name */
-            name: string;
-            /** Rows */
-            rows: number;
-            /** Schema Version */
-            schema_version: string;
-        };
-        /**
-         * DatasetSummary
-         * @description What the Data and Profile tabs render. Rows are capped: a 4,000-row
-         *     universe is scored server-side and only ever previewed in the UI.
-         */
-        DatasetSummary: {
-            /** As Of */
-            as_of?: string | null;
-            /** Calculated Columns */
-            calculated_columns?: string[];
-            /** Columns */
-            columns: string[];
-            /**
-             * Created At
-             * @description When the dataset was added: tells two uploads of the same file apart.
-             */
-            created_at: string;
-            /** Dataset Id */
-            dataset_id: string;
-            /**
-             * Has Confidence
-             * @default false
-             */
-            has_confidence: boolean;
-            /** Name */
-            name: string;
-            /** Preview */
-            preview: {
-                [key: string]: string;
-            }[];
-            /** Profiles */
-            profiles: components["schemas"]["ColumnProfile"][];
-            /** Proposals */
-            proposals: components["schemas"]["RoleProposal"][];
-            /** Row Count */
-            row_count: number;
-            /** Rule Audit */
-            rule_audit?: components["schemas"]["AuditEntry"][];
-            /**
-             * Rule Inputs
-             * @description The preview rows typed exactly as the rule engine sees them -- what the browser evaluates a rule graph against while it is being edited, so its preview and the server's score agree.
-             */
-            rule_inputs?: {
-                [key: string]: unknown;
-            }[];
-            /** Source */
-            source: string;
-            /** Source Ref */
-            source_ref?: string | null;
-        };
-        /** DatasetUploadResponse */
-        DatasetUploadResponse: {
-            /** First Date */
-            first_date: string;
-            /** Last Date */
-            last_date: string;
-            /**
-             * Ref
-             * @description Stored file name; pass it back as prices_ref or a characteristics_refs value.
-             */
-            ref: string;
-            /** Rows */
-            rows: number;
-            /**
-             * Tickers
-             * @description The header's ticker names, in file order.
-             */
-            tickers: string[];
-        };
-        /**
-         * DecarbonisationTrajectory
-         * @description The EU PAB/CTB-shaped constraint, and the only part of the stack
-         *     whose result depends on prior reviews.
-         *
-         *     Two reductions bind at once and one of them moves: `annual_reduction_rate`
-         *     decays geometrically from a *fixed base*, while
-         *     `universe_reduction_pct` is measured against the investable universe as
-         *     it stands at *this* review. The engine takes whichever is tighter and
-         *     records which one bound.
-         *
-         *     `compensate_missed_targets` implements Article 8 of Regulation (EU)
-         *     2020/1818: a year in which the target was missed is owed, and the
-         *     shortfall is carried into the next review's target.
-         */
-        DecarbonisationTrajectory: {
-            /**
-             * Annual Reduction Rate
-             * @default 0.07
-             */
-            annual_reduction_rate: number;
-            /**
-             * Base Date
-             * @description ISO date. None means the first review becomes the base.
-             */
-            base_date?: string | null;
-            /**
-             * Compensate Missed Targets
-             * @default true
-             */
-            compensate_missed_targets: boolean;
-            /**
-             * Enabled
-             * @default false
-             */
-            enabled: boolean;
-            /**
-             * Max Tilt Strength
-             * @description Bisection bound on the exponential tilt that meets the target.
-             * @default 50
-             */
-            max_tilt_strength: number;
-            /**
-             * Metric Field
-             * @default ghg_intensity
-             */
-            metric_field: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /**
-             * Tolerance
-             * @default 0.000001
-             */
-            tolerance: number;
-            /**
-             * Universe Reduction Pct
-             * @description 0.30 for an EU CTB, 0.50 for an EU PAB.
-             */
-            universe_reduction_pct?: number | null;
-        };
-        /**
-         * DecisionComparison
-         * @description The same framework applied to two snapshots. This is the question
-         *     the stewardship module exists to answer -- did anything actually move
-         *     -- and it is only meaningful with the framework version pinned, which
-         *     is why both are recorded here.
-         */
-        DecisionComparison: {
-            /**
-             * Caveat
-             * @description A limitation of the comparison that does not invalidate it -- chiefly that a rank-based normalisation can only show movement relative to the field, never absolute improvement.
-             */
-            caveat?: string | null;
-            /**
-             * Comparable
-             * @default true
-             */
-            comparable: boolean;
-            /**
-             * Cut Points
-             * @description The cut-points the later snapshot was tiered on.
-             */
-            cut_points?: number[];
-            /**
-             * Cuts Moved
-             * @description Set when the two snapshots were tiered on different cut-points, so a tier can change on an unchanged score. The studio and CLI hold the earlier snapshot's cuts, which leaves this empty.
-             */
-            cuts_moved?: string | null;
-            /**
-             * Entered
-             * @default 0
-             */
-            entered: number;
-            /** Framework Id */
-            framework_id: string;
-            /** Framework Version */
-            framework_version: number;
-            /**
-             * Improved
-             * @default 0
-             */
-            improved: number;
-            /** Incomparable Reason */
-            incomparable_reason?: string | null;
-            /** Label After */
-            label_after: string;
-            /** Label Before */
-            label_before: string;
-            /**
-             * Left
-             * @default 0
-             */
-            left: number;
-            /**
-             * Missing Columns
-             * @description Columns the framework uses that either snapshot lacks; movement there is not reliable.
-             */
-            missing_columns?: string[];
-            /** Movements */
-            movements?: components["schemas"]["EntityMovement"][];
-            /**
-             * Unchanged
-             * @default 0
-             */
-            unchanged: number;
-            /**
-             * Worsened
-             * @default 0
-             */
-            worsened: number;
         };
         /**
          * DecisionKind
@@ -13210,81 +8579,6 @@ export interface components {
          * @enum {string}
          */
         DecisionReason: "confirmed" | "wrong_value" | "wrong_unit_or_scale" | "wrong_period" | "wrong_entity" | "not_disclosed" | "bad_source" | "needs_expert" | "other" | "span_moved";
-        /** DecisionRequest */
-        DecisionRequest: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "graduate" | "shelve";
-        };
-        /**
-         * DecisionResult
-         * @description The output of applying one framework version to one dataset.
-         */
-        DecisionResult: {
-            /** Audit */
-            audit?: components["schemas"]["AuditEntry"][];
-            /** Computed At */
-            computed_at?: string;
-            /**
-             * Cuts Origin
-             * @default quantile
-             * @enum {string}
-             */
-            cuts_origin: "quantile" | "breaks" | "absolute";
-            /** Dataset Id */
-            dataset_id?: string | null;
-            /** Effective Cuts */
-            effective_cuts?: number[];
-            /** Effective Weights */
-            effective_weights?: {
-                [key: string]: number;
-            };
-            /** Entities */
-            entities?: components["schemas"]["EntityDecision"][];
-            /**
-             * Excluded Count
-             * @default 0
-             */
-            excluded_count: number;
-            /** Framework Id */
-            framework_id: string;
-            /** Framework Version */
-            framework_version: number;
-            /** Histogram */
-            histogram?: components["schemas"]["HistogramBin"][];
-            /**
-             * Insufficient Count
-             * @default 0
-             */
-            insufficient_count: number;
-            /**
-             * Missing Columns
-             * @description Columns the framework uses that this table lacks. A gate on one cannot fire and a criterion drops out, so the result is flagged and cannot be published.
-             */
-            missing_columns?: string[];
-            /**
-             * Norm
-             * @default percentile
-             * @enum {string}
-             */
-            norm: "percentile" | "minmax" | "zscore";
-            /**
-             * Scored Count
-             * @default 0
-             */
-            scored_count: number;
-            /**
-             * Tier Inputs
-             * @description What a tier graph sees for the first rows (band, score, rank, columns...) -- the browser evaluates the tier graph against these while it is being edited.
-             */
-            tier_inputs?: {
-                [key: string]: unknown;
-            }[];
-            /** Tier Summary */
-            tier_summary?: components["schemas"]["TierSummary"][];
-        };
         /** DeckSettings */
         DeckSettings: {
             /**
@@ -13336,56 +8630,15 @@ export interface components {
             text: string;
         };
         /**
-         * DeflatedSharpeAssessment
-         * @description Output of arp/replication/deflated_sharpe.py's Probabilistic/
-         *     Deflated Sharpe Ratio computation (Bailey & Lopez de Prado) for one
-         *     leg's monthly return series -- a multiple-testing-aware complement to
-         *     the plain t-stat check in compare.py, not a replacement for it: a
-         *     result can pass the plain t-stat hurdle and still fail here once the
-         *     number of variants actually tried (StrategySpec.num_trials_attempted)
-         *     is accounted for.
-         *
-         *     All Sharpe-ratio fields are in PER-PERIOD (monthly) units, not
-         *     annualized -- the PSR/DSR formulas are derived in per-period units,
-         *     and annualizing first would silently misapply them.
-         */
-        DeflatedSharpeAssessment: {
-            /**
-             * Deflated Sharpe Ratio
-             * @description PSR(expected_max_sharpe_under_null): probability the true Sharpe ratio exceeds what pure luck across n_trials variants would produce. The trial-count-aware figure; prefer this over probabilistic_sharpe_ratio whenever n_trials > 1.
-             */
-            deflated_sharpe_ratio?: number | null;
-            /**
-             * Expected Max Sharpe Under Null Period
-             * @description E[max Sharpe] expected from n_trials variants under zero true skill -- the DSR benchmark.
-             */
-            expected_max_sharpe_under_null_period?: number | null;
-            /** Kurtosis */
-            kurtosis?: number | null;
-            /** N Obs */
-            n_obs: number;
-            /** N Trials */
-            n_trials: number;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /**
-             * Probabilistic Sharpe Ratio
-             * @description PSR(0): probability the TRUE per-period Sharpe ratio exceeds zero, given n_obs/skew/kurtosis. Ignores n_trials.
-             */
-            probabilistic_sharpe_ratio?: number | null;
-            /** Sharpe Ratio Period */
-            sharpe_ratio_period?: number | null;
-            /** Skewness */
-            skewness?: number | null;
-        };
-        /**
          * DerivationMethod
          * @enum {string}
          */
         DerivationMethod: "llm_draft" | "industry_anchored" | "authority_source" | "etf_index_holdings" | "news_transcript_mining" | "empirical" | "emerging_signal_discovery" | "merged" | "stock_inference" | "manual";
+        /** DeriveRequest */
+        DeriveRequest: {
+            /** Cells */
+            cells: components["schemas"]["CellRef"][];
+        };
         /**
          * DerivedRule
          * @description A boolean computed from other boolean fields by three-valued logic; never extracted.
@@ -13406,28 +8659,6 @@ export interface components {
              * @description At least this many of all_of + any_of are True.
              */
             min_true?: number | null;
-        };
-        /** DesignRequest */
-        DesignRequest: {
-            /** Brief */
-            brief: string;
-        };
-        /** DesignResult */
-        DesignResult: {
-            /** Clarification Needed */
-            clarification_needed?: string | null;
-            /** Dashboard Id */
-            dashboard_id?: number | null;
-            plan?: components["schemas"]["ChartPlan"] | null;
-            /**
-             * Rejected
-             * @default []
-             */
-            rejected: string[];
-            /** Slug */
-            slug?: string | null;
-            /** Url */
-            url?: string | null;
         };
         /** DeskChatCreated */
         DeskChatCreated: {
@@ -13598,43 +8829,10 @@ export interface components {
             /** Status */
             status: string;
         };
-        /**
-         * Dimension
-         * @description A group of criteria that measure the same underlying thing. The
-         *     whole point of grouping is that a dimension's weight is shared by its
-         *     members, so three ways of saying the same thing don't earn three
-         *     times the weight.
-         */
-        Dimension: {
-            /**
-             * Derived From
-             * @description Columns the grouping was derived over.
-             */
-            derived_from?: string[];
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * Weight
-             * @default 1
-             */
-            weight: number;
-        };
         /** DisconfirmRequest */
         DisconfirmRequest: {
             /** Reason */
             reason: string;
-        };
-        /** DiscoverRequest */
-        DiscoverRequest: {
-            /**
-             * Max Candidates
-             * @default 10
-             */
-            max_candidates: number;
-            /** Topic */
-            topic: string;
         };
         /** DiscoverSourcesRequest */
         DiscoverSourcesRequest: {
@@ -13830,20 +9028,6 @@ export interface components {
             /** Criteria Text */
             criteria_text: string;
         };
-        /** EmbedRequest */
-        EmbedRequest: {
-            /** Company Id */
-            company_id?: string | null;
-            /** Dashboard Id */
-            dashboard_id: string;
-        };
-        /** EmbedToken */
-        EmbedToken: {
-            /** Embedded Id */
-            embedded_id: string;
-            /** Token */
-            token: string;
-        };
         /** EmergingThemesRunRequest */
         EmergingThemesRunRequest: {
             /** Companies */
@@ -13886,121 +9070,6 @@ export interface components {
             /** Yes */
             yes: boolean;
         };
-        /** EntityDecision */
-        EntityDecision: {
-            /** Cohort */
-            cohort?: string | null;
-            /** Contributions */
-            contributions?: components["schemas"]["CriterionContribution"][];
-            /**
-             * Coverage
-             * @default 0
-             */
-            coverage: number;
-            /** Dimension Scores */
-            dimension_scores?: {
-                [key: string]: number | null;
-            };
-            /** Entity Key */
-            entity_key: string;
-            /** Grounded Coverage */
-            grounded_coverage?: number | null;
-            /**
-             * Leverage
-             * @description size * (100 - score) / 100 -- position size times the gap to a perfect score. The ordering a stewardship team actually wants: where does engagement move the most.
-             */
-            leverage?: number | null;
-            /** Leverage Rank */
-            leverage_rank?: number | null;
-            /** Name */
-            name: string;
-            /** Notes */
-            notes?: string[];
-            /** Rank */
-            rank?: number | null;
-            /** Rank Max */
-            rank_max?: number | null;
-            /** Rank Min */
-            rank_min?: number | null;
-            /**
-             * Reasons
-             * @description no_score: one `required_missing: <column> (<reason>)` per missing required criterion.
-             */
-            reasons?: string[];
-            /** Score */
-            score?: number | null;
-            /** Segment */
-            segment?: string | null;
-            /** Size */
-            size?: number | null;
-            /**
-             * Status
-             * @default scored
-             * @enum {string}
-             */
-            status: "scored" | "excluded" | "insufficient" | "no_score";
-            /** Tier */
-            tier?: number | null;
-            /** Tier Action */
-            tier_action?: string | null;
-            /** Tier Name */
-            tier_name?: string | null;
-        };
-        /** EntityMovement */
-        EntityMovement: {
-            /**
-             * Drivers
-             * @description Criteria whose contribution moved most, largest first.
-             */
-            drivers?: string[];
-            /** Entity Key */
-            entity_key: string;
-            /** Name */
-            name: string;
-            /** Rank After */
-            rank_after?: number | null;
-            /** Rank Before */
-            rank_before?: number | null;
-            /** Rank Delta */
-            rank_delta?: number | null;
-            /** Score After */
-            score_after?: number | null;
-            /** Score Before */
-            score_before?: number | null;
-            /** Score Delta */
-            score_delta?: number | null;
-            /** Status After */
-            status_after?: ("scored" | "excluded" | "insufficient" | "no_score") | null;
-            /** Status Before */
-            status_before?: ("scored" | "excluded" | "insufficient" | "no_score") | null;
-            /** Tier After */
-            tier_after?: number | null;
-            /** Tier Before */
-            tier_before?: number | null;
-            /**
-             * Tier Delta
-             * @description Negative is an improvement: a lower tier number is better.
-             */
-            tier_delta?: number | null;
-        };
-        /** EntitySensitivity */
-        EntitySensitivity: {
-            /** Entity Key */
-            entity_key: string;
-            /**
-             * Min Delta Pct
-             * @description The smallest weight change that flips the tier.
-             */
-            min_delta_pct?: number | null;
-            /** Name */
-            name: string;
-            /** Score */
-            score?: number | null;
-            /** Tier */
-            tier?: number | null;
-            /** Tipping Points */
-            tipping_points?: components["schemas"]["TippingPoint"][];
-        };
         /** EscalateRequest */
         EscalateRequest: {
             /**
@@ -14009,13 +9078,6 @@ export interface components {
              */
             reason: string;
             stage: components["schemas"]["EscalationStage"];
-        };
-        /** EscalationPreviewRequest */
-        EscalationPreviewRequest: {
-            /** Graph */
-            graph: {
-                [key: string]: unknown;
-            };
         };
         /**
          * EscalationStage
@@ -14027,174 +9089,6 @@ export interface components {
          * @enum {string}
          */
         EscalationStage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
-        /** EvidenceReport */
-        EvidenceReport: {
-            /** Contamination Gap Ic */
-            contamination_gap_ic: number | null;
-            /** N Trials */
-            n_trials: number;
-            /** Overlap */
-            overlap: {
-                [key: string]: number | null;
-            };
-            /** Windows */
-            windows: components["schemas"]["WindowEvidence"][];
-        };
-        /**
-         * EvidenceSuggestion
-         * @description A pending answer from Argus that a person confirms or rejects (`stw_evidence_suggestions`).
-         */
-        EvidenceSuggestion: {
-            /** Activity Id */
-            activity_id?: string | null;
-            /** Company Id */
-            company_id: string;
-            /** Created At */
-            created_at?: string;
-            /** Created Commitment Id */
-            created_commitment_id?: string | null;
-            /** Decided At */
-            decided_at?: string | null;
-            /** Decided By */
-            decided_by?: string | null;
-            /** Doc Id */
-            doc_id?: string | null;
-            /** Doc Title */
-            doc_title?: string | null;
-            /** Doc Type */
-            doc_type?: string | null;
-            /** Engagement Id */
-            engagement_id: string;
-            /** External Id */
-            external_id?: string | null;
-            /** Item Id */
-            item_id?: string | null;
-            /** Item Kind */
-            item_kind?: ("objective" | "commitment" | "topic") | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "evidence" | "new_commitment";
-            /** Page */
-            page?: number | null;
-            /** Proof Statement */
-            proof_statement?: string | null;
-            /** Quote */
-            quote: string;
-            /** Reason */
-            reason?: string | null;
-            /** Reject Reason */
-            reject_reason?: string | null;
-            /**
-             * Source
-             * @default app
-             */
-            source: string;
-            /**
-             * Status
-             * @default pending
-             * @enum {string}
-             */
-            status: "pending" | "confirmed" | "rejected";
-            /** Suggestion Id */
-            suggestion_id?: string;
-            /** Target Date */
-            target_date?: string | null;
-            /** Text */
-            text?: string | null;
-            /** Verdict */
-            verdict?: ("found" | "against") | null;
-        };
-        /** ExceptionDecisionRequest */
-        ExceptionDecisionRequest: {
-            /** Client Step */
-            client_step: string;
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "adopt" | "decline";
-            /** Issue Id */
-            issue_id: string;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-        };
-        /** ExperimentDetail */
-        ExperimentDetail: {
-            /** Created At */
-            created_at: string;
-            /** Cutoff */
-            cutoff?: string | null;
-            /**
-             * Cutoff Status
-             * @enum {string}
-             */
-            cutoff_status: "none" | "recorded" | "unknown";
-            /** Data Version */
-            data_version: string;
-            /** Decided At */
-            decided_at?: string | null;
-            /** Decided By */
-            decided_by?: string | null;
-            /**
-             * Decision
-             * @default none
-             * @enum {string}
-             */
-            decision: "none" | "graduate" | "shelve";
-            evidence: components["schemas"]["EvidenceReport"];
-            /** Experiment Id */
-            experiment_id: string;
-            /** Model */
-            model: string | null;
-            /**
-             * Notes
-             * @default {}
-             */
-            notes: {
-                [key: string]: unknown;
-            };
-            recipe: components["schemas"]["Recipe"];
-        };
-        /** ExperimentSummary */
-        ExperimentSummary: {
-            /** Category */
-            category: string;
-            /** Cost Bps */
-            cost_bps: number;
-            /** Created At */
-            created_at: string;
-            /** Cutoff */
-            cutoff: string | null;
-            /**
-             * Cutoff Status
-             * @enum {string}
-             */
-            cutoff_status: "none" | "recorded" | "unknown";
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "none" | "graduate" | "shelve";
-            /** Experiment Id */
-            experiment_id: string;
-            /** Method */
-            method: string;
-            /** Model */
-            model: string | null;
-            /** N Trials */
-            n_trials: number;
-            /** Universe */
-            universe: string;
-            /** Window End */
-            window_end: string;
-            /** Window Start */
-            window_start: string;
-        };
         /** Exploration */
         Exploration: {
             /** Accepted At */
@@ -14251,30 +9145,6 @@ export interface components {
             question: string;
             /** Source Ask Id */
             source_ask_id?: string | null;
-        };
-        /** ExportRequest */
-        ExportRequest: {
-            /** Dashboard Id */
-            dashboard_id: number;
-        };
-        /** ExportedDashboard */
-        ExportedDashboard: {
-            /** File */
-            file: string;
-            /**
-             * Scoped
-             * @default false
-             */
-            scoped: boolean;
-            /** Slug */
-            slug: string;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "template" | "superset-export";
-            /** Title */
-            title: string;
         };
         /** Exposure */
         Exposure: {
@@ -14510,53 +9380,6 @@ export interface components {
             /** State */
             state?: ("kept" | "removed") | null;
         };
-        /** FindCommitmentsResult */
-        FindCommitmentsResult: {
-            /** Skipped */
-            skipped: number;
-            /** Suggestions */
-            suggestions: number;
-            /** Ungrounded */
-            ungrounded: number;
-        };
-        /**
-         * FlagExclusionScreen
-         * @description Exclude companies whose boolean field equals `exclude_when` --
-         *     norms-based screens, controversial weapons, controversy flags.
-         */
-        FlagExclusionScreen: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Exclude When
-             * @default true
-             */
-            exclude_when: boolean;
-            /** Field */
-            field: string;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /** Rule Id */
-            rule_id?: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "flag_exclusion";
-        };
         /** FlagOut */
         FlagOut: {
             /** Cite */
@@ -14689,10 +9512,6 @@ export interface components {
              * @default false
              */
             batch: boolean;
-            /** Decision Framework Id */
-            decision_framework_id?: string | null;
-            /** Decision Framework Version */
-            decision_framework_version?: number | null;
             /** Evidence Passages */
             evidence_passages?: number | null;
             /**
@@ -14713,102 +9532,6 @@ export interface components {
              * @default derived
              */
             name: string;
-        };
-        /** FromSourceRequest */
-        FromSourceRequest: {
-            /** As Of */
-            as_of?: string | null;
-            /**
-             * Company Ids
-             * @description source_values: registry company ids, one row each.
-             */
-            company_ids?: string[] | null;
-            /**
-             * Framework Id
-             * @description authoritative: the authoritative framework to read.
-             */
-            framework_id?: string | null;
-            /**
-             * Include Indicators
-             * @description transition_plan_run: one Yes/No column per indicator.
-             * @default false
-             */
-            include_indicators: boolean;
-            /**
-             * Outputs
-             * @description authoritative: the outputs to include (default all).
-             */
-            outputs?: string[] | null;
-            /**
-             * Picks
-             * @description source_values: the fields to read, with optional aliases.
-             */
-            picks?: components["schemas"]["SourcePick"][] | null;
-            /** Portfolio Ids */
-            portfolio_ids?: string[] | null;
-            /**
-             * Region
-             * @description transition_barrier: one of the matrix's three jurisdictions.
-             */
-            region?: string | null;
-            /** Run Id */
-            run_id?: string | null;
-            /**
-             * Run Ids
-             * @description joined_runs: two or more transition plan, extraction, financials or TNFD runs to join by company. replication_runs: defaults to every strategy_replication run.
-             */
-            run_ids?: string[] | null;
-            /** Sectors */
-            sectors?: string[] | null;
-            /**
-             * Source
-             * @description transition_plan_run | extraction_run | financials_run | tnfd_run | joined_runs | theme_run | portfolio_snapshot | transition_barrier | emerging_themes_run | replication_runs
-             */
-            source: string;
-        };
-        /** FundOverlap */
-        FundOverlap: {
-            /** As Of */
-            as_of: string | null;
-            /** Companies */
-            companies: number;
-            /** Cycle */
-            cycle: string;
-            /** Funds */
-            funds: components["schemas"]["OverlapFund"][];
-            /** Pairs */
-            pairs: components["schemas"]["OverlapPair"][];
-            /** Shared Selections */
-            shared_selections: components["schemas"]["SharedSelection"][];
-        };
-        /**
-         * GateRule
-         * @description A rule evaluated *before* the score exists. A knockout is a
-         *     decision, not a deduction -- an excluded entity never reaches the
-         *     average, where a strong score elsewhere could dilute it.
-         */
-        GateRule: {
-            /** Column */
-            column: string;
-            /** Id */
-            id?: string;
-            /**
-             * Op
-             * @default is
-             * @enum {string}
-             */
-            op: "is" | "isnot" | "lt" | "gt" | "eq";
-            /**
-             * Outcome
-             * @default demote
-             * @enum {string}
-             */
-            outcome: "exclude" | "demote" | "flag";
-            /**
-             * Value
-             * @default Yes
-             */
-            value: string;
         };
         /**
          * GicsMatch
@@ -14840,21 +9563,6 @@ export interface components {
             simulated: boolean;
             /** Value */
             value: number | string | boolean;
-        };
-        /** GroupCap */
-        GroupCap: {
-            /**
-             * Dimension
-             * @default sector
-             */
-            dimension: string;
-            /**
-             * Label
-             * @default
-             */
-            label: string;
-            /** Max Weight */
-            max_weight: number;
         };
         /** GroupRequest */
         GroupRequest: {
@@ -14891,15 +9599,6 @@ export interface components {
             /** Weight Pct */
             weight_pct: number | null;
         };
-        /** HistogramBin */
-        HistogramBin: {
-            /** Count */
-            count: number;
-            /** Lower */
-            lower: number;
-            /** Upper */
-            upper: number;
-        };
         /** HistoryTurn */
         HistoryTurn: {
             /** Question */
@@ -14910,7 +9609,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "portfolio" | "smart_search" | "transition_plan" | "benchmark_sectors" | "none";
+            tool: "portfolio" | "smart_search" | "transition_plan" | "none";
         };
         /**
          * HolderConfig
@@ -15015,24 +9714,6 @@ export interface components {
              */
             portfolio_ids?: string[];
         };
-        /** IcSummary */
-        IcSummary: {
-            /** Hit Rate */
-            hit_rate: number | null;
-            /** Mean */
-            mean: number | null;
-            /** N */
-            n: number;
-            /** T Nw */
-            t_nw: number | null;
-        };
-        /** IcioCode */
-        IcioCode: {
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
-        };
         /** IdentifierOut */
         IdentifierOut: {
             /** Scheme */
@@ -15060,13 +9741,6 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
-        /** ImportRequest */
-        ImportRequest: {
-            /** Template */
-            template: {
-                [key: string]: unknown;
-            };
-        };
         /** InboxRow */
         InboxRow: {
             /** Exploration Id */
@@ -15086,221 +9760,16 @@ export interface components {
             title: string;
         };
         /**
-         * IndexCalibration
-         * @description A saved, versioned, effective-dated construction spec.
-         *
-         *     Versions are append-only, exactly like the taxonomy library: editing a
-         *     calibration creates a new version rather than overwriting history, and
-         *     `effective_from` means the engine resolves the version *in force on the
-         *     review date* rather than the latest one -- otherwise today's parameters
-         *     silently rewrite past reviews.
-         */
-        IndexCalibration: {
-            /**
-             * Approved By
-             * @description Committee minute references, e.g. 'IC-2026-06-11'.
-             */
-            approved_by?: string[];
-            /** Based On Version */
-            based_on_version?: number | null;
-            /** Calibration Id */
-            calibration_id?: string;
-            /** Created At */
-            created_at?: string;
-            /**
-             * Created By
-             * @description user_id of the author. None on calibrations saved before four-eyes.
-             */
-            created_by?: string | null;
-            /**
-             * Effective From
-             * @description ISO date. The first review date this version governs.
-             */
-            effective_from: string;
-            /** Effective To */
-            effective_to?: string | null;
-            /** Name */
-            name: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            spec: components["schemas"]["ConstructionSpec"];
-            /**
-             * Version
-             * @default 1
-             */
-            version: number;
-        };
-        /**
-         * IndexCandidate
-         * @description One company as the index engine sees it on one selection date.
-         *
-         *     Numeric, boolean and categorical attributes are kept in three separate
-         *     maps rather than as fixed fields so a methodology can screen or tilt on
-         *     any data point the pipeline produces (ESG score, GHG intensity,
-         *     thematic relevance, coal revenue share, LCT category, ISS Prime status)
-         *     without a schema change -- and so the UI can offer exactly the fields
-         *     that are actually populated.
-         */
-        IndexCandidate: {
-            /**
-             * Categories
-             * @description Categorical attributes, e.g. {"lct_category": "solutions"}.
-             */
-            categories?: {
-                [key: string]: string;
-            };
-            /** Company Id */
-            company_id: string;
-            /** Country */
-            country?: string | null;
-            /**
-             * Currency
-             * @default EUR
-             */
-            currency: string;
-            /**
-             * Flags
-             * @description Boolean attributes, e.g. {"norms_violation": False}.
-             */
-            flags?: {
-                [key: string]: boolean;
-            };
-            /**
-             * Free Float Factor
-             * @default 1
-             */
-            free_float_factor: number;
-            /**
-             * Fx Rate
-             * @description To the index currency, on the weight reference date.
-             * @default 1
-             */
-            fx_rate: number;
-            /**
-             * Metrics
-             * @description Numeric attributes, e.g. {"esg_score": 7.1, "ghg_intensity": 84.0}.
-             */
-            metrics?: {
-                [key: string]: number;
-            };
-            /** Name */
-            name: string;
-            /**
-             * Price
-             * @description Close on the weight reference date, in `currency`.
-             */
-            price: number;
-            /** Sector */
-            sector?: string | null;
-            /** Shares Outstanding */
-            shares_outstanding: number;
-            /**
-             * Simulated Fields
-             * @description Metrics, flags and categories above whose value is simulated, not real data.
-             */
-            simulated_fields?: string[];
-        };
-        /** IndexLevelPoint */
-        IndexLevelPoint: {
-            /** Constituents Priced */
-            constituents_priced: number;
-            /** Date */
-            date: string;
-            /** Divisor */
-            divisor: number;
-            /** Level */
-            level: number;
-            /** Market Cap */
-            market_cap: number;
-        };
-        /**
-         * IndexState
-         * @description What this review must remember for the next one.
-         *
-         *     The existence of this object is the whole reason a path-dependent
-         *     methodology is more than a config flag: a review is
-         *     `f(data, spec, state[t-1])`, not `f(data, spec)`.
-         */
-        IndexState: {
-            /** Achieved Metric Value */
-            achieved_metric_value?: number | null;
-            /** Base Date */
-            base_date?: string | null;
-            /**
-             * Base Metric Value
-             * @description Weighted-average metric at the base date -- the anchor of the trajectory.
-             */
-            base_metric_value?: number | null;
-            /**
-             * Binding Constraint
-             * @default none
-             * @enum {string}
-             */
-            binding_constraint: "none" | "trajectory" | "universe_relative";
-            /** Divisor */
-            divisor?: number | null;
-            /** Index Id */
-            index_id: string;
-            /** Index Level */
-            index_level?: number | null;
-            /**
-             * Prior Index Shares
-             * @description Index shares fixed at this review. With prior_prices these let the next review reconstruct the *drifted* weights it is actually trading away from, which is what turnover has to be measured against.
-             */
-            prior_index_shares?: {
-                [key: string]: number;
-            };
-            /**
-             * Prior Prices
-             * @description Price x FX in index currency at this review, so a name absent from the next universe carries its last price.
-             */
-            prior_prices?: {
-                [key: string]: number;
-            };
-            /**
-             * Prior Weights
-             * @description Target weights set at this review, before any price drift.
-             */
-            prior_weights?: {
-                [key: string]: number;
-            };
-            /** Required Metric Value */
-            required_metric_value?: number | null;
-            /** Review Date */
-            review_date: string;
-            /**
-             * Shortfall Carry
-             * @description Fractional shortfall owed to the next review under Article 8.
-             * @default 0
-             */
-            shortfall_carry: number;
-            /** Universe Metric Value */
-            universe_metric_value?: number | null;
-        };
-        /**
          * IndicatorCategory
          * @enum {string}
          */
         IndicatorCategory: "target" | "governance" | "strategy" | "tracking";
-        /**
-         * InfluenceLevel
-         * @enum {string}
-         */
-        InfluenceLevel: "1" | "2" | "3" | "4A" | "4B" | "5";
         /** InstantiateRequest */
         InstantiateRequest: {
             /** Source */
             source: string;
             /** Version */
             version?: number | null;
-        };
-        /** Instructions */
-        Instructions: {
-            /** Instructions */
-            instructions?: string | null;
         };
         /** IntakeReport */
         IntakeReport: {
@@ -15491,116 +9960,6 @@ export interface components {
             theme: "light" | "dark";
         };
         /**
-         * LegPerformance
-         * @description One portfolio leg's (long, short, or long-short spread) performance --
-         *     either as reported by the paper, or as measured by a replication
-         *     backtest (arp/replication/metrics.py computes the latter with identical
-         *     field names so the two are directly comparable in compare.py).
-         */
-        LegPerformance: {
-            /** Alpha Annualized Pct */
-            alpha_annualized_pct?: number | null;
-            /** Annualized Return Pct */
-            annualized_return_pct?: number | null;
-            /** Annualized Volatility Pct */
-            annualized_volatility_pct?: number | null;
-            /** Beta */
-            beta?: number | null;
-            /** Max Drawdown Pct */
-            max_drawdown_pct?: number | null;
-            /** Monthly Mean Return Pct */
-            monthly_mean_return_pct?: number | null;
-            /** Sharpe Ratio */
-            sharpe_ratio?: number | null;
-            /** T Stat */
-            t_stat?: number | null;
-        };
-        /**
-         * LevelCriterion
-         * @description A criterion scored on the framework's fixed scale, from the company's
-         *     own data only. Rules are tried in order and the first that holds sets
-         *     the level; a row none of them fits gets `otherwise`, or no level at all
-         *     (missing, which the sufficiency gate then counts).
-         */
-        LevelCriterion: {
-            /**
-             * Dimension Id
-             * @description The cluster this criterion belongs to.
-             */
-            dimension_id: string;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Hint
-             * @description What the criterion asks, shown to reviewers next to the level.
-             * @default
-             */
-            hint: string;
-            /** Id */
-            id?: string;
-            /** Name */
-            name: string;
-            /** Otherwise */
-            otherwise?: number | null;
-            /**
-             * Otherwise On Blank
-             * @description Whether `otherwise` also applies when a rule could not be decided because a value it reads is blank. False leaves such a row without a level, so missing data counts against coverage instead of earning the default; a value that is there but fits no rule still gets `otherwise`.
-             * @default true
-             */
-            otherwise_on_blank: boolean;
-            /** Rules */
-            rules?: components["schemas"]["LevelRule"][];
-            /**
-             * Weight
-             * @description Relative share of its cluster's weight.
-             * @default 1
-             */
-            weight: number;
-        };
-        /**
-         * LevelOverride
-         * @description A reviewer setting one criterion's level for one entity by hand, in
-         *     levels mode. The rules' own level stays on the result beside it
-         *     (CriterionContribution.overridden_from), and the override is audited.
-         */
-        LevelOverride: {
-            /** At */
-            at?: string;
-            /** Criterion Id */
-            criterion_id: string;
-            /** Entity Key */
-            entity_key: string;
-            /** Level */
-            level: number;
-            /**
-             * Reason
-             * @description Why the rules' level is wrong for this entity; shown to anyone reading the score.
-             */
-            reason: string;
-            /** Reviewer */
-            reviewer: string;
-        };
-        /**
-         * LevelRule
-         * @description One cell of a criterion's level grid: the level a company gets when
-         *     `when` holds for its row. A ZEN expression over the table's columns
-         *     (by name or slug), e.g. `target_coverage_pct >= 65 and net_zero_target`.
-         */
-        LevelRule: {
-            /** Level */
-            level: number;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-            /** When */
-            when: string;
-        };
-        /**
          * Licence
          * @enum {string}
          */
@@ -15618,7 +9977,7 @@ export interface components {
         /**
          * LinkRule
          * @description An analyst's (or Scope 6's LLM) link of a company or taxonomy activity to value-chain nodes, stored as
-         *     ICIO codes or region + sector names, never node ids. docs/superpowers/specs/2026-10-27-value-chain-links-overlays-design.md
+         *     EXIOBASE sector names or region + sector names, never node ids. docs/superpowers/specs/2026-10-27-value-chain-links-overlays-design.md
          */
         LinkRule: {
             /**
@@ -15628,7 +9987,7 @@ export interface components {
             kind: "split" | "nodes" | "llm";
             /**
              * Parts
-             * @description split/llm: [{icio_code, share}]; nodes: [{region, sector, share}].
+             * @description split/llm: [{sectors, share}]; nodes: [{region, sector, share}].
              */
             parts: {
                 [key: string]: unknown;
@@ -15647,7 +10006,7 @@ export interface components {
             kind: "split" | "nodes";
             /**
              * Parts
-             * @description split: [{icio_code, share}]; nodes: [{region, sector, share}]; shares sum to 1.
+             * @description split: [{sectors, share}]; nodes: [{region, sector, share}]; shares sum to 1.
              */
             parts: {
                 [key: string]: unknown;
@@ -15687,199 +10046,6 @@ export interface components {
             /** Version */
             version?: number | null;
         };
-        /**
-         * MechanismConfig
-         * @description The versioned, ratifiable artefact: everything needed to turn a
-         *     table into a decision, and nothing about any particular table's
-         *     contents. Derivation and application are separate (see
-         *     arp.decision.mechanism) precisely so a ratified config can be applied
-         *     to next quarter's data unchanged.
-         */
-        MechanismConfig: {
-            /**
-             * Cluster Threshold
-             * @description Rank-correlation floor for grouping two criteria into one dimension, under complete linkage. A framework field rather than a constant because it is a judgement call -- but two frameworks with different thresholds are not directly comparable, which the audit log says explicitly.
-             * @default 0.72
-             */
-            cluster_threshold: number;
-            /** Created At */
-            created_at?: string;
-            /** Criteria */
-            criteria?: components["schemas"]["Criterion"][];
-            /**
-             * Cut Mode
-             * @default quantile
-             * @enum {string}
-             */
-            cut_mode: "quantile" | "breaks" | "absolute";
-            /**
-             * Dataset Id
-             * @description authoritative: the source-values dataset ratification checks the outputs against.
-             */
-            dataset_id?: string | null;
-            /** Dimensions */
-            dimensions?: components["schemas"]["Dimension"][];
-            /** Framework Id */
-            framework_id?: string;
-            /** Gates */
-            gates?: components["schemas"]["GateRule"][];
-            /**
-             * Grounded Confidence Min
-             * @default 0.8
-             */
-            grounded_confidence_min: number;
-            /** Label Column */
-            label_column?: string | null;
-            /**
-             * Level Criteria
-             * @description levels mode: the criteria, each with its level grid. Clusters are `dimensions`.
-             */
-            level_criteria?: components["schemas"]["LevelCriterion"][];
-            /**
-             * Level Max
-             * @description levels mode: the highest level on the scale.
-             * @default 7
-             */
-            level_max: number;
-            /**
-             * Level Min
-             * @description levels mode: the lowest level on the scale.
-             * @default 1
-             */
-            level_min: number;
-            /**
-             * Min Cohort Size
-             * @description Cohorts smaller than this fall back to whole-table normalisation: a percentile rank over three peers is noise dressed as a score.
-             * @default 5
-             */
-            min_cohort_size: number;
-            /**
-             * Min Coverage Pct
-             * @default 60
-             */
-            min_coverage_pct: number;
-            /**
-             * Missing
-             * @default renormalise
-             * @enum {string}
-             */
-            missing: "renormalise" | "neutral" | "mean" | "penalise";
-            /**
-             * Mode
-             * @description relative: each criterion is normalised against the other entities in the table. levels: each criterion gets a level on a fixed scale from rules over the entity's own data, and cluster and total scores are weighted averages on that scale -- an entity's score does not move when its peers change.
-             * @default relative
-             * @enum {string}
-             */
-            mode: "relative" | "levels";
-            /**
-             * Name
-             * @default Untitled framework
-             */
-            name: string;
-            /**
-             * No Score Rows
-             * @description Companies with no score (a required criterion is missing). include: they still count in normalisation, means, cohorts and entropy weights. exclude: the others are normalised among themselves.
-             * @default include
-             * @enum {string}
-             */
-            no_score_rows: "include" | "exclude";
-            /**
-             * Norm
-             * @default percentile
-             * @enum {string}
-             */
-            norm: "percentile" | "minmax" | "zscore";
-            /**
-             * Normalise Within
-             * @description Column whose levels form peer cohorts. When set, every criterion is normalised inside its cohort instead of across the whole table -- an emissions-intensity percentile computed across utilities and software companies together is close to meaningless, and whole-table normalisation is the default that produces it.
-             */
-            normalise_within?: string | null;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /**
-             * Outputs
-             * @description authoritative: the data points the rule graph must output.
-             */
-            outputs?: components["schemas"]["AuthoritativeOutput"][];
-            /**
-             * Pinned Cuts
-             * @description Explicit cut-points that survive a re-run against different data. The prototype wrote derived cuts back into the saved config on every recompute, so a 'saved' framework silently carried whatever dataset was last loaded; pinned and derived are separate here for exactly that reason.
-             */
-            pinned_cuts?: number[] | null;
-            /**
-             * Purpose
-             * @description score: the usual scoring, ranking and tiering. authoritative: calculate-only -- the rule graph computes the declared `outputs`, which are published as authoritative values (arp.authoritative).
-             * @default score
-             * @enum {string}
-             */
-            purpose: "score" | "authoritative";
-            /**
-             * Ratified
-             * @default false
-             */
-            ratified: boolean;
-            /** Ratified At */
-            ratified_at?: string | null;
-            /** Ratified By */
-            ratified_by?: string | null;
-            /**
-             * Require Grounded Coverage
-             * @description When the dataset carries per-cell confidence (any table built from an extraction run does), the sufficiency gate keys off grounded weight covered rather than plain weight covered -- so a score resting on unverified values is routed to review instead of published.
-             * @default false
-             */
-            require_grounded_coverage: boolean;
-            /**
-             * Rule Graph
-             * @description A GoRules JSON Decision Model evaluated once per row before scoring. Every output key that is not already a column becomes a calculated column -- a formula (capex / revenue * 100) or an AND/OR condition -- which criteria and gates then use like any other column. See arp.decision.rules.
-             */
-            rule_graph?: {
-                [key: string]: unknown;
-            } | null;
-            /** Segment Column */
-            segment_column?: string | null;
-            /** Size Column */
-            size_column?: string | null;
-            /**
-             * Source Columns
-             * @description The columns of the table this framework was derived on. A column the framework uses that is not in here came from its rule graph, so a template is checked against another table (or an extraction schema before its run exists) only for the columns that table has to supply. See arp.decision.templates.
-             */
-            source_columns?: string[];
-            /**
-             * Tier Graph
-             * @description A GoRules JSON Decision Model evaluated per scored entity after the score band is drawn. When set it replaces the gates and the dimension floor: it sees the entity's band, score, rank, coverage and columns and must output `tier` (1..number of tiers), optionally `exclude` and `note`. See arp.decision.rules.
-             */
-            tier_graph?: {
-                [key: string]: unknown;
-            } | null;
-            /** Tiers */
-            tiers?: components["schemas"]["TierDefinition"][];
-            /**
-             * Version
-             * @default 1
-             */
-            version: number;
-            veto?: components["schemas"]["VetoRule"];
-            /**
-             * Weighting
-             * @default balanced
-             * @enum {string}
-             */
-            weighting: "balanced" | "equal" | "entropy" | "manual";
-            /**
-             * Winsor Pct
-             * @default 5
-             */
-            winsor_pct: number;
-        };
-        /** MechanismEnvelope */
-        MechanismEnvelope: {
-            /** Audit */
-            audit?: components["schemas"]["AuditEntry"][];
-            config: components["schemas"]["MechanismConfig"];
-        };
         /** MeetingSummaryRequest */
         MeetingSummaryRequest: {
             /** Company Name */
@@ -15909,128 +10075,6 @@ export interface components {
             /** Source Notes */
             source_notes: string;
             theme: components["schemas"]["ThemeDefinition"];
-        };
-        /** MethodInfo */
-        MethodInfo: {
-            /** Name */
-            name: string;
-            /** Runnable In App */
-            runnable_in_app: boolean;
-        };
-        /**
-         * MetricThresholdScreen
-         * @description Keep companies whose numeric field sits inside [min_value, max_value].
-         *
-         *     Covers size and liquidity floors, thematic relevance thresholds, and
-         *     every revenue-involvement exclusion (a coal exclusion is
-         *     `max_value=0.01` on a `coal_revenue_pct` field), which is why there is
-         *     no separate involvement rule type.
-         */
-        MetricThresholdScreen: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /** Field */
-            field: string;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /** Max Value */
-            max_value?: number | null;
-            /** Min Value */
-            min_value?: number | null;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /** Rule Id */
-            rule_id?: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "metric_threshold";
-        };
-        /**
-         * MetricTilt
-         * @description Multiply the base weight by a function of a numeric field.
-         *
-         *     This is the closed-form over/underweight rule behind MSCI ESG Universal
-         *     (`rating x trend x parent weight`), MSCI Climate Change (LCT score,
-         *     normalised within its category) and MSCI-style thematic weighting
-         *     (relevance x market cap).
-         *
-         *     `floor` and `ceiling` are mandatory and defaulted deliberately: an
-         *     unbounded tilt silently becomes an exclusion, which is a methodology
-         *     change nobody approved.
-         */
-        MetricTilt: {
-            /**
-             * Ceiling
-             * @default 2
-             */
-            ceiling: number;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /** Field */
-            field: string;
-            /**
-             * Floor
-             * @default 0.5
-             */
-            floor: number;
-            /**
-             * Group By
-             * @default none
-             */
-            group_by: string;
-            /**
-             * Higher Is Better
-             * @default true
-             */
-            higher_is_better: boolean;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /**
-             * Normalisation
-             * @default max
-             * @enum {string}
-             */
-            normalisation: "none" | "max" | "group_max" | "rank_percentile" | "zscore";
-            /** Rule Id */
-            rule_id?: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "metric_tilt";
-        };
-        /** MonitoringPreviewRequest */
-        MonitoringPreviewRequest: {
-            /** Graph */
-            graph: {
-                [key: string]: unknown;
-            };
         };
         /** MonthlyRunRequest */
         MonthlyRunRequest: {
@@ -16190,71 +10234,6 @@ export interface components {
             count: number;
             latest: components["schemas"]["LatestNote"] | null;
         };
-        /** Objective */
-        Objective: {
-            /** Closed At */
-            closed_at?: string | null;
-            /** Description */
-            description: string;
-            /**
-             * Escalated
-             * @default false
-             */
-            escalated: boolean;
-            /** Evidence Url */
-            evidence_url?: string | null;
-            /** Follows Objective Id */
-            follows_objective_id?: string | null;
-            /** Influence Evidence */
-            influence_evidence?: string | null;
-            influence_level?: components["schemas"]["InfluenceLevel"] | null;
-            /** Objective Id */
-            objective_id?: string;
-            objective_type: components["schemas"]["ObjectiveType"];
-            /** Outcome */
-            outcome?: string | null;
-            /** Proof Statement */
-            proof_statement?: string | null;
-            receptiveness?: components["schemas"]["Receptiveness"] | null;
-            result?: components["schemas"]["ObjectiveResult"] | null;
-            /**
-             * Source
-             * @default app
-             */
-            source: string;
-            /** Started At */
-            started_at?: string | null;
-            /** @default initiated */
-            status: components["schemas"]["ObjectiveStatus"];
-            /** Target Date */
-            target_date?: string | null;
-        };
-        /**
-         * ObjectiveResult
-         * @enum {string}
-         */
-        ObjectiveResult: "deterioration" | "not_achieved" | "partially_achieved" | "achieved" | "abandoned";
-        /** ObjectiveResultRequest */
-        ObjectiveResultRequest: {
-            /** Company Id */
-            company_id: string;
-            influence_level?: components["schemas"]["InfluenceLevel"] | null;
-            /** Issue Id */
-            issue_id: string;
-            /** Outcome */
-            outcome: string;
-            result: components["schemas"]["ObjectiveResult"];
-        };
-        /**
-         * ObjectiveStatus
-         * @enum {string}
-         */
-        ObjectiveStatus: "initiated" | "in_progress" | "closed" | "abandoned";
-        /**
-         * ObjectiveType
-         * @enum {string}
-         */
-        ObjectiveType: "transparency" | "operational" | "strategic";
         /** ObservationOut */
         ObservationOut: {
             /** Confidence */
@@ -16316,33 +10295,11 @@ export interface components {
             /** Theme */
             theme: string;
         };
-        /** OpenResult */
-        OpenResult: {
-            /** Dashboards */
-            dashboards: components["schemas"]["OpenedDashboard"][];
-            /** Data */
-            data: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** OpenedDashboard */
-        OpenedDashboard: {
-            /** Id */
-            id: number | null;
-            /** Published */
-            published: boolean;
-            /** Slug */
-            slug: string;
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-        };
         /**
          * OutputFormat
          * @enum {string}
          */
-        OutputFormat: "pptx" | "docx" | "pdf" | "house_deck";
+        OutputFormat: "pptx" | "pdf" | "house_deck";
         /** OutreachLetterRequest */
         OutreachLetterRequest: {
             /** Company Name */
@@ -16359,68 +10316,6 @@ export interface components {
             /** Recipient */
             recipient: string;
         };
-        /** OverlapFund */
-        OverlapFund: {
-            /** Companies */
-            companies: number;
-            /** Name */
-            name: string;
-            /** Portfolio Id */
-            portfolio_id: string;
-        };
-        /** OverlapHeldIn */
-        OverlapHeldIn: {
-            /** Name */
-            name: string;
-            /** Portfolio Id */
-            portfolio_id: string;
-            /** Weight Pct */
-            weight_pct: number;
-        };
-        /** OverlapMatrix */
-        OverlapMatrix: {
-            /** As Of */
-            as_of: string | null;
-            /**
-             * Basis
-             * @enum {string}
-             */
-            basis: "top" | "selection";
-            /** Companies */
-            companies: components["schemas"]["OverlapMatrixCompany"][];
-            /** Cycle */
-            cycle: string;
-            /** Funds */
-            funds: components["schemas"]["OverlapFund"][];
-            /** Scope */
-            scope: string | null;
-        };
-        /** OverlapMatrixCompany */
-        OverlapMatrixCompany: {
-            /** Company */
-            company: string;
-            /** Funds */
-            funds: number;
-            /** House Weight Pct */
-            house_weight_pct: number | null;
-            /** Issuer Id */
-            issuer_id: string;
-            /** Weights */
-            weights: {
-                [key: string]: number | null;
-            };
-        };
-        /** OverlapPair */
-        OverlapPair: {
-            /** A */
-            a: string;
-            /** B */
-            b: string;
-            /** Shared Companies */
-            shared_companies: number;
-            /** Shared Weight Pct */
-            shared_weight_pct: number;
-        };
         /** OverlapRequest */
         OverlapRequest: {
             /**
@@ -16430,15 +10325,6 @@ export interface components {
             funds: {
                 [key: string]: string;
             };
-        };
-        /** OverridesView */
-        OverridesView: {
-            /** History */
-            history: {
-                [key: string]: unknown;
-            }[];
-            /** Overrides */
-            overrides: components["schemas"]["LevelOverride"][];
         };
         /** Passage */
         Passage: {
@@ -16499,18 +10385,6 @@ export interface components {
             /** Year */
             year: number | null;
         };
-        /** PickedScope */
-        PickedScope: {
-            /** Label */
-            label: string;
-            /** Scope */
-            scope: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "proposed" | "confirmed";
-        };
         /**
          * Pillar
          * @description The three constraint categories assessed per sector. Values match the
@@ -16518,22 +10392,6 @@ export interface components {
          * @enum {string}
          */
         Pillar: "Technology" | "Regulation" | "Demand & Economics";
-        /** PolicyDecisionRequest */
-        PolicyDecisionRequest: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "adopt" | "adopt_with_modification" | "decline" | "defer" | "clarify";
-            /** Issue Id */
-            issue_id: string;
-            /** Modification */
-            modification?: {
-                [key: string]: unknown;
-            } | null;
-            /** Note */
-            note?: string | null;
-        };
         /** Portfolio */
         Portfolio: {
             /** Name */
@@ -16612,7 +10470,7 @@ export interface components {
              * Link Source
              * @enum {string}
              */
-            link_source: "nodes" | "split" | "nace" | "code" | "llm" | "none";
+            link_source: "nodes" | "split" | "nace" | "llm" | "none";
             /** Market Value Eur */
             market_value_eur: number;
             /** Name */
@@ -16624,33 +10482,6 @@ export interface components {
             top_node: components["schemas"]["WeightedNode"] | null;
             /** Weight */
             weight: number;
-        };
-        /**
-         * PortfolioPeriodReturn
-         * @description One rebalance period's realized return for one leg, plus how many
-         *     names were actually available -- lets a thin/illiquid period be spotted
-         *     rather than silently averaged in with everything else.
-         */
-        PortfolioPeriodReturn: {
-            /** Benchmark Return Pct */
-            benchmark_return_pct?: number | null;
-            /** Long Return Pct */
-            long_return_pct: number;
-            /** Long Short Return Pct */
-            long_short_return_pct: number;
-            /** Num Long */
-            num_long: number;
-            /** Num Short */
-            num_short: number;
-            /** Period End */
-            period_end: string;
-            /** Short Return Pct */
-            short_return_pct: number;
-            /**
-             * Traded Weight
-             * @description Sum over both legs of |w_t - w_{t-1}| in absolute weight; the first emitted month trades the full 2.0.
-             */
-            traded_weight?: number | null;
         };
         /** PortfolioPriceLens */
         PortfolioPriceLens: {
@@ -16679,62 +10510,6 @@ export interface components {
             linked_weight: number;
             /** Portfolio Id */
             portfolio_id: string;
-        };
-        /** PositionApproval */
-        PositionApproval: {
-            /** Approved At */
-            approved_at: string;
-            /** Approved By */
-            approved_by: string;
-            /** Version */
-            version: number;
-        };
-        /** PositionDraft */
-        PositionDraft: {
-            /** Paragraphs */
-            paragraphs: components["schemas"]["PositionParagraph"][];
-            /** Summary */
-            summary: string;
-        };
-        /** PositionParagraph */
-        PositionParagraph: {
-            /** Cites */
-            cites: string[];
-            /** Text */
-            text: string;
-        };
-        /** PositionVersion */
-        PositionVersion: {
-            /** Created At */
-            created_at: string;
-            /** Created By */
-            created_by: string;
-            /** Dossier Id */
-            dossier_id: string;
-            /** Instructions */
-            instructions?: string | null;
-            /** Note Version */
-            note_version: number;
-            /** Paragraphs */
-            paragraphs: components["schemas"]["PositionParagraph"][];
-            /**
-             * Path
-             * @enum {string}
-             */
-            path: "model_draft" | "owner_edit";
-            /** Summary */
-            summary: string;
-            /** Version */
-            version: number;
-        };
-        /** PositionView */
-        PositionView: {
-            /** Approvals */
-            approvals: components["schemas"]["PositionApproval"][];
-            /** Approved Version */
-            approved_version: number | null;
-            /** Versions */
-            versions: components["schemas"]["PositionVersion"][];
         };
         /** PriceShockFocus */
         PriceShockFocus: {
@@ -16837,82 +10612,6 @@ export interface components {
             content: {
                 [key: string]: unknown;
             };
-        };
-        /** ProgramParams */
-        ProgramParams: {
-            /**
-             * Benchmark
-             * @description 'sample', or the id of an uploaded benchmark
-             * @default sample
-             */
-            benchmark: string;
-            /**
-             * Effort Days
-             * @description Analyst days per new engagement per year
-             * @default 10
-             */
-            effort_days: number;
-            /**
-             * Free Capacity Days
-             * @description Free house analyst days per year
-             * @default 40
-             */
-            free_capacity_days: number;
-            /**
-             * Include Triggers
-             * @description Also select on medium and high monitoring triggers
-             * @default true
-             */
-            include_triggers: boolean;
-            /**
-             * Laggard Clti
-             * @description Engage on climate below this CLTI score
-             * @default 40
-             */
-            laggard_clti: number;
-            /**
-             * Leader Clti
-             * @default 70
-             */
-            leader_clti: number;
-            /**
-             * Max Targets
-             * @default 6
-             */
-            max_targets: number;
-            /**
-             * Min Weight Ratio
-             * @description Coherence: a target keeps at least this share of its benchmark weight
-             * @default 0.5
-             */
-            min_weight_ratio: number;
-            /**
-             * Normalisation
-             * @default rank_percentile
-             * @enum {string}
-             */
-            normalisation: "rank_percentile" | "zscore" | "max";
-            /**
-             * Objective
-             * @default Tilt an MSCI World portfolio towards CLTI leaders and engage the laggards it keeps.
-             */
-            objective: string;
-            /**
-             * Tilt Ceiling
-             * @description Weight multiplier for the best CLTI score
-             * @default 1.5
-             */
-            tilt_ceiling: number;
-            /**
-             * Tilt Floor
-             * @description Weight multiplier for the worst CLTI score
-             * @default 0.5
-             */
-            tilt_floor: number;
-        };
-        /** ProgramRequest */
-        ProgramRequest: {
-            params: components["schemas"]["ProgramParams"];
         };
         /** Programme */
         Programme: {
@@ -17032,39 +10731,6 @@ export interface components {
             /** Suggestions */
             suggestions: components["schemas"]["ProgrammeSuggestion"][];
         };
-        /** Project */
-        Project: {
-            /** Created At */
-            created_at: string;
-            /** Dashboards */
-            dashboards?: components["schemas"]["StoredDashboard"][];
-            /** Data */
-            data?: components["schemas"]["DataSource"][];
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
-        /** ProjectSummary */
-        ProjectSummary: {
-            /** Created At */
-            created_at: string;
-            /** Dashboards */
-            dashboards: number;
-            /** Data Files */
-            data_files: number;
-            /** Description */
-            description: string;
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
         /** PromoteRequest */
         PromoteRequest: {
             /** Reason */
@@ -17072,193 +10738,12 @@ export interface components {
             /** Taxonomy Id */
             taxonomy_id?: string | null;
         };
-        /** ProofStatementRequest */
-        ProofStatementRequest: {
-            /** Company Id */
-            company_id: string;
-            /** Issue Id */
-            issue_id: string;
-            /** Proof Statement */
-            proof_statement: string;
-        };
         /** ProposalStarted */
         ProposalStarted: {
             /** Round */
             round: number;
             /** Run Id */
             run_id: string;
-        };
-        /**
-         * ProvenanceInfo
-         * @description Which model and which system-prompt version produced a persisted
-         *     extraction/verification, so a later prompt or model change is
-         *     detectable against previously persisted output instead of silently
-         *     mixing results from different pipeline versions. `*_prompt_version` is
-         *     a short hash of the agent's system prompt text (see
-         *     `LangChainAnthropicClient.complete_structured`), not a manually
-         *     maintained version number -- it changes automatically the moment the
-         *     prompt does, so it can't go stale the way a hand-bumped constant would.
-         */
-        ProvenanceInfo: {
-            /** Adjudicator Model */
-            adjudicator_model?: string | null;
-            /** Extractor Model */
-            extractor_model?: string | null;
-            /** Extractor Prompt Version */
-            extractor_prompt_version?: string | null;
-            /** Field Version */
-            field_version?: number | null;
-            /**
-             * Provider
-             * @default
-             */
-            provider: string;
-            /**
-             * Schema Version
-             * @default
-             */
-            schema_version: string;
-            /** Verifier Model */
-            verifier_model?: string | null;
-            /** Verifier Prompt Version */
-            verifier_prompt_version?: string | null;
-        };
-        /** PublishAuthoritativeRequest */
-        PublishAuthoritativeRequest: {
-            /** Dataset Id */
-            dataset_id: string;
-            /** Framework Id */
-            framework_id: string;
-            /** Version */
-            version?: number | null;
-        };
-        /** PublishAuthoritativeResponse */
-        PublishAuthoritativeResponse: {
-            /** Snapshot Id */
-            snapshot_id: string;
-        };
-        /** PublishRequest */
-        PublishRequest: {
-            /** Dataset Id */
-            dataset_id: string;
-            /** Framework Id */
-            framework_id: string;
-            /**
-             * Id Column
-             * @description Column matching rows to issuers; found automatically when omitted.
-             */
-            id_column?: string | null;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-            /** Version */
-            version?: number | null;
-        };
-        /** PublishedCriterion */
-        PublishedCriterion: {
-            /** Column */
-            column: string;
-            /**
-             * Contribution
-             * @default 0
-             */
-            contribution: number;
-            /**
-             * Imputed
-             * @default false
-             */
-            imputed: boolean;
-            /** Missing Reason */
-            missing_reason?: string | null;
-            /** Value Id */
-            value_id?: number | null;
-        };
-        /**
-         * PublishedDecision
-         * @description A ratified framework's result on one dataset, frozen and signed so
-         *     other functions can read it. Stewardship coverage rules and index
-         *     construction see it as company fields (`decision.<framework_id>.tier`
-         *     etc.); neither ever reads a live, re-scorable result.
-         */
-        PublishedDecision: {
-            /** As Of */
-            as_of?: string | null;
-            /**
-             * Cut Points
-             * @description The cut-points the tiers were drawn with.
-             */
-            cut_points?: number[];
-            /**
-             * Cuts Held From
-             * @description The snapshot whose cut-points were reused. Every later publication of a framework version is tiered on its first publication's cut-points, so a tier only changes when the score does.
-             */
-            cuts_held_from?: string | null;
-            /** Dataset Id */
-            dataset_id: string;
-            /** Dataset Name */
-            dataset_name: string;
-            /** Framework Id */
-            framework_id: string;
-            /** Framework Name */
-            framework_name: string;
-            /** Framework Version */
-            framework_version: number;
-            /** Id Column */
-            id_column: string;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-            /** Published At */
-            published_at?: string;
-            /** Published By */
-            published_by: string;
-            /** Rows */
-            rows?: components["schemas"]["PublishedRow"][];
-            /** Snapshot Id */
-            snapshot_id?: string;
-            /**
-             * Source
-             * @description The dataset's source, e.g. authoritative.
-             */
-            source?: string | null;
-            /** Source Ref */
-            source_ref?: string | null;
-        };
-        /** PublishedRow */
-        PublishedRow: {
-            /**
-             * Criteria
-             * @description Per criterion: contribution and the value it read. None: published before lineage.
-             */
-            criteria?: components["schemas"]["PublishedCriterion"][] | null;
-            /** Entity Id */
-            entity_id: string;
-            /** Name */
-            name: string;
-            /** Rank */
-            rank?: number | null;
-            /** Rank Max */
-            rank_max?: number | null;
-            /** Rank Min */
-            rank_min?: number | null;
-            /** Reasons */
-            reasons?: string[];
-            /** Score */
-            score?: number | null;
-            /**
-             * Status
-             * @default scored
-             * @enum {string}
-             */
-            status: "scored" | "excluded" | "insufficient" | "no_score";
-            /** Tier */
-            tier?: number | null;
-            /** Tier Name */
-            tier_name?: string | null;
         };
         /** QAAnswer */
         QAAnswer: {
@@ -17372,48 +10857,6 @@ export interface components {
             companies?: components["schemas"]["CompanyRef"][] | null;
             /** Universe Path */
             universe_path?: string | null;
-        };
-        /**
-         * RebalanceFrequency
-         * @enum {string}
-         */
-        RebalanceFrequency: "monthly" | "quarterly" | "annual" | "custom";
-        /**
-         * Receptiveness
-         * @enum {string}
-         */
-        Receptiveness: "very_good" | "good" | "neutral" | "insufficient" | "refusal";
-        /** Recipe */
-        Recipe: {
-            /**
-             * Category
-             * @enum {string}
-             */
-            category: "sentiment_narrative" | "earnings_call_tone" | "fundamental" | "price_momentum" | "analyst_revisions";
-            /**
-             * Cost Bps
-             * @default 10
-             */
-            cost_bps: number;
-            /**
-             * Forward Months
-             * @default 1
-             */
-            forward_months: number;
-            /** Method */
-            method: string;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /** Text Source */
-            text_source: string | null;
-            /** Universe */
-            universe: string;
-            /** Window End */
-            window_end: string;
-            /** Window Start */
-            window_start: string;
         };
         /** RecipeIn */
         RecipeIn: {
@@ -17670,44 +11113,6 @@ export interface components {
             /** Turn Id */
             turn_id: number;
         };
-        /** RegimeBucketPerformance */
-        RegimeBucketPerformance: {
-            long_short?: components["schemas"]["LegPerformance"];
-            /** Num Periods */
-            num_periods: number;
-            /**
-             * Regime
-             * @description 'low_volatility', 'mid_volatility', or 'high_volatility'.
-             */
-            regime: string;
-        };
-        /**
-         * RegimeStratifiedReport
-         * @description Long-short performance broken out by trailing-volatility regime
-         *     (terciles of the benchmark's own trailing realized volatility) rather
-         *     than pooled across the whole sample -- inspired by arXiv 2512.12924
-         *     ("Interpretable Hypothesis-Driven Trading")'s finding that a strategy's
-         *     performance can be strongly regime-dependent even when its full-sample
-         *     average looks unremarkable: averaging across regimes can hide a
-         *     strategy that only works in calm markets (or only in turbulent ones),
-         *     which a paper's single full-sample Sharpe ratio would never reveal.
-         *
-         *     Regimes are classified from the BENCHMARK's own trailing volatility,
-         *     never the strategy's own return series -- classifying by the
-         *     strategy's own volatility would be circular (its returns partly
-         *     define the buckets it's then evaluated within).
-         */
-        RegimeStratifiedReport: {
-            /** Buckets */
-            buckets?: components["schemas"]["RegimeBucketPerformance"][];
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /** Trailing Window Months */
-            trailing_window_months: number;
-        };
         /**
          * Region
          * @description The three jurisdictions the matrix is rated for. Values are the literal
@@ -17764,15 +11169,6 @@ export interface components {
             /** Sheet */
             sheet: string;
         };
-        /** RemoveOverrideRequest */
-        RemoveOverrideRequest: {
-            /** Criterion Id */
-            criterion_id: string;
-            /** Entity Key */
-            entity_key: string;
-            /** Reason */
-            reason: string;
-        };
         /** RepeatRow */
         RepeatRow: {
             /** Added */
@@ -17793,68 +11189,6 @@ export interface components {
             /** Waiting */
             waiting: number;
         };
-        /**
-         * ReplicationComparisonReport
-         * @description The end product of one replication run: in-sample vs. the paper's
-         *     own reported numbers, plus an out-of-sample read on whether the effect
-         *     persists. See arp/replication/compare.py for the verdict logic.
-         */
-        ReplicationComparisonReport: {
-            /** @description Multiple-testing-aware Sharpe-ratio assessment of the in-sample long-short leg (see arp/replication/deflated_sharpe.py), computed whenever there are enough in-sample periods to estimate one. None does not mean 'passed' -- it means there wasn't enough data to compute it at all. */
-            deflated_sharpe?: components["schemas"]["DeflatedSharpeAssessment"] | null;
-            /** Generated At */
-            generated_at?: string;
-            in_sample: components["schemas"]["BacktestResult"];
-            /**
-             * In Sample Return Gap Pp
-             * @description In-sample long-short annualized return minus the paper's reported figure, in percentage points. Negative means the replication underperforms the paper.
-             */
-            in_sample_return_gap_pp?: number | null;
-            out_of_sample?: components["schemas"]["BacktestResult"] | null;
-            /**
-             * Out Of Sample Return Gap Pp
-             * @description Out-of-sample long-short annualized return minus the in-sample replication's own annualized return, in percentage points -- decay/persistence, not a comparison to the paper.
-             */
-            out_of_sample_return_gap_pp?: number | null;
-            /** Report Id */
-            report_id?: string;
-            reported_performance: components["schemas"]["ReportedPerformance"];
-            /** Spec Id */
-            spec_id: string;
-            verdict: components["schemas"]["ReplicationVerdict"];
-            /**
-             * Verdict Notes
-             * @default
-             */
-            verdict_notes: string;
-        };
-        /**
-         * ReplicationRunDetail
-         * @description Everything a completed `strategy_replication` run has produced so
-         *     far, bundled into one response -- a replication run is one strategy's
-         *     results (a spec + a couple of BacktestResults + a comparison report),
-         *     small enough to return whole rather than paginating like the
-         *     many-rows-per-company run types (theme/extraction) need to. Composition
-         *     only: every field is an existing model, assembled by dispatching each
-         *     `results.jsonl` row by its own `type` tag -- the same pattern
-         *     `arp/cli/replication.py`'s `sanity-check`/`regime-report` commands
-         *     already use to read a run's rows back.
-         */
-        ReplicationRunDetail: {
-            comparison: components["schemas"]["ReplicationComparisonReport"];
-            in_sample: components["schemas"]["BacktestResult"];
-            out_of_sample?: components["schemas"]["BacktestResult"] | null;
-            regime_report?: components["schemas"]["RegimeStratifiedReport"] | null;
-            /** Run Id */
-            run_id: string;
-            sanity_check?: components["schemas"]["SanityCheckAssessment"] | null;
-            spec: components["schemas"]["StrategySpec"];
-        };
-        /**
-         * ReplicationVerdict
-         * @enum {string}
-         */
-        ReplicationVerdict: "replicated" | "partially_replicated" | "not_replicated" | "decayed_out_of_sample" | "insufficient_data";
         /**
          * ReportImage
          * @description An image stored with a report under `reports/<id>/images/<name>.<ext>`.
@@ -17970,7 +11304,7 @@ export interface components {
              * @default false
              */
             appendix: boolean;
-            chart?: components["schemas"]["arp__schemas__chart_specs__ChartSpec"] | null;
+            chart?: components["schemas"]["ChartSpec"] | null;
             /** Heading */
             heading: string;
             /** @default standard */
@@ -17984,64 +11318,6 @@ export interface components {
              */
             speaker_notes: string;
             table?: components["schemas"]["TableSpec"] | null;
-        };
-        /**
-         * ReportedPerformance
-         * @description Performance as reported by the paper itself -- transcribed (or
-         *     LLM-extracted + grounded) from its results tables, never computed.
-         *     Any leg left as a default LegPerformance() means the paper didn't
-         *     report that figure, not that it was zero.
-         */
-        ReportedPerformance: {
-            /** Benchmark Name */
-            benchmark_name?: string | null;
-            long_leg?: components["schemas"]["LegPerformance"];
-            long_short?: components["schemas"]["LegPerformance"];
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            short_leg?: components["schemas"]["LegPerformance"];
-        };
-        /** RequiredRow */
-        RequiredRow: {
-            /** Cik */
-            cik: string;
-            /** Company Id */
-            company_id: string;
-            /** Concept */
-            concept: string | null;
-            /** Filed */
-            filed: string | null;
-            /** Fiscal Year */
-            fiscal_year: number | null;
-            /** Form */
-            form: string | null;
-            /**
-             * Market
-             * @default sec
-             * @enum {string}
-             */
-            market: "sec" | "esef";
-            /**
-             * Metric
-             * @enum {string}
-             */
-            metric: "revenue" | "capex";
-            /** Period End */
-            period_end: string | null;
-            /** Period Start */
-            period_start: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "found" | "not_found";
-            /** Unit */
-            unit: string | null;
-            /** Value */
-            value: number | null;
         };
         /** RequiresRule */
         RequiresRule: {
@@ -18225,102 +11501,6 @@ export interface components {
             } | null;
             /** Item Key */
             item_key: string;
-        };
-        /** ReviewDiagnostics */
-        ReviewDiagnostics: {
-            /**
-             * Capping Iterations
-             * @default 0
-             */
-            capping_iterations: number;
-            /**
-             * Effective N
-             * @description 1 / sum of squared weights -- concentration in intuitive units.
-             */
-            effective_n: number;
-            /** Eligible Size */
-            eligible_size: number;
-            /** Final Size */
-            final_size: number;
-            /**
-             * Integer Constraints
-             * @description Whether the weighting step used a mixed-integer programme.
-             * @default false
-             */
-            integer_constraints: boolean;
-            /** Max Weight */
-            max_weight: number;
-            /**
-             * One Way Turnover
-             * @description Half the sum of absolute weight changes vs. the previous review.
-             */
-            one_way_turnover?: number | null;
-            /** Selected Size */
-            selected_size: number;
-            /**
-             * Tracking Error
-             * @description Annualised ex-ante tracking error versus the benchmark, when a risk model was supplied.
-             */
-            tracking_error?: number | null;
-            /**
-             * Trajectory Iterations
-             * @default 0
-             */
-            trajectory_iterations: number;
-            /** Universe Size */
-            universe_size: number;
-            /** Universe Weighted Metrics */
-            universe_weighted_metrics?: {
-                [key: string]: number;
-            };
-            /**
-             * Weighted Metrics
-             * @description Index-weighted average of every numeric field present.
-             */
-            weighted_metrics?: {
-                [key: string]: number;
-            };
-        };
-        /** ReviewResult */
-        ReviewResult: {
-            /** Calibration Id */
-            calibration_id?: string | null;
-            /** Calibration Version */
-            calibration_version?: number | null;
-            /** Config Hash */
-            config_hash: string;
-            /** Constituents */
-            constituents?: components["schemas"]["Constituent"][];
-            /** Created At */
-            created_at?: string;
-            /**
-             * Decision Snapshot Ids
-             * @description Published Decision Studio results this review read.
-             */
-            decision_snapshot_ids?: string[];
-            diagnostics: components["schemas"]["ReviewDiagnostics"];
-            /**
-             * Exceptions
-             * @description Every rule relaxation or data-quality override applied, in order.
-             */
-            exceptions?: string[];
-            /** Index Id */
-            index_id: string;
-            /**
-             * Input Notes
-             * @description How each published decision matched the universe.
-             */
-            input_notes?: string[];
-            /** Review Date */
-            review_date: string;
-            state: components["schemas"]["IndexState"];
-            /** Trace */
-            trace?: components["schemas"]["StageTrace"][];
-        };
-        /** ReviseSpecRequest */
-        ReviseSpecRequest: {
-            /** Instruction */
-            instruction: string;
         };
         /** RfpAnswerIn */
         RfpAnswerIn: {
@@ -18539,46 +11719,6 @@ export interface components {
             /** Written By */
             written_by?: string | null;
         };
-        /**
-         * RiskModelSpec
-         * @description How the covariance behind a tracking-error budget is obtained.
-         *
-         *     The estimators need only a returns panel; `supplied` is the licensed
-         *     path, where a vendor factor model is handed to the engine directly.
-         *     Nothing downstream distinguishes them, so the licence is a
-         *     data-sourcing decision rather than an engineering one.
-         */
-        RiskModelSpec: {
-            /**
-             * Factor Fields
-             * @description source='factor' only. Numeric fields are standardised cross-sectionally; categorical fields become dummies.
-             */
-            factor_fields?: string[];
-            /**
-             * Lookback Periods
-             * @description Most recent periods used; earlier ones are dropped.
-             * @default 260
-             */
-            lookback_periods: number;
-            /**
-             * Min Observations
-             * @description Below this the model is refused rather than estimated badly.
-             * @default 60
-             */
-            min_observations: number;
-            /**
-             * Periods Per Year
-             * @description Annualisation factor: 252 for daily, 52 weekly, 12 monthly.
-             * @default 252
-             */
-            periods_per_year: number;
-            /**
-             * Source
-             * @default ledoit_wolf
-             * @enum {string}
-             */
-            source: "ledoit_wolf" | "sample" | "factor" | "supplied";
-        };
         /** RndResultOut */
         RndResultOut: {
             /** Benchmark */
@@ -18618,58 +11758,6 @@ export interface components {
             value: number;
         };
         /**
-         * RoleProposal
-         * @description A proposed job and direction for one column, with the reason and --
-         *     the field that matters -- whether the proposal is a guess worth
-         *     checking. A wrong direction silently inverts a ranking, so an
-         *     unconfident direction is surfaced rather than quietly applied.
-         */
-        RoleProposal: {
-            /** Column */
-            column: string;
-            /**
-             * Direction
-             * @enum {string}
-             */
-            direction: "higher" | "lower";
-            /** Direction Reason */
-            direction_reason: string;
-            /**
-             * Needs Check
-             * @default false
-             */
-            needs_check: boolean;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "label" | "reference" | "size" | "gate" | "criterion" | "segment" | "excluded";
-            /** Role Reason */
-            role_reason: string;
-        };
-        /**
-         * RoundingPolicy
-         * @description Fixed precision applied at defined points, never incidentally through
-         *     formatting -- one of the determinism requirements in the build plan.
-         */
-        RoundingPolicy: {
-            /**
-             * Level Decimals
-             * @default 6
-             */
-            level_decimals: number;
-            /**
-             * Shares Decimals
-             * @default 6
-             */
-            shares_decimals: number;
-            /**
-             * Weight Decimals
-             * @default 10
-             */
-            weight_decimals: number;
-        };
-        /**
          * Route
          * @enum {string}
          */
@@ -18694,34 +11782,6 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
-        /** RunDecision */
-        RunDecision: {
-            /** Framework */
-            framework: {
-                [key: string]: unknown;
-            };
-            /**
-             * Level Scale
-             * @description Levels mode: [lowest, highest] level, the range an override may set.
-             */
-            level_scale?: number[] | null;
-            /** Missing Columns */
-            missing_columns: string[];
-            /**
-             * Ratified
-             * @description Whether the pinned version is ratified -- only then can it be published.
-             * @default false
-             */
-            ratified: boolean;
-            result: components["schemas"]["DecisionResult"];
-            /** Run Status */
-            run_status: string;
-            /**
-             * Scored At
-             * @description When the rules step stored this result; None while the run is still going.
-             */
-            scored_at?: string | null;
-        };
         /** RunFailure */
         RunFailure: {
             /** Company Errors */
@@ -18734,21 +11794,13 @@ export interface components {
             /** Traceback */
             traceback: string | null;
         };
-        /** RunPublishRequest */
-        RunPublishRequest: {
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-        };
         /** RunRef */
         RunRef: {
             /**
              * Kind
-             * @enum {string}
+             * @constant
              */
-            kind: "decision" | "run";
+            kind: "run";
             /** Ref Id */
             ref_id: string;
         };
@@ -18801,46 +11853,6 @@ export interface components {
              */
             value_chain: boolean;
         };
-        /**
-         * SanityCheckAssessment
-         * @description A qualitative, LLM-generated second opinion on an already-computed
-         *     ReplicationComparisonReport -- advisory only. This is deliberately NOT
-         *     grounded/verified the way an extraction elsewhere in this codebase is:
-         *     there is no source document to check a quote against, only an opinion
-         *     about whether a set of numbers looks statistically plausible. Never
-         *     treat `plausible=True` as validation, or `plausible=False` as proof of
-         *     a bug -- it's a prompt for a human to look closer, nothing more.
-         */
-        SanityCheckAssessment: {
-            /** Findings */
-            findings?: components["schemas"]["SanityCheckFinding"][];
-            /**
-             * Plausible
-             * @description Overall: does this look like a real, robust finding rather than a likely artifact/bug/overfit?
-             */
-            plausible: boolean;
-            /** Summary */
-            summary: string;
-        };
-        /** SanityCheckFinding */
-        SanityCheckFinding: {
-            /**
-             * Concern
-             * @description Short label, e.g. 'implausible_sharpe', 'thin_universe', 'overfitting_signature'.
-             */
-            concern: string;
-            /**
-             * Explanation
-             * @description Why this specific result triggers the concern -- cite the actual number(s).
-             */
-            explanation: string;
-        };
-        /** SaveDashboardRequest */
-        SaveDashboardRequest: {
-            plan: components["schemas"]["ChartPlan"];
-            /** Title */
-            title: string;
-        };
         /** SavePolicyRequest */
         SavePolicyRequest: {
             /** Content */
@@ -18852,15 +11864,6 @@ export interface components {
              * @default
              */
             note: string;
-        };
-        /** SaveRequest */
-        SaveRequest: {
-            /**
-             * Base Version
-             * @description The version the edits were made on top of. Supplying it produces the human-origin half of the audit log -- which rules a person changed, as against which the data proposed.
-             */
-            base_version?: number | null;
-            config: components["schemas"]["MechanismConfig"];
         };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {
@@ -18890,16 +11893,17 @@ export interface components {
         };
         /**
          * SchemaChoice
-         * @description What step 3 extracts: a saved schema version, or a fixed profile.
+         * @description What step 3 extracts: a saved schema version.
          */
         SchemaChoice: {
             /**
              * Kind
-             * @enum {string}
+             * @default schema
+             * @constant
              */
-            kind: "schema" | "profile";
+            kind: "schema";
             /** Profile */
-            profile?: ("financials" | "tnfd") | null;
+            profile?: null;
             /** Schema Id */
             schema_id?: string | null;
             /** Version */
@@ -18930,16 +11934,6 @@ export interface components {
             points: number;
             /** Weight */
             weight: number;
-        };
-        /** ScoreRequest */
-        ScoreRequest: {
-            config?: components["schemas"]["MechanismConfig"] | null;
-            /** Dataset Id */
-            dataset_id: string;
-            /** Framework Id */
-            framework_id?: string | null;
-            /** Version */
-            version?: number | null;
         };
         /** ScriptRequest */
         ScriptRequest: {
@@ -18992,7 +11986,7 @@ export interface components {
             /** Feed */
             feed?: ("security_master" | "holdings" | "index" | "esg" | "news") | null;
             /** Kind */
-            kind?: ("universe" | "run" | "publication" | "taxonomy" | "calibration") | null;
+            kind?: ("universe" | "run" | "taxonomy") | null;
             /**
              * Resolvable
              * @default true
@@ -19032,12 +12026,12 @@ export interface components {
             link?: string | null;
             /**
              * Score
-             * @description Raw OpenSearch _score for this hit, not normalized across types.
+             * @description Relevance score for this hit, not normalized across types.
              */
             score: number;
             /**
              * Snippet
-             * @description Plain-text excerpt from OpenSearch's highlight response (tags stripped server-side).
+             * @description Short plain-text summary or excerpt for this search hit.
              * @default
              */
             snippet: string;
@@ -19077,6 +12071,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** Sector */
+        Sector: {
+            /** Name */
+            name: string;
+        };
         /** SectorBenchmarksOut */
         SectorBenchmarksOut: {
             capex: components["schemas"]["BenchmarkOut"];
@@ -19105,38 +12104,6 @@ export interface components {
              * @enum {string}
              */
             system: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS";
-        };
-        /** SectorWeight */
-        SectorWeight: {
-            /** Sector */
-            sector: string;
-            /** Weight Pct */
-            weight_pct: number;
-        };
-        /**
-         * SelectAll
-         * @description No selection step: everything that survives the screens is in. This
-         *     is what an exclusion-only index (MSCI ESG Screened, STOXX ESG-X) uses.
-         */
-        SelectAll: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /** Rule Id */
-            rule_id?: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "select_all";
         };
         /** SelectedElsewhere */
         SelectedElsewhere: {
@@ -19218,11 +12185,6 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["SelectionRow"][];
         };
-        /** SelectionRequest */
-        SelectionRequest: {
-            /** Tags */
-            tags: string[];
-        };
         /** SelectionRow */
         SelectionRow: {
             /** Company */
@@ -19246,23 +12208,6 @@ export interface components {
             status: "proposed" | "confirmed";
             /** Weights Version */
             weights_version: number;
-        };
-        /** SensitivityRequest */
-        SensitivityRequest: {
-            config?: components["schemas"]["MechanismConfig"] | null;
-            /** Dataset Id */
-            dataset_id: string;
-            /** Entity Keys */
-            entity_keys?: string[] | null;
-            /** Framework Id */
-            framework_id?: string | null;
-            /**
-             * Steps
-             * @default 13
-             */
-            steps: number;
-            /** Version */
-            version?: number | null;
         };
         /** SentRequest */
         SentRequest: Record<string, never>;
@@ -19303,17 +12248,6 @@ export interface components {
             /** Value */
             value: number;
         };
-        /** SharedSelection */
-        SharedSelection: {
-            /** Company */
-            company: string;
-            /** Held In */
-            held_in: components["schemas"]["OverlapHeldIn"][];
-            /** Issuer Id */
-            issuer_id: string;
-            /** Scopes */
-            scopes: components["schemas"]["PickedScope"][];
-        };
         /** ShockIndicators */
         ShockIndicators: {
             /**
@@ -19344,14 +12278,6 @@ export interface components {
             /** Shock Meur */
             shock_meur: number;
         };
-        /**
-         * SignalType
-         * @description Which deterministic signal implementation in arp/replication/signals.py
-         *     computes this spec's cross-sectional score. Extend as more strategy
-         *     families are added; each needs a matching function in signals.py.
-         * @enum {string}
-         */
-        SignalType: "momentum" | "value" | "text_sentiment" | "composite";
         /** SkippedUpload */
         SkippedUpload: {
             /** Company Id */
@@ -19365,36 +12291,6 @@ export interface components {
         SmartSearchRequest: {
             /** Question */
             question: string;
-        };
-        /** SnapshotManifest */
-        SnapshotManifest: {
-            /** As Of */
-            as_of: string;
-            /**
-             * Changes
-             * @default []
-             */
-            changes: {
-                [key: string]: unknown;
-            }[];
-            /** Cutoff */
-            cutoff?: string | null;
-            /** Datasets */
-            datasets: components["schemas"]["DatasetEntry"][];
-            /** Event Id Cutoff */
-            event_id_cutoff?: number | null;
-            /** Frozen At */
-            frozen_at: string;
-            /** Month */
-            month: string;
-            /** Revision */
-            revision: number;
-            /** Schema Version */
-            schema_version: string;
-            /** Snapshot Id */
-            snapshot_id: string;
-            /** Supersedes */
-            supersedes?: string | null;
         };
         /** SourceAsk */
         SourceAsk: {
@@ -19484,15 +12380,6 @@ export interface components {
          * @enum {string}
          */
         SourceKind: "extraction" | "provider" | "xbrl" | "manual";
-        /** SourcePick */
-        SourcePick: {
-            /** Alias */
-            alias?: string | null;
-            /** Field Id */
-            field_id: string;
-            /** Portfolio Source */
-            portfolio_source?: string | null;
-        };
         /** SourceSelection */
         SourceSelection: {
             /**
@@ -19519,34 +12406,6 @@ export interface components {
              */
             urls: string[];
         };
-        /**
-         * StageTrace
-         * @description One line of the construction funnel -- what a rule did, in numbers.
-         *
-         *     This is simultaneously the UI's funnel view, the committee's evidence
-         *     pack, and the input-data audit trail.
-         */
-        StageTrace: {
-            /** Candidates In */
-            candidates_in: number;
-            /** Candidates Out */
-            candidates_out: number;
-            /** Detail */
-            detail?: {
-                [key: string]: number | string;
-            };
-            /**
-             * Dropped Sample
-             * @description Up to 10 company_ids dropped here, for spot-checking.
-             */
-            dropped_sample?: string[];
-            /** Label */
-            label: string;
-            /** Rule Type */
-            rule_type: string;
-            /** Stage */
-            stage: string;
-        };
         /** StalenessReport */
         StalenessReport: {
             /** As Of */
@@ -19562,44 +12421,10 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** Standard */
-        Standard: {
-            /**
-             * Data
-             * @enum {string}
-             */
-            data: "existing" | "new";
-            /** Definition */
-            definition: string;
-            /** Expectation */
-            expectation: string;
-            /** Field Id */
-            field_id: string;
-            /**
-             * Operator
-             * @enum {string}
-             */
-            operator: ">=" | "<=" | ">" | "<" | "==";
-            /** Rests On */
-            rests_on: number[];
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "low" | "medium" | "high";
-            /** Standard Id */
-            standard_id: string;
-            /** Title */
-            title: string;
-            /** Value */
-            value: boolean | number | string;
-            /** Where Reported */
-            where_reported: string;
-        };
         /**
          * StandardCodeMatch
          * @description One code from an external classification standard, derived via a
-         *     deterministic crosswalk from an activity's core_isic_codes -- never
+         *     deterministic crosswalk from an activity's core_sectors -- never
          *     LLM-guessed, since these are large fixed code lists a model can't be
          *     trusted to recall exactly.
          */
@@ -19611,52 +12436,6 @@ export interface components {
              * @default
              */
             label: string;
-        };
-        /** StandardsCheck */
-        StandardsCheck: {
-            /** Checked At */
-            checked_at: string;
-            /** Flagged */
-            flagged: number;
-            /** Results */
-            results: components["schemas"]["CheckResult"][];
-        };
-        /** StandardsDraft */
-        StandardsDraft: {
-            /**
-             * New Fields
-             * @default []
-             */
-            new_fields: components["schemas"]["FieldDefinition"][];
-            /** Standards */
-            standards: components["schemas"]["Standard"][];
-        };
-        /** StandardsSaved */
-        StandardsSaved: {
-            /** Version */
-            version: number;
-        };
-        /** StandardsView */
-        StandardsView: {
-            /** Activations */
-            activations: {
-                [key: string]: unknown;
-            }[];
-            /** Active */
-            active: {
-                [key: string]: unknown;
-            };
-            /** Active Version */
-            active_version: number;
-            /** Field Names */
-            field_names: {
-                [key: string]: string;
-            };
-            latest_check: components["schemas"]["StandardsCheck"] | null;
-            /** Versions */
-            versions: {
-                [key: string]: unknown;
-            }[];
         };
         /**
          * StartRequest
@@ -19680,13 +12459,6 @@ export interface components {
             /** @description custom: the schema to extract. */
             datapoint_schema?: components["schemas"]["DataPointSchema"] | null;
             /**
-             * Decision Framework Id
-             * @description Decision Studio framework applied as the run's last step.
-             */
-            decision_framework_id?: string | null;
-            /** Decision Framework Version */
-            decision_framework_version?: number | null;
-            /**
              * Mode
              * @description Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.
              */
@@ -19695,7 +12467,7 @@ export interface components {
              * Profile
              * @enum {string}
              */
-            profile: "custom" | "financials" | "tnfd" | "transition_plan";
+            profile: "custom" | "transition_plan";
             /** @description Per-run step settings from the node editor. */
             step_settings?: components["schemas"]["StepSettings"] | null;
             /**
@@ -19706,42 +12478,6 @@ export interface components {
             trial: boolean;
             /** Universe Path */
             universe_path?: string | null;
-        };
-        /** StartingUniverse */
-        StartingUniverse: {
-            /** As Of Date */
-            as_of_date: string | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "demo" | "file" | "portfolio";
-            /** Label */
-            label: string;
-            /** Universe Id */
-            universe_id: string;
-        };
-        /** StartingUniverseDetail */
-        StartingUniverseDetail: {
-            /** As Of Date */
-            as_of_date: string | null;
-            /** Company Count */
-            company_count: number;
-            /** Fields */
-            fields: {
-                [key: string]: string[];
-            };
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "demo" | "file" | "portfolio";
-            /** Label */
-            label: string;
-            /** Notes */
-            notes: string[];
-            /** Universe Id */
-            universe_id: string;
         };
         /**
          * StepSettings
@@ -19776,20 +12512,6 @@ export interface components {
             vision_fallback_enabled?: boolean | null;
             /** Xbrl Facts Enabled */
             xbrl_facts_enabled?: boolean | null;
-        };
-        /** StoredDashboard */
-        StoredDashboard: {
-            /** File */
-            file: string;
-            /** Slug */
-            slug: string;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "template" | "superset-export";
-            /** Title */
-            title: string;
         };
         /** Storyline */
         Storyline: {
@@ -19848,152 +12570,6 @@ export interface components {
             subheading: string;
             /** Visual */
             visual?: string | null;
-        };
-        /**
-         * StrategySpec
-         * @description The methodology of one academic 'outperformance' strategy paper,
-         *     reduced to parameters the deterministic backtest engine
-         *     (arp/replication/backtest_engine.py) can execute directly. Produced
-         *     either by hand (see arp/replication/data/*.json for worked examples) or
-         *     by the extractor/verifier pipeline in arp/replication/spec_extraction.py,
-         *     which grounds every extracted field against the source paper text the
-         *     same way any other extraction in this codebase is grounded.
-         */
-        StrategySpec: {
-            /**
-             * Characteristic Lag Months
-             * @description VALUE/TEXT_SENTIMENT (or any future characteristic-based signal_type) only: how many months to lag the characteristic behind the ranking month, so the score reflects a value that was actually public at that time rather than a look-ahead figure (e.g. a fiscal-year-end book value isn't public until months later; a news article's sentiment is public immediately, so 0 is typical there). Ignored for MOMENTUM, which uses formation_period_months/skip_month instead.
-             * @default 0
-             */
-            characteristic_lag_months: number;
-            /**
-             * Characteristic Name
-             * @description VALUE/TEXT_SENTIMENT (or any future characteristic-based signal_type) only: name of the fundamental/derived field the signal ranks on, e.g. 'book_to_market' or 'news_sentiment' -- must match a column a CsvCharacteristicSource can serve (arp/replication/characteristics_data.py). Purely a label here; the actual data comes from whichever CsvCharacteristicSource the caller supplies to run_replication.
-             */
-            characteristic_name?: string | null;
-            /**
-             * Citations
-             * @description Grounded quotes from the source paper backing the fields above.
-             */
-            citations?: components["schemas"]["Citation"][];
-            /**
-             * Composite Components
-             * @description Required (2+) when signal_type=COMPOSITE: the sub-signals combined via weighted rank-averaging -- see arp/replication/signals.py::composite_scores. Ignored for every other signal_type.
-             */
-            composite_components?: components["schemas"]["CompositeSignalComponent"][];
-            /**
-             * Confidence
-             * @default 0
-             */
-            confidence: number;
-            /** Created At */
-            created_at?: string;
-            /**
-             * Extraction Notes
-             * @description Caveats about this spec: simplifications versus the paper's exact methodology, data limitations, etc. Always populate this for a hand-authored worked-example spec.
-             * @default
-             */
-            extraction_notes: string;
-            /**
-             * Formation Period Months
-             * @description MOMENTUM only: lookback window (J) the signal is computed over. Ignored (leave 0) for a characteristic-based signal_type such as VALUE, where compute_signal_scores instead reads characteristic_name/characteristic_lag_months.
-             * @default 0
-             */
-            formation_period_months: number;
-            /**
-             * Grounded
-             * @description True only if every citation in `citations` passed the programmatic grounding check.
-             * @default false
-             */
-            grounded: boolean;
-            /**
-             * Holding Period Months
-             * @description How long a formed portfolio is held (K) before being re-ranked. Used by every signal_type.
-             */
-            holding_period_months: number;
-            /**
-             * Long Leg Portfolio
-             * @description 1-indexed portfolio bucket that is bought, ranked best-signal-first (bucket 1 = highest signal).
-             * @default 1
-             */
-            long_leg_portfolio: number;
-            /**
-             * Needs Review
-             * @default false
-             */
-            needs_review: boolean;
-            /**
-             * Num Portfolios
-             * @description Number of cross-sectional buckets the signal splits the universe into, e.g. 10 for deciles.
-             * @default 10
-             */
-            num_portfolios: number;
-            /**
-             * Num Trials Attempted
-             * @description How many distinct strategy variants (alternative signals, universes, parameter values, ...) were effectively tried before arriving at this exact spec -- a hand-picked count, not something inferred from the backtest itself. Feeds the multiple-testing-aware significance hurdle and the Deflated Sharpe Ratio in compare.py/deflated_sharpe.py (Harvey, Liu & Zhu 2016; Bailey & Lopez de Prado's Deflated Sharpe Ratio): the default of 1 means 'no multiple-testing adjustment' (this exact spec was the only one considered), which is honest only when that's actually true -- a paper that tried many factors/parameter combinations and reported the best one should set this to that count, or the significance read here will overstate how surprising the result is.
-             * @default 1
-             */
-            num_trials_attempted: number;
-            /**
-             * Paper Citation
-             * @description Full citation, e.g. 'Jegadeesh & Titman (1993), Journal of Finance 48(1).'
-             */
-            paper_citation: string;
-            /** Paper Title */
-            paper_title: string;
-            /** @description Which extractor/verifier model + prompt-version produced this spec, mirroring ExtractedField's provenance in arp/extraction -- a later prompt/model change is detectable against a previously persisted spec instead of silently mixing pipeline versions. Left at its all-None default for a hand-authored spec (see arp/replication/data/*.json), never fabricated. */
-            provenance?: components["schemas"]["ProvenanceInfo"];
-            /**
-             * Rebalance Anchor Month
-             * @description Optional calendar month (1=Jan..12=Dec) rebalances are anchored to, instead of simply every `interval` months counted from the start of the fetched price panel -- e.g. 6 (June) with rebalance_frequency=ANNUAL reproduces the classic Fama & French June-aligned annual rebalance, or 2 (Feb) with QUARTERLY rebalances every Feb/May/Aug/Nov. Meaningless (ignored) when the effective interval is 1 month, since every month is already a rebalance month.
-             */
-            rebalance_anchor_month?: number | null;
-            /**
-             * @description How often a new portfolio is formed. MONTHLY/QUARTERLY/ANNUAL imply an interval of 1/3/12 months; CUSTOM reads rebalance_interval_months directly for any other schedule (e.g. every 2 months, every 18 months) a paper specifies -- see arp/replication/rebalance.py.
-             * @default monthly
-             */
-            rebalance_frequency: components["schemas"]["RebalanceFrequency"];
-            /**
-             * Rebalance Interval Months
-             * @description Required when rebalance_frequency=CUSTOM: how often, in months, a new portfolio is formed. Ignored for MONTHLY/QUARTERLY/ANNUAL, which imply their own fixed interval regardless of this field.
-             */
-            rebalance_interval_months?: number | null;
-            reported_performance?: components["schemas"]["ReportedPerformance"];
-            /**
-             * Sample Period End
-             * @description ISO date (YYYY-MM-DD), the paper's own in-sample end.
-             */
-            sample_period_end: string;
-            /**
-             * Sample Period Start
-             * @description ISO date (YYYY-MM-DD), the paper's own in-sample start.
-             */
-            sample_period_start: string;
-            /**
-             * Short Leg Portfolio
-             * @description 1-indexed portfolio bucket that is sold short.
-             */
-            short_leg_portfolio: number;
-            signal_type: components["schemas"]["SignalType"];
-            /**
-             * Skip Month
-             * @description MOMENTUM only: skip the most recent month between formation and holding, as some momentum papers do to avoid short-term reversal/microstructure effects. Ignored for a characteristic-based signal_type.
-             * @default false
-             */
-            skip_month: boolean;
-            /** Spec Id */
-            spec_id?: string;
-            /** Strategy Name */
-            strategy_name: string;
-            /**
-             * Universe Description
-             * @description e.g. 'NYSE/AMEX ordinary common shares' -- as defined by the paper, not necessarily what a given backtest run actually uses.
-             */
-            universe_description: string;
-            /** Verifier Notes */
-            verifier_notes?: string | null;
-            /** @default equal */
-            weighting: components["schemas"]["WeightingScheme"];
         };
         /** StyleCheckRequest */
         StyleCheckRequest: {
@@ -20216,38 +12792,6 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** TemplateMatch */
-        TemplateMatch: {
-            config: components["schemas"]["MechanismConfig"];
-            /** Missing Columns */
-            missing_columns: string[];
-            /** Required Columns */
-            required_columns: string[];
-        };
-        /** TemplateMatchRequest */
-        TemplateMatchRequest: {
-            /**
-             * Columns
-             * @description Or the table's columns directly.
-             */
-            columns?: string[] | null;
-            /**
-             * Field Names
-             * @description extraction: the schema's field names.
-             */
-            field_names?: string[];
-            /**
-             * Ratified Only
-             * @description List each framework's latest ratified version, skipping frameworks with none.
-             * @default false
-             */
-            ratified_only: boolean;
-            /**
-             * Run Type
-             * @description extraction | transition_plan | financials | tnfd -- the columns such a run will produce.
-             */
-            run_type?: string | null;
-        };
         /** TemplateRequest */
         TemplateRequest: {
             /** Name */
@@ -20362,66 +12906,6 @@ export interface components {
          * @enum {string}
          */
         Tier: "primary" | "secondary" | "news";
-        /** TierDefinition */
-        TierDefinition: {
-            /**
-             * Action
-             * @default
-             */
-            action: string;
-            /** Name */
-            name: string;
-            /**
-             * Rank
-             * @description 1 is the best band.
-             */
-            rank: number;
-        };
-        /** TierSummary */
-        TierSummary: {
-            /**
-             * Action
-             * @default
-             */
-            action: string;
-            /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /** Name */
-            name: string;
-            /** Rank */
-            rank: number;
-            /** Size Total */
-            size_total?: number | null;
-        };
-        /**
-         * TippingPoint
-         * @description How far one dimension's weight must move before an entity changes
-         *     tier. Converts 'the framework says Tier 1' into 'the framework says
-         *     Tier 1, and it takes a 14-point weight change to say otherwise'.
-         */
-        TippingPoint: {
-            /** Current Weight Pct */
-            current_weight_pct: number;
-            /** Delta Pct */
-            delta_pct?: number | null;
-            /** Dimension Id */
-            dimension_id: string;
-            /** Dimension Name */
-            dimension_name: string;
-            /** Flip Weight Pct */
-            flip_weight_pct?: number | null;
-            /** New Tier */
-            new_tier?: number | null;
-            /**
-             * Robust
-             * @description True when no weight in the searched range changes the tier.
-             * @default true
-             */
-            robust: boolean;
-        };
         /**
          * Tone
          * @enum {string}
@@ -20435,51 +12919,6 @@ export interface components {
             capability_id: string;
             /** Result Bytes */
             result_bytes: number;
-        };
-        /**
-         * TopN
-         * @description Fixed-size index: the N best by score, ties broken by float market
-         *     cap then company_id so the result is order-independent.
-         */
-        TopN: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Group By
-             * @default none
-             */
-            group_by: string;
-            /**
-             * Higher Is Better
-             * @default true
-             */
-            higher_is_better: boolean;
-            /**
-             * Label
-             * @description Free-text name shown in the UI and on the committee pack.
-             * @default
-             */
-            label: string;
-            /**
-             * Missing
-             * @default block
-             * @enum {string}
-             */
-            missing: "block" | "fail" | "pass";
-            /** N */
-            n: number;
-            /** Rule Id */
-            rule_id?: string;
-            /** Score Field */
-            score_field: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "top_n";
         };
         /** TopRow */
         TopRow: {
@@ -20774,6 +13213,7 @@ export interface components {
             rule: components["schemas"]["LinkRule"] | null;
             /**
              * Source
+             * @description code: an activity linked through its core_sectors.
              * @enum {string}
              */
             source: "nodes" | "split" | "nace" | "code" | "llm" | "none";
@@ -21141,49 +13581,6 @@ export interface components {
             /** Evidence */
             evidence?: string | null;
         };
-        /** VerifyRequest */
-        VerifyRequest: {
-            /** Mapping */
-            mapping: {
-                [key: string]: string;
-            };
-            /** Run Id */
-            run_id: string;
-            /**
-             * Tolerance
-             * @default 0.005
-             */
-            tolerance: number;
-        };
-        /** VersionRef */
-        VersionRef: {
-            /** Version */
-            version: number;
-        };
-        /**
-         * VetoRule
-         * @description A floor under every dimension: one strong dimension shouldn't carry
-         *     an entity that fails elsewhere. Applied only to dimensions measured by
-         *     `min_criteria` or more criteria, so a single yes/no answer cannot
-         *     demote an entity on its own.
-         */
-        VetoRule: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /**
-             * Min Criteria
-             * @default 2
-             */
-            min_criteria: number;
-            /**
-             * Min Score
-             * @default 30
-             */
-            min_score: number;
-        };
         /** Vote */
         Vote: {
             /** Against Management */
@@ -21218,47 +13615,12 @@ export interface components {
             /** Votes */
             votes: components["schemas"]["Vote"][];
         };
-        /**
-         * VoteReviewDecisionRequest
-         * @description Voting's review decision carries extra fields (vote, co_signed_by)
-         *     and its own validation beyond the generic shape shared by the other
-         *     routers -- see arp/api/review_endpoints.py's module docstring for why
-         *     that isn't generalized -- but still calls the same submit_review()
-         *     persistence helper everyone else uses.
-         */
-        VoteReviewDecisionRequest: {
-            /**
-             * Co Signed By
-             * @description Required before casting when the item carries an engagement_alignment_flag.
-             */
-            co_signed_by?: string | null;
-            /** Comment */
-            comment?: string | null;
-            /** Decision */
-            decision: string;
-            /** Item Key */
-            item_key: string;
-            /** Reviewer */
-            reviewer: string;
-            /**
-             * Vote
-             * @description Required if decision == 'edit': the human-decided vote ('for'/'against'/'abstain'/'withhold').
-             */
-            vote?: string | null;
-        };
         /** VotesBody */
         VotesBody: {
             /** Votes */
             votes: {
                 [key: string]: unknown;
             }[];
-        };
-        /** VotingPreviewRequest */
-        VotingPreviewRequest: {
-            /** Policy */
-            policy: {
-                [key: string]: unknown;
-            };
         };
         /** WaitingCounts */
         WaitingCounts: {
@@ -21276,72 +13638,6 @@ export interface components {
          * @enum {string}
          */
         WalkOrTalk: "walk" | "talk";
-        /** WatchCheckRequest */
-        WatchCheckRequest: {
-            /** Company Id */
-            company_id: string;
-        };
-        /** WatchCheckResult */
-        WatchCheckResult: {
-            /** Documents */
-            documents: number;
-            /** Skipped */
-            skipped: number;
-            /** Suggestions */
-            suggestions: number;
-            /** Unclear */
-            unclear: number;
-        };
-        /**
-         * WatchTopic
-         * @description A question a person asked to watch for in the company's reports (`stw_watch_topics`).
-         */
-        WatchTopic: {
-            /** Closed At */
-            closed_at?: string | null;
-            /** Closed By */
-            closed_by?: string | null;
-            /** Created At */
-            created_at?: string;
-            /** Created By */
-            created_by?: string | null;
-            /** Engagement Id */
-            engagement_id: string;
-            /** External Id */
-            external_id?: string | null;
-            /** Proof Statement */
-            proof_statement?: string | null;
-            /** Question */
-            question: string;
-            /**
-             * Source
-             * @default app
-             */
-            source: string;
-            /**
-             * Status
-             * @default open
-             * @enum {string}
-             */
-            status: "open" | "closed";
-            /** Target Date */
-            target_date?: string | null;
-            /** Topic Id */
-            topic_id?: string;
-        };
-        /** WatchTopicRequest */
-        WatchTopicRequest: {
-            /** Company Id */
-            company_id: string;
-            /** Issue Id */
-            issue_id: string;
-            /** Proof Statement */
-            proof_statement?: string | null;
-            /** Question */
-            question: string;
-            /** Target Date */
-            target_date?: string | null;
-        };
         /** WeightedNode */
         WeightedNode: {
             /** Node Id */
@@ -21353,11 +13649,6 @@ export interface components {
             /** Weight */
             weight: number;
         };
-        /**
-         * WeightingScheme
-         * @enum {string}
-         */
-        WeightingScheme: "equal" | "value";
         /** WeightsVersion */
         WeightsVersion: {
             /** Activated At */
@@ -21366,30 +13657,6 @@ export interface components {
             activated_by: string | null;
             /** Version */
             version: number;
-        };
-        /** WindowEvidence */
-        WindowEvidence: {
-            deflated_sharpe: components["schemas"]["DeflatedSharpeAssessment"] | null;
-            ic: components["schemas"]["IcSummary"];
-            long_short: components["schemas"]["LegPerformance"] | null;
-            /** Monthly Turnover Pct */
-            monthly_turnover_pct: number | null;
-            net_long_short: components["schemas"]["LegPerformance"] | null;
-            /** Periods */
-            periods: number;
-            /**
-             * Series
-             * @default []
-             */
-            series: [
-                string,
-                number
-            ][];
-            /**
-             * Window
-             * @enum {string}
-             */
-            window: "in_window" | "post_cutoff";
         };
         /** WithdrawRequest */
         WithdrawRequest: {
@@ -21497,66 +13764,6 @@ export interface components {
             /** Scopes */
             scopes: components["schemas"]["WorklistScope"][];
         };
-        /** XbrlRunRequest */
-        XbrlRunRequest: {
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /**
-             * Market
-             * @default auto
-             * @enum {string}
-             */
-            market: "auto" | "sec" | "esef";
-            /**
-             * Refresh
-             * @default false
-             */
-            refresh: boolean;
-            /** Tags */
-            tags?: string[] | null;
-            /** Universe Path */
-            universe_path?: string | null;
-        };
-        /** AskRequest */
-        arp__api__routers__bi__AskRequest: {
-            /** Question */
-            question: string;
-        };
-        /** CompareRequest */
-        arp__api__routers__decision__CompareRequest: {
-            config?: components["schemas"]["MechanismConfig"] | null;
-            /** Dataset Id After */
-            dataset_id_after: string;
-            /** Dataset Id Before */
-            dataset_id_before: string;
-            /** Framework Id */
-            framework_id?: string | null;
-            /** Version */
-            version?: number | null;
-        };
-        /** DeriveRequest */
-        arp__api__routers__decision__DeriveRequest: {
-            /**
-             * Cluster Threshold
-             * @default 0.72
-             */
-            cluster_threshold: number;
-            /** Dataset Id */
-            dataset_id: string;
-            /**
-             * Framework Id
-             * @description With `save`: store the derivation as the next version of this framework instead of starting a new one, so deriving again on the same table does not leave a trail of one-version frameworks.
-             */
-            framework_id?: string | null;
-            /** Name */
-            name?: string | null;
-            /**
-             * Save
-             * @description Persist the derived framework as v1 straight away.
-             * @default false
-             */
-            save: boolean;
-        };
         /** RunRequest */
         arp__api__routers__extraction__RunRequest: {
             /**
@@ -21569,13 +13776,6 @@ export interface components {
             companies?: components["schemas"]["CompanyRef"][] | null;
             datapoint_schema: components["schemas"]["DataPointSchema"];
             /**
-             * Decision Framework Id
-             * @description Scoring template to score the results with.
-             */
-            decision_framework_id?: string | null;
-            /** Decision Framework Version */
-            decision_framework_version?: number | null;
-            /**
              * Trial
              * @description Allow a schema with draft fields; the run is marked as a trial.
              * @default false
@@ -21583,79 +13783,6 @@ export interface components {
             trial: boolean;
             /** Universe Path */
             universe_path?: string | null;
-        };
-        /** RunRequest */
-        arp__api__routers__financials__RunRequest: {
-            /**
-             * Batch
-             * @description Run through the Message Batches API: 50% cheaper, slower.
-             * @default false
-             */
-            batch: boolean;
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /**
-             * Decision Framework Id
-             * @description Decision Studio framework applied as the run's last step.
-             */
-            decision_framework_id?: string | null;
-            /** Decision Framework Version */
-            decision_framework_version?: number | null;
-            /** Universe Path */
-            universe_path?: string | null;
-        };
-        /** RunRequest */
-        arp__api__routers__index__RunRequest: {
-            /**
-             * Calibration Id
-             * @description Run the calibration version in force on review_date.
-             */
-            calibration_id?: string | null;
-            /**
-             * Candidates
-             * @description Omit to use the built-in demo universe.
-             */
-            candidates?: components["schemas"]["IndexCandidate"][] | null;
-            /**
-             * Decision Snapshot Ids
-             * @description Published Decision Studio results to join as fields (decision.<framework_id>.score, .tier, ...).
-             */
-            decision_snapshot_ids?: string[];
-            /**
-             * Index Id
-             * @default demo_index
-             */
-            index_id: string;
-            /**
-             * Persist
-             * @description False previews without writing anything.
-             * @default false
-             */
-            persist: boolean;
-            /**
-             * Returns Panel
-             * @description {period: {company_id: return}} used to estimate the risk model. Omit to use the built-in demo panel.
-             */
-            returns_panel?: {
-                [key: string]: {
-                    [key: string]: number;
-                };
-            } | null;
-            /** Review Date */
-            review_date: string;
-            /** @description Ad-hoc spec. Mutually exclusive with calibration_id. */
-            spec?: components["schemas"]["ConstructionSpec"] | null;
-            /**
-             * Universe
-             * @description Starting universe id from GET /api/index/universes (demo, file:<stem>, portfolio:<id>). Omit for the demo universe. Exclusive with candidates.
-             */
-            universe?: string | null;
-            /**
-             * Use Prior State
-             * @description Chain from the most recent stored review before this date.
-             * @default true
-             */
-            use_prior_state: boolean;
         };
         /** AskRequest */
         arp__api__routers__portfolio__AskRequest: {
@@ -21676,18 +13803,6 @@ export interface components {
             portfolio_ids?: string[];
             /** Question */
             question: string;
-        };
-        /** CompareRequest */
-        arp__api__routers__signals__CompareRequest: {
-            /** A */
-            a: string;
-            /** B */
-            b: string;
-        };
-        /** CompareRequest */
-        arp__api__routers__taxonomies__CompareRequest: {
-            a: components["schemas"]["TaxonomyRef"];
-            b: components["schemas"]["TaxonomyRef"];
         };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
@@ -21736,130 +13851,12 @@ export interface components {
              */
             use_sample_io: boolean;
         };
-        /** RunRequest */
-        arp__api__routers__tnfd__RunRequest: {
-            /** As Of */
-            as_of: string;
-            /**
-             * Batch
-             * @description Run through the Message Batches API: 50% cheaper, slower.
-             * @default false
-             */
-            batch: boolean;
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /**
-             * Decision Framework Id
-             * @description Decision Studio framework applied as the run's last step.
-             */
-            decision_framework_id?: string | null;
-            /** Decision Framework Version */
-            decision_framework_version?: number | null;
-            /** Universe Path */
-            universe_path?: string | null;
-        };
-        /** DeriveRequest */
-        arp__api__routers__transition_barrier__DeriveRequest: {
-            /** Cells */
-            cells: components["schemas"]["CellRef"][];
-        };
-        /** RunRequest */
-        arp__api__routers__voting__RunRequest: {
-            /**
-             * Batch
-             * @description Run through the Message Batches API: 50% cheaper, slower.
-             * @default false
-             */
-            batch: boolean;
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /**
-             * Meeting Dates
-             * @default {}
-             */
-            meeting_dates: {
-                [key: string]: string;
-            };
-            /** Universe Path */
-            universe_path?: string | null;
-        };
         /** AskRequest */
         arp__ask__AskRequest: {
             /** History */
             history?: components["schemas"]["HistoryTurn"][];
             /** Question */
             question: string;
-        };
-        /** ChartSpec */
-        arp__bi__plan__ChartSpec: {
-            /** Dataset */
-            dataset: string;
-            /**
-             * Filters
-             * @default {}
-             */
-            filters: {
-                [key: string]: string;
-            };
-            /**
-             * Groupby
-             * @default []
-             */
-            groupby: string[];
-            /** Metrics */
-            metrics: string[];
-            /**
-             * Question
-             * @default
-             */
-            question: string;
-            /** Title */
-            title: string;
-            /** Viz Type */
-            viz_type: string;
-        };
-        /** ChartSpec */
-        arp__schemas__chart_specs__ChartSpec: {
-            /**
-             * Category Column
-             * @description Column used for category/x-axis labels. Required for every type except scatter/heatmap.
-             */
-            category_column?: string | null;
-            /** @default bar */
-            chart_type: components["schemas"]["ChartType"];
-            /** Dataset Id */
-            dataset_id: string;
-            /**
-             * Notes
-             * @description Caption/takeaway text rendered under the chart.
-             * @default
-             */
-            notes: string;
-            /**
-             * Title
-             * @default
-             */
-            title: string;
-            /**
-             * Value Column
-             * @description heatmap only: the numeric cell value column.
-             */
-            value_column?: string | null;
-            /**
-             * Value Columns
-             * @description One or more numeric columns to plot as series.
-             */
-            value_columns?: string[];
-            /**
-             * X Column
-             * @description scatter only: numeric column for the x-axis (category_column is unused).
-             */
-            x_column?: string | null;
-            /**
-             * Y Column
-             * @description heatmap only: the row-axis category column (category_column is the column axis).
-             */
-            y_column?: string | null;
         };
     };
     responses: never;
@@ -22890,104 +14887,6 @@ export interface operations {
             };
         };
     };
-    publish_api_authoritative_publish_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublishAuthoritativeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublishAuthoritativeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_values_api_authoritative_values_get: {
-        parameters: {
-            query: {
-                framework_id: string;
-                output?: string | null;
-                company_id?: string | null;
-                as_of?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuthoritativeValueOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_value_api_authoritative_values__value_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                value_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuthoritativeValueOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     start_api_authority_taxonomy_runs_post: {
         parameters: {
             query?: never;
@@ -23233,125 +15132,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ask_api_bi_ask_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__bi__AskRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DesignResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dashboards_api_bi_dashboards_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DashboardItem"][];
-                };
-            };
-        };
-    };
-    design_api_bi_design_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DesignRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DesignResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    embed_token_api_bi_embed_token_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmbedRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmbedToken"];
                 };
             };
             /** @description Validation Error */
@@ -23686,1092 +15466,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransitionOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    compare_api_decision_compare_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__decision__CompareRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionComparison"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_datasets_api_decision_datasets_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"][];
-                };
-            };
-        };
-    };
-    upload_dataset_api_decision_datasets_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_dataset_api_decision_datasets_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_from_source_api_decision_datasets_from_source_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FromSourceRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_dataset_api_decision_datasets__dataset_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    calculated_columns_api_decision_datasets__dataset_id__calculated_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CalculatedRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_dataset_overrides_api_decision_datasets__dataset_id__overrides_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverridesView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_dataset_override_api_decision_datasets__dataset_id__overrides_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LevelOverride"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverridesView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_dataset_override_api_decision_datasets__dataset_id__overrides_remove_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemoveOverrideRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverridesView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_csv_api_decision_export_csv_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScoreRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_mechanisms_api_decision_mechanisms_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismConfig"][];
-                };
-            };
-        };
-    };
-    save_mechanism_api_decision_mechanisms_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    derive_api_decision_mechanisms_derive_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__decision__DeriveRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mechanism_from_indicators_api_decision_mechanisms_from_indicators_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_mechanism_from_indicators_api_decision_mechanisms_from_indicators_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    import_mechanism_api_decision_mechanisms_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_mechanism_api_decision_mechanisms__framework_id__get: {
-        parameters: {
-            query?: {
-                version?: number | null;
-            };
-            header?: never;
-            path: {
-                framework_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_mechanism_api_decision_mechanisms__framework_id__export_get: {
-        parameters: {
-            query?: {
-                version?: number | null;
-            };
-            header?: never;
-            path: {
-                framework_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ratify_mechanism_api_decision_mechanisms__framework_id__ratify_post: {
-        parameters: {
-            query?: {
-                version?: number | null;
-            };
-            header?: never;
-            path: {
-                framework_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MechanismConfig"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_mechanism_versions_api_decision_mechanisms__framework_id__versions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                framework_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_publish_api_decision_publish_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublishRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublishedDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_published_api_decision_published_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublishedDecision"][];
-                };
-            };
-        };
-    };
-    published_lineage_csv_api_decision_published__snapshot_id__lineage_csv_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                snapshot_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    published_lineage_json_api_decision_published__snapshot_id__lineage_json_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                snapshot_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    published_row_lineage_api_decision_published__snapshot_id__rows__entity_id__lineage_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                snapshot_id: string;
-                entity_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_decision_api_decision_runs__run_id__decision_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rescore_run_api_decision_runs__run_id__decision_rescore_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    attach_framework_api_decision_runs__run_id__framework_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttachRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_run_overrides_api_decision_runs__run_id__overrides_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverridesView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_run_override_api_decision_runs__run_id__overrides_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LevelOverride"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_run_override_api_decision_runs__run_id__overrides_remove_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemoveOverrideRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    publish_run_api_decision_runs__run_id__publish_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RunPublishRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublishedDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    score_api_decision_score_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScoreRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sensitivity_api_decision_sensitivity_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SensitivityRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EntitySensitivity"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    match_templates_api_decision_templates_match_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TemplateMatchRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateMatch"][];
                 };
             };
             /** @description Validation Error */
@@ -25585,142 +16279,6 @@ export interface operations {
             };
         };
     };
-    get_position_api_dossiers__dossier_id__position_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_position_api_dossiers__dossier_id__position_approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionRef"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionApproval"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    draft_position_api_dossiers__dossier_id__position_draft_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Instructions"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionVersion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    edit_position_api_dossiers__dossier_id__position_versions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PositionDraft"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionVersion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_research_api_dossiers__dossier_id__research_get: {
         parameters: {
             query?: never;
@@ -26003,173 +16561,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchSource"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_standards_api_dossiers__dossier_id__standards_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StandardsView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    activate_standards_api_dossiers__dossier_id__standards_activate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionRef"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activation"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_companies_api_dossiers__dossier_id__standards_check_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StandardsCheck"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    draft_standards_api_dossiers__dossier_id__standards_draft_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Instructions"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StandardsSaved"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    edit_standards_api_dossiers__dossier_id__standards_versions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dossier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StandardsDraft"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StandardsSaved"];
                 };
             };
             /** @description Validation Error */
@@ -26926,7 +17317,6 @@ export interface operations {
         parameters: {
             query: {
                 period_label: string;
-                run_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -27162,7 +17552,7 @@ export interface operations {
     get_pipeline_api_extraction_pipeline_get: {
         parameters: {
             query: {
-                profile: "custom" | "financials" | "tnfd" | "transition_plan";
+                profile: "custom" | "transition_plan";
             };
             header?: never;
             path?: never;
@@ -27388,39 +17778,6 @@ export interface operations {
             query?: {
                 eu_taxonomy_run_id?: string | null;
             };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_remuneration_summary_api_extraction_runs__run_id__remuneration_summary_get: {
-        parameters: {
-            query?: never;
             header?: never;
             path: {
                 run_id: string;
@@ -27968,248 +18325,6 @@ export interface operations {
             };
         };
     };
-    get_financials_results_for_company_api_financials_companies__company_id__results_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_financials_extraction_run_api_financials_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__financials__RunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_financials_extraction_results_api_financials_runs__run_id__results_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_financials_review_api_financials_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_financials_review_decisions_api_financials_runs__run_id__review_decisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_financials_review_history_api_financials_runs__run_id__review_history_get: {
-        parameters: {
-            query: {
-                item_key: string;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_financials_review_queue_api_financials_runs__run_id__review_queue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -28277,42 +18392,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HolderConfig"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    pull_api_holdings_holders__kind___holder_id__pull_post: {
-        parameters: {
-            query?: {
-                as_of?: string | null;
-            };
-            header?: never;
-            path: {
-                kind: "index" | "portfolio";
-                holder_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -28484,491 +18563,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_calibrations_api_index_calibrations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexCalibration"][];
-                };
-            };
-        };
-    };
-    create_calibration_api_index_calibrations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CalibrationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexCalibration"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_calibration_api_index_calibrations__calibration_id__get: {
-        parameters: {
-            query?: {
-                version?: number | null;
-            };
-            header?: never;
-            path: {
-                calibration_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexCalibration"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_calibration_api_index_calibrations__calibration_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                calibration_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_calibration_api_index_calibrations__calibration_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                calibration_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexCalibration"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_calibration_versions_api_index_calibrations__calibration_id__versions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                calibration_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexCalibration"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    new_calibration_version_api_index_calibrations__calibration_id__versions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                calibration_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CalibrationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexCalibration"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_catalogue_api_index_catalogue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    get_preset_api_index_presets__name__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConstructionSpec"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_api_index_run_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__index__RunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_screen_bundle_api_index_screen_bundles__name__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_universes_api_index_universes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StartingUniverse"][];
-                };
-            };
-        };
-    };
-    get_universe_api_index_universes__universe_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                universe_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StartingUniverseDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_levels_api_index__index_id__levels__review_date__get: {
-        parameters: {
-            query?: {
-                days?: number;
-            };
-            header?: never;
-            path: {
-                index_id: string;
-                review_date: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexLevelPoint"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_reviews_api_index__index_id__reviews_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                index_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_review_api_index__index_id__reviews__review_date__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                index_id: string;
-                review_date: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewResult"];
                 };
             };
             /** @description Validation Error */
@@ -30036,226 +19630,6 @@ export interface operations {
             };
         };
     };
-    list_projects_api_projects_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectSummary"][];
-                };
-            };
-        };
-    };
-    create_project_api_projects_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Project"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_project_api_projects__id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Project"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    save_dashboard_api_projects__id__dashboards_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveDashboardRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OpenedDashboard"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_dashboard_api_projects__id__dashboards_export_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportedDashboard"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_data_api_projects__id__data_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_data_api_projects__id__data_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Project"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    open__api_projects__id__open_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OpenResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     events_api_publish_events_get: {
         parameters: {
             query?: {
@@ -30620,427 +19994,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefineTurnOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    discover_papers_api_replication_discover_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiscoverRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_replication_run_api_replication_runs__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplicationRunDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    trigger_regime_report_api_replication_runs__run_id__regime_report_post: {
-        parameters: {
-            query?: {
-                trailing_window_months?: number;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    trigger_sanity_check_api_replication_runs__run_id__sanity_check_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_spec_draft_api_replication_specs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateSpecRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_spec_draft_api_replication_specs__spec_run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_spec_draft_api_replication_specs__spec_run_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StrategySpec"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_spec_draft_api_replication_specs__spec_run_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ApproveSpecRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_backtest_from_spec_api_replication_specs__spec_run_id__backtest_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BacktestRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_characteristics_dataset_api_replication_specs__spec_run_id__datasets_characteristics__name__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_characteristics_dataset_api_replication_specs__spec_run_id__datasets_characteristics__name__post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetUploadResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_price_dataset_api_replication_specs__spec_run_id__datasets_prices_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_price_dataset_api_replication_specs__spec_run_id__datasets_prices_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetUploadResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    revise_spec_draft_api_replication_specs__spec_run_id__revise_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spec_run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviseSpecRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -33100,165 +22053,6 @@ export interface operations {
             };
         };
     };
-    compare_api_signals_compare_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__signals__CompareRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Comparison"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_experiments_api_signals_experiments_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentSummary"][];
-                };
-            };
-        };
-    };
-    get_experiment_api_signals_experiments__experiment_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                experiment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_api_signals_experiments__experiment_id__decision_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                experiment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_methods_api_signals_methods_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MethodInfo"][];
-                };
-            };
-        };
-    };
-    run_api_signals_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentDetail"];
-                };
-            };
-        };
-    };
     post_smart_search_api_smart_search_post: {
         parameters: {
             query?: never;
@@ -33292,42 +22086,14 @@ export interface operations {
             };
         };
     };
-    find_commitments_in_note_api_stewardship_activities__activity_id__find_commitments_post: {
+    get_case_study_api_stewardship_case_study__company_id___issue_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                activity_id: string;
+                company_id: string;
+                issue_id: string;
             };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FindCommitmentsResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_benchmarks_api_stewardship_benchmarks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -33343,9 +22109,18 @@ export interface operations {
                     };
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
-    upload_benchmark_api_stewardship_benchmarks_post: {
+    close_engagement_api_stewardship_close_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -33354,7 +22129,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BenchmarkUpload"];
+                "application/json": components["schemas"]["CloseRequest"];
             };
         };
         responses: {
@@ -33376,82 +22151,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_catalogue_api_stewardship_catalogue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    get_cockpit_api_stewardship_cockpit_get: {
-        parameters: {
-            query?: {
-                portfolio_id?: string | null;
-                as_of?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CockpitResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decision_inputs_api_stewardship_decision_inputs_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };
@@ -33611,110 +22310,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_suggestions_api_stewardship_evidence_suggestions_get: {
-        parameters: {
-            query: {
-                company_id: string;
-                status?: "pending" | "confirmed" | "rejected";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: components["schemas"]["EvidenceSuggestion"][];
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    confirm_suggestion_api_stewardship_evidence_suggestions__suggestion_id__confirm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                suggestion_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ConfirmRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EvidenceSuggestion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reject_suggestion_api_stewardship_evidence_suggestions__suggestion_id__reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                suggestion_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RejectRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EvidenceSuggestion"];
                 };
             };
             /** @description Validation Error */
@@ -33994,111 +22589,9 @@ export interface operations {
             };
         };
     };
-    record_objective_result_api_stewardship_objectives__objective_id__result_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                objective_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ObjectiveResultRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Objective"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_overlap_api_stewardship_overlap_get: {
-        parameters: {
-            query?: {
-                cycle?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FundOverlap"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_overlap_matrix_api_stewardship_overlap_matrix_get: {
-        parameters: {
-            query?: {
-                basis?: string;
-                n?: number;
-                scope?: string | null;
-                cycle?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverlapMatrix"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_policy_api_stewardship_policies__policy_id__get: {
         parameters: {
-            query?: {
-                stream?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 policy_id: string;
@@ -34131,9 +22624,7 @@ export interface operations {
     };
     activate_policy_version_api_stewardship_policies__policy_id__activate_post: {
         parameters: {
-            query?: {
-                stream?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 policy_id: string;
@@ -34170,9 +22661,7 @@ export interface operations {
     };
     save_policy_version_api_stewardship_policies__policy_id__versions_post: {
         parameters: {
-            query?: {
-                stream?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 policy_id: string;
@@ -34209,9 +22698,7 @@ export interface operations {
     };
     get_policy_version_api_stewardship_policies__policy_id__versions__version__get: {
         parameters: {
-            query?: {
-                stream?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 policy_id: string;
@@ -34424,6 +22911,48 @@ export interface operations {
             };
         };
     };
+    get_house_report_api_stewardship_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_house_report_pptx_api_stewardship_report_pptx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_selection_api_stewardship_selection_get: {
         parameters: {
             query?: {
@@ -34522,712 +23051,6 @@ export interface operations {
             };
         };
     };
-    list_streams_api_stewardship_streams_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    create_stream_api_stewardship_streams_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateStreamRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_build_api_stewardship_streams__stream_id__build_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_decision_api_stewardship_streams__stream_id__decisions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_client_exception_api_stewardship_streams__stream_id__exceptions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExceptionDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_flow_api_stewardship_streams__stream_id__flow_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_program_api_stewardship_streams__stream_id__program_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_program_api_stewardship_streams__stream_id__program_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProgramRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_program_approve_api_stewardship_streams__stream_id__program_approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_program_monitor_api_stewardship_streams__stream_id__program_monitor_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_program_proposal_api_stewardship_streams__stream_id__program_proposal_pptx_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_program_run_api_stewardship_streams__stream_id__program_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_program_simulate_api_stewardship_streams__stream_id__program_simulate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProgramRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_client_report_api_stewardship_streams__stream_id__report_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_client_report_pptx_api_stewardship_streams__stream_id__report_pptx_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_client_escalation_preview_api_stewardship_streams__stream_id__studio_escalation_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                stream_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EscalationPreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    coverage_inputs_api_stewardship_studio_coverage_inputs_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    post_coverage_preview_api_stewardship_studio_coverage_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CoveragePreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    client_escalation_example_api_stewardship_studio_escalation_client_example_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    post_escalation_preview_api_stewardship_studio_escalation_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EscalationPreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    escalation_recommendations_api_stewardship_studio_escalation_recommendations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    post_monitoring_preview_api_stewardship_studio_monitoring_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MonitoringPreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     monitoring_triggers_api_stewardship_studio_monitoring_triggers_get: {
         parameters: {
             query?: never;
@@ -35283,41 +23106,6 @@ export interface operations {
             };
         };
     };
-    post_voting_preview_api_stewardship_studio_voting_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VotingPreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     post_style_check_api_stewardship_style_check_post: {
         parameters: {
             query?: never;
@@ -35328,294 +23116,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StyleCheckRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tiers_api_stewardship_tiers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    post_bilateral_pick_api_stewardship_tiers_bilateral_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BilateralPickRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_bilateral_withdraw_api_stewardship_tiers_bilateral__issuer_id__withdraw_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                issuer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_confirm_tiers_api_stewardship_tiers_confirm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmTiersRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tracking_api_stewardship_tracking_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    get_case_study_api_stewardship_tracking_case_study__company_id___issue_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_id: string;
-                issue_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    close_engagement_api_stewardship_tracking_close_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CloseRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_commitment_api_stewardship_tracking_commitments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommitmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_commitment_status_api_stewardship_tracking_commitments__commitment_id__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                commitment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommitmentStatusRequest"];
             };
         };
         responses: {
@@ -35799,175 +23299,6 @@ export interface operations {
             };
         };
     };
-    check_watch_item_api_stewardship_watch_items__item_kind___item_id__check_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_kind: "objective" | "commitment" | "topic";
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WatchCheckRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WatchCheckResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_proof_statement_api_stewardship_watch_items__item_kind___item_id__proof_statement_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_kind: "objective" | "commitment" | "topic";
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProofStatementRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Objective"] | components["schemas"]["Commitment"] | components["schemas"]["WatchTopic"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_watch_topics_api_stewardship_watch_topics_get: {
-        parameters: {
-            query: {
-                company_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: components["schemas"]["WatchTopic"][];
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_watch_topic_api_stewardship_watch_topics_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WatchTopicRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WatchTopic"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    close_watch_topic_api_stewardship_watch_topics__topic_id__close_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                topic_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WatchTopic"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_worklist_api_stewardship_worklist_get: {
         parameters: {
             query?: {
@@ -36083,7 +23414,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__api__routers__taxonomies__CompareRequest"];
+                "application/json": components["schemas"]["CompareRequest"];
             };
         };
         responses: {
@@ -36803,215 +24134,6 @@ export interface operations {
             };
         };
     };
-    start_tnfd_extraction_run_api_tnfd_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__tnfd__RunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tnfd_extraction_results_api_tnfd_runs__run_id__results_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_tnfd_review_api_tnfd_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tnfd_review_decisions_api_tnfd_runs__run_id__review_decisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tnfd_review_history_api_tnfd_runs__run_id__review_history_get: {
-        parameters: {
-            query: {
-                item_key: string;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tnfd_review_queue_api_tnfd_runs__run_id__review_queue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_benchmarks_api_transition_alignment_benchmarks_get: {
         parameters: {
             query?: never;
@@ -37235,7 +24357,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__api__routers__transition_barrier__DeriveRequest"];
+                "application/json": components["schemas"]["DeriveRequest"];
             };
         };
         responses: {
@@ -37801,7 +24923,7 @@ export interface operations {
             };
         };
     };
-    months_api_v1_snapshots_get: {
+    sector_list_api_value_chain_codes_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -37816,118 +24938,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    latest_api_v1_snapshots_latest_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SnapshotManifest"];
-                };
-            };
-        };
-    };
-    manifest_api_v1_snapshots__month__manifest_get: {
-        parameters: {
-            query?: {
-                revision?: number | null;
-            };
-            header?: never;
-            path: {
-                month: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SnapshotManifest"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_api_v1_snapshots__month___dataset__get: {
-        parameters: {
-            query?: {
-                format?: "csv" | "jsonl";
-                revision?: number | null;
-                major?: number | null;
-            };
-            header?: never;
-            path: {
-                month: string;
-                dataset: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    icio_codes_api_value_chain_codes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IcioCode"][];
+                    "application/json": components["schemas"]["Sector"][];
                 };
             };
         };
@@ -38629,245 +25640,6 @@ export interface operations {
             };
         };
     };
-    start_voting_run_api_voting_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["arp__api__routers__voting__RunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_voting_ballots_api_voting_runs__run_id__ballots_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_cast_votes_endpoint_api_voting_runs__run_id__cast_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cast_votes_endpoint_api_voting_runs__run_id__cast_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_voting_review_api_voting_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VoteReviewDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_voting_review_history_api_voting_runs__run_id__review_history_get: {
-        parameters: {
-            query: {
-                item_key: string;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_voting_review_queue_api_voting_runs__run_id__review_queue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_waiting_api_waiting_get: {
         parameters: {
             query?: never;
@@ -38913,507 +25685,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_companies_api_xbrl_companies_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_facts_api_xbrl_companies__cik__facts_get: {
-        parameters: {
-            query?: {
-                q?: string;
-                taxonomy?: string | null;
-                form?: string | null;
-                period_year?: number | null;
-                annual_only?: boolean;
-                sort?: string;
-                order?: "asc" | "desc";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                cik: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    download_file_api_xbrl_companies__cik__files__kind__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cik: string;
-                kind: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_pivot_api_xbrl_companies__cik__pivot_get: {
-        parameters: {
-            query?: {
-                q?: string;
-                taxonomy?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                cik: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_required_api_xbrl_required_get: {
-        parameters: {
-            query: {
-                run_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequiredRow"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_run_api_xbrl_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["XbrlRunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_run_api_xbrl_runs__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_run_results_api_xbrl_runs__run_id__results_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    retry_run_api_xbrl_runs__run_id__retry_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_selections_api_xbrl_selections_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-        };
-    };
-    put_selection_api_xbrl_selections__name__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SelectionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_selection_facts_api_xbrl_selections__name__facts_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_tags_api_xbrl_tags_get: {
-        parameters: {
-            query?: {
-                q?: string;
-                taxonomy?: string | null;
-                seen_only?: boolean;
-                extension_only?: boolean;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_taxonomy_api_xbrl_taxonomy_update_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    verify_api_xbrl_verify_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
