@@ -16,9 +16,9 @@ from urllib.parse import urlparse
 from pydantic import BaseModel
 
 from arp.argus.flows import ArgusFlow
+from arp.db.doc_identity import reporting_year
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.doc_check import _contains_name, check_document
-from arp.ingestion.doc_identity import reporting_year
 from arp.schemas.common import CompanyRef
 from arp.storage.atomic_io import atomic_write_text
 from arp.storage.document_store import DocumentContentStore

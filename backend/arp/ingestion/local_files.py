@@ -12,9 +12,9 @@ from pathlib import Path
 
 import arp.compute_client as compute_client
 from arp.config import get_settings
+from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
-from arp.ingestion.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake

@@ -30,7 +30,7 @@ from pathlib import Path
 
 import openpyxl
 
-from arp.portfolio.loads import LoadRecord, record_load_once
+from arp.db.source_loads import LoadRecord, record_load_once
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.portfolio_store import PortfolioStore

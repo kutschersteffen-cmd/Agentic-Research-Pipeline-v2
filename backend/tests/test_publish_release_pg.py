@@ -27,7 +27,7 @@ BOB = Principal(user_id="u_bob", name="Bob", role="approver")
 
 @pytest.fixture(autouse=True)
 def _db():
-    from arp.storage.postgres import ensure_schema
+    from arp.db.postgres import ensure_schema
 
     ensure_schema(DSN)
     reset_postgres_tables(DSN)
