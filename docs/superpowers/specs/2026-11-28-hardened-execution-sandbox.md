@@ -175,7 +175,7 @@ agent_artifacts(
   5. **Iterate or Finish:** Loops up to `max_turns = 4` (hard cap `5`). Stops immediately on `action == "finish"`, cost cap, turn limit, or breach (`50` calls / security violation).
   6. **Direct Artifact Binding & Narrative Check:**
      - Exploration thread data exposed to `agent_board/live.py` adds `"artifacts": {art.artifact_id: art.payload_json}`, so RFC 6901 live pointers (`/artifacts/art_<id>/...`) resolve with zero changes to `live.py`.
-     - `QuantCodeAnalyst`'s `narrative` is checked against `agent_artifacts.payload_json` using the existing numeric verifier (`agent_board/checks.py`), storing any missing numbers in `agent_explorations.narrative_unverified`.
+     - `QuantCodeAnalyst`'s `narrative` is checked against `agent_artifacts.payload_json` using the existing numeric verifier (`agent_board/draw.py::unverified`), storing any missing numbers in `agent_explorations.narrative_unverified`.
 
 ---
 
