@@ -34,7 +34,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from arp.storage.postgres_models import Base
+from arp.db.postgres_models import Base
 
 
 class IdScheme(StrEnum):
@@ -309,29 +309,6 @@ class Document(Base):
     last_seen_at: Mapped[datetime] = _ts()
     identity_confidence: Mapped[float | None] = mapped_column(Float)
     identity_review: Mapped[bool | None] = mapped_column(Boolean)
-
-
-class TextItem(Base):
-    """Insert-only point-in-time text: a correction is a new row with a later knowledge_time."""
-
-    __tablename__ = "text_items"
-    __table_args__ = (
-        UniqueConstraint("source", "source_item_id", "content_hash", name="uq_text_items_version"),
-        Index("ix_text_items_company_event", "company_id", "event_time"),
-        Index("ix_text_items_item_knowledge", "source", "source_item_id", "knowledge_time"),
-    )
-
-    item_id: Mapped[str] = mapped_column(Text, primary_key=True)
-    source: Mapped[str] = mapped_column(Text)
-    source_item_id: Mapped[str] = mapped_column(Text)
-    company_id: Mapped[str | None] = mapped_column(Text)  # plain issuer key, no foreign key
-    event_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    knowledge_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    revision_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    content_hash: Mapped[str] = mapped_column(Text)
-    title: Mapped[str] = mapped_column(Text)
-    body: Mapped[str] = mapped_column(Text)
-    source_url: Mapped[str | None] = mapped_column(Text)
 
 
 # --- 2.3 runs --------------------------------------------------------------------
@@ -792,7 +769,7 @@ class DeskScope(Base):
 
     id: Mapped[int] = _id()
     chat_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("desk_chats.id"))
-    kind: Mapped[str] = mapped_column(Text)  # company | universe | run
+    kind: Mapped[str] = mapped_column(Text)  # company | universe | run | upload
     ref: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text)
 
@@ -820,7 +797,47 @@ class DeskTurn(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-import arp.agent.models  # noqa: E402,F401  (registers the explorations table on Base)
-import arp.agent_board.models  # noqa: E402,F401  (registers the agent board tables on Base)
-import arp.authoritative.models  # noqa: E402,F401  (registers the authoritative layer tables on Base)
-import arp.orchestration.plan_models  # noqa: E402,F401  (registers the research plan tables on Base)
+class DeskUpload(Base):
+    """A report uploaded into a Research Desk chat (spec research-desk-wave1, slice 4)."""
+
+    __tablename__ = "desk_uploads"
+    __table_args__ = (
+        Index("ix_desk_uploads_chat_id", "chat_id"),
+        Index("ix_desk_uploads_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = _id()
+    chat_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("desk_chats.id"), nullable=False)
+    owner_id: Mapped[str] = mapped_column(Text, nullable=False)
+    filename: Mapped[str] = mapped_column(Text, nullable=False)
+    stored_path: Mapped[str] = mapped_column(Text, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="reading", server_default="reading")  # reading | ready | failed
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    full_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page_breaks: Mapped[list[int]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    detected_company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detection: Mapped[str] = mapped_column(Text, nullable=False, default="none", server_default="none")  # lei | isin | name | none
+    saved_company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    saved_doc_type: Mapped[str | None] = mapped_column(Text, nullable=True)
+    saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = _ts()
+
+
+class AppDocument(Base):
+    """Generic Postgres JSONB document store for small document-like application state
+    (schemas, taxonomies, schedules, notes, reporting configs), keyed by `(namespace, doc_key)`."""
+
+    __tablename__ = "app_documents"
+
+    namespace: Mapped[str] = mapped_column(Text, primary_key=True)
+    doc_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
+
+
+import arp.db.agent_models  # noqa: E402,F401  (registers the explorations and agent board tables on Base)
+import arp.db.plan_models  # noqa: E402,F401  (registers the research plan tables on Base)

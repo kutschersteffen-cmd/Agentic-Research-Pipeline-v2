@@ -91,7 +91,7 @@ def test_navigating_to_the_review_queue_loads_it_from_the_api(page):
 # App-wide top bar (spec 2026-11-15-app-wide-top-bar): the phone drawer is gone, so
 # test_phone_drawer_takes_focus_on_a_screen_without_a_sidebar_link is retired.
 
-ROUTES = ["/#/home", "/#/review", "/#/stewardiq", "/#/argus", "/#/history", "/#/library", "/#/arcade"]
+ROUTES = ["/#/home", "/#/review", "/#/stewardiq", "/#/argus", "/#/history", "/#/library"]
 
 
 def _open(page, path, width=1440, height=900):
@@ -119,7 +119,7 @@ def test_workspace_row_on_argus(page):
     links = row.get_by_role("link")
     got = [(links.nth(i).inner_text().strip(), links.nth(i).get_attribute("href")) for i in range(links.count())]
     # ui-trim-workspaces: Walkthrough is the page's "How it works" link, Review Queue is "Needs you" in the top bar.
-    assert got == [("Argus", "#/argus"), ("New extraction", "#/argus/new"), ("XBRL Facts", "#/xbrl")]
+    assert got == [("Argus", "#/argus"), ("New extraction", "#/argus/new")]
     assert links.nth(0).get_attribute("aria-current") == "page"
 
 

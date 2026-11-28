@@ -29,9 +29,18 @@ def test_ac25_process_state_square(page):  # noqa: F811
     assert page.locator(".hub-dot").count() == 0
 
 
+def _stub_pending_draft(pg):
+    """Give StewardIQ's Drafting step one pending draft so its Engage and draft process is open and waiting."""
+    pg.route(
+        "**/api/stewardship/drafts",
+        lambda route: route.fulfill(json={"drafts": [{"draft_id": "drf_e2e_wait", "status": "draft"}]}),
+    )
+
+
 def test_step_focus_visible(page):  # noqa: F811
+    _stub_pending_draft(page)
     _open(page, "/#/stewardiq")
-    step = page.locator("button.hub-step:visible").first  # the first process is folded; steps are buttons (top bar PR 3)
+    step = page.locator("button.hub-step:visible").first  # the waiting process is open; steps are buttons (top bar PR 3)
     step.focus()
     page.keyboard.press("Shift+Tab")
     page.keyboard.press("Tab")
@@ -61,16 +70,6 @@ def test_ac28_running_status_is_run_blue(page):  # noqa: F811
     assert pill.inner_text().strip() == "running"
 
 
-def test_status_pill_in_phone_card(page):  # noqa: F811
-    _runs_stub(page, [{"run_id": "e2e-vote-pill", "run_type": "proxy_voting", "status": "completed", "company_count": 3, "completed_count": 3}], "**/api/runs*")
-    _open(page, "/#/voting", 390, 844)
-    row = page.locator("table.stack-on-phone tbody tr").first
-    row.wait_for()
-    pill, card = _box(row.locator(".status-pill").first), _box(row)
-    assert pill["x"] + pill["width"] <= card["x"] + card["width"] + 0.5
-    assert page.evaluate("() => document.documentElement.scrollWidth") <= 390
-
-
 # expressive-ui-orb slice 3 supersedes the 120 px header drawing (app-wide-top-bar AC-30, AC-30b): the drawing sits in
 # a 300 x 240 px figure box right of the title, and on phones full width under the status line.
 HEAD_DRAWING = ".hub-ws-fig > svg.ws-drawing"
@@ -91,12 +90,13 @@ def test_ac30b_drawing_shown_on_phone(page):  # noqa: F811
 
 
 def test_ac31_wait_accent(page):  # noqa: F811
+    _stub_pending_draft(page)
     _open(page, "/#/stewardiq")
     assert page.locator(f"{HEAD_DRAWING} .ws-accent-wait").count() == 1
 
 
 def test_drawing_now_accent(page):  # noqa: F811
-    _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "calibration", "status": "running"}])
+    _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
     page.locator(f"{HEAD_DRAWING} .ws-accent-now").first.wait_for()
     assert page.locator(f"{HEAD_DRAWING} .ws-accent-now").count() == 1

@@ -19,8 +19,8 @@ target, then the fields that apply to it (leave the others null):
 - "issues": open data problems. source: "feed" (a feed failed or is behind), "security_master" (a held security the
   master does not map to exactly one issuer), "check" (an extracted value failing a data check). severity: "block"
   or "warn".
-- "outputs": stored outputs other functions consume. kind: "universe", "run", "publication", "taxonomy",
-  "calibration". status: e.g. "draft", "ratified", "approved", "published", "failed", "completed". unused: true for
+- "outputs": stored outputs other functions consume. kind: "universe", "run", "taxonomy".
+  status: e.g. "draft", "ratified", "approved", "failed", "completed". unused: true for
   outputs nothing has used yet.
 - "feeds": input feeds. feed: "security_master", "holdings", "index", "esg", "news". behind: true for feeds behind.
   failed: true for feeds whose last load failed.
@@ -38,7 +38,7 @@ class SearchFilter(BaseModel):
     target: Literal["issues", "outputs", "feeds"] = "issues"
     source: Literal["feed", "security_master", "check"] | None = None
     severity: Literal["block", "warn"] | None = None
-    kind: Literal["universe", "run", "publication", "taxonomy", "calibration"] | None = None
+    kind: Literal["universe", "run", "taxonomy"] | None = None
     status: str | None = None
     unused: bool | None = None
     feed: Literal["security_master", "holdings", "index", "esg", "news"] | None = None
@@ -93,3 +93,15 @@ async def smart_search(question: str, llm: LLMClient, *, issues: list[dict], out
     rows = apply(f, issues=issues, outputs=outputs, feeds=feeds)
     text = f"{len(rows)} {f.target if len(rows) != 1 else f.target.rstrip('s')} ({describe(f)})."
     return SearchAnswer(question=question, resolvable=True, filter=f, rows=rows, answer_text=text), usage
+
+
+def datahub_lists(settings, store, idmap, run_store, taxonomy, reports, today) -> dict[str, list[dict]]:
+    """The three lists Smart Search filters: open issues, the output catalog and the feeds (also used by Ask ARP)."""
+    from arp import catalog
+    from arp.portfolio import feeds, issues
+
+    return {
+        "issues": issues.open_issues(store, idmap, run_store, today),
+        "outputs": catalog.catalog(runs_dir=settings.runs_dir, run_store=run_store, taxonomy=taxonomy, reports=reports),
+        "feeds": feeds.overview(store, idmap, today),
+    }

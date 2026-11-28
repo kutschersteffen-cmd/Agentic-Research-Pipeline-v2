@@ -23,8 +23,8 @@ from arp.agent.miniapp_html import (
     trim_asks,
 )
 from arp.agent.models import AgentExploration
-from arp.api.auth import Principal
 from arp.config import Settings
+from arp.core.auth import Principal
 from arp.llm.base import LLMClient
 from arp.orchestration.capabilities import CATALOG
 from arp.orchestration.plan_models import AgentAsk
@@ -166,7 +166,7 @@ def _output_models() -> dict[str, type[BaseModel]]:
     from arp import ask, smart_search
     from arp.portfolio import qa_agent
 
-    return {"benchmark_sectors": ask.BenchmarkCard, "transition_plan": ask.TransitionPlanCard,
+    return {"transition_plan": ask.TransitionPlanCard,
             "portfolio_exposure": qa_agent.QAAnswer, "smart_search": smart_search.SearchAnswer}
 
 
@@ -178,7 +178,7 @@ def declarations() -> str:
         args = cap.input_model.model_json_schema()
         out = outputs.get(cap.id)
         returns = _ts(out.model_json_schema(), out.model_json_schema().get("$defs", {})) if out else "unknown"
-        nullable = cap.id in ("benchmark_sectors", "transition_plan")
+        nullable = cap.id == "transition_plan"
         lines.append(f"  /** {cap.summary} Resolves to {cap.output_note}{' or null' if nullable else ''}. */")
         lines.append(f"  {cap.id}(args: {_ts(args, args.get('$defs', {}))}): Promise<{returns}{' | null' if nullable else ''}>;")
     lines.append("};")
@@ -200,7 +200,7 @@ async def write_code(settings: Settings, question: str, *, llm: LLMClient | None
     if settings.standins_dir is not None:
         return standins.exploration_code(settings.standins_dir, question, 2 if retry else 1), "stand-in", 0.0
     from arp.llm.factory import build_llm_client
-    from arp.orchestration.cost_tracker import estimate_cost_usd
+    from arp.platform.cost_tracker import estimate_cost_usd
 
     llm = llm or build_llm_client(settings)
     out, usage = await llm.complete_structured(system=SYSTEM, prompt=build_prompt(question, retry),

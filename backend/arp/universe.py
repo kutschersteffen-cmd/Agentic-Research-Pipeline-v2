@@ -6,8 +6,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from arp.core.nace import nace_known, normalise_nace
 from arp.errors import ClientInputError
-from arp.research.indirect_exposure.nace import nace_known, normalise_nace
 from arp.schemas.common import CompanyRef
 from arp.storage.safe_path import file_inside
 
@@ -85,19 +85,7 @@ def load_company_universe(path: str | Path) -> list[CompanyRef]:
     return companies
 
 
-def resolve_universe(companies: list[CompanyRef], session) -> tuple[list[CompanyRef], list[dict]]:
-    """Sets `entity_id` on each company via the registry. Identity conflicts are returned (not resolved)."""
-    from arp.db.companies import resolve_company
-
-    resolved: list[CompanyRef] = []
-    conflicts: list[dict] = []
-    for c in companies:
-        r = resolve_company(session, c)
-        if r.conflict:
-            conflicts.append({"kind": "identity_conflict", "company_id": c.company_id, "conflict": [str(u) for u in r.conflict]})
-        else:
-            resolved.append(c.model_copy(update={"entity_id": r.company_id}))
-    return resolved, conflicts
+from arp.db.companies import resolve_universe  # noqa: E402, F401
 
 
 def saved_universes(runs_dir: str | Path) -> list[str]:
@@ -131,3 +119,25 @@ def universe_source_errors(runs_dir: str | Path, steps: list[dict]) -> list[str]
         if str(source) not in names and file_inside(str(source), folder) is None:
             errors.append(not_saved_message(str(source), names))
     return errors
+
+
+NOT_SAVED_UNIVERSE = "Universe file must be a saved universe."
+UNREADABLE_UNIVERSE = "Could not read the universe file."
+
+
+def saved_universe_file(universe_path: str, runs_dir: str | Path) -> Path | None:
+    """Resolve `universe_path` if and only if it lies inside `<runs_dir>/_universes`."""
+    return file_inside(universe_path, Path(runs_dir) / "_universes")
+
+
+def load_saved_universe_file(universe_path: str, runs_dir: str | Path) -> list[CompanyRef]:
+    """Load a saved universe file, raising ClientInputError if outside `_universes` or unreadable."""
+    path = saved_universe_file(universe_path, runs_dir)
+    if path is None:
+        raise ClientInputError(NOT_SAVED_UNIVERSE)
+    try:
+        return load_company_universe(path)
+    except UniverseRejected:
+        raise
+    except Exception as exc:  # noqa: BLE001 - any unreadable file is a caller input error
+        raise ClientInputError(UNREADABLE_UNIVERSE) from exc

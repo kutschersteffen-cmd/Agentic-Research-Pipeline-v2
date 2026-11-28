@@ -64,14 +64,15 @@ def _get(store: PlanStore, plan_id: str) -> dict:
 
 
 def _context() -> str:
-    from arp.api.deps import get_decision_store, get_index_store
     from arp.orchestration.plan_planner import planner_context
     from arp.storage.taxonomy_store import TaxonomyStore
     from arp.universe import saved_universes
 
-    return planner_context(TaxonomyStore(get_settings().taxonomies_dir).list_all(),
-                           get_decision_store().list_frameworks(), get_index_store().list_calibrations(),
-                           saved_universes(get_settings().runs_dir))
+    settings = get_settings()
+    return planner_context(
+        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
+        saved_universes(settings.runs_dir),
+    )
 
 
 def _check_sources(steps: list[dict]) -> list[str]:

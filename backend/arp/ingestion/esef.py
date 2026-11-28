@@ -24,7 +24,7 @@ from lxml import etree
 
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.indexing_config import IndexingConfig
-from arp.ingestion.xbrl import XbrlFact, _full_year
+from arp.ingestion.xbrl_models import XbrlFact, _full_year
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
 from arp.normalise.locale import context_decimal, decimal_for, detect_language
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
@@ -79,6 +79,15 @@ class EsefFact:
     decimal: str | None = None  # "point" or "comma", from the ixt format
 
 
+def _is_skipped_element(el) -> tuple[bool, etree.QName | None]:
+    if not isinstance(el.tag, str):  # comment or processing instruction
+        return True, None
+    q = etree.QName(el)
+    if q.localname in _SKIP or (q.namespace == _IX and q.localname == "header"):
+        return True, None
+    return False, q
+
+
 def _visible_text(root) -> tuple[str, dict]:
     """The page text (whitespace collapsed, blocks on their own lines, cells joined by " | ")
     and each ix:nonFraction element's (start, end) in it. ix:header -- with ix:hidden
@@ -103,10 +112,8 @@ def _visible_text(root) -> tuple[str, dict]:
             n += 1
 
     def walk(el) -> None:
-        if not isinstance(el.tag, str):  # comment or processing instruction
-            return
-        q = etree.QName(el)
-        if q.localname in _SKIP or (q.namespace == _IX and q.localname == "header"):
+        skipped, q = _is_skipped_element(el)
+        if skipped or q is None:
             return
         if q.localname in _BLOCK:
             brk()
@@ -270,7 +277,7 @@ def parse_ixbrl_dimensional(xhtml: bytes) -> tuple[list[EsefFact], list[DimFact]
 
 def parse_package(data: bytes) -> tuple[str, list[EsefFact]]:
     """An ESEF report package (zip): parse_ixbrl of its largest reports/*.xhtml."""
-    from arp.holdings.file_source import _check_zip
+    from arp.core.zip_guard import _check_zip
 
     _check_zip(data)  # the holdings intake's decompressed-size cap: a zip bomb raises ValueError
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -520,14 +527,7 @@ class EsefDocumentSource(DocumentSource):
         fiscal_period: str | None = None,
     ) -> None:
         """Mirrors EdgarDocumentSource._index_and_archive; the blob key is the content_key (sha256 of the bytes)."""
-        from arp.retrieval.search_indexer import index_document_if_enabled
         from arp.storage.document_blob_store import blob_store_for, upload_or_fail
 
-        cfg = self._indexing_config
-        doc_type = DocType.ANNUAL_REPORT_10K
-        index_document_if_enabled(
-            cfg, doc_id=doc_id, company_id=company_id, doc_type=doc_type, title=title, full_text=text, fiscal_period=fiscal_period,
-            content_key=content_key, parser_version=esef_parser_version(),
-        )
-        storage_uri = upload_or_fail(blob_store_for(cfg), content_key, raw)
+        storage_uri = upload_or_fail(blob_store_for(self._indexing_config), content_key, raw)
         self._content_store.set_storage_uri(doc_id, storage_uri)

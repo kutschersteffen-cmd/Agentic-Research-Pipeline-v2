@@ -41,69 +41,53 @@ def test_gate_until_every_item_is_decided(run_store, universe_run):
     assert reviewed({"run_id": universe_run}) is True
 
 
-def test_all_ten_kinds_present(run_store):  # agent-panel-code-mode D8 adds identity_resolution, tnfd_extraction
-    assert len(build_steps(get_settings(), run_store)) == 10
-
-
-def _candidate(cid):
-    return {"company_id": cid, "name": cid.title(), "price": 10.0, "shares_outstanding": 1000.0}
-
-
-def test_index_adapter_runs_a_preview_review(run_store, monkeypatch, tmp_path):
-    import json
-    from types import SimpleNamespace as NS
-
-    import arp.api.routers.index as index_router
-
-    seen = {}
-
-    def fake_run(req, store, decisions):
-        seen.update(calibration=req.calibration_id, persist=req.persist, n=len(req.candidates), date=req.review_date)
-        return NS(constituents=[NS(company_id="acme", name="Acme")])
-
-    monkeypatch.setattr(index_router, "run", fake_run)
-    path = tmp_path / "c.json"
-    path.write_text(json.dumps([_candidate("acme"), _candidate("beta")]))
-    out = build_steps(get_settings(), run_store)["index_construct"](
-        calibration_id="cal_1", candidates=str(path), review_date="2026-10-31")
-    assert seen == {"calibration": "cal_1", "persist": False, "n": 2, "date": "2026-10-31"}
-    assert out["result_ref"] == "index:plan_index@2026-10-31" and out["run_id"] is None
-    assert [c["id"] for c in out["companies"]] == ["acme"]
-
-
-def test_index_adapter_refuses_empty_candidates_and_surfaces_api_errors(run_store, monkeypatch, tmp_path):
-    from fastapi import HTTPException
-
-    import arp.api.routers.index as index_router
-
-    empty = tmp_path / "e.json"
-    empty.write_text("[]")
-    step = build_steps(get_settings(), run_store)["index_construct"]
-    with pytest.raises(ValueError, match="holds no candidates"):  # never the demo universe
-        step(calibration_id="c", candidates=str(empty), review_date="2026-10-31")
-
-    def refuse(*_):
-        raise HTTPException(404, "No version of calibration c is in force")
-
-    monkeypatch.setattr(index_router, "run", refuse)
-    one = tmp_path / "o.json"
-    one.write_text('[{"company_id": "a", "name": "A", "price": 1, "shares_outstanding": 1}]')
-    with pytest.raises(RuntimeError, match="No version of calibration c is in force"):
-        step(calibration_id="c", candidates=str(one), review_date="2026-10-31")
+def test_all_ten_kinds_present(run_store):
+    assert len(build_steps(get_settings(), run_store)) == 6
 
 
 def test_report_gate_until_storyline_approved(run_store, monkeypatch):
     from types import SimpleNamespace as NS
 
-    import arp.api.deps as deps
+    import arp.storage.factories as factories
     from arp.schemas.reporting import ReportStatus
 
     status = {"s": ReportStatus.STORYLINE_READY}
-    monkeypatch.setattr(deps, "get_reporting_store", lambda: NS(load_manifest=lambda _id: NS(status=status["s"])))
+    monkeypatch.setattr(factories, "get_reporting_store", lambda: NS(load_manifest=lambda _id: NS(status=status["s"])))
     reviewed = build_reviewed(run_store)
     assert reviewed({"result_ref": "report:rep_1"}) is False
     status["s"] = ReportStatus.COMPLETED
     assert reviewed({"result_ref": "report:rep_1"}) is True
+
+
+def test_report_step_starts_and_finishes(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    import arp.reporting.service as reporting_service
+    import arp.storage.factories as factories
+    from arp.schemas.reporting import ReportStatus
+
+    rendered = []
+
+    class FakeService:
+        def __init__(self, _store):
+            pass
+
+        async def create_and_plan(self, req, _llm):
+            assert [r.ref_id for r in req.run_refs] == ["r1"]
+            return NS(report_id="rep_42")
+
+        async def render_from_plan(self, report_id):
+            rendered.append(report_id)
+            return NS(report_id=report_id, status=ReportStatus.COMPLETED)
+
+    monkeypatch.setattr(reporting_service, "ReportingService", FakeService)
+    monkeypatch.setattr(factories, "get_reporting_store", lambda: NS(load_manifest=lambda rid: NS(report_id=rid, status=ReportStatus.PLAN_READY)))
+    step = build_steps(get_settings(), None)["report_render"]  # type: ignore[arg-type]
+    rid = step.start(None, source_ids=["r1"])
+    assert rid == "rep_42"
+    out = step.finish(rid)
+    assert rendered == ["rep_42"]
+    assert out == {"id": "rep_42", "run_id": None, "result_ref": "report:rep_42", "companies": [], "gate": False}
 
 
 class _Recorder:
@@ -123,12 +107,8 @@ class _Recorder:
 
 @pytest.mark.parametrize(("kind", "module", "create", "execute", "params"), [
     ("document_discovery", "arp.discovery.pipeline", "create_discovery_run", "execute_discovery_run", {}),
-    ("financials_extraction", "arp.extraction.financials_pipeline", "create_financials_extraction_run",
-     "execute_financials_extraction_run", {}),
     ("xbrl_facts", "arp.xbrl_pipeline.fetch", "create_xbrl_run", "execute_xbrl_run", {}),
     ("identity_resolution", "arp.discovery.identity_pipeline", "create_identity_run", "execute_identity_run", {}),
-    ("tnfd_extraction", "arp.extraction.tnfd_pipeline", "create_tnfd_extraction_run", "execute_tnfd_extraction_run",
-     {"as_of": "2025-12-31"}),
 ])
 def test_background_adapters_pass_filtered_companies(run_store, universe_run, monkeypatch, kind, module, create,
                                                      execute, params):
@@ -138,30 +118,10 @@ def test_background_adapters_pass_filtered_companies(run_store, universe_run, mo
     rec = _Recorder(run_store, kind)
     monkeypatch.setattr(mod, create, rec.create)
     monkeypatch.setattr(mod, execute, rec.execute)
-    monkeypatch.setattr("arp.api.deps.get_registry", lambda: None)
+    monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)
     out = build_steps(get_settings(), run_store)[kind](universe_run_id=universe_run, companies=["beta"], **params)
     assert rec.companies == ["beta"]
     assert out["run_id"] and out["gate"] is False
-
-
-def test_tnfd_adapter_passes_the_period(run_store, universe_run, monkeypatch):
-    import arp.extraction.tnfd_pipeline as tnfd
-
-    seen = {}
-    rec = _Recorder(run_store, "tnfd")
-
-    def create(refs, as_of, *a):
-        seen["create"] = as_of
-        return rec.create(refs)
-
-    async def execute(run_id, refs, as_of, **k):
-        seen["execute"] = as_of
-
-    monkeypatch.setattr(tnfd, "create_tnfd_extraction_run", create)
-    monkeypatch.setattr(tnfd, "execute_tnfd_extraction_run", execute)
-    monkeypatch.setattr("arp.api.deps.get_registry", lambda: None)
-    build_steps(get_settings(), run_store)["tnfd_extraction"](universe_run_id=universe_run, as_of="FY2025")
-    assert seen == {"create": "FY2025", "execute": "FY2025"}
 
 
 def test_extraction_adapter_loads_schema(run_store, universe_run, monkeypatch):
@@ -172,7 +132,7 @@ def test_extraction_adapter_loads_schema(run_store, universe_run, monkeypatch):
     monkeypatch.setattr(fields.SchemaRegistry, "get", lambda self, sid: f"schema:{sid}")
     monkeypatch.setattr(pipeline, "create_extraction_run", lambda schema, refs, *a, **k: rec.create(refs))
     monkeypatch.setattr(pipeline, "execute_extraction_run", rec.execute)
-    monkeypatch.setattr("arp.api.deps.get_registry", lambda: None)
+    monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)
     out = build_steps(get_settings(), run_store)["extraction"](universe_run_id=universe_run, schema_id="s")
     assert rec.companies == ["acme", "beta"] and out["run_id"]
 
@@ -200,7 +160,7 @@ def test_universe_adapter_takes_best_exposure(run_store, monkeypatch, tmp_path):
     monkeypatch.setattr(research, "load_theme_run_matches", lambda rs, rid: [
         match("acme", "minor", "exclude"), match("acme", "significant", "include")])
     monkeypatch.setattr("arp.research.indirect_exposure.factory.resolve_indirect_exposure_model", lambda *a, **k: None)
-    monkeypatch.setattr("arp.api.deps.get_registry", lambda: None)
+    monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)
     (tmp_path / "runs" / "_universes").mkdir(parents=True)  # a plan's source must be a saved universe
     (tmp_path / "runs" / "_universes" / "u.csv").write_text("company_id,name\n")
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
@@ -209,11 +169,6 @@ def test_universe_adapter_takes_best_exposure(run_store, monkeypatch, tmp_path):
     by_id = {c["id"]: c for c in out["companies"]}
     assert by_id["acme"] == {"id": "acme", "name": "Acme", "exposure": "significant", "included": True}
     assert by_id["beta"]["exposure"] == "none" and by_id["beta"]["included"] is False
-
-
-def test_decision_adapter_needs_a_framework(run_store, universe_run):
-    with pytest.raises(ValueError, match="no decision framework attached"):
-        build_steps(get_settings(), run_store)["decision_score"](source_run_id=universe_run)
 
 
 def test_background_adapter_start_finds_its_run_by_launch_key(run_store, universe_run, monkeypatch):  # AC-3 path
