@@ -69,9 +69,12 @@ unversioned database this runs `0001` (idempotent), `0002` (idempotent) and `000
 `backend/scripts/e2e_stack.sh`, the Holdout job and the CI jobs that call `arp db init-postgres` therefore get
 the new schema without a change to those files. The test fixture `_pg_schema` in `backend/tests/conftest.py`
 keeps calling only `ensure_schema`. `0003` is **not** idempotent (plain `CREATE`, no `IF NOT EXISTS`). Tests in
-`backend/tests/test_alembic_pg.py` that upgrade the shared `pg` database to head run
-`command.downgrade(cfg, "0002_signal_store_desk_uploads")` before they stamp `0001_baseline` and again before they
-end, so the shared database is back at `0002` for every other test. Slice 1's own tests
+`backend/tests/test_alembic_pg.py` that upgrade the shared `pg` database to head read `current_revision(pg)`
+and, only when it is `0003_stewardiq_voice`, run `command.downgrade(cfg, "0002_signal_store_desk_uploads")`, both
+before they stamp `0001_baseline` and in a `finally` before they end. The two other tests that run
+`arp db init-postgres` against `pg` (`backend/tests/db/test_runs.py::test_init_postgres_masks_the_password` and the
+`init-postgres` test in `backend/tests/test_embed_rerank_models.py`) do the same in a `finally`. So the shared
+database is never left at `0003` for another test. Slice 1's own tests
 (`test_stewardiq_voice_migration.py`) create their own databases, as `test_alembic_pg.py` already does for the
 fresh-database case.
 
@@ -358,8 +361,10 @@ financed_emissions_factor, 2)`; `walk_talk_gap = max(0, talk_score - walk_score)
 
 ### `downgrade()`
 
-Drops, in order: the 3 views; the 3 triggers and their functions; the 12 tables (children first); the indexes,
-constraints and columns added to the 8 existing tables. It leaves every row of the 8 existing tables in place.
+Drops, in order, without `CASCADE`: the 3 views; the 3 triggers and their functions; the FKs that existing tables
+have to new tables (`fk_stw_objectives_programme_id`, `fk_stw_objectives_library_code`); the 12 tables, children
+first; then, on the 8 existing tables, the added indexes and constraints, and the added columns in reverse order of
+adding (generated columns before the columns they read). It leaves every row of the 8 existing tables in place.
 
 ## Files the slice 1 PR touches
 
@@ -376,6 +381,8 @@ constraints and columns added to the 8 existing tables. It leaves every row of t
   `== EXPECTED_0003_DRIFT`, a module constant listing the 59 notes of D1 (taken at `0001`/`0002` it stays `[]`);
   the downgrade steps of D2; the offline-SQL marker list gains `v_voice_layer_a_external`. No assertion is
   removed.
+- `backend/tests/db/test_runs.py`, `backend/tests/test_embed_rerank_models.py`: the `finally` downgrade of D2
+  (listed in the PR).
 
 ## Acceptance
 
@@ -385,7 +392,9 @@ constraints and columns added to the 8 existing tables. It leaves every row of t
 fails with SQLSTATE `23514` and the error's constraint name (or, for triggers, message) is X. Holdout rows that
 insert rows create their own `companies`, `stw_companies`, `stw_engagements` and `stw_objectives` rows with ids
 no other test uses, and delete them afterwards. Every column a row does not name gets a value that satisfies
-all other constraints. Unless a row says otherwise, an evidence row has `assessment_date = 2026-01-15`,
+all other constraints. The `fields` / `field_definitions` row `composite_risk_score` version 1 (AC-45 to AC-47) is
+inserted `ON CONFLICT DO NOTHING` and never deleted; only companies, holdings, securities and observations are per
+test. Unless a row says otherwise, an evidence row has `assessment_date = 2026-01-15`,
 `assessed_by = 'Ana'`, `investor_described_outputs = 'o'`, `verifiable_outcomes = 'v'`,
 `supporting_artifact_ref = 'ref'`, `influence_rationale = 'r'`, `external_confounders = 'none known'`;
 "`Approved`" means `validation_status = 'Approved'` and `validator_name = 'Bo'`. "Fixture engagement" is an `stw_engagements` row with
@@ -440,7 +449,7 @@ the row names.
 | AC-44 | As AC-33; the company has `company_identifiers` LEI `L1` (valid_to NULL) and LEI `L0` (valid_to set); O is linked to one `vote_items` row with two `vote_decisions`, `source_accession` `0000000001-26-000001` and `0000000002-26-000002`, one `against_management = true` | query `v_voice_layer_a_external` for O | `lei` = `L1`; `linked_votes_count` = 2; `votes_against_mgmt` = 1; `sec_npx_accessions` = `0000000001-26-000001; 0000000002-26-000002` | holdout |
 | AC-45 | Stack DB; a fresh company held (`holdings.kind = 'portfolio'`) by one fresh `portfolio_id` at `as_of_date` 2026-01-31 (market_value_eur 10) and 2026-02-28 (two securities: 60,000,000.00 with `asset_class = 'equity'` and 45,000,000.00 with `asset_class = 'corporate_bond'`); a test-created `fields` and `field_definitions` row `composite_risk_score` version 1, and one `field_observations` row for the company with that field, `value_state = 'found'`, `canonical_value = 72`, `period_end = 2026-02-28` | `SELECT as_of, aggregated_eur, equity_eur, is_critical_hotspot FROM v_portfolio_issuer_risk_hotspots WHERE company_id = <it>` | `2026-02-28`, `105000000.00`, `60000000.00`, `true` | holdout |
 | AC-46 | As AC-45 but the `corporate_bond` holding at 2026-02-28 is 44,999,999.99 | same | `aggregated_eur` = `104999999.99`, `is_critical_hotspot` = `false` | holdout |
-| AC-47 | As AC-45, the company has engagements E1 (`case_status = 'Active'`, `updated_at` 2026-01-01), E2 (`case_status` NULL, `status = 'open'`, `updated_at` 2026-03-01), E3 (`case_status = 'Closed - Achieved'`, `updated_at` 2026-04-01) | read `active_engagement_id` | `E2`; with E2 deleted, `E1`; with E1 also deleted, NULL | holdout |
+| AC-47 | As AC-45, plus engagements E1, E2, E3 whose `company_uuid` is the AC-45 company (only the columns that existed on `main` given, plus those named): E1 (`case_status = 'Active'`, `updated_at` 2026-01-01), E2 (`case_status` NULL, `status = 'open'`, `updated_at` 2026-03-01), E3 (`case_status = 'Closed - Achieved'`, `updated_at` 2026-04-01) | read `active_engagement_id` | `E2`; with E2 deleted, `E1`; with E1 also deleted, NULL | holdout |
 | AC-48 | Stack DB | `POST /api/engagement/records` `{"company_id":"ac48co","name":"AC48"}`, then `POST /api/engagement/records/ac48co/issues?name=AC48` `{"theme":"climate_mitigation"}` | Both 200; the first body has `company_id` = `ac48co`; the second has keys `record` and `issue_id`; the `stw_engagements` row with `engagement_id` = that `issue_id` has `interaction_class = 'Engagement'`, `voice_eligible = true`, `max_allowed_influence = 5` | holdout |
 | AC-49 | Head DB | `arp db check-postgres` | Exit 0; last line starts `Current --` | unit |
 | AC-50 | Any | `cd backend && ARP_POSTGRES_DSN=postgresql+psycopg://u:p@127.0.0.1:1/none alembic upgrade head --sql` | Exit 0; output contains `CREATE OR REPLACE VIEW v_voice_layer_a_external`, `CREATE TRIGGER trg_stw_evidence_role_cap` and `INSERT INTO stw_programmes` | unit |
@@ -461,4 +470,6 @@ parent spec's AC-1 to AC-14 apply to this PR as well.
   versions, ballot override.
 - Making `0001_baseline` independent of today's ORM, or making `ensure_schema` aware of Alembic.
 - Importing data into the new tables, or backfilling `company_uuid` on existing rows.
+- `arp db companies merge` repointing the `company_uuid` columns `0003` adds (they are not on `Base`, so it does
+  not see them); a later slice that writes them does that.
 - Changing, rebasing or closing PR #63.
