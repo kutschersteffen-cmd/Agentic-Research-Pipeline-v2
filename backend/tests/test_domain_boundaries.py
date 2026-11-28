@@ -55,3 +55,13 @@ def test_strict_architecture_dag_has_zero_violations_and_zero_cycles() -> None:
     assert result.layer_violations == [], f"Layer violations: {result.layer_violations}"
     assert result.module_cycle_edges == [], f"Module cycles: {result.module_cycle_edges}"
     assert result.package_cycle_edges == [], f"Package cycles: {result.package_cycle_edges}"
+
+
+def test_legacy_packages_are_mapped_and_cross_domain_edges_only_shrink() -> None:
+    ag = _load_arch_guard()
+    assert set(ag.LEGACY_DOMAINS.values()) <= {*DOMAINS, ag.SHARED}
+    result = ag.analyze(ARP_ROOT)
+    assert result.unmapped_packages == [], f"Map these in LEGACY_DOMAINS: {result.unmapped_packages}"
+    new_edges, stale_edges = ag.check_domain_baseline(result, ag.load_domain_baseline(ag.DEFAULT_DOMAIN_BASELINE))
+    assert new_edges == [], f"New cross-domain imports, use arp.domains.<domain>.public: {new_edges}"
+    assert stale_edges == [], f"Fixed edges still in the baseline, run --prune-domain-baseline: {stale_edges}"
