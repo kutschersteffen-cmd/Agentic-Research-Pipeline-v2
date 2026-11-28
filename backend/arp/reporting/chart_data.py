@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.reporting.design import DesignTheme, categorical_color
 from arp.schemas.reporting import (
     ChartSpec,

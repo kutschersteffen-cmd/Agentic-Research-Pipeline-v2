@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from arp.config import Settings
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 from arp.reporting.design_checks import ANATOMY
 from arp.reporting.house_style import Tokens, load_tokens
 from arp.reporting.render_model import FULL_BLEED, body_box

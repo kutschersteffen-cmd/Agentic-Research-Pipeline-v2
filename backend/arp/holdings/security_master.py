@@ -9,8 +9,8 @@ import hashlib
 import shutil
 from datetime import date
 
+from arp.core.errors import ClientInputError
 from arp.db.source_loads import LoadRecord, record_load
-from arp.errors import ClientInputError
 from arp.holdings.file_source import Mapping, read_rows
 from arp.holdings.validate import RowError, isin_is_valid, iso_date
 from arp.schemas.common import CompanyRef, now_iso

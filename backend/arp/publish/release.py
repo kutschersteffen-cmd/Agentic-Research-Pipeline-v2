@@ -7,7 +7,7 @@ import logging
 from dataclasses import dataclass
 
 from arp.core.auth import Principal
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.publish.candidates import Skip, run_candidates
 from arp.publish.facts import (
     Fact,

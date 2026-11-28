@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from arp.api.auth import load_users
 from arp.api.main import app
 from arp.config import Settings
-from arp.errors import ClientInputError, NotConfigured
+from arp.core.errors import ClientInputError, NotConfigured
 from arp.llm.factory import build_llm_client
 from arp.net_safety import UnsafeURLError
 from arp.storage.safe_path import UnsafeIdentifierError
@@ -195,7 +195,7 @@ _503 = [
 _EXTRA = [
     ("arp.storage.taxonomy_store", "TaxonomyVersionConflict", 503),
     ("arp.storage.postgres", "PostgresExtraNotInstalled", 503),
-    ("arp.storage.document_blob_store", "CaptureStoreError", 503),
+    ("arp.platform.storage.document_blob_store", "CaptureStoreError", 503),
     ("arp.argus.start", "StartError", 400),
     ("arp.rfp.fill", "FillRefused", 400),
     ("arp.db.fields", "FieldIdCollision", 400),

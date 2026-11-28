@@ -66,8 +66,8 @@ from arp.api.routers import (
     waiting,
     walkthrough,
 )
+from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
-from arp.errors import ClientInputError, NotConfigured
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.stewardship.universe import wait_for_fill

@@ -4,8 +4,8 @@ import asyncio
 import json
 import shutil
 from pathlib import Path
+from typing import Literal
 
-import click
 import typer
 
 from arp.cli._shared import _reporting_store
@@ -171,12 +171,12 @@ def reporting_plan(
     layout_notes: str = _REQUEST_OPTIONS["layout_notes"],
     include_appendix: bool = _REQUEST_OPTIONS["include_appendix"],
     goal: str = typer.Option("", help="House deck: the decision or question the deck serves."),
-    theme: str = typer.Option("light", click_type=click.Choice(["light", "dark"]), metavar="light|dark", help="House deck colour mode."),
+    theme: Literal["light", "dark"] = typer.Option("light", metavar="light|dark", help="House deck colour mode."),
     run_ref: list[str] = typer.Option([], help="House deck: pipeline output to load as data, kind:id (kind is decision or run); repeatable."),
     max_slides: int = typer.Option(12, min=3, max=25, help="House deck: most content slides (the executive profile keeps at most 8)."),
-    profile: str = typer.Option("committee", click_type=click.Choice(["executive", "client_pitch", "committee", "workshop"]), help="House deck: storyline arc."),
-    purpose: str = typer.Option("recommendation", click_type=click.Choice(["recommendation", "review", "process", "briefing"]), help="House deck: what the deck is for."),
-    detail: str = typer.Option("balanced", click_type=click.Choice(["concise", "balanced", "comprehensive"]), help="House deck: how much detail per slide."),
+    profile: Literal["executive", "client_pitch", "committee", "workshop"] = typer.Option("committee", help="House deck: storyline arc."),
+    purpose: Literal["recommendation", "review", "process", "briefing"] = typer.Option("recommendation", help="House deck: what the deck is for."),
+    detail: Literal["concise", "balanced", "comprehensive"] = typer.Option("balanced", help="House deck: how much detail per slide."),
     image: list[str] = typer.Option([], help="House deck: an image the deck may show, NAME=PATH (PNG or JPEG); repeatable."),
     image_alt: list[str] = typer.Option([], help="House deck: alt text for an image, NAME=TEXT; repeatable."),
     image_focus: list[str] = typer.Option([], help="House deck: the point a crop keeps, NAME=X,Y (each 0 to 1); repeatable."),
@@ -369,7 +369,7 @@ def reporting_flow(
     out: str = typer.Option(..., help="Directory for flow.pptx, flow.pdf and flow.png; created if missing."),
     headline: str | None = typer.Option(None, help="Slide headline; default: FILE's name without its extension."),
     kicker: str = typer.Option("", help="Slide kicker."),
-    theme: str = typer.Option("light", click_type=click.Choice(["light", "dark"]), metavar="light|dark", help="Colour mode."),
+    theme: Literal["light", "dark"] = typer.Option("light", metavar="light|dark", help="Colour mode."),
 ) -> None:
     """Turns one Mermaid flowchart into one house slide (PPTX, PDF, 1920×1080 PNG); no report, database or model."""
     from arp.reporting.browser import write_pdf, write_pngs
