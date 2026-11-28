@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from datetime import date
+from datetime import UTC, date
 from pathlib import Path
 
 import pytest
@@ -311,3 +311,94 @@ def test_users_file_carries_entitlements(tmp_path):
     users = load_users(path)
     assert users["va"].entitled_sources == ["msci", "reported"] and users["va"].wall_id is None
     assert users["vb"].entitled_sources is None and users["vb"].wall_id == "PUBLIC_EQUITY"
+
+
+def test_init_postgres_seeds_the_capex_schema(pg):
+    """`arp db init-postgres` (ensure_schema) seeds the same released schema as Alembic 0003, idempotently."""
+    from arp.db.fields import SchemaRegistry, released_fields
+    from arp.db.postgres_schema import ensure_schema
+
+    ensure_schema(pg)  # the fixture truncated the tables; this is what init-postgres runs
+    ensure_schema(pg)
+    schema = SchemaRegistry(pg).get("sch_transition_capex_v1")
+    assert schema.release_flag is True
+    assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
+    released = released_fields(pg)
+    for fid in ("tp_aligned_capex_eur", "tp_total_capex_eur"):
+        assert released[fid]["data_type"] == "currency_amount" and released[fid]["unit"] == "EUR"
+
+
+def _company_is_restricted_column(conn) -> dict:
+    from sqlalchemy import text
+
+    return dict(conn.execute(text(
+        "SELECT is_nullable, column_default FROM information_schema.columns "
+        "WHERE table_name = 'companies' AND column_name = 'is_restricted'")).mappings().one())
+
+
+def test_init_postgres_tightens_is_restricted_on_an_existing_database(pg):
+    """A database from before the column: reconciliation adds it nullable, the step backfills false and sets
+    default and NOT NULL, so `WHERE NOT is_restricted` matches the old rows and check-postgres reports no drift."""
+    from sqlalchemy import text
+
+    from arp.db.postgres_schema import ensure_schema, schema_report
+    from arp.storage.postgres import get_engine
+
+    with get_engine(pg).begin() as conn:
+        conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))
+        conn.execute(text("DELETE FROM schema_migrations WHERE name = 'companies_is_restricted_not_null'"))
+        conn.execute(text("INSERT INTO companies (name) VALUES ('Old Co')"))
+    result = ensure_schema(pg)
+    assert "companies.is_restricted" in result["columns_added"]
+    assert "companies_is_restricted_not_null" in result["steps_applied"]
+    with get_engine(pg).begin() as conn:
+        col = _company_is_restricted_column(conn)
+        assert col["is_nullable"] == "NO" and col["column_default"] == "false"
+        assert conn.execute(text("SELECT count(*) FROM companies WHERE NOT is_restricted")).scalar() == 1
+        conn.execute(text("INSERT INTO companies (name) VALUES ('New Co')"))
+        assert conn.execute(text("SELECT count(*) FROM companies WHERE is_restricted IS NULL")).scalar() == 0
+    assert not [d for d in schema_report(pg)["drift"] if "is_restricted" in d]
+
+
+def test_alembic_0003_tightens_a_nullable_is_restricted(pg):
+    """Alembic over a database where init-postgres added the column nullable: 0003 still ends NOT NULL."""
+    from alembic import command
+    from sqlalchemy import text
+
+    from arp.db.migrations import alembic_config, upgrade_head
+    from arp.storage.postgres import get_engine
+
+    with get_engine(pg).begin() as conn:
+        conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))
+        conn.execute(text("ALTER TABLE companies ADD COLUMN is_restricted BOOLEAN"))
+        conn.execute(text("INSERT INTO companies (name) VALUES ('Old Co')"))
+    command.stamp(alembic_config(pg), "0002_signal_store_desk_uploads")
+    upgrade_head(pg)
+    with get_engine(pg).begin() as conn:
+        col = _company_is_restricted_column(conn)
+        assert col["is_nullable"] == "NO" and col["column_default"] == "false"
+        assert conn.execute(text("SELECT is_restricted FROM companies")).scalar() is False
+
+
+def test_pick_fact_compares_aware_times_in_utc():
+    from datetime import datetime, timedelta, timezone
+
+    published = FactCandidate(TrustTier.PUBLISHED, 100, datetime(2026, 3, 1, 10, tzinfo=UTC))
+    older = FactCandidate(TrustTier.APPROVED, 110, datetime(2026, 3, 1, 11, tzinfo=timezone(timedelta(hours=5))))
+    pick = pick_fact([published, older])
+    assert pick.winner.value == 100 and pick.warnings == []
+
+
+def test_pick_fact_missing_value_is_not_a_conflict():
+    rows = [FactCandidate(TrustTier.PUBLISHED, 100.0, date(2026, 1, 1), "reported"),
+            FactCandidate(TrustTier.PROVIDER, None, date(2026, 1, 1), "msci")]
+    assert pick_fact(rows).conflicting is False
+
+
+def test_saved_but_unreleased_preset_is_still_listed(pg, wired, client):
+    from arp.db.fields import SchemaRegistry
+    from arp.domains.argus.public import PRESETS
+
+    SchemaRegistry(pg).save(PRESETS["sch_transition_capex"]())  # saved, never released
+    by_id = {m["field_id"]: m for m in client.get("/api/semantic/metrics").json()}
+    assert by_id["tc_capex_total"]["source_kind"] == "preset"

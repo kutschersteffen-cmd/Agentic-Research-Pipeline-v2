@@ -69,7 +69,7 @@ class PostgresMetricSource:
                 for f, d in newest.values()
                 if include_retired or f.retired_at is None
             ]
-            known = {f.field_id for f, _ in rows}
+            known = set(newest)  # emitted or retired; a saved but unreleased field is still listed as preset
         for build in PRESETS.values():
             for fd in build().fields:
                 if fd.field_id not in known:
