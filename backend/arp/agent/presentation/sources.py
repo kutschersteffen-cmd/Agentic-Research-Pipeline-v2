@@ -35,7 +35,7 @@ class Source:
 
 def _ask(dsn: str, thread_id: str) -> Source:
     store = AskStore(dsn)
-    answered = [a for a in store.thread(thread_id) if a["error"] is None and a["tool"] is not None and a["response"]] \
+    answered = [a for a in store.thread(thread_id) if a["error"] is None and a["response"]] \
         if store.is_thread(thread_id) else []
     if not answered:  # oldest first, so the last one is the newest
         raise SourceNotFound(thread_id)

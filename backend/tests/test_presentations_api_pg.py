@@ -226,6 +226,13 @@ def test_ask_thread_answer_becomes_a_note(env):  # AC-4e, AC-6d
     assert (r.status_code, r.json()) == (404, {"detail": "Source thread not found"})
 
 
+def test_ask_answer_without_a_tool_counts_as_answered(env):
+    a1 = AskStore(env.dsn).add(thread_id=None, question="q", asked_by="alice", response={"answer_text": "No tool fits"})["id"]
+    rid = env.create(source={"kind": "ask", "id": a1})
+    assert env.wait(rid)["status"] == "storyline_ready"
+    assert "Source: ask " + a1 + "\nNo tool fits" in env.sources(rid)["notes"]
+
+
 def test_plan_step_runs_become_run_refs(env, tmp_path):  # AC-4d
     runs = RunStore(env.dsn, tmp_path / "runs")
     runs.save_manifest(RunManifest(run_id="run_1", run_type="theme"))
