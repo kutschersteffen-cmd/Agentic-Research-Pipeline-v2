@@ -15,7 +15,7 @@ from arp.extraction.vision_check import PageReading
 from arp.ingestion.parsing import chunk_document
 from arp.ingestion.xbrl import CompanyFactsSource
 from arp.job_runtime import trace
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.retrieval import rerank
 from arp.retrieval.select_evidence import TRACE_RANK_CAP, select_relevant_chunks
 from arp.schemas.common import Citation
