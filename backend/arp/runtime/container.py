@@ -33,6 +33,11 @@ def wire() -> None:
     """Register cross-domain runtime hooks via domain public facades (idempotent)."""
     from arp.domains.argus import public as argus
     from arp.domains.data_hub import public as data_hub
+    from arp.domains.rd_lab import public as rd_lab
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
-    register_semantic_adapters(MetricSource=data_hub.PostgresMetricSource())
+    register_semantic_adapters(
+        MetricSource=data_hub.PostgresMetricSource(),
+        ThemeSource=rd_lab.RdLabThemeSource(),
+        RelationSource=rd_lab.RdLabRelationSource(),
+    )
