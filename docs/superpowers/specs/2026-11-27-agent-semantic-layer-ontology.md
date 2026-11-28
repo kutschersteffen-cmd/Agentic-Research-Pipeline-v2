@@ -1,0 +1,597 @@
+# Agent Semantic Layer and Operational Ontology
+
+Slug: `agent-semantic-layer-ontology`
+
+Status: **Draft (spec-critic pass completed & patched)** — decisions D1–D13 aligned on 27 Nov 2026 (`/grill-me`), amended with D14–D17 (`am-semantic-layer-starter` & Target Agent Model), and patched for all 12 spec-critic findings (`C1`–`C4`, `H1`–`H5`, `M1`–`M3`); ready for owner sign-off.
+Checked against `origin/main` `7efe148` (post-refactoring: Decision Studio, Index Builder, Superset BI, Financials/TNFD presets, and Stewardship Policy Studio/ZEN removed; Alembic baseline, `arp.core.auth`, `JsonDocumentRepo`, stateless `arp worker`, and acyclic package boundaries in place).
+Reference: `am-semantic-layer-starter` (Google Drive: `Antigravity/am-semantic-layer-starter`).
+
+Risk: this spec PR is `risk:low`. The build is **Size L**, delivered as 8 ordered PR slices (see `## Slices`); each slice names its own risk label and acceptance rows.
+
+---
+
+## Decisions for the owner
+
+| # | Decision | Recommended (agreed) | If not |
+|---|---|---|---|
+| D1 | **Target agent surfaces**: Serve all three Agent screen modes (**Ask**, **Explore / Code Mode**, **Plan**) from one shared semantic layer and operational ontology. | Yes | Separate prompt catalogs per agent; Ask and Explore continue to drift from Plan. |
+| D2 | **v1 domain spine**: Cover ARP's core investment & ESG spine across its live workspaces — **Companies** (UUID + identifier schemes), **Holdings & Portfolios** (incl. climate analytics), **Fact Ledger** (extracted, provider, XBRL-linked, transition plan/alignment/barriers), **R&D Lab** (Emerging Themes, Theme Dossiers, Taxonomies, Theme Research Notes, 3-layer Company Exposure, EXIOBASE Value Chain), and streamlined **Stewardship** (engagements, objectives, commitments, alerts/vote-ledger feeds, worklist) — with Neo4j (`company_graph`) and EXIOBASE (`value_chain`) optional when configured. | Yes | Narrower v1 excludes R&D Lab or Stewardship; broader v1 drags in RFP/Desk internals before the core spine is proven. |
+| D3 | **Source of truth (hybrid)**: Core ontology (entity types, relationship edges, aggregation policies, trust tiers, capability/gate contracts) lives in typed Python/Pydantic modules (`backend/arp/semantic/`); dynamic domain items (`fields`, `field_definitions`, `provider_metric_codes`, ratified `taxonomies`, `dossiers`, `portfolios`) are introspected live from Postgres/stores, with an optional Postgres overlay table (`semantic_metric_overlays`) for custom synonyms and aggregation annotations. | Yes | Pure YAML/code drifts behind live DB schemas; DB-first UI authoring adds schema-management overhead before the model stabilizes. |
+| D4 | **Execution architecture (federated virtual layer)**: Compile semantic queries directly into parameterized Postgres SQLAlchemy queries plus read-only adapters for optional Neo4j (`company_graph`), EXIOBASE (`value_chain`), and `TaxonomyStore`/`Dossier` stores. No new required database, zero sync lag. | Yes | Materialized Postgres graph duplicates state and risks stale edges; required Neo4j increases deployment footprint. |
+| D5 | **Epistemic / trust-floor policy**: Default to **accepted facts** (`published`, `approved`, `edited`, `auto_accepted`, verified `provider`, `xbrl`). Lower tiers (`pending_review`, `held`, `estimated_proxy`, `simulated`) require explicit opt-in via `trust_floor` / `include_*` query flags. Every response carries a structured `ProvenanceEnvelope` (coverage counts/weights by status, `conflicting_sources_count`, `simulated_count`/`simulated_note`, `licences`, `as_of`). | Yes | Published-only default hides newly auto-accepted/provider facts; unfiltered default risks leaking unreviewed or simulated values into answers. |
+| D6 | **Code Mode & Ask interface**: Replace the nested-LLM sandbox read tools (`portfolio_exposure`, `smart_search`) and single-purpose `transition_plan` wrapper with **typed, zero-LLM semantic read primitives** (`search_metrics`, `describe_ontology`, `resolve_entities`, `query_facts`, `aggregate_holdings`, `traverse_relations`, `query_themes`, `query_stewardship`, `query_operations`). Route `Ask` through the same semantic layer while preserving `POST /api/ask` response compatibility. | Yes | Keeping nested LLM calls inside `codemode` tools doubles latency/cost, hides intermediate logic, and prevents deterministic composition. |
+| D7 | **Metric math enforcement**: Every metric declares an `AggregationPolicy` (`sum`, `mv_weighted_avg`, `evic_weighted`, `ratio_of_sums`, `latest`, `non_additive`), `canonical_unit`, and cross-metric relations (`part_of`, `sum_of`, `ratio_of`, `le_of`, `alias_of`, `xbrl_equivalent`). The semantic query engine **rejects invalid aggregations** (HTTP 422 / typed tool error) and always returns denominator/coverage accounting alongside aggregated figures. | Yes | Advisory-only metadata lets generated JS or LLM query specs average ratios, sum intensities, or silently drop uncovered holdings. |
+| D8 | **Entity resolution discipline**: Separate **resolution** from **execution**. `resolve_entities` handles free-text names, aliases, and identifiers and returns structured `exact` / `ambiguous` / `not_found` candidates. Analytical primitives (`query_facts`, `aggregate_holdings`, `traverse_relations`, `query_themes`, `query_stewardship`) accept only canonical `company_id` UUIDs or typed exact identifiers (`ISIN:...`, `LEI:...`, `CIK:...`, `UNIVERSE:...`, `PERMID:...`) and explicitly report any unmapped cross-store keys. | Yes | Inline fuzzy matching in analytical calls risks silently attributing data to the wrong issuer. |
+| D9 | **Plan-lane capability ontology & enforcement**: Upgrade `arp/orchestration/capabilities.py` so every capability declares typed `consumes`/`produces` artifact kinds, `trust_contract`, `gate`, and preconditions. `plan_check.py` deterministically rejects hard contract violations (unreleased schema, unratified taxonomy, invalid artifact wiring, exploratory leakage) and performs live Postgres readiness checks (warning or requiring prerequisite steps only when documents or identifiers are actually missing). | Yes | Prose-only planner rules degrade as capabilities grow; strict in-script prerequisites force redundant discovery/identity runs even when data already exists. |
+| D10 | **R&D Lab onboarding**: Model R&D Lab artifacts (`ThemeDossier`, `EmergingThemeCandidate`, `Taxonomy`, `BusinessActivity`, `ThemeResearchNote`, 3-layer `CompanyThemeExposure`, `ValueChainSector`) as first-class ontology entities/edges, **and** onboard 4 R&D Lab Plan-lane capabilities (`emerging_themes_scan`, `taxonomy_research`, `dossier_research`, `value_chain_shock`) alongside the 6 upgraded existing Plan capabilities (`universe_build`, `document_discovery`, `extraction`, `xbrl_facts`, `identity_resolution`, `report_render`). | Yes | Leaving R&D Lab outside the Plan lane limits agents to post-taxonomy execution (`universe_build` onward) and disconnects theme discovery/research from extraction and reporting. |
+| D11 | **First-class human gates**: Represent human-in-the-loop checkpoints in the Capability Ontology via `GateKind` (`review_queue`, `taxonomy_ratification`, `dossier_source_approval`, `candidate_promotion`). `plan_worker.scan()` pauses at any active gate, surfaces a direct action/deep-link card in the Agent screen stream, and auto-resumes once the person ratifies/approves/promotes. | Yes | Terminal propose-only steps fracture end-to-end research workflows across multiple manual plans. |
+| D12 | **Context & progressive disclosure**: Keep a compact core ontology skeleton (~1–2k tokens: entity classes, edges, trust tiers, capability contracts) always in the prompt. Resolve concrete metrics, schemas, taxonomies, dossiers, universes, and companies via **deterministic pre-retrieval** (for single-shot `Ask` and `Plan`) and **zero-LLM discovery primitives** (`search_metrics`, `describe_ontology`, `resolve_entities`) in `Explore / Code Mode`. | Yes | Full catalog injection fails as schemas/companies scale; multi-turn discovery loops inflate latency and cost for routine questions. |
+| D13 | **API & UI observability**: Expose read-only `GET /api/semantic/ontology`, `GET /api/semantic/metrics`, and upgraded `GET /api/capabilities`. Display trust-floor, coverage, and simulated/conflict provenance badges on Agent screen answers (`Ask`, `Explore`, `Board`) and add a read-only **Ontology & Metrics** inspector view in Data Hub. Core ontology edits go through git/PR; dynamic fields and taxonomies continue to be authored in their existing screens. | Yes | Headless-only hides metric definitions from analysts verifying numbers; building a full ontology editor in v1 delays agent value. |
+| D14 | **OpenAPI-driven SDK & allowlist (`tags=["agent-semantic"]`)**: Tag every agent-callable semantic FastAPI endpoint with `tags=["agent-semantic"]` and an explicit `operation_id`, and generate both `ALLOWED_AGENT_PATHS` and the `codemode` TypeScript declarations directly from FastAPI's OpenAPI schema (inspired by `am-semantic-layer-starter/tools/generate_sdk.py`). | Yes | Hand-maintained sandbox stub lists drift from HTTP route schemas and allowlists. |
+| D15 | **Entitlements & MNPI compliance guardrails**: Extend `Principal` (`arp/core/auth.py`) with optional `entitled_sources: list[str] | None` (vendor seat-license filter over `DataSource.slug`; `None` = unrestricted in dev/single-owner mode) and `wall_id: str | None`, and add an optional `is_restricted: bool` flag on `companies` (MNPI restricted list). Enforce both inside `arp.semantic.query_engine` and governed actions (never only at router edges). | Yes | Unentitled vendor data or restricted-issuer write actions could leak through cross-domain semantic queries or agent flows. |
+| D16 | **Stateless FastAPI & hardened sandbox control channel**: Move sandbox execution tokens (`agent/sandbox.py` `_EXECUTIONS`) into a short-lived Postgres table (`sandbox_executions`) with atomic call-count/breach updates so FastAPI scales statelessly across multiple workers (matching PR 7 `arp worker`). Require a shared secret (`ARP_SANDBOX_SHARED_SECRET` / `X-Sandbox-Secret`) on `sandbox/server.mjs` `/check` and `/execute`. | Yes | In-memory tokens return HTTP 401 across multi-worker FastAPI replicas; unauthenticated `sandbox/` relies solely on network locality. |
+| D17 | **Uniform `ActionReceipt` + audit log for governed ontology actions**: Standardize governed propose-only / write-back ontology actions (e.g., Plan-lane or StewardIQ propose endpoints) on `ActionReceipt(action_log_id, status: COMMITTED | PENDING_APPROVAL | BLOCKED_COMPLIANCE, approval_ticket_id, message)` backed by an append-only `ontology_action_logs` Postgres table. Code Mode (`sandbox/`) remains strictly read-only (`D4` holds). | Yes | Ad-hoc action return shapes fragment audit logging and compliance-block handling across Stewardship and R&D Lab. |
+
+---
+
+## Why
+
+ARP enforces two non-negotiable rules: **the LLM plans while deterministic code computes**, and **every number and citation is programmatically verified**. Today, however, agent steering and data access across the three Agent screen modes suffer from four concrete gaps:
+
+1. **Nested LLMs inside read tools.** In `backend/arp/agent/sandbox.py`, two of the three sandbox capabilities (`portfolio_exposure` → `qa_agent.answer_question`, `smart_search` → `smart_search.smart_search`) call *another LLM* just to parse a natural-language string into a filter. Generated Code Mode scripts cannot reliably inspect metrics, join across domains, or compose deterministic queries.
+2. **Siloed metric and entity contracts.** The same domain concepts live under separate schemas and lookup rules:
+   - `db/fields.py` (`fields`, `field_definitions`, `provider_metric_codes`, `CheckConfig`),
+   - `portfolio/qa_agent.py` (hardcodes `build_climate_schema().fields` and dumps the entire company directory into `_SYSTEM_PROMPT`),
+   - `portfolio/datapoint_mapping.py` (defines its own `_SOURCE_PRIORITY`),
+   - `ask.py` (matches companies via `_key()` string folding and only covers `transition_plan`, `portfolio`, `smart_search`),
+   - `db/stewardship_keys.py` (`stw_companies` string keys vs. `companies.id` UUID),
+   - `company_graph.py` (Neo4j `Company.issuer_key`),
+   - `themes/dossiers.py` & `themes/research.py` (R&D Lab dossiers/notes invisible to agents),
+   - `research/value_chain/model.py` (EXIOBASE sector flows invisible to agents).
+3. **No server-enforced metric math across domains.** Nothing stops an exploration script or ad-hoc query from summing percentages, averaging WACI unweighted, or silently mixing `pending_review` / `simulated` values with `approved` facts.
+4. **Prose-steered Plan orchestration.** `orchestration/plan_planner.py` encodes composition rules in prose (`SYSTEM`), and `orchestration/plan_check.py` only validates AST syntax and literal Pydantic types. Only 6 of ARP's core workflows are in `CATALOG` (`universe_build`, `document_discovery`, `extraction`, `xbrl_facts`, `identity_resolution`, `report_render`); R&D Lab's `Spot → Define → Research` steps and non-review human gates (ratification, source-plan approval, candidate promotion) are not modeled.
+
+---
+
+## What exists today (`origin/main` `7efe148`)
+
+| Piece | Location | Role in this spec |
+|---|---|---|
+| Core auth & grants | `backend/arp/core/auth.py` (`Principal`, `holdings_reader`, `snapshot_reader`) | Enforced inside semantic query primitives (`aggregate_holdings`, etc.) |
+| Company & Fact foundation | `backend/arp/db/models.py`, `db/fields.py`, `db/company_view.py` | Primary Postgres source for Companies, Identifiers, Fields, Observations, `CompanyFact`, `BarrierFact` |
+| Published facts & holdings | `backend/arp/storage/postgres_models.py` (`PublishedFactModel`, `HoldingModel`, `SecurityModel`, `Stw*Model`, `Vote*Model`) | Queried by federated Postgres adapters |
+| Stewardship key bridge | `backend/arp/db/stewardship_keys.py` | Reused/extended by the canonical entity resolver |
+| Portfolio aggregation & climate | `backend/arp/portfolio/aggregation.py`, `datapoint_mapping.py`, `climate/` | Wrapped by `aggregate_holdings` with strict aggregation policies and coverage reporting |
+| R&D Lab stores & models | `backend/arp/themes/dossiers.py`, `themes/research.py`, `emerging_themes/`, `storage/taxonomy_store.py`, `company_graph.py`, `research/value_chain/model.py`, `research/standards_mapping/` | Modeled as ontology entities/edges and read/plan adapters |
+| Output catalog | `backend/arp/catalog.py` | Artifact lineage aligned with `ArtifactKind` |
+| Capability catalog & planner | `backend/arp/orchestration/capabilities.py`, `plan_api.py`, `plan_check.py`, `plan_planner.py`, `plan_steps.py`, `plan_worker.py`, `plan_models.py` | Upgraded with typed artifact I/O, trust contracts, live readiness checks, R&D Lab steps, and `GateKind` |
+| Agent sandbox & Ask | `backend/arp/agent/sandbox.py`, `agent/explorations.py`, `ask.py`, `api/routers/sandbox_tools.py`, `api/routers/capabilities.py` | Wired to zero-LLM semantic primitives and progressive discovery |
+| Workspaces & UI | `frontend/src/lib/processes.ts`, Agent screen, Data Hub | Provenance badges, gate action cards, read-only Ontology & Metrics inspector |
+
+---
+
+## Goals
+
+- **G1. One semantic truth across Ask, Explore, and Plan.** Entities, metrics, aggregation rules, trust floors, and capability contracts are defined once in `backend/arp/semantic/` and consumed by every agent lane and API surface.
+- **G2. Zero-LLM deterministic read primitives in Code Mode.** Every `codemode.*` method runs deterministic code over ARP's stores (never an inner LLM call), with exact TypeScript types generated from the catalog.
+- **G3. Unbreakable epistemic & math guardrails.** Agents default to accepted facts, cannot trigger invalid server-side aggregations (e.g., summing a ratio or intensity), and always receive coverage, conflict, simulated, and licence metadata.
+- **G4. Canonical identity with explicit ambiguity.** Company/entity resolution is explicit (`resolve_entities`); analytical queries take canonical IDs or typed exact identifiers and never silently drop or conflate unmapped keys.
+- **G5. End-to-end R&D Lab + Argus + Reporting planning with unified gates.** Plan scripts can chain R&D Lab (`emerging_themes_scan`, `taxonomy_research`, `dossier_research`, `value_chain_shock`) into `universe_build`, `identity_resolution`, `document_discovery`, `extraction`, `xbrl_facts`, and `report_render`, pausing/resuming cleanly at any `GateKind`.
+- **G6. Semantic validation before human approval.** `plan_check.py` catches invalid artifact wiring, unreleased schemas, unratified taxonomies, exploratory leakage, and live data-readiness gaps before a draft plan reaches the owner.
+- **G7. Acyclic, clean architecture.** `backend/arp/semantic/` respects ARP's strict acyclic import rules (zero dependency on `arp.api`) and `C901 <= 15` complexity limit.
+
+## Non-goals
+
+- Adopting an OWL, RDF, SPARQL, or triple-store inference engine.
+- Requiring Neo4j or EXIOBASE as hard runtime dependencies (both remain optional adapters that degrade gracefully when unconfigured).
+- Building a UI editor to author/edit ontology classes or custom metric overlays in v1.
+- Migrating internal extraction agents (`extractor_agent.py`, `verifier_agent.py`), Research Desk (`research_desk/`), or RFP (`rfp/`) to the semantic layer in v1.
+- Auto-ratifying taxonomies, auto-promoting emerging themes, auto-approving dossier source plans, or allowing `codemode` to execute writes/runs.
+
+## Anti-goals
+
+- **No silent inference.** Every derived metric or cross-store edge must have an explicit, inspectable deterministic rule and provenance trail.
+- **No exploratory-to-official leakage.** `agent_explorations` outputs remain `exploratory` and can never satisfy a Plan-lane capability's `consumes` contract or enter `company_facts` / `published_facts`.
+- **No silent company conflation.** A fuzzy or ambiguous company name must never silently resolve to a single UUID inside an analytical query.
+- **No hidden simulated or unreviewed data.** Simulated (`arp showcase load`) or `pending_review`/`held`/`estimated_proxy` values must never be included without explicit opt-in and an explicit provenance flag in the response.
+- **No circular imports.** `arp.semantic` must never import `arp.api.*`.
+
+---
+
+## Design
+
+### Target Agent Model, Security & FastAPI Runtime Architecture
+
+ARP implements **bounded, glass-box agency** across four execution lanes with strictly escalating privilege and decreasing autonomy:
+
+| Lane | LLM Responsibility | Execution Runtime | Side Effects | Authority Boundary |
+|---|---|---|---|---|
+| **1. Ask** | Single-shot structured translation into 1 semantic primitive (fed by deterministic pre-retrieval) | Stateless FastAPI → `arp.semantic.query_engine` | None (read-only) | Caller's `Principal` (role, `holdings_reader`, `entitled_sources`, `wall_id`) |
+| **2. Explore (Code Mode)** | Bounded async JS against typed zero-LLM `codemode.*` primitives | Ephemeral `workerd` V8 isolate (`sandbox/`) calling back to FastAPI `/api/sandbox/tools/{cap_id}` | None (stores `exploratory` result only) | Short-lived Postgres-backed execution token bound to caller's `Principal`; never feeds official runs |
+| **3. Plan** | Restricted-AST Python plan script chaining typed `Capability` steps | Statically + readiness-checked in `plan_check.py`; executed asynchronously by **`arp worker`** | Starts durable, leased runs | Human **Approve** before start + pause/resume at every `GateKind` |
+| **4. Domain & Standing Agents** | Fixed LangGraph / structured micro-flows (Extractor/Verifier, Taxonomy Researcher, Calibration, Desk, Board) | `arp worker` (leader-elected via `pg_try_advisory_lock`) | **Propose only** | Human review / ratification / four-eyes gates; governed actions emit `ActionReceipt` |
+
+**Relation to the existing FastAPI + Worker + Sandbox topology (`origin/main` `7efe148`):**
+
+```text
+React SPA ──(HTTPS + Bearer Principal)──► Stateless FastAPI Control Plane (arp.api.main)
+                                            • /api/semantic/* (tags=["agent-semantic"], explicit operation_id)
+                                            • /api/ask, /api/agent/*, /api/plans/*, /api/capabilities
+                                            • /api/sandbox/tools/{cap_id} (atomic Postgres token check)
+                                              │                             ▲
+                                              ▼                             │ (RPC -> HTTP)
+                                    arp.semantic (pure acyclic lib)    sandbox/ Sidecar (Node + workerd)
+                                      • ontology, trust, metrics       • X-Sandbox-Secret auth (D16)
+                                      • resolver, query_engine         • env={}, globalOutbound=DENY
+                                      • actions (ActionReceipt)        • 30s / 512MB / 50-call / 256KB caps
+                                      • openapi_sdk (D14)
+                                              │
+                         ┌────────────────────┴────────────────────┐
+                         ▼                                         ▼
+              System of Record (Postgres + pgvector,      Dedicated Execution Plane (arp worker)
+              optional Neo4j, optional EXIOBASE)          • plan_worker.scan() + unified GateKind
+                                                          • Long-running pipelines & standing schedulers
+```
+
+**Security invariants enforced across all lanes:**
+1. **Stateless execution tokens & race-free call log (D16):** Replace the process-local `_EXECUTIONS` dict in `arp/agent/sandbox.py` with two short-lived Postgres tables: `sandbox_executions(token_sha256 text pk, principal_json jsonb, capabilities text[], expires_at timestamptz, call_count int not null default 0, breach text, released_at timestamptz, created_at timestamptz)` and an append-only child table `sandbox_execution_calls(id bigserial pk, token_sha256 text fk, capability_id text, args jsonb, result_bytes int, created_at timestamptz)`. `reserve_call()` atomically increments `call_count` via `UPDATE ... WHERE call_count < 50 AND released_at IS NULL AND expires_at > now() RETURNING call_count` and inserts a child row (avoiding `Promise.all` JSONB write races). Token TTL is capped at `ARP_SANDBOX_TOKEN_SECONDS <= 120` (default `60`), and `release()` always marks `released_at = now()` inside a `finally:` block.
+2. **Authenticated sandbox control channel (D16):** `sandbox/server.mjs` fails closed on startup unless `ARP_SANDBOX_SHARED_SECRET` is set (or `ARP_SANDBOX_ALLOW_UNAUTHENTICATED=1` is explicitly enabled for local dev/unit tests). Every `POST /check` and `POST /execute` requires a constant-time matching `X-Sandbox-Secret` header (HTTP 401 otherwise). FastAPI refuses startup in `ARP_AUTH_MODE=local` when `ARP_SANDBOX_URL` is configured without `ARP_SANDBOX_SHARED_SECRET`. `sandbox/` stays bound to the internal network only.
+3. **Defense-in-depth entitlements & MNPI barriers (D15):** Enforce `Principal.roles` (`holdings_reader`), `Principal.entitled_sources` (vendor seat-license filter over `DataSource.slug`), and `companies.is_restricted` (MNPI barrier) inside `arp.semantic.query_engine` and `arp.semantic.actions`, never solely at router edges.
+4. **Prompt-injection containment:** Untrusted external document text never enters Ask/Explore/Plan system instructions. Code Mode receives typed JSON only and has zero write capabilities; promoting an exploration into a Plan requires a human click (`Accept` → `Turn into a plan…`) plus a second human `Approve` after `plan_check.py`.
+5. **Zero raw SQL/Cypher generation:** Agents pass typed Pydantic specs only; `arp.semantic` compiles parameterized SQLAlchemy / Cypher queries with allowlisted `field_id`, `group_by`, `relations`, bounded `depth <= 3`, statement timeouts, and row caps.
+
+### Package & layering structure (`backend/arp/semantic/`)
+
+```
+backend/arp/semantic/
+  __init__.py
+  ontology.py          # EntityKind, RelationKind, ArtifactKind, GateKind, OntologySpec, compact_skeleton()
+  trust.py             # TrustTier, TrustFloor, ProvenanceEnvelope, source-precedence cascade, licence & entitlement checks
+  metrics.py           # AggregationPolicy, MetricRelation, MetricDef, MetricCatalog (hybrid code + DB introspection)
+  resolver.py          # resolve_entities(), canonical UUID <-> cross-store key bridge (ISIN/LEI/CIK/UNIVERSE/stw/Neo4j)
+  retrieval.py         # Deterministic pre-retrieval (BM25 + alias match) for single-shot Ask & Plan context
+  query_engine.py      # Deterministic query executors: query_facts, aggregate_holdings, traverse_relations,
+                       # query_themes, query_stewardship, query_operations
+  actions.py           # ActionStatus, ActionReceipt, append-only ontology_action_logs, MNPI compliance check (D17)
+  openapi_sdk.py       # Compiles OpenAPI `tags=["agent-semantic"]` routes -> ALLOWED_AGENT_PATHS + codemode TS stubs (D14)
+  adapters/
+    postgres_facts.py  # companies, company_identifiers, fields, company_facts, published_facts, barrier_facts
+    portfolio.py       # portfolios, holdings, securities, climate aggregations (honors holdings_reader grant)
+    rd_lab.py          # ThemeDossier, EmergingThemeCandidate, TaxonomyStore, ThemeResearchNote, 3-layer exposure
+    stewardship.py     # stw_companies, stw_engagements, stw_objectives, stw_commitments, vote_meetings/items, worklist
+    supply_chain.py    # Optional Neo4j company_graph (SUPPLIES_TO) + optional EXIOBASE value_chain (FLOWS_TO)
+    operations.py      # Data Hub open issues, output catalog, feed health (replaces LLM-based smart_search)
+  ask_compiler.py      # Single-shot Ask -> semantic query plan -> deterministic execution + AskResponse adapter
+```
+
+Import direction (strictly acyclic):
+`arp.core.auth`, `arp.schemas`, `arp.db`, `arp.storage`, `arp.company_graph`, `arp.research.value_chain` → **`arp.semantic`** → `arp.orchestration` / `arp.agent` / `arp.ask` → `arp.api`.
+(`openapi_sdk.py` operates purely on an OpenAPI JSON dict passed in by the API/CLI caller, so `arp.semantic` never imports `arp.api`.)
+
+---
+
+### Phase 1. Core Ontology, Trust Model & Hybrid Metric Catalog
+
+#### 1.1 Operational Ontology (`arp/semantic/ontology.py`)
+
+A frozen, serializable `OntologySpec` defines the canonical domain graph across ARP's live workspaces:
+
+| EntityKind | Canonical Key | Backing Store | Workspace(s) |
+|---|---|---|---|
+| `Company` | `company_uuid` (UUID) | `companies` + `company_identifiers` | All |
+| `Sector` | `(scheme, code)` (`GICS`/`NACE`/`ISIC`/`NAICS`) | `companies`, `issuer_sectors`, `standards_mapping/crosswalk.py` | All |
+| `Security` | `security_id` | `securities` + `security_resolutions` | Data Hub, Transition Intel |
+| `Portfolio` | `portfolio_id` | `portfolios` | Transition Intel |
+| `Holding` | `(portfolio_id, security_id, as_of_date)` | `holdings` | Transition Intel |
+| `Fact` | `fact_id` (`company_facts.id` / `published_facts.fact_id`) | `company_facts`, `published_facts`, `field_observations` | Argus, Data Hub, Transition Intel |
+| `Document` | `doc_id` | `documents`, `value_citations` | Argus, Data Hub |
+| `TransitionBarrier` | `(sector, jurisdiction, criterion_id)` | `barrier_facts`, `barrier_choices` | Transition Intel |
+| `ThemeDossier` | `dossier_id` | `themes/dossiers.py` (`runs_dir/_dossiers/` — requires shared volume in multi-worker setups until migrated to `JsonDocumentRepo`) | R&D Lab |
+| `EmergingThemeCandidate` | `(run_id, theme_id)` | `emerging_themes` runs | R&D Lab |
+| `Taxonomy` | `(taxonomy_id, version)` | `TaxonomyStore` (`AppDocument` / Postgres) | R&D Lab |
+| `BusinessActivity` | `(taxonomy_id, version, activity_id)` | `Taxonomy.theme.activities` | R&D Lab |
+| `ThemeResearchNote` | `(dossier_id, round)` | `themes/research.py` (`runs_dir/_dossiers/research/`) | R&D Lab |
+| `ValueChainSector` | `(region, sector_code)` | EXIOBASE (`value_chain/model.py`, optional) | R&D Lab |
+| `Engagement` | `engagement_id` | `stw_engagements`, `stw_objectives`, `stw_commitments` | StewardIQ |
+| `VoteMeeting` | `meeting_id` | `vote_meetings`, `vote_items`, `vote_decisions` | StewardIQ |
+| `Run` | `run_id` | `runs` | All |
+
+First-class typed, bitemporal relationships (`RelationKind`):
+
+| Relation | From → To | Backing Store | Optional? |
+|---|---|---|---|
+| `HELD_IN` | `Security` → `Portfolio` (`as_of_date`, `weight`, `market_value_eur`) | `holdings` | No |
+| `ISSUES` | `Company` → `Security` | `security_resolutions` + `company_identifiers` | No |
+| `HAS_FACT` | `Company` → `Fact` (`period_end`, `basis`, `status`, `valid_from/to`) | `company_facts` / `published_facts` | No |
+| `CITES` | `Fact` → `Document` (`page`, `quote`, `grounded`) | `value_citations` | No |
+| `EXPOSED_TO_THEME` | `Company` → `Taxonomy` / `BusinessActivity` (`layer`: direct / supply_chain / io_indirect, `exposure_tier`, `revenue_share`) | Theme runs + 3-layer exposure | No |
+| `SUPPLIES_TO` | `Company` → `Company` (`revenue_share`, `effective_date`, `published_at`) | Neo4j (`company_graph.py`) | Yes (`ARP_NEO4J_URI`) |
+| `FLOWS_TO` | `ValueChainSector` → `ValueChainSector` (`upstream`/`downstream` Leontief/Ghosh coefficients) | EXIOBASE (`value_chain/model.py`) | Yes (`ARP_VALUE_CHAIN_DIR`) |
+| `IN_SECTOR` | `Company` → `Sector` (`GICS`/`NACE`/`ISIC`/`NAICS` via `standards_mapping/crosswalk.py`) | `companies` + `issuer_sectors` + crosswalk | No |
+| `SUBJECT_TO_BARRIER` | `Company` → `TransitionBarrier` (via sector × jurisdiction) | `barrier_facts` | No |
+| `ORIGINATED_FROM` | `ThemeDossier` → `EmergingThemeCandidate` | `Dossier` | No |
+| `DEFINED_BY` | `ThemeDossier` → `Taxonomy` | `Dossier` | No |
+| `HAS_RESEARCH_NOTE` | `ThemeDossier` → `ThemeResearchNote` (approved rounds) | `themes/research.py` | No |
+| `HAS_ENGAGEMENT` | `Company` → `Engagement` (`status`, `milestone_stage`, `escalation_stage`, `commitments`) | `stw_engagements` via `stewardship_keys` | No |
+| `HAS_VOTE_MEETING` | `Company` → `VoteMeeting` (`meeting_date`, `items`, `decisions`) | `vote_meetings` via `stewardship_keys` | No |
+
+Every optional relation returns `available: false` with a clear structured `unavailable_reason` (never a 500 or fabricated empty edge set) when its backing store is not configured.
+
+#### 1.2 Epistemic & Trust Model (`arp/semantic/trust.py`)
+
+Unified trust tiers ordered from highest to lowest authority:
+
+1. `published` — formally published via `published_facts` (approver-gated)
+2. `approved` — reviewer-approved or edited in `company_facts` (`FactStatus.APPROVED`, `FactStatus.EDITED`)
+3. `auto_accepted` — passed grounding & checks above threshold (`FactStatus.AUTO_ACCEPTED`)
+4. `xbrl` — filer-tagged SEC/ESEF XBRL fact (`SourceKind.XBRL`)
+5. `provider` — ingested commercial/internal feed (`SourceKind.PROVIDER`, `internal_api`, excluding simulated)
+6. `pending_review` — awaiting human review (`FactStatus.PENDING_REVIEW`)
+7. `held` — held by check/routing (`FactStatus.HELD`)
+8. `estimated_proxy` — sector/model proxy (`estimated_proxy`)
+9. `simulated` — demo/showcase data (`simulated`)
+10. `exploratory` — Code Mode exploration output (never eligible for Fact queries or Plan inputs)
+
+Default query parameter: `trust_floor: Literal["published", "accepted", "include_unreviewed", "include_proxies", "include_simulated"] = "accepted"`:
+- `"published"`: tier 1 only.
+- `"accepted"` **(default)**: tiers 1–5 (`published`, `approved`, `edited`, `auto_accepted`, `xbrl`, verified `provider`).
+- `"include_unreviewed"`: tiers 1–6 (adds `pending_review`).
+- `"include_proxies"`: tiers 1–8 (adds `held`, `estimated_proxy`).
+- `"include_simulated"`: tiers 1–9 (adds `simulated`).
+
+**Multi-store fact precedence & conflict rule:**
+When multiple stores hold eligible rows for the same `(company_uuid, field_id, period_end, basis)` at or before `as_of`:
+1. Filter rows to the caller's `trust_floor` and `Principal.entitled_sources`.
+2. Higher `TrustTier` wins, with one explicit exception: when `trust_floor != "published"` and an `approved`/`edited` row in `company_facts` has a strictly newer `valid_from` than the active `published_facts` row, the newer `approved`/`edited` row wins and appends `"unpublished_newer_fact"` to `ProvenanceEnvelope.warnings`.
+3. Within the same tier, the latest `valid_from` / `observed_at` wins.
+4. When two distinct eligible sources (e.g., `xbrl` vs. `provider`, or `extracted` vs. `provider`) disagree beyond the field's `cross_source_tolerance` (default `0.01` relative), the winning value is returned and `ProvenanceEnvelope.conflicting_sources_count` is incremented.
+
+Every analytical response includes a mandatory `ProvenanceEnvelope`:
+```python
+class ProvenanceEnvelope(BaseModel):
+    trust_floor: str
+    as_of: str | None
+    coverage_by_tier: dict[str, int]           # entity count per trust tier
+    missing_count: int                         # entities with no eligible value
+    covered_weight_pct: float | None = None    # for portfolio aggregations
+    unresolved_weight_pct: float | None = None # holdings whose security/company failed resolution
+    unmapped_keys: list[str] = []              # cross-store keys that could not bridge to companies.id
+    conflicting_sources_count: int = 0
+    simulated_count: int = 0
+    simulated_note: str = ""                   # non-empty whenever simulated_count > 0
+    licences: list[str] = []                   # e.g. ["internal_only"], ["redistributable"]
+    filtered_unentitled_sources: list[str] = [] # vendor sources omitted due to Principal.entitled_sources (D15)
+    restricted_issuers: list[str] = []         # canonical UUIDs currently flagged is_restricted (MNPI, D15)
+    warnings: list[str] = []
+```
+
+**Entitlements & MNPI compliance model (D15):**
+- `Principal` (`arp/core/auth.py`) gains two optional, backwards-compatible fields (populated from `config/users.json` in `local` mode; `None` in `dev` mode = unrestricted so local developer workflows keep working):
+  - `entitled_sources: list[str] | None = None` — allowlist of `DataSource.slug` values (e.g., `["msci", "iss", "reported", "xbrl"]`). When set, `query_facts` and `aggregate_holdings` omit provider facts whose `DataSource.slug` is not in `entitled_sources` and record omitted slugs in `ProvenanceEnvelope.filtered_unentitled_sources`.
+  - `wall_id: str | None = None` — optional information-barrier wall label (e.g., `"PUBLIC_EQUITY"`).
+- `companies` table gains `is_restricted: bool` (default `false`, Alembic migration), managed exclusively via an `approver`-only endpoint `PATCH /api/companies/{company_id}/restricted` (audited in `ontology_action_logs`; never writable by agents or `analyst`).
+  - **Reads:** `is_restricted=True` does **not** block public-filing or portfolio-risk reads (`query_facts`, `aggregate_holdings`, `query_stewardship`, `query_themes`); it is surfaced on `resolve_entities` and listed in `ProvenanceEnvelope.restricted_issuers`.
+  - **Governed writes:** Any governed ontology write-back action (`actions.py`) targeting a restricted company is refused with `ActionStatus.BLOCKED_COMPLIANCE` and logged.
+  - **Plans:** Public-filing runs (`extraction`, `xbrl_facts`, `document_discovery`) on a universe containing restricted companies are permitted with a `readiness_warning` naming the restricted issuers.
+
+#### 1.3 Hybrid Metric Catalog (`arp/semantic/metrics.py`)
+
+The catalog merges three layers deterministically at read time (cached per DB schema version):
+1. **Built-in core metrics (code-first)**: Portfolio metrics (`market_value_eur`, `portfolio_weight_pct`, `holding_count`), Climate/PCAF metrics (`waci`, `scope1_emissions`, `scope2_emissions`, `scope3_emissions`, `financed_emissions_pcaf`, `carbon_intensity`), Transition Plan summary metrics (`tp_walk_share_pct`, `tp_indicators_disclosed`, `tp_walk_count`, `tp_talk_count`, `tp_confidence_pct`), Transition Alignment CapEx/KPI metrics, R&D Lab exposure metrics (`theme_revenue_share`, `theme_indirect_exposure`), and Stewardship counts (`open_engagements`, `open_commitments`).
+2. **Live DB introspection**: Reads all non-retired rows from `fields` + latest released `field_definitions` + `provider_metric_codes` + preset definitions (`presets/`). Automatically infers default `AggregationPolicy` from `FieldDataType` (`currency_amount` → `sum`, `percentage` → `non_additive` unless a `ratio_of` numerator/denominator is declared, `boolean`/`enum`/`string`/`date` → `non_additive`), and ingests `CheckConfig` relations (`part_of`, `sum_of`, `le_of`, `ratio_of`) and `xbrl_tags` into `MetricRelation` edges.
+3. **Optional Postgres overlay table (`semantic_metric_overlays`, Alembic migration)**: Allows overriding or enriching any `field_id` with `aggregation_policy`, `numerator_field_id`, `denominator_field_id`, `synonyms: list[str]`, `domain`, and `description_override` without mutating immutable `field_definitions` content hashes.
+
+Supported `AggregationPolicy` values (with mandatory unit/FX canonicalization):
+- `sum` — additive across entities (e.g., `market_value_eur`, absolute Scope 1 tCO2e). Operates **exclusively on `canonical_value` in one `canonical_unit`** (converting currencies via `arp/normalise/fx.py` where rates exist; rows lacking a convertible `canonical_unit` are excluded into `missing_count` with a warning in `ProvenanceEnvelope.warnings` rather than summed across mixed currencies).
+- `mv_weighted_avg` — market-value weighted average over covered holdings (e.g., WACI, transition walk share).
+- `evic_weighted` — PCAF attribution factor (`market_value / EVIC * emissions`), delegating directly to `arp/portfolio/climate/` PCAF calculations in matching EUR currency rather than re-implementing attribution math.
+- `ratio_of_sums` — requires declared `(numerator_field_id, denominator_field_id)` sharing a single `canonical_unit` (after FX normalization); computes `sum(num_canonical) / sum(denom_canonical)` strictly over entities with valid values for **both** numerator and denominator (e.g., portfolio green CapEx share = `sum(green_capex_eur) / sum(total_capex_eur)`).
+- `latest` — point-in-time single-entity lookup only; cannot be summed/averaged across companies.
+- `count` / `count_distinct` — entity/item counts.
+- `non_additive` — cannot be aggregated numerically across entities (e.g., ratings, boolean flags, un-weighted percentages without a ratio/weight rule); server rejects any numeric aggregation with HTTP 422 / `InvalidAggregationError` naming the allowed operations.
+
+---
+
+### Phase 2. Entity Resolver & Federated Semantic Query Engine
+
+#### 2.1 Canonical Entity Resolution (`arp/semantic/resolver.py`)
+
+`resolve_entities(query, kind="company", limit=10)`:
+- Supports `kind` in `("company", "portfolio", "taxonomy", "dossier", "sector")`.
+- For `company`:
+  1. Exact typed identifier lookup (`UUID`, `ISIN:...`, `LEI:...`, `CIK:...`, `TICKER:...`, `PERMID:...`, `UNIVERSE:...`) against active rows in `company_identifiers` (and `companies.id`).
+  2. Normalized exact name match (Unicode NFKD case-folded) against `companies.name` (and bridged `stw_companies.name` / `securities`).
+  3. Substring / trigram / alias candidate search returning `status: "ambiguous"` with up to `limit` ranked candidates (`company_uuid`, `name`, `country`, `sector`, `is_restricted`, `identifiers`, `match_reason`).
+- Cross-store bridge helper `bridge_company_keys(session, company_uuids)`:
+  - Maps each `company_uuid` to its active `UNIVERSE`, `ISIN`, `LEI`, `CIK`, `PERMID` keys so adapters can join `holdings`/`security_resolutions`, `stw_companies` (via `db/stewardship_keys.py` rules), Neo4j `Company.issuer_key`, and theme run results deterministically.
+  - Any target-store record whose key cannot bridge to a `company_uuid` is recorded in `ProvenanceEnvelope.unmapped_keys` (never silently dropped).
+
+All analytical primitives (`query_facts`, `aggregate_holdings`, `traverse_relations`, `query_themes`, `query_stewardship`) accept only:
+- `company_ids: list[str]` where each entry is a valid canonical UUID or an explicit typed identifier (`ISIN:...`, `LEI:...`, `CIK:...`, `UNIVERSE:...`, `PERMID:...`). Passing a bare free-text company name fails closed with `422 UnresolvedEntityReference("Pass a canonical company UUID or typed ID (e.g. ISIN:...); call resolve_entities first.")`.
+
+#### 2.2 Semantic Query Primitives (`arp/semantic/query_engine.py`)
+
+Every primitive is **deterministic, zero-LLM, read-only**, honors `Principal` (checking `holdings_reader` grant on portfolio/holdings queries when `auth_mode == "local"`, and filtering provider metrics by `Principal.entitled_sources`), and returns typed Pydantic JSON models with a `ProvenanceEnvelope`:
+
+| Primitive (`operation_id` / `codemode.*`) | Explicit OpenAPI Path (`tags=["agent-semantic"]`) | Purpose | Key Parameters |
+|---|---|---|---|
+| `describe_ontology` | `POST /api/semantic/query/describe-ontology` | Compact entity, edge, and trust-tier schema | `entity_kind?` |
+| `search_metrics` | `POST /api/semantic/query/search-metrics` | Search metrics by keyword, domain, alias, or XBRL tag; returns units, aggregation policy, and related metrics | `query?`, `domain?`, `field_ids?`, `limit=25` |
+| `resolve_entities` | `POST /api/semantic/query/resolve-entities` | Resolve free-text names/identifiers to canonical IDs or ambiguity candidates (incl. `is_restricted`) | `query`, `kind="company"`, `limit=10` |
+| `query_facts` | `POST /api/semantic/query/facts` | Read company facts (extracted, provider, transition plan, transition barriers) with trust floor, vendor entitlement filter, bitemporal `as_of`, and citations | `company_ids?`, `field_ids`, `period_end?`, `as_of?`, `trust_floor="accepted"`, `include_citations=False`, `limit=500` |
+| `aggregate_holdings` | `POST /api/semantic/query/aggregate-holdings` | Deterministic portfolio exposure & metric aggregation with strict `AggregationPolicy` enforcement and coverage/weight reporting | `portfolio_ids?`, `metric_id`, `aggregation?`, `group_by?`, `filters?`, `as_of?`, `date_range?`, `trust_floor="accepted"` |
+| `traverse_relations` | `POST /api/semantic/query/traverse-relations` | Multi-hop ontology traversal across Postgres, optional Neo4j (`SUPPLIES_TO`), and optional EXIOBASE (`FLOWS_TO`) (`depth <= 3`) | `start_kind`, `start_ids`, `relations`, `depth=1`, `as_of?`, `trust_floor="accepted"` |
+| `query_themes` | `POST /api/semantic/query/themes` | Query R&D Lab: Theme Dossiers, Emerging Theme candidates, ratified Taxonomies/activities, approved Theme Research Notes, and 3-layer company exposures | `dossier_id?`, `taxonomy_id?`, `company_ids?`, `include_notes=False`, `include_exposures=True`, `min_tier?`, `trust_floor="accepted"` |
+| `query_stewardship` | `POST /api/semantic/query/stewardship` | Query StewardIQ engagements, objectives, commitments, vote meetings/decisions, and worklist/alerts | `company_ids?`, `status?`, `theme?`, `include_commitments=True`, `include_votes=False` |
+| `query_operations` | `POST /api/semantic/query/operations` | Deterministic Data Hub query over open issues, output catalog (`catalog.py`), and feed freshness (zero-LLM replacement for `smart_search`) | `target: "issues"|"outputs"|"feeds"`, `filters?`, `contains?` |
+
+All results enforce the existing sandbox size/time bounds (max 256 KB per exploration result, 50 capability calls, 30s isolate timeout).
+
+---
+
+### Phase 3. Sandbox (Code Mode), OpenAPI SDK & Ask Integration
+
+#### 3.1 Sandbox, Stateless Tokens & OpenAPI-Driven Stubs (`backend/arp/agent/sandbox.py`, `explorations.py`, `arp/semantic/openapi_sdk.py`, `sandbox/server.mjs`)
+
+- **OpenAPI single source of truth (D14):** The 9 explicit routes in `api/routers/semantic.py` (table above, each with `tags=["agent-semantic"]` and explicit `operation_id`, never a wildcard path) dispatch to the exact same `query_engine` handlers that `sandbox_tools.py` calls by `operation_id`. `arp/semantic/openapi_sdk.py` compiles `app.openapi()` filtered to `tag="agent-semantic"` into:
+  1. `ALLOWED_AGENT_PATHS` (and allowed `operation_id`s enforced by `sandbox_tools.py`), and
+  2. the `codemode` TypeScript declarations (`explorations.declarations()`), preserving docstrings, units, `AggregationPolicy`, and `trust_floor` JSDoc notes — replacing manual stub maintenance.
+- **Postgres-backed stateless execution tokens & race-free call log (D16):** Replace the in-memory `_EXECUTIONS` dict in `arp/agent/sandbox.py` with `sandbox_executions` + child table `sandbox_execution_calls` (see Security invariant #1). `reserve_call()` atomically increments `call_count` and inserts a child call row (updating `result_bytes` on that row ID after execution), preventing JSONB races under `Promise.all(...)`. Token TTL is capped at `ARP_SANDBOX_TOKEN_SECONDS <= 120` (default `60`); `release()` sets `released_at` in `finally:`; expired/released rows are pruned opportunistically on `mint_token()`.
+- **Authenticated sandbox control channel (D16):** `sandbox/server.mjs` fails closed on startup unless `ARP_SANDBOX_SHARED_SECRET` is set (or `ARP_SANDBOX_ALLOW_UNAUTHENTICATED=1` is set for local dev/tests) and requires a constant-time matching `X-Sandbox-Secret` header on `POST /check` and `POST /execute` (HTTP 401 otherwise). FastAPI refuses startup in `ARP_AUTH_MODE=local` if `ARP_SANDBOX_URL` is configured without `ARP_SANDBOX_SHARED_SECRET`.
+- Replace the 3 legacy `lane="sandbox"` entries in `CATALOG` (`transition_plan`, `portfolio_exposure`, `smart_search`) with the 9 zero-LLM semantic primitives above.
+- `explorations.SYSTEM` injects `ontology.compact_skeleton()` (~1.2k tokens) so the Code Mode generator sees every entity, edge, trust tier, and primitive contract upfront without needing full metric or company dumps.
+- `sandbox_tools.py` passes `execution.principal` into every primitive; `422` validation errors (such as invalid aggregation or bare company name) return actionable messages to the isolate so JS code or retry sees the exact rule violated.
+- **Zero nested LLM calls** inside `sandbox.call_capability`: every sandbox execution makes at most 1 LLM call (generating the exploration code) + 0 LLM calls during execution.
+
+#### 3.2 Ask (`backend/arp/ask.py`, `arp/semantic/ask_compiler.py`)
+
+- **Progressive pre-retrieval (zero LLM)**: Given a plain-language question (and thread history), `retrieval.pre_retrieve(question)` runs deterministic BM25 + alias matching over:
+  - `MetricCatalog` (top 15 matching metrics with units & valid aggregations),
+  - `resolve_entities` (candidate companies, portfolios, taxonomies, dossiers mentioned in the question),
+  - Data Hub operations keywords.
+- **Single-shot LLM semantic query plan**: One structured `LLMClient.complete_structured` call selects one semantic primitive call (or returns `resolvable=False` with a concrete `clarification_needed` if ambiguous — e.g., multiple companies matched — or out of scope). The model never sees raw numbers and never emits numbers.
+- **Deterministic execution + backwards-compatible `AskResponse`**:
+  - Extend `Tool = Literal["portfolio", "smart_search", "transition_plan", "semantic", "none"]`.
+  - Executes the compiled semantic primitive via `query_engine.py` and populates `AskResponse.semantic: SemanticAnswer | None` (rows/aggregates + `ProvenanceEnvelope`).
+  - Whenever the query maps to one of the three legacy shapes (`aggregate_holdings` → `portfolio`, `query_operations` → `smart_search`, transition-plan `query_facts` → `transition_plan`), preserves the legacy `tool` value, legacy card field (`portfolio` / `smart_search` / `transition_plan`), and `ask.<tool>` audit endpoint so existing `POST /api/ask` callers and `test_agent_asks_pg.py` remain compatible. Cross-domain, R&D Lab, and Stewardship questions use `tool="semantic"` (`ask.semantic`).
+
+---
+
+### Phase 4. Capability, Workflow & Gate Ontology (Plan Lane)
+
+#### 4.1 Upgraded `Capability` Contract (`backend/arp/orchestration/capabilities.py`)
+
+Extend `Capability` (backwards-compatible with existing fields `id`, `summary`, `effect`, `lane`, `input_model`, `output_note`):
+
+```python
+ArtifactKind = Literal[
+    "saved_universe", "emerging_candidates", "taxonomy_draft", "taxonomy_ratified",
+    "dossier_research_note", "theme_universe", "identity_set", "document_set",
+    "extraction_observations", "xbrl_facts", "value_chain_impact", "report",
+]
+
+GateKind = Literal[
+    "review_queue",              # Argus extraction / theme classification review items
+    "taxonomy_ratification",     # TaxonomyStore version status == RATIFIED
+    "dossier_source_approval",   # ThemeResearchNote source plan approved (and note approved)
+    "candidate_promotion",       # EmergingThemeCandidate promoted to ThemeDossier
+]
+
+@dataclass(frozen=True)
+class Capability:
+    id: str
+    summary: str
+    effect: Literal["read", "run"]
+    lane: Literal["plan", "sandbox"]
+    input_model: type[BaseModel]
+    output_note: str
+    workspace: Literal["argus", "rd_lab", "transition_intel", "stewardiq", "data_hub", "shared"]
+    consumes: tuple[ArtifactKind, ...] = ()
+    produces: ArtifactKind | None = None
+    requires_trust: Literal["published", "accepted", "any"] = "accepted"
+    gate: GateKind | None = None
+    readiness_checks: tuple[str, ...] = ()   # e.g. ("released_schema", "documents_present", "identifiers_present")
+    cost_class: Literal["free", "low", "medium", "high"] = "low"
+```
+
+#### 4.2 Plan-Lane Capabilities (6 upgraded + 4 R&D Lab onboarded)
+
+| Capability ID | Workspace | Consumes | Produces | Gate | Readiness Checks |
+|---|---|---|---|---|---|
+| `emerging_themes_scan` *(new)* | `rd_lab` | `()` | `emerging_candidates` | `candidate_promotion` | `sources_configured` |
+| `taxonomy_research` *(new)* | `rd_lab` | `("emerging_candidates",)` or `("taxonomy_ratified",)` | `taxonomy_draft` | `taxonomy_ratification` | `taxonomy_exists_if_ref` |
+| `dossier_research` *(new)* | `rd_lab` | `("taxonomy_ratified",)` | `dossier_research_note` | `dossier_source_approval` | `dossier_exists` |
+| `universe_build` | `rd_lab` | `("taxonomy_ratified", "saved_universe")` | `theme_universe` | `review_queue` | `ratified_taxonomy`, `saved_universe_exists` |
+| `value_chain_shock` *(new)* | `rd_lab` | `("theme_universe",)` or explicit sectors | `value_chain_impact` | `None` (deterministic IO math) | `value_chain_built` |
+| `identity_resolution` | `argus` | `("theme_universe",)` | `identity_set` | `review_queue` | — |
+| `document_discovery` | `argus` | `("theme_universe",)` | `document_set` | `None` | — |
+| `extraction` | `argus` | `("theme_universe", "document_set")` | `extraction_observations` | `review_queue` | `released_schema`, `documents_present_or_prior_discovery` |
+| `xbrl_facts` | `argus` | `("theme_universe",)` | `xbrl_facts` | `None` | `identifiers_present_or_prior_identity` |
+| `report_render` | `shared` | any completed run IDs | `report` | `None` | `template_exists_if_set` |
+
+**Typed input models (`_Step` subclasses) & extended `Result` fields for the 4 new R&D Lab steps:**
+
+```python
+class EmergingThemesScan(_Step):
+    query: str | None = None              # optional topic focus; None scans configured feeds
+    lookback_days: int = 90
+
+class TaxonomyResearch(_Step):
+    taxonomy_id: str | None = None        # refresh existing taxonomy, or derive new from dossier_id
+    dossier_id: str | None = None
+
+class DossierResearch(_Step):
+    dossier_id: str
+    round_goal: str | None = None
+
+class ValueChainShock(_Step):
+    universe_run_id: str | None = None    # derive shocked sectors from a theme universe, OR specify sectors
+    sectors: list[str] | None = None
+    shock_pct: float = 10.0
+```
+
+- Extend the plan interpreter's `Result` object (`plan_interp.py`, both live execution and `dry_run()` placeholders) with optional typed attributes alongside `id`, `run_id`, and `companies`:
+  - `taxonomy_id: str | None` and `taxonomy_version: int | None` (populated by `taxonomy_research` and `universe_build`),
+  - `dossier_id: str | None` (populated by `emerging_themes_scan` after `candidate_promotion` clears, and by `dossier_research`),
+  - `candidate_ids: list[str]` (populated by `emerging_themes_scan`).
+- `POST /api/plan-templates/{name}/instantiate` preserves its existing `422 {"detail": "template has no universe_build source to replace"}` rule when a template contains no `universe_build` call.
+
+#### 4.3 Semantic Checking & Live Readiness (`plan_check.py`)
+
+`check_script()` gains a second deterministic phase `check_semantics(tree, dry_run_calls, readiness_ctx)` returning `(hard_errors, readiness_warnings)`:
+- **Hard errors (reject draft, trigger planner retry)**:
+  - Calling a step with an unreleased `schema_id` (`FieldStatus != RELEASED`) or unratified `taxonomy_id` (when `universe_build` is called without a preceding `taxonomy_research` gate in the same script).
+  - Artifact type mismatch (e.g., passing a `report` run ID into `extraction(universe_run_id=...)`).
+  - Attempting to reference an exploration ID or exploratory data inside a plan step (enforcing anti-goal).
+  - Calling `value_chain_shock` when EXIOBASE is not built (`ARP_VALUE_CHAIN_DIR` missing).
+- **Live readiness checks (against Postgres via `readiness_ctx`)**:
+  - Target company resolution for `universe_run_id` at draft time follows three deterministic cases:
+    1. Literal existing `run_id` → inspect that run's stored companies in Postgres.
+    2. Dynamic `Unknown` traced via `dry_run` `depends_on` to a `universe_build(source=...)` call in the same script → inspect the starting saved universe's companies in Postgres.
+    3. Otherwise dynamic/unresolvable at draft time → skip the live document/identifier query and emit an informational warning (never a false-positive hard error).
+  - If `extraction` is called without an earlier `document_discovery` in the script: checks Postgres `documents` for the resolved companies. If 0% have documents, emits a hard error prompting the planner to insert `document_discovery`; if partial coverage exists, emits a structured `readiness_warning` (e.g., `"14 of 40 companies have no stored documents; consider adding document_discovery"`).
+  - If `xbrl_facts` is called without `identity_resolution`: checks `company_identifiers` for active `CIK`/`LEI` and emits a structured `readiness_warning` with exact missing-identifier count.
+  - If any resolved company is flagged `is_restricted=True`, emits a structured `readiness_warning` naming the restricted issuers (without blocking public-filing extraction/XBRL).
+  - Warnings are stored on `research_plans.readiness_warnings` (JSONB) and displayed on the draft approval card before the owner clicks Approve.
+
+#### 4.4 Unified Human Gates & Post-Gate Refresh (`plan_models.py`, `plan_executor.py`, `plan_worker.py`)
+
+- Add nullable columns to `research_plan_calls` (via Alembic migration):
+  - `gate_kind: Text` (`review_queue` | `taxonomy_ratification` | `dossier_source_approval` | `candidate_promotion` | `NULL`)
+  - `gate_ref: Text` (e.g., `run:<id>`, `taxonomy:<id>:v<n>`, `dossier:<id>:round:<r>`, `candidate:<run_id>:<theme_id>`)
+  - `gate_url: Text` (in-app hash route deep-link, e.g., `#/review?run=<id>`, `#/taxonomy/<id>`, `#/themes/<dossier_id>`)
+- Generalize `build_reviewed(run_store)` into `build_gate_checker(run_store, taxonomy_store, dossier_store)` which inspects the call's `gate_kind` and `gate_ref`:
+  - `review_queue` (or `NULL` for legacy rows): open review items for `run_id` == 0 (existing behavior).
+  - `taxonomy_ratification`: target taxonomy version status == `RATIFIED`.
+  - `dossier_source_approval`: target dossier round's source plan (and note, when generated) is approved.
+  - `candidate_promotion`: at least one candidate from the scan is promoted to an active `ThemeDossier` (or explicitly dismissed/continued by the owner).
+- **Post-gate result refresh (`Step.refresh_after_gate`):** On resume in `plan_executor.py` (when `old["status"] == "awaiting_review"` and `gate_checker(row)` now returns `True`), invoke optional `step.refresh_after_gate(old)` before marking the call `done` so post-gate artifacts created during the human pause (e.g., the promoted `dossier_id` for `candidate_promotion`, or the ratified `taxonomy_version` for `taxonomy_ratification`) are written into `result` and visible to downstream steps in the script.
+- `plan_worker.scan()` checks the waiting call's gate via `gate_checker(call)` and auto-resumes the plan as soon as the human completes the gate in the linked screen (or from the Agent stream's inline deep-link card).
+
+#### 4.5 Progressive Context in `plan_planner.py`
+
+Replace the static `planner_context(taxonomies, universes)` with `semantic_planner_context(brief, ...)` which injects:
+1. Compact capability & gate ontology table (all 10 Plan capabilities with consumes/produces/gate/cost).
+2. Deterministic pre-retrieval for `brief`: matching ratified & draft taxonomies, active theme dossiers, released extraction schemas (with field summaries), saved universes, and readiness flags (e.g., whether EXIOBASE / Neo4j are configured).
+
+#### 4.6 Uniform Governed Action Receipts & Audit Trail (`arp/semantic/actions.py`, D17)
+
+Any governed propose-only / write-back ontology action (**never** exposed in `lane="sandbox"`, which remains strictly read-only) returns one uniform receipt and appends a row to `ontology_action_logs` (Postgres table, Alembic migration):
+
+```python
+class ActionStatus(StrEnum):
+    COMMITTED = "COMMITTED"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    BLOCKED_COMPLIANCE = "BLOCKED_COMPLIANCE"
+
+class ActionReceipt(BaseModel):
+    action_log_id: str
+    status: ActionStatus
+    approval_ticket_id: str | None = None
+    gate_url: str | None = None
+    message: str
+```
+
+- `ontology_action_logs(action_log_id text pk, action_name text, actor_user_id text, target_entity_kind text, target_entity_id text, payload jsonb, status text, approval_ticket_id text, created_at timestamptz)` is append-only (no `UPDATE`/`DELETE` paths).
+- Every governed action targeting a `Company` checks `companies.is_restricted` first; when `is_restricted == True`, the action logs and returns `ActionReceipt(status=ActionStatus.BLOCKED_COMPLIANCE, ...)` without mutating state.
+- **Concrete v1 HTTP endpoints (Slice 7):**
+  - `PATCH /api/companies/{company_id}/restricted` (`require_role("approver")`, body `{"is_restricted": bool, "reason": str}`): sets/clears the MNPI restricted flag on `companies` and appends an `ontology_action_logs` entry.
+  - `POST /api/semantic/actions/engagement-note` (`analyst`+, body `{company_id, engagement_id, meeting_date, milestone_status, note_summary, evidence_doc_uri}`): concrete StewardIQ governed propose-only action returning `ActionReceipt` (`BLOCKED_COMPLIANCE` if `is_restricted`, `PENDING_APPROVAL` with `approval_ticket_id` when `milestone_status == "MET"`, `COMMITTED` otherwise), writing one immutable row to `ontology_action_logs`.
+
+---
+
+### Phase 5. API Surface & UI Observability
+
+#### 5.1 New & Upgraded API Endpoints (`backend/arp/api/routers/semantic.py`, `capabilities.py`)
+
+Mounted in **Slice 1**:
+- `GET /api/semantic/ontology` (viewer+): Returns the full serialized `OntologySpec` — all 17 entity classes, 14 relationship edges (with `available: bool` for Neo4j/EXIOBASE), 10 trust tiers, artifact kinds, and gate kinds.
+- `GET /api/semantic/metrics` (viewer+): Queryable (`?domain=`, `?q=`, `?include_retired=false`) list of `MetricDef` entries — `field_id`, `name`, `domain`, `unit`, `canonical_unit`, `aggregation_policy`, `numerator_field_id`, `denominator_field_id`, `synonyms`, `xbrl_tags`, `relations`, `source_kind`.
+
+Mounted in **Slice 4** (so `openapi_sdk.py` immediately consumes real routes):
+- **9 explicit `tags=["agent-semantic"]` query endpoints** (see Phase 2.2 table: `POST /api/semantic/query/describe-ontology`, `.../search-metrics`, `.../resolve-entities`, `.../facts`, `.../aggregate-holdings`, `.../traverse-relations`, `.../themes`, `.../stewardship`, `.../operations`; viewer+ / `holdings_reader` as applicable): Direct HTTP surface whose OpenAPI metadata is the single source of truth for `openapi_sdk.py` (`ALLOWED_AGENT_PATHS` + `codemode` TypeScript stubs, D14).
+
+Mounted in **Slice 6 / Slice 7**:
+- `GET /api/capabilities` (viewer+, backwards-compatible extension): Keeps `id`, `summary`, `effect`, `lane`, `input_schema`, and adds `workspace`, `consumes`, `produces`, `requires_trust`, `gate`, `cost_class`.
+- `PATCH /api/companies/{company_id}/restricted` (`approver`) and `POST /api/semantic/actions/engagement-note` (`analyst`+) (Phase 4.6).
+
+#### 5.2 Frontend Observability (Slice 8)
+
+1. **Agent Screen (`Ask`, `Explore`, `Board`)**:
+   - Compact **Provenance bar / pill** on every semantic answer and exploration result showing: `trust_floor` (e.g., `Accepted facts`), coverage (`38/40 holdings · 96.4% weight`), and explicit amber badges whenever `simulated_count > 0`, `conflicting_sources_count > 0`, `filtered_unentitled_sources.length > 0`, `restricted_issuers.length > 0`, or `unmapped_keys.length > 0` (expandable drawer for details).
+   - **Gate action card** in the Plan stream whenever a call is `awaiting_review`, rendering the `gate_kind` label and a direct button to open `gate_url` (Review Queue, Taxonomy Library ratification, Theme Dossier source-plan approval, or Emerging Themes promotion).
+   - **Readiness warnings** rendered on Draft Plan approval cards prior to Approve.
+2. **Data Hub Inspector (`#/library` → "Ontology & Metrics" sub-tab)**:
+   - Read-only searchable table of all metrics (domain, canonical unit, aggregation policy, XBRL/provider mappings, cross-metric relations) and an entity-relationship overview table showing live store availability (Postgres, Neo4j, EXIOBASE) and the capability/gate catalog.
+
+---
+
+## Supersedes
+
+This spec replaces the 3 legacy sandbox tools (`portfolio_exposure`, `smart_search`, `transition_plan`) with the 9 deterministic zero-LLM semantic primitives and expands the Plan lane with 4 R&D Lab capabilities. The following rows from `2026-11-21-agent-panel-code-mode.md` are retired in the same holdout change as Slice 4 / Slice 6:
+
+| Old row (`agent-panel-code-mode`) | Replaced by |
+|---|---|
+| `AC-11`, `AC-12` (`GET /api/capabilities` legacy sandbox/plan IDs and counts) | `AC-16` |
+| `AC-13`, `AC-16` (`smart_search` sandbox-only negative check in `arp plan check` / planner prompt) | `AC-16`, `AC-28` (using `query_facts` / `resolve_entities` as sandbox-only checks) |
+| `AC-42`, `AC-47` (50-call limit and expired token using legacy `benchmark_sectors`/`smart_search`) | `AC-26`, `AC-31` |
+| `AC-51` (`explore.jsonl` golden cases naming legacy sandbox capabilities) | `AC-23` (`arp golden-set semantic`) |
+
+In-repo unit/integration tests updated in Slice 4 to match the new 9 sandbox capabilities: `backend/tests/test_capabilities.py`, `backend/tests/test_sandbox_tools.py`, `backend/tests/test_agent_explorations_pg.py`, `backend/tests/test_agent_golden.py`.
+
+---
+
+## Acceptance
+
+| ID | Given | When | Then (observable, exact) | Checked by |
+|---|---|---|---|---|
+| AC-1 | Clean Postgres database with `arp db upgrade` applied | `GET /api/semantic/ontology` as `viewer` | HTTP 200; JSON lists all 17 `EntityKind` entries (incl. `Sector`), all 14 `RelationKind` entries, all 10 `TrustTier` values in priority order, and accurate `available` booleans matching `ARP_NEO4J_URI` and `ARP_VALUE_CHAIN_DIR` | holdout |
+| AC-2 | Released extraction schema with `CheckConfig` (`part_of`, `ratio_of`, `xbrl_tags`) and a registered provider metric in Postgres | `GET /api/semantic/metrics` as `viewer` | HTTP 200; response contains built-in portfolio/climate/R&D/stewardship metrics plus the live DB fields with their `aggregation_policy`, `canonical_unit`, `xbrl_tags`, and `relations` | holdout |
+| AC-3 | `semantic_metric_overlays` row overrides `synonyms` and `aggregation_policy` for an existing `field_id` | `GET /api/semantic/metrics?q=<synonym>` | HTTP 200; returns the field with the overridden `aggregation_policy` and `synonyms` while the underlying `field_definitions` content hash is unchanged | unit |
+| AC-4 | Companies in Postgres including two similarly named issuers ("Alpha Energy AG" and "Alpha Energy Holdings") | `POST /api/semantic/query/resolve-entities` with `{"query": "Alpha Energy", "kind": "company"}` | HTTP 200; returns `status="ambiguous"` with both canonical UUIDs, `is_restricted`, and identifier summaries; never silently selects one | holdout |
+| AC-5 | Same database as AC-4 | `POST /api/sandbox/tools/query_facts` with `{"company_ids": ["Alpha Energy"], "field_ids": ["scope1"]}` | HTTP 422 with message stating canonical UUID or typed exact ID is required and directing caller to `resolve_entities` | holdout |
+| AC-6 | Company with an `approved` fact (value 100), a `pending_review` newer observation (value 250), and a `simulated` value (value 999) | `POST /api/semantic/query/facts` with default `trust_floor="accepted"` vs. `trust_floor="include_unreviewed"` vs. `trust_floor="include_simulated"` | Default returns 100 (`tier="approved"`, `simulated_count=0`); `include_unreviewed` exposes `pending_review` metadata; `include_simulated` returns `simulated_count=1` and non-empty `simulated_note` | holdout |
+| AC-7 | Portfolio with 3 holdings (2 covered for WACI, 1 missing; 1 unmapped security) | `POST /api/semantic/query/aggregate-holdings` with `{"metric_id": "waci", "aggregation": "sum"}` | HTTP 422 rejecting `sum` on `mv_weighted_avg` metric `waci`, listing allowed aggregation `mv_weighted_avg` | holdout |
+| AC-8 | Same portfolio as AC-7 | `POST /api/semantic/query/aggregate-holdings` with `{"metric_id": "waci"}` (default valid policy) | HTTP 200; computes exact market-value-weighted average over the 2 covered holdings and returns `provenance.covered_weight_pct`, `provenance.missing_count=1`, and `provenance.unresolved_weight_pct` > 0 | holdout |
+| AC-9 | Portfolio where two companies report both `green_capex` and `total_capex` in canonical EUR | `POST /api/semantic/query/aggregate-holdings` with `{"metric_id": "green_capex_share"}` (`ratio_of_sums`) | Computes `sum(green_capex_eur) / sum(total_capex_eur)` rather than mean of per-company percentages, with exact numerator/denominator coverage | holdout |
+| AC-10 | `ARP_AUTH_MODE=local`, user with role `viewer` and no `holdings_reader` grant; vs. user with `holdings_reader`; vs. `ARP_AUTH_MODE=dev` | Sandbox execution calling `aggregate_holdings` | Local user without grant gets HTTP 403; local user with `holdings_reader` and `dev` mode caller receive HTTP 200 | holdout |
+| AC-11 | `ARP_NEO4J_URI` unset and `ARP_VALUE_CHAIN_DIR` unset | `POST /api/semantic/query/traverse-relations` with `relations=["SUPPLIES_TO", "FLOWS_TO"]` | HTTP 200 (not 500); returns empty edges per unavailable relation with `available=false` and explicit `unavailable_reason` | holdout |
+| AC-12 | Optional `neo4j` service running with `ARP_NEO4J_URI` set, `Company A -[:SUPPLIES_TO]-> Company B` seeded, and Postgres `stw_engagements` for Company B | `POST /api/semantic/query/traverse-relations` + `POST /api/semantic/query/stewardship` using canonical UUIDs | Bridges UUID ↔ Neo4j `issuer_key` ↔ `stw_companies.company_id` deterministically and returns both supply edge and open engagement | holdout |
+| AC-13 | Active Theme Dossier linked to an Emerging Theme candidate, a ratified Taxonomy, an approved Research Note, and a completed theme universe run | `POST /api/semantic/query/themes` with `{"dossier_id": "<id>", "include_notes": true, "include_exposures": true}` | HTTP 200; returns structured dossier, ratified activities, approved note sections (with citations), and 3-layer exposures with `ProvenanceEnvelope` | holdout |
+| AC-14 | `ARP_STANDINS_DIR` set with an exploration script querying portfolio holdings, engagements, and transition-plan facts | `POST /api/agent/explorations` | Execution completes `status="done"` with **0 LLM calls inside `sandbox.call_capability`**; `tool_calls` log shows only deterministic semantic primitives (`resolve_entities`, `aggregate_holdings` / `query_facts`, `query_stewardship`) | holdout |
+| AC-15 | `POST /api/ask` with a portfolio exposure question, a transition plan question, and a cross-domain stewardship question | Call `POST /api/ask` | HTTP 200; portfolio & transition-plan responses preserve legacy `AskResponse` fields (`tool`, `answer_text`, `portfolio`/`transition_plan`) AND populate `semantic` with `ProvenanceEnvelope`; cross-domain question returns `tool="semantic"` with `semantic` populated | holdout |
+| AC-16 | `GET /api/capabilities` | Request as `viewer` | HTTP 200; lists the 9 sandbox primitives first (sorted by id), then the 10 plan capabilities (6 existing + 4 R&D Lab), each with `workspace`, `consumes`, `produces`, `requires_trust`, `gate`, `cost_class`, and `input_schema` | holdout |
+| AC-17 | Plan script passing an unreleased `schema_id` to `extraction`, or passing a `report_render` run ID as `universe_run_id` | `POST /api/plans` (or `plan_check.check_semantics`) | Rejected with HTTP 422 naming the exact contract violation (unreleased schema / artifact type mismatch) | holdout |
+| AC-18 | Plan script calling `extraction` on a literal run ID or `universe_build(source=...)` where 0% of companies have documents and no `document_discovery` precedes it | `POST /api/plans` (`plan_check.check_semantics`) | Fails with HTTP 422 hard readiness error requiring `document_discovery`; when partial documents exist, succeeds with structured `readiness_warnings` stored on the draft plan | holdout |
+| AC-19 | Plan script chaining `taxonomy_research` → `universe_build` | Execute plan via `plan_worker.scan()` | Plan pauses after `taxonomy_research` with `call.status="awaiting_review"`, `gate_kind="taxonomy_ratification"`, and `gate_url="#/taxonomy/<id>"`; subsequent `scan()` does not advance until taxonomy is ratified, then refreshes `taxonomy_version` and auto-resumes `universe_build` | holdout |
+| AC-20 | Plan script chaining `dossier_research` → `report_render` | Execute plan via `plan_worker.scan()` | Plan pauses with `gate_kind="dossier_source_approval"` and `gate_url="#/themes/<dossier_id>"`; resumes automatically once the round's source plan and note are approved | holdout |
+| AC-21 | Agent screen showing a semantic Ask/Explore answer with simulated values and a paused Plan at a `taxonomy_ratification` gate | Open Agent screen in browser | Provenance pill displays trust floor, coverage, and amber `Simulated` badge; Plan stream displays a gate card with a working link to `#/taxonomy/<id>` | evaluator |
+| AC-22 | Data Hub (`#/library`) | Open "Ontology & Metrics" sub-tab | Displays searchable metric catalog (unit, aggregation policy, relations) and ontology entity/edge table with live Neo4j/EXIOBASE availability indicators | evaluator |
+| AC-23 | Semantic golden evaluation suite (`arp golden-set semantic` — Ask, Explore, and Plan cases over seeded data) | Run CLI eval with live model | Meets threshold: >= 90% valid tool/metric selection on Ask & Explore cases, 0 invalid aggregations, >= 90% first-or-second-attempt semantic check pass rate on Plan cases | golden |
+| AC-24 | Package architecture & complexity CI checks (`ruff` `C901 <= 15`, import-cycle check) | Run CI lint/arch checks | 0 circular imports involving `arp.semantic`; 0 `arp.semantic -> arp.api` imports; 0 `C901` violations | unit |
+| AC-28 | FastAPI app with the 9 explicit `tags=["agent-semantic"]` routes under `/api/semantic/query/*` | Run `openapi_sdk.build_artifacts(app.openapi())` | Derived `ALLOWED_AGENT_PATHS` has 9 entries and `codemode` TypeScript declarations match all 9 sandbox primitives 1:1 with exact parameter/response types; any un-tagged endpoint is excluded | holdout |
+| AC-29 | `ARP_AUTH_MODE=local`, user A has `entitled_sources=["msci", "reported"]`, user B has `entitled_sources=["reported"]`, company has facts from both `msci` and `reported` (plus `dev` mode unrestricted) | Call `POST /api/semantic/query/facts` as user A, user B, and in `dev` mode | User A and `dev` receive both facts (`filtered_unentitled_sources=[]`); User B receives only `reported` with `provenance.filtered_unentitled_sources=["msci"]` | holdout |
+| AC-30 | Company marked restricted via `PATCH /api/companies/{id}/restricted` as `approver` (`analyst` receives HTTP 403) | Call `POST /api/semantic/query/resolve-entities`, `POST /api/semantic/query/facts`, and `POST /api/semantic/actions/engagement-note` | `resolve_entities` returns `is_restricted=True`; `query_facts` succeeds with company UUID in `provenance.restricted_issuers`; `engagement-note` returns `ActionReceipt(status="BLOCKED_COMPLIANCE")`, writes one append-only row to `ontology_action_logs`, and makes no stewardship mutation | holdout |
+| AC-31 | Two independent FastAPI processes (or cleared in-process memory) sharing one Postgres DSN | Process A mints a sandbox execution token (`sandbox_executions`); Process B handles `POST /api/sandbox/tools/resolve_entities` and enforces the 50-call cap | Process B validates the token (HTTP 200), atomically increments `call_count` and records a `sandbox_execution_calls` row, returns HTTP 429 on call 51, and rejects calls after `release()` with HTTP 401 | holdout |
+| AC-32 | `ARP_SANDBOX_SHARED_SECRET` set on `sandbox/server.mjs` (and `ARP_SANDBOX_ALLOW_UNAUTHENTICATED` unset) | Send `POST /execute` and `POST /check` without `X-Sandbox-Secret` vs. with matching `X-Sandbox-Secret`; also start `sandbox/server.mjs` with neither env var set | Missing/wrong header returns HTTP 401; matching header succeeds; starting with neither env var exits non-zero | holdout |
+| AC-33 | Unrestricted company (`is_restricted=False`) with an open engagement | Call `POST /api/semantic/actions/engagement-note` as `analyst` with `milestone_status="MET"` | HTTP 200; returns `ActionReceipt(status="PENDING_APPROVAL", approval_ticket_id=..., action_log_id=...)` and persists one immutable row in `ontology_action_logs` | holdout |
+
+**Must not change (regression rows):**
+- **AC-25 (`holdout`)**: An exploration result (`agent_explorations`) remains labelled `exploratory` until accepted and can never be referenced by or read from any Plan-lane step (preserving `agent-panel-code-mode` AC-45, AC-52).
+- **AC-26 (`holdout`)**: The sandbox isolate continues to receive no API keys, no user session tokens, and no outbound network (`globalOutbound: null`), enforcing the 50-call limit and 30s timeout.
+- **AC-27 (`holdout`)**: Existing `review_queue` pause/resume behavior for `universe_build` and `extraction` plans continues to work identically without requiring migration of existing `research_plan_calls` rows (`gate_kind IS NULL` defaults to `review_queue` behavior).
+
+---
+
+## Slices
+
+| # | Slice | Scope | Risk | AC Rows |
+|---|---|---|---|---|
+| 1 | **Core Ontology, Trust, Entitlements & Metric Catalog** | `arp/semantic/{ontology,trust,metrics}.py`, `Principal.entitled_sources`/`wall_id`, Alembic migration for `semantic_metric_overlays` + `companies.is_restricted`, `api/routers/semantic.py` (`GET /api/semantic/{ontology,metrics}`), unit tests + arch/C901 check | `risk:low` | AC-1, AC-2, AC-3, AC-24 |
+| 2 | **Entity Resolver & Federated Postgres/Stewardship/Portfolio Engine** | `arp/semantic/{resolver,query_engine}.py`, `adapters/{postgres_facts,portfolio,stewardship,operations}.py`, strict `AggregationPolicy` (incl. FX canonicalization), `Principal` grant & vendor-entitlement filtering | `risk:medium` | AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-29 |
+| 3 | **R&D Lab & Optional Graph Adapters** | `adapters/{rd_lab,supply_chain}.py` (Theme Dossiers, Emerging Themes, Taxonomies, Research Notes, 3-layer exposure, optional Neo4j `SUPPLIES_TO` & EXIOBASE `FLOWS_TO`) | `risk:medium` | AC-11, AC-12, AC-13 |
+| 4 | **Semantic Query Routes, OpenAPI SDK & Code Mode Sandbox Cutover** | 9 explicit `tags=["agent-semantic"]` routes on `api/routers/semantic.py`, `arp/semantic/openapi_sdk.py` (`ALLOWED_AGENT_PATHS` + TS stubs), Alembic migration for `sandbox_executions` + `sandbox_execution_calls`, Postgres-backed atomic tokens in `sandbox.py`, fail-closed `X-Sandbox-Secret` in `sandbox/server.mjs`, replace legacy 3 sandbox tools + update superseded tests | `risk:high` | AC-14, AC-25, AC-26, AC-28, AC-31, AC-32 |
+| 5 | **Progressive Pre-Retrieval & Semantic Ask** | `arp/semantic/{retrieval,ask_compiler}.py`, extend `Tool` with `"semantic"`, wire `ask.py` & `POST /api/ask` (backwards-compatible `AskResponse` + `semantic` payload) | `risk:medium` | AC-15 |
+| 6 | **Capability Ontology, Live Readiness & R&D Lab Plan Steps** | Enrich `capabilities.py` & `GET /api/capabilities`, typed `_Step` models & extended `Result` in `plan_interp.py`, 3-case live readiness validation in `plan_check.py`, progressive planner context in `plan_planner.py`, 4 R&D Lab adapters in `plan_steps.py` | `risk:high` | AC-16, AC-17, AC-18 |
+| 7 | **Unified Human Gates (`GateKind`) & Governed Action Receipts** | Alembic migration for `research_plan_calls.{gate_kind,gate_ref,gate_url}`, `research_plans.readiness_warnings`, and `ontology_action_logs`; generalized `gate_checker` + `refresh_after_gate` in `plan_worker.py`/`plan_executor.py`; `arp/semantic/actions.py`, `PATCH /api/companies/{id}/restricted`, `POST /api/semantic/actions/engagement-note` | `risk:high` | AC-19, AC-20, AC-27, AC-30, AC-33 |
+| 8 | **UI Observability & Semantic Golden Eval** | Agent provenance badges (trust floor, coverage, simulated/conflict/unentitled/restricted) + gate action cards + readiness warnings, Data Hub "Ontology & Metrics" inspector tab, `arp golden-set semantic` | `risk:low` | AC-21, AC-22, AC-23 |
