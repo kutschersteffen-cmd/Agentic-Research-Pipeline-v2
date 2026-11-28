@@ -157,9 +157,9 @@ def reground_if_parser_changed(
     if path.exists() and path.read_text().strip() == version:
         return None
     if (blob_store is None or content_store is None) and run_store.list_runs("extraction"):
-        from arp.ingestion.indexing_config import IndexingConfig
+        from arp.platform.storage.document_blob_store import blob_store_for
+        from arp.platform.storage.indexing_config import IndexingConfig
         from arp.retrieval.content_store_factory import content_store_for
-        from arp.storage.document_blob_store import blob_store_for
 
         blob_store = blob_store or blob_store_for(IndexingConfig.from_settings(settings))
         content_store = content_store or content_store_for(settings)
