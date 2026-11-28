@@ -22275,6 +22275,13 @@ export interface operations {
                     };
                 };
             };
+            /** @description Not allowed to approve */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
