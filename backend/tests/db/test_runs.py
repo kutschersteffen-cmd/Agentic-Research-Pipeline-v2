@@ -9,7 +9,7 @@ from sqlalchemy import select
 from arp.config import Settings
 from arp.db.models import ReviewItem, RunResult
 from arp.db.session import require_dsn, transaction
-from arp.orchestration.review_queue import queue_for_review
+from arp.job_runtime.review_queue import queue_for_review
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 
 LEI = "5493001KJTIIGC8Y1R13"
@@ -113,7 +113,7 @@ def test_rows_jsonb_cannot_hold_are_cleaned(run_store):
 
 
 async def test_a_nan_result_does_not_stop_the_batch(run_store):
-    from arp.orchestration.batch_runner import run_batch, run_sinks
+    from arp.job_runtime.batch_runner import run_batch, run_sinks
 
     async def worker(item):
         return float("nan") if item == "a" else 1.0
@@ -124,8 +124,8 @@ async def test_a_nan_result_does_not_stop_the_batch(run_store):
 
 
 async def test_company_batch_skips_identity_conflicts(run_store):
-    from arp.orchestration.batch_runner import run_company_batch
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.batch_runner import run_company_batch
+    from arp.job_runtime.job_manager import JobManager
 
     run_store.save_companies("r0", [CompanyRef(company_id="A", name="A", lei=LEI), CompanyRef(company_id="B", name="B", isin="US00000000BB")])
     universe = [CompanyRef(company_id="C", name="C", lei=LEI, isin="US00000000BB"), CompanyRef(company_id="D", name="D")]
@@ -185,8 +185,8 @@ def test_startup_fails_when_postgres_is_unreachable(monkeypatch):
 
 
 async def test_all_conflict_run_processes_no_companies(run_store):
-    from arp.orchestration.batch_runner import run_company_batch
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.batch_runner import run_company_batch
+    from arp.job_runtime.job_manager import JobManager
 
     run_store.save_companies("r0", [CompanyRef(company_id="A", name="A", lei=LEI), CompanyRef(company_id="B", name="B", isin="US00000000BB")])
     universe = [CompanyRef(company_id="C", name="C", lei=LEI, isin="US00000000BB")]
@@ -277,8 +277,8 @@ async def test_company_batch_retries_pool_timeouts_and_disconnects(run_store, mo
     import sqlalchemy.exc
 
     from arp.db import session
-    from arp.orchestration import batch_runner
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime import batch_runner
+    from arp.job_runtime.job_manager import JobManager
 
     monkeypatch.setattr(session, "_RETRY_BACKOFF_S", 0)
     real, calls = run_store.record_company_result, []
@@ -356,8 +356,8 @@ async def test_company_batch_retries_progress_and_error_writes(run_store, monkey
     import sqlalchemy.exc
 
     from arp.db import session
-    from arp.orchestration import batch_runner
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime import batch_runner
+    from arp.job_runtime.job_manager import JobManager
 
     monkeypatch.setattr(session, "_RETRY_BACKOFF_S", 0)
 
@@ -390,8 +390,8 @@ async def test_company_batch_retries_progress_and_error_writes(run_store, monkey
 
 async def test_batch_error_writes_run_off_the_event_loop(run_store, monkeypatch):
     """A retried write sleeps and waits on connect timeouts: on the event loop it would stall the API."""
-    from arp.orchestration import batch_runner
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime import batch_runner
+    from arp.job_runtime.job_manager import JobManager
 
     loop_thread, seen = threading.get_ident(), []
     real_error, real_progress = run_store.append_error, JobManager.record_progress

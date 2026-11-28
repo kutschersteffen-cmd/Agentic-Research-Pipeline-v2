@@ -1,7 +1,0 @@
-canonical: arp.platform.cost_tracker
-arp.orchestration.plan_planner
-tests.test_argus_progress
-tests.test_cost_tracker
-tests.test_evidence_gate
-tests.test_gemini_and_modes
-tests.test_walkthrough_field_graph

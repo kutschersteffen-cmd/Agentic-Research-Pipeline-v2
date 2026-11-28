@@ -14,10 +14,10 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import RunBusy, run_lease
 from arp.llm.base import LLMUsage
 from arp.llm.batching_client import BatchingLLMClient
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.jobs import RunBusy, run_lease
 from arp.orchestration.resume import NotResumable, resume_run
 from arp.research.pipeline import CompanyMatchesResult, create_theme_run
 from arp.research.taxonomy_schema import build_taxonomy_schema
@@ -405,7 +405,7 @@ def _run(tmp_path, pg, n=1):
 
 
 def test_crash_inside_the_lease_marks_the_run_failed(tmp_path, pg):
-    from arp.orchestration.jobs import hold_run
+    from arp.job_runtime.jobs import hold_run
 
     store, run_id = _run(tmp_path, pg)
     with pytest.raises(RuntimeError), hold_run(store, run_id):
@@ -415,7 +415,7 @@ def test_crash_inside_the_lease_marks_the_run_failed(tmp_path, pg):
 
 
 def test_nested_holders_mark_failed_once(tmp_path, pg, monkeypatch):
-    from arp.orchestration.jobs import hold_run
+    from arp.job_runtime.jobs import hold_run
 
     store, run_id = _run(tmp_path, pg)
     calls = []
@@ -427,7 +427,7 @@ def test_nested_holders_mark_failed_once(tmp_path, pg, monkeypatch):
 
 
 def test_busy_run_and_cancellation_are_not_failures(tmp_path, pg):
-    from arp.orchestration.jobs import hold_run
+    from arp.job_runtime.jobs import hold_run
 
     store, run_id = _run(tmp_path, pg)
     before = store.load_manifest(run_id)
@@ -439,7 +439,7 @@ def test_busy_run_and_cancellation_are_not_failures(tmp_path, pg):
 
 
 def test_finish_run_failure_keeps_the_original_error(tmp_path, pg, monkeypatch):
-    from arp.orchestration.jobs import hold_run
+    from arp.job_runtime.jobs import hold_run
 
     store, run_id = _run(tmp_path, pg)
 
@@ -533,7 +533,7 @@ def test_lease_is_held_in_postgres(tmp_path, pg):
     from sqlalchemy import text
 
     from arp.db.session import transaction
-    from arp.orchestration.jobs import _LEASE_NS
+    from arp.job_runtime.jobs import _LEASE_NS
 
     store, run_id = _run(tmp_path, pg)
     held = text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = :ns")
@@ -564,7 +564,7 @@ def test_dead_lease_connection_keeps_the_runs_outcome(tmp_path, pg):
     from sqlalchemy import text
 
     from arp.db.session import transaction
-    from arp.orchestration.jobs import _LEASE_NS
+    from arp.job_runtime.jobs import _LEASE_NS
 
     store, run_id = _run(tmp_path, pg)
 

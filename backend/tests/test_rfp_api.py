@@ -418,7 +418,7 @@ def _set_project(project_id, **values):
 
 def test_autofill_after_a_restart_left_the_run_drafting(env, pg, tmp_path):
     from arp.db.runs import RunStore
-    from arp.orchestration.jobs import run_lease
+    from arp.job_runtime.jobs import run_lease
 
     project = _project(env)
     _set_project(project["id"], run_status="drafting", run_id="rfp_stale")
