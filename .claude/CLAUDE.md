@@ -233,7 +233,7 @@ Rules:
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
   `e2e_stack.sh down` when done. CI runs it as the "E2E (browser)" job.
 - Mutation check (do the tests catch bugs?): `cd backend && pip install mutmut==3.8.0 "pytest<9.2" && python scripts/mutation_check.py --base origin/main`
-  (some tests need `ARP_TEST_POSTGRES_DSN`). CI runs it nightly and on `risk:high` PRs; surviving mutants are weak tests.
+  (some tests need `ARP_TEST_POSTGRES_DSN`). CI runs it nightly on `main`, not on PRs; surviving mutants are weak tests.
   Frontend: `python3 .github/scripts/mutation_frontend.py --base=origin/main` (Stryker via npx, `frontend/stryker.config.json`).
 - Secret scan: CI's gitleaks job is not in the Stop hook, and its generic-api-key rule flags id-like
   test literals (`snapshot_id="auth_1"`, test timestamps). Mark a false positive the way `.gitleaksignore`
