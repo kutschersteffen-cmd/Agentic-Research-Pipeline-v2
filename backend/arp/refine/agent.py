@@ -164,8 +164,10 @@ def _apply_deck(turn_id: int, doc_id: str, deck, document: dict, ops: list[dict]
     edited = new != deck or (request is not None and request_settings(request) != settings)
     findings = None
     if edited and request is not None:
-        new, findings = checked_deck(doc_id, new, request, store, old_findings,
-                                     restructured=any(o.get("op") in ("move_slide", "delete_slide", "add_slide") for o in ops))
+        structural = [o for o in ops if o.get("op") in ("move_slide", "delete_slide", "add_slide")]
+        # restructured only when one of those ops applied: alone they change the order, nothing else
+        moved = bool(structural) and apply_deck_ops(deck, structural, request.datasets, "")[0] != deck
+        new, findings = checked_deck(doc_id, new, request, store, old_findings, restructured=moved)
     before, after = document, new.model_dump(mode="json")
     if any(o.get("op") in REPORT_OPS for o in ops) and request is not None:  # undo restores the report settings too
         before, after = {**before, "_request": settings}, {**after, "_request": request_settings(request)}

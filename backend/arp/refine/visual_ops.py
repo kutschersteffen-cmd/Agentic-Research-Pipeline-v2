@@ -23,6 +23,8 @@ from arp.storage.reporting_store import ReportingStore
 
 ONE_SLIDE = "A deck needs at least one slide"
 NO_TEXT, NO_VISUAL, NO_CHART, NO_FLOW = "no text", "no visual", "no chart", "no flowchart"
+SUBHEADING_WORDS = 16  # slide fill's limit; a longer one would make every later visual op on the slide fail
+LONG_SUBHEADING = f"subheading: at most {SUBHEADING_WORDS} words"
 NO_EMPHASIS, NO_SUCH_ITEM, BAD_TYPE_STEP = "this visual has no emphasis", "no such item", "type_step must be -1 to 2"
 NO_SETTINGS, BAD_THEME, NO_SUCH_IMAGE = "no report settings", "theme must be light or dark", "no such image"
 CHART_FAILS = "chart does not build for this kind"
@@ -124,6 +126,8 @@ def apply_slide_op(op: dict, s: SlideContent, request: ReportRequest) -> tuple[s
         text = op.get("text")
         if not isinstance(text, str):
             return NO_TEXT, ""
+        if kind == "set_subheading" and len(text.split()) > SUBHEADING_WORDS:
+            return LONG_SUBHEADING, ""
         setattr(s, TEXT_FIELDS[kind], text)
         return None, text
     if kind == "set_type_step":

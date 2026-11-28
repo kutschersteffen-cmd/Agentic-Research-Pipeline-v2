@@ -147,6 +147,13 @@ def test_slide_text_ops_and_type_step():
     assert res["changed"] == [2] and res["not_changed"] == [{"id": 3, "reason": "type_step must be -1 to 2"}]
 
 
+def test_long_subheading_refused_so_later_visual_ops_still_apply():
+    long = " ".join(["word"] * 17)
+    out, res = _ops([{"op": "set_subheading", "slide": 2, "text": long}, {"op": "set_chart_kind", "slide": 2, "kind": "line"}])
+    assert out.slides[1].subheading == "" and out.slides[1].visual.kind == "line"
+    assert res["not_changed"] == [{"id": 2, "reason": "subheading: at most 16 words"}] and res["changed"] == [2]
+
+
 def test_unbacked_figure_in_headline_flagged():  # AC-17 (the deck-op half)
     out, res = _ops([{"op": "set_headline", "slide": 2, "text": "B is 45"}, {"op": "set_headline", "slide": 3, "text": "B is 20"}])
     assert out.slides[1].headline == "B is 45" and res["changed"] == [2, 3] and res["check_figures"] == [2]
@@ -206,6 +213,14 @@ def test_restructuring_turn_drops_stale_slide_findings(visual_report):
     store, rid, llm = visual_report
     _turn(store, rid, llm, [{"op": "move_slide", "slide": 3, "to": 2}])
     assert not any(f.message == "kept" for f in store.load_findings(rid))
+
+
+def test_refused_structural_op_keeps_old_findings(visual_report):
+    store, rid, llm = visual_report
+    r = _turn(store, rid, llm, [{"op": "add_slide", "after": 99, "text": "x", "visual": {"type": "points", "points": ["a", "b", "c"]}},
+                                {"op": "set_kicker", "slide": 2, "text": "Kick"}])
+    assert r["result"]["changed"] == [2] and len(r["result"]["not_changed"]) == 1
+    assert any(f.message == "kept" for f in store.load_findings(rid))
 
 
 def test_set_theme_turn_and_undo(visual_report):  # AC-28
