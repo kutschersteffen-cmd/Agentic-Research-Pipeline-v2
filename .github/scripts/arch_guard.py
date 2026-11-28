@@ -11,7 +11,16 @@ that reaches zero by PR 5 of the modular-monolith refactoring:
    - core -> core only
    - domains.<A> -> domains.<B> ONLY via domains.<B>.public (never internals)
 
-2. No new circular dependencies:
+2. Domain isolation for legacy packages (LEGACY_DOMAINS below):
+   - Every top-level legacy package is mapped to one bounded context or to the
+     shared kernel; an unmapped package fails the guard.
+   - A package of domain A importing a package of domain B is a cross-domain
+     edge. It must go through arp.domains.<B>.public. The edges that already
+     existed are listed in .github/arch_domain_baseline.json, a ratchet that
+     only shrinks: a new edge fails, and so does a fixed edge still listed
+     (prune it with --prune-domain-baseline). --strict does not waive it.
+
+3. No new circular dependencies:
    - Neither at the module level nor at the logical package level (Tarjan SCCs).
 
 Any violation already present in the allowlist is permitted temporarily so the
@@ -22,6 +31,7 @@ Usage:
     python3 .github/scripts/arch_guard.py                   # check against allowlist
     python3 .github/scripts/arch_guard.py --strict          # demand zero violations
     python3 .github/scripts/arch_guard.py --update-allowlist
+    python3 .github/scripts/arch_guard.py --prune-domain-baseline
     python3 .github/scripts/arch_guard.py --selftest
 """
 
@@ -39,14 +49,89 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PACKAGE_ROOT = REPO_ROOT / "backend" / "arp"
 DEFAULT_ALLOWLIST = REPO_ROOT / ".github" / "arch_allowlist.json"
+DEFAULT_DOMAIN_BASELINE = REPO_ROOT / ".github" / "arch_domain_baseline.json"
 
 ENTRYPOINT_SUBPACKAGES = frozenset({"api", "cli", "worker", "__main__"})
+
+# Legacy top-level package (or module) -> bounded context, or SHARED for the
+# shared kernel any domain may import. Keep in sync with arp.domains.DOMAINS and
+# docs/adr/0002-legacy-packages-mapped-to-domains.md.
+SHARED = "shared"
+LEGACY_DOMAINS: dict[str, str] = {
+    # argus: document extraction, review and XBRL facts
+    "argus": "argus",
+    "checks": "argus",
+    "extraction": "argus",
+    "planning": "argus",
+    "presets": "argus",
+    "review": "argus",
+    "universe_workbench": "argus",
+    "walkthrough": "argus",
+    "xbrl_pipeline": "argus",
+    # rd_lab: theme research, emerging themes, research desk
+    "agents": "rd_lab",
+    "company_graph": "rd_lab",
+    "emerging_themes": "rd_lab",
+    "research": "rd_lab",
+    "research_desk": "rd_lab",
+    "text_clustering": "rd_lab",
+    "themes": "rd_lab",
+    "universe_narrow": "rd_lab",
+    # stewardiq: stewardship, engagement, RFPs
+    "engagement": "stewardiq",
+    "refine": "stewardiq",
+    "rfp": "stewardiq",
+    "stewardship": "stewardiq",
+    # transition: transition barrier, alignment and plan data
+    "transition_alignment": "transition",
+    "transition_barrier": "transition",
+    "transition_data": "transition",
+    "transition_plan": "transition",
+    # data_hub: holdings, portfolios, published facts, data search
+    "catalog": "data_hub",
+    "holdings": "data_hub",
+    "portfolio": "data_hub",
+    "publish": "data_hub",
+    "showcase": "data_hub",
+    "smart_search": "data_hub",
+    # shared kernel: infrastructure and cross-cutting features
+    "agent": SHARED,
+    "agent_board": SHARED,
+    "ask": SHARED,
+    "compute": SHARED,
+    "compute_client": SHARED,
+    "config": SHARED,
+    "data": SHARED,
+    "db": SHARED,
+    "discovery": SHARED,
+    "errors": SHARED,
+    "golden_set": SHARED,
+    "grounding": SHARED,
+    "ingestion": SHARED,
+    "job_runtime": SHARED,
+    "llm": SHARED,
+    "models": SHARED,
+    "net_safety": SHARED,
+    "normalise": SHARED,
+    "orchestration": SHARED,
+    "preflight": SHARED,
+    "reporting": SHARED,
+    "retention": SHARED,
+    "retrieval": SHARED,
+    "scale": SHARED,
+    "schemas": SHARED,
+    "standins": SHARED,
+    "storage": SHARED,
+    "universe": SHARED,
+}
 
 
 @dataclass(frozen=True)
 class AnalysisResult:
     module_count: int
     layer_violations: list[str]
+    cross_domain_edges: list[str]
+    unmapped_packages: list[str]
     module_cycle_edges: list[str]
     package_cycle_edges: list[str]
     module_scc_sizes: list[int]
@@ -153,6 +238,26 @@ def layer_of(mod: str) -> tuple[str, str | None]:
     return ("legacy", None)
 
 
+def domain_of(mod: str, legacy_domains: dict[str, str]) -> str | None:
+    """Bounded context owning `mod`: arp.domains.<x> or a mapped legacy package; None if shared."""
+    layer, domain = layer_of(mod)
+    if layer == "domain":
+        return domain
+    if layer == "legacy":
+        owner = legacy_domains.get(mod.split(".")[1])
+        return None if owner in (None, SHARED) else owner
+    return None
+
+
+def check_cross_domain_edge(src: str, dst: str, legacy_domains: dict[str, str]) -> bool:
+    """True if `src -> dst` reaches into another domain's legacy package (not via domains.<B>.public)."""
+    src_domain = domain_of(src, legacy_domains)
+    dst_domain = domain_of(dst, legacy_domains)
+    if src_domain is None or dst_domain is None or src_domain == dst_domain:
+        return False
+    return layer_of(dst)[0] == "legacy"
+
+
 def package_key(mod: str) -> str:
     """Logical package grouping for package-level cycle detection."""
     parts = mod.split(".")
@@ -244,7 +349,8 @@ def tarjan_sccs(graph: dict[str, set[str]]) -> list[list[str]]:
     return sccs
 
 
-def analyze(package_root: Path) -> AnalysisResult:
+def analyze(package_root: Path, legacy_domains: dict[str, str] | None = None) -> AnalysisResult:
+    legacy_domains = LEGACY_DOMAINS if legacy_domains is None else legacy_domains
     root_pkg = package_root.name
     mods = discover_modules(package_root)
     adj: dict[str, set[str]] = {
@@ -258,6 +364,16 @@ def analyze(package_root: Path) -> AnalysisResult:
             rule = check_layer_edge(src, dst)
             if rule is not None:
                 layer_violations.append(f"{rule}: {src} -> {dst}")
+
+    cross_domain_edges = [
+        f"{src} -> {dst}"
+        for src in sorted(adj)
+        for dst in sorted(adj[src])
+        if check_cross_domain_edge(src, dst, legacy_domains)
+    ]
+    unmapped_packages = sorted(
+        {mod.split(".")[1] for mod in mods if layer_of(mod)[0] == "legacy"} - set(legacy_domains)
+    )
 
     mod_sccs = tarjan_sccs(adj)
     mod_cycle_edges: list[str] = []
@@ -288,6 +404,8 @@ def analyze(package_root: Path) -> AnalysisResult:
     return AnalysisResult(
         module_count=len(mods),
         layer_violations=sorted(set(layer_violations)),
+        cross_domain_edges=cross_domain_edges,
+        unmapped_packages=unmapped_packages,
         module_cycle_edges=sorted(set(mod_cycle_edges)),
         package_cycle_edges=sorted(set(pkg_cycle_edges)),
         module_scc_sizes=[len(c) for c in mod_sccs],
@@ -319,6 +437,32 @@ def write_allowlist(path: Path, result: AnalysisResult) -> None:
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def load_domain_baseline(path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    return list(json.loads(path.read_text(encoding="utf-8")).get("cross_domain_edges", []))
+
+
+def write_domain_baseline(path: Path, edges: list[str]) -> None:
+    payload = {
+        "_comment": (
+            "Cross-domain imports between legacy packages that existed when the domain map "
+            "(LEGACY_DOMAINS in .github/scripts/arch_guard.py) landed. A ratchet: it only shrinks. "
+            "Route a new cross-domain call through arp.domains.<B>.public instead of adding it here; "
+            "after removing an edge run `python3 .github/scripts/arch_guard.py --prune-domain-baseline`. "
+            "See docs/adr/0002-legacy-packages-mapped-to-domains.md."
+        ),
+        "cross_domain_edges": sorted(edges),
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def check_domain_baseline(result: AnalysisResult, baseline: list[str]) -> tuple[list[str], list[str]]:
+    """Return (new_edges, stale_baseline_entries)."""
+    current, allowed = set(result.cross_domain_edges), set(baseline)
+    return sorted(current - allowed), sorted(allowed - current)
 
 
 def check_against_allowlist(
@@ -445,7 +589,100 @@ def selftest() -> None:
         new_bad3, _ = check_against_allowlist(res3, load_allowlist(allow_path))
         assert new_bad3["layer_violations"] == ["no_upward_to_entrypoint: arp.pkg_a.one -> arp.api"], new_bad3
 
+    # 4. Legacy packages mapped to domains: cross-domain edges, unmapped packages, baseline ratchet.
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d)
+        root = _write_tree(
+            base,
+            {
+                "arp/__init__.py": "",
+                "arp/db/__init__.py": "",
+                "arp/reader/__init__.py": "from arp.db import x\n",
+                "arp/research/__init__.py": "",
+                "arp/research/run.py": "from arp.extraction import pipeline\nfrom arp.db import x\n",
+                "arp/extraction/__init__.py": "",
+                "arp/extraction/pipeline.py": "from ..research import run\nfrom arp.domains.rd_lab.public import go\n",
+                "arp/domains/__init__.py": "",
+                "arp/domains/rd_lab/__init__.py": "",
+                "arp/domains/rd_lab/public.py": "from arp.research.run import go\n",
+                "arp/domains/argus/__init__.py": "",
+                "arp/domains/argus/public.py": "from arp.research import run\n",
+            },
+        )
+        mapping = {"db": SHARED, "research": "rd_lab", "extraction": "argus"}
+        res = analyze(root, mapping)
+        assert res.cross_domain_edges == [
+            "arp.domains.argus.public -> arp.research",
+            "arp.domains.argus.public -> arp.research.run",
+            "arp.extraction.pipeline -> arp.research",
+            "arp.extraction.pipeline -> arp.research.run",
+            "arp.research.run -> arp.extraction",
+            "arp.research.run -> arp.extraction.pipeline",
+        ], res.cross_domain_edges
+        assert res.unmapped_packages == ["reader"], res.unmapped_packages
+        assert not res.layer_violations, res.layer_violations
+
+        baseline_path = base / "baseline.json"
+        write_domain_baseline(baseline_path, res.cross_domain_edges)
+        assert check_domain_baseline(res, load_domain_baseline(baseline_path)) == ([], [])
+
+        # Removing an edge leaves a stale entry; pruning drops it and never adds.
+        (root / "research" / "run.py").write_text("from arp.db import x\n", encoding="utf-8")
+        res2 = analyze(root, mapping)
+        new2, stale2 = check_domain_baseline(res2, load_domain_baseline(baseline_path))
+        assert new2 == [] and stale2 == res.cross_domain_edges[4:], (new2, stale2)
+        assert main(["--root", str(root), "--domain-baseline", str(baseline_path), "--prune-domain-baseline"]) == 0
+        assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:4]
+
+        # On the real map (LEGACY_DOMAINS), --strict passes on the baseline and fails on a new edge.
+        (root / "reader" / "__init__.py").unlink()
+        (root / "reader").rmdir()
+        (root / "extraction" / "pipeline.py").write_text("f = 1\n", encoding="utf-8")
+        args = ["--root", str(root), "--domain-baseline", str(baseline_path), "--allowlist", str(base / "none.json")]
+        assert main([*args, "--prune-domain-baseline"]) == 0
+        assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:2]
+        assert main([*args, "--strict"]) == 0
+        (root / "research" / "run.py").write_text("from arp.extraction.pipeline import f\n", encoding="utf-8")
+        new3, stale3 = check_domain_baseline(analyze(root), load_domain_baseline(baseline_path))
+        assert new3 == ["arp.research.run -> arp.extraction.pipeline"] and not stale3, (new3, stale3)
+        assert main([*args, "--strict"]) == 1
+
     print("arch_guard selftest ok")
+
+
+def report_domain_isolation(result: AnalysisResult, baseline: list[str]) -> bool:
+    """Print the domain-isolation findings; True if any of them fails the guard."""
+    new_edges, stale_edges = check_domain_baseline(result, baseline)
+    print(
+        f"arch_guard domain isolation: {len(result.cross_domain_edges)} cross-domain edge(s) "
+        "between legacy packages, all must be in the baseline."
+    )
+    failed = False
+    if result.unmapped_packages:
+        failed = True
+        print(
+            "\nFAIL: legacy package(s) missing from LEGACY_DOMAINS in .github/scripts/arch_guard.py "
+            "(map each to a domain or SHARED):"
+        )
+        for name in result.unmapped_packages:
+            print(f"  arp.{name}")
+    if new_edges:
+        failed = True
+        print(
+            f"\nFAIL: {len(new_edges)} new cross-domain import(s). "
+            "Call the other domain through arp.domains.<domain>.public instead:"
+        )
+        for edge in new_edges:
+            print(f"  {edge}")
+    if stale_edges:
+        failed = True
+        print(
+            f"\nFAIL: {len(stale_edges)} baseline edge(s) no longer exist. Shrink the baseline with "
+            "`python3 .github/scripts/arch_guard.py --prune-domain-baseline`:"
+        )
+        for edge in stale_edges:
+            print(f"  {edge}")
+    return failed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -455,6 +692,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true", help="Ignore allowlist and fail on any violation")
     parser.add_argument("--update-allowlist", action="store_true", help="Write current violations to allowlist file")
     parser.add_argument("--selftest", action="store_true", help="Run built-in self-tests and exit")
+    parser.add_argument(
+        "--domain-baseline", type=Path, default=DEFAULT_DOMAIN_BASELINE, help="Path to arch_domain_baseline.json"
+    )
+    parser.add_argument(
+        "--prune-domain-baseline",
+        action="store_true",
+        help="Drop fixed edges from the cross-domain baseline (never adds edges)",
+    )
     args = parser.parse_args(argv)
 
     if args.selftest:
@@ -462,6 +707,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     result = analyze(args.root)
+    if args.prune_domain_baseline:
+        baseline = load_domain_baseline(args.domain_baseline)
+        kept = sorted(set(baseline) & set(result.cross_domain_edges))
+        write_domain_baseline(args.domain_baseline, kept)
+        print(f"Pruned {args.domain_baseline}: {len(baseline) - len(kept)} removed, {len(kept)} left.")
+        return 0
     if args.update_allowlist:
         write_allowlist(args.allowlist, result)
         print(
@@ -493,6 +744,8 @@ def main(argv: list[str] | None = None) -> int:
             "Run `python3 .github/scripts/arch_guard.py --update-allowlist` to shrink the baseline."
         )
 
+    domain_failed = report_domain_isolation(result, load_domain_baseline(args.domain_baseline))
+
     total_new = sum(len(v) for v in new_bad.values())
     if total_new:
         print(f"\nFAIL: {total_new} new architecture violation(s) introduced:")
@@ -504,6 +757,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {item}")
             if len(items) > 50:
                 print(f"  ... and {len(items) - 50} more")
+        return 1
+    if domain_failed:
         return 1
 
     print("arch_guard ok (no new violations).")
