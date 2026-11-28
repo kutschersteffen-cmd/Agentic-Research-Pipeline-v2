@@ -17,7 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ValidationError
 
 from arp.config import get_settings
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.presets.transition_capex import BOOLEAN_FIELDS, FIELD_IDS
 from arp.presets.transition_delivery_kpis import FIELD_PREFIXES
 from arp.transition_data import data_files as barrier_dataset

@@ -1,2 +1,0 @@
-canonical: arp.core.review_state
-arp.review.items

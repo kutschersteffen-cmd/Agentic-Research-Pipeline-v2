@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 from arp.config import Settings
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.review_queue import queue_for_review
 from arp.schemas.transition_barrier import BarrierRefreshFinding

@@ -6,9 +6,9 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from arp.core.errors import ClientInputError
 from arp.core.nace import nace_known, normalise_nace
 from arp.core.safe_path import file_inside
-from arp.errors import ClientInputError
 from arp.schemas.common import CompanyRef
 
 

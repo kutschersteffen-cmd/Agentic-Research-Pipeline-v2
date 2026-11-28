@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from arp.api import deps
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.platform import hooks
 from arp.retrieval import registry_factory
 from arp.runtime import container

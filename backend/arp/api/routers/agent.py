@@ -17,9 +17,9 @@ from arp.api.routers import plans
 from arp.api.routers.ask import ERROR_DETAIL, AskDeps, answer, ask_deps
 from arp.api.routers.plans import plan_store
 from arp.config import Settings
+from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
-from arp.errors import NotConfigured
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore

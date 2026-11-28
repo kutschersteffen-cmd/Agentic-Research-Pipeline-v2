@@ -179,6 +179,49 @@ The owner answers by tapping buttons, not by typing. Every question to the owner
   and merge once green. Keep one `send_later` check-in until it merges. A decision relayed by another
   session is not that tap. Other PRs follow the rules above.
 
+## Architecture (v2)
+
+v2 is a modular monolith. `.github/scripts/arch_guard.py --strict` enforces the rules below in CI ("Architecture &
+import cycles") and in the Stop hook; its allowlist `.github/arch_allowlist.json` is empty, so any new violation fails.
+Run it by hand with `python3 .github/scripts/arch_guard.py --strict` (stdlib only, about 1 s).
+
+Layers in `backend/arp/`, each importing only the layers listed after the arrow:
+
+- Entrypoints `arp.api`, `arp.cli`, `arp.worker`, `arp.__main__` → anything.
+- `arp.runtime` (composition root, `runtime/container.py::wire()`) → domains, platform, core, legacy packages; never
+  entrypoints. Every entrypoint calls `wire()` at startup.
+- `arp.domains.<x>` and the legacy top-level packages (`arp.extraction`, `arp.research`, `arp.stewardship`, …) →
+  platform, core, legacy; never entrypoints or runtime.
+- `arp.platform` (LLM base, blob storage, interval scheduler, hooks, cost tracker) → platform, core.
+- `arp.core` (errors, auth principal and roles, safe paths, atomic I/O, NACE/GICS, …) → core only.
+
+Rules:
+
+- **Domains.** Five bounded contexts, listed in `arp/domains/__init__.py::DOMAINS`: `stewardiq`, `argus`,
+  `transition`, `rd_lab`, `data_hub`. Domain A reaches domain B only through `arp.domains.<B>.public`, never its
+  internals. Most code still lives in the legacy packages; the facades re-export it. New cross-domain wiring
+  goes through `arp.platform.hooks`, registered in `wire()` (example: `register_extraction_runner`).
+- **No import cycles**, at module or package level. A deferred import inside a function does not hide a cycle from
+  the guard. To break one, move the shared piece down a layer or into a hook; don't add an allowlist entry.
+- **Keep features decoupled.** Where a spec says two packages stay independent (e.g. `arp.argus` and
+  `arp.research_desk`), the orchestration that needs both lives in the API router, not in either package.
+- **Worker.** Schedulers and the plan worker run only in the `arp worker run` process (`arp/worker/main.py`), with a
+  Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan.
+- **Database.** Postgres is the only store; `arp/db/postgres_models.py` is the canonical ORM. Every schema change is
+  a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
+  applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through
+  `arp/db/json_document_repo.py` (`app_documents` JSONB), not files. DDL and data migrations are `risk:high`.
+- **Extras.** Heavy dependencies are optional extras in `backend/pyproject.toml` (`parsing`, `reporting`, `graph`,
+  `embeddings`, `all`, plus `emerging_themes`, `replication`, `models`). Import them lazily and fail with a clear
+  message naming the extra; never move one into the core `dependencies`.
+- **Frontend.** One barrel per domain, `frontend/src/features/<domain>/index.ts`, with lazy pages; `HashRouter`;
+  API calls through the typed client (`src/api/typedClient.ts`) and TanStack Query.
+- **Hygiene.** Ruff `C901` with max complexity 15 (no `noqa`); CI also runs vulture (backend) and knip (frontend)
+  dead-code checks.
+- **Removed in v2, don't bring back:** Superset BI, Projects, Decision Studio, Index Builder, Strategy Replication,
+  Signal Lab, the XBRL Facts page, OpenSearch (use Postgres full-text search), pageindex, S3/object storage,
+  snapshots, proxy-voting execution, most Stewardship workflow screens, Arcade, the retired Argus presets.
+
 ## Checks
 
 - Backend: `cd backend && ruff check . && python3 -m pytest tests/<file>`
@@ -204,8 +247,8 @@ The owner answers by tapping buttons, not by typing. Every question to the owner
   `postgres`) before running tests by hand. It takes about 1 s when already installed. `/install-deps`
   installs everything in the background.
 
-The Stop hook (`.claude/hooks/check.sh`) runs these on the code you changed and blocks finishing
-on failure; CI runs the full suites on `main`. On a PR it skips the jobs whose files the PR does not touch
+The Stop hook (`.claude/hooks/check.sh`) runs these on the code you changed, plus `arch_guard.py --strict` when a
+file under `backend/arp/` changed, and blocks finishing on failure; CI runs the full suites on `main`. On a PR it skips the jobs whose files the PR does not touch
 (rules: `.github/scripts/ci_changes.py`).
 
 ## Codebase context
