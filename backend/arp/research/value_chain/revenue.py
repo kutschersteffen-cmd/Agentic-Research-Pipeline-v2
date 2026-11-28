@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.research.value_chain.model import ValueChain
 from arp.schemas.value_chain import Recipe, RecipeIn
 

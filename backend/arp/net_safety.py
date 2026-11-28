@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 
 _ALLOWED_SCHEMES = {"http", "https"}
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")  # carrier-grade NAT; not "private" to the ipaddress module
