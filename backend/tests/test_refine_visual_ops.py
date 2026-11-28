@@ -117,6 +117,16 @@ def test_set_emphasis():  # AC-28b
     assert res["not_changed"] == [{"id": 2, "reason": "this visual has no emphasis"}]
 
 
+def test_flow_emphasis_survives_a_reload():  # AC-28b: a saved deck is parsed again from its Mermaid source
+    out, _ = _ops([{"op": "set_emphasis", "slide": 3, "index": 1}])
+    assert Deck.model_validate(out.model_dump(mode="json")).slides[2].visual.emphasis == "s2"
+    deck = _deck()
+    deck.slides[2].visual = Flow(mermaid="flowchart LR\n  s1[Collect]:::emphasis --> s2[Report]\n  s2 --> s3[Send]")
+    out, res = _ops([{"op": "set_emphasis", "slide": 3, "index": 2}], deck)
+    v = Deck.model_validate(out.model_dump(mode="json")).slides[2].visual
+    assert res["changed"] == [3] and v.emphasis == "s3" and [s.label for s in v.steps] == ["Collect", "Report", "Send"]
+
+
 def test_last_slide_cannot_be_deleted():  # AC-28c
     deck = Deck(title="T", slides=[_deck().slides[0]])
     out, res = _ops([{"op": "delete_slide", "slide": 1}], deck)

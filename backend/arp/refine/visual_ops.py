@@ -4,6 +4,7 @@ deck edit runs (spec presentation-agent, slice 2). `deck_ops.apply_deck_ops` dis
 from __future__ import annotations
 
 import asyncio
+import re
 
 from arp.reporting.design_checks import design_checks
 from arp.reporting.flow_layout import layout_flows
@@ -25,6 +26,7 @@ NO_TEXT, NO_VISUAL, NO_CHART, NO_FLOW = "no text", "no visual", "no chart", "no 
 NO_EMPHASIS, NO_SUCH_ITEM, BAD_TYPE_STEP = "this visual has no emphasis", "no such item", "type_step must be -1 to 2"
 NO_SETTINGS, BAD_THEME, NO_SUCH_IMAGE = "no report settings", "theme must be light or dark", "no such image"
 CHART_FAILS = "chart does not build for this kind"
+BAD_MERMAID = "the flowchart source cannot take this emphasis"
 
 TEXT_FIELDS = {"set_subheading": "subheading", "set_kicker": "kicker", "set_source_line": "source_line",
                "set_speaker_notes": "speaker_notes"}
@@ -32,6 +34,8 @@ SLIDE_OPS = (*TEXT_FIELDS, "set_type_step", "replace_visual", "set_chart_kind", 
 REPORT_OPS = ("set_theme", "set_cover_image")
 _ITEMS = {"kpi_row": "tiles", "points": "points", "next_steps": "actions", "flow": "steps", "image": "points"}
 _NOT_TEXT = {"data", "table", "layout", "id", "source", "target", "emphasis", "type", "kind"}
+_EMPHASIS_MARK = re.compile(r":::emphasis\b")
+_EMPHASIS_LINE = re.compile(r"^\s*class\s+.+\s+emphasis\s*;?\s*$")
 # Findings a saved edit recomputes; every other finding is kept while the slide order is unchanged.
 _RECOMPUTED = {"small_text", "low_contrast", "emphasis_count", "underfill", "low_resolution"}
 
@@ -83,7 +87,17 @@ def _emphasis(op: dict, s: SlideContent) -> str | None:
     items, i = getattr(v, field), op.get("index")
     if not _int(i) or not 0 <= i < len(items):
         return NO_SUCH_ITEM
-    v.emphasis = items[i].id if v.type == "flow" else i
+    if v.type != "flow":
+        v.emphasis = i
+        return None
+    if v.mermaid.strip():  # the Mermaid source is parsed again on every load, so the emphasis goes into it
+        lines = [_EMPHASIS_MARK.sub("", ln) for ln in v.mermaid.splitlines() if not _EMPHASIS_LINE.match(ln)]
+        try:
+            flow = Flow.model_validate({**v.model_dump(), "mermaid": "\n".join([*lines, f"  class {items[i].id} emphasis"])})
+        except ValueError:
+            return BAD_MERMAID
+        v.mermaid = flow.mermaid
+    v.emphasis = items[i].id
     return None
 
 
