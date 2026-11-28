@@ -195,9 +195,9 @@ The owner answers by tapping buttons, not by typing. Every question to the owner
 - Secret scan: CI's gitleaks job is not in the Stop hook, and its generic-api-key rule flags id-like
   test literals (`snapshot_id="auth_1"`, test timestamps). Mark a false positive the way `.gitleaksignore`
   says: `# gitleaks:allow` at the end of the flagged line, in the same push that adds the fixture.
-- Golden set (real model): PRs touching `arp/extraction`, `arp/llm`, `arp/golden_set`, `arp/grounding.py` or model
+- Golden set (real model): PRs touching `arp/extraction`, `arp/llm`, `arp/platform/llm`, `arp/golden_set`, `arp/grounding.py` or model
   settings in `arp/config.py` run `arp golden-set run` in CI and fail if any case fails. PRs touching
-  `arp/transition_barrier/{extraction,golden,fetching,rule_book}.py`, `arp/transition_barrier/data` or
+  `arp/transition_barrier/{extraction,golden,fetching}.py`, `arp/transition_data/rule_book.py`, `arp/transition_barrier/data` or
   `tests/golden/transition_barrier` also run `arp transition-barrier golden`. Needs the
   `ARP_ANTHROPIC_API_KEY` repo secret; without it the check warns and passes.
 - Dependencies install on demand: run `bash .claude/hooks/ensure-deps.sh backend` (or `frontend`,
