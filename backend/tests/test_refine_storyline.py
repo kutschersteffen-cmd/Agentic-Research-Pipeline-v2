@@ -264,3 +264,20 @@ def test_storyline_prompt_carries_document(pg, tmp_path):
                          today=date(2026, 11, 28)))
     assert seen["output_model"] is StorylineOps
     assert "shorter please" in seen["prompt"] and json.dumps("How it works") in seen["prompt"]
+
+
+def test_section_out_of_range_refused():
+    st, _, r = apply([{"op": "update_slide", "slide": 1, "section": 5}, {"op": "add_slide", "at": 1, "headline": "X",
+                                                                            "purpose": "p", "section": -1}])
+    assert st == demo_storyline() and len(r["not_changed"]) == 2
+
+
+def test_hand_edit_during_turn_is_kept(env, S):  # A2: a turn never overwrites an edit it has no undo for
+    storyline_ops(env, [{"op": "set_meta", "title": "Turn title"}], delay_seconds=2)
+    tid = env.turn("storyline", S)
+    hand = {**demo_storyline().model_dump(mode="json"), "title": "Hand"}
+    assert env.as_("alice").put(f"/api/reports/{S}/storyline", json=hand).status_code == 200
+    out = env.wait(tid)
+    assert out["status"] == "failed" and "changed while this turn ran" in out["error"]
+    assert env.reports.load_storyline(S).title == "Hand"
+    assert env.undo("storyline", S).json()["detail"] == "Nothing to undo."

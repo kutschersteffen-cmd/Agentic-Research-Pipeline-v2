@@ -29,6 +29,7 @@ from arp.storage.reporting_store import ReportingStore
 
 log = logging.getLogger(__name__)
 
+STORYLINE_CHANGED = "The storyline changed while this turn ran; nothing was saved."
 TOO_MANY_QUESTIONS = f"This RFP has more than {REFINE_MAX_QUESTIONS} questions. Name a section or question numbers."
 
 _SYSTEM = {
@@ -207,7 +208,9 @@ def _apply_storyline(turn_id: int, doc_id: str, storyline, request, document: di
                           before=document if edited else None, after=after if edited else None)
     if edited and saved:
         try:
-            _load_storyline(store, doc_id)  # approved while the model was answering: change nothing
+            current = snapshot(*_load_storyline(store, doc_id))  # approved while the model was answering: change nothing
+            if current != document:  # edited by hand meanwhile: saving would drop that edit, and undo could not restore it
+                raise ValueError(STORYLINE_CHANGED)
             store.save_request(doc_id, new_request)
             store.save_storyline(doc_id, new_storyline)
         except Exception:

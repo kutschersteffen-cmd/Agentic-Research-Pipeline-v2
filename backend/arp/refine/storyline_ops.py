@@ -87,6 +87,8 @@ def _shift_sections(slides: list[dict], start: int, by: int, dropped: int | None
 
 def _apply_slide_op(name: str, op: dict, st: dict) -> None:
     slides = st["slides"]
+    if op.get("section") is not None:
+        _section(op["section"], st["sections"])
     if name == "add_slide":
         at = _pos(op.get("at"), len(slides) + 1)
         slides.insert(at, _slide_fields(op))
