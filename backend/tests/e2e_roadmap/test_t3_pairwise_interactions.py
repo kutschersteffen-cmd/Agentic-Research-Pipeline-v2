@@ -52,6 +52,12 @@ from tests.e2e_roadmap.helpers import (
 )
 
 
+def _seed_desk_doc(docs_dir, company_id: str = "acme", text: str = "Annual overview.") -> None:
+    folder = docs_dir / company_id / "other"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{company_id}-2025.txt").write_text(text, encoding="utf-8")
+
+
 def _wait_upload(client, cid: int, uid: int, timeout: float = 20.0) -> dict:
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -151,6 +157,7 @@ def test_t3_03_saved_company_data_x_company_ledger_share_review_decision_truth(
     from arp.schemas.review import field_item_key
 
     ensure_schema(isolated_pg_db)
+    _seed_desk_doc(isolated_env["documents_dir"], "acme", "Acme annual overview.")
     store = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     store.save_manifest(
         RunManifest(run_id="r_shared", run_type="extraction", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1)
@@ -357,7 +364,7 @@ def test_t3_08_desk_citation_panel_x_shared_pdf_page_view_contract():
 def test_t3_09_alembic_0002_x_desk_uploads_endpoint_roundtrip(isolated_pg_db, isolated_env, set_principal):
     """F2 (Alembic 0002) x F9 (Desk Uploads): DB migrated purely via upgrade_head serves Desk upload API end-to-end."""
     upgrade_head(isolated_pg_db)
-    assert current_revision(isolated_pg_db) == "0002_signal_store_and_desk_uploads"
+    assert current_revision(isolated_pg_db) == "0002_signal_store_desk_uploads"
     set_principal("analyst", "alice", "Alice")
     with TestClient(app) as client:
         cid = client.post("/api/desk/chats", json={}).json()["id"]
@@ -568,6 +575,7 @@ def test_t3_15_revenue_share_x_company_exposure_combines_reported_and_modelled_r
     store.append_result(
         "r_rm",
         {
+            "_key": "c1",
             "company_id": "c1",
             "name": "MixCo",
             "company_matches": [
@@ -692,6 +700,7 @@ def test_t3_17_judge_relation_x_exposure_overrides_innovator_and_activity_tier(
     store.append_result(
         "r_rel",
         {
+            "_key": "c1",
             "company_id": "c1",
             "name": "MakerCo",
             "company_matches": [
@@ -713,6 +722,7 @@ def test_t3_17_judge_relation_x_exposure_overrides_innovator_and_activity_tier(
     store.append_result(
         "r_rel",
         {
+            "_key": "c2",
             "company_id": "c2",
             "name": "BuyerCo",
             "company_matches": [

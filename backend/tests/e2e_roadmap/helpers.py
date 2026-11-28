@@ -361,7 +361,7 @@ def make_segment_row(
     sum_matches_total: bool = True,
     reconciling: float | None = None,
     axis_kind: str = "segment",
-    level: str | None = "standard",
+    level: str | None = None,
 ):
     """Construct a valid `arp.storage.xbrl_models.SegmentRow` matching the v2 schema."""
     from arp.storage.xbrl_models import SegmentRow
@@ -514,4 +514,25 @@ def read_argus_page_text(page_filename: str) -> str:
     if nested.is_file():
         return nested.read_text(encoding="utf-8")
     raise AssertionError(f"Expected Argus frontend page missing at {direct} (and {nested})")
+
+
+def make_nli_polar_classifier(pos_marker: str, prov: dict[str, str]):
+    """Build a deterministic NLI `classify(texts, labels)` stub with strict positive/negative label polarity."""
+
+    def _classify(texts: list[str], labels: list[str], **_kw):
+        has_prefix = any(lab.startswith("The company researches") for lab in labels)
+
+        def _is_pos(idx: int, lab: str) -> bool:
+            return lab.startswith("The company researches") if has_prefix else idx == 0
+
+        scores = [
+            {
+                lab: (0.9 if (_is_pos(idx, lab) == (pos_marker in text)) else 0.1)
+                for idx, lab in enumerate(labels)
+            }
+            for text in texts
+        ]
+        return scores, prov
+
+    return _classify
 

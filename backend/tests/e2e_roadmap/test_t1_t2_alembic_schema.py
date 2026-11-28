@@ -16,7 +16,7 @@ from arp.db.postgres_models import Base
 from arp.db.postgres_schema import ensure_schema, schema_report
 from arp.db.session import transaction
 
-EXPECTED_HEAD = "0002_signal_store_and_desk_uploads"
+EXPECTED_HEAD = "0002_signal_store_desk_uploads"
 
 SIGNAL_ITEMS_COLS = {
     "content_hash",

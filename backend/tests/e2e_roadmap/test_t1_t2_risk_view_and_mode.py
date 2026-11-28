@@ -94,16 +94,17 @@ def test_t1_risk_view_yoy_prior_comparison_labels_same_reworded_new_and_dropped(
     def fake_embed(texts, **_kw):
         vecs = []
         for t in texts:
-            if "identical risk" in t.lower():
-                vecs.append([1.0, 0.0, 0.0])
-            elif "reworded supply" in t.lower():
-                vecs.append([0.75, 0.66, 0.0])
-            elif "prior supply" in t.lower():
-                vecs.append([1.0, 0.0, 0.0])
-            elif "brand new" in t.lower():
-                vecs.append([0.0, 0.0, 1.0])
+            low = t.lower()
+            if "identical risk" in low:
+                vecs.append([1.0, 0.0, 0.0, 0.0, 0.0])
+            elif "prior supply" in low:
+                vecs.append([0.0, 1.0, 0.0, 0.0, 0.0])
+            elif "reworded supply" in low:
+                vecs.append([0.0, 0.75, 0.66, 0.0, 0.0])
+            elif "brand new" in low:
+                vecs.append([0.0, 0.0, 0.0, 1.0, 0.0])
             else:
-                vecs.append([0.0, 1.0, 0.0])
+                vecs.append([0.0, 0.0, 0.0, 0.0, 1.0])
         return np.array(vecs, dtype=np.float32)
 
     monkeypatch.setattr(embeddings, "embed_texts", fake_embed)
@@ -243,7 +244,9 @@ async def test_t1_risk_mode_assess_risk_classifies_disclosed_and_extracts_mitiga
 
 
 @pytest.mark.tier1
-def test_t1_risk_scorecard_water_scarcity_taxonomy_and_13_line_cli_output(isolated_pg_db, isolated_env, run_cli):
+def test_t1_risk_scorecard_water_scarcity_taxonomy_and_13_line_cli_output(
+    isolated_pg_db, isolated_env, standins_dir, run_cli
+):
     """tax_water_scarcity_exposed uses core_sectors and `arp golden-set theme` scores risk sets (13-line block)."""
     ensure_schema(isolated_pg_db)
     gs_root = BACKEND_ROOT / "tests" / "golden"
@@ -269,6 +272,7 @@ def test_t1_risk_scorecard_water_scarcity_taxonomy_and_13_line_cli_output(isolat
         str(out_json),
     )
     assert res.exit_code == 0, res.output
+    assert standins_dir.read_calls() == []
     assert "recall exposed_disclosed:" in res.output
     assert "recall exposed_undisclosed:" in res.output
     assert "label accuracy:" in res.output

@@ -11,7 +11,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_schema import ensure_schema
 from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.factories import get_portfolio_store
 from tests.e2e_roadmap.conftest import clear_runtime_caches
 from tests.e2e_roadmap.helpers import build_fixture_value_chain
 
@@ -157,7 +157,7 @@ def test_t1_exiobase_put_company_split_link_and_csv_import(
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
     clear_runtime_caches()
 
-    pstore = PortfolioStore(isolated_env["portfolios_dir"])
+    pstore = get_portfolio_store()
     pstore.save_company(CompanyRef(company_id="comp_exio_1", name="Exio One", country="DE"))
     pstore.save_company(CompanyRef(company_id="comp_exio_2", name="Exio Two", country="DE"))
 
@@ -314,7 +314,7 @@ def test_t2_exiobase_split_link_validation_422_exact_messages(
     vc_dir = build_fixture_value_chain(tmp_path, run_cli)
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
     clear_runtime_caches()
-    PortfolioStore(isolated_env["portfolios_dir"]).save_company(
+    get_portfolio_store().save_company(
         CompanyRef(company_id="comp_bad_split", name="Bad Split Co", country="DE")
     )
 
@@ -338,9 +338,10 @@ def test_t2_exiobase_split_link_validation_422_exact_messages(
 
 @pytest.mark.tier2
 def test_t2_exiobase_old_csv_header_rejected_and_empty_legacy_codes_migrate_cleanly(
-    tmp_path, monkeypatch, isolated_env, run_cli
+    tmp_path, monkeypatch, isolated_pg_db, isolated_env, run_cli
 ):
     """`arp io links import` rejects old icio_code CSV header, while 5 empty legacy ICIO codes migrate to []."""
+    ensure_schema(isolated_pg_db)
     vc_dir = build_fixture_value_chain(tmp_path, run_cli)
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
     clear_runtime_caches()

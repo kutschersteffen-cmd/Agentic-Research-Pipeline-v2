@@ -43,7 +43,7 @@ from arp.schemas.emerging_themes import (
 from arp.schemas.review import field_item_key
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.factories import get_portfolio_store
 from arp.storage.topic_store import TopicStateStore
 from arp.storage.xbrl_models import FactRow
 from arp.storage.xbrl_store import XbrlStore
@@ -53,6 +53,7 @@ from tests.e2e_roadmap.helpers import (
     build_fixture_value_chain,
     load_arch_guard,
     make_citation,
+    make_nli_polar_classifier,
     make_revenue_resolver_ctx,
     make_segment_row,
     make_source_doc,
@@ -454,7 +455,7 @@ def test_t4_06_exiobase_cutover_lifecycle_file_and_postgres(
     vc_dir = build_fixture_value_chain(tmp_path, run_cli)
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(vc_dir))
     clear_runtime_caches()
-    PortfolioStore(isolated_env["portfolios_dir"]).save_company(CompanyRef(company_id="c_cut", name="CutCo", country="DE"))
+    get_portfolio_store().save_company(CompanyRef(company_id="c_cut", name="CutCo", country="DE"))
 
     legacy = {
         "taxonomy_id": "tax_cut",
@@ -628,8 +629,8 @@ async def test_t4_08_xbrl_revenue_share_and_judge_relation_to_exposure_and_l1(
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_408", run_type="theme", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=2))
     rstore.save_companies("r_408", [rep_ref, mod_ref])
-    rstore.append_result("r_408", {"company_id": "c_rep", "name": "RepCo", "company_matches": [m_rep.model_dump(mode="json")]})
-    rstore.append_result("r_408", {"company_id": "c_mod", "name": "ModCo", "company_matches": [m_mod.model_dump(mode="json")]})
+    rstore.append_result("r_408", {"_key": "c_rep", "company_id": "c_rep", "name": "RepCo", "company_matches": [m_rep.model_dump(mode="json")]})
+    rstore.append_result("r_408", {"_key": "c_mod", "company_id": "c_mod", "name": "ModCo", "company_matches": [m_mod.model_dump(mode="json")]})
 
     set_principal("viewer", "vic", "Vic")
     rows = {r["name"]: r for r in api_client.get("/api/themes/runs/r_408/exposure").json()["rows"]}
@@ -686,9 +687,7 @@ async def test_t4_09_funnel_tune_to_production_activation_and_model_failure_fall
         arp_models, "embed", lambda texts, **_kw: (np.tile(np.array([1.0, 0.0], dtype=np.float32), (len(texts), 1)), prov)
     )
     monkeypatch.setattr(arp_models, "rerank", lambda _q, texts, **_kw: ([3.0] * len(texts), prov))
-    monkeypatch.setattr(
-        arp_models, "classify", lambda texts, labels, **_kw: ([{lab: 0.9 for lab in labels} for _ in texts], prov)
-    )
+    monkeypatch.setattr(arp_models, "classify", make_nli_polar_classifier("positive", prov))
 
     assert run_cli("golden-set", "funnel-tune", "--set", str(set_dir), "--documents-dir", str(docs_dir), "--min-recall", "0.5").exit_code == 0
     tuned = thresholds_for("theme_t409", path=tf, tuned_only=True)
@@ -894,7 +893,7 @@ def test_t4_13_alembic_0002_schema_resilience_and_ac41_legacy_upgrade(isolated_p
     cfg = alembic_config(isolated_pg_db)
     command.upgrade(cfg, "0001_baseline")
     command.upgrade(cfg, "head")
-    assert current_revision(isolated_pg_db) == "0002_signal_store_and_desk_uploads"
+    assert current_revision(isolated_pg_db) == "0002_signal_store_desk_uploads"
 
     eng = create_engine(isolated_pg_db, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
     try:
@@ -936,7 +935,7 @@ async def test_t4_14_cross_track_signal_store_to_radar_to_exiobase_theme_exposur
     assert len(api_client.get("/api/emerging-themes/radar").json()["themes"]) == 1
 
     tax_store = TaxonomyStore(isolated_env["taxonomies_dir"], dsn=isolated_pg_db)
-    act = ActivityDefinition(activity_id="a_grid", name="Grid Batteries", in_scope_description="Makes grid batteries.", out_of_scope_description="No.", seed_keywords=["battery"], core_sectors=["Manufacture of electrical machinery and apparatus n.e.c. (31)"])
+    act = ActivityDefinition(activity_id="a_grid", name="Grid Batteries", in_scope_description="Makes grid batteries.", out_of_scope_description="No.", seed_keywords=["battery"], core_sectors=["Manufacture of electrical machinery and apparatus n.e.c."])
     tax = tax_store.create("Grid Battery", ThemeDefinition(theme_id="th_414", name="Grid Battery", description="Grid", activities=[act]), DerivationMethod.MANUAL)
 
     doc = make_source_doc("d1", "c_bat", "Utility grid battery manufacturing expansion.")
@@ -976,7 +975,7 @@ async def test_t4_14_cross_track_signal_store_to_radar_to_exiobase_theme_exposur
     rstore = RunStore(isolated_pg_db, isolated_env["runs_dir"])
     rstore.save_manifest(RunManifest(run_id="r_414", run_type="theme", status=JobStatus.COMPLETED, created_at=now_iso(), company_count=1, params={"taxonomy_id": tax.taxonomy_id, "taxonomy_version": tax.version}))
     rstore.save_companies("r_414", [CompanyRef(company_id="c_bat", name="GridBat")])
-    rstore.append_result("r_414", {"company_id": "c_bat", "name": "GridBat", "company_matches": [match.model_dump(mode="json")]})
+    rstore.append_result("r_414", {"_key": "c_bat", "company_id": "c_bat", "name": "GridBat", "company_matches": [match.model_dump(mode="json")]})
     exp = api_client.get("/api/themes/runs/r_414/exposure")
     assert exp.status_code == 200 and exp.json()["rows"][0]["role"] == "maker"
 

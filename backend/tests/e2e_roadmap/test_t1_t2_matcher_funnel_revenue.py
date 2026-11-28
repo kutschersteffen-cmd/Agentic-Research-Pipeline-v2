@@ -16,6 +16,7 @@ from arp.schemas.thematic import ActivityDefinition, AgentOpinion
 from arp.storage.xbrl_store import XbrlStore
 from tests.e2e_roadmap.helpers import (
     make_citation,
+    make_nli_polar_classifier,
     make_revenue_resolver_ctx,
     make_segment_row,
     make_source_doc,
@@ -390,11 +391,7 @@ def test_t1_funnel_tune_cli_writes_thresholds_atomically_on_pass_with_zero_llm(
     monkeypatch.setattr(
         arp_models, "rerank", lambda _q, texts, **_kw: ([3.0 if "positive" in t else 0.5 for t in texts], prov)
     )
-    monkeypatch.setattr(
-        arp_models,
-        "classify",
-        lambda texts, labels, **_kw: ([{lab: (0.9 if "positive" in t else 0.1) for lab in labels} for t in texts], prov),
-    )
+    monkeypatch.setattr(arp_models, "classify", make_nli_polar_classifier("positive", prov))
 
     res = run_cli("golden-set", "funnel-tune", "--set", str(set_dir), "--documents-dir", str(docs_dir), "--min-recall", "0.5")
     assert res.exit_code == 0, res.output
@@ -768,14 +765,11 @@ def test_t2_funnel_tune_cli_failing_holdout_gate_leaves_thresholds_file_unchange
     monkeypatch.setattr(
         arp_models, "rerank", lambda _q, texts, **_kw: ([3.0 if "high" in t else -1.0 for t in texts], prov)
     )
-    monkeypatch.setattr(
-        arp_models,
-        "classify",
-        lambda texts, labels, **_kw: ([{lab: (0.9 if "high" in t else 0.1) for lab in labels} for t in texts], prov),
-    )
+    monkeypatch.setattr(arp_models, "classify", make_nli_polar_classifier("high", prov))
 
     res = run_cli("golden-set", "funnel-tune", "--set", str(set_dir), "--documents-dir", str(docs_dir), "--min-recall", "0.95")
     assert res.exit_code == 1
+    assert "Holdout recall" in res.output
     assert "thresholds not written." in res.output
     assert thresholds_file.read_text(encoding="utf-8") == original
 

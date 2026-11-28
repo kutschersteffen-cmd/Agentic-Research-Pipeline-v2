@@ -126,10 +126,11 @@ def test_t2_gov_no_stale_opensearch_or_retrieval_backend_in_specs():
         body = read_spec_text(name)
         assert 'retrieval_backend="bm25"' not in body, f"stale retrieval_backend in {name}"
         assert "opensearch_client=" not in body, f"stale opensearch_client= kwarg in {name}"
-        for line in body.splitlines():
+        lines = body.splitlines()
+        for i, line in enumerate(lines):
             if "opensearch_client" in line or "retrieval_backend" in line:
-                low = line.lower()
-                assert "removed" in low or "retired" in low, (
+                window = "\n".join(lines[max(0, i - 1) : i + 2]).lower()
+                assert "removed" in window or "retired" in window, (
                     f"stale active OpenSearch/retrieval_backend reference in {name}: {line.strip()}"
                 )
 

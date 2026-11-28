@@ -73,6 +73,7 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
     )
     rows = [
         {
+            "_key": "c_alpha",
             "company_id": "c_alpha",
             "name": "Alpha",
             "company_matches": [
@@ -90,6 +91,7 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
             ],
         },
         {
+            "_key": "c_beta",
             "company_id": "c_beta",
             "name": "Beta",
             "company_matches": [
@@ -109,6 +111,7 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
             ],
         },
         {
+            "_key": "c_gamma",
             "company_id": "c_gamma",
             "name": "Gamma",
             "company_matches": [
@@ -126,6 +129,7 @@ def _seed_exposure_run(dsn: str, runs_dir: Path, run_id: str = "run_exp_1") -> N
             ],
         },
         {
+            "_key": "c_delta",
             "company_id": "c_delta",
             "name": "Delta",
             "company_matches": [
@@ -216,7 +220,9 @@ def test_t1_quick_fixes_theme_builder_and_layers_table_copy_and_defaults():
 
 
 @pytest.mark.tier1
-def test_t1_scorecard_ai_datacentre_taxonomy_uses_core_sectors_and_runs_cli(isolated_pg_db, isolated_env, run_cli):
+def test_t1_scorecard_ai_datacentre_taxonomy_uses_core_sectors_and_runs_cli(
+    isolated_pg_db, isolated_env, standins_dir, run_cli
+):
     """Repo golden set `ai_datacentre_operators` uses core_sectors and `arp golden-set theme` runs cleanly."""
     ensure_schema(isolated_pg_db)
     gs_root = BACKEND_ROOT / "tests" / "golden"
@@ -243,6 +249,7 @@ def test_t1_scorecard_ai_datacentre_taxonomy_uses_core_sectors_and_runs_cli(isol
     )
     assert res.exit_code == 0, res.output
     assert "split: tune" in res.output
+    assert standins_dir.read_calls() == []
     report = json.loads(out_json.read_text(encoding="utf-8"))
     assert report["taxonomy_id"] == "tax_ai_datacentre_operators"
     assert report["taxonomy_version"] == 1
@@ -556,7 +563,10 @@ async def test_t1_judge_relation_propagates_to_company_match_and_exposure_role(
         RunManifest(run_id="r_rel_buys", run_type="theme", status=JobStatus.COMPLETED, created_at="2026-11-01T00:00:00Z", company_count=1)
     )
     store.save_companies("r_rel_buys", [CompanyRef(company_id="c_nu", name="Nu")])
-    store.append_result("r_rel_buys", {"company_id": "c_nu", "name": "Nu", "company_matches": [match.model_dump(mode="json")]})
+    store.append_result(
+        "r_rel_buys",
+        {"_key": "c_nu", "company_id": "c_nu", "name": "Nu", "company_matches": [match.model_dump(mode="json")]},
+    )
     set_principal("viewer", "vic", "Vic")
     exp_res = api_client.get("/api/themes/runs/r_rel_buys/exposure")
     assert exp_res.status_code == 200, exp_res.text
@@ -695,6 +705,7 @@ def test_t2_exposure_caps_share_sum_at_1_and_handles_missing_theme_json(
     store.append_result(
         "r_clamp",
         {
+            "_key": "c1",
             "company_id": "c1",
             "name": "CapCo",
             "company_matches": [

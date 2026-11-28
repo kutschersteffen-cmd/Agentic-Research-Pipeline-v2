@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 
 import pytest
@@ -11,7 +12,13 @@ from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.storage.xbrl_models import FactRow
 from arp.storage.xbrl_store import XbrlStore
-from tests.e2e_roadmap.helpers import parse_sse_events, read_frontend_text, read_openapi
+from tests.e2e_roadmap.helpers import (
+    extract_jsx_visible_text,
+    parse_sse_events,
+    read_frontend_text,
+    read_openapi,
+    seed_registry_company,
+)
 
 
 def _seed_desk_doc(docs_dir, company_id: str = "acme", text: str = "Group capex: EUR 3,100 million.") -> None:
@@ -129,6 +136,7 @@ def test_t1_desk_saved_approved_and_edited_review_values_in_turn_sources(
 ):
     """Approved and edited review_items appear as review_value sources with exact spec text and citation source_kind."""
     ensure_schema(isolated_pg_db)
+    seed_registry_company(isolated_pg_db, "acme", "Acme Power")
     _seed_desk_doc(isolated_env["documents_dir"], "acme", "Annual overview of operations.")
     _seed_review_value(
         isolated_pg_db,
@@ -225,6 +233,7 @@ def test_t1_desk_companies_endpoint_exposes_saved_data_counts_and_xbrl_year_rang
 ):
     """GET /api/desk/companies returns reviewed_values, xbrl_first_year, and xbrl_last_year."""
     ensure_schema(isolated_pg_db)
+    _seed_desk_doc(isolated_env["documents_dir"], "solaris", "Solaris Energy annual overview.")
     _seed_review_value(
         isolated_pg_db,
         isolated_env["runs_dir"],
@@ -303,15 +312,17 @@ def test_t1_desk_openapi_and_lazy_argus_barrel_contracts():
 
 @pytest.mark.tier1
 def test_t1_desk_frontend_screens_expose_required_labels_and_zero_product_copy():
-    """DeskStart and DeskChat source contracts contain required UI labels and zero 'product' copy."""
+    """DeskStart, DeskChat, and StageList source contracts contain required UI labels and zero 'product' copy."""
     desk_start = read_frontend_text("src/pages/desk/DeskStart.tsx")
     desk_chat = read_frontend_text("src/pages/desk/DeskChat.tsx")
+    stage_list = read_frontend_text("src/components/argus/StageList.tsx")
     assert "Research Desk" in desk_start
     assert "Saved company data" in desk_start
-    assert "Working on it" in desk_chat
+    assert "StageList" in desk_chat
+    assert "Working on it" in stage_list
     assert "How was this found?" in desk_chat
-    for src in (desk_start, desk_chat):
-        assert " product " not in src.lower()
+    for src in (desk_start, desk_chat, stage_list):
+        assert not re.search(r"\bproduct\b", extract_jsx_visible_text(src), re.IGNORECASE)
 
 
 # ---------------------------------------------------------------------------

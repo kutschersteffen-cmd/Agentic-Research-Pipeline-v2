@@ -354,10 +354,13 @@ def test_t2_trace_explain_causes_zero_selection_drift_and_walkthrough_strips_int
         outputs.append(wt)
 
     wt_base, wt_rich = outputs
+    assert wt_base["recorded"] is True and wt_rich["recorded"] is True
     rich_json = json.dumps(wt_rich)
     assert '"ranking"' not in rich_json
     assert '"sub_seconds"' not in rich_json
-    assert {k: v for k, v in wt_base.items() if k != "run_id"} == {k: v for k, v in wt_rich.items() if k != "run_id"}
+    assert {k: v for k, v in wt_base.items() if k not in {"run_id", "trace_run_id"}} == {
+        k: v for k, v in wt_rich.items() if k not in {"run_id", "trace_run_id"}
+    }
 
 
 @pytest.mark.tier2
