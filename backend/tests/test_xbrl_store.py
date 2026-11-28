@@ -10,8 +10,8 @@ import pytest
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.storage.safe_path import UnsafeIdentifierError
-from arp.xbrl_pipeline.models import CatalogEntry, FactRow, ReportMeta, RequiredRow
-from arp.xbrl_pipeline.store import XbrlStore
+from arp.storage.xbrl_models import CatalogEntry, FactRow, ReportMeta, RequiredRow
+from arp.storage.xbrl_store import XbrlStore
 
 CIK = "0000000001"
 FIXTURE = Path(__file__).parent / "fixtures" / "xbrl" / "companyfacts_small.json"

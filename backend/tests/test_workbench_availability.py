@@ -5,8 +5,8 @@ from arp.orchestration.job_manager import JobManager
 from arp.schemas.common import CompanyRef
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from arp.storage.run_store import RunStore
+from arp.storage.xbrl_store import XbrlStore
 from arp.universe_workbench.availability import availability
-from arp.xbrl_pipeline.store import XbrlStore
 from tests.postgres_helpers import pg_dsn
 
 pytestmark = pytest.mark.usefixtures("pg")  # pg_dsn() helpers below

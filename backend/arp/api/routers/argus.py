@@ -56,8 +56,8 @@ from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
 from arp.storage.safe_path import UnsafeIdentifierError
+from arp.storage.xbrl_store import XbrlStore
 from arp.universe_workbench.availability import availability
-from arp.xbrl_pipeline.store import XbrlStore
 
 router = APIRouter(prefix="/api/argus", tags=["argus"])
 # A discovery run with no progress for this long is taken as dead (its worker was restarted), so it can be started again.

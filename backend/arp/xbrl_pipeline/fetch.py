@@ -16,12 +16,12 @@ from arp.schemas.common import CompanyRef
 from arp.storage.atomic_io import atomic_write_text
 from arp.storage.run_store import RunStore
 from arp.storage.safe_path import safe_id
+from arp.storage.xbrl_models import CompanyStatus, Market, ReportMeta  # noqa: F401 -- Market stays importable from here
+from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline._common import FETCH_DELAY_SECONDS, _retryable, _status, with_retry  # noqa: F401
 from arp.xbrl_pipeline.flatten import build_catalog, flatten_company_facts
-from arp.xbrl_pipeline.models import CompanyStatus, Market, ReportMeta  # noqa: F401 -- Market stays importable from here
 from arp.xbrl_pipeline.required import resolve_required
 from arp.xbrl_pipeline.segments import write_segments_sec
-from arp.xbrl_pipeline.store import XbrlStore
 
 if TYPE_CHECKING:
     from arp.universe_workbench.mapping import MasterIndex

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from arp.ingestion.xbrl import _ANNUAL_FORMS, CAPEX_TAGS, REVENUE_TAGS, XbrlFactSource, _full_year
-from arp.xbrl_pipeline.models import FactRow, RequiredRow
+from arp.storage.xbrl_models import FactRow, RequiredRow
 
 _METRICS = (("revenue", REVENUE_TAGS), ("capex", CAPEX_TAGS))
 

@@ -23,7 +23,7 @@ from arp.portfolio.monthly_run import month_end, run_month
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import FieldDataType
 from arp.schemas.portfolio import DataPointObservation, Portfolio
-from arp.showcase.schema import build_simulated_schema
+from arp.schemas.showcase import build_simulated_schema
 from arp.showcase.simulate import FILE_ORDER, _draw
 
 MONTHS = ("2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11")

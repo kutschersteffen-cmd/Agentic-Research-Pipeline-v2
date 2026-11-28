@@ -7,9 +7,9 @@ import xml.etree.ElementTree as ET
 
 from arp.ingestion.esef import DimFact, parse_ixbrl_dimensional
 from arp.ingestion.xbrl import CAPEX_TAGS, REVENUE_TAGS, RND_TAGS, _full_year
-from arp.xbrl_pipeline.models import Market, SegmentRow
+from arp.storage.xbrl_models import Market, SegmentRow
+from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline.required import IFRS_CAPEX_TAGS, IFRS_REVENUE_TAGS
-from arp.xbrl_pipeline.store import XbrlStore
 
 
 def _us(*names: str) -> list[str]:

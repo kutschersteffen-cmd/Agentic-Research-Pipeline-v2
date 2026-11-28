@@ -13,7 +13,7 @@ from arp.db.models import CompanyIdentifier, FieldKind
 from arp.db.session import transaction
 from arp.portfolio.climate.esg_intake import FIELD_IDS as CLIMATE_FIELD_IDS
 from arp.schemas.portfolio import DataPointObservation
-from arp.showcase.schema import FIELD_IDS as SIMULATED_FIELD_IDS
+from arp.schemas.showcase import FIELD_IDS as SIMULATED_FIELD_IDS
 
 router = APIRouter(prefix="/api", tags=["companies"])
 

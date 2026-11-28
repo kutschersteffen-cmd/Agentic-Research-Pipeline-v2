@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 from arp.extraction.field_graph import extract_one_field
-from arp.golden_set.schema import GoldenSetCase, GoldenSetCaseResult, GoldenSetReport
 from arp.llm.base import LLMClient
 from arp.schemas.common import SourceDocument, new_id, now_iso
-from arp.schemas.golden_set import _BUNDLED_CASES_PATH, _LONG_CASES_PATH, load_cases  # noqa: E402, F401
+from arp.schemas.golden_set import (  # noqa: E402, F401
+    _BUNDLED_CASES_PATH,
+    _LONG_CASES_PATH,
+    GoldenSetCase,
+    GoldenSetCaseResult,
+    GoldenSetReport,
+    load_cases,
+)
 
 
 def _values_match(expected: str | float | bool | None, actual: str | float | bool | None, tolerance: float) -> bool:

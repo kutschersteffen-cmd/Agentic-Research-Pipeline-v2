@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 
 from arp.config import Settings
 from arp.emerging_themes.action_evidence import check_company_action_evidence
-from arp.emerging_themes.clustering import cluster_tags
 from arp.emerging_themes.company_exposure import compute_company_evidence_quality, compute_company_risk, tags_by_company
 from arp.emerging_themes.company_role import classify_company_role
 from arp.emerging_themes.context_brief import build_context_brief
@@ -36,6 +35,7 @@ from arp.schemas.thematic import ThemeDefinition
 from arp.storage.run_store import RunStore, done_keys_from_rows
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
+from arp.text_clustering import cluster_tags
 
 logger = logging.getLogger(__name__)
 

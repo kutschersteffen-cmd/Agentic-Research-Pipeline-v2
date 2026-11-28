@@ -5,7 +5,6 @@ import pytest
 from arp.config import Settings
 from arp.golden_set import precision
 from arp.golden_set.precision import run_precision
-from arp.golden_set.schema import ExpectedValue, RecordGoldenCase
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import (
     DataPointSchema,
@@ -16,6 +15,7 @@ from arp.schemas.datapoints import (
     RouteKind,
     ValueState,
 )
+from arp.schemas.golden_set import ExpectedValue, RecordGoldenCase
 
 COMPANY = CompanyRef(company_id="acme", name="Acme")
 
@@ -153,7 +153,7 @@ def _cli_args(monkeypatch, tmp_path, report):
 def test_cli_exits_non_zero_below_min_precision(monkeypatch, tmp_path):
     from typer.testing import CliRunner
 
-    from arp.golden_set.schema import PrecisionReport
+    from arp.schemas.golden_set import PrecisionReport
 
     report = PrecisionReport(schema_id="s", total=2, auto_accepted=2, auto_accepted_correct=1, precision=0.5, review_rate=0.0, coverage=1.0)
     cli, args = _cli_args(monkeypatch, tmp_path, report)
@@ -164,7 +164,7 @@ def test_cli_exits_non_zero_below_min_precision(monkeypatch, tmp_path):
 def test_cli_fails_when_nothing_was_auto_accepted(monkeypatch, tmp_path):
     from typer.testing import CliRunner
 
-    from arp.golden_set.schema import PrecisionReport
+    from arp.schemas.golden_set import PrecisionReport
 
     report = PrecisionReport(schema_id="s", total=2, auto_accepted=0, auto_accepted_correct=0, precision=None, review_rate=1.0, coverage=0.0)
     cli, args = _cli_args(monkeypatch, tmp_path, report)

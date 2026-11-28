@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from arp.agent import sandbox
+from arp.agent import tool_router as sandbox_tools
 from arp.api.auth import Principal
-from arp.api.routers import sandbox_tools
 from arp.config import Settings
 
 ALICE = Principal(user_id="alice", name="alice", role="analyst")
