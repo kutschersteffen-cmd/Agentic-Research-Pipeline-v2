@@ -585,8 +585,8 @@ def last_meetings(dsn: str) -> dict[str, date]:
     """company_id -> its newest vote-ledger meeting date (the only source of Next meeting, Q1)."""
     from sqlalchemy import func, select
 
+    from arp.db.postgres_models import VoteMeetingModel as M
     from arp.db.session import transaction
-    from arp.storage.postgres_models import VoteMeetingModel as M
 
     with transaction(dsn) as s:
         found = s.execute(select(M.company_id, func.max(M.meeting_date)).where(M.company_id.is_not(None), M.meeting_date.is_not(None)).group_by(M.company_id))
@@ -614,11 +614,11 @@ def votes(dsn: str, company_id: str) -> dict:
     """Every vote-ledger decision on a meeting of the company, newest meeting first, then item number."""
     from sqlalchemy import select
 
+    from arp.db.postgres_models import VoteDecisionModel as D
+    from arp.db.postgres_models import VoteItemModel as I
+    from arp.db.postgres_models import VoteMeetingModel as M
     from arp.db.session import transaction
     from arp.stewardship import npx_load, seed_demo
-    from arp.storage.postgres_models import VoteDecisionModel as D
-    from arp.storage.postgres_models import VoteItemModel as I
-    from arp.storage.postgres_models import VoteMeetingModel as M
 
     q = select(M, I, D).join(I, I.meeting_id == M.meeting_id).join(D, D.item_id == I.item_id).where(M.company_id == company_id)
 

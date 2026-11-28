@@ -67,7 +67,7 @@ def _publish(store, cand, at, run_id="run1"):
 def _count(store):
     from sqlalchemy import func, select
 
-    from arp.storage.postgres_models import PublishedFactModel
+    from arp.db.postgres_models import PublishedFactModel
 
     with store.session() as s:
         return s.scalar(select(func.count()).select_from(PublishedFactModel))
@@ -174,8 +174,8 @@ def test_uuid_keyed_publish_continues_the_lei_keyed_chain_pg(store):
     from sqlalchemy import func, select
 
     from arp.db import models as m
+    from arp.db.postgres_models import PublishedFactModel
     from arp.db.session import transaction
-    from arp.storage.postgres_models import PublishedFactModel
 
     with transaction(DSN) as s:
         c = m.Company(name="Acme")

@@ -14,6 +14,18 @@ from pydantic import BaseModel
 from sqlalchemy import DateTime, func, inspect, select, text, true
 from sqlalchemy.orm import Session
 
+from arp.db.postgres_models import (
+    StwActivityModel,
+    StwCommitmentModel,
+    StwCompanyModel,
+    StwContactModel,
+    StwEngagementModel,
+    StwEventModel,
+    StwEvidenceSuggestionModel,
+    StwObjectiveModel,
+    StwTransitionModel,
+    StwWatchTopicModel,
+)
 from arp.db.session import transaction
 from arp.errors import ClientInputError
 from arp.schemas.common import new_id, now_iso
@@ -37,18 +49,6 @@ from arp.schemas.engagement import (
     WatchTopic,
     evidence_text,
     log_commitment_verified,
-)
-from arp.storage.postgres_models import (
-    StwActivityModel,
-    StwCommitmentModel,
-    StwCompanyModel,
-    StwContactModel,
-    StwEngagementModel,
-    StwEventModel,
-    StwEvidenceSuggestionModel,
-    StwObjectiveModel,
-    StwTransitionModel,
-    StwWatchTopicModel,
 )
 from arp.storage.safe_path import safe_id
 

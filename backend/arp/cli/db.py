@@ -17,13 +17,13 @@ def db_init_postgres() -> None:
     Run it against a fresh database before the first start, and again after
     upgrading this codebase: it also adds columns and applies recorded schema
     steps to a database created by an earlier version (see
-    arp/storage/postgres_schema.py), and links legacy-keyed rows to companies
+    arp/db/postgres_schema.py), and links legacy-keyed rows to companies
     registered since. It never drops anything. Re-running
     against an already-current database changes nothing. `arp db
     check-postgres` reports what a database has without touching it."""
     settings = get_settings()
+    from arp.db.postgres_schema import rekey_company_ids
     from arp.storage.postgres import ensure_schema, get_engine
-    from arp.storage.postgres_schema import rekey_company_ids
 
     result = ensure_schema(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
@@ -53,7 +53,7 @@ def db_check_postgres() -> None:
     settings = get_settings()
     from sqlalchemy import make_url
 
-    from arp.storage.postgres_schema import schema_report
+    from arp.db.postgres_schema import schema_report
 
     report = schema_report(settings.postgres_dsn)
     typer.echo(f"Postgres schema at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}:")

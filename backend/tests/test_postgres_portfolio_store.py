@@ -38,7 +38,7 @@ def store(tmp_path):
     # Clean up so re-runs against the same scratch DB are repeatable.
     from sqlalchemy import delete
 
-    from arp.storage.postgres_models import CompanyModel, HoldingModel, PortfolioModel, SecurityModel, SecurityResolutionModel
+    from arp.db.postgres_models import CompanyModel, HoldingModel, PortfolioModel, SecurityModel, SecurityResolutionModel
 
     with pg._session() as session:
         for model in (HoldingModel, SecurityResolutionModel, SecurityModel, CompanyModel, PortfolioModel):
@@ -216,7 +216,7 @@ def test_pgvector_embeddings_store_roundtrip():
     # Cleanup.
     from sqlalchemy import delete
 
-    from arp.storage.postgres_models import ChunkEmbeddingModel
+    from arp.db.postgres_models import ChunkEmbeddingModel
 
     with pg_embeddings._Session(pg_embeddings._engine) as session:
         session.execute(delete(ChunkEmbeddingModel).where(ChunkEmbeddingModel.chunk_id == "chunk-a"))

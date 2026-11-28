@@ -74,8 +74,7 @@ def _publish(store, rs, blobs, run_id, principal=BOB):
 def _rows(store, model):
     from sqlalchemy import func, select
 
-    from arp.storage import postgres_models
-
+    from arp.db import postgres_models
     with store.session() as s:
         return s.scalar(select(func.count()).select_from(getattr(postgres_models, model)))
 

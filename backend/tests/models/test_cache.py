@@ -1,7 +1,7 @@
 import pytest
 
+from arp.core.model_registry import RegistryEntry
 from arp.models import cache
-from arp.models.registry import RegistryEntry
 
 entry_nli = RegistryEntry(key="nli", capability="classify", hf_id="x/y", revision="r1")
 

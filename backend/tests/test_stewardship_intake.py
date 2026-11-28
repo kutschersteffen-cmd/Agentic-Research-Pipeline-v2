@@ -4,10 +4,10 @@ import pytest
 from sqlalchemy import func, select
 
 from arp.db.companies import ensure_universe_company
+from arp.db.postgres_models import StwActivityModel, StwCompanyModel, StwEngagementModel, StwEventModel, StwObjectiveModel
 from arp.db.session import transaction
 from arp.stewardship.intake import intake_engagements
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.postgres_models import StwActivityModel, StwCompanyModel, StwEngagementModel, StwEventModel, StwObjectiveModel
 
 
 def _count(dsn, model):
@@ -137,7 +137,7 @@ def test_only_the_bilateral_engager_role_is_taken_in(pg, role, created):
 
 def test_stored_old_engager_roles_and_joint_engagement_read_as_their_mapping(pg):
     # stewardship-three-tiers AC-22, AC-30: mapped on read, the stored row is never rewritten
-    from arp.storage.postgres_models import StwTransitionModel
+    from arp.db.postgres_models import StwTransitionModel
 
     PostgresEngagementStore(pg).get_or_create("C1", "Acme")
     intake_engagements(_batch(engager_role="bilateral"), pg, "api")

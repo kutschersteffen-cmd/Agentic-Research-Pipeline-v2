@@ -10,8 +10,8 @@ from sqlalchemy.orm import aliased
 
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
+from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
-from arp.storage.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 
 DEMO_SOURCES = ("mock_voice_seed", "npx_urth_demo", "cockpit_demo")
 

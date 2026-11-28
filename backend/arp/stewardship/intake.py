@@ -10,6 +10,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from arp.db.postgres_models import (
+    StwActivityModel,
+    StwCompanyModel,
+    StwEngagementModel,
+    StwEventModel,
+    StwObjectiveModel,
+    VoteDecisionModel,
+    VoteItemModel,
+    VoteMeetingModel,
+)
 from arp.db.session import transaction
 from arp.db.stewardship_keys import _company, _safe, meeting_key  # noqa: F401
 from arp.errors import ClientInputError
@@ -31,16 +41,6 @@ from arp.schemas.engagement import (
 )
 from arp.schemas.vote_ledger import VoteValue, against_management
 from arp.storage.postgres_engagement_store import _LOCK, _ts
-from arp.storage.postgres_models import (
-    StwActivityModel,
-    StwCompanyModel,
-    StwEngagementModel,
-    StwEventModel,
-    StwObjectiveModel,
-    VoteDecisionModel,
-    VoteItemModel,
-    VoteMeetingModel,
-)
 
 ENGAGEMENT_COLUMNS: dict[str, list[str]] = {
     "engagements": [

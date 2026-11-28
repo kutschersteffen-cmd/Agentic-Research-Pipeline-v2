@@ -7,7 +7,7 @@ published facts/releases/events (arp/publish/facts.py) and the BI-published rows
 registry (`companies`). Tables that predate the registry keep their legacy keys (issuer_key/
 issuer_scheme, universe id) and carry the registry company in `company_id` (`company_uuid` where
 `company_id` already holds the universe id), set by the live writers and backfilled by schema step
-`phase1_rekey` (arp/storage/postgres_schema.py).
+`phase1_rekey` (arp/db/postgres_schema.py).
 
 Tables earlier versions wrote and no model defines any more (`company_records`,
 `legacy_company_facts`, `document_registry`, `index_checkpoints`, `engagement_issues`,

@@ -17,9 +17,9 @@ from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from arp.compute.client import CLOUD_RERANK_MODEL
+from arp.core.model_registry import entries, entry, model_header
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.models import local
-from arp.models.registry import entries, entry, model_header
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
 from arp.schemas.common import TableSpan
 

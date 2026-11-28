@@ -24,7 +24,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -
 def current_schema():
     """A database at the current schema, restored to that state afterwards
     however a test mangles it."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
 
     ensure_schema(DSN)
     yield
@@ -44,7 +44,7 @@ def _execute(sql: str) -> list:
 
 
 def test_a_current_database_reports_current_and_ensure_changes_nothing(current_schema):
-    from arp.storage.postgres_schema import ensure_schema, schema_report
+    from arp.db.postgres_schema import ensure_schema, schema_report
 
     report = schema_report(DSN)
     assert report["current"] is True
@@ -60,7 +60,7 @@ def test_a_current_database_reports_current_and_ensure_changes_nothing(current_s
 def test_a_missing_table_is_reported_then_created(current_schema):
     """The one case `create_all` already handled -- kept honest here
     because the report has to agree with it."""
-    from arp.storage.postgres_schema import ensure_schema, schema_report
+    from arp.db.postgres_schema import ensure_schema, schema_report
 
     _execute("DROP TABLE IF EXISTS security_resolutions")
 
@@ -75,7 +75,7 @@ def test_a_missing_table_is_reported_then_created(current_schema):
 def test_a_missing_column_is_reported_then_added(current_schema):
     """What `create_all` silently does *not* do, and what an operator used
     to discover as an UndefinedColumn error at query time."""
-    from arp.storage.postgres_schema import ensure_schema, schema_report
+    from arp.db.postgres_schema import ensure_schema, schema_report
 
     _execute("ALTER TABLE security_resolutions DROP COLUMN method")
 
@@ -92,7 +92,7 @@ def test_a_missing_column_is_reported_then_added(current_schema):
 def test_a_column_the_models_dropped_is_reported_as_drift_not_removed(current_schema):
     """Deliberately not acted on: dropping a column destroys data, so the
     report names it and a human decides."""
-    from arp.storage.postgres_schema import ensure_schema, schema_report
+    from arp.db.postgres_schema import ensure_schema, schema_report
 
     _execute("ALTER TABLE holdings ADD COLUMN legacy_note TEXT")
     try:
@@ -112,7 +112,7 @@ def test_a_column_the_models_dropped_is_reported_as_drift_not_removed(current_sc
 def test_a_recorded_step_is_applied_once_and_only_once(current_schema):
     """Steps are run-once and recorded, which is what makes "is this
     database current?" answerable at all."""
-    from arp.storage.postgres_schema import PRE_CREATE_STEPS, SCHEMA_STEPS, ensure_schema, schema_report
+    from arp.db.postgres_schema import PRE_CREATE_STEPS, SCHEMA_STEPS, ensure_schema, schema_report
 
     step_names = [step.name for step in (*PRE_CREATE_STEPS, *SCHEMA_STEPS)]
     assert schema_report(DSN)["applied_steps"] == sorted(step_names)
@@ -132,7 +132,7 @@ def test_the_projection_fk_step_is_idempotent_against_a_legacy_database(current_
     keys were removed carries them, and re-adding them here is the only
     honest way to test their removal. No model creates engagement_issues any
     more, so the test makes the old table itself."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
 
     _execute("CREATE TABLE IF NOT EXISTS engagement_issues (issue_id TEXT PRIMARY KEY, company_id TEXT)")
     _execute(
@@ -159,7 +159,7 @@ def test_schema_step_0003_idempotent_pg(current_schema):
     """E77: index holdings share `holdings` with portfolio holdings. The step
     runs once, re-runs safely, and lets an index row with no FX rate and no
     portfolio in."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
     from tests.postgres_helpers import reset_postgres_tables
 
     _execute("DELETE FROM schema_migrations WHERE name = '0003_holdings_intake'")
@@ -188,7 +188,7 @@ def test_schema_step_0003_idempotent_pg(current_schema):
 
 def test_plan_call_attempt_backfilled_then_not_null(current_schema):
     """agent-panel-code-mode slice 1: calls stored before `attempt` existed read 1, and the column ends NOT NULL."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
     from tests.postgres_helpers import reset_postgres_tables
 
     reset_postgres_tables(DSN)
@@ -210,7 +210,7 @@ def test_plan_call_attempt_backfilled_then_not_null(current_schema):
 def test_plan_planner_cost_backfilled_then_not_null(current_schema):
     """agent-panel-code-mode slice 5: plans stored before `planner_cost_usd` existed read 0, and the column ends
     NOT NULL; `budget_usd` is added nullable."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
     from tests.postgres_helpers import reset_postgres_tables
 
     reset_postgres_tables(DSN)
@@ -230,7 +230,7 @@ def test_plan_planner_cost_backfilled_then_not_null(current_schema):
 def test_plan_source_ask_fk_added_to_an_existing_database(current_schema):
     """agent-panel-code-mode slice 13: reconciliation adds research_plans.source_ask_id without its foreign key; the
     step adds it, and a database that has it is left alone."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
     from tests.postgres_helpers import reset_postgres_tables
 
     reset_postgres_tables(DSN)
@@ -248,7 +248,7 @@ def test_plan_source_ask_fk_added_to_an_existing_database(current_schema):
 
 def test_exploration_source_ask_fk_added_to_an_existing_database(current_schema):
     """agent-panel-code-mode slice 14: the same for agent_explorations.source_ask_id."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
     from tests.postgres_helpers import reset_postgres_tables
 
     reset_postgres_tables(DSN)
@@ -266,7 +266,7 @@ def test_exploration_source_ask_fk_added_to_an_existing_database(current_schema)
 
 def test_a_missing_table_does_not_hide_missing_columns_in_later_tables(current_schema):
     """schema_report lists a later table's missing column even when an earlier table (in model order) is missing."""
-    from arp.storage.postgres_schema import ensure_schema, schema_report
+    from arp.db.postgres_schema import ensure_schema, schema_report
 
     _execute("DROP TABLE agent_asks CASCADE")  # the first table in model order; drops research_plans' FK too
     _execute("ALTER TABLE research_plans DROP COLUMN budget_usd")
@@ -283,7 +283,7 @@ def test_a_missing_table_does_not_hide_missing_columns_in_later_tables(current_s
 def test_plan_source_exploration_fk_added_to_an_existing_database(current_schema):
     """agent-panel-code-mode slice 12: reconciliation adds research_plans.source_exploration_id without its foreign
     key; the step adds it, and a database that has it is left alone."""
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
     from tests.postgres_helpers import reset_postgres_tables
 
     reset_postgres_tables(DSN)

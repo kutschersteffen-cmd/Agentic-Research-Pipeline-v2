@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
 import arp.db.models as db_models
-import arp.storage.postgres_models as storage_postgres_models
+import arp.db.postgres_models as storage_postgres_models
 from arp.cli.db import db_app
 from arp.db.migrations import ALEMBIC_DIR, ALEMBIC_INI, alembic_config, current_revision, stamp_head, upgrade_head
+from arp.db.postgres_models import Base, SignalItemModel, SignalScanModel
 from arp.db.postgres_schema import ensure_schema, ensure_schema_on_connection, schema_report
-from arp.storage.postgres_models import Base, SignalItemModel, SignalScanModel
 
 BASELINE_REV = "0001_baseline"
 HEAD_REV = "0002_signal_store_desk_uploads"
