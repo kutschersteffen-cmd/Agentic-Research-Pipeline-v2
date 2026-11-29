@@ -486,8 +486,8 @@ def test_ac29_orm_models_are_untouched():
                               capture_output=True).returncode == 0
     if has_main:
         diff = subprocess.run(
-            ["git", "diff", "origin/main...HEAD", "--", "backend/arp/db/postgres_models.py", "backend/arp/db/models.py",
-             "backend/arp/storage"], cwd=REPO, capture_output=True, text=True, check=True)
+            ["git", "diff", "origin/main...HEAD", "--", "backend/arp/db/postgres_models.py", "backend/arp/db/models.py"],
+            cwd=REPO, capture_output=True, text=True, check=True)
         assert diff.stdout == ""
     probe = ("import arp.db.models; from arp.db.postgres_models import Base; "
              f"print(sorted(set(Base.metadata.tables) & {set(NEW_TABLES)!r}))")

@@ -30,7 +30,7 @@ from arp.schemas.portfolio import (
 )
 from arp.schemas.portfolio_monitoring import AlertRule
 from arp.schemas.value_chain import LinkRule
-from arp.storage.issuer_sectors import IssuerSectorStore, apply_master
+from arp.storage.issuer_sectors import IssuerSectorStore, apply_master, apply_master_all
 from arp.storage.locks import KeyedLock
 
 
@@ -187,7 +187,8 @@ class PortfolioStore:
         return self._with_master(CompanyRef.model_validate(row)) if row else None
 
     def list_companies(self) -> list[CompanyRef]:
-        return [self._with_master(CompanyRef.model_validate(v)) for v in self._read_json(self.companies_path()).values()]
+        companies = [CompanyRef.model_validate(v) for v in self._read_json(self.companies_path()).values()]
+        return apply_master_all(companies, self._sectors)
 
     def _with_master(self, company: CompanyRef) -> CompanyRef:
         return apply_master(company, self._sectors) if self._sectors else company
