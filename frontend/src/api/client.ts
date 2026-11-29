@@ -44,7 +44,7 @@ import type {
   WorklistScopes,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
-import type { CompanyFactRow, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, ThemeLayers } from "../types";
+import type { CompanyFactRow, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RunQuality, ThemeLayers } from "../types";
 import type {
   RunScoringKind,
   DataIssue,
@@ -398,6 +398,7 @@ export const api = {
     request(`/api/themes/runs/${runId}/results?offset=${offset}&limit=${limit}`),
   getThemeLayers: (runId: string, asOf: string) =>
     request<ThemeLayers>(`/api/themes/runs/${encodeURIComponent(runId)}/layers?as_of=${encodeURIComponent(asOf)}`),
+  getThemeQuality: (runId: string) => request<RunQuality>(`/api/themes/runs/${encodeURIComponent(runId)}/quality`),
   submitThemeReview: (runId: string, body: unknown) =>
     request(`/api/themes/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
 
