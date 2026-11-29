@@ -56,6 +56,22 @@ describe("Risk factors section", () => {
     expect(section.querySelectorAll(".risk-list > li")).toHaveLength(2);
   });
 
+  it("shows 10 risks, then all of them, and 10 again after a theme change", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ fact_id: 100 + i, risk_id: `r${i + 1}`, heading: `Risk ${i + 1}.`,
+      theme: i < 11 ? "market" : "cyber", category: null, mitigations: [] }));
+    stub({ ...RISKS, risks: many });
+    render(<Company companyRef="TICKER:OXY" />);
+    const section = (await screen.findByRole("heading", { name: "Risk factors" })).closest("section")!;
+    await within(section).findByText("“Risk 1.”");
+    expect(section.querySelectorAll(".risk-list > li")).toHaveLength(10);
+    fireEvent.click(within(section).getByRole("button", { name: "Show all 12 risks" }));
+    expect(section.querySelectorAll(".risk-list > li")).toHaveLength(12);
+    expect(within(section).queryByRole("button", { name: /Show all/ })).toBeNull();
+    fireEvent.change(within(section).getByLabelText("Theme"), { target: { value: "market" } });
+    expect(section.querySelectorAll(".risk-list > li")).toHaveLength(10);
+    expect(within(section).getByRole("button", { name: "Show all 11 risks" })).toBeTruthy();
+  });
+
   it("opens the risk's trail", async () => {
     const fetch = stub(RISKS);
     Element.prototype.scrollIntoView = vi.fn(); // jsdom has none; the trail drawer scrolls its heading into view

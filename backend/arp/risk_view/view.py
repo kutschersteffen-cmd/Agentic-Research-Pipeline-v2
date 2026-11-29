@@ -6,6 +6,7 @@ import functools
 import json
 import logging
 import re
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -25,24 +26,78 @@ _BOLD = re.compile(r"font-weight\s*:\s*(bold|600|700)|font-style\s*:\s*italic", 
 logger = logging.getLogger(__name__)
 
 
+_BLOCKS = ("p", "div", "td", "li", "h1", "h2", "h3", "h4", "h5", "h6")
+
+
 def _html_headings(html: str) -> tuple[str, list[tuple[int, int, str]]]:
     """The 10-K text and its bold/italic headings as (start, end, heading), located in order (A3)."""
     soup = BeautifulSoup(html, "lxml")
     text = soup.get_text("\n")
-    found, seen, cursor = [], set(), 0
+    found, seen, cursor, start_block = [], set(), 0, None
     for el in soup.find_all(lambda t: t.name in ("b", "strong", "i", "em") or bool(_BOLD.search(t.get("style", "")))):
         if any(id(p) in seen for p in el.parents):
             continue
         seen.add(id(el))
         raw = el.get_text("\n").strip()
-        if not raw or is_start(" ".join(raw.split())):
+        block = el.find_parent(_BLOCKS)
+        block_id = id(block) if block is not None else None
+        if not raw or (block_id is not None and block_id == start_block):  # the rest of a split "ITEM 1A. RIS|K FACTORS"
+            continue
+        if is_start(" ".join(raw.split())):
+            start_block = block_id
             continue
         pos = text.find(raw, cursor)
         if pos < 0:
             continue
         cursor = pos + len(raw)
-        found.append((pos, cursor, " ".join(raw.split())))
-    return text, found
+        found.append((pos, cursor, " ".join(raw.split()), block_id))
+    return text, _drop_cross_references(text, _join_fragments(text, found))
+
+
+_SUBSCRIPT = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+
+
+def _join_fragments(text: str, found: list[tuple[int, int, str, int | None]]) -> list[tuple[int, int, str]]:
+    """One heading split over several bold runs of the same paragraph (a CO<sub>2</sub>, a styling change) is
+    joined back; runs in different paragraphs stay separate headings."""
+    out: list[tuple[int, int, str]] = []
+    last_block = None
+    for pos, end, h, block in found:
+        if out and block is not None and block == last_block and not text[out[-1][1]:pos].strip():
+            p0, _, prev = out[-1]
+            if len(h) <= 2 and h.isdigit() and prev[-1:].isalpha():  # a chemical subscript: CO + 2 = CO₂
+                h, sep = h.translate(_SUBSCRIPT), ""
+            else:
+                sep = "" if h[:1] in ".,;:)" else " "
+            out[-1] = (p0, end, f"{prev}{sep}{h}")
+        else:
+            out.append((pos, end, h))
+        last_block = block
+    return out
+
+
+_QUOTE_BEFORE = re.compile(r"[“\"—]\s*$")
+_QUOTE_AFTER = re.compile(r"^\s*[”\"]")
+
+
+def _drop_cross_references(text: str, found: list[tuple[int, int, str]]) -> list[tuple[int, int, str]]:
+    """A heading quoted inside a sentence (See “—Business Risks—…”) is a cross-reference, not a risk; its text
+    stays in the body of the risk around it."""
+    return [(pos, end, h) for pos, end, h in found
+            if not (_QUOTE_BEFORE.search(text[max(0, pos - 3):pos]) or _QUOTE_AFTER.match(text[end:end + 3])
+                    or h.startswith(("“", '"', "—")))]
+
+
+# Longer than 40 characters but still a group heading, not a risk: "Risks Related to Our Industry", "GENERAL RISK
+# FACTORS", "Indebtedness, Capital Markets and Financial Risks". A heading naming the company (Us, Our, We) is a risk.
+_GROUP = re.compile(r"^(risks? (related|relating) to\b|other risk factors\b)|risk factors$", re.I)
+_BOILERPLATE = re.compile(r"forward-looking statements|safe harbor|private securities litigation reform act", re.I)
+
+
+def _is_group_heading(h: str) -> bool:
+    if _GROUP.search(h) or (h.upper() == h and any(c.isalpha() for c in h)):
+        return True
+    return h.endswith("Risks") and not re.search(r"\b(we|us|our)\b", h, re.I)
 
 
 def _line_headings(text: str) -> list[tuple[int, int, str]]:
@@ -54,6 +109,40 @@ def _line_headings(text: str) -> list[tuple[int, int, str]]:
             found.append((offset, offset + len(line), s))
         offset += len(line) + 1
     return found
+
+_INTRO = re.compile(r"\b(consider|following)\b", re.I)
+# A short heading is a group ("Operational efficiency.") unless it reads as a risk ("We may have additional tax liabilities.")
+_SHORT_RISK = re.compile(r"\b(we|our|may|could|might)\b", re.I)
+
+
+def _html_risks(text: str, inside: list[tuple[int, int, str]], end: int) -> list[tuple[int, int, str, str | None, int]]:
+    """The 10-K headings that are risks, as (start, end, heading, category, body end). Group headings, intro lines
+    and colon run-ins set the category; forward-looking boilerplate is dropped. A risk sentence straight followed by
+    sub-headings (Microsoft) keeps them, and their text, in its body up to the next risk sentence. A heading seen three
+    times or more is page furniture (a running header, a "Table of Contents" link) and is skipped as if it were body
+    text, and so is one with fewer than three letters (a page number, a bullet)."""
+    seen = Counter(h.casefold() for _, _, h in inside)
+    inside = [h for h in inside if seen[h[2].casefold()] < 3 and sum(c.isalpha() for c in h[2]) >= 3]
+    out, category, n = [], None, 0
+    while n < len(inside):
+        pos, h_end, heading = inside[n]
+        nxt = n + 1
+        body_end = inside[nxt][0] if nxt < len(inside) else end
+        if _BOILERPLATE.search(heading):
+            n = nxt
+            continue
+        empty = not text[h_end:body_end].strip()
+        if empty and len(heading) > 40 and heading.endswith(".") and not _INTRO.search(heading) and nxt < len(inside):
+            while nxt < len(inside) and not inside[nxt][2].endswith("."):
+                nxt += 1
+            body_end = inside[nxt][0] if nxt < len(inside) else end
+        elif (len(heading) <= 40 and not (heading.endswith(".") and _SHORT_RISK.search(heading))) or _is_group_heading(heading) or heading.endswith(":") or empty:
+            category = heading
+            n = nxt
+            continue
+        out.append((pos, h_end, heading, category, body_end))
+        n = nxt
+    return out
 
 
 @functools.cache
@@ -125,16 +214,15 @@ async def build_risk_view(path: Path, company_id: str, fiscal_year: int, llm, pr
     start, end = span
     section = "Item 1A" if re.match(r"Item\s+1A\b", clean(text[start:].split("\n", 1)[0]), re.I) else "Item 3.D"
     inside = [h for h in headings if start <= h[0] < end]
-    risks, category = [], None
-    for n, (pos, h_end, heading) in enumerate(inside):
-        if html and len(heading) <= 40:
-            category = heading
-            continue
-        if not grounding.is_grounded(heading, text):
-            continue
+    spans = _html_risks(text, inside, end) if html else [
+        (pos, h_end, heading, None, inside[n + 1][0] if n + 1 < len(inside) else end)
+        for n, (pos, h_end, heading) in enumerate(inside)]
+    risks = []
+    for pos, h_end, heading, category, body_end in spans:
         body_start = h_end
-        body_end = inside[n + 1][0] if n + 1 < len(inside) else end
         body = text[body_start:body_end]
+        if not grounding.is_grounded(" ".join(text[pos:h_end].split()), text):  # the source span: CO₂ reads CO 2 there
+            continue
         result, _ = await llm.complete_structured(system=MITIGATION_SYSTEM, prompt=mitigation_prompt(heading, body),
                                                   output_model=MitigationQuotes)
         mitigations = []
@@ -147,7 +235,7 @@ async def build_risk_view(path: Path, company_id: str, fiscal_year: int, llm, pr
                 at = body.find(quote)
                 mitigations.append({"quote": quote, "page": grounding._page_for_offset(page_breaks, body_start + at if at >= 0 else pos)})
         locator = {"section": section} if html else {"page": grounding._page_for_offset(page_breaks, pos)}
-        risks.append({"id": f"r{len(risks) + 1}", "heading": heading, "category": category if html else None,
+        risks.append({"id": f"r{len(risks) + 1}", "heading": heading, "category": category,
                       "theme": _theme(heading), **locator, "change": None, "prior_id": None, "mitigations": mitigations})
     if prior is not None:
         risks = _year_on_year(risks, [r for r in prior.get("risks", []) if r.get("change") != "dropped"])

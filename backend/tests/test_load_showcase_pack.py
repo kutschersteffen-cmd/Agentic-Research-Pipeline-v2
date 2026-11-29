@@ -186,7 +186,7 @@ def test_all_steps_no_documents(pg, pack, capsys, monkeypatch, tmp_path):  # AC-
     i = out.index("ok documents: 0 of 14 present")
     assert out[i + 1:i + 15] == [f"  missing: {n}" for n in names]
     assert out[i + 15:] == ["skip argus-capex: no document present", "skip argus-plan: no document present",
-                            "ok us_risk_factors: 20 companies, 643 risks, 272 mitigations, 1558 facts (1558 new)"]
+                            "ok us_risk_factors: 20 companies, 563 risks, 272 mitigations, 1398 facts (1398 new)"]
     assert code == 0 and api.calls == []
 
 
