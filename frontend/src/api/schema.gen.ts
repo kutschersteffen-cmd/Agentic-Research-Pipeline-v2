@@ -1431,6 +1431,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emerging-themes/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Signal Health */
+        get: operations["get_signal_health_api_emerging_themes_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emerging-themes/light-scan-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Light Scan Schedule */
+        get: operations["get_light_scan_schedule_api_emerging_themes_light_scan_schedule_get"];
+        /** Update Light Scan Schedule */
+        put: operations["update_light_scan_schedule_api_emerging_themes_light_scan_schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/emerging-themes/runs": {
         parameters: {
             query?: never;
@@ -5436,6 +5471,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/themes/runs/{run_id}/exposure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Exposure
+         * @description One row per company of a theme run: revenue share, momentum, tier and role; computed on read.
+         */
+        get: operations["get_company_exposure_api_themes_runs__run_id__exposure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/themes/runs/{run_id}/layers": {
         parameters: {
             query?: never;
@@ -8081,6 +8136,63 @@ export interface components {
             /** Traceback */
             traceback: string | null;
         };
+        /** CompanyExposure */
+        CompanyExposure: {
+            /** Rows */
+            rows: components["schemas"]["CompanyExposureRow"][];
+            /** Run Id */
+            run_id: string;
+            thresholds: components["schemas"]["ExposureThresholds"];
+        };
+        /** CompanyExposureActivity */
+        CompanyExposureActivity: {
+            /** Activity Id */
+            activity_id: string;
+            /** Activity Name */
+            activity_name: string;
+            /** Basis */
+            basis: string | null;
+            /** Relation */
+            relation: string | null;
+            /** Role */
+            role: string | null;
+            /** Share */
+            share: number | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /** Verdict */
+            verdict: string;
+        };
+        /** CompanyExposureRow */
+        CompanyExposureRow: {
+            /** Activities */
+            activities: components["schemas"]["CompanyExposureActivity"][];
+            /** Company Id */
+            company_id: string;
+            /** Momentum */
+            momentum: number | null;
+            /** Momentum Band */
+            momentum_band: string | null;
+            momentum_signals: components["schemas"]["MomentumSignals"];
+            /** Name */
+            name: string;
+            /** Needs Check */
+            needs_check: boolean;
+            /** Role */
+            role: string | null;
+            /** Share */
+            share: number | null;
+            /** Share Basis */
+            share_basis: string | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /** Tier */
+            tier: string;
+        };
         /** CompanyFactRow */
         CompanyFactRow: {
             /** Basis */
@@ -9078,6 +9190,11 @@ export interface components {
         EmergingThemesRunRequest: {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
+            /**
+             * Fetch
+             * @default true
+             */
+            fetch: boolean;
             /** Universe Path */
             universe_path?: string | null;
         };
@@ -9236,6 +9353,15 @@ export interface components {
              * @description Share of this node's sales that ends up as the target's purchases.
              */
             share: number;
+        };
+        /** ExposureThresholds */
+        ExposureThresholds: {
+            /** Majority */
+            majority: number;
+            /** Partial */
+            partial: number;
+            /** Pure Play */
+            pure_play: number;
         };
         /**
          * FactStatus
@@ -10022,6 +10148,23 @@ export interface components {
          * @enum {string}
          */
         LifecycleStage: "ideation" | "innovation" | "commercialization" | "mature";
+        /** LightScanScheduleConfig */
+        LightScanScheduleConfig: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Interval Hours
+             * @default 24
+             */
+            interval_hours: number;
+            /** Last Scan Id */
+            last_scan_id?: string | null;
+            /** Next Run At */
+            next_run_at?: string | null;
+        };
         /**
          * LinkRule
          * @description An analyst's (or Scope 6's LLM) link of a company or taxonomy activity to value-chain nodes, stored as
@@ -10123,6 +10266,15 @@ export interface components {
             /** Source Notes */
             source_notes: string;
             theme: components["schemas"]["ThemeDefinition"];
+        };
+        /** MomentumSignals */
+        MomentumSignals: {
+            /** Capex */
+            capex: number | null;
+            /** Mentions */
+            mentions: number | null;
+            /** Rd */
+            rd: number | null;
         };
         /** MonthlyRunRequest */
         MonthlyRunRequest: {
@@ -12406,6 +12558,45 @@ export interface components {
             node_id: string;
             /** Shock Meur */
             shock_meur: number;
+        };
+        /** SignalHealthResponse */
+        SignalHealthResponse: {
+            /** Scans */
+            scans: components["schemas"]["SignalScan"][];
+        };
+        /** SignalScan */
+        SignalScan: {
+            /** Fetch Failures */
+            fetch_failures?: {
+                [key: string]: number;
+            };
+            /** Finished At */
+            finished_at: string;
+            /** Items Fetched */
+            items_fetched: {
+                [key: string]: number;
+            };
+            /** Items New */
+            items_new: {
+                [key: string]: number;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "light" | "full";
+            /** Lag Hours */
+            lag_hours?: {
+                [key: string]: number | null;
+            };
+            /** Run Id */
+            run_id?: string | null;
+            /** Scan Id */
+            scan_id?: string;
+            /** Started At */
+            started_at: string;
+            /** Unclustered Share */
+            unclustered_share?: number | null;
         };
         /** SkippedUpload */
         SkippedUpload: {
@@ -16783,6 +16974,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_signal_health_api_emerging_themes_health_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalHealthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_light_scan_schedule_api_emerging_themes_light_scan_schedule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LightScanScheduleConfig"];
+                };
+            };
+        };
+    };
+    update_light_scan_schedule_api_emerging_themes_light_scan_schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LightScanScheduleConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LightScanScheduleConfig"];
                 };
             };
             /** @description Validation Error */
@@ -22497,6 +22772,13 @@ export interface operations {
                     };
                 };
             };
+            /** @description Not allowed to approve */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -24204,6 +24486,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_exposure_api_themes_runs__run_id__exposure_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyExposure"];
                 };
             };
             /** @description Validation Error */
