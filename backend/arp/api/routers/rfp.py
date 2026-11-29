@@ -17,6 +17,7 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import run_alive
+from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
@@ -34,7 +35,6 @@ from arp.schemas.rfp import (
     RfpProjectOut,
     RfpProjectSummary,
 )
-from arp.storage.document_blob_store import upload_or_fail
 
 router = APIRouter(prefix="/api/rfp", tags=["rfp"])
 _approver = require_role("approver")

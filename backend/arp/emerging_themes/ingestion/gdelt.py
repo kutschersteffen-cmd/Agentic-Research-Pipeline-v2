@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 
 import httpx
 
-from arp.emerging_themes.ingestion.base import MentionSource
+from arp.emerging_themes.ingestion.base import MentionSource, get_with_retries
 from arp.schemas.emerging_themes import MentionSourceType, RawMention
 
 logger = logging.getLogger(__name__)
@@ -39,15 +39,23 @@ class GdeltSource(MentionSource):
 
     name = "gdelt"
 
-    def __init__(self, query_terms: list[str] | None = None, max_records: int = 75) -> None:
+    def __init__(
+        self,
+        query_terms: list[str] | None = None,
+        max_records: int = 75,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self._query_terms = query_terms or _DEFAULT_QUERY_TERMS
         self._max_records = max_records
+        self._transport = transport
 
     async def fetch(self, since: datetime) -> list[RawMention]:
+        self.failed_requests = 0
         mentions: list[RawMention] = []
         start = since.strftime("%Y%m%d%H%M%S")
-        end = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        end = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+        async with httpx.AsyncClient(timeout=30.0, transport=self._transport) as client:
             for term in self._query_terms:
                 params = {
                     "query": term,
@@ -59,10 +67,10 @@ class GdeltSource(MentionSource):
                     "enddatetime": end,
                 }
                 try:
-                    resp = await client.get(_DOC_URL, params=params)
-                    resp.raise_for_status()
+                    resp = await get_with_retries(client, _DOC_URL, params=params)
                     payload = resp.json()
                 except (httpx.HTTPError, ValueError) as exc:
+                    self.failed_requests += 1
                     logger.warning("GDELT query failed for %r: %s", term, exc)
                     continue
                 mentions.extend(self._parse_articles(payload))

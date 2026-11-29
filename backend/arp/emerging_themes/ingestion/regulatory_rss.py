@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from arp.emerging_themes.ingestion.base import MentionSource
+from arp.emerging_themes.ingestion.base import MentionSource, get_with_retries
 from arp.schemas.emerging_themes import MentionSourceType, RawMention
 
 logger = logging.getLogger(__name__)
@@ -30,20 +30,34 @@ class RegulatoryRssSource(MentionSource):
 
     name = "regulatory_rss"
 
-    def __init__(self, feed_urls: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        user_agent: str,
+        feed_urls: list[str] | None = None,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._user_agent = user_agent
         self._feed_urls = feed_urls or _DEFAULT_FEED_URLS
+        self._transport = transport
 
     async def fetch(self, since: datetime) -> list[RawMention]:
         import feedparser
 
+        self.failed_requests = 0
         mentions: list[RawMention] = []
         seen_guids: set[str] = set()
-        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            headers={"User-Agent": self._user_agent},
+            timeout=30.0,
+            follow_redirects=True,
+            transport=self._transport,
+        ) as client:
             for feed_url in self._feed_urls:
                 try:
-                    resp = await client.get(feed_url)
-                    resp.raise_for_status()
+                    resp = await get_with_retries(client, feed_url)
                 except httpx.HTTPError as exc:
+                    self.failed_requests += 1
                     logger.warning("Regulatory RSS fetch failed for %s: %s", feed_url, exc)
                     continue
                 parsed = feedparser.parse(resp.content)

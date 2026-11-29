@@ -19,10 +19,10 @@ from arp.extraction.pipeline import load_run_schema
 from arp.golden_set.export import final_decisions
 from arp.grounding import _normalize, _normalize_with_offsets
 from arp.ingestion.doc_tree import _walk, build_doc_tree
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.local_files import LocalFileDocumentSource, parse_file_to_text_with_pages, parser_version
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.normalise.locale import decimal_for, detect_language
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.presets.registry import PRESETS
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.embeddings import EMBED_KEYS

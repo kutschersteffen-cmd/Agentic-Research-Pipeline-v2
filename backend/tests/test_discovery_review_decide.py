@@ -15,10 +15,10 @@ from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.discovery import crawler, downloader
 from arp.discovery.downloader import CAPTURE_LOG
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.local_files import LocalFileDocumentSource
+from arp.platform.storage.document_blob_store import blob_store_for
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef
-from arp.storage.document_blob_store import blob_store_for
 from tests.discovery_review_support import C1, C2, URL_A, URL_B, Bodies, run_discovery_for, sha, site
 
 pytestmark = pytest.mark.usefixtures("pg")
