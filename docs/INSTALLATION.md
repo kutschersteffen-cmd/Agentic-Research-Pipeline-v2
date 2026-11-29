@@ -427,12 +427,13 @@ ARP_LLM_VERIFIER_MODEL=gemini-3.6-flash
 # The defaults name a model your Vertex project may not offer, so set both.
 ARP_GEMINI_FALLBACK_MODEL=gemini-3.6-flash
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-3.6-flash
-# Behind the bank's Gemini gateway instead of Vertex (the model names carry the location, e.g. -eu-xb):
-# ARP_GEMINI_BASE_URL=<gateway URL, only in this file>
-# ARP_GEMINI_TOKEN_PROVIDER=<module:ClassName of your token provider>
-# ARP_LLM_MODEL=gemini-3.5-flash-eu-xb
-# ARP_GEMINI_FALLBACK_MODEL=gemini-3.5-flash-eu-xb
-# ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<a second approved model, e.g. a Pro model>
+# Behind the bank's Gemini gateway instead of Vertex (the model names carry the location, e.g. -eu):
+# ARP_GEMINI_BASE_URL=https://<bank-gateway-host>
+# ARP_GEMINI_TOKEN_PROVIDER=arp.platform.llm.gcloud_token:GcloudTokenProvider
+# ARP_LLM_MODEL=gemini-3.8-flash-eu
+# ARP_LLM_VERIFIER_MODEL=gemini-4-argon-eu
+# ARP_GEMINI_FALLBACK_MODEL=gemini-3.8-flash-eu
+# ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-4-argon-eu
 
 # Postgres: either your own server ...
 ARP_POSTGRES_DSN=postgresql+psycopg://<user>:<password>@<host>:5432/arp
@@ -454,16 +455,19 @@ ARP_TRUSTED_HOSTS=["*"]
 instead of Vertex or an API key, set these instead of `ARP_GEMINI_USE_VERTEX`, `ARP_GCP_PROJECT` and `ARP_GCP_LOCATION`:
 
 ```ini
-ARP_GEMINI_BASE_URL=https://<your-gateway>          # keep the real address in .env, never in the repo
-ARP_GEMINI_TOKEN_PROVIDER=<module>:<ProviderClass>  # e.g. bank_auth:GoogleOAuthTokenProvider, importable on PYTHONPATH
-ARP_LLM_MODEL=<model-name-with-location>            # e.g. gemini-3.5-flash-eu-xb
+ARP_GEMINI_BASE_URL=https://<bank-gateway-host>     # keep the real address in .env, never in the repo
+ARP_GEMINI_TOKEN_PROVIDER=arp.platform.llm.gcloud_token:GcloudTokenProvider  # or <module>:<ProviderClass>
+ARP_LLM_MODEL=<model-name-with-location>            # e.g. gemini-3.8-flash-eu
 ARP_LLM_VERIFIER_MODEL=<model-name-with-location>
 ARP_GEMINI_FALLBACK_MODEL=<model-name-with-location>
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<model-name-with-location>
 ```
 
-The provider class is built once per process with no arguments; its `token` attribute is read before every call and the client
-is rebuilt when it changes, so a token that expires during a long run is renewed. `scripts/launch_jupyter.sh check`
+The token goes in as the API key, on the gateway's `v1beta` API. `GcloudTokenProvider` runs `gcloud auth
+print-access-token` (gcloud on PATH, signed in); a provider class of your own is built once per process with no arguments
+and needs a `token` attribute. Each client reuses a token for `ARP_GEMINI_TOKEN_TTL_SECONDS` (default 2700, 45 min; gcloud
+tokens live about an hour), then reads it again; after a 401/403 it reads a new one at once and resends the call. LLM and
+embedding calls (`ARP_EMBED_MODEL=gemini`, `ARP_GEMINI_EMBED_MODEL=gemini-embedding-001-eu`) work the same way. `scripts/launch_jupyter.sh check`
 sends one test call to the extractor model and one to the verifier model.
 A coding agent doing this setup in the bank follows `docs/CORP_AGENT_INSTRUCTIONS.md`: it edits only `backend/.env`.
 

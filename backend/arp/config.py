@@ -39,8 +39,28 @@ class Settings(BaseSettings):
     gemini_token_provider: str | None = Field(
         default=None,
         description="Short-lived token instead of ARP_GEMINI_API_KEY, as `module:Name`: a class (built once with no "
-        "arguments) or an object whose `token` attribute is read before every call, so an expiring OAuth token is "
-        "renewed. The module must be importable, e.g. on PYTHONPATH.",
+        "arguments) or an object whose `token` attribute is read again every gemini_token_ttl_seconds and after a "
+        "401/403, so an expiring OAuth token is renewed. The module must be importable, e.g. on PYTHONPATH.",
+    )
+    gemini_token_ttl_seconds: int = Field(
+        default=2700,
+        ge=0,
+        description="How long a GeminiClient reuses a token from gemini_token_provider before reading it again (gcloud "
+        "access tokens live about an hour; 2700 s = 45 min). 0 reads it before every call.",
+    )
+    gemini_timeout_seconds: float = Field(
+        default=180.0,
+        gt=0,
+        description="Timeout of one Gemini generate call. Long structured answers with thinking can take minutes, so "
+        "this is longer than the embedding one.",
+    )
+    gemini_embed_timeout_seconds: float = Field(default=30.0, gt=0, description="Timeout of one Gemini embedding call.")
+    gemini_timeout_retries: int = Field(
+        default=1,
+        ge=0,
+        le=3,
+        description="How often a Gemini call that timed out is sent again before the timeout is raised. 408/429/5xx "
+        "answers are retried by the SDK itself (up to 4 times, exponential backoff).",
     )
     gcp_project: str | None = Field(default=None, description="Google Cloud project for Vertex AI calls.")
     gcp_location: str = Field(default="global", description="Vertex AI location.")
