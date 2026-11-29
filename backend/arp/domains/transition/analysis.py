@@ -1,19 +1,19 @@
 """Plan Analysis (Screen 1): the project's companies with their live dimension cells, and one company's page.
 
 Everything is read at request time from the company inputs and Argus values (D21) and the project's live overlays, so a ratified
-barrier cell or pathway shows on the next read (spec transition-intel-workbench §2, Screen 1; D13, D21).
+barrier cell or pathway shows on the next read (spec transition-intel-workbench §2, Screen 1; D13, D21). Lever verdicts come
+from the evidence audit (`audit.lever_rows`).
 """
 
 from __future__ import annotations
 
 from arp.domains.argus.public import PRESETS
-from arp.domains.transition.argus_values import project_companies
+from arp.domains.transition.argus_values import TRANSITION_PRESETS, project_companies
+from arp.domains.transition.audit import lever_rows, lowest_barrier
 from arp.domains.transition.overlays import barrier_matrix, indicators, pathways
 from arp.domains.transition.store import NotFound
 
-COVERAGE_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch_transition_plan_actions",
-                    "sch_transition_delivery_kpis")
-_RANK = {"L": 0, "M": 1, "H": 2}
+COVERAGE_PRESETS = TRANSITION_PRESETS
 _CAPEX_RY = "tc_lowcarbon_capex_share_pct"
 _CAPEX_RY1 = "tc_lowcarbon_capex_share_pct_planned"
 
@@ -34,46 +34,6 @@ def _coverage(values: dict, given: float | None, preset_fields: dict[str, list[s
                         "missing": [f for f in fields if f not in have]}
     pct = given if given is not None else round(sum(p["pct"] for p in presets.values()) / len(presets), 1)
     return {"pct": pct, "presets": presets}
-
-
-def _tech_rating(matrix: dict, criteria: dict, sector: str | None, region: str | None, code: str | None):
-    """(criterion code, live rating) of a lever's Tech barrier (D21), or (None, None) when nothing matches."""
-    if region is None:
-        return None, None
-    if code:
-        cell = matrix["cells"].get(code, {}).get(region)
-        return (code, cell["rating"]) if cell else (code, None)
-    tech = [c for c, crit in criteria.items() if crit.get("sector") == sector and crit.get("category") == "Technology"]
-    rated = [(c, matrix["cells"][c][region]["rating"]) for c in tech if region in matrix["cells"].get(c, {})]
-    rated = [(c, r) for c, r in rated if r in _RANK]
-    return min(rated, key=lambda x: _RANK[x[1]]) if rated else (None, None)
-
-
-def _verdict(lever: dict, rating: str | None) -> str:
-    """D13, in order: funding and delay first, then the Tech barrier."""
-    needed, allocated = lever.get("capex_needed"), lever.get("capex_allocated")
-    if lever.get("status") == "Delayed" or (needed and (allocated or 0) / needed < 1.0):
-        return "unfunded_delayed"
-    if rating in ("M", "L"):
-        return "tech_barrier_dependent"
-    return "credible" if rating == "H" else "no_barrier_match"
-
-
-def lever_audit(inputs: dict, matrix: dict) -> tuple[list[dict], float | None]:
-    """Each lever with its matched Tech barrier and D13 verdict, and `abatement_on_l_or_m_tech_pct`."""
-    criteria = {c["code"]: c for c in matrix["criteria"]}
-    rows, total, at_risk = [], 0.0, 0.0
-    for lever in inputs.get("levers") or []:
-        region = lever.get("region") or inputs.get("region")
-        code, rating = _tech_rating(matrix, criteria, inputs.get("sector"), region, lever.get("criterion_code"))
-        share = lever.get("promised_abatement_share") or 0.0
-        total += share
-        if rating in ("M", "L"):
-            at_risk += share
-        rows.append({**lever, "region": region, "matched_criterion": code, "tech_rating": rating,
-                     "verdict": _verdict(lever, rating)})
-    pct = round(at_risk / total * 100, 1) if rows and total else (0.0 if rows else None)
-    return rows, pct
 
 
 def _sector_barriers(matrix: dict, sector: str | None) -> list[dict]:
@@ -114,9 +74,9 @@ def _company_row(ref: str, inputs: dict, matrix: dict, paths: dict[str, dict], p
     actual = values.get(_CAPEX_RY)
     bench = pathway.get("low_carbon_capex_pct") if pathway else None
     gap = round(actual - bench, 1) if isinstance(actual, int | float) and bench is not None else None
-    levers, at_risk = lever_audit(inputs, matrix)
-    criteria = {c["code"]: c for c in matrix["criteria"]}
-    _, live_barrier = _tech_rating(matrix, criteria, sector, region, None)
+    levers, at_risk = lever_rows(inputs, matrix)
+    live = [c for c in matrix["criteria"] if c["status"] != "proposed"]
+    tech = lowest_barrier(matrix["cells"], live, sector, "Technology", region)
     return {
         "issuer_ref": ref, "company": inputs.get("company") or ref, "sector": sector, "region": region,
         "walk_talk": _walk_talk(inputs, kinds),
@@ -124,7 +84,7 @@ def _company_row(ref: str, inputs: dict, matrix: dict, paths: dict[str, dict], p
         "capex": {"actual_pct": actual, "benchmark_pct": bench, "gap_pp": gap,
                   "benchmark_status": pathway.get("status") if pathway else None},
         "redlines": {"breached": inputs.get("redlines_breached") or 0, "flags": inputs.get("consistency_flags") or 0,
-                     "barrier_rating": live_barrier},
+                     "barrier_rating": tech["rating"] if tech else None},
         "abatement_on_l_or_m_tech_pct": at_risk,
         "coverage": _coverage(values, inputs.get("coverage_pct"), preset_fields),
         "_levers": levers,
