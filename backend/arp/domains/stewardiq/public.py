@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
+from arp.domains.stewardiq.reporting import layer_a, layer_b, runs
+from arp.domains.stewardiq.reporting.voice_demo import voice_demo_seed
 from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from arp.rfp.store import project_out, project_summaries, questions_of
 from arp.stewardship.notes import NoteLog
@@ -31,5 +33,9 @@ __all__ = [
     "project_summaries",
     "questions_of",
     "start_fill",
+    "layer_a",
+    "layer_b",
+    "runs",
+    "voice_demo_seed",
     "wait_for_fill",
 ]
