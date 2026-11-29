@@ -3020,6 +3020,9 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-verdict-tech_barrier_dependent { color: var(--mid); }
 .ti-verdict-unfunded_delayed { color: var(--low); }
 .ti-verdict-no_barrier_match { color: var(--muted); }
+.ti-barrier-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--text-xs); }
+.ti-barrier-list li { display: flex; gap: var(--s-1); align-items: center; white-space: nowrap; }
+.ti-lever-table .ti-verdict { white-space: normal; }
 
 .ti-tabs { flex-wrap: wrap; margin-bottom: var(--s-3); }
 .ti-tabs button.nav-tab { border: 0; cursor: pointer; }
@@ -3057,6 +3060,67 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-viewer-nav { margin: 0; }
 .ti-viewer-frame { flex: 1; min-height: 320px; border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: white; }
 @media (max-width: 980px) {
-  .ti-focus-grid { grid-template-columns: 1fr; }
+  .ti-focus-grid { grid-template-columns: minmax(0, 1fr); }
   .ti-viewer { position: static; height: 70vh; }
 }
+
+/* --- Transition Intel workbench, slice 6: Scorecard, Assessments & Rankings, Extraction Schemas --- */
+.ti-sc-bar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
+.ti-sc-bar > p { flex-basis: 100%; margin: 0; }
+.ti-versions { display: flex; gap: var(--s-1_5); align-items: center; flex-wrap: wrap; }
+button.ti-ver { display: inline-flex; align-items: center; gap: var(--s-1); padding: var(--s-1) var(--s-2); background: transparent; color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: var(--font-mono); cursor: pointer; }
+button.ti-ver.on { border-color: var(--text); background: var(--accent-tint); }
+button.ti-ver .ti-status.proposed-tag { margin: 0; }
+.ti-layer { margin: var(--s-5) 0 var(--s-2); font-size: var(--text-sm); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.ti-group-head, .ti-cap-row, .ti-meta { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
+.ti-group-name { font-weight: 600; align-self: center; flex: 1 1 10rem; }
+.ti-cap-row { margin-top: var(--s-2); padding: var(--s-2); border: 1px solid var(--panel-border); }
+.ti-sc-table td { vertical-align: top; }
+.ti-sc-table input[list] { min-width: 14rem; }
+.ti-rule { display: flex; flex-direction: column; gap: var(--s-1); min-width: 16rem; }
+.ti-lines { width: 100%; min-width: 14rem; font-size: var(--text-xs); }
+.ti-gates { display: flex; flex-direction: column; gap: var(--s-2); border: 1px solid var(--panel-border); padding: var(--s-3); margin: 0; }
+.ti-gates legend { color: var(--muted); font-size: var(--text-sm); padding: 0 var(--s-1); }
+.ti-scale { margin-top: var(--s-2); }
+.ti-trace .ti-trace-group th { background: var(--well); font-weight: 600; text-align: left; }
+.ti-final { display: flex; flex-wrap: wrap; gap: var(--s-6); align-items: flex-end; margin: var(--s-3) 0; padding: var(--s-3); border: 1px solid var(--field-border); }
+.ti-final > div { display: flex; flex-direction: column; gap: var(--s-1); }
+.ti-final .ti-tags { flex-direction: row; gap: var(--s-1_5); }
+.ti-sub-h { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); font-weight: 600; }
+.ti-dist { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; max-width: 420px; }
+.ti-dist li { display: grid; grid-template-columns: 3rem 1fr 2rem; gap: var(--s-2); align-items: center; }
+.ti-dist-bar { height: 8px; background: var(--text); min-width: 2px; }
+.ti-rank .ti-company { text-align: left; padding: 0; }
+.ti-letter-main { font-weight: 600; }
+.ti-handoff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-4); }
+.ti-handoff-grid > div { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
+.ti-cohort { display: flex; flex-direction: column; gap: var(--s-1); max-height: 11rem; overflow-y: auto; border: 1px solid var(--panel-border); padding: var(--s-2); margin: 0; width: 100%; }
+.ti-override { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; margin-top: var(--s-2); }
+.ti-studio { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.ti-blocks { position: sticky; top: calc(var(--topbar-h) + 12px); max-height: calc(100vh - 24px - var(--topbar-h)); overflow-y: auto; }
+.ti-blocks .ti-search { margin: 0 0 var(--s-2); width: 100%; min-width: 0; }
+.ti-field-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; }
+button.ti-field-pick { display: flex; justify-content: space-between; align-items: center; gap: var(--s-1); width: 100%; padding: var(--s-1) var(--s-1_5); background: transparent; color: var(--text); border: 1px solid transparent; border-radius: var(--r-sm); text-align: left; cursor: pointer; font-size: var(--text-xs); overflow: hidden; }
+button.ti-field-pick:hover { background: var(--accent-tint); }
+button.ti-field-pick.on { border-color: var(--text); background: var(--accent-tint); }
+.ti-err-dot { flex: none; width: 8px; height: 8px; background: var(--low); }
+.ti-fs { border: 1px solid var(--panel-border); padding: var(--s-3); margin: 0 0 var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); }
+.ti-fs legend { padding: 0 var(--s-1); color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.ti-doc-types { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); border: 0; padding: 0; margin: var(--s-2) 0 0; }
+.ti-doc-types legend { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--s-1); }
+/* StewardIQ worklist: a grade that came from a ratified Transition Intel assessment (D14). */
+.live-tag { display: inline-block; margin-left: var(--s-1_5); padding: 0 var(--s-1); border: 1px solid var(--text); border-radius: 2px; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text); vertical-align: baseline; white-space: nowrap; }
+@media (max-width: 980px) {
+  .ti-studio { grid-template-columns: 1fr; }
+  .ti-blocks { position: static; max-height: 18rem; }
+}
+.ti-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.ti-final .stat-label { color: var(--muted); font-size: var(--text-xs); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+.ti-sc-inds { margin-top: var(--s-2); }
+.ti-sc-inds > summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); padding: var(--s-1) 0; }
+.ti-remove { margin-left: auto; }
+.ti-add-group { margin-bottom: var(--s-2); }
+.ti-gates { align-self: start; }
+.ti-trace-details { border-bottom: 1px solid var(--panel-border); }
+.ti-trace-details > summary { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1_5) 0; cursor: pointer; font-size: var(--text-sm); }
+.ti-trace-details .ti-trace { margin-bottom: var(--s-2); }

@@ -451,9 +451,10 @@ def _shown(v: float | None) -> str:
     return "n/a" if v is None else f"{v:.3f}"
 
 
-def _score_split(labels: list[str], rows: list[dict], grounded: int, citations: int) -> dict:
-    """One split's metrics over its per-case rows (spec theme-precision-scorecard, slice 1)."""
-    put_in = [r for r in rows if r["put_in"]]
+_EXPOSED = ("exposed_disclosed", "exposed_undisclosed")
+
+
+def _confidence_bins(rows: list[dict]) -> list[dict]:
     bins = [{"low": low, "high": high, "calls": 0, "correct": 0, "rate": None} for low, high in _CONFIDENCE_BINS]
     for r in rows:
         if r["confidence"] is not None:
@@ -462,6 +463,13 @@ def _score_split(labels: list[str], rows: list[dict], grounded: int, citations: 
             b["correct"] += r["correct"]
     for b in bins:
         b["rate"] = _ratio(b["correct"], b["calls"])
+    return bins
+
+
+def _score_split(labels: list[str], rows: list[dict], grounded: int, citations: int) -> dict:
+    """One split's metrics over its per-case rows (spec theme-precision-scorecard, slice 1)."""
+    put_in = [r for r in rows if r["put_in"]]
+    bins = _confidence_bins(rows)
     return {
         "companies": len(rows),
         "labels": {label: sum(r["label"] == label for r in rows) for label in labels},
@@ -473,6 +481,29 @@ def _score_split(labels: list[str], rows: list[dict], grounded: int, citations: 
                                     sum(r["label"] == "peripheral" for r in rows)),
         "quotes_found": _ratio(grounded, citations),
         "confidence": bins,
+        "cases": rows,
+    }
+
+
+def _score_risk_split(labels: list[str], rows: list[dict], grounded: int, citations: int) -> dict:
+    """A risk split's metrics (spec theme-risk-mode, slice 3); `not_assessed` counts as a wrong label."""
+    put_in = [r for r in rows if r["put_in"]]
+
+    def recall(label: str) -> float | None:
+        return _ratio(sum(r["predicted"] == label for r in rows if r["label"] == label),
+                      sum(r["label"] == label for r in rows))
+
+    return {
+        "companies": len(rows),
+        "labels": {label: sum(r["label"] == label for r in rows) for label in labels},
+        "not_assessed": sum(not r["assessed"] for r in rows),
+        "put_in": len(put_in),
+        "precision": _ratio(sum(r["label"] in _EXPOSED for r in put_in), len(put_in)),
+        "recall_exposed_disclosed": recall("exposed_disclosed"),
+        "recall_exposed_undisclosed": recall("exposed_undisclosed"),
+        "label_accuracy": _ratio(sum(r["predicted"] == r["label"] for r in rows), len(rows)),
+        "quotes_found": _ratio(grounded, citations),
+        "confidence": _confidence_bins(rows),
         "cases": rows,
     }
 
@@ -493,9 +524,6 @@ def _theme_golden_set(set_name: str):
     except ValueError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from None
-    if golden.kind == "risk":
-        typer.echo(f"Risk sets can't be scored yet: {golden.set_id}", err=True)
-        raise typer.Exit(1)
     return golden, set_dir
 
 
@@ -511,6 +539,12 @@ def _theme_taxonomy(golden, set_dir: Path, taxonomy_id: str | None, taxonomy_ver
     if taxonomy is None:
         typer.echo(f"Taxonomy not found: {taxonomy_id}", err=True)
         raise typer.Exit(1)
+    if golden.kind == "risk" and taxonomy.theme.kind != "risk":
+        typer.echo(f"Taxonomy {taxonomy.taxonomy_id} is not a risk theme.", err=True)
+        raise typer.Exit(1)
+    if golden.kind != "risk" and taxonomy.theme.kind == "risk":
+        typer.echo(f"Taxonomy {taxonomy.taxonomy_id} is a risk theme; this set needs an activity theme.", err=True)
+        raise typer.Exit(1)
     return taxonomy
 
 
@@ -518,8 +552,14 @@ def _echo_theme_splits(scored: dict) -> None:
     for name, s in scored.items():
         labels = ", ".join(f"{label} {n}" for label, n in s["labels"].items())
         typer.echo(f"split: {name}\ncompanies: {s['companies']} ({labels})\nnot assessed: {s['not_assessed']}\n"
-                   f"put in: {s['put_in']}\nprecision: {_shown(s['precision'])}\nrecall core: {_shown(s['recall_core'])}\n"
-                   f"recall peripheral: {_shown(s['recall_peripheral'])}\nquotes found in source: {_shown(s['quotes_found'])}")
+                   f"put in: {s['put_in']}\nprecision: {_shown(s['precision'])}")
+        if "label_accuracy" in s:
+            typer.echo(f"recall exposed_disclosed: {_shown(s['recall_exposed_disclosed'])}\n"
+                       f"recall exposed_undisclosed: {_shown(s['recall_exposed_undisclosed'])}\n"
+                       f"label accuracy: {_shown(s['label_accuracy'])}")
+        else:
+            typer.echo(f"recall core: {_shown(s['recall_core'])}\nrecall peripheral: {_shown(s['recall_peripheral'])}")
+        typer.echo(f"quotes found in source: {_shown(s['quotes_found'])}")
         for b in s["confidence"]:
             typer.echo(f"confidence {b['low']:.2f}-{b['high']:.2f}: calls {b['calls']}, correct {b['correct']}, rate {_shown(b['rate'])}")
 
@@ -528,6 +568,9 @@ def _theme_set(set_name: str, taxonomy_id: str | None, taxonomy_version: int | N
     """The activity exposure set and its taxonomy, as `golden-set theme` and `funnel-tune` resolve them; exit 1 on a
     missing set, a risk set or a missing taxonomy."""
     golden, set_dir = _theme_golden_set(set_name)
+    if golden.kind == "risk":
+        typer.echo(f"Risk sets can't be scored yet: {golden.set_id}", err=True)
+        raise typer.Exit(1)
     taxonomy = _theme_taxonomy(golden, set_dir, taxonomy_id, taxonomy_version, taxonomies_dir or get_settings().taxonomies_dir)
     return golden, taxonomy
 
@@ -544,8 +587,8 @@ def golden_set_theme(
     min_recall_core: float = typer.Option(None, "--min-recall-core", help="Exit 1 if holdout core recall is below x."),
     out: Path = typer.Option(None, "--out", help="Write the JSON report."),
 ) -> None:
-    """Scores the theme matching on an activity exposure golden set: precision, recall, quotes found in source and
-    confidence vs correct, per split. Writes no run; a run with the holdout split stores its report in scorecards_dir."""
+    """Scores the theme matching on an exposure golden set: precision, recall (core/peripheral, or per exposed label
+    and label accuracy for a risk set), quotes found in source and confidence vs correct, per split. Writes no run; a run with the holdout split stores its report in scorecards_dir."""
     from datetime import UTC, datetime
 
     from arp.cli._shared import _registry
@@ -559,6 +602,10 @@ def golden_set_theme(
         typer.echo("--split must be one of tune, holdout, both", err=True)
         raise typer.Exit(2)
     golden, set_dir = _theme_golden_set(set_name)
+    risk = golden.kind == "risk"
+    if risk and min_recall_core is not None:
+        typer.echo("--min-recall-core needs an activity set.", err=True)
+        raise typer.Exit(1)
     if split == "tune" and (min_precision is not None or min_recall_core is not None):
         typer.echo("The gate needs the holdout split.", err=True)
         raise typer.Exit(1)
@@ -585,11 +632,19 @@ def golden_set_theme(
                 included = [m for m in matches if m.verdict == MatchVerdict.INCLUDE]
                 grounded += sum(c.grounded for m in included for c in m.citations)
                 citations += sum(len(m.citations) for m in included)
+                confidence = None if deciding is None else deciding.confidence
+                if risk:
+                    predicted = result.risk.label
+                    rows.append({"case_id": case.case_id, "label": case.label, "predicted": predicted,
+                                 "assessed": assessed, "put_in": predicted in _EXPOSED, "confidence": confidence,
+                                 "correct": None if deciding is None else
+                                 (deciding.verdict == MatchVerdict.INCLUDE) == (case.label in _EXPOSED)})
+                    continue
                 rows.append({"case_id": case.case_id, "label": case.label, "assessed": assessed, "put_in": bool(included),
-                             "confidence": None if deciding is None else deciding.confidence,
+                             "confidence": confidence,
                              "correct": None if deciding is None else
                              (deciding.verdict == MatchVerdict.INCLUDE) == (case.label != "not")})
-            scored[name] = _score_split(golden.labels, rows, grounded, citations)
+            scored[name] = (_score_risk_split if risk else _score_split)(golden.labels, rows, grounded, citations)
         return scored
 
     scored = asyncio.run(run())
@@ -604,7 +659,7 @@ def golden_set_theme(
     (settings.scorecards_dir / f"{taxonomy.taxonomy_id}_v{taxonomy.version}.json").write_text(json.dumps(report, indent=2))
     failed = False
     for label, value, minimum in (("precision", scored["holdout"]["precision"], min_precision),
-                                  ("recall core", scored["holdout"]["recall_core"], min_recall_core)):
+                                  ("recall core", scored["holdout"].get("recall_core"), min_recall_core)):
         if minimum is not None and (value is None or value < minimum):
             typer.echo(f"Holdout {label} {_shown(value)} is below {minimum}.", err=True)
             failed = True
