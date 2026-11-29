@@ -1,4 +1,4 @@
-// The Orb's three.js scene: a gold holographic machine of circuit shells, ring discs, a six-blade iris core,
+// The Orb's three.js scene: a petrol holographic machine of circuit shells, ring discs, a six-blade iris core,
 // ray fans and a network (docs/superpowers/specs/2026-11-22-expressive-ui-orb.md, ported from the approved
 // mock docs/superpowers/specs/assets/expressive-ui-orb/arp-landing-source.html). Loaded on demand by
 // components/Orb.tsx, so three.js never reaches the main bundle. Phases and colours come from lib/orbMotion.ts;
@@ -261,12 +261,12 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-// Raw component values (not sRGB-decoded), as in the mock; DESIGN.md lists them as orb-gold, -ice, -ember, -mint.
+// Raw component values (not sRGB-decoded); DESIGN.md lists them as orb-petrol, -pink, -purple, -green.
 const PAL = [
-  { col: new Color(1.0, 0.56, 0.12), hot: new Color(1.0, 0.86, 0.48) },
-  { col: new Color(0.14, 0.62, 1.0), hot: new Color(0.62, 0.95, 1.0) },
-  { col: new Color(1.0, 0.27, 0.1), hot: new Color(1.0, 0.7, 0.34) },
-  { col: new Color(0.1, 0.92, 0.62), hot: new Color(0.74, 1.0, 0.86) },
+  { col: new Color(0.34, 0.68, 0.69), hot: new Color(0.72, 0.96, 0.96) },
+  { col: new Color(0.83, 0.31, 0.56), hot: new Color(1.0, 0.74, 0.87) },
+  { col: new Color(0.46, 0.36, 0.73), hot: new Color(0.8, 0.72, 1.0) },
+  { col: new Color(0.51, 0.77, 0.38), hot: new Color(0.84, 1.0, 0.72) },
 ];
 const LON = [0.14, 0.2, 0.26, 0.32, 0.38];
 
@@ -541,7 +541,7 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
     U.uPx.value = pr;
     rPx = size / 2 / EXTENT;
     U.uDof.value = quality === "high" ? 1.15 : 0;
-    // Without post-processing nothing blooms: lift the lines so the low Orb still reads as lit gold.
+    // Without post-processing nothing blooms: lift the lines so the low Orb still reads as lit.
     U.uGainAll.value = quality === "low" ? 1.35 : 1;
     net.visible = quality !== "low";
   }

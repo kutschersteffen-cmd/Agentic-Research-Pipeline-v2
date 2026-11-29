@@ -16,6 +16,7 @@ export const words = (s: string) => s.replace(/_/g, " ");
 export const STAGE_TABS = [
   { id: "workbench", label: "Workbench" },
   { id: "drafting", label: "Drafting" },
+  { id: "reporting", label: "Reporting" },
 ] as const;
 
 /** The signed-in user's name, or "" when signed out. The server records who decided. */

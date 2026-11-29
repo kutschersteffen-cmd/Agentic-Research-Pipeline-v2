@@ -334,4 +334,5 @@ def test_e2e_users_file_maps_the_three_test_tokens():
         "t_analyst1": ("analyst1", "analyst"),
         "t_approver1": ("approver1", "approver"),
         "t_approver2": ("approver2", "approver"),
+        "t_viewer1": ("viewer1", "viewer"),
     }

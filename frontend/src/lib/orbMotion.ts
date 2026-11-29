@@ -2,13 +2,13 @@
 // Pure: no DOM, no three.js, so the rules are unit-tested and the main bundle stays small.
 
 export type OrbPhase = "assembling" | "locked" | "idle" | "folding" | "realigning" | "unfolding" | "speaking";
-export type OrbColour = "gold" | "ice" | "ember" | "mint";
+export type OrbColour = "petrol" | "pink" | "purple" | "green";
 export type OrbLevel = "high" | "medium" | "low" | "still";
 export type OrbQuality = Exclude<OrbLevel, "still">;
 
-export const COLOURS: readonly OrbColour[] = ["gold", "ice", "ember", "mint"];
+export const COLOURS: readonly OrbColour[] = ["petrol", "pink", "purple", "green"];
 // The Orb Colour Rule (DESIGN.md): these live only in the Orb's canvas and its phase label.
-export const COLOUR_HEX: Record<OrbColour, string> = { gold: "#ff8f1f", ice: "#249eff", ember: "#ff451a", mint: "#1aeb9e" };
+export const COLOUR_HEX: Record<OrbColour, string> = { petrol: "#56aeb1", pink: "#d34f8e", purple: "#755bba", green: "#83c460" };
 export const PHASE_LABEL: Record<OrbPhase, string> = {
   assembling: "Assembling",
   locked: "Locked",
@@ -47,7 +47,7 @@ export interface ClockEvents {
 /** The Orb's phase and colour over elapsed time: intro, idle, transformations, speaking. */
 export class OrbClock {
   phase: OrbPhase;
-  colour: OrbColour = "gold";
+  colour: OrbColour = "petrol";
   private intro: number | null;
   private transform: number | null = null;
   private idleFor = 0;
