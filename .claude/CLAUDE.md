@@ -43,7 +43,10 @@ phase:
   Show the owner every spec or plan for approval as a claude.ai artifact (Artifact tool), never only as chat text or a file path.
 - **Implementation → ponytail.** Smallest working diff; follow the plan's tasks, not more.
 - **Frontend design → impeccable and ui-ux-pro-max**, as before. After a UI change, screenshot
-  the affected page with Playwright and run `/impeccable:impeccable audit`.
+  the affected page with Playwright and run `/impeccable:impeccable audit`. Both skills are also
+  copied into `.claude/skills/impeccable` (upstream 4.12.0, `89dd7ea`) and `.claude/skills/ui-ux-pro-max`
+  (2.15.0, `968fb31`, without its tests), because project-thread sessions start outside the repo and
+  never run the plugin hook; there, type `/impeccable audit`.
 - **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering) plus
   `/code-review` (correctness). Do not use `superpowers:requesting-code-review` or
   `superpowers:receiving-code-review`.
