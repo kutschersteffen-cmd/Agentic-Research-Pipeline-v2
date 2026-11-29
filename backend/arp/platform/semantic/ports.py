@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any, Protocol, runtime_checkable
 
 from arp.platform.semantic.metrics import MetricDef, MetricOverlay
+from arp.platform.semantic.ontology import RelationKind
 
 PORT_NAMES: tuple[str, ...] = (
     "MetricSource", "EntityResolver", "FactSource", "HoldingsSource", "TransitionSource",
@@ -150,3 +151,19 @@ class OperationsSource(Protocol):
     """Data Hub operations lists: open issues, the output catalog and feed freshness, as JSON rows."""
 
     def rows(self, target: str) -> list[dict]: ...
+
+
+@runtime_checkable
+class ThemeSource(Protocol):
+    """R&D Lab: dossiers, emerging-theme candidates, ratified taxonomies, approved notes and 3-layer exposures."""
+
+    def query_themes(self, req: Any) -> Any: ...  # QueryThemesRequest -> QueryThemesResponse
+
+
+@runtime_checkable
+class RelationSource(Protocol):
+    """Typed edges from the stores that own them (optional Neo4j `SUPPLIES_TO`, optional EXIOBASE `FLOWS_TO`)."""
+
+    traversable: frozenset[RelationKind]
+
+    def traverse(self, req: Any) -> Any: ...  # TraverseRelationsRequest -> TraverseRelationsResponse

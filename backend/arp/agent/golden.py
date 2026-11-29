@@ -103,6 +103,8 @@ def sandbox_service(settings: Settings, api_origin: str) -> Iterator[None]:
     # the build (npm lifecycle scripts) or the service.
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "ARP_API_URL": api_origin,
            "ARP_SANDBOX_PORT": str(port)}
+    if settings.sandbox_shared_secret:  # the same secret the API sends as X-Sandbox-Secret
+        env["ARP_SANDBOX_SHARED_SECRET"] = settings.sandbox_shared_secret
     if not (SANDBOX_DIR / "node_modules").is_dir():
         subprocess.run([npm, "ci", "--no-audit", "--no-fund"], cwd=SANDBOX_DIR, env=env, check=True, capture_output=True)
     subprocess.run([npm, "run", "build"], cwd=SANDBOX_DIR, env=env, check=True, capture_output=True)
