@@ -167,8 +167,9 @@ def _rfp_titles(s, ids: list[int] | None = None) -> dict[str, str]:
 
 
 def _deck_titles(store: ReportingStore) -> dict[str, str]:
-    """Report id -> title for every report with a deck, newest report first."""
-    return {r.report_id: _title("deck", r.title) for r in store.list_reports() if r.has_deck}
+    """Report id -> title for every report with a deck, newest report first. A Present report is left out: the rail
+    shows it once, as a Present thread."""
+    return {r.report_id: _title("deck", r.title) for r in store.list_reports() if r.has_deck and r.presentation is None}
 
 
 @router.get("/threads", response_model=list[RefineThread])

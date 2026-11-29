@@ -94,14 +94,14 @@ def test_tool_calls_and_the_limit_come_from_the_tool_route(client, standins, san
     def reply(body):  # the host worker spends the token as the code calls capabilities
         execution = sandbox.execution_for(body["token"])
         for _ in range(51):
-            sandbox.reserve_call(execution, "transition_plan", {"company": None})
+            sandbox.reserve_call(execution, "resolve_entities", {"query": "x"})
         return {"status": "done", "result": "caught it", "error": None}
 
     sandbox_service["reply"] = reply
     body = _explore(client, standins, "q4", "loop").json()
     assert (body["status"], body["result"], body["error"]) == ("failed", None, "capability call limit 50 exceeded")
     assert len(body["tool_calls"]) == 50
-    assert body["tool_calls"][0] == {"capability_id": "transition_plan", "args": {"company": None}, "result_bytes": 0}
+    assert body["tool_calls"][0] == {"capability_id": "resolve_entities", "args": {"query": "x"}, "result_bytes": 0}
 
 
 def test_sandbox_down_is_a_failed_exploration(client, standins, monkeypatch):
@@ -163,7 +163,9 @@ def test_a_line_limit_breach_is_not_retried(client, standins, sandbox_service):
 def test_real_model_gets_the_declarations_and_the_parse_error(pg, sandbox_service, fake_llm):
     import asyncio
 
-    from arp.agent.explorations import ExplorationCode, explore
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
+    from arp.agent.explorations import SYSTEM, ExplorationCode, explore
+    from arp.platform.semantic.ontology import compact_skeleton
 
     sandbox_service["check"] = _parse_check
     llm = fake_llm({"ExplorationCode": [ExplorationCode(code="return ("), ExplorationCode(code="return 2")]})
@@ -173,13 +175,16 @@ def test_real_model_gets_the_declarations_and_the_parse_error(pg, sandbox_servic
     assert (row["status"], row["result"], row["model"]) == ("done", 1, "claude-sonnet-5-5")
     assert row["cost_usd"] > 0  # both attempts are priced
     first, second = llm.prompts
-    assert "transition_plan(args: { company?: string | null })" in first
+    assert "  resolve_entities(args: ResolveEntitiesRequest): Promise<ResolveEntitiesResponse>;" in first
+    assert "type ResolveEntitiesRequest = {" in first
+    assert compact_skeleton() in SYSTEM  # the ontology skeleton is always in the prompt
     assert "universe_build" not in first
     assert first.endswith("Question: weights?")
     assert "return (" in second and "code does not parse: Unexpected token (3:0)" in second
 
 
 def test_declarations_cover_the_sandbox_lane_only():
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
     from arp.agent.explorations import declarations
     from arp.orchestration.capabilities import CATALOG
 
@@ -237,7 +242,7 @@ def test_inbox_lists_explorations_not_yet_accepted(pg, client, standins, sandbox
     client.post(f"/api/agent/explorations/{done['id']}/accept")
     rows = client.get("/api/agent/inbox").json()
     assert rows == [{"kind": "exploration", "plan_id": None, "seq": None, "exploration_id": waiting["id"],
-                     "title": waiting["question"][:60], "href": f"#/agent/exploration/{waiting['id']}"}]
+                     "report_id": None, "title": waiting["question"][:60], "href": f"#/agent/exploration/{waiting['id']}"}]
 
 
 def test_golden_case_passes_on_done_with_every_expected_capability(monkeypatch):  # AC-51's pass rule

@@ -1,120 +1,184 @@
-"""The backend's side of the sandbox lane (spec agent-panel-code-mode, Phase 4): per-execution tool tokens, the
-sandbox lane's read capabilities as the tool route calls them, and the client for the `sandbox/` service.
+"""The backend's side of the sandbox lane (spec agent-panel-code-mode, Phase 4; agent-semantic-layer-ontology D16):
+per-execution tool tokens, the sandbox lane's semantic read primitives as the tool route calls them, and the client
+for the `sandbox/` service.
 
-A token is a random string the backend keeps in memory with its capability list, expiry and call log; it is sent to
-the sandbox's host worker only, never into the isolate. Tokens live in this process, so they need the single API
-process ARP runs today; another process answers 401.
+A token is a random string sent to the sandbox's host worker only, never into the isolate. Its SHA-256, capability
+list, expiry and calls live in Postgres (`sandbox_executions`, `sandbox_execution_calls`), so any API process can
+serve the sandbox's calls; `reserve_call` raises the call count in one `UPDATE`, so parallel calls cannot overrun it.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import secrets
-import threading
-import time
 from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
 from pydantic import BaseModel
+from sqlalchemy import text
 
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
+from arp.db.engine import get_engine
+from arp.db.session import require_dsn
 from arp.orchestration.capabilities import CATALOG
+from arp.platform.semantic import query_engine as qe
+from arp.platform.semantic import registry
+from arp.platform.semantic.metrics import InvalidAggregationError
 
 SANDBOX_CAPABILITIES = {c.id: c for c in CATALOG if c.lane == "sandbox"}
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
 SANDBOX_TIMEOUT_SECONDS = 45  # above the sandbox's 30 s wall time, which answers `timeout` itself
+PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
 
 
 @dataclass
 class Execution:
+    key: str  # sha256 of the token
     capabilities: frozenset[str]
-    expires: float  # time.monotonic()
     principal: Principal
-    tool_calls: list[dict] = field(default_factory=list)  # [{capability_id, args, result_bytes}]
+    tool_calls: list[dict] = field(default_factory=list)  # [{capability_id, args, result_bytes}], filled by release
     breach: str | None = None
 
 
-_EXECUTIONS: dict[str, Execution] = {}  # sha256 of the token -> its execution
-_LOCK = threading.Lock()
+class TokenGone(LookupError):
+    """The token expired or was released between the check and the call."""
+
+
+class CapabilityRefused(Exception):
+    """A primitive refused its arguments: HTTP `status` with `message` (as its `agent-semantic` route answers)."""
+
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status, self.message = status, message
 
 
 def _key(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _engine(settings: Settings | None = None):
+    return get_engine(require_dsn(settings or get_settings()))
+
+
 def mint_token(capabilities: list[str], principal: Principal, settings: Settings | None = None) -> str:
-    seconds = (settings or get_settings()).sandbox_token_seconds
+    """A fresh token for `capabilities`, valid `sandbox_token_seconds`; prunes released and long-expired rows."""
+    settings = settings or get_settings()
     token = secrets.token_urlsafe(32)
-    with _LOCK:
-        now = time.monotonic()
-        for key in [k for k, e in _EXECUTIONS.items() if e.expires < now]:
-            del _EXECUTIONS[key]
-        _EXECUTIONS[_key(token)] = Execution(frozenset(capabilities), now + seconds, principal)
+    with _engine(settings).begin() as conn:
+        conn.execute(text(f"DELETE FROM sandbox_executions WHERE released_at IS NOT NULL "
+                          f"OR expires_at < now() - interval '{PRUNE_GRACE}'"))
+        conn.execute(text(
+            "INSERT INTO sandbox_executions (token_sha256, principal_json, capabilities, expires_at) "
+            "VALUES (:k, CAST(:p AS jsonb), :caps, now() + make_interval(secs => :secs))"
+        ), {"k": _key(token), "p": principal.model_dump_json(), "caps": list(capabilities),
+            "secs": settings.sandbox_token_seconds})
     return token
 
 
 def execution_for(token: str) -> Execution | None:
     """The token's execution, or None when it is unknown, expired or released."""
-    with _LOCK:
-        execution = _EXECUTIONS.get(_key(token))
-    return execution if execution and execution.expires >= time.monotonic() else None
+    key = _key(token)
+    with _engine().connect() as conn:
+        row = conn.execute(text(
+            "SELECT capabilities, principal_json, breach FROM sandbox_executions "
+            "WHERE token_sha256 = :k AND released_at IS NULL AND expires_at >= now()"), {"k": key}).first()
+    if row is None:
+        return None
+    return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json), breach=row.breach)
 
 
 def release(token: str) -> Execution | None:
-    with _LOCK:
-        return _EXECUTIONS.pop(_key(token), None)
-
-
-def reserve_call(execution: Execution, capability_id: str, args: Any) -> dict | None:
-    """The call's log row, or None once the execution has made CALL_LIMIT calls (which marks the breach)."""
-    with _LOCK:
-        if len(execution.tool_calls) >= CALL_LIMIT:
-            execution.breach = execution.breach or CALL_LIMIT_ERROR
+    """Marks the execution released and returns it with its calls in order; None when unknown or already released."""
+    key = _key(token)
+    with _engine().begin() as conn:
+        row = conn.execute(text(
+            "UPDATE sandbox_executions SET released_at = now() WHERE token_sha256 = :k AND released_at IS NULL "
+            "RETURNING capabilities, principal_json, breach"), {"k": key}).first()
+        if row is None:
             return None
-        row = {"capability_id": capability_id, "args": args, "result_bytes": 0}
-        execution.tool_calls.append(row)
-        return row
+        calls = conn.execute(text(
+            "SELECT capability_id, args, result_bytes FROM sandbox_execution_calls WHERE token_sha256 = :k "
+            "ORDER BY id"), {"k": key}).all()
+    return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json),
+                     [{"capability_id": c.capability_id, "args": c.args, "result_bytes": c.result_bytes} for c in calls],
+                     row.breach)
+
+
+def reserve_call(execution: Execution, capability_id: str, args: Any) -> int | None:
+    """The call's row id, or None once the execution has made CALL_LIMIT calls (which marks the breach). Raises
+    TokenGone when the token expired or was released meanwhile."""
+    params = {"k": execution.key, "cap": capability_id, "args": None if args is None else json.dumps(args),
+              "limit": CALL_LIMIT, "err": CALL_LIMIT_ERROR}
+    with _engine().begin() as conn:
+        call_id = conn.execute(text(
+            "WITH up AS (UPDATE sandbox_executions SET call_count = call_count + 1 WHERE token_sha256 = :k "
+            "AND call_count < :limit AND released_at IS NULL AND expires_at >= now() RETURNING token_sha256) "
+            "INSERT INTO sandbox_execution_calls (token_sha256, capability_id, args) "
+            "SELECT token_sha256, :cap, CAST(:args AS jsonb) FROM up RETURNING id"), params).scalar()
+        if call_id is not None:
+            return call_id
+        breached = conn.execute(text(
+            "UPDATE sandbox_executions SET breach = COALESCE(breach, :err) WHERE token_sha256 = :k "
+            "AND call_count >= :limit AND released_at IS NULL AND expires_at >= now()"), params).rowcount
+    if not breached:
+        raise TokenGone(capability_id)
+    execution.breach = execution.breach or CALL_LIMIT_ERROR
+    return None
+
+
+def record_result_bytes(call_id: int, nbytes: int) -> None:
+    with _engine().begin() as conn:
+        conn.execute(text("UPDATE sandbox_execution_calls SET result_bytes = :n WHERE id = :id"),
+                     {"n": nbytes, "id": call_id})
+
+
+def _describe_ontology(args, _principal):
+    settings = get_settings()
+    vc = settings.value_chain_dir
+    return qe.describe_ontology(args, neo4j_configured=bool(settings.neo4j_uri),
+                                value_chain_built=vc is not None and (vc / "manifest.json").is_file())
+
+
+# operation_id -> the query_engine handler its `agent-semantic` route calls, as (args, principal) -> response model
+PRIMITIVES = {
+    "describe_ontology": _describe_ontology,
+    "search_metrics": lambda args, _p: qe.search_metrics(args),
+    "resolve_entities": lambda args, _p: qe.resolve_entities(args),
+    "query_facts": qe.query_facts,
+    "aggregate_holdings": qe.aggregate_holdings,
+    "query_stewardship": qe.query_stewardship,
+    "query_operations": lambda args, _p: qe.query_operations(args),
+    "traverse_relations": lambda args, _p: qe.traverse_relations(args, registry.get("RelationSource")),
+    "query_themes": lambda args, _p: qe.query_themes(args, registry.get("ThemeSource")),
+}
+_UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
+                  qe.SemanticQueryError, qe.InvalidQueryError)
 
 
 async def call_capability(capability_id: str, args: BaseModel, principal: Principal) -> Any:
-    """Runs one sandbox-lane read capability, as Ask ARP's tools run, and returns its JSON value."""
+    """Runs one zero-LLM semantic primitive as the execution's principal and returns its JSON value. Raises
+    CapabilityRefused with the route's status and message when the primitive refuses the arguments."""
     from starlette.concurrency import run_in_threadpool
 
-    from arp import ask
-    from arp.llm.factory import build_llm_client
-    from arp.storage import factories
+    handler = PRIMITIVES.get(capability_id)
+    if handler is None:
+        raise LookupError(capability_id)
+    try:
+        out = await run_in_threadpool(handler, args, principal)
+    except qe.SemanticAccessError as exc:
+        raise CapabilityRefused(403, str(exc)) from None
+    except qe.UnknownEntityError as exc:
+        raise CapabilityRefused(404, str(exc)) from None
+    except _UNPROCESSABLE as exc:
+        raise CapabilityRefused(422, str(exc)) from None
+    return out.model_dump(mode="json")
 
-    if capability_id == "transition_plan":
-        card, _text = await run_in_threadpool(ask.newest_transition_plan, factories.get_run_store(), principal, args.company)
-        return card.model_dump(mode="json") if card else None
-    if capability_id == "portfolio_exposure":
-        from arp.portfolio import qa_agent
-        from arp.storage.portfolio_store import portfolio_directories
 
-        store = factories.get_portfolio_store()
-        securities, companies = await run_in_threadpool(portfolio_directories, store)
-        answer, _usage = await qa_agent.answer_question(
-            args.question, build_llm_client(get_settings()), store, securities, companies
-        )
-        return answer.model_dump(mode="json")
-    if capability_id == "smart_search":
-        from datetime import date
-
-        from arp import smart_search
-        from arp.storage.identifier_map import IdentifierMapStore
-
-        settings = get_settings()
-        lists = await run_in_threadpool(
-            smart_search.datahub_lists, settings, factories.get_portfolio_store(),
-            IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn),
-            factories.get_run_store(), factories.get_taxonomy_store(), factories.get_reporting_store(),
-            date.today())
-        found, _usage = await smart_search.smart_search(args.question, build_llm_client(settings), **lists)
-        return found.model_dump(mode="json")
-    raise LookupError(capability_id)
+def _headers(settings: Settings) -> dict[str, str]:
+    return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
 
 
 async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
@@ -123,7 +187,8 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
     settings = settings or get_settings()
     try:
         async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code})
+            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code},
+                                    headers=_headers(settings))
         res.raise_for_status()
         out = res.json()
         return {"ok": bool(out["ok"]), "error": out.get("error")}
@@ -134,19 +199,23 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
 async def execute(code: str, principal: Principal, settings: Settings | None = None) -> dict[str, Any]:
     """Runs `code` in the sandbox with a fresh token for the sandbox lane. Returns {status, result, error, tool_calls}."""
     settings = settings or get_settings()
-    token = mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings)
+    from starlette.concurrency import run_in_threadpool
+
+    token = await run_in_threadpool(mint_token, sorted(SANDBOX_CAPABILITIES), principal, settings)
     try:
-        async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/execute",
-                                    json={"code": code, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)})
-        res.raise_for_status()
-        out = res.json()
-        status, result, error = out["status"], out.get("result"), out.get("error")
-    except (httpx.HTTPError, ValueError, KeyError) as exc:
-        status, result, error = "failed", None, f"sandbox at {settings.sandbox_url} did not answer: {type(exc).__name__}"
-        if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
-            error = f"sandbox at {settings.sandbox_url} is busy (too many code runs at once); try again in a moment"
-    execution = release(token)
+        try:
+            async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
+                res = await client.post(f"{settings.sandbox_url.rstrip('/')}/execute", headers=_headers(settings),
+                                        json={"code": code, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)})
+            res.raise_for_status()
+            out = res.json()
+            status, result, error = out["status"], out.get("result"), out.get("error")
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            status, result, error = "failed", None, f"sandbox at {settings.sandbox_url} did not answer: {type(exc).__name__}"
+            if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+                error = f"sandbox at {settings.sandbox_url} is busy (too many code runs at once); try again in a moment"
+    finally:
+        execution = await run_in_threadpool(release, token)
     calls = execution.tool_calls if execution else []
     if execution and execution.breach and status != "timeout":
         status, result, error = "failed", None, execution.breach
