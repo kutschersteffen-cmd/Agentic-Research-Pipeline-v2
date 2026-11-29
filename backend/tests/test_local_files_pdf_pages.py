@@ -99,6 +99,7 @@ def test_pdf_falls_back_to_plain_text_when_docling_is_not_installed(monkeypatch,
         raise ModuleNotFoundError("No module named 'docling'")
 
     monkeypatch.setattr(local_files, "_docling_converter", missing)
+    monkeypatch.setattr(local_files, "_plain_pdf", False)
     path = tmp_path / "report.pdf"
     _two_page_pdf(path)
 
@@ -115,6 +116,7 @@ def test_pdf_falls_back_to_plain_text_when_the_layout_model_cannot_be_downloaded
             raise OSError("We couldn't connect to 'https://huggingface.co'")
 
     monkeypatch.setattr(local_files, "_docling_converter", lambda ocr=True: Offline())
+    monkeypatch.setattr(local_files, "_plain_pdf", False)
     path = tmp_path / "report.pdf"
     _two_page_pdf(path)
 
