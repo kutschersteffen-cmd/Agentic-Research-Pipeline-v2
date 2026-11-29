@@ -59,6 +59,12 @@ export type RfpQuestion = Served<S["RfpQuestionOut"]>;
 export type RefineTurn = Served<S["RefineTurn"]>;
 export type RefineTurnOut = Served<S["RefineTurnOut"]>;
 export type RefineThread = Served<S["RefineThread"]>;
+/** A Present thread in the Agent screen's list (`GET /api/agent/presentations`). */
+export type PresentationRow = Served<S["PresentationRow"]>;
+/** A Present thread's Sources view (`GET /api/agent/presentations/{id}`). */
+export type PresentationSources = Served<S["PresentationSources"]>;
+/** The body of `POST /api/agent/presentations`. */
+export type PresentationIn = S["PresentationIn"];
 export type RefineDocument = Served<S["RefineDocument"]>;
 export type RefineHistoryItem = Served<S["RefineHistoryItem"]>;
 /** Research Desk (spec research-desk-wave1): chats, their scope, companies and turns under `/api/desk`. */

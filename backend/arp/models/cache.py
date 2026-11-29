@@ -6,7 +6,7 @@ from typing import Any
 
 from arp.config import get_settings
 from arp.core.atomic_io import atomic_write_text
-from arp.models.registry import RegistryEntry
+from arp.core.model_registry import RegistryEntry
 
 
 def cached(e: RegistryEntry, texts: list[str], labels: tuple[str, ...] | None,

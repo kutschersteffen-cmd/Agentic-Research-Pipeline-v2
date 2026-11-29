@@ -102,7 +102,7 @@ def _pg_schema():
     dsn = os.environ.get("ARP_TEST_POSTGRES_DSN")
     if not dsn:
         pytest.fail("ARP_TEST_POSTGRES_DSN is required: docker compose up -d postgres", pytrace=False)
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
 
     ensure_schema(dsn)
     return dsn

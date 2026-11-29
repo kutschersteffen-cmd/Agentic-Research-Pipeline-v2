@@ -45,7 +45,7 @@ jobs:
     name: Backend (lint + tests)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     defaults:
       run:
         working-directory: backend
@@ -172,7 +172,7 @@ jobs:
     name: E2E (browser)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -327,7 +327,7 @@ jobs:
           pip show docling docling-core docling-ibm-models fastembed onnxruntime tokenizers \
             | grep -E '^(Name|Version):' >.retrieval-cache-deps.txt
           # the only model this CPU job embeds with; the cache holds its vectors
-          python -c "from arp.models.registry import entry, model_header; print(model_header(entry('embed')))" \
+          python -c "from arp.core.model_registry import entry, model_header; print(model_header(entry('embed')))" \
             >.retrieval-embed-model.txt
 
       - name: Private NLTK data (nltk >= 3.10.4 refuses shared dirs)

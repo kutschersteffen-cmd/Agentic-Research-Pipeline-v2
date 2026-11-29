@@ -55,7 +55,7 @@ def facts_as_of(
 ) -> list[Fact]:
     from sqlalchemy import select
 
-    from arp.storage.postgres_models import PublishedFactModel as M
+    from arp.db.postgres_models import PublishedFactModel as M
 
     b = as_of_bound(as_of)
     q = select(M).where(M.valid_from <= b, M.valid_to.is_(None) | (M.valid_to > b))
@@ -71,7 +71,7 @@ def facts_as_of(
 def _events(store: PublishStore, *where, limit: int | None = None) -> list[FactEvent]:
     from sqlalchemy import select
 
-    from arp.storage.postgres_models import FactEventModel as E
+    from arp.db.postgres_models import FactEventModel as E
 
     q = select(E).where(*where).order_by(E.event_id)
     if limit is not None:
@@ -81,12 +81,12 @@ def _events(store: PublishStore, *where, limit: int | None = None) -> list[FactE
 
 
 def events_since(store: PublishStore, after: str) -> list[FactEvent]:
-    from arp.storage.postgres_models import FactEventModel as E
+    from arp.db.postgres_models import FactEventModel as E
 
     return _events(store, E.at > after)
 
 
 def read_events(store: PublishStore, *, after_id: int = 0, limit: int = 500) -> list[FactEvent]:
-    from arp.storage.postgres_models import FactEventModel as E
+    from arp.db.postgres_models import FactEventModel as E
 
     return _events(store, E.event_id > after_id, limit=limit)

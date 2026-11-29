@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.compute import server
+from arp.core.model_registry import entry, model_header
 from arp.models import local
-from arp.models.registry import entry, model_header
 
 
 @pytest.fixture

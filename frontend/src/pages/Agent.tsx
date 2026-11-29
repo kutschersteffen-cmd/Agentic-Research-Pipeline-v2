@@ -5,15 +5,16 @@ import { AskCard } from "../components/AskCards";
 import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { Orb } from "../components/Orb";
+import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
 import { StepTabs } from "../components/StepTabs";
 import {
-  answerActions, budgetLine, chipLabel, COMPOSER_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff,
+  answerActions, budgetLine, chipLabel, COMPOSER_COPY, PRESENT_TURN_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff,
   askingIn, nearEnd, needsYouLine, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, sameThread, scriptLines, streamResized, wasNearEnd, sendsComposer, stepState, threadRows, threadTitle, untilCancelled, usd, type Asking, type Mode, type Selection, type ThreadRow,
 } from "../lib/agent";
 import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type Plan } from "../lib/plans";
 import { when } from "../lib/runs";
-import type { AgentAsk, AskThread, Exploration, InboxRow } from "../types";
+import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationIn } from "../types";
 
 const POLL_MS = 3000;
 const NARROW = "(max-width: 899.98px)";
@@ -112,9 +113,17 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const refine = useRefine(refineSel ? refineDoc(refineSel) : null);
   const refineThreads = useRefineThreads();
   const refineCtl = refineControls(canAsk);
-  const copy = refine.doc ? REFINE_COPY : COMPOSER_COPY[mode];
-  const sending = refine.doc ? refine.busy : busy;
-  const closed = sending || (refine.doc !== null && refine.turns === null); // a Refine thread's history must load first
+  // A Present thread (spec presentation-agent): chat turns go to its storyline, then to its deck.
+  const presentSel = selected?.kind === "presentation" ? selected.id : null;
+  const present = usePresent(presentSel, () => loadInbox());
+  const presentations = usePresentations();
+  const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
+  const fixed = refine.doc !== null || presentSel !== null; // the composer talks to one document: no mode buttons
+  const copy = refine.doc ? REFINE_COPY : presentSel ? PRESENT_TURN_COPY : COMPOSER_COPY[mode];
+  // A Present thread that is gathering, building or failed has nothing to chat about: closed, but not sending.
+  const sending = refine.doc ? refine.busy : presentSel ? (present.busy && present.kind !== null) || busy : busy;
+  const closed = sending || (refine.doc !== null && refine.turns === null) // a Refine thread's history must load first
+    || (presentSel !== null && present.kind === null);
 
   const loadInbox = useCallback(() => {
     api.getAgentInbox().then(setInbox).catch((e: Error) => setError(`The inbox could not be loaded: ${e.message}.`));
@@ -183,7 +192,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     setJump(false);
     const el = scroller.current;
     if (el && briefFirst.current === null) el.scrollTop = picker ? 0 : el.scrollHeight;
-  }, [planId, askId, explorationId, refineSel]);
+  }, [planId, askId, explorationId, refineSel, presentSel]);
   const briefFocus = useRef<string | null>(null); // the drafted plan whose brief has yet to take focus, once
   useEffect(() => {
     if (!shownPlan || shownPlan.id !== briefFocus.current) return;
@@ -333,7 +342,27 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       refocus.current = true; // the text box stays disabled while the turn runs
       return;
     }
+    if (presentSel) {
+      followOwnSend();
+      const sentFrom = current.current;
+      const ok = await present.send(t);
+      if (!sameThread(current.current, sentFrom)) return;
+      if (ok) setText("");
+      refocus.current = true;
+      return;
+    }
     if (mode === "Ask") return ask(t, false, true); // the text stays in the composer until the answer lands
+    if (mode === "Present") {
+      const sentFrom = current.current;
+      await act(async () => {
+        const id = await startPresentation({ ...draft, prompt: t });
+        if (!sameThread(current.current, sentFrom)) return;
+        setText("");
+        setDraft(EMPTY_DRAFT);
+        select({ kind: "presentation", id });
+      });
+      return;
+    }
     const req = composerRequest(mode, t, selected); // a new plan opens at its end; a failed one leaves the stream be
     const sentFrom = current.current;
     await act(async () => {
@@ -354,6 +383,22 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     // eslint-disable-next-line react-hooks/exhaustive-deps -- send each pending question once, by its id
   }, [pendingAsk]);
 
+  /** A new Present thread; the rail is re-read first, so it shows the new row when the thread opens. */
+  async function startPresentation(body: PresentationIn): Promise<string> {
+    const { report_id } = await api.createPresentation(body);
+    await presentations.reload();
+    return report_id;
+  }
+
+  /** **Turn into a deck…**: a Present thread seeded from an answered ask, an accepted exploration or a done plan. */
+  function turnIntoDeck(kind: "ask" | "exploration" | "plan", id: string, prompt: string) {
+    const sentFrom = current.current;
+    return act(async () => {
+      const reportId = await startPresentation({ prompt: prompt.slice(0, 4000), source: { kind, id } });
+      if (sameThread(current.current, sentFrom)) select({ kind: "presentation", id: reportId }); // else the rail shows it
+    });
+  }
+
   function drafted(askIdOf: string, p: Plan) {
     setAsks((xs) => xs.map((x) => (x.id === askIdOf ? { ...x, plans: [...x.plans, { plan_id: p.id, brief: p.brief, status: p.status }] } : x)));
     loadList();
@@ -365,7 +410,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     loadList();
   }
 
-  const rows = threadRows(plans, askThreads, explorations, refineThreads.threads);
+  const rows = threadRows(plans, askThreads, explorations, refineThreads.threads, presentations.rows);
   const isSelected = (r: ThreadRow) => r.kind === selected?.kind && r.id === selected.id;
   // `id` keeps the column's and the drawer's ids apart; `close` is set inside a drawer.
   const threads = (id: string, close?: () => void) => (
@@ -375,6 +420,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
         {close && <button type="button" className="link-button" onClick={close}>Close</button>}
       </div>
       {refineThreads.error && <p className="error-text">{refineThreads.error}</p>}
+      {presentations.error && <p className="error-text">{presentations.error}</p>}
       {refineCtl.picker && (
         <button type="button" className="secondary agent-refine-new" aria-current={refineSel === "" ? "true" : undefined}
           onClick={() => { close?.(); select({ kind: "refine", id: "" }); }}>
@@ -402,7 +448,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       ) : (
         <ul className="agent-inbox" aria-labelledby={`${id}-inbox-h`}>
           {inbox.map((r) => (
-            <li key={`${r.kind}:${r.plan_id ?? r.exploration_id}:${r.seq ?? ""}`}>
+            <li key={`${r.kind}:${r.plan_id ?? r.exploration_id ?? r.report_id}:${r.seq ?? ""}`}>
               <a href={r.href} onClick={close}>{r.title}</a>
               <span className="muted">{INBOX_KIND[r.kind]}</span>
             </li>
@@ -415,6 +461,12 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const closeButton = (close?: () => void) => close && <button type="button" className="link-button" onClick={close}>Close</button>;
   const stage = (id: string, close?: () => void) => refineSel !== null ? (
     <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix={id} head={closeButton(close)} />
+  ) : presentSel !== null ? (
+    <PresentStage p={present} canEdit={canAsk} idPrefix={id} head={closeButton(close)} onFix={(t) => {
+      setText(t);
+      if (drawer === null) input.current?.focus();
+      else { drawerReturn.current = "brief"; setDrawer(null); }
+    }} />
   ) : (
     <>
       <div className="agent-side-head">
@@ -478,7 +530,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
 
-      <div className={refineSel !== null ? "agent-shell agent-shell-refine" : "agent-shell"}>
+      <div className={refineSel !== null || presentSel !== null ? "agent-shell agent-shell-refine" : "agent-shell"}>
         <aside className="agent-side agent-threads" aria-labelledby="agent-threads-h">{threads("agent-threads")}</aside>
 
         <section className="agent-stream" aria-label="Stream">
@@ -486,6 +538,8 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           <div ref={content}>
           {refineSel !== null ? (
             refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />
+          ) : presentSel !== null ? (
+            <PresentStream p={present} canEdit={canAsk} />
           ) : shownExploration ? (
             <ExplorationCard key={shownExploration.id} exploration={shownExploration} busy={busy} onAccept={() => act(() => api.acceptExploration(shownExploration.id))}
               onMiniapp={async () => {
@@ -497,11 +551,14 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
                 setDrawer("stage");
                 drawerReturn.current = "button";
               }}
-              onDrafted={(p) => { briefFirst.current = briefFocus.current = p.id; loadList(); select({ kind: "plan", id: p.id }); }} />
+              onDrafted={(p) => { briefFirst.current = briefFocus.current = p.id; loadList(); select({ kind: "plan", id: p.id }); }}
+              onDeck={canAsk ? () => turnIntoDeck("exploration", shownExploration.id, shownExploration.question) : undefined} />
           ) : shownPlan ? (
-            <Stream key={shownPlan.id} plan={shownPlan} busy={busy} act={act} />
+            <Stream key={shownPlan.id} plan={shownPlan} busy={busy} act={act}
+              onDeck={canAsk ? () => turnIntoDeck("plan", shownPlan.id, shownPlan.brief) : undefined} />
           ) : askId || (selected === null && askingIn(asking, null)) ? (
-            <AskStream asks={asks.filter((a) => a.thread_id === askId)} asking={askingIn(asking, askId)} canAsk={canAsk} onDrafted={drafted} onExplored={explored} />
+            <AskStream asks={asks.filter((a) => a.thread_id === askId)} asking={askingIn(asking, askId)} canAsk={canAsk} onDrafted={drafted} onExplored={explored}
+              onDeck={(a) => turnIntoDeck("ask", a.thread_id, a.question)} busy={busy} />
           ) : (
             <p className="muted agent-empty">Pick a thread, ask a question, or describe the research you want below. For research, a planner writes a short script that chains ARP’s runs; nothing runs until you approve it.</p>
           )}
@@ -512,15 +569,16 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
               <button type="button" className="secondary" onClick={jumpToLatest}>Jump to latest</button>
             </div>
           )}
-          {(refineSel === null || (refine.doc && refineCtl.composer)) && (
+          {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && (
           <form className="agent-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            {!refine.doc && (
+            {!fixed && (
             <div className="agent-modes" role="group" aria-label="Mode">
               {modes.modes.map((m) => (
                 <button key={m} type="button" className="secondary" aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>
               ))}
             </div>
             )}
+            {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
             <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
             <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -529,18 +587,19 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
                   send();
                 }
               }}
-              aria-describedby="agent-brief-help" maxLength={mode === "Ask" && !refine.doc ? 1000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
+              aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
             <div className="agent-composer-foot">
               <p id="agent-brief-help" className="muted">{copy.help}</p>
               <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
             </div>
             {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
+            {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
           </form>
           )}
         </section>
 
         {/* Below 900 px the stage lives in its drawer only, so the Board polls and draws once. */}
-        <aside className={refineSel !== null ? "agent-side agent-stage refine-stage" : "agent-side agent-stage"} aria-label="Stage">{!narrow && stage("agent-stage")}</aside>
+        <aside className={refineSel !== null || presentSel !== null ? "agent-side agent-stage refine-stage" : "agent-side agent-stage"} aria-label="Stage">{!narrow && stage("agent-stage")}</aside>
       </div>
       {drawer && (
         <DrawerDialog key={drawer} side={drawer === "threads" ? "left" : "right"} label={drawer === "threads" ? "Threads" : "Stage"} onClose={() => setDrawer(null)}>
@@ -552,7 +611,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
 }
 
 /** The selected plan, top to bottom: brief, script, planned steps, approval, one card per stored call, failure. */
-function Stream({ plan, busy, act }: { plan: Plan; busy: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
+function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean>; onDeck?: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <>
@@ -568,10 +627,11 @@ function Stream({ plan, busy, act }: { plan: Plan; busy: boolean; act: (fn: () =
         {plan.source_exploration_id && plan.source_exploration && (
           <p className="agent-meta"><a href={`#/agent/exploration/${encodeURIComponent(plan.source_exploration_id)}`}>From exploration: {plan.source_exploration.question}</a></p>
         )}
-        {(plan.status === "approved" || ACTIVE.has(plan.status)) && (
+        {(plan.status === "approved" || ACTIVE.has(plan.status) || (plan.status === "done" && onDeck)) && (
           <div className="toolbar">
             {plan.status === "approved" && <button disabled={busy} onClick={() => act(() => api.runPlan(plan.id))}>Run</button>}
             {ACTIVE.has(plan.status) && <button className="danger" disabled={busy} onClick={() => act(() => api.cancelPlan(plan.id))}>Cancel</button>}
+            {plan.status === "done" && onDeck && <button className="secondary" disabled={busy} onClick={onDeck}>Turn into a deck…</button>}
           </div>
         )}
       </article>
@@ -651,16 +711,20 @@ function Stream({ plan, busy, act }: { plan: Plan; busy: boolean; act: (fn: () =
   );
 }
 
-type FromAsk = { onDrafted: (askId: string, plan: Plan) => void; onExplored: (askId: string, e: Exploration) => void };
+type FromAsk = {
+  onDrafted: (askId: string, plan: Plan) => void; onExplored: (askId: string, e: Exploration) => void;
+  /** **Turn into a deck…** on an answered ask. */
+  onDeck: (ask: AgentAsk) => void; busy: boolean;
+};
 
 /** An ask thread, oldest ask first: each question, then its answer card or error, the buttons for an answer, and a
  * link card per plan or exploration started from it. `asking` is the question in flight, shown with `Working…`. */
-function AskStream({ asks, asking, canAsk, onDrafted, onExplored }: FromAsk & {
+function AskStream({ asks, asking, canAsk, onDrafted, onExplored, onDeck, busy }: FromAsk & {
   asks: AgentAsk[]; asking: string | null; canAsk: boolean;
 }) {
   return (
     <ol className="agent-calls" aria-label="Asks">
-      {asks.map((a) => <AskTurn key={a.id} ask={a} canAsk={canAsk} onDrafted={onDrafted} onExplored={onExplored} />)}
+      {asks.map((a) => <AskTurn key={a.id} ask={a} canAsk={canAsk} onDrafted={onDrafted} onExplored={onExplored} onDeck={onDeck} busy={busy} />)}
       {asking !== null && (
         <li className="ask-turn">
           <p className="ask-question">{asking}</p>
@@ -671,7 +735,7 @@ function AskStream({ asks, asking, canAsk, onDrafted, onExplored }: FromAsk & {
   );
 }
 
-function AskTurn({ ask, canAsk, onDrafted, onExplored }: FromAsk & { ask: AgentAsk; canAsk: boolean }) {
+function AskTurn({ ask, canAsk, onDrafted, onExplored, onDeck, busy }: FromAsk & { ask: AgentAsk; canAsk: boolean }) {
   const [drafting, setDrafting] = useState(false);
   const [exploring, setExploring] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -714,6 +778,7 @@ function AskTurn({ ask, canAsk, onDrafted, onExplored }: FromAsk & { ask: AgentA
         <div className="agent-ask-actions">
           <button type="button" className="secondary" disabled={drafting} onClick={draft}>Draft a plan</button>
           <button type="button" className="secondary" disabled={exploring} onClick={explore}>Explore</button>
+          {ask.response && <button type="button" className="secondary" disabled={busy} onClick={() => onDeck(ask)}>Turn into a deck…</button>}
         </div>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}

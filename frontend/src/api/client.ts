@@ -81,6 +81,7 @@ import type {
   TransitionPlanIndicatorDef,
 } from "../types";
 import type { AuthorityDraft, AuthorityRunRequest, AuthorityRunState } from "../types";
+import type { PresentationIn, PresentationRow, PresentationSources, S } from "../types";
 import type { VcExposure, VcFootprint, VcSector, VcLinkRuleIn, VcLinks, VcMaterialFootprint, VcMaterialTree, VcNode, VcPortfolio, VcPriceShock, VcQuantityShock, VcRecipe, VcRecipeIn, VcRecipeList, VcRoutes, VcSearch, VcStatus, VcTree } from "../types";
 import type { RunFailure } from "../types";
 import type {
@@ -230,6 +231,12 @@ export const api = {
   replanPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/replan`, { method: "POST" }),
   cancelPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   getAgentInbox: () => request<InboxRow[]>("/api/agent/inbox"),
+  // Present threads (spec presentation-agent): a house-deck report made from a brief, gathered and planned in the background.
+  createPresentation: (body: PresentationIn) =>
+    typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
+  listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
+  getPresentationSources: (reportId: string) =>
+    typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),
   listExplorations: () => request<Exploration[]>("/api/agent/explorations"),
   getExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}`),
   acceptExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/accept`, { method: "POST" }),
@@ -924,6 +931,12 @@ export const api = {
     return request<TemplateStyleProfile>("/api/reports/templates", { method: "POST", headers: {}, body: form });
   },
   listReportTemplates: () => request<{ templates: TemplateStyleProfile[] }>("/api/reports/templates"),
+  /** Stages a PNG or JPEG for a request's `images`, which names it by `image_id`. */
+  stageReportImage: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<{ image_id: string }>("/api/reports/images", { method: "POST", headers: {}, body: form });
+  },
   uploadReportDataset: (file: File, name?: string) => {
     const form = new FormData();
     form.append("file", file);

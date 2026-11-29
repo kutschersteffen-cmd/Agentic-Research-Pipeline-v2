@@ -14,9 +14,7 @@ import openpyxl
 from sqlalchemy import delete, func, select
 
 from arp.db.company_view import resolve_ref
-from arp.db.session import transaction
-from arp.stewardship.intake import intake_engagements
-from arp.storage.postgres_models import (
+from arp.db.postgres_models import (
     StwActivityModel,
     StwCommitmentModel,
     StwCompanyModel,
@@ -29,6 +27,8 @@ from arp.storage.postgres_models import (
     StwWatchTopicModel,
     VoteMeetingModel,
 )
+from arp.db.session import transaction
+from arp.stewardship.intake import intake_engagements
 
 SOURCE = "mock_voice_seed"
 MSCI_WORLD = Path(__file__).resolve().parents[3] / "data" / "holdings" / "MSCI_World.xlsx"

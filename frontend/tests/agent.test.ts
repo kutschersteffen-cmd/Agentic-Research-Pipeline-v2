@@ -104,7 +104,7 @@ test("every inbox kind the route serves has a label", () => {
 // Slice 13: ask threads (Phase 7).
 
 test("the composer's modes: Ask first and pressed, Plan only for a viewer, Explore appended once slice 10 is merged (AC-78)", () => {
-  assert.deepEqual(composerModes(true), { modes: ["Ask", "Plan", "Explore"], initial: "Ask" });
+  assert.deepEqual(composerModes(true), { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" });
   assert.deepEqual(composerModes(false), { modes: ["Plan", "Explore"], initial: "Plan" });
 });
 
