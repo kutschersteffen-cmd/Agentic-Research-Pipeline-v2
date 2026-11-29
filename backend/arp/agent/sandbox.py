@@ -155,7 +155,7 @@ PRIMITIVES = {
     "query_themes": lambda args, _p: qe.query_themes(args, registry.get("ThemeSource")),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
-                  qe.SemanticQueryError, qe.InvalidQueryError)
+                  qe.SemanticQueryError)
 
 
 async def call_capability(capability_id: str, args: BaseModel, principal: Principal) -> Any:

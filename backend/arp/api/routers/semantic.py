@@ -1,5 +1,4 @@
-"""Read-only semantic layer: ontology, metric catalog and the query primitives, incl. relation traversal and
-R&D Lab themes (spec agent-semantic-layer-ontology)."""
+"""Read-only semantic layer: ontology, metric catalog and the query primitives (spec agent-semantic-layer-ontology)."""
 
 from __future__ import annotations
 
@@ -14,7 +13,6 @@ from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
 from arp.platform.semantic.ontology import OntologySpec, build_ontology
 from arp.platform.semantic.query_engine import (
-    InvalidQueryError,
     SemanticAccessError,
     SemanticQueryError,
     UnknownEntityError,
@@ -57,6 +55,8 @@ def _run(fn, *args):
         raise HTTPException(403, str(exc)) from None
     except (InvalidAggregationError, UnresolvedEntityReference, UnknownMetricError, SemanticQueryError) as exc:
         raise HTTPException(422, str(exc)) from None
+    except UnknownEntityError as exc:
+        raise HTTPException(404, str(exc)) from None
 
 
 @query_router.post("/describe-ontology", operation_id="describe_ontology", response_model=qe.DescribeOntologyResponse)
@@ -113,19 +113,11 @@ def query_operations(req: qe.QueryOperationsRequest) -> qe.QueryOperationsRespon
 def traverse_relations(req: qe.TraverseRelationsRequest) -> qe.TraverseRelationsResponse:
     """Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an
     unconfigured store answers `available: false` with its `unavailable_reason`."""
-    try:
-        return qe.traverse_relations(req, registry.get("RelationSource"))
-    except (UnresolvedEntityReference, InvalidQueryError) as exc:
-        raise HTTPException(422, str(exc)) from None
+    return _run(qe.traverse_relations, req, registry.get("RelationSource"))
 
 
 @query_router.post("/themes", operation_id="query_themes", response_model=qe.QueryThemesResponse)
 def query_themes(req: qe.QueryThemesRequest) -> qe.QueryThemesResponse:
     """R&D Lab: a Theme Dossier with its candidate, ratified taxonomy and activities, approved research notes and the
     3-layer company exposure (`direct`, `supply_chain`, `io_indirect`) of the newest completed theme run."""
-    try:
-        return qe.query_themes(req, registry.get("ThemeSource"))
-    except (UnresolvedEntityReference, InvalidQueryError) as exc:
-        raise HTTPException(422, str(exc)) from None
-    except UnknownEntityError as exc:
-        raise HTTPException(404, str(exc)) from None
+    return _run(qe.query_themes, req, registry.get("ThemeSource"))
