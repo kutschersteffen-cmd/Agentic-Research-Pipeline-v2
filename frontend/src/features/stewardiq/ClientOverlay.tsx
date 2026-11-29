@@ -88,11 +88,11 @@ function ExceptionRow({ e, name, mandateId, canDecide }: { e: ClientException; n
   });
   return (
     <tr>
-      <td>{name}</td>
-      <td>{words(e.exception_type)}</td>
-      <td>{e.note}</td>
-      <td>{e.status}</td>
-      <td>
+      <td data-label="Company">{name}</td>
+      <td data-label="Type">{words(e.exception_type)}</td>
+      <td data-label="Note">{e.note}</td>
+      <td data-label="Status">{e.status}</td>
+      <td data-label="Who">
         {e.created_by && <div>{`recorded by ${e.created_by}`}</div>}
         {e.decided_by && <div>{`decided by ${e.decided_by}`}</div>}
       </td>
@@ -172,7 +172,7 @@ function Exceptions({ o, role }: { o: Overlay; role: string | undefined }) {
         <p className="muted">No exceptions: this mandate follows the house view everywhere.</p>
       ) : (
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table stack-on-phone">
             <thead>
               <tr>
                 <th>Company</th>
