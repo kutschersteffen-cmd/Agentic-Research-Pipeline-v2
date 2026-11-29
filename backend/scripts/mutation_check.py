@@ -58,7 +58,7 @@ def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:
     selection = "".join(f"\n    {t}" for t in tests)
     CFG.write_text(
         f"[mutmut]\nsource_paths = arp/\nonly_mutate = {path}\nmutate_only_covered_lines = true\n"
-        "also_copy =\n    scripts/\n"  # tests run inside mutants/; test_mutation_check.py reads scripts/ from there
+        "also_copy =\n    scripts/\n    alembic.ini\n    migrations/\n"  # tests run inside mutants/: test_mutation_check.py reads scripts/, test_alembic_pg.py alembic.ini
         f"pytest_add_cli_args_test_selection ={selection}\n"
     )
     shutil.rmtree("mutants", ignore_errors=True)
