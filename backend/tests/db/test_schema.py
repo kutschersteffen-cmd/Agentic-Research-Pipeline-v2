@@ -106,7 +106,7 @@ def test_two_current_facts_without_period_are_rejected(pg):
 
 
 def test_legacy_tables_are_renamed_and_kept(pg):
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
 
     eng = engine(pg)
     with eng.begin() as c:
@@ -139,7 +139,7 @@ def test_legacy_tables_are_renamed_and_kept(pg):
 
 
 def test_review_item_links_backfill_is_idempotent(run_store, pg):
-    from arp.storage.postgres_schema import _review_item_links
+    from arp.db.postgres_schema import _review_item_links
     from tests.db.test_observations import _financials, _links, _write_extraction
 
     _write_extraction(run_store, pg, 100.0)

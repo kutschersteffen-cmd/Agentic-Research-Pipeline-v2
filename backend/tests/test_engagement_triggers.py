@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update
 
+from arp.db.postgres_models import StwEngagementModel
 from arp.db.session import transaction
 from arp.domains.stewardiq.agents.triggers import (
     ControversySignal,
@@ -12,7 +13,6 @@ from arp.domains.stewardiq.agents.triggers import (
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import IssueSeverity, IssueStatus, TriggerSource
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.postgres_models import StwEngagementModel
 
 
 async def test_run_trigger_screen_opens_issue_for_new_signal(pg):

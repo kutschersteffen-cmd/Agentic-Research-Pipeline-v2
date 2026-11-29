@@ -327,8 +327,12 @@ function RfpView({ project, changed }: { project: RfpProject | null; changed: nu
   );
 }
 
-function DeckView({ html, changed }: { html: string | null; changed: number[] }) {
+/** The deck's slides as thumbnails and the selected slide. `show`, a new object per request, opens that slide (1-based). */
+export function DeckView({ html, changed, show }: { html: string | null; changed: number[]; show?: { slide: number } }) {
   const [selected, setSelected] = useState(1);
+  useEffect(() => {
+    if (show) setSelected(show.slide);
+  }, [show]);
   const [over, setOver] = useState<string[]>([]);
   const count = useMemo(() => (html ? new DOMParser().parseFromString(html, "text/html").querySelectorAll("section[data-slide]").length : 0), [html]);
   const [wrapRef, width] = useChartWidth(600, 200);

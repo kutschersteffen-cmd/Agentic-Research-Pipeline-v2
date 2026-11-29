@@ -8,8 +8,8 @@ import logging
 
 import arp.compute_client as compute_client
 from arp import models
+from arp.core.model_registry import entry, model_header
 from arp.models import local
-from arp.models.registry import entry, model_header
 from arp.schemas.common import DocumentChunk
 
 logger = logging.getLogger(__name__)

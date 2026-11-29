@@ -2182,6 +2182,23 @@ a.vc-box:hover { border-color: var(--text); }
 .agent-modes { display: flex; gap: var(--s-1); margin-bottom: var(--s-2); }
 .agent-modes button { margin: 0; }
 .agent-modes button[aria-pressed="true"] { background: var(--accent-tint); color: var(--text); border-color: var(--accent); }
+/* Present threads (spec presentation-agent) */
+.present-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); margin-bottom: var(--s-2); }
+.present-controls label { display: grid; gap: 2px; font-size: 0.85rem; }
+.present-controls select { width: auto; margin: 0; }
+.present-attach { flex-basis: 100%; }
+.present-attach label { margin-top: var(--s-1); }
+.present-attached { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.present-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.present-bar p { margin: 0; }
+.present-slides { display: grid; gap: var(--s-2); padding-left: 0; list-style: none; }
+.present-slide h3 { margin: var(--s-1) 0; }
+.present-figures { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.present-figures dd { margin: 0; font-weight: 600; }
+.present-findings { padding-left: var(--s-3); }
+.present-fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
+.present-fix p { margin: 0; }
+.present-notes { white-space: pre-wrap; }
 .agent-ask-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .agent-ask-actions button { margin: 0; }
 .agent-link-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-sm); }

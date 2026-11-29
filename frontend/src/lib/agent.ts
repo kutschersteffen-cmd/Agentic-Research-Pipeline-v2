@@ -1,6 +1,6 @@
 // The Agent screen's rules, kept out of the page so they are testable without rendering it
 // (spec 2026-11-21-agent-panel-code-mode, Phase 3).
-import type { AgentAsk, AskThread, Exploration, InboxRow, RefineHistoryItem, RefineThread, RefineTurn } from "../types";
+import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationRow, RefineHistoryItem, RefineThread, RefineTurn } from "../types";
 import { askErrorText } from "./askError.ts";
 import type { Plan } from "./plans";
 
@@ -85,20 +85,20 @@ export const needsYouLine = (n: number): string => `${n} more in Needs you`;
 
 // Phase 7: ask threads (spec agent-panel-code-mode, D10 to D13).
 
-export type Mode = "Ask" | "Plan" | "Explore";
+export type Mode = "Ask" | "Plan" | "Explore" | "Present";
 
-/** The selected thread: a plan, an ask thread, an exploration or a Refine thread. A Refine selection's id is
- * `<kind>/<doc_id>` (see `refineDoc`), or "" for the picker. */
-export type Selection = { kind: "plan" | "ask" | "exploration" | "refine"; id: string } | null;
+/** The selected thread: a plan, an ask thread, an exploration, a Refine thread or a Present thread (its report id).
+ * A Refine selection's id is `<kind>/<doc_id>` (see `refineDoc`), or "" for the picker. */
+export type Selection = { kind: "plan" | "ask" | "exploration" | "refine" | "presentation"; id: string } | null;
 
 /** Whether two selections name the same thread: both none, or the same kind and id. Never compares the objects:
  * App builds a new selection on every render. */
 export const sameThread = (a: Selection, b: Selection): boolean =>
   a === null || b === null ? a === null && b === null : a.kind === b.kind && a.id === b.id;
 
-/** The composer's mode buttons, and the one pressed when it opens: a viewer cannot ask. */
+/** The composer's mode buttons, and the one pressed when it opens: a viewer cannot ask or make a deck. */
 export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode } =>
-  canAsk ? { modes: ["Ask", "Plan", "Explore"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
+  canAsk ? { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
 
 /** The composer's label, submit button (and its text while sending) and help line per mode. */
 export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
@@ -109,11 +109,15 @@ export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sendin
     placeholder: 'Grid-storage companies in the saved universe "eu listed": extract green capex, score, report' },
   Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "Enter runs an exploration; Shift+Enter adds a line.",
     placeholder: "Which holdings lack a reviewed transition plan, by sector weight?" },
+  Present: { label: "Deck brief", submit: "Draft storyline", sending: "Starting…",
+    help: "Enter drafts a storyline for a deck; Shift+Enter adds a line. Nothing is built until you approve it.",
+    placeholder: "Q3 climate update for the investment committee" },
 };
 
 /** What the composer sends on Enter: an ask (a follow-up when an ask thread is selected), a plan brief or an
  * exploration's question. `Plan` and `Explore` never send `source_ask_id`. */
 export function composerRequest(mode: Mode, text: string, selected: Selection): { path: string; body: Record<string, string> } {
+  if (mode === "Present") return { path: "/api/agent/presentations", body: { prompt: text } };
   if (mode === "Plan") return { path: "/api/plans", body: { brief: text } };
   if (mode === "Explore") return { path: "/api/agent/explorations", body: { question: text } };
   return { path: "/api/agent/asks", body: selected?.kind === "ask" ? { question: text, thread_id: selected.id } : { question: text } };
@@ -175,16 +179,26 @@ export function untilCancelled<T>(load: Promise<T>, onValue: (v: T) => void, onE
 
 /** One row of the thread list: a plan, an ask thread, an exploration or a Refine thread (its chip is its label).
  * `created_at` is the time the list sorts by: a Refine thread's newest turn. */
-export type ThreadRow = { kind: "plan" | "ask" | "exploration" | "refine"; id: string; title: string; status: string; created_at: string };
+export type ThreadRow = { kind: "plan" | "ask" | "exploration" | "refine" | "presentation"; id: string; title: string; status: string; created_at: string };
 
-/** Plans, ask threads, explorations and Refine threads in one list, newest first by `created_at` (a Refine thread by
- * `last_turn_at`). */
-export function threadRows(plans: Plan[], asks: AskThread[], explorations: Exploration[] = [], refines: RefineThread[] = []): ThreadRow[] {
+/** A Present thread's chip, from its report's status (spec presentation-agent, slice 5). */
+export function presentChip(status: string): string {
+  if (status === "pending" || status === "planning") return "gathering";
+  if (status === "rendering") return "building";
+  if (status === "completed") return "ready";
+  return status; // storyline_ready reads `storyline ready`; failed
+}
+
+/** Plans, ask threads, explorations, Refine threads and Present threads in one list, newest first by `created_at` (a
+ * Refine thread by `last_turn_at`, a Present thread by `updated_at`). */
+export function threadRows(plans: Plan[], asks: AskThread[], explorations: Exploration[] = [], refines: RefineThread[] = [],
+  presentations: PresentationRow[] = []): ThreadRow[] {
   return [
     ...plans.map((p) => ({ kind: "plan" as const, id: p.id, title: threadTitle(p.brief), status: p.status, created_at: p.created_at })),
     ...asks.map((a) => ({ kind: "ask" as const, id: a.thread_id, title: a.title, status: a.status, created_at: a.created_at })),
     ...explorations.map((e) => ({ kind: "exploration" as const, id: e.id, title: threadTitle(e.question), status: e.label, created_at: e.created_at })),
     ...refines.map((r) => ({ kind: "refine" as const, id: `${r.kind}/${r.doc_id}`, title: r.title, status: r.status, created_at: r.last_turn_at })),
+    ...presentations.map((p) => ({ kind: "presentation" as const, id: p.report_id, title: p.title, status: presentChip(p.status), created_at: p.updated_at })),
   ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
@@ -279,6 +293,9 @@ export const refineControls = (canAsk: boolean): { composer: boolean; undo: bool
 /** The composer on a Refine thread: no mode buttons, one label, button and help line. */
 export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "Refining…",
   help: "Enter sends the instruction; Shift+Enter adds a line.", placeholder: "" };
+/** The composer on a Present thread: the instruction goes to the storyline while it waits for review, then to the deck. */
+export const PRESENT_TURN_COPY = { label: "Instruction", submit: "Send", sending: "Sending…",
+  help: "Enter sends the instruction to the storyline or the deck; Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
 /** The example in a Refine thread's empty text box, by document kind. */
 export const REFINE_PLACEHOLDER: Record<RefineKind, string> = { rfp: "Make every ESG answer shorter", deck: "Make slide 3 a bar chart" };
 

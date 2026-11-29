@@ -22,13 +22,13 @@ def upgrade() -> None:
     bind = op.get_bind()
     if context.is_offline_mode():
         import arp.db.models  # noqa: F401
-        from arp.storage.postgres_models import Base
+        from arp.db.postgres_models import Base
 
         op.execute("CREATE EXTENSION IF NOT EXISTS vector")
         Base.metadata.create_all(bind=bind)
         return
 
-    from arp.storage.postgres_schema import ensure_schema_on_connection
+    from arp.db.postgres_schema import ensure_schema_on_connection
 
     ensure_schema_on_connection(bind)
 

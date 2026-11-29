@@ -2,7 +2,7 @@
 import threading
 
 import arp.models.device as _device
-from arp.models.registry import RegistryEntry
+from arp.core.model_registry import RegistryEntry
 
 _pipes: dict[str, object] = {}
 _lock = threading.Lock()

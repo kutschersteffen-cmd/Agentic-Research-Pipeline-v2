@@ -152,7 +152,7 @@ class PostgresPortfolioStore:
     # --- portfolios -----------------------------------------------------
 
     def save_portfolio(self, portfolio: Portfolio) -> None:
-        from arp.storage.postgres_models import PortfolioModel
+        from arp.db.postgres_models import PortfolioModel
 
         with self._session() as session:
             session.merge(
@@ -161,7 +161,7 @@ class PostgresPortfolioStore:
             session.commit()
 
     def get_portfolio(self, portfolio_id: str) -> Portfolio | None:
-        from arp.storage.postgres_models import PortfolioModel
+        from arp.db.postgres_models import PortfolioModel
 
         with self._session() as session:
             row = session.get(PortfolioModel, portfolio_id)
@@ -170,7 +170,7 @@ class PostgresPortfolioStore:
     def list_portfolios(self) -> list[Portfolio]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import PortfolioModel
+        from arp.db.postgres_models import PortfolioModel
 
         with self._session() as session:
             rows = session.scalars(select(PortfolioModel).order_by(PortfolioModel.portfolio_id)).all()
@@ -180,7 +180,7 @@ class PostgresPortfolioStore:
 
     def save_security(self, security: SecurityRef) -> None:
         from arp.db.companies import company_for
-        from arp.storage.postgres_models import SecurityModel
+        from arp.db.postgres_models import SecurityModel
 
         with self._session() as session:
             session.merge(
@@ -193,7 +193,7 @@ class PostgresPortfolioStore:
             session.commit()
 
     def get_security(self, security_id: str) -> SecurityRef | None:
-        from arp.storage.postgres_models import SecurityModel
+        from arp.db.postgres_models import SecurityModel
 
         with self._session() as session:
             row = session.get(SecurityModel, security_id)
@@ -202,7 +202,7 @@ class PostgresPortfolioStore:
     def list_securities(self) -> list[SecurityRef]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import SecurityModel
+        from arp.db.postgres_models import SecurityModel
 
         with self._session() as session:
             rows = session.scalars(select(SecurityModel).order_by(SecurityModel.security_id)).all()
@@ -211,7 +211,7 @@ class PostgresPortfolioStore:
     # --- companies --------------------------------------------------------
 
     def save_company(self, company: CompanyRef) -> None:
-        from arp.storage.postgres_models import CompanyModel
+        from arp.db.postgres_models import CompanyModel
 
         with self._session() as session:
             session.merge(
@@ -224,7 +224,7 @@ class PostgresPortfolioStore:
             session.commit()
 
     def get_company(self, company_id: str) -> CompanyRef | None:
-        from arp.storage.postgres_models import CompanyModel
+        from arp.db.postgres_models import CompanyModel
 
         with self._session() as session:
             row = session.get(CompanyModel, company_id)
@@ -233,7 +233,7 @@ class PostgresPortfolioStore:
     def list_companies(self) -> list[CompanyRef]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import CompanyModel
+        from arp.db.postgres_models import CompanyModel
 
         with self._session() as session:
             rows = session.scalars(select(CompanyModel).order_by(CompanyModel.company_id)).all()
@@ -245,14 +245,14 @@ class PostgresPortfolioStore:
     # --- value-chain link rules -------------------------------------------
 
     def save_link_rule(self, subject: str, rule: LinkRule) -> None:
-        from arp.storage.postgres_models import LinkRuleModel
+        from arp.db.postgres_models import LinkRuleModel
 
         with self._session() as session:
             session.merge(LinkRuleModel(subject=subject, **rule.model_dump()))
             session.commit()
 
     def get_link_rule(self, subject: str) -> LinkRule | None:
-        from arp.storage.postgres_models import LinkRuleModel
+        from arp.db.postgres_models import LinkRuleModel
 
         with self._session() as session:
             row = session.get(LinkRuleModel, subject)
@@ -261,7 +261,7 @@ class PostgresPortfolioStore:
     def list_link_rules(self) -> dict[str, LinkRule]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import LinkRuleModel
+        from arp.db.postgres_models import LinkRuleModel
 
         with self._session() as session:
             return {
@@ -272,7 +272,7 @@ class PostgresPortfolioStore:
     def delete_link_rule(self, subject: str) -> None:
         from sqlalchemy import delete
 
-        from arp.storage.postgres_models import LinkRuleModel
+        from arp.db.postgres_models import LinkRuleModel
 
         with self._session() as session:
             session.execute(delete(LinkRuleModel).where(LinkRuleModel.subject == subject))
@@ -282,7 +282,7 @@ class PostgresPortfolioStore:
 
     def save_resolution(self, resolution: SecurityResolution) -> None:
         from arp.db.companies import company_for
-        from arp.storage.postgres_models import SecurityResolutionModel
+        from arp.db.postgres_models import SecurityResolutionModel
 
         with self._session() as session:
             session.merge(
@@ -296,7 +296,7 @@ class PostgresPortfolioStore:
             session.commit()
 
     def get_resolution(self, security_id: str) -> SecurityResolution | None:
-        from arp.storage.postgres_models import SecurityResolutionModel
+        from arp.db.postgres_models import SecurityResolutionModel
 
         with self._session() as session:
             row = session.get(SecurityResolutionModel, security_id)
@@ -306,7 +306,7 @@ class PostgresPortfolioStore:
         """security_id -> its resolution, in one query."""
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import SecurityResolutionModel
+        from arp.db.postgres_models import SecurityResolutionModel
 
         with self._session() as session:
             return {r.security_id: _resolution_from_row(r) for r in session.scalars(select(SecurityResolutionModel))}
@@ -314,7 +314,7 @@ class PostgresPortfolioStore:
     def list_resolutions_needing_review(self) -> list[SecurityResolution]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import SecurityResolutionModel
+        from arp.db.postgres_models import SecurityResolutionModel
 
         with self._session() as session:
             rows = session.scalars(
@@ -335,7 +335,7 @@ class PostgresPortfolioStore:
         from sqlalchemy import delete
 
         from arp.db.companies import company_for
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
             company = cache(lambda key, scheme, isin: company_for(session, issuer_key=key, issuer_scheme=scheme, isin=isin))
@@ -367,7 +367,7 @@ class PostgresPortfolioStore:
         "latest on or before" question."""
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
             rows = session.scalars(
@@ -380,7 +380,7 @@ class PostgresPortfolioStore:
     def list_snapshot_dates(self, holder_id: str, *, kind: HoldingKind = "portfolio") -> list[str]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
             rows = session.scalars(
@@ -398,7 +398,7 @@ class PostgresPortfolioStore:
     def all_snapshot_dates(self) -> list[str]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
             rows = session.scalars(
@@ -429,7 +429,7 @@ class PostgresPortfolioStore:
         """
         from sqlalchemy import func, select
 
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         stmt = (
             select(
@@ -447,7 +447,7 @@ class PostgresPortfolioStore:
         """The join condition every as-of query shares: a holding row is
         in scope when its (portfolio_id, as_of_date) is that portfolio's
         latest snapshot on or before the requested date."""
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         latest = self._latest_snapshot_per_portfolio(as_of_date, portfolio_ids)
         return latest, (HoldingModel.kind == "portfolio") & (HoldingModel.portfolio_id == latest.c.portfolio_id) & (
@@ -461,7 +461,7 @@ class PostgresPortfolioStore:
         tests/test_portfolio_store_parity.py holds both stores to."""
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import HoldingModel
+        from arp.db.postgres_models import HoldingModel
 
         latest, on_clause = self._holdings_as_of_join(as_of_date, portfolio_ids)
         with self._session() as session:
@@ -479,7 +479,7 @@ class PostgresPortfolioStore:
         """
         from sqlalchemy import func
 
-        from arp.storage.postgres_models import CompanyModel, HoldingModel, SecurityModel
+        from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel
 
         columns = {
             "portfolio_id": HoldingModel.portfolio_id,
@@ -520,7 +520,7 @@ class PostgresPortfolioStore:
         """
         from sqlalchemy import func, select
 
-        from arp.storage.postgres_models import CompanyModel, HoldingModel, SecurityModel
+        from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel
 
         group_col = self._dimension_column(group_by)
         latest, on_clause = self._holdings_as_of_join(as_of_date, portfolio_ids)

@@ -8,8 +8,10 @@ import type { Exploration } from "../types";
 /** An exploration in the Agent stream (spec agent-panel-code-mode, Phase 4): the question, the code (collapsed), the
  * result as a table when it is a list of flat objects (JSON otherwise), the tool calls, and a badge until accepted.
  * A done, accepted exploration offers "Turn into a plan…" (Phase 6), which drafts a plan and hands it to `onDrafted`. */
-export function ExplorationCard({ exploration: e, busy, onAccept, onMiniapp, onDrafted }: {
+export function ExplorationCard({ exploration: e, busy, onAccept, onMiniapp, onDrafted, onDeck }: {
   exploration: Exploration; busy: boolean; onAccept: () => void; onMiniapp: () => void; onDrafted: (plan: Plan) => void;
+  /** **Turn into a deck…** (spec presentation-agent): only an accepted exploration seeds a deck. */
+  onDeck?: () => void;
 }) {
   const badge = explorationBadge(e);
   // Accept removes its own button: once the card shows the acceptance, focus moves to that line (WCAG 2.4.3).
@@ -37,6 +39,7 @@ export function ExplorationCard({ exploration: e, busy, onAccept, onMiniapp, onD
           <div className="toolbar">
             {canAccept(e) && <button disabled={busy} onClick={() => { accepting.current = true; onAccept(); }}>Accept</button>}
             {e.status === "done" && <button id="agent-show-miniapp" className="secondary" disabled={busy} onClick={onMiniapp}>{miniappAction(e)}</button>}
+            {canTurnIntoPlan(e) && onDeck && <button className="secondary" disabled={busy} onClick={onDeck}>Turn into a deck…</button>}
           </div>
         )}
         {canTurnIntoPlan(e) && <TurnIntoPlan exploration={e} onDrafted={onDrafted} />}

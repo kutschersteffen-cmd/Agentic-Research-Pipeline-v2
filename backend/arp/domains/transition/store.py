@@ -31,6 +31,10 @@ class Invalid(WorkbenchError):
     status_code = 422
 
 
+class Unsupported(WorkbenchError):
+    status_code = 415
+
+
 @contextmanager
 def tx() -> Iterator[Session]:
     with Session(get_engine(require_dsn(get_settings()))) as session, session.begin():

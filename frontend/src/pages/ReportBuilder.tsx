@@ -100,7 +100,8 @@ function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
   );
 }
 
-export function ReportBuilder() {
+/** `openId` (from `#/reporting/<report_id>`, e.g. a Present thread's **Open in Report Builder**) opens that report. */
+export function ReportBuilder({ openId }: { openId?: string } = {}) {
   // Request inputs
   const [title, setTitle] = useState("");
   const [goal, setGoal] = useState("");
@@ -256,6 +257,11 @@ export function ReportBuilder() {
       setError((err as Error).message);
     }
   }
+
+  useEffect(() => {
+    if (openId) void openReport(openId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open the linked report once per address
+  }, [openId]);
 
   async function savePlan() {
     if (!manifest || !plan) return;

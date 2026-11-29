@@ -5,8 +5,8 @@ from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from arp.db.postgres import get_engine
-from arp.storage.postgres_models import STEWARDSHIP_TABLES
-from arp.storage.postgres_schema import ensure_schema
+from arp.db.postgres_models import STEWARDSHIP_TABLES
+from arp.db.postgres_schema import ensure_schema
 
 
 def _snapshot(dsn):
