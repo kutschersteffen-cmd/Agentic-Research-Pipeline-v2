@@ -54,6 +54,11 @@ def test_alembic_config_and_baseline_script_metadata():
     assert SignalScanModel.__module__.endswith(".db.postgres_models")
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module("arp.storage.postgres_models")
+    # The canonical models share one Base with arp.db.models and register their tables on it.
+    assert db_models.Base is Base
+    assert Base.metadata.tables["signal_items"] is SignalItemModel.__table__
+    assert Base.metadata.tables["signal_scans"] is SignalScanModel.__table__
+    assert list(SignalItemModel.__table__.primary_key.columns.keys()) == ["content_hash"]
 
     tables = set(Base.metadata.tables.keys())
     assert {"companies", "runs", "fields", "desk_chats", "desk_scope", "desk_turns"} <= tables
