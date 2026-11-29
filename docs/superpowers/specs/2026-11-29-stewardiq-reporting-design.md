@@ -6,7 +6,7 @@ Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-
 Risk: this spec PR is `risk:low` (one docs file). The build PR it describes is `risk:normal`, as the parent's
 Slices table gives for 10a and 10b.
 
-Status: **approved by the owner on 2026-11-29** (button, on head `57c9de3`). spec-critic: two rounds, all findings fixed.
+Status: draft, waiting for approval. spec-critic: two rounds, all findings fixed.
 
 ## Summary
 
@@ -185,9 +185,10 @@ D8 flag objects as `style.check` returns them. All JSON responses have response 
 
 ## Acceptance
 
-"Seeded DB" is the database of the stack started by `backend/scripts/e2e_stack.sh up` (whose
-`arp portfolio seed-demo` writes the demo companies), after `arp stewardship voice-demo-seed`, with no other
-`stw_engagements` rows. "Viewer", "analyst", "approver", "approver2" are the bearer tokens `t_viewer1`,
+"Seeded DB" is the database of the stack started by `backend/scripts/e2e_stack.sh up`; that stack's `companies`
+table is empty, so the test first inserts 6 rows (`INSERT INTO companies (name) VALUES ...`, distinct ASCII names
+that are not substrings of each other), then runs `arp stewardship voice-demo-seed`; no other `stw_engagements`
+rows exist. "Viewer", "analyst", "approver", "approver2" are the bearer tokens `t_viewer1`,
 `t_analyst1`, `t_approver1`, `t_approver2` of `config/users.e2e.json` (D14). `<run>` is a
 `report_run_id` returned by `POST /layer-b/runs`. Paths are relative to `/api/stewardship/reporting`.
 
