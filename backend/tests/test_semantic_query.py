@@ -570,3 +570,58 @@ def test_transition_plan_metrics_come_from_the_newest_finished_run(pg):
     facts = RunTransitionSource(run_store=store).plan_metrics([a], ["tp_walk_share_pct", "tp_indicators_disclosed"])
     assert {(f.field_id, f.value, f.source) for f in facts} == {
         ("tp_walk_share_pct", 75.0, "run:new"), ("tp_indicators_disclosed", 5.0, "run:new")}
+
+
+def _two_snapshots(pg, engine) -> None:
+    """p_old (2025-06-30) and p_new (2026-06-30) each hold company A at MV 50; A's intensity was 100, then 300."""
+    from arp.schemas.common import CompanyRef
+    from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
+
+    _company(pg, "comp_a", "A")
+    engine.save_company(CompanyRef(company_id="comp_a", name="A"))
+    engine.save_security(SecurityRef(security_id="SEC_A", name="A", asset_class="equity", currency="EUR",
+                                     company_id="comp_a"))
+    for pid, snap in (("p_old", "2025-06-30"), ("p_new", "2026-06-30")):
+        engine.save_portfolio(Portfolio(portfolio_id=pid, name=pid))
+        engine.save_snapshot(pid, snap, [Holding(holder_id=pid, security_id="SEC_A", as_of_date=snap,
+                                                 market_value_eur=50.0)])
+    _datapoint(engine, "comp_a", "climate_carbon_intensity", 100.0, "internal_api", "2025-01-01T00:00:00+00:00")
+    _datapoint(engine, "comp_a", "climate_carbon_intensity", 300.0, "internal_api", "2026-01-01T00:00:00+00:00")
+
+
+def test_each_holding_uses_its_own_snapshot_date(pg, client, engine):
+    _two_snapshots(pg, engine)
+    body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p_old", "p_new"], "metric_id": "waci",
+                                                "group_by": "portfolio_id"}).json()
+    assert {g["key"]: g["value"] for g in body["groups"]} == {"p_new": 300.0, "p_old": 100.0}
+    assert body["value"] == 200.0  # (50 * 100 + 50 * 300) / 100, consistent with the groups
+    assert _post(client, "aggregate-holdings", {"metric_id": "waci"}).json()["value"] == 200.0  # every portfolio
+
+
+def test_pcaf_resolves_issuer_data_per_snapshot(pg, client, engine):
+    _two_snapshots(pg, engine)
+    for field, (old, new) in {"climate_evic_eur_m": (0.0001, 0.0001), "climate_scope1_tco2e": (100.0, 300.0),
+                              "climate_scope2_tco2e": (0.0, 0.0)}.items():
+        _datapoint(engine, "comp_a", field, old, "internal_api", "2025-01-01T00:00:00+00:00")
+        _datapoint(engine, "comp_a", field, new, "internal_api", "2026-01-01T00:00:00+00:00")
+    body = _post(client, "aggregate-holdings", {"metric_id": "financed_emissions_pcaf",
+                                                "portfolio_ids": ["p_old", "p_new"]}).json()
+    # MV 50 EUR over EVIC 100 EUR: factor 0.5 per holding, on 100 tCO2e (2025 snapshot) and 300 (2026)
+    assert body["value"] == 200.0
+    assert body["provenance"]["missing_count"] == 0
+
+
+def test_explicit_empty_portfolio_list_is_not_every_portfolio(pg, client, p1):
+    body = _post(client, "aggregate-holdings", {"portfolio_ids": [], "metric_id": "market_value_eur"}).json()
+    assert body["value"] == 0.0
+
+
+def test_provider_value_without_a_source_fails_closed_under_entitlements(pg, client, as_user):
+    _seed_fields(pg)
+    a = _company(pg, "comp_a", "A")
+    _fact(pg, a, 100, kind="provider")  # no data_sources row recorded
+    as_user(Principal(user_id="vb", name="B", role="viewer", entitled_sources=["reported"]))
+    body = _post(client, "facts", {"company_ids": [a], "field_ids": ["t_capex"]}).json()
+    assert body["rows"] == [] and body["provenance"]["filtered_unentitled_sources"] == ["unknown"]
+    as_user(DEV)
+    assert len(_post(client, "facts", {"company_ids": [a], "field_ids": ["t_capex"]}).json()["rows"]) == 1
