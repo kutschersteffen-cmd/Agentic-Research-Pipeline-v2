@@ -199,7 +199,9 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
 async def execute(code: str, principal: Principal, settings: Settings | None = None) -> dict[str, Any]:
     """Runs `code` in the sandbox with a fresh token for the sandbox lane. Returns {status, result, error, tool_calls}."""
     settings = settings or get_settings()
-    token = mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings)
+    from starlette.concurrency import run_in_threadpool
+
+    token = await run_in_threadpool(mint_token, sorted(SANDBOX_CAPABILITIES), principal, settings)
     try:
         try:
             async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
@@ -213,7 +215,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
                 error = f"sandbox at {settings.sandbox_url} is busy (too many code runs at once); try again in a moment"
     finally:
-        execution = release(token)
+        execution = await run_in_threadpool(release, token)
     calls = execution.tool_calls if execution else []
     if execution and execution.breach and status != "timeout":
         status, result, error = "failed", None, execution.breach
