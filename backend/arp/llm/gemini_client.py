@@ -23,6 +23,7 @@ import asyncio
 import functools
 import hashlib
 import importlib
+import inspect
 import json
 import threading
 import time
@@ -85,7 +86,8 @@ def load_token_provider(spec: str | None) -> object | None:
     except (ImportError, AttributeError) as exc:
         raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER {spec!r} cannot be loaded: {exc}") from exc
     provider = found() if isinstance(found, type) else found
-    if not hasattr(provider, "token"):
+    # getattr_static: a `token` property is not run here (it may call gcloud, which can fail before the first call)
+    if inspect.getattr_static(provider, "token", None) is None:
         raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER {spec!r} has no `token` attribute.")
     return provider
 

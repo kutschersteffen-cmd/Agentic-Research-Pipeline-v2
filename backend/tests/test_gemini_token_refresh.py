@@ -170,6 +170,20 @@ def test_gcloud_provider_loads_from_the_setting():
     assert isinstance(load_token_provider("arp.platform.llm.gcloud_token:GcloudTokenProvider"), GcloudTokenProvider)
 
 
+def test_loading_the_provider_does_not_read_the_token(tmp_path, monkeypatch):
+    """A signed-out or failing gcloud must not break loading (the token is read at the first call, where a failing
+    embedding client falls back to MiniLM)."""
+    from arp.llm.gemini_client import load_token_provider
+
+    _fake_gcloud(tmp_path, 'echo "not signed in" >&2; exit 1')
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    load_token_provider.cache_clear()
+    provider = load_token_provider("arp.platform.llm.gcloud_token:GcloudTokenProvider")
+    with pytest.raises(RuntimeError, match="not signed in"):
+        _ = provider.token
+    load_token_provider.cache_clear()
+
+
 class _Slow(BaseHTTPRequestHandler):
     """Answers like _Gateway, but the first `hang` requests sleep past the client's timeout."""
 
