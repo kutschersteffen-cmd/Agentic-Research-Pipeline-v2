@@ -43,3 +43,18 @@ def test_after_restart_api_the_api_sends_the_secret_the_proxy_holds():
     res = httpx.post("http://127.0.0.1:8790/execute", headers={"X-Sandbox-Secret": secret},
                      json={"code": "return 1", "token": "t", "capabilities": []}, timeout=60)
     assert res.json() == {"status": "done", "result": 1, "error": None}
+
+
+def test_from_slice_2_the_proxy_also_keeps_one_warm_deno_child():  # AC-53, Tier B
+    proxy = int((STATE / "sandbox.pid").read_text())
+    args = subprocess.run(["ps", "-o", "args=", "--ppid", str(proxy)], capture_output=True, text=True).stdout
+    runners = [line for line in args.splitlines() if "runner.ts" in line and not line.endswith(" check")]
+    assert len(runners) == 1  # the /check process, once started, runs no code and is not counted
+
+
+def test_a_python_run_goes_through_the_proxy():
+    secret = (STATE / "sandbox_secret").read_text()
+    res = httpx.post("http://127.0.0.1:8790/execute", headers={"X-Sandbox-Secret": secret},
+                     json={"code": "import numpy\nRESULT = float(numpy.float64(2.5))", "tier": "python", "token": "t",
+                           "capabilities": []}, timeout=180)
+    assert res.json() == {"status": "done", "result": 2.5, "error": None, "warnings": []}

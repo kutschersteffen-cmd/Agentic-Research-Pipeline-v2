@@ -307,3 +307,55 @@ def test_exploration_from_unknown_ask_is_404(pg, client, standins, sandbox_servi
         assert (res.status_code, res.json()) == (404, {"detail": "ask not found"})
     assert client.get("/api/agent/explorations").json() == []
     assert sandbox_service["requests"] == []
+
+
+def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, client, standins, sandbox_service):
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
+
+    seen = {}
+
+    def reply(body):
+        with ExplorationStore(pg).engine.connect() as conn:
+            seen["ttl"] = conn.exec_driver_sql(
+                "SELECT extract(epoch FROM expires_at - now()) FROM sandbox_executions").scalar()
+        return {"status": "done", "result": [{"v": None}], "error": None,
+                "warnings": ["non_finite_values_coerced_to_null"]}
+
+    sandbox_service["reply"] = reply
+    (standins / "explore.json").write_text(json.dumps({"qp": [{"code": "RESULT = 1"}]}))
+    body = client.post("/api/agent/explorations", json={"question": "qp", "tier": "python"}).json()
+    assert (body["status"], body["result"], body["warnings"]) == ("done", [{"v": None}], ["non_finite_values_coerced_to_null"])
+    [(_, sent)] = sandbox_service["requests"]
+    assert (sent["tier"], sent["code"]) == ("python", "RESULT = 1")
+    assert "def query_facts(args: 'QueryFactsRequest | None' = None" in sent["sdk"]
+    assert 80 < seen["ttl"] <= 90  # ARP_SANDBOX_PY_TOKEN_SECONDS, default 90
+    assert client.get(f"/api/agent/explorations/{body['id']}").json()["warnings"] == []  # not stored
+
+
+def test_js_tier_is_the_default_and_sends_no_sdk(client, standins, sandbox_service):
+    body = _explore(client, standins, "qj", "return 1").json()
+    [(_, sent)] = sandbox_service["requests"]
+    assert sent["tier"] == "js" and "sdk" not in sent
+    assert body["warnings"] == []
+
+
+def test_an_unknown_tier_is_422(client, standins, sandbox_service):
+    assert client.post("/api/agent/explorations", json={"question": "q", "tier": "ruby"}).status_code == 422
+    assert sandbox_service["requests"] == []
+
+
+def test_real_model_writes_python_against_am_sdk_for_tier_python(pg, sandbox_service, fake_llm):
+    import asyncio
+
+    import arp.api.main  # noqa: F401
+    from arp.agent.explorations import PYTHON_SYSTEM, PythonExplorationCode, explore
+
+    llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="RESULT = 2")]})
+    settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
+    principal = Principal(user_id="alice", name="alice", role="analyst")
+    row = asyncio.run(explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm, tier="python"))
+    assert (row["status"], row["code"]) == ("done", "RESULT = 2")
+    [prompt] = llm.prompts
+    assert "```python\n" in prompt and "def resolve_entities(" in prompt and prompt.endswith("Question: corr?")
+    assert "RESULT" in PYTHON_SYSTEM and "am_sdk" in PYTHON_SYSTEM
+    assert sandbox_service["checked"] == ["RESULT = 2"]

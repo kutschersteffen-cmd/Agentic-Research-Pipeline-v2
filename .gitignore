@@ -73,3 +73,7 @@ demo/showcase/documents/*.pdf
 # Local screenshots and review captures, not for the repo
 docs/design-shots/
 .impeccable/review/
+
+# Vendored Pyodide (sandbox/py: deno task fetch-pyodide)
+sandbox/py/pyodide/
+sandbox/py/.fetch-pyodide/

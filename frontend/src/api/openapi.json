@@ -7907,6 +7907,14 @@
       },
       "title": "Tool Calls",
       "type": "array"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
      }
     },
     "required": [
@@ -7965,6 +7973,15 @@
        }
       ],
       "title": "Source Ask Id"
+     },
+     "tier": {
+      "default": "js",
+      "enum": [
+       "js",
+       "python"
+      ],
+      "title": "Tier",
+      "type": "string"
      }
     },
     "required": [
