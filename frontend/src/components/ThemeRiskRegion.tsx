@@ -15,36 +15,26 @@ const LABELS: [Label, string][] = [
 const LABEL_TEXT = Object.fromEntries(LABELS) as Record<Label, string>;
 const MITIGATION_TEXT = { stated: "stated", none_stated: "none" } as const;
 
-/** The Risk exposure region of a risk theme run; renders nothing for an activity run. */
+/** The Risk exposure region of a risk theme run (the caller renders it only for those). */
 export function ThemeRiskRegion({ runId }: { runId: string }) {
   const [risk, setRisk] = useState<RiskResults | "error" | null>(null);
-  const [isRisk, setIsRisk] = useState(false);
   const [only, setOnly] = useState<Label | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
-    setIsRisk(false);
     setRisk(null);
     setOnly(null);
     setExpanded(null);
-    api
-      .getRun(runId)
-      .then((m) => {
-        if (!current || (m as { params?: { mode?: string } })?.params?.mode !== "risk") return;
-        setIsRisk(true);
-        return api.getThemeRisk(runId).then(
-          (r) => current && setRisk(r),
-          () => current && setRisk("error"),
-        );
-      })
-      .catch(() => {});
+    api.getThemeRisk(runId).then(
+      (r) => current && setRisk(r),
+      () => current && setRisk("error"),
+    );
     return () => {
       current = false;
     };
   }, [runId]);
 
-  if (!isRisk) return null;
   const rows = risk && risk !== "error" ? risk.results.filter((r) => !only || r.label === only) : [];
 
   return (
