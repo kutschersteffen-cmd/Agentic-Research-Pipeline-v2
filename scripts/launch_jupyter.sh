@@ -14,7 +14,8 @@
 # ARP_LAUNCH_POSTGRES=conda runs Postgres from PATH (conda-forge postgresql + pgvector), =pgserver runs it from the
 # pgserver pip package (Python 3.12 or older); either keeps its data in ARP_LAUNCH_HOME (default ~/.arp), listens on a
 # Unix socket only and sets ARP_POSTGRES_DSN. Unset: ARP_POSTGRES_DSN names your own Postgres.
-# The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE);
+# The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE,
+# or the lean one in $ARP_LAUNCH_HOME/pyodide/);
 # ARP_LAUNCH_SANDBOX=off starts no sandbox (explorations then fail). A frontend/dist with a RELEASE file is a release
 # build (no npm needed) and is never rebuilt.
 set -euo pipefail
@@ -145,16 +146,25 @@ node_version() {  # prints the Node version; fails with the reason when it is no
     console.log(v);' 2>&1)
 }
 
+pyodide_source() {  # ARP_PYODIDE_SOURCE, else the lean tarball that `demo_pack.py import` leaves in $home/pyodide/
+  local source file
+  source=$(setting ARP_PYODIDE_SOURCE)
+  if [ -z "$source" ]; then
+    for file in "$home"/pyodide/pyodide-*.tar.bz2; do [ -f "$file" ] && source=$file; done
+  fi
+  printf '%s' "$source"
+}
+
 vendor_pyodide() {  # Tier B's Pyodide, from the pinned release tarball; does nothing once vendored
   local source
-  source=$(setting ARP_PYODIDE_SOURCE)
+  source=$(pyodide_source)
   if [[ "$source" =~ ^https?://[^/]*@ ]]; then  # Node's fetch refuses user:token URLs, and the URL would land in the log
     echo "warning: ARP_PYODIDE_SOURCE must not carry credentials; download the tarball (curl -u ...) and give its path. Python explorations are off" >&2
     return 1
   fi
   (cd "$root/sandbox/py" && ARP_PYODIDE_SOURCE=$source node fetch_pyodide.mjs) >"$state/pyodide.log" 2>&1 && return 0
-  echo "warning: Pyodide not vendored, so Python explorations are off: $(tail -1 "$state/pyodide.log" | cut -c1-200)" >&2
-  echo "  set ARP_PYODIDE_SOURCE in backend/.env to the pyodide-0.29.3.tar.bz2 path, then $0 up again" >&2
+  echo "warning: Pyodide not vendored (source: ${source:-GitHub release}), so Python explorations are off: $(grep -m1 '^Error' "$state/pyodide.log" || tail -1 "$state/pyodide.log" | cut -c1-200)" >&2
+  echo "  set ARP_PYODIDE_SOURCE in backend/.env to the tarball path (or put it in $home/pyodide/), then $0 up again" >&2
   return 1
 }
 
@@ -313,7 +323,7 @@ case "${1:-}" in
       case "$tier" in
         "tier python ready"*) echo "ok sandbox python" ;;
         "") echo "FAIL sandbox python: ${sandbox_up:+not ready yet (log: $state/sandbox.log)}${sandbox_up:-the sandbox is not running}"; rc=1 ;;
-        *"no vendored Pyodide"*) echo "FAIL sandbox python: no vendored Pyodide; set ARP_PYODIDE_SOURCE, then up"; rc=1 ;;
+        *"no vendored Pyodide"*) echo "FAIL sandbox python: no vendored Pyodide; set ARP_PYODIDE_SOURCE or import the demo package (pyodide in ~/.arp/pyodide/), then up"; rc=1 ;;
         *) echo "FAIL sandbox python: ${tier#tier python off: }"; rc=1 ;;
       esac
     fi
