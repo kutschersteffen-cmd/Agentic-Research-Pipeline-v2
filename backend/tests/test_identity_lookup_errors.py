@@ -8,7 +8,7 @@ from arp.config import Settings
 from arp.discovery.identity_agents import _format_signals, gather_signals
 from arp.discovery.identity_pipeline import run_identity_resolution
 from arp.discovery.site_finder import SearchResult
-from arp.orchestration.batch_runner import run_batch, run_sinks
+from arp.job_runtime.batch_runner import run_batch, run_sinks
 from arp.schemas.common import CompanyRef
 from arp.schemas.discovery import GleifMatch, IdentityAdjudication, IdentitySignals, IdentityVerdict
 from arp.storage.run_store import RunStore

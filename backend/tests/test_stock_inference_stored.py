@@ -4,10 +4,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
+from arp.db.postgres import get_engine
 from arp.db.session import transaction
 from arp.research.stock_inference.schemas import InferStock
 from arp.research.stock_inference.stored import load_segments, match_company, stored_data
-from arp.storage.postgres import get_engine
 
 ISIN = "NO0010081235"
 

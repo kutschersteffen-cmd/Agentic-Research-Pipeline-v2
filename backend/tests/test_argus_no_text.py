@@ -6,7 +6,7 @@ import re
 import pytest
 
 from arp.ingestion.registry import KeptDocuments, UnreadableDocument
-from arp.orchestration.batch_runner import BatchSinks, run_batch
+from arp.job_runtime.batch_runner import BatchSinks, run_batch
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 
 

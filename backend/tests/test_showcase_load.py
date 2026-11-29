@@ -9,9 +9,9 @@ import json
 import pytest
 
 from arp.config import Settings
+from arp.db.source_loads import latest_load
 from arp.portfolio import datapoint_mapping
 from arp.portfolio.climate.esg_intake import FIELD_IDS as CLIMATE_FIELD_IDS
-from arp.portfolio.loads import latest_load
 from arp.portfolio.monthly_run import GRADE_LETTERS, month_end
 from arp.schemas.portfolio import DataPointObservation
 from arp.schemas.showcase import FIELD_IDS

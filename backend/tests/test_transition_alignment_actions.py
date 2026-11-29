@@ -9,8 +9,8 @@ from itertools import count
 import pytest
 
 from arp.transition_alignment.actions import REGIONS, Cell, operating_regions, score_plan
-from arp.transition_alignment.benchmarks import load_benchmarks
 from arp.transition_alignment.capex import Fact
+from arp.transition_data.benchmarks import load_benchmarks
 from tests.transition_alignment_helpers import FIXTURES, _reset, ta_dirs  # noqa: F401 - the fixture
 
 TP = "Fixture Steel Transition Plan 2025"

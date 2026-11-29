@@ -12,13 +12,13 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from arp.agent.explorations import ExplorationStore, plan_context
-from arp.agent.models import AgentExploration
 from arp.api.routers import agent, plans
 from arp.config import get_settings
+from arp.db.agent_models import AgentExploration
+from arp.db.postgres import get_engine
 from arp.orchestration.plan_planner import PlanRejected, PlanScript
 from arp.orchestration.plan_store import PlanStore, _checked_dry_run
 from arp.orchestration.plan_worker import scan
-from arp.storage.postgres import get_engine
 from tests.test_plan_worker_pg import P3, P3Stubs
 
 ZERO = "00000000-0000-0000-0000-000000000000"

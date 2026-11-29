@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.review_queue import append_decision
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.review_queue import append_decision
 from arp.portfolio import issues
 from arp.schemas.review import ReviewDecision
 from arp.storage.identifier_map import IdentifierMapStore

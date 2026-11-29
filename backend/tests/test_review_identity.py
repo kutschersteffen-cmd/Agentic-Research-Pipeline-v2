@@ -11,7 +11,7 @@ from arp.api.review_endpoints import submit_review
 from arp.api.routers import stewardship as stewardship_router
 from arp.cli._shared import cli_principal
 from arp.config import Settings
-from arp.orchestration.review_queue import latest_decisions, record_review_decision
+from arp.job_runtime.review_queue import latest_decisions, record_review_decision
 from arp.stewardship.config_store import StreamStore
 from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
@@ -90,7 +90,7 @@ def test_engagement_sent_by_comes_from_principal(pg):
 
 
 def test_draft_sent_by_comes_from_principal(tmp_path, pg):
-    from arp.api.routers.stewardship import SentRequest, mark_draft_sent
+    from arp.api.routers.stewardship_outreach import SentRequest, _blocklist, _drafts, mark_draft_sent
     from arp.schemas.engagement import CorrespondenceType
     from arp.stewardship import drafting
     from arp.storage.postgres_engagement_store import PostgresEngagementStore
@@ -98,8 +98,8 @@ def test_draft_sent_by_comes_from_principal(tmp_path, pg):
     streams = StreamStore(tmp_path / "streams")
     eng = PostgresEngagementStore(pg)
     _, issue = eng.open_issue("ACME", "Acme", theme="climate_transition")
-    drafts = stewardship_router._drafts(streams)
-    d = drafting.create(drafts, eng, stewardship_router._blocklist(streams), company_id="ACME", issue_id=issue.issue_id, type=CorrespondenceType.LETTER, text="Dear board", created_by="author")
+    drafts = _drafts(streams)
+    d = drafting.create(drafts, eng, _blocklist(streams), company_id="ACME", issue_id=issue.issue_id, type=CorrespondenceType.LETTER, text="Dear board", created_by="author")
     drafting.approve(drafts, d["draft_id"], "approver_x")
     out = mark_draft_sent(d["draft_id"], SentRequest(**{"sent_by": "Mallory"}), streams, eng, PRINCIPAL)
     assert out["history"][-1]["by"] == "u_test"

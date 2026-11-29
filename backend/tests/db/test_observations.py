@@ -12,8 +12,8 @@ from arp.db.documents import DocumentRegistry
 from arp.db.observations import CitationIn, ObservationIn, record
 from arp.db.session import transaction
 from arp.db.to_observations import to_observations
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.review_queue import record_cosign, record_review_decision
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.review_queue import record_cosign, record_review_decision
 from arp.schemas.common import CompanyRef, RunManifest
 from tests.conftest import PRINCIPAL
 
@@ -215,7 +215,7 @@ def test_invalid_period_goes_to_run_errors(run_store, pg):
 
 
 async def test_company_batch_writes_observations_and_facts(run_store, pg):
-    from arp.orchestration.batch_runner import run_company_batch
+    from arp.job_runtime.batch_runner import run_company_batch
 
     universe = [CompanyRef(company_id="acme", name="Acme")]
     run_id = JobManager(run_store).create_run("extraction", {}, 1, companies=universe).run_id
@@ -237,7 +237,7 @@ def test_reject_keeps_an_accepted_fact(run_store, pg):
 
 
 def test_requeue_keeps_observation_link(run_store, pg):
-    from arp.orchestration.review_queue import queue_for_review
+    from arp.job_runtime.review_queue import queue_for_review
 
     _, key = _write_extraction(run_store, pg, 100.0)
     with transaction(pg) as s:
@@ -373,7 +373,7 @@ def test_unregistered_citation_goes_to_run_errors(run_store, pg):
 
 def test_correct_on_auto_accepted_value_reaches_facts_and_publish(run_store, pg):
     """C2: a decision on a value never queued (auto-accepted) still reaches company_facts."""
-    from arp.orchestration.review_queue import append_decision
+    from arp.job_runtime.review_queue import append_decision
     from arp.publish.candidates import run_candidates
     from arp.schemas.review import ReviewDecision
 
@@ -411,7 +411,7 @@ def test_review_item_state_follows_decisions(run_store, pg):
 
 async def test_financials_backfill_keeps_the_newer_year(run_store, pg):
     """I6: a run over an older fiscal year adds that year; it does not replace the current one."""
-    from arp.orchestration.batch_runner import run_company_batch
+    from arp.job_runtime.batch_runner import run_company_batch
 
     universe = [CompanyRef(company_id="acme", name="Acme", fiscal_year_end="03-31")]
     for period, capex in (("FY2024", 7.0), ("FY2023", 5.0)):
@@ -488,7 +488,7 @@ def test_whole_record_item_links_review_observations_of_its_run_and_company(run_
 
 
 def test_requeue_keeps_links_without_duplicates(run_store, pg):
-    from arp.orchestration.review_queue import queue_for_review
+    from arp.job_runtime.review_queue import queue_for_review
 
     _, key = _write_extraction(run_store, pg, 100.0)
     before = _links(pg)
@@ -497,7 +497,7 @@ def test_requeue_keeps_links_without_duplicates(run_store, pg):
 
 
 def test_company_level_item_that_is_not_a_record_has_no_links(run_store, pg):
-    from arp.orchestration.review_queue import queue_for_review
+    from arp.job_runtime.review_queue import queue_for_review
 
     _financials(run_store, pg, needs_review=False)
     queue_for_review(run_store, "f1", "isic:acme", {"company_id": "acme", "isic": "C10"})

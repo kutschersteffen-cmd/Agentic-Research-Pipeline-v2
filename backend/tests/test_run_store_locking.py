@@ -2,7 +2,7 @@ import threading
 import time
 from unittest.mock import patch
 
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.storage.locks import KeyedLock
 from arp.storage.run_store import RunStore
 

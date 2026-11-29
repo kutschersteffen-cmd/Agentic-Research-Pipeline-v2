@@ -14,7 +14,7 @@ from arp.db.observations import CitationIn, ObservationIn, record
 from arp.db.providers import ProviderRow, ensure_source, ingest_rows, record_load
 from arp.db.session import transaction
 from arp.db.to_observations import to_observations
-from arp.orchestration.review_queue import record_review_decision
+from arp.job_runtime.review_queue import record_review_decision
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 
 FY24, FY23 = date(2024, 12, 31), date(2023, 12, 31)
