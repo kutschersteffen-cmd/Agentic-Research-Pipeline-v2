@@ -5,7 +5,11 @@ from __future__ import annotations
 from types import ModuleType
 
 from arp.domains import DOMAINS
-from arp.platform.hooks import register_extraction_runner
+from arp.platform.hooks import (
+    register_extraction_runner,
+    register_preset_provider,
+    register_transition_grade_provider,
+)
 from arp.platform.semantic.registry import register_semantic_adapters
 
 
@@ -38,6 +42,8 @@ def wire() -> None:
     from arp.domains.transition import public as transition
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
+    register_transition_grade_provider(transition.live_grades)
+    register_preset_provider(transition.published_presets)
     register_semantic_adapters(
         MetricSource=data_hub.PostgresMetricSource(), EntityResolver=data_hub.PostgresEntityResolver(),
         FactSource=data_hub.PostgresFactSource(), HoldingsSource=data_hub.PortfolioHoldingsSource(),

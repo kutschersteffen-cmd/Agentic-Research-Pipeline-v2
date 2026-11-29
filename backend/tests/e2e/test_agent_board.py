@@ -6,6 +6,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import expect
 
 from tests.e2e.test_ui_polish_1 import URL, _open, page  # noqa: F401  (page is a fixture)
 
@@ -68,7 +69,7 @@ def test_board_is_the_first_tab_and_starts_empty(page):  # noqa: F811  AC-54
     board = _board(page, _plan())
     assert page.get_by_role("tab").all_inner_texts()[:4] == ["Board", "Script", "Diff", "Audit"]
     assert page.get_by_role("tab", name="Board").get_attribute("aria-selected") == "true"
-    assert board.get_by_text("Nothing on the board yet. Ask for a chart, diagram, table or checklist.").is_visible()
+    expect(board.get_by_text("Nothing on the board yet. Ask for a chart, diagram, table or checklist.")).to_be_visible()
     assert board.get_by_role("textbox").get_attribute("placeholder") == "Ask the agent to draw something…"
 
 
@@ -111,7 +112,7 @@ def test_delete_then_undo_puts_the_agent_table_back(page):  # noqa: F811  AC-25d
           origin="agent", unverified=[0.435])
     _post(pid, "note", "Last", "y")
     _board(page, pid)
-    assert page.get_by_text("Not in ARP data: 0.435").is_visible()
+    expect(page.get_by_text("Not in ARP data: 0.435")).to_be_visible()
     _menu(page, "T", "Delete")
     page.get_by_text("Block deleted").wait_for()
     assert _titles(page) == ["First", "Last"]
@@ -120,7 +121,7 @@ def test_delete_then_undo_puts_the_agent_table_back(page):  # noqa: F811  AC-25d
     assert _titles(page) == ["First", "T", "Last"]
     block = page.locator(".board-block", has=page.get_by_role("heading", name="T"))
     assert block.locator(".board-label").inner_text() == "Agent"
-    assert block.get_by_text("Not in ARP data: 0.435").is_visible()
+    expect(block.get_by_text("Not in ARP data: 0.435")).to_be_visible()
 
 
 def test_downloads_and_table_csv_edit(page):  # noqa: F811  AC-25c, AC-25f, AC-25h, AC-63
@@ -151,7 +152,7 @@ def test_a_refused_edit_keeps_the_field_open_with_the_detail(page):  # noqa: F81
     page.get_by_label("Source of T").fill("a,b\n1")
     page.get_by_role("button", name="Save").click()
     page.get_by_text("row 1 has 1 cells, expected 2").wait_for()
-    assert page.get_by_label("Source of T").is_visible()
+    expect(page.get_by_label("Source of T")).to_be_visible()
 
 
 def test_tiles_checklist_and_live_labels(page):  # noqa: F811  AC-50, AC-51, AC-52, AC-53
@@ -162,11 +163,12 @@ def test_tiles_checklist_and_live_labels(page):  # noqa: F811  AC-50, AC-51, AC-
     _post(pid, "table", "W", {"live": "/steps/0/result/weights", "columns": ["sector", "weight"]})
     _post(pid, "table", "Gone", {"live": "/steps/5/result", "columns": ["a"]})
     _board(page, pid)
+    expect(page.locator(".board-tile")).to_have_count(2)
     assert page.locator(".board-tile").all_inner_texts() == ["Utilities\n31.0%\n+4.0 pts\nvs Q2", "Issuers\n1,234.5\n-12"]
     w = page.locator(".board-block", has=page.get_by_role("heading", name="W", exact=True))
-    assert w.locator(".board-label").inner_text() == "Live · step 1"
-    assert "0.31" in w.locator("table").inner_text()
-    assert page.get_by_text("live data not found: /steps/5/result").is_visible()
+    expect(w.locator(".board-label")).to_have_text("Live · step 1")
+    expect(w.locator("table")).to_contain_text("0.31")
+    expect(page.get_by_text("live data not found: /steps/5/result")).to_be_visible()
     with page.expect_response(lambda r: r.request.method == "PATCH"):
         page.get_by_label("Call vendor").check()
     page.reload()
@@ -296,7 +298,7 @@ def test_a_running_plan_redraws_live_blocks_without_a_reload(page):  # noqa: F81
     page.route(f"**/api/plans/{pid}", plan)
     _post(pid, "table", "W", {"live": "/steps/0/result/weights", "columns": ["sector", "weight"]})
     _board(page, pid)
-    assert "0.31" in page.locator(".board-table").inner_text()
+    expect(page.locator(".board-table")).to_contain_text("0.31")
     plans = PlanStore(DSN)
     plans.update_call(pid, 1, result={"weights": [{"sector": "Energy", "weight": 0.125}, {"sector": "Utilities", "weight": 0.4}]})
     page.wait_for_function("document.querySelector('.board-table').textContent.includes('0.4')", timeout=15_000)
