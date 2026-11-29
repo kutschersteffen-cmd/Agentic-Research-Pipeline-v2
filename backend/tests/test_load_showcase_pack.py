@@ -122,7 +122,7 @@ def test_failing_step_continues(pg, pack, capsys, monkeypatch):  # AC-12
     assert code == 1
     assert "FAIL universe: boom" in out
     assert steps == ["ok companies", "FAIL universe", "skip portfolios", "ok documents", "skip argus-capex",
-                     "skip argus-plan"]
+                     "skip argus-plan", "ok us_risk_factors"]
 
 
 class FakeApi:
@@ -185,7 +185,8 @@ def test_all_steps_no_documents(pg, pack, capsys, monkeypatch, tmp_path):  # AC-
     names = [r["file_name"] for r in csv.DictReader((pack / "documents.csv").open())]
     i = out.index("ok documents: 0 of 14 present")
     assert out[i + 1:i + 15] == [f"  missing: {n}" for n in names]
-    assert out[i + 15:] == ["skip argus-capex: no document present", "skip argus-plan: no document present"]
+    assert out[i + 15:] == ["skip argus-capex: no document present", "skip argus-plan: no document present",
+                            "ok us_risk_factors: 20 companies, 643 risks, 272 mitigations, 1558 facts (1558 new)"]
     assert code == 0 and api.calls == []
 
 

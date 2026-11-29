@@ -105,6 +105,9 @@ describe("workbench helpers", () => {
     expect(companyTab("nope")).toBe("walk-talk");
     expect([statusLabel("bundled"), statusLabel("proposed"), statusLabel("ratified"), statusLabel("ratified", false)]).toEqual(["Bundled", "✎ Proposed", "Ratified", "Custom"]);
     expect(citationsOf(["S1", { doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }, { doc_id: "doc_2" }])).toEqual([{ doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }]);
+    // One quote grounding several fields is listed once.
+    const twice = [{ doc_id: "d", page: 2, quote: "q", field: "rating", title: "T" }, { doc_id: "d", page: 2, quote: "q", field: "evidence", title: "T" }];
+    expect(citationsOf(twice)).toHaveLength(1);
     // Slice 2's approved_sources entries: one per kept field; URL sources carry doc_id and page null.
     const slice2 = [
       { source_id: "doc_9", doc_id: "doc_9", page: 3, quote: "LCOE of EUR 45/MWh", field: "rating", title: "IEA WEI 2023.pdf", url: null },

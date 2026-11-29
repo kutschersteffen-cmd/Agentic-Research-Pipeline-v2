@@ -19,6 +19,10 @@ class WorkbenchError(Exception):
     status_code = 400
 
 
+class Forbidden(WorkbenchError):
+    status_code = 403
+
+
 class NotFound(WorkbenchError):
     status_code = 404
 

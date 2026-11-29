@@ -465,6 +465,7 @@ ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<model-name-with-location>
 The provider class is built once per process with no arguments; its `token` attribute is read before every call and the client
 is rebuilt when it changes, so a token that expires during a long run is renewed. `scripts/launch_jupyter.sh check`
 sends one test call to the extractor model and one to the verifier model.
+A coding agent doing this setup in the bank follows `docs/CORP_AGENT_INSTRUCTIONS.md`: it edits only `backend/.env`.
 
 **Theme funnel.** Without `ARP_COMPUTE_MODELS_URL` the theme funnel's models run
 inside the backend process, with no container or service. NLI needs the `models`
@@ -550,8 +551,19 @@ fallback models are unset or the same. Logs: `${TMPDIR:-/tmp}/arp-jupyter/` (`ap
 `worker.log`, `sandbox.log`, `postgres.log`).
 
 **Sandbox and worker.** The sandbox runs model-written code for explorations
-on port 8790, and only the API reaches it. Without Deno it runs JavaScript
-only (Tier A) and says `tier python off` in `sandbox.log`.
+on port 8790, and only the API reaches it. `up` starts it with the `node`
+backend (`ARP_SANDBOX_BACKEND`, docs/SANDBOX_DEPLOYMENT.md "Backend node"): Python
+runs in Pyodide inside Node 22, behind a seccomp network filter, no Deno needed.
+Pyodide comes from its release tarball `pyodide-0.29.3.tar.bz2` (about 390 MB,
+GitHub release `pyodide/pyodide`; the npm package lacks numpy and pandas): set
+`ARP_PYODIDE_SOURCE` in `backend/.env` to a local copy, and `up` vendors it into
+`sandbox/py/pyodide` once (and restarts a sandbox that started without it).
+An `https://` URL works only for a mirror that needs no sign-in and no proxy
+(Node's `fetch` uses neither); otherwise download it first, e.g.
+`curl -fL -u <user> -o ~/pyodide-0.29.3.tar.bz2 <artifactory-url>`, and give that
+path. `up` refuses a URL with `user:token@` in it. Without Pyodide, JavaScript
+still runs.
+`check` adds `sandbox node`, `sandbox network filter` and `sandbox python`.
 `ARP_LAUNCH_SANDBOX=off` starts none. The worker runs the schedulers and
 queued plans; the API does not.
 

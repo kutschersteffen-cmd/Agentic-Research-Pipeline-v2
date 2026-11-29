@@ -12,6 +12,7 @@ import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, RunQua
 import { activatable } from "../lib/activatable";
 import { ProposedTag } from "../components/ProposedTag";
 import { ThemeLayersTable } from "../components/ThemeLayersTable";
+import { ThemeRiskRegion } from "../components/ThemeRiskRegion";
 import { errorDetail } from "../lib/themeLayers";
 import { activityOptions, companies as companiesWord, savedDraftLine } from "../lib/themeBuilder";
 import { DraftInput } from "../components/DraftInput";
@@ -61,6 +62,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [sentUniverse, setSentUniverse] = useState<{ path: string; count: number } | null>(null);
   const [activeSource, setActiveSource] = useState<ActiveSource | null>(null);
   const [savedDraft, setSavedDraft] = useState<Taxonomy | null>(null);
+  const [riskRunId, setRiskRunId] = useState<string | null>(null);
 
   const [taxonomiesLoaded, setTaxonomiesLoaded] = useState(false);
   useEffect(() => {
@@ -489,10 +491,16 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
       {error && <p className="error-text" role="alert">{error}</p>}
 
+      {runId && riskRunId === runId && <ThemeRiskRegion runId={runId} results={results} />}
+
       {runId && (
         <section className="card">
           <h2>4. Run progress</h2>
-          <RunProgress runId={runId} onFinish={() => refreshResults().catch((e) => setError(errorDetail(e)))} />
+          <RunProgress
+            runId={runId}
+            onFinish={() => refreshResults().catch((e) => setError(errorDetail(e)))}
+            onManifest={(m) => setRiskRunId(m.params?.mode === "risk" ? m.run_id : null)}
+          />
           <div className="toolbar">
             <button onClick={() => refreshResults().catch((e) => setError(errorDetail(e)))}>Refresh results</button>
             <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>

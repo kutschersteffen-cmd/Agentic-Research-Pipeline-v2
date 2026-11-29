@@ -224,6 +224,11 @@ def create_research_session(project_id: str, user: Principal = Depends(current_u
     return transition.create_session(project_id, user.user_id)
 
 
+@router.get(P + "/research/sessions/latest")
+def latest_research_session(project_id: str) -> dict:
+    return transition.latest_session(project_id)
+
+
 @router.post(P + "/research/sessions/{session_id}/sources/{source_id}/approve")
 async def approve_source(project_id: str, session_id: str, source_id: str,
                          user: Principal = Depends(current_user)) -> dict:
@@ -272,3 +277,91 @@ async def draft_benchmark(project_id: str, body: DraftBody, user: Principal = De
 @router.post(P + "/research/draft-indicator")
 async def draft_indicator(project_id: str, body: DraftBody, user: Principal = Depends(current_user)) -> dict:
     return await _draft("indicator", project_id, body, user)
+
+
+# --- evidence audit, assessments and handoffs (slice 3) ----------------------------------------------------
+
+
+class OverrideBody(BaseModel):
+    issuer_ref: str
+    letter_rating: str = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    evidence_url: str | None = None
+
+
+class GradesHandoff(BaseModel):
+    issuer_ids: list[str] | None = None
+
+
+class ProgrammeHandoff(BaseModel):
+    issuer_ids: list[str] = Field(min_length=1)
+    programme_id: str | None = None
+    programme_name: str | None = None
+
+
+A = P + "/assessments/{assessment_id}"
+
+
+@router.get(P + "/companies/{ref}/evidence-audit")
+def evidence_audit(project_id: str, ref: str) -> dict:
+    return transition.evidence_audit(project_id, ref)
+
+
+@router.post(P + "/assessments", status_code=201)
+def run_assessment(project_id: str, body: dict | None = Body(None), user: Principal = Depends(current_user)) -> dict:
+    return transition.run_assessment(project_id, user.user_id)
+
+
+@router.get(P + "/assessments")
+def list_assessments(project_id: str) -> list[dict]:
+    return transition.list_assessments(project_id)
+
+
+@router.get(A)
+def get_assessment(project_id: str, assessment_id: str) -> dict:
+    return transition.get_assessment(project_id, assessment_id)
+
+
+@router.post(A + "/overrides", status_code=201)
+def propose_override(project_id: str, assessment_id: str, body: OverrideBody,
+                     user: Principal = Depends(current_user)) -> dict:
+    return transition.propose_override(project_id, assessment_id, body.model_dump(), user.user_id)
+
+
+@router.post(A + "/overrides/{override_id}/ratify")
+def ratify_override(project_id: str, assessment_id: str, override_id: str,
+                    user: Principal = Depends(approver)) -> dict:
+    return transition.ratify_override(project_id, assessment_id, override_id, user.user_id)
+
+
+@router.get(A + "/export.csv")
+def export_csv(project_id: str, assessment_id: str) -> Response:
+    return Response(content=transition.export_csv(project_id, assessment_id), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{assessment_id}.csv"'})
+
+
+@router.post(A + "/handoff/stewardship-grades", status_code=201)
+def handoff_grades(project_id: str, assessment_id: str, body: GradesHandoff | None = None,
+                   user: Principal = Depends(current_user)) -> dict:
+    return transition.handoff_grades(project_id, assessment_id, user.user_id, body.issuer_ids if body else None)
+
+
+@router.post(A + "/handoff/stewardship-programme", status_code=201)
+def handoff_programme(project_id: str, assessment_id: str, body: ProgrammeHandoff,
+                      user: Principal = Depends(current_user)) -> dict:
+    return transition.handoff_programme(project_id, assessment_id, body.model_dump(), user.user_id)
+
+
+@router.get(P + "/handoffs/{handoff_id}")
+def get_handoff(project_id: str, handoff_id: str) -> dict:
+    return transition.get_handoff(project_id, handoff_id)
+
+
+@router.get(P + "/schemas/compose")
+def compose_schema(project_id: str) -> dict:
+    return transition.compose_schema(project_id)
+
+
+@router.post(P + "/schemas/publish-preset", status_code=201)
+def publish_preset(project_id: str, body: dict = Body(...), user: Principal = Depends(current_user)) -> dict:
+    return transition.publish_preset(project_id, body, user.user_id)

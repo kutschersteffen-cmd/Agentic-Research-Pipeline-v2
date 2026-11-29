@@ -5376,6 +5376,33 @@
     "title": "CompanyRef",
     "type": "object"
    },
+   "CompanyRiskFactors": {
+    "properties": {
+     "filing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskFilingOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/RiskFactorOut"
+      },
+      "title": "Risks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "filing",
+     "risks"
+    ],
+    "title": "CompanyRiskFactors",
+    "type": "object"
+   },
    "CompanySearchHit": {
     "properties": {
      "country": {
@@ -6826,12 +6853,41 @@
      "reports": {
       "title": "Reports",
       "type": "integer"
+     },
+     "reviewed_values": {
+      "title": "Reviewed Values",
+      "type": "integer"
+     },
+     "xbrl_first_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Xbrl First Year"
+     },
+     "xbrl_last_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Xbrl Last Year"
      }
     },
     "required": [
      "company_id",
      "name",
-     "reports"
+     "reports",
+     "reviewed_values",
+     "xbrl_first_year",
+     "xbrl_last_year"
     ],
     "title": "DeskCompany",
     "type": "object"
@@ -9834,6 +9890,15 @@
       "title": "Label",
       "type": "string"
      },
+     "provenance": {
+      "enum": [
+       "live_ratified",
+       "observed",
+       "simulated"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
      "simulated": {
       "title": "Simulated",
       "type": "boolean"
@@ -9856,9 +9921,30 @@
     "required": [
      "value",
      "simulated",
-     "label"
+     "label",
+     "provenance"
     ],
     "title": "Grade",
+    "type": "object"
+   },
+   "GradesHandoff": {
+    "properties": {
+     "issuer_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer Ids"
+     }
+    },
+    "title": "GradesHandoff",
     "type": "object"
    },
    "GroupRequest": {
@@ -12418,6 +12504,42 @@
     "title": "OverlapRequest",
     "type": "object"
    },
+   "OverrideBody": {
+    "properties": {
+     "evidence_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Url"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "letter_rating": {
+      "minLength": 1,
+      "title": "Letter Rating",
+      "type": "string"
+     },
+     "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "letter_rating",
+     "rationale"
+    ],
+    "title": "OverrideBody",
+    "type": "object"
+   },
    "Passage": {
     "properties": {
      "char_end": {
@@ -13822,6 +13944,45 @@
     "title": "ProgrammeDetail",
     "type": "object"
    },
+   "ProgrammeHandoff": {
+    "properties": {
+     "issuer_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Issuer Ids",
+      "type": "array"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "programme_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Name"
+     }
+    },
+    "required": [
+     "issuer_ids"
+    ],
+    "title": "ProgrammeHandoff",
+    "type": "object"
+   },
    "ProgrammeList": {
     "properties": {
      "programmes": {
@@ -14756,6 +14917,193 @@
      "provenance"
     ],
     "title": "QueryThemesResponse",
+    "type": "object"
+   },
+   "RadarCandidateRef": {
+    "properties": {
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "theme_id"
+    ],
+    "title": "RadarCandidateRef",
+    "type": "object"
+   },
+   "RadarHistoryEntry": {
+    "properties": {
+     "burst": {
+      "title": "Burst",
+      "type": "number"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "period": {
+      "title": "Period",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "period",
+     "mention_count",
+     "share",
+     "burst"
+    ],
+    "title": "RadarHistoryEntry",
+    "type": "object"
+   },
+   "RadarResponse": {
+    "properties": {
+     "companies": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "periods": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Periods",
+      "type": "array"
+     },
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/RadarTheme"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "periods",
+     "themes"
+    ],
+    "title": "RadarResponse",
+    "type": "object"
+   },
+   "RadarTheme": {
+    "description": "One theme on the Theme Radar (spec theme-radar-screen); built by emerging_themes/radar.py::build_radar.",
+    "properties": {
+     "baseline_share": {
+      "title": "Baseline Share",
+      "type": "number"
+     },
+     "burst": {
+      "title": "Burst",
+      "type": "number"
+     },
+     "candidate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RadarCandidateRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "first_period": {
+      "title": "First Period",
+      "type": "string"
+     },
+     "flag": {
+      "enum": [
+       "accelerating",
+       "rising",
+       "new",
+       "steady",
+       "cooling"
+      ],
+      "title": "Flag",
+      "type": "string"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/RadarHistoryEntry"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "labels": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+     },
+     "last_period": {
+      "title": "Last Period",
+      "type": "string"
+     },
+     "radar_id": {
+      "title": "Radar Id",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "source_mix": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Source Mix",
+      "type": "object"
+     },
+     "status": {
+      "enum": [
+       "none",
+       "candidate",
+       "under_review",
+       "promoted",
+       "rejected",
+       "disconfirmed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "radar_id",
+     "label",
+     "flag",
+     "burst",
+     "share",
+     "baseline_share",
+     "first_period",
+     "last_period",
+     "status",
+     "candidate",
+     "source_mix",
+     "company_count",
+     "labels",
+     "history"
+    ],
+    "title": "RadarTheme",
     "type": "object"
    },
    "RankMove": {
@@ -17546,6 +17894,108 @@
      "where"
     ],
     "title": "RiskDisclosure",
+    "type": "object"
+   },
+   "RiskFactorOut": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "mitigations": {
+      "items": {
+       "$ref": "#/components/schemas/RiskMitigationOut"
+      },
+      "title": "Mitigations",
+      "type": "array"
+     },
+     "risk_id": {
+      "title": "Risk Id",
+      "type": "string"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_id",
+     "risk_id",
+     "heading",
+     "theme",
+     "category",
+     "mitigations"
+    ],
+    "title": "RiskFactorOut",
+    "type": "object"
+   },
+   "RiskFilingOut": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "period_end": {
+      "format": "date",
+      "title": "Period End",
+      "type": "string"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "source_url",
+     "period_end"
+    ],
+    "title": "RiskFilingOut",
+    "type": "object"
+   },
+   "RiskMitigationOut": {
+    "properties": {
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_id",
+     "quote"
+    ],
+    "title": "RiskMitigationOut",
     "type": "object"
    },
    "RiskResults": {
@@ -21799,6 +22249,135 @@
     "title": "TrendPoint",
     "type": "object"
    },
+   "TriageItem": {
+    "properties": {
+     "category": {
+      "enum": [
+       "voice_l3_validation",
+       "e6_outreach_advocacy",
+       "zero_form_capture",
+       "broken_commitment"
+      ],
+      "title": "Category",
+      "type": "string"
+     },
+     "category_label": {
+      "title": "Category Label",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "issuer_name": {
+      "title": "Issuer Name",
+      "type": "string"
+     },
+     "proposed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed By"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "ratified"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "category",
+     "category_label",
+     "status",
+     "title",
+     "issuer_name",
+     "engagement_id",
+     "proposed_by",
+     "ratified_by"
+    ],
+    "title": "TriageItem",
+    "type": "object"
+   },
+   "TriageQueue": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TriageItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "pending_count": {
+      "title": "Pending Count",
+      "type": "integer"
+     },
+     "ratified_count": {
+      "title": "Ratified Count",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "ratified",
+       "all"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "count",
+     "pending_count",
+     "ratified_count",
+     "items"
+    ],
+    "title": "TriageQueue",
+    "type": "object"
+   },
+   "TriageRatifyRequest": {
+    "properties": {
+     "comment": {
+      "default": "",
+      "title": "Comment",
+      "type": "string"
+     }
+    },
+    "title": "TriageRatifyRequest",
+    "type": "object"
+   },
    "TriggerCounts": {
     "properties": {
      "high": {
@@ -23504,6 +24083,797 @@
     ],
     "title": "WalkOrTalk",
     "type": "string"
+   },
+   "WarRoom": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "identifiers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Identifiers",
+      "type": "object"
+     },
+     "issuer_name": {
+      "title": "Issuer Name",
+      "type": "string"
+     },
+     "objectives": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomObjective"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "programme_assessments": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomProgrammeAssessment"
+      },
+      "title": "Programme Assessments",
+      "type": "array"
+     },
+     "programmes": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomProgrammeChip"
+      },
+      "title": "Programmes",
+      "type": "array"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "sector_barriers": {
+      "$ref": "#/components/schemas/WarRoomSectorBarriers"
+     },
+     "voice_assessments": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomVoiceAssessment"
+      },
+      "title": "Voice Assessments",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomVote"
+      },
+      "title": "Votes",
+      "type": "array"
+     },
+     "watchdog": {
+      "$ref": "#/components/schemas/WarRoomWatchdog"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "issuer_name",
+     "sector",
+     "country",
+     "identifiers",
+     "programmes",
+     "engagements",
+     "objectives",
+     "watchdog",
+     "programme_assessments",
+     "voice_assessments",
+     "sector_barriers",
+     "votes"
+    ],
+    "title": "WarRoom",
+    "type": "object"
+   },
+   "WarRoomBarrierCell": {
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "confidence": {
+      "title": "Confidence",
+      "type": "string"
+     },
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "last_verified": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Verified"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "sector",
+     "region",
+     "category",
+     "criterion",
+     "rating",
+     "confidence",
+     "last_verified"
+    ],
+    "title": "WarRoomBarrierCell",
+    "type": "object"
+   },
+   "WarRoomEngagement": {
+    "properties": {
+     "coalition_role": {
+      "title": "Coalition Role",
+      "type": "string"
+     },
+     "collaboration_mode": {
+      "title": "Collaboration Mode",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "interaction_class": {
+      "title": "Interaction Class",
+      "type": "string"
+     },
+     "max_allowed_influence": {
+      "title": "Max Allowed Influence",
+      "type": "integer"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "voice_eligible": {
+      "title": "Voice Eligible",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "theme",
+     "status",
+     "interaction_class",
+     "voice_eligible",
+     "collaboration_mode",
+     "coalition_role",
+     "max_allowed_influence",
+     "started_at"
+    ],
+    "title": "WarRoomEngagement",
+    "type": "object"
+   },
+   "WarRoomHistoryItem": {
+    "properties": {
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "occurred_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Occurred At"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "occurred_at",
+     "summary",
+     "actor"
+    ],
+    "title": "WarRoomHistoryItem",
+    "type": "object"
+   },
+   "WarRoomIssuerHistory": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomHistoryItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "WarRoomIssuerHistory",
+    "type": "object"
+   },
+   "WarRoomIssuerList": {
+    "properties": {
+     "issuers": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomIssuerRow"
+      },
+      "title": "Issuers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "issuers"
+    ],
+    "title": "WarRoomIssuerList",
+    "type": "object"
+   },
+   "WarRoomIssuerRow": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "engagement_count": {
+      "title": "Engagement Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "country",
+     "engagement_count"
+    ],
+    "title": "WarRoomIssuerRow",
+    "type": "object"
+   },
+   "WarRoomObjective": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "milestone_progress_pct": {
+      "title": "Milestone Progress Pct",
+      "type": "number"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "objective_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective Status"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     }
+    },
+    "required": [
+     "objective_id",
+     "engagement_id",
+     "description",
+     "programme_id",
+     "objective_status",
+     "milestone_progress_pct"
+    ],
+    "title": "WarRoomObjective",
+    "type": "object"
+   },
+   "WarRoomProgrammeAssessment": {
+    "properties": {
+     "assessed_at": {
+      "title": "Assessed At",
+      "type": "string"
+     },
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "expectation_id": {
+      "title": "Expectation Id",
+      "type": "string"
+     },
+     "observed_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observed Value"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "source_kind": {
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "expectation_id",
+     "programme_id",
+     "status",
+     "source_kind",
+     "observed_value",
+     "assessed_at"
+    ],
+    "title": "WarRoomProgrammeAssessment",
+    "type": "object"
+   },
+   "WarRoomProgrammeChip": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "objective_count": {
+      "title": "Objective Count",
+      "type": "integer"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "status",
+     "objective_count"
+    ],
+    "title": "WarRoomProgrammeChip",
+    "type": "object"
+   },
+   "WarRoomSectorBarriers": {
+    "properties": {
+     "barriers": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomBarrierCell"
+      },
+      "title": "Barriers",
+      "type": "array"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "sector",
+     "barriers"
+    ],
+    "title": "WarRoomSectorBarriers",
+    "type": "object"
+   },
+   "WarRoomVoiceAssessment": {
+    "properties": {
+     "assessed_by": {
+      "title": "Assessed By",
+      "type": "string"
+     },
+     "assessment_date": {
+      "title": "Assessment Date",
+      "type": "string"
+     },
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "influence_level": {
+      "title": "Influence Level",
+      "type": "integer"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "validation_required": {
+      "title": "Validation Required",
+      "type": "boolean"
+     },
+     "validation_status": {
+      "title": "Validation Status",
+      "type": "string"
+     },
+     "validator_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Validator Name"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "objective_id",
+     "engagement_id",
+     "assessment_date",
+     "influence_level",
+     "validation_required",
+     "validation_status",
+     "assessed_by",
+     "validator_name"
+    ],
+    "title": "WarRoomVoiceAssessment",
+    "type": "object"
+   },
+   "WarRoomVote": {
+    "properties": {
+     "against_management": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Management"
+     },
+     "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "linked_objective_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Linked Objective Ids",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision_id",
+     "meeting_date",
+     "item_number",
+     "description",
+     "vote",
+     "against_management",
+     "linked_objective_ids"
+    ],
+    "title": "WarRoomVote",
+    "type": "object"
+   },
+   "WarRoomWatchdog": {
+    "properties": {
+     "commitments": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomWatchdogCommitment"
+      },
+      "title": "Commitments",
+      "type": "array"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/WarRoomWatchdogCounts"
+     }
+    },
+    "required": [
+     "commitments",
+     "counts"
+    ],
+    "title": "WarRoomWatchdog",
+    "type": "object"
+   },
+   "WarRoomWatchdogCommitment": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "target_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Date"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "verified_doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified Doc Id"
+     },
+     "verified_xbrl_tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified Xbrl Tag"
+     },
+     "watchdog_verdict": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watchdog Verdict"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "engagement_id",
+     "text",
+     "status",
+     "watchdog_verdict",
+     "verified_doc_id",
+     "verified_xbrl_tag",
+     "target_date"
+    ],
+    "title": "WarRoomWatchdogCommitment",
+    "type": "object"
+   },
+   "WarRoomWatchdogCounts": {
+    "properties": {
+     "broken": {
+      "title": "Broken",
+      "type": "integer"
+     },
+     "fulfilled": {
+      "title": "Fulfilled",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "open",
+     "fulfilled",
+     "broken"
+    ],
+    "title": "WarRoomWatchdogCounts",
+    "type": "object"
    },
    "WeightedNode": {
     "properties": {
@@ -26583,6 +27953,49 @@
     ]
    }
   },
+  "/api/companies/{ref}/risk-factors": {
+   "get": {
+    "description": "The company's 10-K risk factors (`arp risk-view import`): newest period, current facts only.",
+    "operationId": "get_company_risk_factors_api_companies__ref__risk_factors_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyRiskFactors"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Risk Factors",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
   "/api/companies/{ref}/simulated-esg": {
    "get": {
     "description": "The company's latest SIMULATED value per climate and `simulated_esg` field (`arp showcase load`), in schema\norder; empty when it has none. Only source `simulated`: every value here is invented and must be shown so.",
@@ -28414,6 +29827,28 @@
     ]
    }
   },
+  "/api/emerging-themes/radar": {
+   "get": {
+    "description": "Theme Radar: every theme of the last six scans with its flag, history, status and source mix.",
+    "operationId": "radar_api_emerging_themes_radar_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RadarResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Radar",
+    "tags": [
+     "emerging-themes"
+    ]
+   }
+  },
   "/api/emerging-themes/runs": {
    "post": {
     "description": "Manual trigger: scan public news/filings/regulatory flow across the\ngiven (or referenced) universe for emerging themes. Uses the exact\nsame pipeline the automatic schedule uses.",
@@ -29911,6 +31346,7 @@
   },
   "/api/extraction/presets": {
    "get": {
+    "description": "The bundled presets in `PRESETS` order, then the published ones.",
     "operationId": "list_presets_api_extraction_presets_get",
     "responses": {
      "200": {
@@ -29937,7 +31373,7 @@
   },
   "/api/extraction/presets/{preset_id}": {
    "get": {
-    "description": "The preset's schema as the code builds it now; nothing is saved.",
+    "description": "The preset's schema as the code builds it now (or as published); nothing is saved.",
     "operationId": "get_preset_api_extraction_presets__preset_id__get",
     "parameters": [
      {
@@ -37357,6 +38793,187 @@
     ]
    }
   },
+  "/api/stewardship/issuers": {
+   "get": {
+    "operationId": "list_issuers_api_stewardship_issuers_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WarRoomIssuerList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Issuers",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/brief": {
+   "get": {
+    "operationId": "get_brief_api_stewardship_issuers__company_uuid__brief_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/markdown": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Brief",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/history": {
+   "get": {
+    "operationId": "get_history_api_stewardship_issuers__company_uuid__history_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "title": "Kind",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WarRoomIssuerHistory"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get History",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/warroom": {
+   "get": {
+    "operationId": "get_war_room_api_stewardship_issuers__company_uuid__warroom_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WarRoom"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get War Room",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/monitoring/open-engagement": {
    "post": {
     "description": "Opens an engagement for a trigger the active rules raise, or one a monthly run stored. The theme and\nseverity come from the rule, not the request.",
@@ -38223,6 +39840,122 @@
      }
     },
     "summary": "Post Style Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/triage": {
+   "get": {
+    "operationId": "get_triage_api_stewardship_triage_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "pending",
+       "enum": [
+        "pending",
+        "ratified",
+        "all"
+       ],
+       "title": "Status",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TriageQueue"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Triage",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/triage/{item_id}/ratify": {
+   "post": {
+    "operationId": "post_triage_ratify_api_stewardship_triage__item_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/TriageRatifyRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TriageItem"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Not allowed to ratify"
+     },
+     "404": {
+      "description": "Unknown item"
+     },
+     "409": {
+      "description": "Already ratified"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Triage Ratify",
     "tags": [
      "stewardship"
     ]
@@ -40867,6 +42600,473 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/assessments": {
+   "get": {
+    "operationId": "list_assessments_api_transition_projects__project_id__assessments_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Assessments Api Transition Projects  Project Id  Assessments Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Assessments",
+    "tags": [
+     "transition-projects"
+    ]
+   },
+   "post": {
+    "operationId": "run_assessment_api_transition_projects__project_id__assessments_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Run Assessment Api Transition Projects  Project Id  Assessments Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Assessment",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}": {
+   "get": {
+    "operationId": "get_assessment_api_transition_projects__project_id__assessments__assessment_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Assessment Api Transition Projects  Project Id  Assessments  Assessment Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Assessment",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/export.csv": {
+   "get": {
+    "operationId": "export_csv_api_transition_projects__project_id__assessments__assessment_id__export_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Csv",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-grades": {
+   "post": {
+    "operationId": "handoff_grades_api_transition_projects__project_id__assessments__assessment_id__handoff_stewardship_grades_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/GradesHandoff"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Handoff Grades Api Transition Projects  Project Id  Assessments  Assessment Id  Handoff Stewardship Grades Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Handoff Grades",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-programme": {
+   "post": {
+    "operationId": "handoff_programme_api_transition_projects__project_id__assessments__assessment_id__handoff_stewardship_programme_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProgrammeHandoff"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Handoff Programme Api Transition Projects  Project Id  Assessments  Assessment Id  Handoff Stewardship Programme Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Handoff Programme",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides": {
+   "post": {
+    "operationId": "propose_override_api_transition_projects__project_id__assessments__assessment_id__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Override Api Transition Projects  Project Id  Assessments  Assessment Id  Overrides Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Override",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides/{override_id}/ratify": {
+   "post": {
+    "operationId": "ratify_override_api_transition_projects__project_id__assessments__assessment_id__overrides__override_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "override_id",
+      "required": true,
+      "schema": {
+       "title": "Override Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Override Api Transition Projects  Project Id  Assessments  Assessment Id  Overrides  Override Id  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Override",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}": {
    "put": {
     "operationId": "propose_cell_api_transition_projects__project_id__barriers_cells__code___region__put",
@@ -41270,6 +43470,59 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/companies/{ref}/evidence-audit": {
+   "get": {
+    "operationId": "evidence_audit_api_transition_projects__project_id__companies__ref__evidence_audit_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Evidence Audit Api Transition Projects  Project Id  Companies  Ref  Evidence Audit Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Evidence Audit",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/companies/{ref}/inputs": {
    "put": {
     "operationId": "save_inputs_api_transition_projects__project_id__companies__ref__inputs_put",
@@ -41328,6 +43581,59 @@
      }
     },
     "summary": "Save Inputs",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/handoffs/{handoff_id}": {
+   "get": {
+    "operationId": "get_handoff_api_transition_projects__project_id__handoffs__handoff_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "handoff_id",
+      "required": true,
+      "schema": {
+       "title": "Handoff Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Handoff Api Transition Projects  Project Id  Handoffs  Handoff Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Handoff",
     "tags": [
      "transition-projects"
     ]
@@ -42074,6 +44380,50 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/research/sessions/latest": {
+   "get": {
+    "operationId": "latest_research_session_api_transition_projects__project_id__research_sessions_latest_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Latest Research Session Api Transition Projects  Project Id  Research Sessions Latest Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Latest Research Session",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/research/sessions/{session_id}/sources/{source_id}/approve": {
    "post": {
     "operationId": "approve_source_api_transition_projects__project_id__research_sessions__session_id__sources__source_id__approve_post",
@@ -42185,6 +44535,106 @@
      }
     },
     "summary": "Research Upload",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/schemas/compose": {
+   "get": {
+    "operationId": "compose_schema_api_transition_projects__project_id__schemas_compose_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Compose Schema Api Transition Projects  Project Id  Schemas Compose Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compose Schema",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/schemas/publish-preset": {
+   "post": {
+    "operationId": "publish_preset_api_transition_projects__project_id__schemas_publish_preset_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Publish Preset Api Transition Projects  Project Id  Schemas Publish Preset Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Publish Preset",
     "tags": [
      "transition-projects"
     ]

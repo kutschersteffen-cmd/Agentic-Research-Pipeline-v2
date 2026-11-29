@@ -34,6 +34,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from arp.core.jsonl_io import complete_rows
+from arp.platform.hooks import get_transition_grade_provider
 from arp.schemas.engagement import FIR_THEME_LABELS, EngagementRecord, EscalationStage
 from arp.schemas.showcase import FIELD_IDS as SIMULATED_FIELDS
 from arp.stewardship.config_store import PolicyStore, component_ids, validate_weights
@@ -99,6 +100,16 @@ def _observed(obs, numeric: bool) -> dict | None:
     if obs is None or obs.value is None or (numeric and (isinstance(obs.value, bool) or not isinstance(obs.value, int | float))):
         return None
     return {"value": obs.value, "simulated": obs.source == "simulated"}
+
+
+def _grade(observed: dict | None, live: str | None) -> dict | None:
+    """A live ratified grade handed off from Transition Intel takes precedence over the observed one (spec
+    transition-intel-workbench D14); `provenance` says which one the row shows."""
+    if live is not None:
+        observed = {"value": live, "simulated": False, "provenance": "live_ratified"}
+    elif observed is not None:
+        observed = {**observed, "provenance": "simulated" if observed["simulated"] else "observed"}
+    return None if observed is None else {**observed, "label": GRADES.get(str(observed["value"]), ("", None))[0]}
 
 
 def _clamp(x: float) -> float:
@@ -169,6 +180,7 @@ def indicators(
     aum = _percentile({i["issuer_id"]: v for i in issuers if (v := i.get("holding", {}).get("aum_held_eur_m")) is not None})
     observed = {i["issuer_id"]: {k: _observed(observations.get(i["issuer_id"], {}).get(f), k != "transition_grade") for k, f in OBSERVED.items()} for i in issuers}
     carbon = _percentile({k: float(o["carbon_intensity"]["value"]) for k, o in observed.items() if o["carbon_intensity"]})
+    live = provider() if (provider := get_transition_grade_provider()) is not None else {}
     rows = []
     for issuer in issuers:
         iid, holding = issuer["issuer_id"], issuer.get("holding", {})
@@ -185,9 +197,7 @@ def indicators(
         obs, company_obs = observed[iid], observations.get(iid, {})
         norms = company_obs.get(NORMS)
         engaged_, topics = engaged(record)
-        grade = obs["transition_grade"]
-        if grade is not None:
-            grade = {**grade, "label": GRADES.get(str(grade["value"]), ("", None))[0]}
+        grade = _grade(obs["transition_grade"], live.get(iid))
         rows.append(
             {
                 "issuer_id": iid,

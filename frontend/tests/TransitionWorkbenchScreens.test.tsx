@@ -89,6 +89,7 @@ beforeEach(() => {
     if (u.includes("/api/waiting")) return json({ total: 0, by_type: {} });
     if (u.includes("/api/runs")) return json({ runs: [] });
     if (u.includes("/research/sessions") && u.endsWith("/approve")) return json({ ok: true });
+    if (u.endsWith("/research/sessions/latest")) return json({ session_id: "rs_0", approved: [{ source_id: "doc_old", doc_id: "doc_old", title: "Grid outlook.pdf", url: null }, { source_id: "src_x", doc_id: null, title: "EUR-Lex", url: "https://eur-lex.europa.eu/x" }] });
     if (u.endsWith("/research/sessions")) return json({ session_id: "rs_1" });
     if (u.endsWith("/research/search")) return json({ results: [{ source_id: "S1", title: "IEA WEI", url: "https://iea.org", snippet: "LCOE fell", authority_score: 96 }, { source_id: "S2", title: "Blog", url: "https://b.example", snippet: "opinion", authority_score: 30 }] });
     if (u.endsWith("/research/upload")) return json({ doc_id: "doc_9" });
@@ -231,6 +232,16 @@ describe("Policies & Pathways", () => {
     fireEvent.change(screen.getByLabelText("Go to page"), { target: { value: "7" } });
     fireEvent.submit(screen.getByLabelText("Go to page"));
     expect(screen.getByTestId("viewer-page").textContent).toBe("Page 7");
+  });
+
+  it("shows the approved sources of the project's latest research session after a reload", async () => {
+    renderAt("/transition/pathways/cell/PWR-T1/European%20Union");
+    expect(await screen.findByRole("button", { name: "Grid outlook.pdf" })).toBeTruthy();
+    expect(screen.getByText("EUR-Lex")).toBeTruthy();
+    expect(screen.queryByText(/None yet/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Draft with Barrier Research Agent" }));
+    await screen.findByText(/agent draft/);
+    expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/research/sessions"))).toBe(false);
   });
 
   it("lets an approver ratify a proposed cell (AC-69)", async () => {

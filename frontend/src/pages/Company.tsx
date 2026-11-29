@@ -6,6 +6,7 @@ import { FactsTable } from "./company/FactsTable";
 import { FactTrailPanel } from "./company/FactTrailPanel";
 import { STATUS_TEXT, encodeRef, primaryCitation, type FactFilters } from "./company/companyQuery";
 import { SimulatedEsg } from "./company/SimulatedEsg";
+import { RiskFactorsSection } from "./company/RiskFactorsSection";
 import { TransitionSection } from "./company/TransitionSection";
 
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
@@ -216,6 +217,16 @@ function CompanyView({ companyRef }: { companyRef: string }) {
       {company && <SimulatedEsg companyRef={companyRef} />}
 
       {company && <TransitionSection data={transition} error={transitionError} onOpenFact={openFact} />}
+
+      {company && (
+        <RiskFactorsSection
+          companyRef={companyRef}
+          onOpenTrail={(id, el) => {
+            opener.current = el;
+            setSelected(id);
+          }}
+        />
+      )}
 
       <div className={selected != null ? "split-review" : undefined}>
         <section className="split-review-main" aria-labelledby="facts-heading">

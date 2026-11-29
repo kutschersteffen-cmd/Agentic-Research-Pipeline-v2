@@ -44,6 +44,8 @@ LISTED = {
     ("POST /api/taxonomies/{taxonomy_id}/versions", "table_ref"): "not a server path: Citation.table_ref",
     ("POST /api/themes/runs", "table_ref"): "not a server path: Citation.table_ref",
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "table_ref"): "not a server path: Citation.table_ref",
+    ("POST /api/transition-projects/{project_id}/assessments/{assessment_id}/overrides", "issuer_ref"):
+        "not a server path: the StewardIQ issuer id of an assessed company",
 }
 
 

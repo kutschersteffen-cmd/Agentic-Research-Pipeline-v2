@@ -52,7 +52,7 @@ import type {
   WorklistScopes,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
-import type { CompanyFactRow, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RunQuality, ThemeLayers } from "../types";
+import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
 import type {
   RunScoringKind,
   DataIssue,
@@ -107,7 +107,7 @@ import type {
   BarrierStalenessReport,
 } from "../types";
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
+export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
 
 function buildQuery(params: Record<string, string | string[] | undefined | null>): string {
   const usp = new URLSearchParams();
@@ -445,6 +445,7 @@ export const api = {
   getThemeLayers: (runId: string, asOf: string) =>
     request<ThemeLayers>(`/api/themes/runs/${encodeURIComponent(runId)}/layers?as_of=${encodeURIComponent(asOf)}`),
   getThemeQuality: (runId: string) => request<RunQuality>(`/api/themes/runs/${encodeURIComponent(runId)}/quality`),
+  getThemeRisk: (runId: string) => request<RiskResults>(`/api/themes/runs/${encodeURIComponent(runId)}/risk`),
   submitThemeReview: (runId: string, body: unknown) =>
     request(`/api/themes/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
 
@@ -522,6 +523,7 @@ export const api = {
   getCompanyFacts: (ref: string, filters: FactFilters) => request<CompanyFactRow[]>(factsUrl(ref, filters)),
   getFactTrail: (factId: number) => request<FactTrail>(`/api/facts/${factId}/trail`),
   getCompanyTransition: (ref: string) => request<CompanyTransition>(`/api/companies/${encodeRef(ref)}/transition`),
+  getCompanyRiskFactors: (ref: string) => request<CompanyRiskFactors>(`/api/companies/${encodeRef(ref)}/risk-factors`),
   getSimulatedEsg: (ref: string) => request<SimulatedObservation[]>(`/api/companies/${encodeRef(ref)}/simulated-esg`),
 
   // Documents
@@ -1031,6 +1033,9 @@ export const api = {
   transitionDocumentUrl: (projectId: string, docId: string) =>
     `${API_BASE}/api/transition-projects/${encodeURIComponent(projectId)}/research/documents/${encodeURIComponent(docId)}`,
   transitionResearch: {
+    latestSession: (projectId: string) =>
+      request<{ session_id: string | null; approved: { source_id: string; doc_id: string | null; title: string | null; url: string | null }[] }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/sessions/latest`),
     newSession: (projectId: string) =>
       request<{ session_id: string }>(`/api/transition-projects/${encodeURIComponent(projectId)}/research/sessions`, jsonBody("POST", {})),
     search: (projectId: string, sessionId: string, query: string) =>
@@ -1052,5 +1057,8 @@ export const api = {
     draftBenchmark: (projectId: string, sessionId: string, sourceIds: string[], sector: string) =>
       request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
         `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-benchmark`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { sector } })),
+    draftIndicator: (projectId: string, sessionId: string, sourceIds: string[], fieldId: string) =>
+      request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-indicator`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { field_id: fieldId } })),
   },
 };
