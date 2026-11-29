@@ -32769,6 +32769,9 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "description": "Not allowed to approve"
+     },
      "422": {
       "content": {
        "application/json": {
