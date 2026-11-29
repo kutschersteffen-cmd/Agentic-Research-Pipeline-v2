@@ -5,7 +5,7 @@ Slug: stewardiq-triage-inbox-design
 Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-design.md) (slice 8, F26)
 Risk: this spec PR is `risk:low` (one docs file). The slice 8 PR it describes is `risk:normal` (its Slices row).
 
-Status: draft, waiting for approval (spec-critic: two rounds, 14 findings fixed; second round left only a layout fix and the sign-in wording, both applied).
+Status: approved (Owner-Regel 2026-11-29: Steffen chose "Ja, selbst freigeben" on the dispatcher's decision card at 11:40 UTC; self-approved after spec-critic, two rounds, 14 findings fixed).
 
 ## Summary
 
