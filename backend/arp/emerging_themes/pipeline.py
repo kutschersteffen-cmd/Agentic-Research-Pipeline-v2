@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from arp.config import Settings
 from arp.emerging_themes.action_evidence import check_company_action_evidence
@@ -14,6 +15,7 @@ from arp.emerging_themes.extraction import tag_mention
 from arp.emerging_themes.ingestion.base import MentionSource
 from arp.emerging_themes.lineage import classify_lineage
 from arp.emerging_themes.scoring import score_clusters
+from arp.emerging_themes.signal_store import SignalStore
 from arp.emerging_themes.synthesis import build_candidate
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.batch_runner import BatchSinks, run_batch
@@ -21,7 +23,7 @@ from arp.job_runtime.job_manager import JobManager
 from arp.llm.base import LLMClient, LLMUsage
 from arp.platform.cost_tracker import estimate_cost_usd
 from arp.research.taxonomy_sources.corpus_synthesis import synthesize_activities_from_corpus
-from arp.schemas.common import CompanyRef, now_iso
+from arp.schemas.common import CompanyRef, new_id, now_iso
 from arp.schemas.emerging_themes import (
     CandidateStatus,
     CompanyExposure,
@@ -29,6 +31,8 @@ from arp.schemas.emerging_themes import (
     ExtractedTag,
     LineageTransition,
     RawMention,
+    SignalItem,
+    SignalScan,
 )
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.taxonomy_sources import CorpusSnippet, CorpusSourceType
@@ -65,6 +69,108 @@ async def _ingest_mentions(sources: list[MentionSource], since: datetime, run_st
     for mention in mentions:
         run_store.append_jsonl(run_store.run_dir(run_id) / "mentions.jsonl", mention.model_dump(mode="json"))
     return mentions
+
+
+async def _fetch_and_store(
+    sources: list[MentionSource], since: datetime, store: SignalStore
+) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
+    items_fetched: dict[str, int] = {}
+    items_new: dict[str, int] = {}
+    fetch_failures: dict[str, int] = {}
+    for source in sources:
+        try:
+            fetched = await source.fetch(since)
+        except Exception:  # noqa: BLE001 - one source failing must not abort the scan
+            logger.exception("Ingestion failed for source %s", source.name)
+            items_fetched[source.name] = 0
+            items_new[source.name] = 0
+            fetch_failures[source.name] = 1
+            continue
+        items_fetched[source.name] = len(fetched)
+        items_new[source.name] = store.add_items(fetched)
+        fetch_failures[source.name] = source.failed_requests
+    return items_fetched, items_new, fetch_failures
+
+
+def _to_raw_mention(item: SignalItem) -> RawMention:
+    return RawMention(
+        mention_id=item.content_hash,
+        source_type=item.source,
+        title=item.title,
+        text=item.text,
+        url=item.url,
+        raw_entity_names=item.raw_entity_names,
+        published_at=item.published_at,
+        published_at_is_estimated=item.published_at_is_estimated,
+        fetched_at=item.last_seen_at,
+    )
+
+
+def _read_capped_mentions(store: SignalStore, since: datetime, max_items: int) -> list[RawMention]:
+    stored = store.read_items(since=since)
+    newest = sorted(stored, key=lambda i: (-datetime.fromisoformat(i.item_at).timestamp(), i.content_hash))[:max_items]
+    return [_to_raw_mention(item) for item in newest]
+
+
+async def _ingest_for_run(
+    sources: list[MentionSource],
+    since: datetime,
+    run_store: RunStore,
+    run_id: str,
+    *,
+    signal_store: SignalStore | None,
+    fetch: bool,
+    max_items: int,
+) -> tuple[list[RawMention], tuple[dict[str, int], dict[str, int], dict[str, int]] | None]:
+    if signal_store is None:
+        return await _ingest_mentions(sources, since, run_store, run_id), None
+    if fetch:
+        stats = await _fetch_and_store(sources, since, signal_store)
+    else:
+        zeros = {s.name: 0 for s in sources}
+        stats = (dict(zeros), dict(zeros), dict(zeros))
+    mentions = _read_capped_mentions(signal_store, since, max_items)
+    for mention in mentions:
+        run_store.append_jsonl(run_store.run_dir(run_id) / "mentions.jsonl", mention.model_dump(mode="json"))
+    return mentions, stats
+
+
+def _record_scan(
+    store: SignalStore,
+    *,
+    kind: Literal["light", "full"],
+    run_id: str | None,
+    started_at: str,
+    source_names: list[str],
+    items_fetched: dict[str, int],
+    items_new: dict[str, int],
+    fetch_failures: dict[str, int],
+    unclustered_share: float | None,
+) -> SignalScan:
+    finished_dt = datetime.now(UTC)
+    scan = SignalScan(
+        scan_id=new_id("scan"),
+        kind=kind,
+        run_id=run_id,
+        started_at=started_at,
+        finished_at=finished_dt.isoformat(),
+        items_fetched=items_fetched,
+        items_new=items_new,
+        fetch_failures=fetch_failures,
+        lag_hours=store.lag_hours_by_source(source_names, finished_dt),
+        unclustered_share=unclustered_share,
+    )
+    store.record_scan(scan)
+    return scan
+
+
+def _unclustered_share(mentions_by_id: dict[str, RawMention], all_tags: list[ExtractedTag], clusters: list) -> float | None:
+    total = len(mentions_by_id)
+    if total == 0:
+        return None
+    clustered_tag_ids = {tid for cluster in clusters for tid in cluster.member_tag_ids}
+    clustered_mentions = {t.mention_id for t in all_tags if t.tag_id in clustered_tag_ids and t.mention_id in mentions_by_id}
+    return round((total - len(clustered_mentions)) / total, 3)
 
 
 def _resolve_entity_companies(
@@ -209,6 +315,8 @@ async def execute_emerging_themes_run(
     run_store: RunStore,
     topic_store: TopicStateStore,
     xbrl_source: XbrlFactSource | None = None,
+    signal_store: SignalStore | None = None,
+    fetch: bool = True,
 ) -> str:
     """Runs the full Ingest -> Extract -> Detect -> Synthesize -> Validate
     -> Output pipeline against an already-created run (see
@@ -221,6 +329,7 @@ async def execute_emerging_themes_run(
     `settings.xbrl_facts_enabled` is False) simply skips that step --
     candidates are still produced, just without `xbrl_corroboration`.
     """
+    started_at = now_iso()
     job_manager = JobManager(run_store)
     job_manager._update(run_id, lambda m: setattr(m, "model", settings.llm_model))
 
@@ -233,10 +342,36 @@ async def execute_emerging_themes_run(
     since = datetime.now(UTC) - timedelta(days=settings.emerging_themes_lookback_days)
 
     # --- Ingest ---
-    mentions = await _ingest_mentions(sources, since, run_store, run_id)
+    mentions, scan_stats = await _ingest_for_run(
+        sources,
+        since,
+        run_store,
+        run_id,
+        signal_store=signal_store,
+        fetch=fetch,
+        max_items=settings.emerging_themes_full_scan_max_items,
+    )
+
+    def _record_full(unclustered_share: float | None) -> None:
+        if signal_store is None or scan_stats is None:
+            return
+        items_fetched, items_new, fetch_failures = scan_stats
+        _record_scan(
+            signal_store,
+            kind="full",
+            run_id=run_id,
+            started_at=started_at,
+            source_names=[s.name for s in sources],
+            items_fetched=items_fetched,
+            items_new=items_new,
+            fetch_failures=fetch_failures,
+            unclustered_share=unclustered_share,
+        )
+
     mentions_by_id = {m.mention_id: m for m in mentions}
     if not mentions:
         job_manager.finish_run(run_id)
+        _record_full(None)
         return run_id
 
     # The manifest's company_count starts as the universe size (set at
@@ -281,6 +416,7 @@ async def execute_emerging_themes_run(
     all_tags = [ExtractedTag.model_validate(t) for row in run_store.read_jsonl(extracted_path) for t in row.get("tags", [])]
     if len(all_tags) < settings.emerging_themes_min_cluster_size:
         job_manager.finish_run(run_id)
+        _record_full(1.0)
         return run_id
 
     # --- entity resolution (feeds Detect's company_ids and Synthesize's candidate_sectors_companies) ---
@@ -298,6 +434,7 @@ async def execute_emerging_themes_run(
         )
     except ImportError as exc:
         job_manager.finish_run(run_id, error=f"Clustering dependencies missing ({exc}). Install the `emerging_themes` extra: pip install -e '.[emerging_themes]'.")
+        _record_full(1.0)
         return run_id
 
     prior_period = topic_store.latest_period_before(period)
@@ -339,6 +476,7 @@ async def execute_emerging_themes_run(
         )
 
     job_manager.finish_run(run_id)
+    _record_full(_unclustered_share(mentions_by_id, all_tags, clusters))
     return run_id
 
 
@@ -352,6 +490,8 @@ async def run_emerging_themes(
     topic_store: TopicStateStore,
     triggered_by: str = "manual",
     xbrl_source: XbrlFactSource | None = None,
+    signal_store: SignalStore | None = None,
+    fetch: bool = True,
 ) -> str:
     """Convenience wrapper (create + execute in one call) for the CLI and
     the scheduler, where blocking until completion is expected."""
@@ -359,8 +499,34 @@ async def run_emerging_themes(
     if settings.llm_batch:
         JobManager(run_store)._update(run_id, lambda m: m.params.__setitem__("batch", True))
     return await execute_emerging_themes_run(
-        run_id, companies, llm=llm, sources=sources, settings=settings, run_store=run_store, topic_store=topic_store,
+        run_id,
+        companies,
+        llm=llm,
+        sources=sources,
+        settings=settings,
+        run_store=run_store,
+        topic_store=topic_store,
         xbrl_source=xbrl_source,
+        signal_store=signal_store,
+        fetch=fetch,
+    )
+
+
+async def run_light_scan(sources: list[MentionSource], store: SignalStore, settings: Settings) -> SignalScan:
+    """Fetch and store new signal items without extraction, clustering, or any model calls."""
+    started_at = now_iso()
+    since = datetime.now(UTC) - timedelta(days=settings.emerging_themes_light_scan_lookback_days)
+    items_fetched, items_new, fetch_failures = await _fetch_and_store(sources, since, store)
+    return _record_scan(
+        store,
+        kind="light",
+        run_id=None,
+        started_at=started_at,
+        source_names=[s.name for s in sources],
+        items_fetched=items_fetched,
+        items_new=items_new,
+        fetch_failures=fetch_failures,
+        unclustered_share=None,
     )
 
 
