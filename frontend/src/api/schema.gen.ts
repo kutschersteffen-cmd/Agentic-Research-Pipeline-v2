@@ -1385,6 +1385,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emerging-themes/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Signal Health */
+        get: operations["get_signal_health_api_emerging_themes_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emerging-themes/light-scan-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Light Scan Schedule */
+        get: operations["get_light_scan_schedule_api_emerging_themes_light_scan_schedule_get"];
+        /** Update Light Scan Schedule */
+        put: operations["update_light_scan_schedule_api_emerging_themes_light_scan_schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/emerging-themes/runs": {
         parameters: {
             query?: never;
@@ -9077,6 +9112,11 @@ export interface components {
         EmergingThemesRunRequest: {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
+            /**
+             * Fetch
+             * @default true
+             */
+            fetch: boolean;
             /** Universe Path */
             universe_path?: string | null;
         };
@@ -10034,6 +10074,23 @@ export interface components {
          * @enum {string}
          */
         LifecycleStage: "ideation" | "innovation" | "commercialization" | "mature";
+        /** LightScanScheduleConfig */
+        LightScanScheduleConfig: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Interval Hours
+             * @default 24
+             */
+            interval_hours: number;
+            /** Last Scan Id */
+            last_scan_id?: string | null;
+            /** Next Run At */
+            next_run_at?: string | null;
+        };
         /**
          * LinkRule
          * @description An analyst's (or Scope 6's LLM) link of a company or taxonomy activity to value-chain nodes, stored as
@@ -12436,6 +12493,45 @@ export interface components {
             node_id: string;
             /** Shock Meur */
             shock_meur: number;
+        };
+        /** SignalHealthResponse */
+        SignalHealthResponse: {
+            /** Scans */
+            scans: components["schemas"]["SignalScan"][];
+        };
+        /** SignalScan */
+        SignalScan: {
+            /** Fetch Failures */
+            fetch_failures?: {
+                [key: string]: number;
+            };
+            /** Finished At */
+            finished_at: string;
+            /** Items Fetched */
+            items_fetched: {
+                [key: string]: number;
+            };
+            /** Items New */
+            items_new: {
+                [key: string]: number;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "light" | "full";
+            /** Lag Hours */
+            lag_hours?: {
+                [key: string]: number | null;
+            };
+            /** Run Id */
+            run_id?: string | null;
+            /** Scan Id */
+            scan_id?: string;
+            /** Started At */
+            started_at: string;
+            /** Unclustered Share */
+            unclustered_share?: number | null;
         };
         /** SkippedUpload */
         SkippedUpload: {
@@ -16726,6 +16822,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_signal_health_api_emerging_themes_health_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalHealthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_light_scan_schedule_api_emerging_themes_light_scan_schedule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LightScanScheduleConfig"];
+                };
+            };
+        };
+    };
+    update_light_scan_schedule_api_emerging_themes_light_scan_schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LightScanScheduleConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LightScanScheduleConfig"];
                 };
             };
             /** @description Validation Error */
