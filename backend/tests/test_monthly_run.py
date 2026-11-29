@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from arp.config import Settings
-from arp.portfolio.loads import LoadRecord, record_load
+from arp.db.source_loads import LoadRecord, record_load
 from arp.portfolio.mock_data import generate_demo_dataset
 from arp.portfolio.monitoring.evaluator import list_alerts
 from arp.portfolio.monthly_run import run_month

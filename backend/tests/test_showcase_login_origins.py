@@ -223,3 +223,23 @@ def test_up_reads_auth_mode_as_the_app_does(launcher, env_file, environ, starts)
     launcher.env_file.write_text(env_file)
     r = launcher.launch("up", **environ)
     assert (r.returncode == 0, REFUSAL in r.stderr) == (starts, not starts), r
+
+
+def _server_env(launcher, tmp_path) -> dict[str, str]:
+    pid = (tmp_path / "arp-jupyter" / "api.pid").read_text().strip()
+    raw = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+    return dict(item.decode().split("=", 1) for item in raw if b"=" in item)
+
+
+def test_up_gives_the_api_a_sandbox_secret(launcher, tmp_path):  # agent-semantic-layer-ontology AC-50
+    """Local auth needs ARP_SANDBOX_SHARED_SECRET: `up` makes one when none is set and keeps it across restarts."""
+    r = launcher.launch("up", ARP_AUTH_MODE="local")
+    assert r.returncode == 0, r
+    secret = _server_env(launcher, tmp_path)["ARP_SANDBOX_SHARED_SECRET"]
+    assert len(secret) == 48 and (tmp_path / "arp-jupyter" / "sandbox_secret").read_text() == secret
+    launcher.launch("down")
+    assert launcher.launch("up", ARP_AUTH_MODE="local").returncode == 0
+    assert _server_env(launcher, tmp_path)["ARP_SANDBOX_SHARED_SECRET"] == secret
+    launcher.launch("down")
+    assert launcher.launch("up", ARP_AUTH_MODE="local", ARP_SANDBOX_SHARED_SECRET="mine").returncode == 0
+    assert _server_env(launcher, tmp_path)["ARP_SANDBOX_SHARED_SECRET"] == "mine"

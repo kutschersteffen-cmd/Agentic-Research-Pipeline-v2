@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from arp.storage.postgres import get_engine
+from arp.db.postgres import get_engine
 
 
 class PgVectorEmbeddingsStore:

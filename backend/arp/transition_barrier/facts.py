@@ -13,7 +13,7 @@ from arp.checks.numeric import candidates, parse_number
 from arp.config import get_settings
 from arp.grounding import ground_citations
 from arp.schemas.common import Citation, DocType, SourceDocument
-from arp.transition_barrier.rule_book import FactDef
+from arp.transition_data.rule_book import FactDef
 
 DOC_ID = "upload"
 

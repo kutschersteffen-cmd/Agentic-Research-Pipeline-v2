@@ -24,7 +24,7 @@ needs_pg = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
 HEAD = "0004_stewardiq_voice"
-SEM = "0003_semantic_layer_slice1"
+SEM = "0006_semantic_sandbox_executions"
 NEW_TABLES = (
     "stw_programmes", "stw_objective_library", "stw_programme_expectations", "stw_programme_assessments",
     "stw_sector_material_risks", "stw_evidence_assessments", "stw_validation_events", "stw_objective_vote_links",

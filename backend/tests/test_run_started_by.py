@@ -8,7 +8,7 @@ from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
 from arp.api.routers import extraction
 from arp.config import Settings
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.storage.run_store import RunStore
 
 

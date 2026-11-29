@@ -21,12 +21,12 @@ from arp.db.fields import normalise_metric_code
 from arp.db.models import IdScheme, Licence
 from arp.db.providers import IngestReport, ProviderRow, ensure_source, ingest_rows, record_load
 from arp.db.session import transaction
+from arp.db.source_loads import LoadRecord, latest_load
+from arp.db.source_loads import record_load as record_file_load
 from arp.holdings.file_source import Mapping, read_rows
 from arp.holdings.intake import IntakeError
 from arp.holdings.validate import RowError, _blank, parse_decimal
 from arp.portfolio.climate import schemas
-from arp.portfolio.loads import LoadRecord, latest_load
-from arp.portfolio.loads import record_load as record_file_load
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.portfolio_store import portfolio_directories
 

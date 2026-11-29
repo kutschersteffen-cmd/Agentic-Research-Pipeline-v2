@@ -6,9 +6,9 @@ from decimal import Decimal
 
 import pytest
 
-from arp.transition_alignment.benchmarks import BUNDLED_DIR, load_benchmarks
 from arp.transition_alignment.capex import Fact
 from arp.transition_alignment.delivery_kpis import NO_KPI, score_delivery_kpis
+from arp.transition_data.benchmarks import BUNDLED_DIR, load_benchmarks
 from tests.test_transition_alignment_flags import _action
 
 
