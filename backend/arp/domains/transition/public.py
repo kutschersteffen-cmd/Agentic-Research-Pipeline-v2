@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arp.domains.transition.analysis import company_detail, lever_audit, plan_analysis
 from arp.domains.transition.assessments import (
     export_csv,
     get_assessment,
@@ -85,6 +86,7 @@ __all__ = [
     "check_benchmarks",
     "check_rule_book",
     "compose_schema",
+    "company_detail",
     "create_project",
     "create_scorecard",
     "create_session",
@@ -103,6 +105,7 @@ __all__ = [
     "handoff_programme",
     "indicators",
     "list_assessments",
+    "lever_audit",
     "list_projects",
     "list_scorecards",
     "live_grades",
@@ -110,6 +113,7 @@ __all__ = [
     "load_draft_golden_cases",
     "new_version",
     "pathways",
+    "plan_analysis",
     "preview",
     "propose_cell",
     "propose_criterion",

@@ -40588,6 +40588,50 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/analysis": {
+   "get": {
+    "operationId": "plan_analysis_api_transition_projects__project_id__analysis_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Plan Analysis Api Transition Projects  Project Id  Analysis Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Plan Analysis",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/assessments": {
    "get": {
     "operationId": "list_assessments_api_transition_projects__project_id__assessments_get",
@@ -41400,6 +41444,59 @@
      }
     },
     "summary": "Barrier Matrix",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/companies/{ref}/detail": {
+   "get": {
+    "operationId": "company_detail_api_transition_projects__project_id__companies__ref__detail_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Company Detail Api Transition Projects  Project Id  Companies  Ref  Detail Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Company Detail",
     "tags": [
      "transition-projects"
     ]

@@ -75,6 +75,16 @@ def get_project(project_id: str) -> dict:
     return transition.get_project(project_id)
 
 
+@router.get(P + "/analysis")
+def plan_analysis(project_id: str) -> dict:
+    return transition.plan_analysis(project_id)
+
+
+@router.get(P + "/companies/{ref}/detail")
+def company_detail(project_id: str, ref: str) -> dict:
+    return transition.company_detail(project_id, ref)
+
+
 @router.get(P + "/barriers/matrix")
 def barrier_matrix(project_id: str) -> dict:
     return transition.barrier_matrix(project_id)

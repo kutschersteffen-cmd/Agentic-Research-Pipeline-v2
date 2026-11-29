@@ -700,7 +700,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
   const usesFlow = w.processes.some((p) => p.steps.some((s) => s.stage));
   const activity = useActivity();
   // The header lights up like the workspace's start-page card: waiting, running, or not at all.
-  const { word, tone, detail } = cardView(w, runs, flow, new Date()).status;
+  const { word, tone, detail } = cardView(w, runs, flow, new Date(), activity).status;
   const shown = (tone === "now" && runningDetail(w, runs, flow, true)) || detail;
   const lit = tone === "wait" ? "wait" : tone === "now" ? "now" : null;
   const ask = askBox(w, onAsk !== undefined);

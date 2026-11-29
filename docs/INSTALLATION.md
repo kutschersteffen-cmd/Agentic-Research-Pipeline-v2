@@ -439,6 +439,22 @@ ARP_TRUSTED_HOSTS=["*"]
 # ARP_COMPUTE_PARSE_URL=https://...
 ```
 
+**Gemini through a gateway.** When Gemini is reached through a company gateway with a short-lived OAuth token
+instead of Vertex or an API key, set these instead of `ARP_GEMINI_USE_VERTEX`, `ARP_GCP_PROJECT` and `ARP_GCP_LOCATION`:
+
+```ini
+ARP_GEMINI_BASE_URL=https://<your-gateway>          # keep the real address in .env, never in the repo
+ARP_GEMINI_TOKEN_PROVIDER=<module>:<ProviderClass>  # e.g. bank_auth:GoogleOAuthTokenProvider, importable on PYTHONPATH
+ARP_LLM_MODEL=<model-name-with-location>            # e.g. gemini-3.5-flash-eu-xb
+ARP_LLM_VERIFIER_MODEL=<model-name-with-location>
+ARP_GEMINI_FALLBACK_MODEL=<model-name-with-location>
+ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<model-name-with-location>
+```
+
+The provider class is built once per process with no arguments; its `token` attribute is read before every call and the client
+is rebuilt when it changes, so a token that expires during a long run is renewed. `scripts/launch_jupyter.sh check`
+sends one test call to the extractor model and one to the verifier model.
+
 **Theme funnel.** Without `ARP_COMPUTE_MODELS_URL` the theme funnel's models run
 inside the backend process, with no container or service. NLI needs the `models`
 extra (`pip install -e "backend[models]"`); without it each company × activity
