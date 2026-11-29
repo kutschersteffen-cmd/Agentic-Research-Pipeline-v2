@@ -1,4 +1,0 @@
-canonical: arp.transition_data.data_files
-arp.transition_barrier.extraction
-arp.transition_barrier.ratings
-arp.transition_barrier.store

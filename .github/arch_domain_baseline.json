@@ -32,7 +32,6 @@
     "arp.transition_alignment.actions -> arp.presets.transition_plan_actions",
     "arp.transition_alignment.capex -> arp.presets.transition_capex",
     "arp.transition_alignment.flags -> arp.presets.transition_plan_actions",
-    "arp.transition_alignment.plan_extraction -> arp.extraction.plan_extraction",
     "arp.transition_barrier.extraction -> arp.checks.numeric",
     "arp.transition_barrier.extraction -> arp.extraction.field_graph",
     "arp.transition_barrier.facts -> arp.checks.numeric",

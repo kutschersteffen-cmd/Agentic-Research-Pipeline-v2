@@ -19,9 +19,9 @@ from arp.schemas.transition_alignment import (
     TargetProgressOut,
 )
 from arp.transition_alignment.actions import REGIONS, _first, converted_assumption
-from arp.transition_alignment.benchmarks import REGION_GROUP, ScenarioGroup
 from arp.transition_alignment.capex import Fact
-from arp.transition_barrier.render import fmt_number
+from arp.transition_data.benchmarks import REGION_GROUP, ScenarioGroup
+from arp.transition_data.render import fmt_number
 
 SECTOR_TIMELINES = {"Power & Utilities": 2040, "Shipping": 2040, "Heavy-Duty Road Transport": 2035}
 SALE_NOTE = "Sale, not closure: ACT counts this negatively (GE p.139)"

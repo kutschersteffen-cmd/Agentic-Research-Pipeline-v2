@@ -24,10 +24,10 @@ from arp.transition_barrier.derivation import UnknownCell, create_derivation_run
 from arp.transition_barrier.engine import _show
 from arp.transition_barrier.refresh.pipeline import RefreshDisabledError, run_refresh
 from arp.transition_barrier.refresh.router import coverage_summary, route_sources
-from arp.transition_barrier.render import render_rule_book_md
-from arp.transition_barrier.rule_book import RuleBookError, RuleBookNotFound, load_rule_book, sign_rule_book
 from arp.transition_barrier.staleness import build_staleness_report
-from arp.transition_barrier.validation import STALE_FINGERPRINT, count_open, read_and_validate
+from arp.transition_data.render import render_rule_book_md
+from arp.transition_data.rule_book import RuleBookError, RuleBookNotFound, load_rule_book, sign_rule_book
+from arp.transition_data.validation import STALE_FINGERPRINT, count_open, read_and_validate
 
 transition_barrier_app = typer.Typer(
     help="Transition Barrier Assessment: the 105-cell sector x region transition-feasibility matrix (35 criteria x EU/US/China)."
