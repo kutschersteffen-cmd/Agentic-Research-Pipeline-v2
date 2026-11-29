@@ -91,7 +91,13 @@ function Cell({ col, row, asOf, onRemove }: { col: Column; row: WorklistRow; asO
       return <span title={m.title}>{m.text}</span>;
     }
     case "transition_grade":
-      return row.transition_grade ? <>{`${row.transition_grade.value} ${row.transition_grade.label}`}{sim}</> : "—";
+      return row.transition_grade ? (
+        <>
+          {`${row.transition_grade.value} ${row.transition_grade.label}`}
+          {sim}
+          {row.transition_grade.provenance === "live_ratified" && <span className="live-tag" title="Ratified Transition Intel rating">Live · Ratified</span>}
+        </>
+      ) : "—";
     case "esg_score":
       return row.esg_score ? <>{fixed(Number(row.esg_score.value), 1)}{sim}</> : "—";
     case "controversy":
