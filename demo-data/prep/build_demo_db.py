@@ -413,7 +413,7 @@ insert into stw_activities (activity_id, source, engagement_id, occurred_at, act
   'informational', 'draft')
 on conflict do nothing;
 insert into stw_commitments (commitment_id, source, engagement_id, text, status, made_at, target_date, recorded_by) values
- ('wrdemo_basf_e1_c3', 'war_room_demo', 'wrdemo_basf_e1', 'Disclose scope 3 category 1 baseline by Q3 2026', 'Broken',
+ ('wrdemo_basf_e1_c3', 'war_room_demo', 'wrdemo_basf_e1', 'Disclose scope 3 category 1 baseline by Q3 2026', 'missed',
   '2026-02-10', '2026-09-30', 'analyst1')
 on conflict do nothing;
 """
