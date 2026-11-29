@@ -78,7 +78,7 @@ export const budgetLine = (spent: number, budget: number | null | undefined): st
   budget == null ? `spent ${usd(spent)}, no budget set` : `spent ${usd(spent)} of ${usd(budget)}`;
 
 /** What an inbox row asks of the person. */
-export const INBOX_KIND: Record<InboxRow["kind"], string> = { plan_approval: "Approve plan", step_review: "Review step", exploration: "Exploration" };
+export const INBOX_KIND: Record<InboxRow["kind"], string> = { plan_approval: "Approve plan", step_review: "Review step", exploration: "Exploration", storyline_review: "Review storyline" };
 
 /** The inbox footer: what else waits outside the agent lanes (`total` of `GET /api/waiting`). */
 export const needsYouLine = (n: number): string => `${n} more in Needs you`;

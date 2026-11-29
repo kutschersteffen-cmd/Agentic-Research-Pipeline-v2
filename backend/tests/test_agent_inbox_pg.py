@@ -69,8 +69,8 @@ def test_report_step_opens_the_agent_screen(client, store, run_store):
     p = store.create("report", 'r = report_render(source_ids=["e_1"])\n')
     _awaiting_review(store, run_store, p, 1, "report_render", "rep_1", "report")
     assert client.get("/api/agent/inbox").json() == [
-        {"kind": "step_review", "plan_id": p, "seq": 1, "exploration_id": None, "title": "report_render step 1",
-         "href": f"#/agent/{p}"}]
+        {"kind": "step_review", "plan_id": p, "seq": 1, "exploration_id": None, "report_id": None,
+         "title": "report_render step 1", "href": f"#/agent/{p}"}]
 
 
 def test_cancel_during_gated_step_leaves_no_row(client, store):  # review of PR #639: the call stays awaiting_review
