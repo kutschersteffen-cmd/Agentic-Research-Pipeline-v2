@@ -18,4 +18,4 @@ dependencies:
   - nodejs=22
   - postgresql=16
   - pgvector
-  - pystemmer=2.2.0.3
+  - pystemmer<3

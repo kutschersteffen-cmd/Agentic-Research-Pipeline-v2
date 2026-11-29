@@ -98,7 +98,6 @@ Deploying on a server with Docker, from the published images (no checkout, no bu
 cd backend
 python3 -m venv .venv && source .venv/bin/activate   # Python 3.11
 pip install -e ".[all,dev]"   # [dev] alone runs the app without docling, reporting, Neo4j or embeddings
-                                # Reproducible install (the bank): add -c constraints.txt (Python 3.12 or 3.14 only), see docs/INSTALLATION.md
 cp .env.example .env            # fill in ARP_ANTHROPIC_API_KEY; ARP_POSTGRES_DSN is preset
 docker compose up -d postgres   # required: Postgres + pgvector
 docker compose up -d neo4j      # optional: company graph for the theme exposure layers
