@@ -5,7 +5,7 @@ Slug: stewardiq-client-overlay-design
 Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-design.md) (slice 9 of 13)
 Risk: this spec PR is `risk:low` (one docs file). The slice 9 PR it describes is `risk:normal` (Slices table).
 
-Status: draft, waiting for approval.
+Status: **approved 2026-11-29** (Selbstfreigabe nach spec-critic, Owner-Karte 2026-11-29 11:40 UTC; spec-critic round 3 "Ready for approval" on head `4525d39`).
 
 ## Summary
 
