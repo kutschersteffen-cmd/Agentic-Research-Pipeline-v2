@@ -1,6 +1,6 @@
 ---
 name: Agentic Research Platform
-description: A black instrument panel with a gold holographic Orb for the agents, where amber lights up only when a person must act.
+description: A black instrument panel with a petrol holographic Orb for the agents, where amber lights up only when a person must act.
 colors:
   ink: "#F0F0F0"
   accent: "#56AEB1"
@@ -26,10 +26,10 @@ colors:
   paper: "#f5f2ea"
   paper-mark: "#f6ecd6"
   brand-orange: "#ff6a2b"
-  orb-gold: "#ff8f1f"
-  orb-ice: "#249eff"
-  orb-ember: "#ff451a"
-  orb-mint: "#1aeb9e"
+  orb-petrol: "#56AEB1"
+  orb-pink: "#D34F8E"
+  orb-purple: "#755BBA"
+  orb-green: "#83C460"
 typography:
   display:
     fontFamily: "Geist Pixel Square, Geist Mono, ui-monospace, monospace"
@@ -152,7 +152,7 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 - Geist for titles, figures and reading; Geist Mono for IDs, labels and state; a serif only for quoted source text.
 - Five signature elements carry the identity: the Pixel mark language, the needs-you shape, evidence paper, the Orb and the status rail.
 - The start page leads with the five workspaces; everything else is reached from them.
-- The Orb, a gold hologram, stands for the agents; it is the only place where colour is spectacle.
+- The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.
 
 ## Users and principles
 
@@ -193,17 +193,17 @@ A petrol-on-black palette with one reserved signal and a small set of status col
 - **Secondary text** (`--text-2`: 80% ink, 20% muted): page intros, process descriptions and start-card purposes. Meta lines and captions stay muted.
 
 ### Named Rules
-**The One Signal Rule.** Amber means one thing only: a person must act. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits, no amber appears anywhere on the screen. The Orb's gold is not amber and is exempt (see The Orb Colour Rule). Keyboard focus is an accent outline. A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber. The flagged vote that needs a second person takes the signal border.
+**The One Signal Rule.** Amber means one thing only: a person must act. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). Keyboard focus is an accent outline. A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber. The flagged vote that needs a second person takes the signal border.
 
 **The Brand Colour Rule.** Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.
 
-**The Orb Colour Rule.** The Orb is gold and morphs through ice, ember and mint. These four colours live only inside the Orb's canvas and its phase label. They carry no meaning: they are not status and not the signal. Nothing outside the Orb may use them, and the Orb never uses `--hi`.
+**The Orb Colour Rule.** The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.
 
 **Provenance Is Not Status.** Where a number came from (live, synthetic sample, portfolio holdings, not built) is shown with neutral marks: filled, half, ring, dashed ring. Metric numbers are ink. Green, yellow and red stay for status.
 
 **The Status Is Not The Signal Rule.** Status colours describe runs and ratings. Red marks a failed run and also a Low (L) rating on Transition Barriers; that second use is a deliberate, confirmed exception, because the matrix reads as a traffic light. It never marks something waiting on a person.
 
-**Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (petrol, pink, light grey, purple; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never gold or amber, because amber means a person must act.
+**Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (petrol, pink, light grey, purple; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
 **The Arcade Exception.** The hidden arcade games draw in their own neon palette. They sit outside the product and are the only place where neon is decoration.
 
@@ -283,7 +283,7 @@ Source excerpts are shown as a sheet of paper.
 Where a value's history matters, a four-step trail built from the Pixel Mark Language shows source → extracted → reviewed → published: accent squares for done steps, amber for waiting on a person, red for a conflict, purple for running, hollow for not reached.
 
 ### The Orb
-The visual for ARP's agents: a gold holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
+The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
 
 ### Status Rail
 Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.

@@ -71,11 +71,11 @@ test("click_transforms_and_moves_the_colour_on", () => {
   assert.equal(c.phase, "folding");
   assert.equal(c.click(), false, "clicks during a transformation are ignored");
   assert.deepEqual(run(c, 3.4), ["realigning", "unfolding", "locked", "idle"]);
-  assert.equal(c.colour, "ice");
+  assert.equal(c.colour, "pink");
   const order = [c.colour];
   for (let i = 0; i < 3; i++) { c.click(); run(c, 3.4); order.push(c.colour); }
-  assert.deepEqual(order, ["ice", "ember", "mint", "gold"]);
-  assert.equal(nextColour("mint"), "gold");
+  assert.deepEqual(order, ["pink", "purple", "green", "petrol"]);
+  assert.equal(nextColour("green"), "petrol");
 });
 test("transforms_by_itself_after_8_to_11_s_idle", () => {
   const early = new OrbClock(false, () => 0);
@@ -119,17 +119,17 @@ const design = flat(readFileSync(new URL("../../DESIGN.md", import.meta.url), "u
 const SENTENCES = [
   "There is one theme: black. Every component reads its colours from the same tokens.",
   "Black ground, ink accent for controls, amber reserved for 'waiting on a person'.",
-  "The Orb, a gold hologram, stands for the agents; it is the only place where colour is spectacle.",
+  "The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.",
   "Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.",
-  "The Orb is gold and morphs through ice, ember and mint. These four colours live only inside the Orb's canvas and its phase label. They carry no meaning: they are not status and not the signal. Nothing outside the Orb may use them, and the Orb never uses `--hi`.",
-  "The Orb's gold is not amber and is exempt (see The Orb Colour Rule).",
+  "The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.",
+  "The Orb never takes amber (see The Orb Colour Rule).",
   "Pixel Font: Geist Pixel Square, for the landing headline, the start-page greeting and the five workspace titles only",
   "(Geist Pixel Square 400, clamp(52px → 104px), 0.92): the start-page greeting; the workspace titles use the same face at clamp(48px → 92px)",
   "The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.",
   "Pixel type marks the three places where ARP presents itself: the landing headline, the greeting and a workspace's title. Never set running text, tables or controls in it.",
   "Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.",
   "Five elements",
-  "The visual for ARP's agents: a gold holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.",
+  "The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.",
   "Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.",
   "The lit element is out of place while lit (lifted or taller) and moves once, in 850ms, when the status changes. Nothing else in a drawing moves.",
   "the theme depends on it",
