@@ -14,6 +14,7 @@ const RUNNER = join(here, "runner.ts");
 const HARNESS = readFileSync(join(here, "harness.py"), "utf8");
 const STDOUT_LIMIT = 4 << 20; // the harness caps RESULT at 2 MB; more on stdout is code writing to it directly
 const READY_MS = 120000;
+const RESPAWN_MS = 5000;
 
 // Resolved against the proxy's PATH once: the worker itself gets no PATH to search.
 export const DENO = resolveBinary(process.env.ARP_SANDBOX_DENO || "deno");
@@ -149,9 +150,24 @@ export function createTierB({ log = console.error } = {}) {
   let stopped = false;
   const live = new Set(); // every Deno process not yet finished, running runs included: stop() ends all of them
 
+  // A warm worker that dies while waiting (OOM killer, crash) is replaced, so one is always loading or ready; a
+  // respawn waits at least RESPAWN_MS after the last one, so a worker that cannot start does not spin.
+  let lastWarm = 0;
+  function spawnWarm() {
+    lastWarm = Date.now();
+    const worker = spawnWorker(null, log, live);
+    worker.child.on("exit", (code, signal) => {
+      if (stopped || warm !== worker) return;
+      log(`tier python warm worker exited (${code ?? signal}): ${worker.stderr.trim().slice(-500)}`);
+      setTimeout(() => { if (!stopped && warm === worker) warm = spawnWarm(); },
+        Math.max(0, lastWarm + RESPAWN_MS - Date.now())).unref();
+    });
+    return worker;
+  }
+
   function take() {
     const worker = warm && !warm.done ? warm : spawnWorker(null, log, live);
-    warm = stopped ? null : spawnWorker(null, log, live);
+    warm = stopped ? null : spawnWarm();
     return worker;
   }
 
@@ -220,7 +236,7 @@ export function createTierB({ log = console.error } = {}) {
   return {
     start() {
       stopped = false;
-      warm ??= spawnWorker(null, log, live);
+      warm ??= spawnWarm();
     },
     warmPid() { return warm && !warm.done ? warm.child.pid : null; },
     async warmReady() { return warm ? (await warm.ready).type === "ready" : false; },

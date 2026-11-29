@@ -106,6 +106,23 @@ test("stop() also ends a Python run in progress, so no worker outlives the proxy
   assert.deepEqual(childrenOf(process.pid).filter(([pid, comm]) => comm.startsWith("deno") && !before.has(pid)), []);
 });
 
+test("a warm worker that dies while waiting is replaced, so a warm one is always there", async () => {
+  const { createTierB } = await import("../py/tier_b.mjs");
+  const logs = [];
+  const tierB = createTierB({ log: (line) => logs.push(line) });
+  try {
+    tierB.start();
+    const first = tierB.warmPid();
+    process.kill(first, "SIGKILL");
+    const second = await waitFor(() => { const pid = tierB.warmPid(); return pid && pid !== first ? pid : null; }, 15000);
+    assert.ok(logs.some((l) => l.startsWith("tier python warm worker exited (SIGKILL)")), logs.join("\n"));
+    assert.equal(await tierB.warmReady(), true);
+    assert.equal(tierB.warmPid(), second);
+  } finally {
+    tierB.stop();
+  }
+});
+
 function startProxy(env) {
   const child = spawn(process.execPath, ["server.mjs"], {
     cwd: SANDBOX, env: { PATH: process.env.PATH, ARP_SANDBOX_PORT: "0", ...env }, stdio: ["ignore", "pipe", "pipe"],
