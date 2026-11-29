@@ -207,3 +207,18 @@ def test_unknown_items_are_404(db, item):  # AC-20
 def test_model_cannot_ratify(db):  # rule R1 via slice 2
     r = _as("model").post("/api/stewardship/triage/e6:tri_e6/ratify", json={"comment": ""})
     assert (r.status_code, r.json()["detail"]) == (403, "Rule R1: the reserved actor 'model' cannot approve")
+
+
+def test_demo_seed_is_idempotent(head_db, db):  # demo data for #/triage
+    from scripts.seed_triage_demo import seed
+
+    assert seed(head_db) == seed(head_db) == 5
+    from arp.db.session import transaction
+    from arp.domains.stewardiq.triage import queue
+
+    with transaction(head_db) as session:
+        items = [i for i in queue(session, "all")["items"] if "tridemo_" in i["id"]]
+    assert [(i["id"], i["status"]) for i in items] == [
+        ("voice:tridemo_v1", "pending"), ("voice:tridemo_v2", "ratified"), ("e6:tridemo_a1", "pending"),
+        ("capture:tridemo_a2", "pending"), ("commitment:tridemo_c1", "pending"),
+    ]
