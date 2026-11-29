@@ -3,7 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from arp.core.gics import GicsReferenceEntry, load_company_gics, load_gics_reference  # noqa: F401
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.standards import GicsMatch
 from arp.schemas.thematic import ActivityDefinition
 

@@ -347,6 +347,11 @@ class Settings(BaseSettings):
     revenue_exposure_significant_threshold: float = Field(default=0.2)
     revenue_exposure_minor_threshold: float = Field(default=0.05)
 
+    # Company exposure tiers (arp/research/company_exposure.py), checked per request, not at app start.
+    theme_tier_pure_play: float = Field(default=0.70)
+    theme_tier_majority: float = Field(default=0.50)
+    theme_tier_partial: float = Field(default=0.05)
+
     # Theme exposure layers (arp/research/exposure_layers.py): S = w1*L1 + w2*L2 + w3*L3.
     # Checked by layer_params, not here, so a bad value fails only the layers, never app start.
     theme_layer_w1: float = Field(default=0.45)
@@ -400,6 +405,15 @@ class Settings(BaseSettings):
     )
     emerging_themes_schedule_universe_path: Path | None = Field(default=None)
     emerging_themes_lookback_days: int = Field(default=14, description="How far back each Ingest pass looks for new mentions.")
+    emerging_themes_full_scan_max_items: int = Field(
+        default=1000, description="A full scan with the signal store reads at most this many stored items, newest first."
+    )
+    emerging_themes_light_scan_enabled: bool = Field(
+        default=False, description="Whether the daily light scan starts enabled by default."
+    )
+    emerging_themes_light_scan_lookback_days: int = Field(
+        default=2, description="How far back each daily light scan fetches mentions."
+    )
     emerging_themes_min_independent_sources: int = Field(
         default=2, description="A cluster needs at least this many distinct source URLs before it can become a candidate."
     )

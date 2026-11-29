@@ -10,7 +10,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterator
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.reporting.house_style import get_variant
 from arp.reporting.slide_fill import rewrite_slot
 from arp.schemas.chart_specs import ChartType
