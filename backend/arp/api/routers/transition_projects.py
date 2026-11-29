@@ -224,6 +224,11 @@ def create_research_session(project_id: str, user: Principal = Depends(current_u
     return transition.create_session(project_id, user.user_id)
 
 
+@router.get(P + "/research/sessions/latest")
+def latest_research_session(project_id: str) -> dict:
+    return transition.latest_session(project_id)
+
+
 @router.post(P + "/research/sessions/{session_id}/sources/{source_id}/approve")
 async def approve_source(project_id: str, session_id: str, source_id: str,
                          user: Principal = Depends(current_user)) -> dict:

@@ -237,3 +237,10 @@ def test_bundled_golden_cases_are_well_formed():
     for c in cases:
         normalise_target(c["kind"], c["target"])
         assert c["expected"] and set(c["expected"]) <= set(FIELDS[c["kind"]]) and c["source_text"]
+
+
+def test_latest_session_lists_its_approved_sources(api):  # the research pane after a reload
+    assert api.get(R + "/sessions/latest").json() == {"session_id": None, "approved": []}
+    sid, src = _session_with_approved_url(api)
+    assert api.get(R + "/sessions/latest").json() == {
+        "session_id": sid, "approved": [{"source_id": src, "doc_id": None, "title": "IRENA costs", "url": URL}]}

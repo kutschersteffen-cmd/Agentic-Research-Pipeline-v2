@@ -183,6 +183,20 @@ def create_session(project_id: str, by: str) -> dict:
     return {"session_id": session_id}
 
 
+def latest_session(project_id: str) -> dict:
+    """The project's most recent research session with its approved sources (no text), so a reload or another
+    analyst picks up where the last one left off; `session_id` is None when the project has none yet."""
+    get_project(project_id)
+    with tx() as session:
+        row = session.scalars(select(ResearchSessionModel).where(ResearchSessionModel.project_id == project_id)
+                              .order_by(ResearchSessionModel.created_at.desc()).limit(1)).first()
+        if row is None:
+            return {"session_id": None, "approved": []}
+        approved = _payload(row)["approved"]
+        return {"session_id": row.session_id,
+                "approved": [{k: a.get(k) for k in ("source_id", "doc_id", "title", "url")} for a in approved.values()]}
+
+
 def _add_candidates(project_id: str, session_id: str, found: dict[str, dict]) -> None:
     with tx() as session:
         row = _session(session, project_id, session_id)
