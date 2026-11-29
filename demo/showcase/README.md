@@ -3,7 +3,9 @@
 Data and run sheets. The ARPv2 presentation on 1 Dec 2026 follows `RUN_SHEET_V2.md`; `RUN_SHEET.md` is the v1
 showcase of 17 Nov (spec `docs/superpowers/specs/2026-11-12-showcase-demo-pack-design.md`), kept as its tests pin it.
 
-**For the demo, import the prepared package** instead of loading and running everything again. From `backend/`,
+**For the demo, import the prepared package** instead of loading and running everything again. In the bank it comes
+by `git clone --depth 1 https://github.com/kutschersteffen-cmd/arp-demo-data.git`, then
+`python arp-demo-data/reassemble.py` (joins the parts, checks sha256); its README has every step. From `backend/`,
 into an empty database (`create extension vector` done, `backend/.env` pointing at it):
 
     python scripts/demo_pack.py import arpv2-demo-pack.tar.gz
