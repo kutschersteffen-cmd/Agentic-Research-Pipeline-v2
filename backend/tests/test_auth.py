@@ -150,7 +150,8 @@ def test_health_open_and_me_returns_principal(real_client):
     assert real_client.get("/api/health").status_code == 200
     assert real_client.get("/api/me").status_code == 401
     r = real_client.get("/api/me", headers=bearer("ta"))
-    assert r.json() == {"user_id": "u_a", "name": "A", "role": "analyst", "roles": []}
+    assert r.json() == {"user_id": "u_a", "name": "A", "role": "analyst", "roles": [],
+                        "entitled_sources": None, "wall_id": None}
 
 
 def test_invalid_row_error_never_leaks_the_token(tmp_path):

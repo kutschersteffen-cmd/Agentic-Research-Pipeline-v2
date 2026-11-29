@@ -15,10 +15,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypeVar
 
+from arp.core.jsonl_io import complete_rows
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.engagement import EngagementRecord
 from arp.stewardship.monitoring import OPEN
-from arp.storage.jsonl_io import complete_rows
 from arp.storage.locks import KeyedLock
 
 _T = TypeVar("_T")

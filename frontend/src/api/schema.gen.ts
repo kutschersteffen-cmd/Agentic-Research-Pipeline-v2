@@ -924,6 +924,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desk/turns/{turn_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Turn Events
+         * @description Server-sent events: every stage record, then each one that changes (polled every 0.5 s, no connection held
+         *     between polls), then `end` once the turn is no longer running.
+         */
+        get: operations["turn_events_api_desk_turns__turn_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/discovery/events": {
         parameters: {
             query?: never;
@@ -4404,6 +4425,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Metrics
+         * @description Built-in, live and preset metrics with overlays applied, filtered by keyword, domain and retirement.
+         */
+        get: operations["list_metrics_api_semantic_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/ontology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ontology
+         * @description Entity kinds, relation kinds (optional ones with `available`) and trust tiers, highest first.
+         */
+        get: operations["get_ontology_api_semantic_ontology_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/smart-search": {
         parameters: {
             query?: never;
@@ -6979,6 +7040,11 @@ export interface components {
             /** Thread Id */
             thread_id?: string | null;
         };
+        /**
+         * AggregationPolicy
+         * @enum {string}
+         */
+        AggregationPolicy: "sum" | "mv_weighted_avg" | "evic_weighted" | "ratio_of_sums" | "latest" | "count" | "count_distinct" | "non_additive";
         /** AggregationResult */
         AggregationResult: {
             /** As Of */
@@ -9592,6 +9658,21 @@ export interface components {
             /** Yes */
             yes: boolean;
         };
+        /**
+         * EntityKind
+         * @enum {string}
+         */
+        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run";
+        /** EntitySpec */
+        EntitySpec: {
+            /** Key */
+            key: string;
+            kind: components["schemas"]["EntityKind"];
+            /** Store */
+            store: string;
+            /** Workspaces */
+            workspaces: string[];
+        };
         /** EscalateRequest */
         EscalateRequest: {
             /**
@@ -10658,6 +10739,71 @@ export interface components {
             source_notes: string;
             theme: components["schemas"]["ThemeDefinition"];
         };
+        /** MetricDef */
+        MetricDef: {
+            aggregation_policy: components["schemas"]["AggregationPolicy"];
+            /** Canonical Unit */
+            canonical_unit?: string | null;
+            /** Denominator Field Id */
+            denominator_field_id?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Domain */
+            domain?: string | null;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Numerator Field Id */
+            numerator_field_id?: string | null;
+            /**
+             * Provider Codes
+             * @default []
+             */
+            provider_codes: string[];
+            /**
+             * Relations
+             * @default []
+             */
+            relations: components["schemas"]["MetricRelation"][];
+            /**
+             * Retired
+             * @default false
+             */
+            retired: boolean;
+            /** Source Field Id */
+            source_field_id?: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "builtin" | "extracted" | "provider" | "preset";
+            /**
+             * Synonyms
+             * @default []
+             */
+            synonyms: string[];
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Xbrl Tags
+             * @default []
+             */
+            xbrl_tags: string[];
+        };
+        /** MetricRelation */
+        MetricRelation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "part_of" | "sum_of" | "ratio_of" | "le_of" | "alias_of" | "xbrl_equivalent";
+            /** Target */
+            target: string;
+        };
         /** MomentumSignals */
         MomentumSignals: {
             /** Capex */
@@ -10915,6 +11061,15 @@ export interface components {
              * @enum {string}
              */
             run_type: "transition_plan" | "extraction";
+        };
+        /** OntologySpec */
+        OntologySpec: {
+            /** Entity Kinds */
+            entity_kinds: components["schemas"]["EntitySpec"][];
+            /** Relation Kinds */
+            relation_kinds: components["schemas"]["RelationSpec"][];
+            /** Trust Tiers */
+            trust_tiers: components["schemas"]["TrustTier"][];
         };
         /** OpenFromTriggerRequest */
         OpenFromTriggerRequest: {
@@ -11231,6 +11386,8 @@ export interface components {
         };
         /** Principal */
         Principal: {
+            /** Entitled Sources */
+            entitled_sources?: string[] | null;
             /** Name */
             name: string;
             /**
@@ -11242,6 +11399,8 @@ export interface components {
             roles?: ("snapshot_reader" | "holdings_reader")[];
             /** User Id */
             user_id: string;
+            /** Wall Id */
+            wall_id?: string | null;
         };
         /** PriorRun */
         PriorRun: {
@@ -11831,6 +11990,27 @@ export interface components {
             row: number;
             /** Sheet */
             sheet: string;
+        };
+        /**
+         * RelationKind
+         * @enum {string}
+         */
+        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING";
+        /** RelationSpec */
+        RelationSpec: {
+            /** Attributes */
+            attributes: string[];
+            /** Available */
+            available: boolean;
+            from_kind: components["schemas"]["EntityKind"];
+            kind: components["schemas"]["RelationKind"];
+            /** Optional */
+            optional: boolean;
+            /** Store */
+            store: string;
+            to_kind: components["schemas"]["EntityKind"];
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
         };
         /** RepeatRow */
         RepeatRow: {
@@ -13791,6 +13971,12 @@ export interface components {
              */
             status: "open" | "acknowledged" | "resolved";
         };
+        /**
+         * TrustTier
+         * @description Highest authority first; the declaration order is the ranking.
+         * @enum {string}
+         */
+        TrustTier: "published" | "approved" | "auto_accepted" | "xbrl" | "provider" | "pending_review" | "held" | "estimated_proxy" | "simulated" | "exploratory";
         /** UniverseRequest */
         UniverseRequest: {
             /**
@@ -16386,6 +16572,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeskTurnOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_events_api_desk_turns__turn_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -22835,6 +23050,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_metrics_api_semantic_metrics_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                domain?: string | null;
+                include_retired?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricDef"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ontology_api_semantic_ontology_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologySpec"];
                 };
             };
         };

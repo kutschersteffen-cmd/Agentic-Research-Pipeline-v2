@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import CompanyRef
-from arp.storage.atomic_io import atomic_write_text, read_text_utf8
 
 
 class IssuerSectorStore:

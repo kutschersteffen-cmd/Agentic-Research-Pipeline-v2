@@ -12,19 +12,19 @@ from pathlib import Path
 from sqlalchemy import func, select, update
 
 from arp.config import get_settings
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.documents import derive_doc_id
 from arp.db.session import require_dsn, transaction
 from arp.grounding import _page_for_offset
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.ingestion.parsing import chunk_document
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, SourceDocument
 from arp.storage.run_store import RunStore
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 from arp.universe import load_saved_universe_file
 
 log = logging.getLogger(__name__)

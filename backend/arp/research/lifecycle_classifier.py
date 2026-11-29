@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.thematic import ActivityDefinition, LifecycleStage, ThemeDefinition
 
 _SYSTEM_PROMPT = """\
