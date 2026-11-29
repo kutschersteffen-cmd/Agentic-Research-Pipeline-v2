@@ -19,12 +19,17 @@ Extraction calls think at a low level; verifier clients keep the model default."
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import hashlib
 import importlib
+import inspect
 import json
+import threading
+import time
 from pathlib import Path
 
+import httpx
 from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
@@ -35,6 +40,9 @@ from arp.llm.langchain_client import _MAX_NETWORK_RETRIES, _drop_invalid_list_it
 from arp.platform.llm.base import LLMClient, LLMUsage, T
 
 _MAX_OUTPUT_CAP = 65_536
+# A call that runs past its timeout raises one of these (httpx for sync calls, aiohttp/asyncio for async ones). The SDK
+# retries 408/429/5xx itself (_MAX_NETWORK_RETRIES); a timeout on the async generate path it does not, so _send does.
+_TIMEOUTS: tuple[type[BaseException], ...] = (httpx.TimeoutException, asyncio.TimeoutError, TimeoutError)
 
 
 _CONSTRAINTS = ("maxItems", "minItems", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "pattern",
@@ -78,7 +86,8 @@ def load_token_provider(spec: str | None) -> object | None:
     except (ImportError, AttributeError) as exc:
         raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER {spec!r} cannot be loaded: {exc}") from exc
     provider = found() if isinstance(found, type) else found
-    if not hasattr(provider, "token"):
+    # getattr_static: a `token` property is not run here (it may call gcloud, which can fail before the first call)
+    if inspect.getattr_static(provider, "token", None) is None:
         raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER {spec!r} has no `token` attribute.")
     return provider
 
@@ -88,11 +97,27 @@ class GeminiClient(LLMClient):
         self, api_key: str | None, model: str, cache_dir: Path, cache_enabled: bool = True, cache_refresh: bool = False,
         fallback_from: str = "", *, vertex_project: str | None = None, vertex_location: str = "global",
         thinking_level: str | None = None, base_url: str | None = None, token_provider: object | None = None,
+        token_ttl: float = 0.0, timeout_s: float = 180.0, embed_timeout_s: float = 30.0, timeout_retries: int = 1,
     ) -> None:
-        self._http = types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=_MAX_NETWORK_RETRIES + 1), base_url=base_url)
-        # A token provider stands in for the API key; its token is read before every call and the SDK client is
-        # rebuilt when it changes, so an expiring OAuth token behind a gateway is renewed mid-run.
+        # Every call has a timeout (timeout_s for generate, embed_timeout_s for embed), so a hanging gateway cannot hold
+        # a run forever; a call that times out is sent again up to timeout_retries times, then the timeout is raised.
+        self._http = types.HttpOptions(
+            retry_options=types.HttpRetryOptions(attempts=_MAX_NETWORK_RETRIES + 1), base_url=base_url,
+            api_version="v1beta" if base_url else None,  # a gateway serves Gemini's v1beta paths
+            timeout=int(timeout_s * 1000),
+        )
+        # Embedding calls are sync (httpx), where the SDK's own retries (_MAX_NETWORK_RETRIES, backoff) cover timeouts as well
+        # as 408/429/5xx, so a 429 burst does not end Gemini embeddings for the process; the worst case stays bounded.
+        self._embed_http = self._http.model_copy(update={"timeout": int(embed_timeout_s * 1000)})
+        self._timeout_retries = timeout_retries
+        # A token provider stands in for the API key: its token goes in as api_key, and the SDK client is rebuilt when
+        # it changes. The token is read again once it is `token_ttl` seconds old (0: before every call), and at once
+        # after a 401/403, so an expiring OAuth token behind a gateway (gcloud: about an hour) is renewed mid-run.
         self._token_provider = None if vertex_project else token_provider  # Vertex signs in on its own
+        self._token_ttl = token_ttl
+        self._token: str | None = None
+        self._token_at = 0.0
+        self._token_lock = threading.Lock()
         self._clients: dict[str, genai.Client] = {}  # by token; earlier clients stay open for calls still in flight
         # Vertex AI signs in with Google application default credentials; an API key is not sent.
         if vertex_project:
@@ -105,28 +130,70 @@ class GeminiClient(LLMClient):
         self._schema_level: dict[str, int] = {}  # output model name -> 0 full schema, 1 relaxed, 2 schema in prompt
         self.cache = DiskLLMCache(cache_dir, enabled=cache_enabled, refresh=cache_refresh)
 
-    def _sdk(self) -> genai.Client:
+    def _sdk(self, fresh: bool = False) -> genai.Client:
+        return self._client_for(None if not fresh else self._token)[0]
+
+    def _client_for(self, stale: str | None = None) -> tuple[genai.Client, str | None]:
+        """The SDK client and the token it sends. With `stale` (a token the gateway refused), a new token is read unless
+        another thread already replaced that one; one lock, so parallel refusals start one token read, not one each."""
         if self._token_provider is None:
-            return self._client
-        token = self._token_provider.token
-        if not isinstance(token, str) or not token:
-            # never let the SDK fall back to GOOGLE_API_KEY from the environment and send that to the gateway
-            raise RuntimeError("ARP_GEMINI_TOKEN_PROVIDER returned no token.")
-        if token not in self._clients:
-            # Earlier clients are kept, not closed: a call still in flight on one would be resent. A token lives
-            # for an hour or so, so this holds a handful of idle clients per day.
-            self._clients[token] = genai.Client(api_key=token, http_options=self._http)
-        return self._clients[token]
+            return self._client, None
+        with self._token_lock:
+            expired = self._token is None or time.monotonic() - self._token_at >= self._token_ttl
+            if expired or (stale is not None and self._token == stale):
+                token = self._token_provider.token
+                if not isinstance(token, str) or not token:
+                    # never let the SDK fall back to GOOGLE_API_KEY from the environment and send that to the gateway
+                    raise RuntimeError("ARP_GEMINI_TOKEN_PROVIDER returned no token.")
+                self._token, self._token_at = token, time.monotonic()
+            token = self._token
+            if token not in self._clients:
+                # Earlier clients are kept, not closed: a call still in flight on one would be resent. A token lives
+                # for an hour or so, so this holds a handful of idle clients per day.
+                self._clients[token] = genai.Client(api_key=token, http_options=self._http)
+            return self._clients[token], token
 
     def embed(self, texts: list[str], *, task_type: str, dim: int) -> list[list[float]]:
         """One embedding call: a vector of `dim` numbers per text, in input order (RETRIEVAL_DOCUMENT or RETRIEVAL_QUERY)."""
-        config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=dim)
-        result = self._sdk().models.embed_content(model=self.model, contents=texts, config=config)
+        config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=dim, http_options=self._embed_http)
+        client, used = self._client_for()
+        try:
+            result = client.models.embed_content(model=self.model, contents=texts, config=config)
+        except errors.ClientError as exc:
+            if not self._auth_refused(exc):
+                raise
+            client, _ = self._client_for(stale=used)
+            result = client.models.embed_content(model=self.model, contents=texts, config=config)
         return [list(e.values or []) for e in result.embeddings or []]
 
+    def _auth_refused(self, exc: errors.ClientError) -> bool:
+        """The gateway refused the token (it may expire before the TTL ends), so the call is sent once more with a new one:
+        401/403, or the 400 Google's API answers for an expired or invalid API key."""
+        if self._token_provider is None:
+            return False
+        if exc.code in (401, 403):
+            return True
+        text = str(exc)
+        lowered = text.lower()
+        return exc.code == 400 and ("UNAUTHENTICATED" in text or "API_KEY_INVALID" in text or (
+            "api key" in lowered and ("expired" in lowered or "invalid" in lowered)))
+
     async def _send(self, contents: list[types.Content], config: types.GenerateContentConfig) -> types.GenerateContentResponse:
-        """One request; the seam tests replace."""
-        return await self._sdk().aio.models.generate_content(model=self.model, contents=contents, config=config)
+        """One request; the seam tests replace. A refused token gets one resend with a new token, a timeout
+        timeout_retries. The token is read in a worker thread, so a slow token provider does not stall the event loop."""
+        stale, refreshed, timeouts = None, False, 0
+        while True:
+            client, used = await asyncio.to_thread(self._client_for, stale)
+            try:
+                return await client.aio.models.generate_content(model=self.model, contents=contents, config=config)
+            except errors.ClientError as exc:
+                if refreshed or not self._auth_refused(exc):
+                    raise
+                stale, refreshed = used, True
+            except _TIMEOUTS:
+                if timeouts >= self._timeout_retries:
+                    raise
+                timeouts += 1
 
     async def complete_structured(
         self,

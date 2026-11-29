@@ -177,7 +177,12 @@ def _gemini_vector_ranking(
     dim = settings.gemini_embed_dim
     client_key = (settings.gemini_embed_model, settings.gemini_base_url, settings.gemini_token_provider, settings.gemini_use_vertex)
     if client_key not in _gemini_clients:
-        _gemini_clients[client_key] = build_gemini_embed_client(settings)
+        try:
+            _gemini_clients[client_key] = build_gemini_embed_client(settings)
+        except Exception as exc:  # noqa: BLE001 - e.g. gcloud missing: the field is ranked with MiniLM, never fails
+            _gemini_embed_failed = True
+            logger.warning("Gemini embedding client for %s failed (%s: %s); embedding with MiniLM.", settings.gemini_embed_model, type(exc).__name__, exc)
+            return None
     client = _gemini_clients[client_key]
 
     def remote(batch: list[str], query: bool) -> np.ndarray | None:

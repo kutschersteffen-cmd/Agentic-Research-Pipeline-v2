@@ -39,8 +39,29 @@ class Settings(BaseSettings):
     gemini_token_provider: str | None = Field(
         default=None,
         description="Short-lived token instead of ARP_GEMINI_API_KEY, as `module:Name`: a class (built once with no "
-        "arguments) or an object whose `token` attribute is read before every call, so an expiring OAuth token is "
-        "renewed. The module must be importable, e.g. on PYTHONPATH.",
+        "arguments) or an object whose `token` attribute is read again every gemini_token_ttl_seconds and after a "
+        "401/403, so an expiring OAuth token is renewed. The module must be importable, e.g. on PYTHONPATH.",
+    )
+    gemini_token_ttl_seconds: int = Field(
+        default=300,
+        ge=0,
+        description="How long a GeminiClient reuses a token from gemini_token_provider before reading it again. gcloud "
+        "hands out its cached token until minutes before it expires, so this stays short (300 s); a refused token "
+        "(401/403, or 400 for an expired key) is replaced at once. 0 reads it before every call.",
+    )
+    gemini_timeout_seconds: float = Field(
+        default=180.0,
+        gt=0,
+        description="Timeout of one Gemini generate call. Long structured answers with thinking can take minutes, so "
+        "this is longer than the embedding one.",
+    )
+    gemini_embed_timeout_seconds: float = Field(default=30.0, gt=0, description="Timeout of one Gemini embedding call.")
+    gemini_timeout_retries: int = Field(
+        default=1,
+        ge=0,
+        le=3,
+        description="How often a Gemini call that timed out is sent again before the timeout is raised. 408/429/5xx "
+        "answers are retried by the SDK itself (up to 4 times, exponential backoff).",
     )
     gcp_project: str | None = Field(default=None, description="Google Cloud project for Vertex AI calls.")
     gcp_location: str = Field(default="global", description="Vertex AI location.")
@@ -242,7 +263,7 @@ class Settings(BaseSettings):
     gemini_embed_model: str = Field(
         default="gemini-embedding-001",
         description="Gemini embedding model for embed_model=gemini. A gateway may need its own name for it "
-        "(the bank's: gemini-embedding-001-eu).",
+        "(e.g. with a location suffix: gemini-embedding-001-eu).",
     )
     gemini_embed_dim: int = Field(
         default=768,
