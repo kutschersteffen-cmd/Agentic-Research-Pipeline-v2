@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, pool, text
 
 from arp.api.auth import Principal, authorize, current_user
+from arp.api.deps import get_engagement_store
 from arp.api.main import app
 from arp.config import get_settings
 from arp.schemas.common import CompanyRef
@@ -62,6 +63,7 @@ def head_db():
 def db(head_db, monkeypatch):
     monkeypatch.setenv("ARP_POSTGRES_DSN", head_db)
     get_settings.cache_clear()
+    get_engagement_store.cache_clear()  # an earlier module may have cached a store on another database
     engine = create_engine(head_db, poolclass=pool.NullPool)
     with engine.begin() as conn:
         conn.execute(text(TRUNCATE))
@@ -69,6 +71,7 @@ def db(head_db, monkeypatch):
     yield head_db
     app.dependency_overrides.pop(current_user, None)
     get_settings.cache_clear()
+    get_engagement_store.cache_clear()
 
 
 def _sql(dsn: str, sql: str, **params) -> list[tuple]:
