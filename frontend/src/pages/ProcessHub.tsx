@@ -423,8 +423,8 @@ function useFlowWindow() {
 }
 
 /** Scrolls the window sideways so step `i` sits in its middle, as far as the scroll range allows; never the page.
- * A card the middle leaves cut at the left edge is then moved whole into view or out of it, whichever keeps step `i`
- * inside the window, so the flow never opens on half a card. */
+ * A card the middle leaves cut at the left edge is then moved out of view, or whole into view when step `i` has no
+ * room to give, so the flow never opens on half a card and stays scrolled to the step. */
 export function centreStep(ol: HTMLOListElement, i: number) {
   const li = ol.children[i];
   if (!li) return;
@@ -446,8 +446,8 @@ export function centreStep(ol: HTMLOListElement, i: number) {
   const gap = parseFloat(cs.columnGap) || 0;
   const roomRight = right - target.right;
   const roomLeft = target.left - left;
-  if (roomRight >= reveal) ol.scrollLeft -= reveal;
-  else if (roomLeft >= hide + gap) ol.scrollLeft += hide + gap;
+  if (roomLeft >= hide + gap) ol.scrollLeft += hide + gap;
+  else if (roomRight >= reveal) ol.scrollLeft -= reveal;
 }
 
 /** The step a flow opens on: the first waiting on a person, else the first running, else the first failed; -1 if none. */

@@ -131,15 +131,8 @@ describe("Process board opening position (F3)", () => {
     return ol;
   }
 
-  it("shows the cut card whole when the waiting step keeps room to its right", () => {
+  it("moves the cut card out of view and stays scrolled to the waiting step", () => {
     const ol = board(400);
-    centreStep(ol, 3);
-    expect(ol.scrollLeft).toBe(400); // card 2 starts at the window's edge
-    ol.remove();
-  });
-
-  it("moves the cut card out of view when showing it would push the waiting step off the edge", () => {
-    const ol = board(300);
     centreStep(ol, 3);
     expect(ol.scrollLeft).toBe(580); // card 3 is now the first card
     ol.remove();
