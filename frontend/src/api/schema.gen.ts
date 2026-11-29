@@ -5354,6 +5354,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/reporting/layer-a": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layer A */
+        get: operations["get_layer_a_api_stewardship_reporting_layer_a_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-a.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layer A Csv */
+        get: operations["get_layer_a_csv_api_stewardship_reporting_layer_a_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-a.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layer A Pdf */
+        get: operations["get_layer_a_pdf_api_stewardship_reporting_layer_a_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-b": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Layer B
+         * @description A deterministic narrative from the external ledger; writes nothing.
+         */
+        post: operations["post_layer_b_api_stewardship_reporting_layer_b_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-b/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layer B Runs */
+        get: operations["get_layer_b_runs_api_stewardship_reporting_layer_b_runs_get"];
+        put?: never;
+        /** Post Layer B Run */
+        post: operations["post_layer_b_run_api_stewardship_reporting_layer_b_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-b/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layer B Run */
+        get: operations["get_layer_b_run_api_stewardship_reporting_layer_b_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-b/runs/{run_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layer B Export */
+        get: operations["get_layer_b_export_api_stewardship_reporting_layer_b_runs__run_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/reporting/layer-b/runs/{run_id}/ratify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Layer B Ratify
+         * @description Approver who is not the author; refused while the E8 check flags the text.
+         */
+        post: operations["post_layer_b_ratify_api_stewardship_reporting_layer_b_runs__run_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/selection": {
         parameters: {
             query?: never;
@@ -11766,6 +11909,84 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** LayerAResponse */
+        LayerAResponse: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "external" | "internal_audit";
+            /** Column Count */
+            column_count: number;
+            /** Columns */
+            columns: string[];
+            /** Excluded Dialogues Count */
+            excluded_dialogues_count: number;
+            /** Masked L3 Count */
+            masked_l3_count: number;
+            /** Row Count */
+            row_count: number;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** View */
+            view: string;
+        };
+        /** LayerBRequest */
+        LayerBRequest: {
+            /**
+             * Framework
+             * @default fir_voice
+             * @enum {string}
+             */
+            framework: "fir_voice" | "uksc" | "srd2" | "sfdr";
+            toggles?: components["schemas"]["LayerBToggles"];
+        };
+        /** LayerBResponse */
+        LayerBResponse: {
+            /** E8 Flags */
+            e8_flags: {
+                [key: string]: unknown;
+            }[];
+            /** E8 Status */
+            e8_status: string;
+            /** Framework */
+            framework: string;
+            /** Markdown */
+            markdown: string;
+            /** Masked L3 Count */
+            masked_l3_count: number;
+            /** Row Count */
+            row_count: number;
+            /** Toggles */
+            toggles: {
+                [key: string]: boolean;
+            };
+        };
+        /** LayerBToggles */
+        LayerBToggles: {
+            /**
+             * Anonymise
+             * @default false
+             */
+            anonymise: boolean;
+            /**
+             * Engagement
+             * @default true
+             */
+            engagement: boolean;
+            /**
+             * Evidence Triad
+             * @default true
+             */
+            evidence_triad: boolean;
+            /**
+             * Voting
+             * @default true
+             */
+            voting: boolean;
+        };
         /** LayerWeights */
         LayerWeights: {
             /** W1 */
@@ -14528,6 +14749,37 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
+        /** RunDetail */
+        RunDetail: {
+            /** Anonymised */
+            anonymised: boolean;
+            /** Content Sha256 */
+            content_sha256: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** E8 Flags */
+            e8_flags: {
+                [key: string]: unknown;
+            }[];
+            /** E8 Style Status */
+            e8_style_status: string;
+            /** Flag Count */
+            flag_count: number;
+            /** Framework */
+            framework: string | null;
+            /** Generated By */
+            generated_by: string;
+            /** Markdown */
+            markdown: string;
+            /** Ratified At */
+            ratified_at: string | null;
+            /** Ratified By */
+            ratified_by: string | null;
+            /** Report Run Id */
+            report_run_id: string;
+            /** Status */
+            status: string;
+        };
         /** RunFailure */
         RunFailure: {
             /** Company Errors */
@@ -14539,6 +14791,11 @@ export interface components {
             status: components["schemas"]["JobStatus"];
             /** Traceback */
             traceback: string | null;
+        };
+        /** RunList */
+        RunList: {
+            /** Runs */
+            runs: components["schemas"]["RunSummary"][];
         };
         /** RunQuality */
         RunQuality: {
@@ -14620,6 +14877,31 @@ export interface components {
              */
             value_chain: boolean;
         };
+        /** RunSummary */
+        RunSummary: {
+            /** Anonymised */
+            anonymised: boolean;
+            /** Content Sha256 */
+            content_sha256: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** E8 Style Status */
+            e8_style_status: string;
+            /** Flag Count */
+            flag_count: number;
+            /** Framework */
+            framework: string | null;
+            /** Generated By */
+            generated_by: string;
+            /** Ratified At */
+            ratified_at: string | null;
+            /** Ratified By */
+            ratified_by: string | null;
+            /** Report Run Id */
+            report_run_id: string;
+            /** Status */
+            status: string;
+        };
         /** SavePolicyRequest */
         SavePolicyRequest: {
             /** Content */
@@ -14631,6 +14913,18 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** SaveRunRequest */
+        SaveRunRequest: {
+            /**
+             * Framework
+             * @default fir_voice
+             * @enum {string}
+             */
+            framework: "fir_voice" | "uksc" | "srd2" | "sfdr";
+            /** Markdown */
+            markdown: string;
+            toggles?: components["schemas"]["LayerBToggles"];
         };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {
@@ -27115,6 +27409,280 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_layer_a_api_stewardship_reporting_layer_a_get: {
+        parameters: {
+            query?: {
+                audience?: "external" | "internal_audit";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerAResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layer_a_csv_api_stewardship_reporting_layer_a_csv_get: {
+        parameters: {
+            query?: {
+                audience?: "external" | "internal_audit";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layer_a_pdf_api_stewardship_reporting_layer_a_pdf_get: {
+        parameters: {
+            query?: {
+                audience?: "external" | "internal_audit";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_layer_b_api_stewardship_reporting_layer_b_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayerBRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerBResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layer_b_runs_api_stewardship_reporting_layer_b_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunList"];
+                };
+            };
+        };
+    };
+    post_layer_b_run_api_stewardship_reporting_layer_b_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layer_b_run_api_stewardship_reporting_layer_b_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layer_b_export_api_stewardship_reporting_layer_b_runs__run_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "md" | "pdf" | "pptx";
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_layer_b_ratify_api_stewardship_reporting_layer_b_runs__run_id__ratify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
