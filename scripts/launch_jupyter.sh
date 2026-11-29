@@ -14,6 +14,7 @@
 # ARP_LAUNCH_POSTGRES=conda runs Postgres from PATH (conda-forge postgresql + pgvector), =pgserver runs it from the
 # pgserver pip package (Python 3.12 or older); either keeps its data in ARP_LAUNCH_HOME (default ~/.arp), listens on a
 # Unix socket only and sets ARP_POSTGRES_DSN. Unset: ARP_POSTGRES_DSN names your own Postgres.
+# The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE);
 # ARP_LAUNCH_SANDBOX=off starts no sandbox (explorations then fail). A frontend/dist with a RELEASE file is a release
 # build (no npm needed) and is never rebuilt.
 set -euo pipefail
@@ -33,6 +34,8 @@ setting() {  # setting NAME: its value from the environment, else from backend/.
   printf '%s' "$value"
 }
 
+sandbox_backend=$(setting ARP_SANDBOX_BACKEND)
+sandbox_backend=${sandbox_backend:-node}  # node: Node 22 and no Deno, as in the bank workspace; deno where Deno is
 home=$(setting ARP_LAUNCH_HOME)
 home=${home:-$HOME/.arp}
 pg_mode=$(setting ARP_LAUNCH_POSTGRES)
@@ -133,22 +136,48 @@ stop_postgres() {
   rm -f "$state/postgres_dsn"
 }
 
+node_version() {  # prints the Node version; fails with the reason when it is not the one sandbox/py/versions.json pins
+  command -v node >/dev/null || { echo "node not found (conda install -c conda-forge nodejs=22)"; return 1; }
+  (cd "$root/sandbox/py" && node -e '
+    const p = require("./versions.json"), v = process.versions.node, [a, b] = [v, p.node_min].map((s) => s.split(".").map(Number));
+    const old = a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2]));
+    if (a[0] !== Number(p.node) || old) { console.log(`node ${v}, needs ${p.node} (>= ${p.node_min})`); process.exit(1); }
+    console.log(v);' 2>&1)
+}
+
+vendor_pyodide() {  # Tier B's Pyodide, from the pinned release tarball; does nothing once vendored
+  local source
+  source=$(setting ARP_PYODIDE_SOURCE)
+  if [[ "$source" =~ ^https?://[^/]*@ ]]; then  # Node's fetch refuses user:token URLs, and the URL would land in the log
+    echo "warning: ARP_PYODIDE_SOURCE must not carry credentials; download the tarball (curl -u ...) and give its path. Python explorations are off" >&2
+    return 1
+  fi
+  (cd "$root/sandbox/py" && ARP_PYODIDE_SOURCE=$source node fetch_pyodide.mjs) >"$state/pyodide.log" 2>&1 && return 0
+  echo "warning: Pyodide not vendored, so Python explorations are off: $(tail -1 "$state/pyodide.log" | cut -c1-200)" >&2
+  echo "  set ARP_PYODIDE_SOURCE in backend/.env to the pyodide-0.29.3.tar.bz2 path, then $0 up again" >&2
+  return 1
+}
+
 start_sandbox() {  # sandbox/server.mjs with an empty environment apart from what it needs (as backend/scripts/e2e_stack.sh)
   [ "$(setting ARP_LAUNCH_SANDBOX)" = off ] && return 0
+  local off="or set ARP_LAUNCH_SANDBOX=off to start without it" version
+  version=$(node_version) || fail "the sandbox needs Node 22 as sandbox/py/versions.json pins it (${version:-node failed}), $off"
+  # Tier B (Python): Pyodide in Node under the seccomp launcher (docs/SANDBOX_DEPLOYMENT.md "Backend node"). Vendored
+  # before the running check, so `up` after fixing ARP_PYODIDE_SOURCE restarts a sandbox that started without it.
+  if [ "$sandbox_backend" = node ] && vendor_pyodide && grep -q "vendored into" "$state/pyodide.log"; then
+    stop_one sandbox server.mjs
+  fi
   alive sandbox server.mjs && return 0
-  local off="or set ARP_LAUNCH_SANDBOX=off to start without it"
-  node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null ||
-    fail "the sandbox needs Node 22 or newer (conda install -c conda-forge nodejs=22), $off"
   port_busy "$sandbox_port" && fail "port $sandbox_port (sandbox) is in use by another process, $off"
   cd "$root/sandbox"
   if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
     npm ci --no-audit --no-fund >"$state/sandbox-install.log" 2>&1 || fail "npm ci in sandbox/ failed, $off:" "$state/sandbox-install.log"
   fi
   npm run build >"$state/sandbox-build.log" 2>&1 || fail "sandbox build failed:" "$state/sandbox-build.log"
-  # Tier B (Python) needs Deno; without it the sandbox serves Tier A (JavaScript) only and says so in its log.
-  nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL="http://127.0.0.1:$port" ARP_SANDBOX_BACKEND=deno \
-    ARP_SANDBOX_PORT="$sandbox_port" ARP_SANDBOX_SHARED_SECRET="$ARP_SANDBOX_SHARED_SECRET" node server.mjs \
-    >"$state/sandbox.log" 2>&1 &
+  local python=${ARP_SANDBOX_PYTHON:-}
+  nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL="http://127.0.0.1:$port" ARP_SANDBOX_BACKEND="$sandbox_backend" \
+    ${python:+ARP_SANDBOX_PYTHON="$python"} ARP_SANDBOX_PORT="$sandbox_port" \
+    ARP_SANDBOX_SHARED_SECRET="$ARP_SANDBOX_SHARED_SECRET" node server.mjs >"$state/sandbox.log" 2>&1 &
   echo $! >"$state/sandbox.pid"
   for _ in $(seq 1 60); do
     curl -sf --noproxy '*' "$ARP_SANDBOX_URL/health" >/dev/null && return 0
@@ -262,10 +291,31 @@ case "${1:-}" in
     if [ "$(setting ARP_LAUNCH_SANDBOX)" = off ]; then
       echo "skip sandbox"
     elif curl -sf --noproxy '*' "$ARP_SANDBOX_URL/health" >/dev/null; then
-      echo "ok sandbox"
+      echo "ok sandbox (backend $sandbox_backend)"
+      sandbox_up=1
     else
       echo "FAIL sandbox: no answer at $ARP_SANDBOX_URL/health (log: $state/sandbox.log)"
       rc=1
+    fi
+    if [ "$(setting ARP_LAUNCH_SANDBOX)" != off ] && [ "$sandbox_backend" = node ]; then
+      # the pinned Node (the proxy refuses another) and the seccomp launcher: a socket from Node under it must be EPERM
+      if version=$(node_version); then echo "ok sandbox node $version"; else echo "FAIL sandbox node: $version"; rc=1; fi
+      if command -v node >/dev/null; then
+        wall=$(cd "$root/sandbox/py" && timeout 20 "${ARP_SANDBOX_PYTHON:-python3}" -I -S no_net.py "$(command -v node)" -e '
+          require("net").connect(9, "127.0.0.1").on("error", (e) => console.log(e.code)).on("connect", () => console.log("CONNECTED"));' 2>&1 | tail -1) || true
+        if [ "$wall" = EPERM ]; then echo "ok sandbox network filter"; else echo "FAIL sandbox network filter: ${wall:-no answer}"; rc=1; fi
+      else
+        echo "FAIL sandbox network filter: node not found"; rc=1
+      fi
+      # only the log of the sandbox that answers now: an old log can say ready for a sandbox that is gone
+      tier=""
+      [ -z "${sandbox_up:-}" ] || tier=$(grep -E "^tier python (ready|off)" "$state/sandbox.log" 2>/dev/null | tail -1)
+      case "$tier" in
+        "tier python ready"*) echo "ok sandbox python" ;;
+        "") echo "FAIL sandbox python: ${sandbox_up:+not ready yet (log: $state/sandbox.log)}${sandbox_up:-the sandbox is not running}"; rc=1 ;;
+        *"no vendored Pyodide"*) echo "FAIL sandbox python: no vendored Pyodide; set ARP_PYODIDE_SOURCE, then up"; rc=1 ;;
+        *) echo "FAIL sandbox python: ${tier#tier python off: }"; rc=1 ;;
+      esac
     fi
     HF_HUB_OFFLINE=1 python3 scripts/jupyter_models.py check || rc=1
     # Argus quality modes ask for Claude models; without an Anthropic key these two are what they get.
