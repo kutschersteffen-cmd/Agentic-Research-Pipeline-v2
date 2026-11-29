@@ -1,6 +1,7 @@
 """Which CI jobs a pull request needs, from the files its merge commit changes (`git diff HEAD^1 HEAD`).
 
-Prints `backend=`, `frontend=` and `app=` (either of the two: E2E, container scan) lines for $GITHUB_OUTPUT.
+Prints `backend=`, `frontend=`, `app=` (either of the two: E2E, container scan) and `sandbox_node=` (the
+"Sandbox (node backend)" job: a file under sandbox/ or backend/scripts/e2e_stack.sh changed) lines for $GITHUB_OUTPUT.
 The first matching rule wins. A file no rule matches, or an empty list, runs everything, so a new folder is
 safe by default. A path counts for a job when that job's build or tests read it. `--selftest` checks fixed cases.
 """
@@ -41,7 +42,8 @@ def jobs(files):
     need = set() if files else BF
     for f in files:
         need |= next((areas for pattern, areas in RULES if fnmatch(f, pattern)), BF)
-    return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need)}
+    sandbox_node = any(fnmatch(f, "sandbox/*") or f == "backend/scripts/e2e_stack.sh" for f in files)
+    return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need), "sandbox_node": sandbox_node}
 
 
 CASES = [  # (name, changed files, jobs that run)
@@ -61,6 +63,8 @@ CASES = [  # (name, changed files, jobs that run)
     ("DESIGN.md", ["DESIGN.md"], "frontend app"),
     ("unknown top-level file", ["docker-compose.yml"], "backend frontend app"),
     ("empty list", [], "backend frontend app"),
+    ("sandbox", ["sandbox/py/runner.mjs"], "backend frontend app sandbox_node"),
+    ("e2e_stack.sh", ["backend/scripts/e2e_stack.sh"], "backend app sandbox_node"),
 ]
 
 

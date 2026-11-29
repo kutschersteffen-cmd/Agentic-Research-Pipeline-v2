@@ -5,7 +5,7 @@
 //   GET  /health                                      -> {ok: true}
 // `tier` is "js" (default) or "python". With ARP_SANDBOX_SHARED_SECRET set, /check and /execute need a matching
 // X-Sandbox-Secret header (else 401). The proxy keeps the execution token; workers run in the backend named by
-// ARP_SANDBOX_BACKEND (default deno, sandbox/backends/<name>.mjs) and reach tools only through the proxy.
+// ARP_SANDBOX_BACKEND (default deno; or node, for hosts without Deno; sandbox/backends/<name>.mjs) and reach tools only through the proxy.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -19,13 +19,13 @@ const REFUSED = {
   "cloud-run-jobs": "sandbox backend cloud-run-jobs is not built yet; use deno",
   "cloudflare-sandbox": "sandbox backend cloudflare-sandbox is reserved; no decision to send data to a third party",
 };
-const refusal = BACKEND === "deno" ? null : (REFUSED[BACKEND] ?? `unknown sandbox backend ${BACKEND}; use deno`);
+const refusal = ["deno", "node"].includes(BACKEND) ? null : (REFUSED[BACKEND] ?? `unknown sandbox backend ${BACKEND}; use deno`);
 if (refusal && isMain) {
   console.error(refusal);
   process.exit(1);
 }
 if (refusal) throw new Error(refusal);
-const backend = await import("./backends/deno.mjs");
+const backend = await import(`./backends/${BACKEND}.mjs`);
 
 const BODY_LIMIT = 1 << 20;
 const MAX_PARALLEL = process.env.ARP_SANDBOX_MAX_PARALLEL || "4";
@@ -116,8 +116,9 @@ if (isMain) {
   };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
-  createSandboxServer().listen(port, host, () => {
+  const server = createSandboxServer().listen(port, host, () => {
     console.log(`sandbox listening on ${host}:${port}`);
-    backend.start(); // the warm Tier A worker; a failure here shows up again in the first run
+    // The warm workers (node: after its network self-test against this port); a failure shows up again in a run.
+    backend.start({ port: server.address().port });
   });
 }
