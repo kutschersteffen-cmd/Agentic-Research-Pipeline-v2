@@ -1,4 +1,4 @@
-"""backend/constraints.txt (the bank install) must stay inside the ranges pyproject.toml declares."""
+"""backend/constraints.txt (the corporate install) must stay inside the ranges pyproject.toml declares."""
 
 import tomllib
 from pathlib import Path
