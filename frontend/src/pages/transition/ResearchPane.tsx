@@ -62,7 +62,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
           {[...results].sort((a, b) => b.authority_score - a.authority_score).map((s) => (
             <li key={s.source_id}>
               <div>
-                <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="mono muted">{Math.round(s.authority_score * 100)}% authority</span>
+                <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="mono muted">authority {s.authority_score}/100</span>
                 <p className="muted ti-sub">{s.snippet}</p>
               </div>
               <button type="button" className="secondary" disabled={approved.some((a) => a.source_id === s.source_id)} onClick={() => void approve(s.source_id, s.title, false)}>

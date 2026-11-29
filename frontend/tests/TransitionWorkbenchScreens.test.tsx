@@ -90,7 +90,7 @@ beforeEach(() => {
     if (u.includes("/api/runs")) return json({ runs: [] });
     if (u.includes("/research/sessions") && u.endsWith("/approve")) return json({ ok: true });
     if (u.endsWith("/research/sessions")) return json({ session_id: "rs_1" });
-    if (u.endsWith("/research/search")) return json({ results: [{ source_id: "S1", title: "IEA WEI", url: "https://iea.org", snippet: "LCOE fell", authority_score: 0.9 }, { source_id: "S2", title: "Blog", url: "https://b.example", snippet: "opinion", authority_score: 0.2 }] });
+    if (u.endsWith("/research/search")) return json({ results: [{ source_id: "S1", title: "IEA WEI", url: "https://iea.org", snippet: "LCOE fell", authority_score: 96 }, { source_id: "S2", title: "Blog", url: "https://b.example", snippet: "opinion", authority_score: 30 }] });
     if (u.endsWith("/research/upload")) return json({ doc_id: "doc_9" });
     if (u.endsWith("/research/draft-barrier")) {
       cell = { ...cell, status: "proposed", proposed: { rating: "M", origin: "agent_draft", by: "analyst1", at: "t2", approved_sources: [{ source_id: "doc_9", doc_id: "doc_9", page: 3, quote: "LCOE of EUR 45", field: "rating", title: "IEA.pdf", url: null }] } };
