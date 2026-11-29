@@ -142,6 +142,40 @@ describe("Layer B narrative", () => {
     await waitFor(() => expect(calls.some((c) => c.url.includes("/layer-b/runs/rep_2/export?format=pdf"))).toBe(true));
   });
 
+  it("sends one ratify for a double click and keeps the button off", async () => {
+    const calls = stub("approver", [{ ...RUN, status: "draft" }], "approver2");
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
+    await waitFor(() => expect(ratify.disabled).toBe(false));
+    await act(async () => {
+      fireEvent.click(ratify);
+      fireEvent.click(ratify);
+    });
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/ratify"))).toBe(true));
+    expect(calls.filter((c) => c.url.endsWith("/ratify"))).toHaveLength(1);
+    expect(ratify.disabled).toBe(true);
+  });
+
+  it("shows a refused ratify and lets the approver try again", async () => {
+    stub("approver", [{ ...RUN, status: "draft" }], "approver2");
+    const routed = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.endsWith("/ratify")) {
+        return new Response(JSON.stringify({ detail: "E8 style gate: 1 flagged phrase(s)" }), { status: 409, headers: { "Content-Type": "application/json" } });
+      }
+      return routed(input, init);
+    });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
+    await waitFor(() => expect(ratify.disabled).toBe(false));
+    fireEvent.click(ratify);
+    expect((await screen.findByRole("alert")).textContent).toContain("E8 style gate");
+    await waitFor(() => expect(ratify.disabled).toBe(false));
+  });
+
   it("disables ratify for the draft's own author", async () => {
     stub("approver", [{ ...RUN, status: "draft", generated_by: "approver1" }], "approver1");
     mount();
