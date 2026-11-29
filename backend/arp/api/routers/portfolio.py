@@ -17,7 +17,7 @@ from arp.config import Settings
 from arp.holdings.file_source import file_ref
 from arp.holdings.intake import IntakeError
 from arp.holdings.validate import iso_date
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.portfolio import aggregation, qa_agent, qa_audit
 from arp.portfolio.climate import esg_intake
 from arp.portfolio.mock_data import generate_demo_dataset

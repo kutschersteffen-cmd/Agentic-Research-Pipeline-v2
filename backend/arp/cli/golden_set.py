@@ -48,8 +48,8 @@ def exposure_validate(set_dir: Path = typer.Option(..., "--set", help="Set direc
 @exposure_app.command("split")
 def exposure_split(set_dir: Path = typer.Option(..., "--set", help="Set directory holding cases.json.")) -> None:
     """Assigns tune/holdout to cases without a split (alternating per label by case_id); keeps existing ones."""
+    from arp.core.atomic_io import atomic_write_text
     from arp.golden_set.exposure import assign_splits, load_set, validate_set
-    from arp.storage.atomic_io import atomic_write_text
 
     problems = validate_set(set_dir)
     for problem in problems:
