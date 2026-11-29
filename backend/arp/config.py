@@ -300,6 +300,7 @@ class Settings(BaseSettings):
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
     sandbox_token_seconds: float = Field(default=60.0, gt=0, le=120, description="Lifetime of an exploration's tool token; at most 120 s.")
+    sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of a Python (Tier B) exploration's tool token, longer than its 60 s run; at most 120 s.")
     sandbox_shared_secret: str | None = Field(
         default=None,
         description="Sent as X-Sandbox-Secret on every call to sandbox_url; the sandbox requires it when it has the same "

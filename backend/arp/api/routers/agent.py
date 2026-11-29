@@ -153,6 +153,7 @@ def list_ask_threads(asks: AskStore = Depends(ask_store)) -> list[dict]:
 
 class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
+    tier: Literal["js", "python"] = "js"  # spec hardened-execution-sandbox: Tier A (workerd) or Tier B (Pyodide)
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
 
 
@@ -186,6 +187,7 @@ class Exploration(BaseModel):
     miniapp_html: str | None
     miniapp_asks: list[str] | None
     final_artifact_id: str | None = None  # spec hardened-execution-sandbox: multi-turn artifacts (Slice 3); null until then
+    warnings: list[str] = []  # the run's, e.g. non_finite_values_coerced_to_null; only on the answer to the POST
 
 
 @router.post("/explorations", response_model=Exploration)
@@ -197,7 +199,7 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id)
+        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, tier=req.tier)
     except NotConfigured:
         raise
     except RuntimeError as exc:

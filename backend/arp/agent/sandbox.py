@@ -23,14 +23,16 @@ from arp.core.auth import Principal
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
 from arp.orchestration.capabilities import CATALOG
+from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
-from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError
 
 SANDBOX_CAPABILITIES = {c.id: c for c in CATALOG if c.lane == "sandbox"}
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
 SANDBOX_TIMEOUT_SECONDS = 45  # above the sandbox's 30 s wall time, which answers `timeout` itself
+# Tier B (spec hardened-execution-sandbox): above its 60 s wall time plus a cold Pyodide start when no warm one waits.
+PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
 
 
@@ -63,9 +65,12 @@ def _engine(settings: Settings | None = None):
     return get_engine(require_dsn(settings or get_settings()))
 
 
-def mint_token(capabilities: list[str], principal: Principal, settings: Settings | None = None) -> str:
-    """A fresh token for `capabilities`, valid `sandbox_token_seconds`; prunes released and long-expired rows."""
+def mint_token(capabilities: list[str], principal: Principal, settings: Settings | None = None,
+               tier: str = "js") -> str:
+    """A fresh token for `capabilities`, valid `sandbox_token_seconds` (Tier A) or `sandbox_py_token_seconds` (Tier B,
+    `tier="python"`); prunes released and long-expired rows."""
     settings = settings or get_settings()
+    seconds = settings.sandbox_py_token_seconds if tier == "python" else settings.sandbox_token_seconds
     token = secrets.token_urlsafe(32)
     with _engine(settings).begin() as conn:
         conn.execute(text(f"DELETE FROM sandbox_executions WHERE released_at IS NOT NULL "
@@ -74,7 +79,7 @@ def mint_token(capabilities: list[str], principal: Principal, settings: Settings
             "INSERT INTO sandbox_executions (token_sha256, principal_json, capabilities, expires_at) "
             "VALUES (:k, CAST(:p AS jsonb), :caps, now() + make_interval(secs => :secs))"
         ), {"k": _key(token), "p": principal.model_dump_json(), "caps": list(capabilities),
-            "secs": settings.sandbox_token_seconds})
+            "secs": seconds})
     return token
 
 
@@ -181,13 +186,13 @@ def _headers(settings: Settings) -> dict[str, str]:
     return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
 
 
-async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
+async def check(code: str, settings: Settings | None = None, tier: str = "js") -> dict[str, Any]:
     """The sandbox's code check, `{ok, error}`; a sandbox that does not answer passes the code on to `execute`, which
     then reports that it did not answer."""
     settings = settings or get_settings()
     try:
         async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code},
+            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": tier},
                                     headers=_headers(settings))
         res.raise_for_status()
         out = res.json()
@@ -196,20 +201,28 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
         return {"ok": True, "error": None}
 
 
-async def execute(code: str, principal: Principal, settings: Settings | None = None) -> dict[str, Any]:
-    """Runs `code` in the sandbox with a fresh token for the sandbox lane. Returns {status, result, error, tool_calls}."""
+async def execute(code: str, principal: Principal, settings: Settings | None = None,
+                  tier: str = "js") -> dict[str, Any]:
+    """Runs `code` in the sandbox tier (`js` or `python`) with a fresh token for the sandbox lane. Returns
+    {status, result, error, tool_calls, warnings}; Tier B code gets the generated `am_sdk.py` with it."""
     settings = settings or get_settings()
     from starlette.concurrency import run_in_threadpool
 
-    token = await run_in_threadpool(mint_token, sorted(SANDBOX_CAPABILITIES), principal, settings)
+    token = await run_in_threadpool(mint_token, sorted(SANDBOX_CAPABILITIES), principal, settings, tier)
+    body = {"code": code, "tier": tier, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)}
+    if tier == "python":
+        body["sdk"] = openapi_sdk.artifacts()["am_sdk"]
+    warnings: list[str] = []
     try:
         try:
-            async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
+            timeout = PY_SANDBOX_TIMEOUT_SECONDS if tier == "python" else SANDBOX_TIMEOUT_SECONDS
+            async with httpx.AsyncClient(timeout=timeout) as client:
                 res = await client.post(f"{settings.sandbox_url.rstrip('/')}/execute", headers=_headers(settings),
-                                        json={"code": code, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)})
+                                        json=body)
             res.raise_for_status()
             out = res.json()
             status, result, error = out["status"], out.get("result"), out.get("error")
+            warnings = [str(w) for w in out.get("warnings") or []]
         except (httpx.HTTPError, ValueError, KeyError) as exc:
             status, result, error = "failed", None, f"sandbox at {settings.sandbox_url} did not answer: {type(exc).__name__}"
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
@@ -221,7 +234,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
         status, result, error = "failed", None, execution.breach
     if status != "done":
         result = None
-    return {"status": status, "result": result, "error": error, "tool_calls": calls}
+    return {"status": status, "result": result, "error": error, "tool_calls": calls, "warnings": warnings}
 
 
 def result_bytes(value: Any) -> int:

@@ -9734,6 +9734,11 @@ export interface components {
             status: "done" | "failed" | "timeout";
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCall"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
         };
         /** ExplorationPlanRequest */
         ExplorationPlanRequest: {
@@ -9746,6 +9751,12 @@ export interface components {
             question: string;
             /** Source Ask Id */
             source_ask_id?: string | null;
+            /**
+             * Tier
+             * @default js
+             * @enum {string}
+             */
+            tier: "js" | "python";
         };
         /** Exposure */
         Exposure: {
