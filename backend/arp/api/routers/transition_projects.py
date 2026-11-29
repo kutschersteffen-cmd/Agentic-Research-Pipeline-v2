@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, Body, Depends, Form, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
@@ -227,7 +228,7 @@ async def research_search(project_id: str, body: SearchBody) -> dict:
 async def research_upload(project_id: str, file: UploadFile, session_id: str | None = Form(None),
                           user: Principal = Depends(current_user)) -> dict:
     data = await file.read()
-    return transition.upload(project_id, file.filename or "", data, user.user_id, session_id)
+    return await run_in_threadpool(transition.upload, project_id, file.filename or "", data, user.user_id, session_id)
 
 
 @router.get(P + "/research/documents/{doc_id}")

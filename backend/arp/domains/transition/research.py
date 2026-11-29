@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import io
-import re
 import uuid
 from typing import Any, Literal
 
@@ -383,27 +381,6 @@ def _docs() -> JsonDocumentRepo:
     return JsonDocumentRepo(require_dsn(get_settings()), DOCS_NAMESPACE)
 
 
-_SHOWN_STRING = re.compile(rb"\((?:[^()\\]|\\.)*\)")
-
-
-def _pdf_texts(data: bytes) -> list[str]:
-    """Page texts by pypdf; for a PDF whose fonts pypdf cannot map (none declared), the literal strings its
-    content streams show, so a minimal hand-written PDF still has a text to ground against."""
-    pages = pdf_pages(data)
-    if any(p.strip() for p in pages):
-        return pages
-    from pypdf import PdfReader
-
-    out = []
-    for page in PdfReader(io.BytesIO(data)).pages:
-        contents = page.get_contents()
-        raw = contents.get_data() if contents is not None else b""
-        shown = [m[1:-1].replace(rb"\(", b"(").replace(rb"\)", b")").replace(rb"\\", b"\\")
-                 for m in _SHOWN_STRING.findall(raw)]
-        out.append(" ".join(x.decode("latin-1") for x in shown))
-    return out
-
-
 def upload(project_id: str, filename: str, data: bytes, by: str, session_id: str | None = None) -> dict:
     """Stores an uploaded PDF (bytes and extracted text) in Postgres; anything else is 415."""
     get_project(project_id)
@@ -412,7 +389,7 @@ def upload(project_id: str, filename: str, data: bytes, by: str, session_id: str
     if len(data) > MAX_UPLOAD_BYTES:
         raise Invalid("document is over 50 MB")
     try:
-        pages = _pdf_texts(data)
+        pages = pdf_pages(data)
     except Exception:  # pypdf raises many types on a damaged file
         raise Invalid("unreadable PDF") from None
     text = "\n".join(pages)

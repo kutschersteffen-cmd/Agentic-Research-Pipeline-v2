@@ -237,20 +237,3 @@ def test_bundled_golden_cases_are_well_formed():
     for c in cases:
         normalise_target(c["kind"], c["target"])
         assert c["expected"] and set(c["expected"]) <= set(FIELDS[c["kind"]]) and c["source_text"]
-
-
-def test_text_of_a_pdf_without_fonts_is_its_shown_strings():  # D29: source text of a minimal hand-written PDF
-    from arp.domains.transition.research import _pdf_texts
-
-    stream = "BT 72 720 Td (Grid connection \\(EU\\) takes two years.) Tj ET"
-    objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-            f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream"]
-    out, offsets = b"%PDF-1.4\n", []
-    for n, obj in enumerate(objs, 1):
-        offsets.append(len(out))
-        out += f"{n} 0 obj\n{obj}\nendobj\n".encode()
-    xref = len(out)
-    out += b"xref\n0 5\n0000000000 65535 f \n" + "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
-    out += f"trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode()
-    assert _pdf_texts(out) == ["Grid connection (EU) takes two years."]
