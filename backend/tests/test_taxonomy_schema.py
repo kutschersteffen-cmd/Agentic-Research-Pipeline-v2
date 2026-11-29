@@ -233,7 +233,7 @@ class _Recording:
         self._draft = ExtractionDraft(value=18.5, raw_value_text=quote, citations=[Citation(doc_id=doc.doc_id, doc_type=doc.doc_type, quote=quote)], confidence=0.9)
 
     async def complete_structured(self, *, system, prompt, output_model, **_k):
-        from arp.llm.base import LLMUsage
+        from arp.platform.llm.base import LLMUsage
 
         self.prompts.append(prompt)
         out = self._draft if issubclass(output_model, ExtractionDraft) else VerifierOutput(agrees=True, confidence=0.9, notes="ok")

@@ -10,8 +10,8 @@ from anthropic import AsyncAnthropic
 from anthropic.types import Message
 from pydantic import ValidationError
 
-from arp.llm.base import LLMClient, LLMUsage, T
 from arp.llm.cache import DiskLLMCache
+from arp.platform.llm.base import LLMClient, LLMUsage, T
 
 logger = logging.getLogger(__name__)
 

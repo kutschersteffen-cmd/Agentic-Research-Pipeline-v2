@@ -27,8 +27,8 @@ from anthropic.types import Message
 from anthropic.types.messages import MessageBatch
 
 from arp.job_runtime.step_tally import cancel_requested, current_run_id, record_batch_wait
-from arp.llm.base import LLMUsage, T
 from arp.llm.langchain_client import LangChainAnthropicClient
+from arp.platform.llm.base import LLMUsage, T
 
 CUSTOM_ID_LEN = 64
 

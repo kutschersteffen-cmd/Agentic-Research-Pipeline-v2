@@ -7,10 +7,10 @@ import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.db.session import require_dsn
 from arp.schemas.common import CompanyRef
 from arp.schemas.discovery import DocumentEvent, DocumentEventType
-from arp.storage.jsonl_io import append_jsonl, read_jsonl
 
 if TYPE_CHECKING:
     from arp.config import Settings

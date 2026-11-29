@@ -6,6 +6,7 @@ import hashlib
 import httpx
 import pytest
 
+from arp.core.jsonl_io import read_jsonl
 from arp.discovery import downloader
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.ingestion.local_files import LocalFileDocumentSource
@@ -13,7 +14,6 @@ from arp.platform.storage.document_blob_store import CaptureStoreError, LocalBlo
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.jsonl_io import read_jsonl
 from tests.postgres_helpers import pg_dsn
 
 pytestmark = pytest.mark.usefixtures("pg")

@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from arp.api.deps import get_llm_client, get_reporting_store, read_capped, settings_dep
 from arp.config import Settings
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.refine.deck_ops import NO_DECK
 from arp.reporting.browser import write_pngs
 from arp.reporting.datasets import parse_tabular_upload
@@ -20,7 +21,6 @@ from arp.reporting.template_frame import TemplateFrameError, font_family_of, fra
 from arp.schemas.reporting import Deck, ReportManifest, ReportPlan, ReportRequest, ReportStatus, Storyline
 from arp.storage.report_images import MAX_BYTES, ImageError, ImageTooLarge
 from arp.storage.reporting_store import ReportingStore
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 router = APIRouter(prefix="/api/reports", tags=["reporting"])
 

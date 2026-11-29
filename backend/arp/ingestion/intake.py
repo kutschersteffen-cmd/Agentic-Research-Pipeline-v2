@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from arp.storage.jsonl_io import append_jsonl
+from arp.core.jsonl_io import append_jsonl
 from arp.storage.locks import KeyedLock
 
 INTAKE_LOG = "_intake.jsonl"
