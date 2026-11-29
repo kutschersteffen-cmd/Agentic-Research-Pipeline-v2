@@ -425,7 +425,7 @@ function useFlowWindow() {
 /** Scrolls the window sideways so step `i` sits in its middle, as far as the scroll range allows; never the page.
  * A card the middle leaves cut at the left edge is then moved whole into view or out of it, whichever keeps step `i`
  * inside the window, so the flow never opens on half a card. */
-function centreStep(ol: HTMLOListElement, i: number) {
+export function centreStep(ol: HTMLOListElement, i: number) {
   const li = ol.children[i];
   if (!li) return;
   const r = li.getBoundingClientRect();

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
-import { WorkspaceOverview } from "../src/pages/ProcessHub";
+import { WorkspaceOverview, centreStep } from "../src/pages/ProcessHub";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
@@ -109,5 +109,39 @@ describe("Review controls (F2, F11, F12)", () => {
     expect(screen.getByRole("option", { name: /RWE report \[Annual report\]/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(await screen.findByText(/29 Nov 2026, 09:05/)).toBeTruthy();
+  });
+});
+
+describe("Process board opening position (F3)", () => {
+  /** A board 5 cards wide: card i is 180 px wide at x = 200 i, in a window `width` px wide. */
+  function board(width: number) {
+    const ol = document.createElement("ol");
+    ol.style.paddingLeft = "0px";
+    ol.style.paddingRight = "0px";
+    let left = 0;
+    Object.defineProperty(ol, "scrollLeft", { configurable: true, get: () => left, set: (v: number) => (left = Math.max(0, Math.min(v, 1000 - width))) });
+    Object.defineProperty(ol, "clientWidth", { configurable: true, value: width });
+    ol.getBoundingClientRect = () => ({ left: 0, right: width, width, top: 0, bottom: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) });
+    for (let i = 0; i < 5; i++) {
+      const li = document.createElement("li");
+      li.getBoundingClientRect = () => ({ left: 200 * i - left, right: 200 * i - left + 180, width: 180, top: 0, bottom: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) });
+      ol.append(li);
+    }
+    document.body.append(ol);
+    return ol;
+  }
+
+  it("shows the cut card whole when the waiting step keeps room to its right", () => {
+    const ol = board(400);
+    centreStep(ol, 3);
+    expect(ol.scrollLeft).toBe(400); // card 2 starts at the window's edge
+    ol.remove();
+  });
+
+  it("moves the cut card out of view when showing it would push the waiting step off the edge", () => {
+    const ol = board(300);
+    centreStep(ol, 3);
+    expect(ol.scrollLeft).toBe(580); // card 3 is now the first card
+    ol.remove();
   });
 });
