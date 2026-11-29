@@ -6,7 +6,7 @@ Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-
 Risk: this spec PR is `risk:low` (one docs file). The build PR it describes is `risk:normal`, as the parent's
 Slices table gives for 10a and 10b.
 
-Status: draft, waiting for approval. spec-critic: two rounds, all findings fixed.
+Status: **approved by the owner on 2026-11-29** (button, on head `57c9de3`). spec-critic: two rounds, all findings fixed.
 
 ## Summary
 
