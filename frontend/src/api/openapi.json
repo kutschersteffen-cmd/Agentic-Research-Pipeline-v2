@@ -9998,7 +9998,8 @@
       "enum": [
        "plan_approval",
        "step_review",
-       "exploration"
+       "exploration",
+       "storyline_review"
       ],
       "title": "Kind",
       "type": "string"
@@ -10013,6 +10014,17 @@
        }
       ],
       "title": "Plan Id"
+     },
+     "report_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Id"
      },
      "seq": {
       "anyOf": [
@@ -12309,6 +12321,294 @@
      "change_pct"
     ],
     "title": "PortfolioQuantityLens",
+    "type": "object"
+   },
+   "PresentationIn": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/QuantitativeDataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "enum": [
+         "concise",
+         "balanced",
+         "comprehensive"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "images": {
+      "items": {
+       "$ref": "#/components/schemas/ReportImageIn"
+      },
+      "title": "Images",
+      "type": "array"
+     },
+     "max_slides": {
+      "anyOf": [
+       {
+        "maximum": 25.0,
+        "minimum": 3.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Slides"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "enum": [
+         "executive",
+         "client_pitch",
+         "committee",
+         "workshop"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "prompt": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+     },
+     "purpose": {
+      "anyOf": [
+       {
+        "enum": [
+         "recommendation",
+         "review",
+         "process",
+         "briefing"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purpose"
+     },
+     "run_refs": {
+      "items": {
+       "$ref": "#/components/schemas/RunRef"
+      },
+      "title": "Run Refs",
+      "type": "array"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PresentationSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "enum": [
+         "light",
+         "dark"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "PresentationIn",
+    "type": "object"
+   },
+   "PresentationRow": {
+    "properties": {
+     "deck_edited_since_render": {
+      "title": "Deck Edited Since Render",
+      "type": "boolean"
+     },
+     "has_deck": {
+      "title": "Has Deck",
+      "type": "boolean"
+     },
+     "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+     },
+     "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     },
+     "source_kind": {
+      "enum": [
+       "brief",
+       "ask",
+       "exploration",
+       "plan"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "report_id",
+     "title",
+     "status",
+     "source_kind",
+     "source_id",
+     "has_deck",
+     "deck_edited_since_render",
+     "input_tokens",
+     "output_tokens",
+     "updated_at"
+    ],
+    "title": "PresentationRow",
+    "type": "object"
+   },
+   "PresentationSource": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "ask",
+       "exploration",
+       "plan"
+      ],
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ],
+    "title": "PresentationSource",
+    "type": "object"
+   },
+   "PresentationSources": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/SourceDataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+     },
+     "images": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Images",
+      "type": "array"
+     },
+     "notes": {
+      "title": "Notes",
+      "type": "string"
+     },
+     "run_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Run Refs",
+      "type": "array"
+     },
+     "theme": {
+      "enum": [
+       "light",
+       "dark"
+      ],
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_refs",
+     "datasets",
+     "notes",
+     "images",
+     "theme"
+    ],
+    "title": "PresentationSources",
+    "type": "object"
+   },
+   "PresentationStarted": {
+    "properties": {
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "report_id"
+    ],
+    "title": "PresentationStarted",
     "type": "object"
    },
    "PriceShockFocus": {
@@ -16620,6 +16920,87 @@
     "title": "RunFailure",
     "type": "object"
    },
+   "RunQuality": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "holdout_companies": {
+      "title": "Holdout Companies",
+      "type": "integer"
+     },
+     "precision": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Precision"
+     },
+     "quotes_found": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quotes Found"
+     },
+     "recall_core": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall Core"
+     },
+     "recall_peripheral": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall Peripheral"
+     },
+     "set_id": {
+      "title": "Set Id",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "set_id",
+     "taxonomy_id",
+     "taxonomy_version",
+     "created_at",
+     "holdout_companies",
+     "precision",
+     "recall_core",
+     "recall_peripheral",
+     "quotes_found"
+    ],
+    "title": "RunQuality",
+    "type": "object"
+   },
    "RunRef": {
     "properties": {
      "kind": {
@@ -18196,6 +18577,29 @@
      "how"
     ],
     "title": "SourceCreate",
+    "type": "object"
+   },
+   "SourceDataset": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "name",
+     "rows"
+    ],
+    "title": "SourceDataset",
     "type": "object"
    },
    "SourceFile": {
@@ -23402,7 +23806,7 @@
   },
   "/api/agent/inbox": {
    "get": {
-    "description": "Draft plans, calls awaiting review and `done` explorations not yet accepted, oldest first (a plan or an exploration\nby its `created_at`, a call by its `started_at`).",
+    "description": "Draft plans, calls awaiting review, `done` explorations not yet accepted and Present storylines awaiting review,\noldest first (a plan, an exploration or a report by its `created_at`, a call by its `started_at`). A plan's report\nhas its `step_review` row only: one gate, one row.",
     "operationId": "inbox_api_agent_inbox_get",
     "responses": {
      "200": {
@@ -23423,6 +23827,115 @@
     "summary": "Inbox",
     "tags": [
      "agent"
+    ]
+   }
+  },
+  "/api/agent/presentations": {
+   "get": {
+    "description": "Every Present report, newest `created_at` first. Any signed-in role.",
+    "operationId": "list_presentations_api_agent_presentations_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PresentationRow"
+         },
+         "title": "Response List Presentations Api Agent Presentations Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Presentations",
+    "tags": [
+     "presentations"
+    ]
+   },
+   "post": {
+    "description": "Checks the source, saves a `pending` report and answers; gathering and the storyline draft run in the background\nand end in `storyline_ready`, or `failed` with `error` set.",
+    "operationId": "create_presentation_api_agent_presentations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PresentationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PresentationStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Presentation",
+    "tags": [
+     "presentations"
+    ]
+   }
+  },
+  "/api/agent/presentations/{report_id}": {
+   "get": {
+    "description": "What the deck was gathered from (the Sources view); 404 for an unknown id or a report not made in Present.",
+    "operationId": "get_presentation_sources_api_agent_presentations__report_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PresentationSources"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Presentation Sources",
+    "tags": [
+     "presentations"
     ]
    }
   },
@@ -37892,6 +38405,49 @@
      }
     },
     "summary": "Get Theme Layers",
+    "tags": [
+     "themes"
+    ]
+   }
+  },
+  "/api/themes/runs/{run_id}/quality": {
+   "get": {
+    "description": "The stored holdout scorecard of the run's taxonomy version (written by `arp golden-set theme`).",
+    "operationId": "get_theme_quality_api_themes_runs__run_id__quality_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunQuality"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Theme Quality",
     "tags": [
      "themes"
     ]

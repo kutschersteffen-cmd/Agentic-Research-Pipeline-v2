@@ -364,6 +364,14 @@ class ReportStatus(StrEnum):
     FAILED = JobStatus.FAILED.value
 
 
+class PresentationOrigin(BaseModel):
+    """What made a Present report on the Agent screen (spec presentation-agent, slice 1)."""
+
+    created_by: str
+    source_kind: Literal["brief", "ask", "exploration", "plan"]
+    source_id: str | None = None
+
+
 class ReportManifest(BaseModel):
     report_id: str = Field(default_factory=lambda: new_id("rpt"))
     created_at: str = Field(default_factory=now_iso)
@@ -381,3 +389,4 @@ class ReportManifest(BaseModel):
     rerun_of: str | None = Field(default=None, description="The report this one was re-run from (ReportingService.rerun).")
     has_deck: bool = Field(default=False, description="deck.json exists; read from the folder on every load, never trusted from disk.")
     deck_edited_since_render: bool = Field(default=False, description="A Refine chat edit or undo changed the deck after its last render.")
+    presentation: PresentationOrigin | None = Field(default=None, description="Set on a Present report (Agent screen); None on every other report.")
