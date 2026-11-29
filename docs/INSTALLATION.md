@@ -23,7 +23,7 @@ If you're on macOS/Linux, or not behind a corporate proxy, the plain
 8. [Running the app](#running-the-app)
 9. [Verifying your setup](#verifying-your-setup)
 10. [LLM provider: Claude and Gemini](#llm-provider-claude-and-gemini)
-11. [Bank Jupyter (Vertex)](#bank-jupyter-vertex)
+11. [Corporate Jupyter (Vertex)](#corporate-jupyter-vertex)
 12. [Troubleshooting](#troubleshooting)
 13. [Keeping your setup up to date](#keeping-your-setup-up-to-date)
 
@@ -403,12 +403,12 @@ SDK) and every other model to `LangChainAnthropicClient`
   certificate setup you did for `api.anthropic.com` above.
 - **Vertex AI:** set `ARP_GEMINI_USE_VERTEX=true` and `ARP_GCP_PROJECT` to call
   Gemini with Google Application Default Credentials instead of an API key.
-  See [Bank Jupyter (Vertex)](#bank-jupyter-vertex).
+  See [Corporate Jupyter (Vertex)](#corporate-jupyter-vertex).
 
 `pytest -q` in `backend/` needs no API key at all (every LLM call is mocked in
 the unit test suite).
 
-## Bank Jupyter (Vertex)
+## Corporate Jupyter (Vertex)
 
 ARP on one port inside a JupyterLab, reached through Jupyter Server Proxy, with
 Gemini on Vertex AI. One command starts Postgres (optional), the database

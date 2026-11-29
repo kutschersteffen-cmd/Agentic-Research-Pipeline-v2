@@ -70,12 +70,12 @@ def section(text, heading):
     return text.split(f"\n{heading}\n", 1)[1].split("\n## ", 1)[0]
 
 
-def bank_section():
-    return section((REPO / "docs" / "INSTALLATION.md").read_text(), "## Bank Jupyter (Vertex)")
+def jupyter_section():
+    return section((REPO / "docs" / "INSTALLATION.md").read_text(), "## Corporate Jupyter (Vertex)")
 
 
 def test_guide_uses_local_sign_in():  # AC-8
-    text = bank_section()
+    text = jupyter_section()
     ini = text.split("```ini\n", 1)[1].split("```", 1)[0]
     assert "ARP_AUTH_MODE=local" in ini and "ARP_USERS_FILE" in ini
     for gone in ("ARP_AUTH_MODE=dev", "ARP_DEV_TRUSTED_NETWORKS", "ARP_ALLOWED_ORIGINS"):
@@ -91,7 +91,7 @@ def test_guide_and_readme_warn_against_dev_with_any_origin():  # AC-12
     warning = plain('Never combine `ARP_AUTH_MODE=dev` with `ARP_ALLOWED_ORIGINS=["*"]`: `"*"` lets any website '
                     "open in the same browser act as the dev approver.")
     readme = (REPO / "README.md").read_text()
-    assert warning in plain(bank_section())
+    assert warning in plain(jupyter_section())
     # spec signin-headers-containers: the README now says the API refuses this combination
     assert plain('The API refuses to start with `ARP_AUTH_MODE=dev` and `"*"` in `ARP_ALLOWED_ORIGINS`: `"*"` would '
                  "let any website open in the same browser act as the dev approver.") in plain(readme)

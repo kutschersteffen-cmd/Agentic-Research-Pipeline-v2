@@ -1,5 +1,5 @@
 #!/bin/bash
-# ARP on one port for a JupyterLab behind Jupyter Server Proxy (docs/INSTALLATION.md "Bank Jupyter (Vertex)").
+# ARP on one port for a JupyterLab behind Jupyter Server Proxy (docs/INSTALLATION.md "Corporate Jupyter (Vertex)").
 # The API serves the built frontend (ARP_FRONTEND_DIST), so the browser needs only port 8000:
 #
 #   scripts/launch_jupyter.sh up      # Postgres (when ARP_LAUNCH_POSTGRES is set), migrations, sandbox, API, worker; prints the URL
