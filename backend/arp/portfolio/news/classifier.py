@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.grounding import is_grounded
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.portfolio import NewsItem, NewsRiskFlag
 
 _SYSTEM_PROMPT = """\
