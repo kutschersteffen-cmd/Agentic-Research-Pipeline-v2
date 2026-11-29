@@ -12,8 +12,8 @@ from arp.api.main import app
 from arp.api.routers import argus as argus_router
 from arp.argus.flows import FlowStore
 from arp.config import Settings
+from arp.job_runtime.job_manager import JobManager
 from arp.orchestration import resume
-from arp.orchestration.job_manager import JobManager
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.storage.run_store import RunStore
 from tests.pdf_fixtures import FILLER, make_pdf

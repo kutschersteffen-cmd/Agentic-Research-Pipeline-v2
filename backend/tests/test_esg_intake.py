@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
+from arp.db.source_loads import latest_load
 from arp.holdings.intake import IntakeError
 from arp.portfolio.climate.esg_intake import ESG_TEMPLATE_COLUMNS, FIELD_IDS, ingest_esg, template, validate_esg
-from arp.portfolio.loads import latest_load
 from arp.storage.portfolio_store import PortfolioStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # every intake also records a provider load in Postgres

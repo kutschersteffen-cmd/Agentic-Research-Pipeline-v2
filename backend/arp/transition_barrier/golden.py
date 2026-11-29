@@ -15,7 +15,7 @@ from arp.platform.llm.base import LLMClient
 from arp.transition_barrier import fetching
 from arp.transition_barrier.dataset import data_dir, load_criteria
 from arp.transition_barrier.extraction import extract
-from arp.transition_barrier.rule_book import load_rule_book
+from arp.transition_data.rule_book import load_rule_book
 
 
 @dataclass

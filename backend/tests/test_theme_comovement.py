@@ -328,7 +328,7 @@ def test_ac42_no_llm_key(fx, monkeypatch, done):
 async def test_ac43_pick_keeps_block(pg, tmp_path):
     from arp.config import Settings
     from arp.ingestion.registry import DocumentSourceRegistry
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.job_manager import JobManager
     from arp.research.stock_inference import pick as pick_mod
     from arp.research.stock_inference.run import load_run
     from arp.storage.taxonomy_store import TaxonomyStore
