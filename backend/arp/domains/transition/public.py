@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arp.domains.transition.analysis import company_detail, lever_audit, plan_analysis
 from arp.domains.transition.inputs import CompanyInputs, save_inputs
 from arp.domains.transition.overlays import (
     barrier_matrix,
@@ -51,6 +52,7 @@ __all__ = [
     "cell_history",
     "check_benchmarks",
     "check_rule_book",
+    "company_detail",
     "create_project",
     "create_scorecard",
     "current_cell",
@@ -58,11 +60,13 @@ __all__ = [
     "get_project",
     "get_scorecard",
     "indicators",
+    "lever_audit",
     "list_projects",
     "list_scorecards",
     "load_benchmarks",
     "new_version",
     "pathways",
+    "plan_analysis",
     "preview",
     "propose_cell",
     "propose_criterion",

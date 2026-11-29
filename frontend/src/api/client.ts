@@ -1014,4 +1014,30 @@ export const api = {
   deleteValueChainRecipe: async (rid: string): Promise<void> => {
     await authFetch(`${API_BASE}/api/value-chain/recipes/${encodeURIComponent(rid)}`, { method: "DELETE" }); // 204: no body to parse
   },
+  /** Transition Intel research sources (spec transition-intel-workbench D29, slice 2) and the document stream. */
+  transitionDocumentUrl: (projectId: string, docId: string) =>
+    `${API_BASE}/api/transition-projects/${encodeURIComponent(projectId)}/research/documents/${encodeURIComponent(docId)}`,
+  transitionResearch: {
+    newSession: (projectId: string) =>
+      request<{ session_id: string }>(`/api/transition-projects/${encodeURIComponent(projectId)}/research/sessions`, jsonBody("POST", {})),
+    search: (projectId: string, sessionId: string, query: string) =>
+      request<{ results: { source_id: string; title: string; url: string; snippet: string; authority_score: number }[] }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/search`, jsonBody("POST", { session_id: sessionId, query })),
+    upload: (projectId: string, sessionId: string, file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("session_id", sessionId);
+      return request<{ doc_id: string }>(`/api/transition-projects/${encodeURIComponent(projectId)}/research/upload`, { method: "POST", body: form });
+    },
+    approve: (projectId: string, sessionId: string, sourceId: string) =>
+      request<unknown>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/sessions/${encodeURIComponent(sessionId)}/sources/${encodeURIComponent(sourceId)}/approve`,
+        jsonBody("POST", {})),
+    draftBarrier: (projectId: string, sessionId: string, sourceIds: string[], target: { criterion_code: string; region: string }) =>
+      request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-barrier`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target })),
+    draftBenchmark: (projectId: string, sessionId: string, sourceIds: string[], sector: string) =>
+      request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-benchmark`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { sector } })),
+  },
 };

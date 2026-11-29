@@ -118,12 +118,22 @@ export const WORKSPACES: Workspace[] = [
     name: "Transition Intelligence Platform",
     short: "Transition Intel",
     purpose: "Monitor holdings and assess climate and transition risk.",
-    runTypes: ["transition_barrier_refresh"],
+    runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
+    // The seven workbench screens in workflow order, Risk Monitoring under More (spec transition-intel-workbench §1).
     screens: [
+      ["#/transition/plans", "Plan Analysis"],
+      ["#/transition/pathways", "Policies & Pathways"],
+      ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/evidence", "Evidence & Action-Barriers"],
+      ["#/transition/scorecard", "Scorecard"],
+      ["#/transition/assessments", "Assessments & Rankings"],
+      ["#/transition/schemas", "Extraction Schemas"],
       ["#/portfolio-monitoring", "Risk Monitoring"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
+    row: ["#/transition/plans", "#/transition/pathways", "#/transition/indicators", "#/transition/evidence", "#/transition/scorecard", "#/transition/assessments", "#/transition/schemas"],
+    more: ["#/portfolio-monitoring"],
     processes: [
       {
         id: "monitor",
@@ -145,7 +155,7 @@ export const WORKSPACES: Workspace[] = [
         steps: [
           { tab: "portfolio-monitoring", sub: "monitoring", label: "Risk Monitoring", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
-          { tab: "transitionPlan", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
+          { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
           { tab: "stewardship", sub: "workbench", label: "Steward · Workbench", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Selection workbench" },
           { tab: "reporting", label: "Presentations & Reports", does: "Committee pack: the assessment with its evidence." },
         ],

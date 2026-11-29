@@ -24,12 +24,11 @@ import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
-  PortfolioRiskMonitoringTool,
   ReportBuilder,
   RfpAnswers,
   StewardWorkflow,
 } from "./features/stewardiq";
-import { TransitionBarrierAssessment } from "./features/transition";
+import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
   AuthorityTaxonomyRun,
   DesignStrategy,
@@ -64,6 +63,7 @@ const TABS = [
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
   { id: "portfolio-monitoring", label: "Risk Monitoring" },
+  { id: "transition", label: "Plan Analysis" },
   { id: "review", label: "Needs you" },
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
@@ -267,7 +267,8 @@ function App() {
         waiting={waiting}
         onSearch={() => setPaletteOpen(true)}
       />
-      <WorkspaceRow hash={`#${location.pathname}`} />
+      {/* A company page belongs to Plan Analysis in the workspace row. */}
+      <WorkspaceRow hash={location.pathname.startsWith("/transition/company/") ? "#/transition/plans" : `#${location.pathname}`} />
       {paletteOpen && (
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
@@ -306,6 +307,7 @@ function App() {
         {active === "designStrategy" && <DesignStrategy />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
+        {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={sendToArgus} />}
         {active === "review" && <ReviewQueue key={pendingReview ? `${pendingReview.kind}/${pendingReview.runId}` : "review"} pendingReview={pendingReview} waiting={waiting} />}
