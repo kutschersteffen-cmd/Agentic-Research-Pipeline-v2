@@ -24,6 +24,7 @@ import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
+  PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
   StewardWorkflow,
@@ -69,6 +70,7 @@ const TABS = [
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagement", label: "Engagement" },
+  { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
@@ -320,6 +322,7 @@ function App() {
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagement" && <EngagementDashboard />}
+        {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}

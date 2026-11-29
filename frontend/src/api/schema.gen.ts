@@ -2953,6 +2953,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Monitor
+         * @description StewardIQ Portfolio Monitor: EUR exposure, financed emissions, hotspots and programme gaps across the latest
+         *     holdings snapshots (spec stewardiq-portfolio-monitor-design).
+         */
+        get: operations["portfolio_monitor_api_portfolio_monitor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portfolio/monitoring/alerts": {
         parameters: {
             query?: never;
@@ -8242,6 +8263,51 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /**
+         * AskAnswer
+         * @description The ask's answer plus the chart of its figures (spec stewardiq-portfolio-monitor-design D10).
+         */
+        AskAnswer: {
+            /**
+             * Answer Text
+             * @default
+             */
+            answer_text: string;
+            chart_spec?: components["schemas"]["PortfolioChartSpec"] | null;
+            /**
+             * Clarification Needed
+             * @default
+             */
+            clarification_needed: string;
+            /** Question */
+            question: string;
+            /** Resolvable */
+            resolvable: boolean;
+            result?: components["schemas"]["AggregationResult"] | null;
+            /**
+             * Scale
+             * @default units
+             * @enum {string}
+             */
+            scale: "units" | "millions";
+            /** Snapshot Dates */
+            snapshot_dates?: string[];
+            spec?: components["schemas"]["AnalyticSpec"] | null;
+            /** Trend */
+            trend?: components["schemas"]["TrendPoint"][] | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Vintage
+             * @default {}
+             */
+            vintage: {
+                [key: string]: unknown;
+            };
+        };
         /** AskExplorationLink */
         AskExplorationLink: {
             /** Exploration Id */
@@ -8767,6 +8833,19 @@ export interface components {
          * @enum {string}
          */
         BreachType: "holdings_caused" | "data_caused" | "mixed" | "unknown";
+        /** Breakdown */
+        Breakdown: {
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Financed Emissions Ktco2E */
+            financed_emissions_ktco2e: number;
+            /** Issuer Count */
+            issuer_count: number;
+            /** Label */
+            label: string;
+            /** Weight Pct */
+            weight_pct: number;
+        };
         /** BriefActivities */
         BriefActivities: {
             /** By Company */
@@ -9002,6 +9081,15 @@ export interface components {
             code: string;
             /** Region */
             region: string;
+        };
+        /** ChartRow */
+        ChartRow: {
+            /** Cumulative Pct */
+            cumulative_pct?: number | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
         };
         /** ChartSpec */
         ChartSpec: {
@@ -11415,6 +11503,45 @@ export interface components {
          * @enum {string}
          */
         IssueSeverity: "low" | "medium" | "high";
+        /** Issuer */
+        Issuer: {
+            /** Active Engagement Id */
+            active_engagement_id: string | null;
+            /** As Of */
+            as_of?: string | null;
+            /** Company Id */
+            company_id: string;
+            /** Composite Risk Score */
+            composite_risk_score: number | null;
+            /** Equity Eur */
+            equity_eur: number;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Financed Emissions Ktco2E */
+            financed_emissions_ktco2e: number;
+            /** Fixed Income Eur */
+            fixed_income_eur: number;
+            /** Is Hotspot */
+            is_hotspot: boolean;
+            /** Issuer Name */
+            issuer_name: string;
+            /** Portfolio Ids */
+            portfolio_ids: string[];
+            /** Portfolios Holding */
+            portfolios_holding: number;
+            /** Programme Gaps */
+            programme_gaps: {
+                [key: string]: number | null;
+            };
+            /** Region */
+            region: string;
+            /** Sector */
+            sector: string;
+            /** Waci Tco2E Per Eur M */
+            waci_tco2e_per_eur_m: number | null;
+            /** Walk Talk Gap */
+            walk_talk_gap: number;
+        };
         /** ItemDecisionRequest */
         ItemDecisionRequest: {
             /** Comment */
@@ -11477,6 +11604,27 @@ export interface components {
             value: number | null;
             /** Year */
             year: number | null;
+        };
+        /** Kpis */
+        Kpis: {
+            /** Engaged Exposure Pct */
+            engaged_exposure_pct: number;
+            /** Equity Eur */
+            equity_eur: number;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Financed Emissions Ktco2E */
+            financed_emissions_ktco2e: number;
+            /** Fixed Income Eur */
+            fixed_income_eur: number;
+            /** Hotspot Count */
+            hotspot_count: number;
+            /** Issuer Count */
+            issuer_count: number;
+            /** Waci Coverage Pct */
+            waci_coverage_pct: number;
+            /** Waci Tco2E Per Eur M */
+            waci_tco2e_per_eur_m: number | null;
         };
         /** LabelRule */
         LabelRule: {
@@ -11795,6 +11943,45 @@ export interface components {
             mentions: number | null;
             /** Rd */
             rd: number | null;
+        };
+        /** MonitorEcho */
+        MonitorEcho: {
+            /** Asset Class */
+            asset_class: string | null;
+            /** Hotspots Only */
+            hotspots_only: boolean;
+            /** Portfolio Id */
+            portfolio_id: string | null;
+            /** Region */
+            region: string | null;
+            /** Sector */
+            sector: string | null;
+            /** Top N */
+            top_n: number;
+        };
+        /** MonitorResponse */
+        MonitorResponse: {
+            /** As Of Date */
+            as_of_date: string | null;
+            /** By Region */
+            by_region: components["schemas"]["Breakdown"][];
+            /** By Sector */
+            by_sector: components["schemas"]["Breakdown"][];
+            /** Charts */
+            charts: components["schemas"]["PortfolioChartSpec"][];
+            /**
+             * Currency
+             * @default EUR
+             */
+            currency: string;
+            filters: components["schemas"]["MonitorEcho"];
+            /** Issuers */
+            issuers: components["schemas"]["Issuer"][];
+            kpis: components["schemas"]["Kpis"];
+            /** Portfolios */
+            portfolios: components["schemas"]["PortfolioRef"][];
+            /** Programme Gaps */
+            programme_gaps: components["schemas"]["ProgrammeGap"][];
         };
         /** MonthlyRunRequest */
         MonthlyRunRequest: {
@@ -12256,6 +12443,43 @@ export interface components {
             /** Upstream Share */
             upstream_share: number | null;
         };
+        /** PortfolioChartSpec */
+        PortfolioChartSpec: {
+            /** As Of Date */
+            as_of_date?: string | null;
+            /** Chart Id */
+            chart_id: string;
+            /**
+             * Chart Type
+             * @enum {string}
+             */
+            chart_type: "bar" | "pareto" | "donut" | "trend";
+            /** Cli Command */
+            cli_command?: string | null;
+            /** Coverage Pct */
+            coverage_pct?: number | null;
+            /**
+             * Currency
+             * @default EUR
+             * @constant
+             */
+            currency: "EUR";
+            /** Data */
+            data?: components["schemas"]["ChartRow"][];
+            /** Group By */
+            group_by: string;
+            /** Metric */
+            metric: string;
+            /**
+             * Subtitle
+             * @default
+             */
+            subtitle: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+        };
         /** PortfolioFootprint */
         PortfolioFootprint: {
             /** By Region */
@@ -12344,6 +12568,13 @@ export interface components {
             change_pct: number | null;
             /** Linked Weight */
             linked_weight: number;
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
+        /** PortfolioRef */
+        PortfolioRef: {
+            /** Name */
+            name: string;
             /** Portfolio Id */
             portfolio_id: string;
         };
@@ -12586,6 +12817,19 @@ export interface components {
             programme_id: string;
             /** Proposed */
             proposed: number;
+        };
+        /** ProgrammeGap */
+        ProgrammeGap: {
+            /** Assessed Issuers */
+            assessed_issuers: number;
+            /** Avg Gap Score */
+            avg_gap_score: number | null;
+            /** Flagged Issuers */
+            flagged_issuers: number;
+            /** Label */
+            label: string;
+            /** Programme Id */
+            programme_id: string;
         };
         /** ProgrammeHandoff */
         ProgrammeHandoff: {
@@ -21870,7 +22114,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QAAnswer"];
+                    "application/json": components["schemas"]["AskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -22063,6 +22307,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_monitor_api_portfolio_monitor_get: {
+        parameters: {
+            query?: {
+                portfolio_id?: string | null;
+                asset_class?: string | null;
+                sector?: string | null;
+                region?: string | null;
+                hotspots_only?: boolean;
+                top_n?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorResponse"];
                 };
             };
             /** @description Validation Error */
