@@ -1,8 +1,8 @@
 """Seed Triage Inbox demo items (spec `stewardiq-triage-inbox-design`): four to ratify, one already ratified.
 
-    python scripts/seed_triage_demo.py --dsn postgresql+psycopg://arp:arp@localhost:5432/arp
+    python scripts/seed_triage_demo.py --dsn postgresql+psycopg://arp:arp@localhost:5432/arp [--reset]
 
-Idempotent: every key starts `tridemo_` and every insert is ON CONFLICT DO NOTHING. Items are proposed by
+`--reset` first deletes every `tridemo_` row, so items ratified in a rehearsal are pending again. Idempotent: every key starts `tridemo_` and every insert is ON CONFLICT DO NOTHING. Items are proposed by
 `demo.analyst`, so any other approver can ratify them.
 """
 
@@ -47,13 +47,22 @@ _INSERTS = (
     "('tridemo_c1', 'triage_demo', 'tridemo_tk_e1', 'Publish a hydrogen sourcing strategy by Q3 2026', 'Broken', "
     "'2025-11-10', 'demo.analyst') ON CONFLICT DO NOTHING",
 )
+_RESET = (  # children first
+    "DELETE FROM stw_validation_events WHERE assessment_id LIKE 'tridemo\\_%'",
+    "DELETE FROM stw_evidence_assessments WHERE assessment_id LIKE 'tridemo\\_%'",
+    "DELETE FROM stw_commitments WHERE commitment_id LIKE 'tridemo\\_%'",
+    "DELETE FROM stw_activities WHERE activity_id LIKE 'tridemo\\_%'",
+    "DELETE FROM stw_objectives WHERE objective_id LIKE 'tridemo\\_%'",
+    "DELETE FROM stw_engagements WHERE engagement_id LIKE 'tridemo\\_%'",
+    "DELETE FROM stw_companies WHERE company_id LIKE 'tridemo\\_%'",
+)
 
 
-def seed(dsn: str) -> int:
+def seed(dsn: str, *, reset: bool = False) -> int:
     engine = create_engine(dsn, poolclass=pool.NullPool)
     try:
         with engine.begin() as conn:
-            for sql in _INSERTS:
+            for sql in (_RESET if reset else ()) + _INSERTS:
                 conn.execute(text(sql))
     finally:
         engine.dispose()
@@ -63,7 +72,9 @@ def seed(dsn: str) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dsn", required=True)
-    print(f"seeded {seed(parser.parse_args().dsn)} triage items")
+    parser.add_argument("--reset", action="store_true", help="delete the tridemo_ rows first")
+    args = parser.parse_args()
+    print(f"seeded {seed(args.dsn, reset=args.reset)} triage items")
 
 
 if __name__ == "__main__":
