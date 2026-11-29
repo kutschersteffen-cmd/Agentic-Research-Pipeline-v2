@@ -55,17 +55,6 @@ def load_npx_cmd(directory: Path = typer.Argument(..., help="Folder with the N-P
     typer.echo(f"meetings {counts['meetings']}, items {counts['items']}, decisions {counts['decisions']} created")
 
 
-@stewardship_app.command("seed-expectations")
-def seed_expectations_cmd() -> None:
-    """Insert the 12 default house expectations (two per programme); re-running adds nothing."""
-    from arp.db.session import transaction
-    from arp.domains.stewardiq import lifecycle
-
-    with transaction(require_dsn(get_settings())) as s:
-        inserted, present = lifecycle.seed_expectations(s)
-    typer.echo(f"Seeded {inserted} expectations ({present} already present)")
-
-
 @stewardship_app.command("voice-demo-seed")
 def voice_demo_seed_cmd() -> None:
     """Write six demo engagements (source voice_demo) covering every FIR VOICE Layer A gate; safe to re-run."""

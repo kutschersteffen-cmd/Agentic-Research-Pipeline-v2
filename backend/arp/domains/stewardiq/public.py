@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import arp.domains.stewardiq.overlay as overlay
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.domains.stewardiq.reporting import layer_a, layer_b, runs
 from arp.domains.stewardiq.reporting.voice_demo import voice_demo_seed
@@ -35,7 +34,6 @@ __all__ = [
     "from_portfolio",
     "load_sample",
     "normalize_actor_id",
-    "overlay",
     "project_out",
     "project_summaries",
     "questions_of",

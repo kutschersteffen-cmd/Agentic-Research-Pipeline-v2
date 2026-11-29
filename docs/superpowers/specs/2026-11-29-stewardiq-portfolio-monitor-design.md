@@ -320,7 +320,7 @@ PR (parent AC-13 and AC-14 are slice 3 only).
 | AC-54 | This PR | `git grep -n -i -e coverage_tier -e escalation_step -e ballot -e heatmap -e gorules -e region_barrier -e pin_chart -- backend/arp/domains/stewardiq/portfolio_monitor frontend/src/features/stewardiq/portfolio-monitor` | Exit 1 | unit |
 | AC-55 | This PR | `git grep -n "domains.stewardiq" -- backend/arp/portfolio backend/arp/schemas` | Exit 1 | unit |
 | AC-56 | Stack | `GET /api/portfolio/portfolios` | `200`; `[{"portfolio_id":"P1","name":"Fund One","tags":[]},{"portfolio_id":"P2","name":"Fund Two","tags":[]}]` | holdout |
-| AC-57 | Stack, browser | open `#/portfolio-monitoring` | it shows the tabs `Alerts` and `Company profiles`, as on `main`; `#/portfolio-monitoring/ask` and `#/portfolio-monitoring/holdings` open Ask the Portfolio and Holdings Intake (amended 2026-11-29: matches `SHOWN_SUB_TABS` on `main`) | evaluator |
+| AC-57 | Stack, browser | open `#/portfolio-monitoring` | its tabs are `Alerts`, `Company profiles`, `Ask the Portfolio`, `Holdings Intake`, as on `main` | evaluator |
 | AC-58 | This PR | `git diff origin/main -- frontend/package.json \| grep -i '^+.*vega'` | Exit 1 (no Vega package in the frontend) | unit |
 | AC-59 | This PR | `git grep -n -e 'ledger.csv' -e 'cli-chart' -- backend/arp frontend/src` | Exit 1 | unit |
 

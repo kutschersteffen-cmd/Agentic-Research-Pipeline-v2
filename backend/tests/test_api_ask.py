@@ -75,7 +75,6 @@ def test_portfolio_question_matches_ask_the_portfolio(env):  # AC-1
     script(env, AskRouting=[routing("portfolio", BMW_Q)], _ParsedQuestion=[BMW_PARSE, BMW_PARSE])
     r = ask(env, BMW_Q, [])
     expected = env["client"].post("/api/portfolio/ask", json={"question": BMW_Q}).json()
-    expected.pop("chart_spec")  # Ask the Portfolio's chart (spec stewardiq-portfolio-monitor-design D10); Ask ARP has none
     assert r.status_code == 200, r.text
     body = r.json()
     for b in (body["portfolio"], expected):

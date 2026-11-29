@@ -25,10 +25,8 @@ import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart,
 import {
   EngagementDashboard,
   IssuerWarRoom,
-  PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
-  SelectionWorkbench,
   StewardWorkflow,
   TriageInbox,
 } from "./features/stewardiq";
@@ -72,9 +70,7 @@ const TABS = [
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
-  { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
-  { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
@@ -327,10 +323,8 @@ function App() {
             onPendingAskTaken={() => setAgentAsk(null)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
-        {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
-        {active === "selection" && <SelectionWorkbench />}
+        {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagement" && <EngagementDashboard />}
-        {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}
