@@ -17,9 +17,9 @@ from arp.api.auth import load_users
 from arp.api.main import app
 from arp.config import Settings
 from arp.core.errors import ClientInputError, NotConfigured
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.llm.factory import build_llm_client
 from arp.net_safety import UnsafeURLError
-from arp.storage.safe_path import UnsafeIdentifierError
 from arp.universe import UniverseRejected
 
 LOGGER = "arp.api.main"
@@ -171,7 +171,7 @@ def test_ac48_http_exception_unchanged(client, caplog):
 
 # AC-55: every class that answers 400/503 today keeps that status. (module, class)
 _400 = [
-    ("arp.universe", "UniverseRejected"), ("arp.storage.safe_path", "UnsafeIdentifierError"),
+    ("arp.universe", "UniverseRejected"), ("arp.core.safe_path", "UnsafeIdentifierError"),
     ("arp.net_safety", "UnsafeURLError"),
     ("arp.research.value_chain.model", "ShockError"), ("arp.research.value_chain.model", "UnknownMaterial"),
     ("arp.research.value_chain.links", "LinkError"), ("arp.research.value_chain.revenue", "RecipeError"),

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import arp.compute_client as compute_client
 from arp.config import get_settings
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
@@ -24,7 +25,6 @@ from arp.normalise.units import lookup_scale
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType, SourceDocument, TableCell, TableSpan
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 logger = logging.getLogger(__name__)
 
