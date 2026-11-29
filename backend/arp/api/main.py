@@ -14,6 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, current_user, load_users, require_role
 from arp.api.deps import settings_dep
 from arp.api.request_limit import RequestSizeLimit
@@ -49,7 +50,6 @@ from arp.api.routers import (
     review,
     rfp,
     runs,
-    sandbox_tools,
     search,
     security_master,
     semantic,
@@ -155,7 +155,7 @@ app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
 app.include_router(agent.router, dependencies=[Depends(authorize)])
-app.include_router(sandbox_tools.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
+app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])

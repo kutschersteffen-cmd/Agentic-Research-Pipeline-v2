@@ -118,7 +118,7 @@ def test_parse_skips_upload_when_object_exists(tmp_path, transport):  # AC-5
 def test_409_falls_back_once(tmp_path, transport, caplog):  # AC-6
     transport.route(GET_OBJECT, 200, json={})
     transport.route(PARSE, 409, json={"detail": "parser_version mismatch: service=R-ver client=L-ver"})
-    with caplog.at_level(logging.WARNING, logger="arp.compute.client"):
+    with caplog.at_level(logging.WARNING, logger="arp.compute_client"):
         assert client.parse_pdf(pdf(tmp_path), "L-ver") is None
     assert len(transport.calls(PARSE)) == 1
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
@@ -134,7 +134,7 @@ def test_cooldown_skips_for_600s(tmp_path, transport, monkeypatch, caplog):  # A
     sent = len(transport.requests)
     clock[0] += 599
     caplog.clear()
-    with caplog.at_level(logging.WARNING, logger="arp.compute.client"):
+    with caplog.at_level(logging.WARNING, logger="arp.compute_client"):
         assert client.parse_pdf(pdf(tmp_path, b"%PDF other", "b.pdf"), "L") is None
     assert len(transport.requests) == sent
     assert [r for r in caplog.records if r.levelno == logging.WARNING] == []
@@ -251,7 +251,7 @@ def test_404_retried_once_without_cooldown(tmp_path, transport):  # AC-42, AC-43
 def test_partial_settings_warn_once(tmp_path, transport, monkeypatch, caplog):  # AC-16
     settings = _settings(tmp_path, compute_bucket="")
     monkeypatch.setattr(client, "get_settings", lambda: settings)
-    with caplog.at_level(logging.WARNING, logger="arp.compute.client"):
+    with caplog.at_level(logging.WARNING, logger="arp.compute_client"):
         assert client.parse_pdf(pdf(tmp_path), "v1") is None
         assert client.parse_pdf(pdf(tmp_path), "v1") is None
     assert transport.requests == []
@@ -263,7 +263,7 @@ def test_missing_key_file_warns_once(tmp_path, transport, monkeypatch, caplog): 
     missing = str(tmp_path / "nope.json")
     settings = _settings(tmp_path, compute_credentials_file=missing)
     monkeypatch.setattr(client, "get_settings", lambda: settings)
-    with caplog.at_level(logging.WARNING, logger="arp.compute.client"):
+    with caplog.at_level(logging.WARNING, logger="arp.compute_client"):
         assert client.parse_pdf(pdf(tmp_path), "v1") is None
         assert client.parse_pdf(pdf(tmp_path), "v1") is None
     assert transport.requests == []

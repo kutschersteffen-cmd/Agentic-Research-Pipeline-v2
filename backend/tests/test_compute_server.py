@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.compute import server
-from arp.compute.client import CLOUD_RERANK_MODEL
+from arp.compute_client import CLOUD_RERANK_MODEL
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
 
 OBJ = f"parse/{'a' * 64}.pdf"

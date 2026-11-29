@@ -14,8 +14,8 @@ from arp.portfolio import datapoint_mapping
 from arp.portfolio.climate.esg_intake import FIELD_IDS as CLIMATE_FIELD_IDS
 from arp.portfolio.monthly_run import GRADE_LETTERS, month_end
 from arp.schemas.portfolio import DataPointObservation
+from arp.schemas.showcase import FIELD_IDS
 from arp.showcase.load import MONTHS, load
-from arp.showcase.schema import FIELD_IDS
 from arp.showcase.simulate import FILE_ORDER, GRADES, read_holdings, simulate, write_dataset
 from arp.storage.portfolio_store import LATEST_FILE, PortfolioStore
 from tests.test_constituent_import import _xlsx

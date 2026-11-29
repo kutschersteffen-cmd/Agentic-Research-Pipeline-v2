@@ -6,7 +6,7 @@ import torch
 from fastapi.testclient import TestClient
 
 from arp.compute import server
-from arp.compute.client import CLOUD_RERANK_MODEL
+from arp.compute_client import CLOUD_RERANK_MODEL
 from arp.core.model_registry import entry, model_header
 from arp.ingestion.local_files import parser_version
 from arp.models import local

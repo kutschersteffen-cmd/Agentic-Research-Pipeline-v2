@@ -225,6 +225,11 @@ jobs:
           (cd frontend && npm ci)
           python -m playwright install --with-deps chromium
 
+      # Tier B of the sandbox (Deno + Pyodide); the version must equal sandbox/py/versions.json, else the proxy exits.
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+        with:
+          deno-version: "2.5.6"
+
       - name: Start the app stack
         run: bash backend/scripts/e2e_stack.sh up
 

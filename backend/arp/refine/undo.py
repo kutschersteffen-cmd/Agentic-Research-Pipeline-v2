@@ -11,6 +11,7 @@ from arp.db.session import transaction
 from arp.refine.agent import mark_deck_edited
 from arp.refine.rfp_ops import question_state
 from arp.refine.turns import drop_turn, start_turn
+from arp.refine.visual_ops import restore_settings
 from arp.schemas.reporting import Deck
 from arp.storage.reporting_store import ReportingStore
 
@@ -62,7 +63,11 @@ def undo_last(kind: str, doc_id: str, user_id: str, store: ReportingStore) -> in
 def _undo_deck(t: m.RefineTurn, doc_id: str, store: ReportingStore) -> None:
     deck = store.load_deck(doc_id)
     current = deck.model_dump(mode="json") if deck else {"slides": []}
-    if current != t.after:
-        raise UndoRefused(_CONFLICT.format(f"Slide {_first_changed_slide(current['slides'], t.after.get('slides', []))}"))
-    store.save_deck(doc_id, Deck.model_validate(t.before))
+    after = {k: v for k, v in t.after.items() if k != "_request"}  # `_request`: a turn with a report-level op
+    if current != after:
+        raise UndoRefused(_CONFLICT.format(f"Slide {_first_changed_slide(current['slides'], after.get('slides', []))}"))
+    store.save_deck(doc_id, Deck.model_validate({k: v for k, v in t.before.items() if k != "_request"}))
+    if "_request" in t.before and (request := store.load_request(doc_id)) is not None:
+        restore_settings(request, t.before["_request"])
+        store.save_request(doc_id, request)
     mark_deck_edited(store, doc_id)

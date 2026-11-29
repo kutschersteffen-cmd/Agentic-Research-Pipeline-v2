@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from arp.schemas.common import CompanyRef
+from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline.fetch_esef import (
     EsefFiling,
     IndexEsefSource,
@@ -15,7 +16,6 @@ from arp.xbrl_pipeline.fetch_esef import (
     normalise_lei,
     pick_latest,
 )
-from arp.xbrl_pipeline.store import XbrlStore
 
 JSON_BYTES = (Path(__file__).parent / "fixtures" / "xbrl_esef_sample.json").read_bytes()
 LEI = "529900FIXTURELEI0001"

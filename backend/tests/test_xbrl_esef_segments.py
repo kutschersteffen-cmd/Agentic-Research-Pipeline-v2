@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
+from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline.fetch_esef import EsefFiling
-from arp.xbrl_pipeline.store import XbrlStore
 from tests.test_xbrl_esef_fetch import ATTRS, JSON_BYTES, LEI, FakeSource, _run, _zip
 
 FY = "2022-01-01T00:00:00/2023-01-01T00:00:00"
