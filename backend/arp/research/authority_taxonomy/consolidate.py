@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from arp.config import Settings
 from arp.core import nace
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.research.authority_taxonomy.extract import SourceExtraction
 from arp.research.authority_taxonomy.matching import match_activities
 from arp.research.indirect_exposure.leontief import LeontiefModel

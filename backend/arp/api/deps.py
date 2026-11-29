@@ -18,9 +18,9 @@ from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanSche
 from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.base import LLMClient
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.orchestration.publishing_scheduler import PublishingScheduler
+from arp.platform.llm.base import LLMClient
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.portfolio.monitoring.scheduler import PortfolioMonitoringScheduler

@@ -5,10 +5,10 @@ import time
 import numpy as np
 import pytest
 
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.retrieval.embeddings import EMBED_DIM
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from arp.storage.parsed_content_cache import ParsedContentCache
-from arp.storage.safe_path import UnsafeIdentifierError
 from tests.postgres_helpers import pg_dsn
 
 pytestmark = pytest.mark.usefixtures("pg")
