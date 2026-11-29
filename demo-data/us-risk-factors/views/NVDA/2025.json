@@ -6,68 +6,8 @@
   "risks": [
     {
       "id": "r1",
-      "heading": "The following risk factors should be considered in addition to the other information in this Annual Report on Form 10-K. The following risks could harm our business, financial condition, results of operations or reputation, which could cause our stock price to decline. Additional risks, trends and uncertainties not presently known to us or that we currently believe are immaterial may also harm our business, financial condition, results of operations or reputation.",
-      "category": null,
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r2",
-      "heading": "Risks Related to Our Industry and Markets",
-      "category": "Risk Factors Summary",
-      "theme": "market",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r3",
-      "heading": "Risks Related to Demand, Supply, and Manufacturing",
-      "category": "Risk Factors Summary",
-      "theme": "supply_chain",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r4",
-      "heading": "Risks Related to Our Global Operating Business",
-      "category": "Risk Factors Summary",
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r5",
-      "heading": "Risks Related to Regulatory, Legal, Our Stock, and Other Matters",
-      "category": "Risk Factors Summary",
-      "theme": "regulation",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r6",
-      "heading": "Risks Related to Our Industry and Markets",
-      "category": "Risk Factors Summary",
-      "theme": "market",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r7",
       "heading": "Failure to meet the evolving needs of our industry and markets may adversely impact our financial results.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Industry and Markets",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -104,9 +44,9 @@
       ]
     },
     {
-      "id": "r8",
+      "id": "r2",
       "heading": "Competition could adversely impact our market share and financial results.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Industry and Markets",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -114,19 +54,9 @@
       "mitigations": []
     },
     {
-      "id": "r9",
-      "heading": "Risks Related to Demand, Supply, and Manufacturing",
-      "category": "Risk Factors Summary",
-      "theme": "supply_chain",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r10",
+      "id": "r3",
       "heading": "Long manufacturing lead times and uncertain supply and capacity availability, combined with a failure to estimate customer demand accurately, has led and could lead to mismatches between supply and demand.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Demand, Supply, and Manufacturing",
       "theme": "supply_chain",
       "section": "Item 1A",
       "change": null,
@@ -151,9 +81,9 @@
       ]
     },
     {
-      "id": "r11",
+      "id": "r4",
       "heading": "Dependency on third-party suppliers and their technology to manufacture, assemble, test, or package our products reduces our control over product quantity and quality, manufacturing yields, and product delivery schedules and could harm our business.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Demand, Supply, and Manufacturing",
       "theme": "supply_chain",
       "section": "Item 1A",
       "change": null,
@@ -161,9 +91,9 @@
       "mitigations": []
     },
     {
-      "id": "r12",
+      "id": "r5",
       "heading": "Defects in our products have caused and could cause us to incur significant expenses to remediate, which can damage our reputation and cause us to lose market share.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Demand, Supply, and Manufacturing",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -171,19 +101,9 @@
       "mitigations": []
     },
     {
-      "id": "r13",
-      "heading": "Risks Related to Our Global Operating Business",
-      "category": "Risk Factors Summary",
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r14",
+      "id": "r6",
       "heading": "Adverse economic conditions may harm our business.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -191,9 +111,9 @@
       "mitigations": []
     },
     {
-      "id": "r15",
+      "id": "r7",
       "heading": "International sales and operations are a significant part of our business, which exposes us to risks that could harm our business.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
@@ -201,9 +121,9 @@
       "mitigations": []
     },
     {
-      "id": "r16",
+      "id": "r8",
       "heading": "Product, system security, and data protection incidents or breaches, as well as cyber-attacks, could disrupt our operations, reduce our expected revenue, increase our expenses, and significantly harm our business and reputation.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -224,9 +144,9 @@
       ]
     },
     {
-      "id": "r17",
+      "id": "r9",
       "heading": "Business disruptions could harm our operations, lead to a decline in revenue and increase our costs.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -234,9 +154,9 @@
       "mitigations": []
     },
     {
-      "id": "r18",
+      "id": "r10",
       "heading": "Climate change may have a long-term impact on our business.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "climate_physical",
       "section": "Item 1A",
       "change": null,
@@ -249,9 +169,9 @@
       ]
     },
     {
-      "id": "r19",
+      "id": "r11",
       "heading": "We may not be able to realize the potential benefits of business investments or acquisitions, and we may not be able to successfully integrate acquired companies, which could hurt our ability to grow our business, develop new products or sell our products.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -259,9 +179,9 @@
       "mitigations": []
     },
     {
-      "id": "r20",
+      "id": "r12",
       "heading": "We receive a significant amount of our revenue from a limited number of partners and distributors and we have a concentration of sales to customers who purchase directly or indirectly from us, and our revenue could be adversely affected if we lose or are prevented from selling to any of these customers.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -269,9 +189,9 @@
       "mitigations": []
     },
     {
-      "id": "r21",
+      "id": "r13",
       "heading": "Commercial arrangements expose us to counterparty risks.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -279,9 +199,9 @@
       "mitigations": []
     },
     {
-      "id": "r22",
+      "id": "r14",
       "heading": "If we are unable to attract, retain and motivate our executives and key employees, our business may be harmed.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "people",
       "section": "Item 1A",
       "change": null,
@@ -289,9 +209,9 @@
       "mitigations": []
     },
     {
-      "id": "r23",
+      "id": "r15",
       "heading": "Our business is dependent upon the proper functioning of our business processes and information systems and modification or interruption of such systems may disrupt our business and internal controls.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -304,9 +224,9 @@
       ]
     },
     {
-      "id": "r24",
+      "id": "r16",
       "heading": "Our operating results have in the past fluctuated and may in the future fluctuate, and if our operating results are below the expectations of securities analysts or investors, our stock price could decline.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Our Global Operating Business",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -314,19 +234,9 @@
       "mitigations": []
     },
     {
-      "id": "r25",
-      "heading": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
-      "category": "Risk Factors Summary",
-      "theme": "regulation",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r26",
+      "id": "r17",
       "heading": "We are subject to complex laws, rules, regulations, and political and other actions, including restrictions on the export of our products, which may adversely impact our business.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -343,9 +253,9 @@
       ]
     },
     {
-      "id": "r27",
+      "id": "r18",
       "heading": "Scrutiny from shareholders, regulators and others regarding our corporate sustainability practices could result in additional costs or risks and adversely impact our reputation and willingness of customers and suppliers to do business with us.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -353,9 +263,9 @@
       "mitigations": []
     },
     {
-      "id": "r28",
+      "id": "r19",
       "heading": "Issues relating to the responsible use of our technologies, including AI in our offerings, may result in reputational or financial harm and liability.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -368,9 +278,9 @@
       ]
     },
     {
-      "id": "r29",
+      "id": "r20",
       "heading": "Actions to adequately protect our IP rights could result in substantial costs to us and our ability to compete could be harmed if we are unsuccessful or if we are prohibited from making or selling our products.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -383,9 +293,9 @@
       ]
     },
     {
-      "id": "r30",
+      "id": "r21",
       "heading": "We are subject to stringent and changing data privacy and security laws, rules, regulations and other obligations. These areas could damage our reputation, deter current and potential customers, affect our product design, or result in legal or regulatory proceedings and liability.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -393,9 +303,9 @@
       "mitigations": []
     },
     {
-      "id": "r31",
+      "id": "r22",
       "heading": "We may have exposure to additional tax liabilities and our operating results may be adversely impacted by changes in tax laws, higher than expected tax rates and other tax-related factors.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -403,9 +313,9 @@
       "mitigations": []
     },
     {
-      "id": "r32",
+      "id": "r23",
       "heading": "Our business is exposed to the burden and risks associated with litigation, investigations and regulatory proceedings.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -413,9 +323,9 @@
       "mitigations": []
     },
     {
-      "id": "r33",
+      "id": "r24",
       "heading": "Delaware law and our certificate of incorporation, bylaws and agreement with Microsoft could delay or prevent a change in control.",
-      "category": "Risk Factors Summary",
+      "category": "Risks Related to Regulatory, Legal, Our Stock and Other Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,

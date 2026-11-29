@@ -12,6 +12,7 @@ ARPv2's company risk view (`arp risk-view`). Prepared 2026-11-29 for the tech-te
 | `views/<TICKER>/<FY>.json` | The native risk view JSON, exactly as `arp risk-view batch --out views` writes it |
 | `summary.csv` | Per company: risk count, risks with mitigations, mitigation quotes, risks per theme |
 | `fetch_10k.py` | Downloads the 10-Ks through `arp.ingestion.edgar.EdgarDocumentSource` and writes `manifest.csv` |
+| `rebuild_views.py` | Re-applies the current heading rules to the downloaded 10-Ks and carries the earlier quotes and themes over, without model calls |
 | `run_risk_view_claude_prep.py` | Prep-only runner: `build_risk_view` with the model calls answered by the `claude` CLI |
 
 Raw filings are not committed (about 85 MB); `filings.json` has the URL of every one.
@@ -40,6 +41,14 @@ in that body (`dropped_quotes` counts the rejected ones).
   The run used the PR's first commit, which still labelled six `Item\xa01A.` filings (AMZN, AVGO, COP, CSCO, MPC,
   OXY) `Item 3.D`; the section label was corrected to `Item 1A` afterwards, as the PR's final code writes it
   (the section spans are identical for all 20 filings).
+
+- **Heading cleanup (rebuilt 2026-11-29).** The first run took every bold or italic line as a risk: group headings
+  ("Risks Related to …", ALL CAPS), intro lines, forward-looking-statement boilerplate, quoted cross-references
+  ("See “—…”"), page headers and split headings (Broadcom, Occidental's CO₂). The heading rules in
+  `backend/arp/risk_view/view.py` now drop or merge these, and `rebuild_views.py` rebuilt `views/` from the same
+  filings: 643 risks became 563, and all 272 mitigation quotes were kept, each on the risk whose body holds it.
+  Themes carry over by heading; 7 headings the first run had split or merged were labelled by hand (listed in
+  the script).
 
 ## Reproduce in the bank workspace
 

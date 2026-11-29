@@ -6,18 +6,8 @@
   "risks": [
     {
       "id": "r1",
-      "heading": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
-      "category": null,
-      "theme": "financial",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r2",
       "heading": "Crude oil, NGLs and natural gas prices are volatile, and a substantial and extended decline in commodity prices can have a material and adverse effect on us.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -25,9 +15,9 @@
       "mitigations": []
     },
     {
-      "id": "r3",
+      "id": "r2",
       "heading": "We have substantial capital requirements, and we may be unable to obtain needed financing on satisfactory terms, if at all.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -40,9 +30,9 @@
       ]
     },
     {
-      "id": "r4",
+      "id": "r3",
       "heading": "Our continued initiatives to increase operating efficiencies may not be successful in offsetting any future inflationary pressures on our operating costs and capital expenditures.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -67,9 +57,9 @@
       ]
     },
     {
-      "id": "r5",
+      "id": "r4",
       "heading": "Reserve estimates depend on many interpretations and assumptions. Any significant inaccuracies in these interpretations and assumptions could cause the reported quantities of our reserves to be materially misstated.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -77,9 +67,9 @@
       "mitigations": []
     },
     {
-      "id": "r6",
+      "id": "r5",
       "heading": "If we fail to acquire or find sufficient additional reserves over time, our reserves and production will decline from their current levels.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -87,9 +77,9 @@
       "mitigations": []
     },
     {
-      "id": "r7",
+      "id": "r6",
       "heading": "Our ability to declare and pay regular or special dividends on our common stock and repurchase shares of our common stock is subject to certain factors and considerations.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -97,9 +87,9 @@
       "mitigations": []
     },
     {
-      "id": "r8",
+      "id": "r7",
       "heading": "Our hedging activities may prevent us from fully benefiting from increases in crude oil, NGLs and natural gas prices and may expose us to other risks, including counterparty risk, and our future production may not be sufficiently protected from any declines in commodity prices by our existing or future hedging arrangements.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -112,9 +102,9 @@
       ]
     },
     {
-      "id": "r9",
+      "id": "r8",
       "heading": "The inability of our customers and other contractual counterparties to satisfy their obligations to us may have a material and adverse effect on us.",
-      "category": null,
+      "category": "Risks Related to our Financial Condition, Results of Operations and Cash Flows",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -122,7 +112,7 @@
       "mitigations": []
     },
     {
-      "id": "r10",
+      "id": "r9",
       "heading": "Drilling crude oil and natural gas wells is a high-risk activity and subjects us to a variety of risks that we cannot control.",
       "category": "Risks Related to our Operations",
       "theme": "other",
@@ -132,7 +122,7 @@
       "mitigations": []
     },
     {
-      "id": "r11",
+      "id": "r10",
       "heading": "Our crude oil, NGLs and natural gas operations and supporting activities and operations involve many risks and expose us to potential losses and liabilities, and insurance may not fully protect us against these risks and potential losses and liabilities.",
       "category": "Risks Related to our Operations",
       "theme": "other",
@@ -147,7 +137,7 @@
       ]
     },
     {
-      "id": "r12",
+      "id": "r11",
       "heading": "Our ability to sell and deliver our crude oil, NGLs and natural gas production could be materially and adversely affected if adequate gathering, processing, compression, storage, transportation, refining, liquefaction and export facilities and equipment are unavailable.",
       "category": "Risks Related to our Operations",
       "theme": "supply_chain",
@@ -157,7 +147,7 @@
       "mitigations": []
     },
     {
-      "id": "r13",
+      "id": "r12",
       "heading": "A portion of our crude oil, NGLs and natural gas production may be subject to interruptions that could have a material and adverse effect on us.",
       "category": "Risks Related to our Operations",
       "theme": "market",
@@ -167,7 +157,7 @@
       "mitigations": []
     },
     {
-      "id": "r14",
+      "id": "r13",
       "heading": "Our operations are substantially dependent upon the availability of water. Restrictions or limitations on our ability to obtain water may have a material and adverse effect on our financial condition, results of operations and cash flows.",
       "category": "Risks Related to our Operations",
       "theme": "water",
@@ -177,7 +167,7 @@
       "mitigations": []
     },
     {
-      "id": "r15",
+      "id": "r14",
       "heading": "If we acquire crude oil, NGLs or natural gas properties, our failure to fully identify existing and potential issues, to accurately estimate reserves, production rates or costs, or to effectively integrate the acquired properties into our operations could materially and adversely affect our business, financial condition and results of operations.",
       "category": "Risks Related to our Operations",
       "theme": "market",
@@ -192,7 +182,7 @@
       ]
     },
     {
-      "id": "r16",
+      "id": "r15",
       "heading": "Competition in the oil and gas exploration and production industry is intense, and some of our competitors have greater resources than we have.",
       "category": "Risks Related to our Operations",
       "theme": "market",
@@ -202,9 +192,19 @@
       "mitigations": []
     },
     {
+      "id": "r16",
+      "heading": "Developments and concerns related to climate change may have a material and adverse effect on us.",
+      "category": "Risks Related to Sustainability, Regulatory and Legal Matters",
+      "theme": "climate_transition",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
       "id": "r17",
-      "heading": "Risks Related to Sustainability, Regulatory and Legal Matters",
-      "category": "Risks Related to our Operations",
+      "heading": "Regulatory, legislative and policy changes may materially and adversely affect the oil and gas exploration and production industry.",
+      "category": "Risks Related to Sustainability, Regulatory and Legal Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -213,28 +213,8 @@
     },
     {
       "id": "r18",
-      "heading": "Developments and concerns related to climate change may have a material and adverse effect on us.",
-      "category": "Risks Related to our Operations",
-      "theme": "climate_transition",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r19",
-      "heading": "Regulatory, legislative and policy changes may materially and adversely affect the oil and gas exploration and production industry.",
-      "category": "Risks Related to our Operations",
-      "theme": "regulation",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r20",
       "heading": "We incur certain costs to comply with government regulations, particularly regulations relating to environmental protection and safety, and could incur even greater costs in the future.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Sustainability, Regulatory and Legal Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -247,9 +227,9 @@
       ]
     },
     {
-      "id": "r21",
+      "id": "r19",
       "heading": "Regulations, government policies and government and corporate initiatives relating to greenhouse gas emissions and climate change could have a significant impact on our operations and we could incur significant cost in the future to comply.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Sustainability, Regulatory and Legal Matters",
       "theme": "climate_transition",
       "section": "Item 1A",
       "change": null,
@@ -257,9 +237,9 @@
       "mitigations": []
     },
     {
-      "id": "r22",
+      "id": "r20",
       "heading": "Our initiatives, targets and ambitions related to emissions and other environmental or safety-related matters, including our related public statements and disclosures, are subject to various factors, contingencies and uncertainties and may expose us to certain risks.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Sustainability, Regulatory and Legal Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -267,9 +247,9 @@
       "mitigations": []
     },
     {
-      "id": "r23",
+      "id": "r21",
       "heading": "Tax laws and regulations, including those applicable specifically to crude oil and natural gas exploration and production companies, may change over time, and such changes could materially and adversely affect our business, cash flows, results of operations and financial condition.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Sustainability, Regulatory and Legal Matters",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -282,19 +262,9 @@
       ]
     },
     {
-      "id": "r24",
-      "heading": "Risks Related to Our International Operations",
-      "category": "Risks Related to our Operations",
-      "theme": "geopolitical",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r25",
+      "id": "r22",
       "heading": "We operate in other countries and, as a result, are subject to certain political, economic, competitive and other risks.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Our International Operations",
       "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
@@ -302,19 +272,9 @@
       "mitigations": []
     },
     {
-      "id": "r26",
-      "heading": "Risks Related to Cybersecurity and Other External Factors",
-      "category": "Risks Related to our Operations",
-      "theme": "cyber",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r27",
+      "id": "r23",
       "heading": "Our business could be materially and adversely affected by security threats, including cyber threats and cyber attacks, and other disruptions.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Cybersecurity and Other External Factors",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -339,9 +299,9 @@
       ]
     },
     {
-      "id": "r28",
+      "id": "r24",
       "heading": "Terrorist activities and military and other actions could materially and adversely affect us.",
-      "category": "Risks Related to our Operations",
+      "category": "Risks Related to Cybersecurity and Other External Factors",
       "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
