@@ -204,17 +204,33 @@ def _identity_step(settings: Settings, run_store: RunStore) -> Step:
 def _report_step(settings: Settings) -> Step:
     from arp.llm.factory import build_llm_client
 
-    def report_start(_launch_key: str | None, *, source_ids: list[str], template_id: str | None = None) -> str:
+    def report_start(launch_key: str | None, *, source_ids: list[str], template_id: str | None = None,
+                     title: str = "Research plan report", goal: str = "", qualitative_notes: str = "",
+                     profile: str = "committee", purpose: str = "recommendation", detail: str = "balanced",
+                     theme: str = "light") -> str:
         # shortcut: a report manifest has no params to carry the launch key, so a crash inside create_and_plan leaves
         # an unused report and the resumed step plans another.
         from arp.reporting.service import ReportingService
-        from arp.schemas.reporting import ReportRequest, RunRef
+        from arp.schemas.reporting import (
+            DeckSettings,
+            LayoutInstructions,
+            OutputFormat,
+            PresentationOrigin,
+            ReportRequest,
+            RunRef,
+        )
         from arp.storage.factories import get_reporting_store
 
-        request = ReportRequest(title="Research plan report", qualitative_notes="", template_id=template_id,
-                                run_refs=[RunRef(kind="run", ref_id=i) for i in source_ids])
-        manifest = asyncio.run(ReportingService(get_reporting_store()).create_and_plan(request,
-                                                                                         build_llm_client(settings)))
+        request = ReportRequest(title=title, goal=goal, qualitative_notes=qualitative_notes, template_id=template_id,
+                                run_refs=[RunRef(kind="run", ref_id=i) for i in source_ids],
+                                layout=LayoutInstructions(output_format=OutputFormat.HOUSE_DECK, theme=theme),
+                                deck=DeckSettings(profile=profile, purpose=purpose, detail=detail))
+        # The launch key is plan:<plan_id>:v<version>:<seq>:a<attempt>; a direct call has none.
+        plan_id = launch_key.split(":")[1] if launch_key else None
+        origin = PresentationOrigin(source_kind="plan", source_id=plan_id,
+                                    created_by=f"plan:{plan_id}" if plan_id else "system")
+        manifest = asyncio.run(ReportingService(get_reporting_store()).create_and_plan(
+            request, build_llm_client(settings), presentation=origin))
         return manifest.report_id
 
     def report_finish(report_id: str, **_params: Any) -> dict[str, Any]:
