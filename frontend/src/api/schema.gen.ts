@@ -4651,6 +4651,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Themes
+         * @description R&D Lab: a Theme Dossier with its candidate, ratified taxonomy and activities, approved research notes and the
+         *     3-layer company exposure (`direct`, `supply_chain`, `io_indirect`) of the newest completed theme run.
+         */
+        post: operations["query_themes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/query/traverse-relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Traverse Relations
+         * @description Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an
+         *     unconfigured store answers `available: false` with its `unavailable_reason`.
+         */
+        post: operations["traverse_relations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/smart-search": {
         parameters: {
             query?: never;
@@ -6812,6 +6854,15 @@ export interface components {
              * @description core_sectors with no entry in any loaded crosswalk table -- shown for transparency rather than silently dropped.
              */
             unmapped_sectors?: string[];
+        };
+        /** ActivitySummary */
+        ActivitySummary: {
+            /** Activity Id */
+            activity_id: string;
+            /** In Scope Description */
+            in_scope_description: string;
+            /** Name */
+            name: string;
         };
         /**
          * ActivityTier
@@ -9452,6 +9503,19 @@ export interface components {
             /** Criteria Text */
             criteria_text: string;
         };
+        /** EmergingCandidateSummary */
+        EmergingCandidateSummary: {
+            /** Description */
+            description: string;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Theme Id */
+            theme_id: string;
+            /** Theme Name */
+            theme_name: string;
+        };
         /** EmergingThemesRunRequest */
         EmergingThemesRunRequest: {
             /** Companies */
@@ -9621,6 +9685,8 @@ export interface components {
             created_at: string;
             /** Error */
             error: string | null;
+            /** Final Artifact Id */
+            final_artifact_id?: string | null;
             /** Id */
             id: string;
             /**
@@ -10330,6 +10396,13 @@ export interface components {
          * @enum {string}
          */
         IndicatorCategory: "target" | "governance" | "strategy" | "tracking";
+        /** IndirectExposure */
+        IndirectExposure: {
+            /** Downstream */
+            downstream: number;
+            /** Upstream */
+            upstream: number;
+        };
         /** InstantiateRequest */
         InstantiateRequest: {
             /** Source */
@@ -10822,6 +10895,19 @@ export interface components {
             /** Source Id */
             source_id: string;
         };
+        /** NoteCitationRef */
+        NoteCitationRef: {
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote: string;
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+        };
         /** NoteCreate */
         NoteCreate: {
             /** Company Id */
@@ -10842,6 +10928,17 @@ export interface components {
             citations: components["schemas"]["NoteCitation"][];
             /** Item Id */
             item_id?: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** NoteItemSummary */
+        NoteItemSummary: {
+            /** Citations */
+            citations: components["schemas"]["NoteCitationRef"][];
+            /** Section */
+            section: string;
             /** Text */
             text: string;
             /** Title */
@@ -11728,6 +11825,58 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["EngagementRow"][];
         };
+        /** QueryThemesRequest */
+        QueryThemesRequest: {
+            /** Company Ids */
+            company_ids?: string[] | null;
+            /** Dossier Id */
+            dossier_id?: string | null;
+            /**
+             * Include Exposures
+             * @default true
+             */
+            include_exposures: boolean;
+            /**
+             * Include Notes
+             * @default false
+             */
+            include_notes: boolean;
+            /**
+             * Min Tier
+             * @description Keep exposures whose best exposure estimate is at least this.
+             */
+            min_tier?: ("pure_play" | "significant" | "minor" | "none") | null;
+            /** Taxonomy Id */
+            taxonomy_id?: string | null;
+            /**
+             * Trust Floor
+             * @default accepted
+             * @enum {string}
+             */
+            trust_floor: "published" | "accepted" | "include_unreviewed" | "include_proxies" | "include_simulated";
+        };
+        /** QueryThemesResponse */
+        QueryThemesResponse: {
+            /**
+             * Activities
+             * @default []
+             */
+            activities: components["schemas"]["ActivitySummary"][];
+            candidate?: components["schemas"]["EmergingCandidateSummary"] | null;
+            dossier?: components["schemas"]["ThemeDossierSummary"] | null;
+            /**
+             * Exposures
+             * @default []
+             */
+            exposures: components["schemas"]["ThemeExposure"][];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["ThemeNoteSummary"][];
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            taxonomy?: components["schemas"]["TaxonomySummary"] | null;
+        };
         /** RankMove */
         RankMove: {
             /** Company */
@@ -12069,11 +12218,51 @@ export interface components {
             /** Sheet */
             sheet: string;
         };
+        /** RelationEdge */
+        RelationEdge: {
+            /**
+             * Attributes
+             * @default {}
+             */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Hop */
+            hop: number;
+            /**
+             * Source
+             * @description Canonical id (company UUID, value-chain node id); None when unmapped.
+             */
+            source: string | null;
+            /**
+             * Source Key
+             * @description The key in the backing store (Neo4j issuer key, EXIOBASE node id).
+             */
+            source_key: string;
+            source_kind: components["schemas"]["EntityKind"];
+            /** Target */
+            target: string | null;
+            /** Target Key */
+            target_key: string;
+            target_kind: components["schemas"]["EntityKind"];
+        };
         /**
          * RelationKind
          * @enum {string}
          */
         RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING";
+        /** RelationResult */
+        RelationResult: {
+            /** Available */
+            available: boolean;
+            /**
+             * Edges
+             * @default []
+             */
+            edges: components["schemas"]["RelationEdge"][];
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
         /** RelationSpec */
         RelationSpec: {
             /** Attributes */
@@ -13799,6 +13988,19 @@ export interface components {
          * @enum {string}
          */
         TaxonomyStatus: "draft" | "ratified";
+        /** TaxonomySummary */
+        TaxonomySummary: {
+            /** Name */
+            name: string;
+            /** Ratified By */
+            ratified_by: string | null;
+            /** Status */
+            status: string;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
+        };
         /** Technology */
         Technology: {
             /** Citations */
@@ -13846,6 +14048,57 @@ export interface components {
             /** Thresholds */
             thresholds?: components["schemas"]["Threshold"][];
         };
+        /** ThemeDossierSummary */
+        ThemeDossierSummary: {
+            /** Dossier Id */
+            dossier_id: string;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Status */
+            status: string;
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+        };
+        /** ThemeExposure */
+        ThemeExposure: {
+            /**
+             * Company Id
+             * @description Canonical company UUID; None when the run company does not bridge.
+             */
+            company_id: string | null;
+            /**
+             * Company Key
+             * @description The company's id in the theme run.
+             */
+            company_key: string;
+            /**
+             * Direct
+             * @description Layer 1: direct revenue share (percent).
+             */
+            direct: number | null;
+            /**
+             * Exposure Tier
+             * @enum {string}
+             */
+            exposure_tier: "pure_play" | "significant" | "minor" | "none";
+            /** @description Layer 3: input-output (Leontief/Ghosh) exposure. */
+            io_indirect: components["schemas"]["IndirectExposure"] | null;
+            /** Issuer Key */
+            issuer_key: string;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Supply Chain
+             * @description Layer 2: revenue from exposed customers via SUPPLIES_TO.
+             */
+            supply_chain: number | null;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+        };
         /** ThemeLayerRow */
         ThemeLayerRow: {
             /** In Run */
@@ -13889,6 +14142,26 @@ export interface components {
             /** Run Id */
             run_id: string;
             weights: components["schemas"]["LayerWeights"];
+        };
+        /** ThemeNoteSummary */
+        ThemeNoteSummary: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /**
+             * Citations
+             * @description Every citation of the note's items, in item order.
+             */
+            citations: components["schemas"]["NoteCitationRef"][];
+            /** Items */
+            items: components["schemas"]["NoteItemSummary"][];
+            /** Round */
+            round: number;
+            /** Status */
+            status: string;
+            /** Taxonomy Version */
+            taxonomy_version: number;
         };
         /** Threshold */
         Threshold: {
@@ -14065,6 +14338,39 @@ export interface components {
             /** Question */
             question: string;
             walk_or_talk: components["schemas"]["WalkOrTalk"];
+        };
+        /** TraverseRelationsRequest */
+        TraverseRelationsRequest: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Depth
+             * @default 1
+             */
+            depth: number;
+            /** Relations */
+            relations: components["schemas"]["RelationKind"][];
+            /**
+             * Start Ids
+             * @default []
+             */
+            start_ids: string[];
+            /** @default Company */
+            start_kind: components["schemas"]["EntityKind"];
+            /**
+             * Trust Floor
+             * @default accepted
+             * @enum {string}
+             */
+            trust_floor: "published" | "accepted" | "include_unreviewed" | "include_proxies" | "include_simulated";
+        };
+        /** TraverseRelationsResponse */
+        TraverseRelationsResponse: {
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Relations */
+            relations: {
+                [key: string]: components["schemas"]["RelationResult"];
+            };
         };
         /** TrendPoint */
         TrendPoint: {
@@ -23541,6 +23847,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryStewardshipResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_themes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryThemesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryThemesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    traverse_relations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraverseRelationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraverseRelationsResponse"];
                 };
             };
             /** @description Validation Error */

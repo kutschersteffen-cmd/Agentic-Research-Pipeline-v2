@@ -10,8 +10,8 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.agent import golden
-from arp.agent.explorations import _ts
 from arp.config import Settings
+from arp.platform.semantic.openapi_sdk import ts_type
 
 
 def test_load_cases_skips_blank_lines(tmp_path):
@@ -34,7 +34,7 @@ def test_a_model_error_fails_the_case(monkeypatch):
 def test_tool_route_serves_the_sandbox_tools_from_this_process():
     with golden.tool_route() as origin:
         assert httpx.get(f"{origin}/health").json() == {"ok": True}
-        res = httpx.post(f"{origin}/api/sandbox/tools/transition_plan", json={})
+        res = httpx.post(f"{origin}/api/sandbox/tools/resolve_entities", json={})
         assert res.status_code == 401  # no execution token
     assert not golden._answers(origin)
 
@@ -117,8 +117,30 @@ def test_cli_prints_each_case_and_gates_on_min_pass(monkeypatch, tmp_path, fails
 
 
 def test_ts_writes_enums_and_constants():
-    assert _ts({"enum": ["a", 1]}, {}) == '"a" | 1'
-    assert _ts({"const": "x"}, {}) == '"x"'
-    assert _ts({"const": 2}, {}) == "2"
-    assert _ts({"type": "array", "items": {"anyOf": [{"type": "string"}, {"type": "null"}]}}, {}) == "(string | null)[]"
-    assert _ts({"type": "object"}, {}) == "Record<string, unknown>"
+    assert ts_type({"enum": ["a", 1]}) == '"a" | 1'
+    assert ts_type({"const": "x"}) == '"x"'
+    assert ts_type({"const": 2}) == "2"
+    assert ts_type({"type": "array", "items": {"anyOf": [{"type": "string"}, {"type": "null"}]}}) == "(string | null)[]"
+    assert ts_type({"type": "object"}) == "Record<string, unknown>"
+
+
+def test_the_shared_secret_reaches_the_sandbox_it_starts(monkeypatch, tmp_path):
+    started = {}
+
+    class Proc:
+        def terminate(self):
+            pass
+
+        def wait(self, timeout):
+            return 0
+
+    monkeypatch.setattr(golden, "SANDBOX_DIR", tmp_path)
+    (tmp_path / "node_modules").mkdir()
+    monkeypatch.setattr(golden, "_answers", lambda url: False)
+    monkeypatch.setattr(golden, "_wait", lambda url, what: None)
+    monkeypatch.setattr(golden.shutil, "which", lambda name: "/bin/npm")
+    monkeypatch.setattr(golden.subprocess, "run", lambda cmd, env, **kw: None)
+    monkeypatch.setattr(golden.subprocess, "Popen", lambda cmd, cwd, env, **kw: started.update(env=env) or Proc())
+    with golden.sandbox_service(Settings(sandbox_url="http://127.0.0.1:8799", sandbox_shared_secret="s3"), "http://a"):
+        pass
+    assert started["env"]["ARP_SANDBOX_SHARED_SECRET"] == "s3"
