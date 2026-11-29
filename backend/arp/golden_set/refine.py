@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.refine.agent import _SYSTEM, RefineOps, build_prompt
 
 _ORDERED = ("move_slide", "delete_slide")  # slide numbers shift, so these ops are order-sensitive

@@ -8,8 +8,8 @@ import pytest
 from arp.config import Settings
 from arp.extraction.evidence_gate import EvidenceGate, GateAnswer, gate_run
 from arp.extraction.pipeline import input_settings
-from arp.llm.base import LLMUsage
 from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocType, DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 

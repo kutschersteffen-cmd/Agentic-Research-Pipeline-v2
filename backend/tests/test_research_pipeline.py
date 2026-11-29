@@ -550,7 +550,7 @@ async def test_resume_theme_run_unknown_universe_path_raises(tmp_path, fake_llm,
 
 
 def test_model_chosen_isic_queues_sector_code_item():
-    from arp.llm.base import LLMUsage
+    from arp.platform.llm.base import LLMUsage
     from arp.research.pipeline import CompanyMatchesResult, theme_review_items
 
     c = CompanyRef(company_id="C1", name="Acme")

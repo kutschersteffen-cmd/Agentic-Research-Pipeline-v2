@@ -28,9 +28,9 @@ from google.genai import errors, types
 from pydantic import ValidationError
 from pydantic_core import PydanticCustomError
 
-from arp.llm.base import LLMClient, LLMUsage, T
 from arp.llm.cache import DiskLLMCache
 from arp.llm.langchain_client import _MAX_NETWORK_RETRIES, _drop_invalid_list_items, _format_validation_errors
+from arp.platform.llm.base import LLMClient, LLMUsage, T
 
 _MAX_OUTPUT_CAP = 65_536
 

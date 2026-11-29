@@ -237,8 +237,8 @@ async def test_cost_includes_the_finished_calls_of_a_company_in_progress(client,
 
     from arp.job_runtime.batch_runner import run_company_batch
     from arp.job_runtime.job_manager import JobManager
-    from arp.llm.base import LLMUsage
     from arp.platform.cost_tracker import estimate_cost_usd
+    from arp.platform.llm.base import LLMUsage
     from arp.schemas.common import CompanyRef
 
     calls = [LLMUsage(input_tokens=400_000, output_tokens=10_000, model="stand-in"),

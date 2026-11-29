@@ -6,11 +6,11 @@ from pydantic import BaseModel, Field, ValidationError
 
 from arp.config import Settings
 from arp.extraction.steps import MODES, StepSettings, pipeline_shape
-from arp.llm.base import LLMUsage
 from arp.llm.factory import build_llm_client
 from arp.llm.gemini_client import GeminiClient
 from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform.llm.base import LLMUsage
 
 
 class Answer(BaseModel):

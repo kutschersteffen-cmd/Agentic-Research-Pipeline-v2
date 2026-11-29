@@ -9,7 +9,7 @@ from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes.context_brief import _ContextBriefDraft, _pct, isic_division, isic_divisions
 from arp.emerging_themes.ingestion.base import MentionSource
 from arp.emerging_themes.pipeline import create_emerging_themes_run, execute_emerging_themes_run, load_candidates_with_status
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
     ActionType,

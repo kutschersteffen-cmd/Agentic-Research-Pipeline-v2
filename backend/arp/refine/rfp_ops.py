@@ -9,7 +9,7 @@ from datetime import date
 
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.refine.turns import save_progress
 from arp.rfp import store
 from arp.rfp.documents import active as active_documents

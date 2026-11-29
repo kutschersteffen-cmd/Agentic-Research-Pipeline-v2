@@ -16,9 +16,9 @@ from arp.discovery.identity_pipeline import create_identity_run
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, run_lease
-from arp.llm.base import LLMUsage
 from arp.llm.batching_client import BatchingLLMClient
 from arp.orchestration.resume import NotResumable, resume_run
+from arp.platform.llm.base import LLMUsage
 from arp.research.pipeline import CompanyMatchesResult, create_theme_run
 from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.schemas.common import CompanyRef, JobStatus
