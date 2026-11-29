@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PROJECT, workbench, type Citation } from "../../lib/transitionWorkbench";
 
 type Result = { source_id: string; title: string; url: string; snippet: string; authority_score: number };
@@ -19,6 +19,19 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<{ value: Record<string, unknown>; ungrounded: string[]; stored: boolean } | null>(null);
   const r = workbench.research;
+
+  // Pick up the project's latest session, so approved sources survive a reload and are shared between analysts.
+  useEffect(() => {
+    let live = true;
+    r.latestSession(PROJECT).then((s) => {
+      if (!live || !s.session_id) return;
+      session.current ??= s.session_id;
+      if (session.current !== s.session_id) return;
+      setApproved((a) => [...a, ...s.approved.filter((x) => !a.some((y) => y.source_id === x.source_id))
+        .map((x) => ({ source_id: x.source_id, title: x.title ?? x.source_id, isDoc: x.doc_id != null }))]);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [r]);
 
   async function withSession<T>(what: string, f: (sid: string) => Promise<T>): Promise<T | undefined> {
     setBusy(what);

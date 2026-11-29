@@ -26,6 +26,7 @@ from arp.domains.transition.research import (
     document,
     draft_for_session,
     extract,
+    latest_session,
     search,
     upload,
 )
@@ -70,6 +71,7 @@ __all__ = [
     "create_project",
     "create_scorecard",
     "create_session",
+    "latest_session",
     "current_cell",
     "document",
     "draft_for_session",

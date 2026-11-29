@@ -40,25 +40,31 @@ start_api() {  # from backend/, with the environment exported above plus the san
 }
 
 start_sandbox() {  # the sandbox proxy (sandbox/server.mjs, :8790): an empty environment apart from PATH, HOME, its backend
-  # (ARP_SANDBOX_BACKEND, only `deno` is built) and its own shared secret. It starts its workerd worker and a warm Deno
-  # (Pyodide) worker itself; no Docker.
+  # (ARP_SANDBOX_BACKEND: deno, or node for hosts without Deno), ARP_SANDBOX_PYTHON when set, and its own shared secret.
+  # It starts its workerd worker and a warm Tier B (Pyodide) worker itself; no Docker.
   cd "$root/sandbox"
   [ -d node_modules ] || npm ci --no-audit --no-fund >"$state/sandbox-install.log" 2>&1
   npm run build >/dev/null
   nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL=http://127.0.0.1:8000 ARP_SANDBOX_BACKEND="${ARP_SANDBOX_BACKEND:-deno}" \
-    ARP_SANDBOX_SHARED_SECRET="$(cat "$state/sandbox_secret")" node server.mjs >"$state/sandbox.log" 2>&1 &
+    ${ARP_SANDBOX_PYTHON:+ARP_SANDBOX_PYTHON="$ARP_SANDBOX_PYTHON"} ARP_SANDBOX_SHARED_SECRET="$(cat "$state/sandbox_secret")" node server.mjs >"$state/sandbox.log" 2>&1 &
   echo $! >"$state/sandbox.pid"
 }
 
 case "${1:-up}" in
   up)
-    # Tier B of the sandbox runs Python in Pyodide under Deno; the pinned version is in sandbox/py/versions.json.
-    if ! deno --version 2>/dev/null | grep -q '^deno 2\.'; then
-      echo "deno 2.x is required for the sandbox (ARP_SANDBOX_BACKEND=deno)" >&2
-      exit 1
+    if [ "${ARP_SANDBOX_BACKEND:-deno}" = node ]; then
+      # Backend node (no Deno): Tier B runs Pyodide under Node 22 behind sandbox/py/no_net.py.
+      (cd "$root/sandbox/py" && node fetch_pyodide.mjs >"$state/fetch-pyodide.log" 2>&1) \
+        || { echo "node fetch_pyodide.mjs failed; last log lines:" >&2; tail -20 "$state/fetch-pyodide.log" >&2; exit 1; }
+    else
+      # Tier B of the sandbox runs Python in Pyodide under Deno; the pinned version is in sandbox/py/versions.json.
+      if ! deno --version 2>/dev/null | grep -q '^deno 2\.'; then
+        echo "deno 2.x is required for the sandbox (ARP_SANDBOX_BACKEND=deno)" >&2
+        exit 1
+      fi
+      (cd "$root/sandbox/py" && deno task fetch-pyodide >"$state/fetch-pyodide.log" 2>&1) \
+        || { echo "deno task fetch-pyodide failed; last log lines:" >&2; tail -20 "$state/fetch-pyodide.log" >&2; exit 1; }
     fi
-    (cd "$root/sandbox/py" && deno task fetch-pyodide >"$state/fetch-pyodide.log" 2>&1) \
-      || { echo "deno task fetch-pyodide failed; last log lines:" >&2; tail -20 "$state/fetch-pyodide.log" >&2; exit 1; }
     # A fresh random secret per run for the API and the sandbox (X-Sandbox-Secret); restart-api reuses it.
     (umask 077 && printf %s "${ARP_SANDBOX_SHARED_SECRET:-$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')}" \
       >"$state/sandbox_secret")

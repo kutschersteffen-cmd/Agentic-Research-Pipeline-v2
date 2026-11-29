@@ -41,12 +41,21 @@ _DOCX_SUFFIXES = {".docx"}
 _PARSER_LOGIC_VERSION = 3  # bumped: table spans from Docling's table structure (E45)
 
 
-@functools.lru_cache(maxsize=1)
+# Set once docling failed to load in this process: PDFs are then read with pypdf (sticky, so docling is not retried).
+_plain_pdf = False
+
+
 def parser_version() -> str:
     """Identifies exactly what produced a DocumentContentStore row, so a
     library upgrade (or a bump to _PARSER_LOGIC_VERSION) orphans old cache
     entries instead of silently mixing parse outputs from two different
-    parser behaviors under one key."""
+    parser behaviors under one key. Once PDFs fall back to pypdf, the
+    version says so, so plain parses never stand in for docling's."""
+    return _docling_parser_version() + ("|pdf=pypdf" if _plain_pdf else "")
+
+
+@functools.lru_cache(maxsize=1)
+def _docling_parser_version() -> str:
     parts = [f"logic={_PARSER_LOGIC_VERSION}"]
     for pkg in ("docling", "docling-core", "trafilatura", "openpyxl"):
         try:
@@ -83,7 +92,17 @@ def _docling_converter(ocr: bool = True):
 def _has_text_layer(path: Path, sample: int = 5, min_chars: int = 50) -> bool:
     """Most sampled pages carry extractable text, so OCR would only re-read what is already
     there (and costs most of the parse time). A scanned PDF has next to none."""
-    import pypdfium2
+    try:
+        import pypdfium2
+    except ImportError:  # comes with the [parsing] extra; without it, pypdf reads the sample pages
+        from pypdf import PdfReader
+        from pypdf.errors import PyPdfError
+
+        try:
+            pages = PdfReader(path).pages[:sample]
+            return len(pages) > 0 and sum(len((p.extract_text() or "").strip()) >= min_chars for p in pages) * 2 >= len(pages)
+        except PyPdfError:
+            return False
 
     try:
         pdf = pypdfium2.PdfDocument(str(path))
@@ -208,11 +227,32 @@ def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:
     reported invalid and raises, same as before, and is caught by the
     caller as a normal per-file parse error.
     """
-    remote = compute_client.parse_pdf(path, parser_version())
+    global _plain_pdf
+    remote = compute_client.parse_pdf(path, _docling_parser_version())
     if remote is not None:
         _parse_facts.compute = True
         return remote
-    return _extract_pdf_text_local(path)
+    if not _plain_pdf:
+        try:
+            return _extract_pdf_text_local(path)
+        except (ImportError, OSError) as exc:  # no [parsing] extra, or its layout model can't be downloaded (offline)
+            _plain_pdf = True
+            logger.warning("Docling is not usable (%s: %s); PDFs are read as plain text with pypdf, without tables",
+                           type(exc).__name__, exc)
+    _parse_facts.plain = True
+    return _extract_pdf_text_plain(path)
+
+
+def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+    """The PDF's text layer page by page with pypdf: no layout model, no tables, no OCR."""
+    from pypdf import PdfReader
+
+    parts = [page.extract_text() or "" for page in PdfReader(path).pages]
+    page_breaks, cursor = [], 0
+    for text in parts:
+        page_breaks.append(cursor)
+        cursor += len(text) + 2  # matches the "\n\n" join below
+    return "\n\n".join(parts), page_breaks, []
 
 
 def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:
@@ -308,7 +348,7 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
     table_spans = rest[0] if rest else []
     suffix = path.suffix.lower()
     if suffix in _PDF_SUFFIXES:
-        parser = "compute" if facts.get("compute") else "docling"
+        parser = "compute" if facts.get("compute") else "pypdf" if facts.get("plain") else "docling"
     elif suffix in _DOCX_SUFFIXES:
         parser = "docling"
     elif suffix in _HTML_SUFFIXES:
@@ -336,6 +376,11 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
 
 def parse_file_to_text(path: Path) -> str:
     return parse_file_to_text_with_pages(path)[0]
+
+
+class _ParsedAsPlain(Exception):
+    def __init__(self, result: tuple) -> None:
+        self.result = result
 
 
 class LocalFileDocumentSource(DocumentSource):
@@ -377,9 +422,19 @@ class LocalFileDocumentSource(DocumentSource):
         own random default -- exactly today's behavior.
         """
         if self._content_store is not None:
-            parsed = self._content_store.get_or_parse(
-                file_path, parser_version=parser_version(), parse=parse_file_with_report
-            )
+            version = parser_version()
+
+            def parse(path: Path) -> tuple:
+                out = parse_file_with_report(path)
+                if parser_version() != version:  # docling failed during this parse: store it under the pypdf version
+                    raise _ParsedAsPlain(out)
+                return out
+
+            try:
+                parsed = self._content_store.get_or_parse(file_path, parser_version=version, parse=parse)
+            except _ParsedAsPlain as plain:
+                parsed = self._content_store.get_or_parse(
+                    file_path, parser_version=parser_version(), parse=lambda _path, result=plain.result: result)
             doc_id = derive_doc_id(company_id, doc_type.value, parsed.content_key)
             doc_id = self._content_store.register_document(
                 doc_id=doc_id,

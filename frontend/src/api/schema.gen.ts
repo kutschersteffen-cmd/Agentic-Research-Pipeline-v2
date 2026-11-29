@@ -5717,6 +5717,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/themes/risk-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Risk Run */
+        post: operations["start_risk_run_api_themes_risk_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/themes/runs": {
         parameters: {
             query?: never;
@@ -5838,6 +5855,26 @@ export interface paths {
         };
         /** Get Theme Review Queue */
         get: operations["get_theme_review_queue_api_themes_runs__run_id__review_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/themes/runs/{run_id}/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Theme Risk
+         * @description The risk assessments of a risk theme run (`POST /api/themes/risk-runs`), with a count per label.
+         */
+        get: operations["get_theme_risk_api_themes_runs__run_id__risk_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6658,6 +6695,23 @@ export interface paths {
         put?: never;
         /** Create Research Session */
         post: operations["create_research_session_api_transition_projects__project_id__research_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/research/sessions/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Research Session */
+        get: operations["latest_research_session_api_transition_projects__project_id__research_sessions_latest_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13662,6 +13716,64 @@ export interface components {
             /** Written By */
             written_by?: string | null;
         };
+        /** RiskAssessment */
+        RiskAssessment: {
+            /** Channels */
+            channels: string[];
+            /** Company Id */
+            company_id: string;
+            disclosure: components["schemas"]["RiskDisclosure"] | null;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "exposed_disclosed" | "exposed_undisclosed" | "not_exposed" | "not_assessed";
+            /** Mitigation */
+            mitigation: ("stated" | "none_stated") | null;
+            /** Mitigation Quotes */
+            mitigation_quotes?: string[];
+            /** Name */
+            name: string;
+        };
+        /** RiskCounts */
+        RiskCounts: {
+            /**
+             * Exposed Disclosed
+             * @default 0
+             */
+            exposed_disclosed: number;
+            /**
+             * Exposed Undisclosed
+             * @default 0
+             */
+            exposed_undisclosed: number;
+            /**
+             * Not Assessed
+             * @default 0
+             */
+            not_assessed: number;
+            /**
+             * Not Exposed
+             * @default 0
+             */
+            not_exposed: number;
+        };
+        /** RiskDisclosure */
+        RiskDisclosure: {
+            /** Doc Id */
+            doc_id: string;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote: string;
+            /** Term */
+            term: string;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "risk_section" | "document";
+        };
         /** RiskFactorOut */
         RiskFactorOut: {
             /** Category */
@@ -13697,6 +13809,42 @@ export interface components {
             fact_id: number;
             /** Quote */
             quote: string;
+        };
+        /** RiskResults */
+        RiskResults: {
+            counts: components["schemas"]["RiskCounts"];
+            /** Results */
+            results: components["schemas"]["RiskAssessment"][];
+            /** Topic */
+            topic: string;
+        };
+        /**
+         * RiskRunRequest
+         * @description The stable entry point for Theme Radar 21c: keys change only through a spec that names it.
+         */
+        RiskRunRequest: {
+            /**
+             * Batch
+             * @default false
+             */
+            batch: boolean;
+            /** Companies */
+            companies?: components["schemas"]["CompanyRef"][] | null;
+            /** Search Terms */
+            search_terms: string[];
+            /** Topic */
+            topic: string;
+            /** Universe Path */
+            universe_path?: string | null;
+        };
+        /** RiskRunStarted */
+        RiskRunStarted: {
+            /** Company Count */
+            company_count: number;
+            /** Run Id */
+            run_id: string;
+            /** Theme Id */
+            theme_id: string;
         };
         /** RndResultOut */
         RndResultOut: {
@@ -14901,12 +15049,23 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * Kind
+             * @default activity
+             * @enum {string}
+             */
+            kind: "activity" | "risk";
+            /**
              * Kpis
              * @default []
              */
             kpis: components["schemas"]["FieldDefinition"][];
             /** Name */
             name: string;
+            /**
+             * Risk Terms
+             * @description Risk themes: the terms that count as naming the risk.
+             */
+            risk_terms?: string[];
             /**
              * Scope
              * @default
@@ -26769,6 +26928,39 @@ export interface operations {
             };
         };
     };
+    start_risk_run_api_themes_risk_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskRunStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_theme_run_api_themes_runs_post: {
         parameters: {
             query?: never;
@@ -26992,6 +27184,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_theme_risk_api_themes_runs__run_id__risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskResults"];
                 };
             };
             /** @description Validation Error */
@@ -28504,6 +28727,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_research_session_api_transition_projects__project_id__research_sessions_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

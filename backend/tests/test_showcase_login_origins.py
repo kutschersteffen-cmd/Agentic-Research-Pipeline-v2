@@ -157,28 +157,54 @@ http.server.HTTPServer(("127.0.0.1", port), H).serve_forever()
 """
 
 
+SANDBOX_STUB = """import http.server, os
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200 if self.path == "/health" else 404)
+        self.end_headers()
+    def log_message(self, *a):
+        pass
+http.server.HTTPServer(("127.0.0.1", int(os.environ["ARP_SANDBOX_PORT"])), H).serve_forever()
+"""
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 @pytest.fixture
 def launcher(tmp_path):
-    """A repo copy whose `up` runs a stub server instead of uvicorn; `me` holds its /api/me status."""
+    """A repo copy whose `up` runs stubs instead of uvicorn, the worker, npm and the sandbox; `me` holds the API stub's
+    /api/me status, `npm_calls` every npm command line."""
     copy = tmp_path / "repo"
-    for d in ("scripts", "backend", "frontend/dist", "bin"):
+    for d in ("scripts", "backend", "frontend/dist", "sandbox/node_modules", "bin"):
         (copy / d).mkdir(parents=True)
     shutil.copy(REPO / "scripts" / "launch_jupyter.sh", copy / "scripts")
     (copy / "frontend" / "dist" / "index.html").write_text('<script src="./assets/x.js"></script>')
     me = tmp_path / "me_status"
     me.write_text("401")
     (tmp_path / "stub.py").write_text(STUB)
-    shim = copy / "bin" / "python3"  # stands in for the database init and uvicorn
+    (tmp_path / "sandbox_stub.py").write_text(SANDBOX_STUB)
+    shim = copy / "bin" / "python3"  # stands in for the database init, uvicorn and the worker
     shim.write_text(f'#!/bin/bash\ncase "$*" in\n  "-m arp db init-postgres") exit 0 ;;\n'
-                    f'  "-m uvicorn "*) exec {sys.executable} {tmp_path / "stub.py"} {me} "$@" ;;\nesac\n'
+                    f'  "-m uvicorn "*) exec {sys.executable} {tmp_path / "stub.py"} {me} "$@" ;;\n'
+                    f'  "-m arp worker run") exec {sys.executable} -c "import time; time.sleep(600)" "$@" ;;\nesac\n'
                     f'exec {sys.executable} "$@"\n')
-    shim.chmod(0o755)
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
+    node = copy / "bin" / "node"  # the version check passes; server.mjs is a stub answering /health
+    node.write_text(f'#!/bin/bash\ncase "$1" in\n  -e) exit 0 ;;\n'
+                    f'  server.mjs) exec {sys.executable} {tmp_path / "sandbox_stub.py"} server.mjs ;;\nesac\nexit 1\n')
+    npm_calls = tmp_path / "npm_calls"
+    npm = copy / "bin" / "npm"
+    npm.write_text(f'#!/bin/bash\necho "$PWD $*" >>{npm_calls}\n')
+    for f in (shim, node, npm):
+        f.chmod(0o755)
+    port = _free_port()
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("ARP_")}
     env.update(PATH=f"{copy / 'bin'}:{env['PATH']}", TMPDIR=str(tmp_path), ARP_LAUNCH_PORT=str(port),
-               ARP_POSTGRES_DSN="x", ARP_LLM_MODEL="m", ARP_LLM_VERIFIER_MODEL="m")
+               ARP_LAUNCH_SANDBOX_PORT=str(_free_port()), ARP_POSTGRES_DSN="x", ARP_LLM_MODEL="m",
+               ARP_LLM_VERIFIER_MODEL="m")
 
     def launch(cmd, **extra):
         return subprocess.run(["bash", str(copy / "scripts" / "launch_jupyter.sh"), cmd], capture_output=True,
@@ -188,7 +214,8 @@ def launcher(tmp_path):
         with socket.socket() as s:
             return s.connect_ex(("127.0.0.1", port)) == 0
 
-    yield SimpleNamespace(launch=launch, serving=serving, me=me, env_file=copy / "backend" / ".env", port=port)
+    yield SimpleNamespace(launch=launch, serving=serving, me=me, env_file=copy / "backend" / ".env", port=port,
+                          copy=copy, npm_calls=npm_calls)
     launch("down")
 
 
@@ -225,8 +252,8 @@ def test_up_reads_auth_mode_as_the_app_does(launcher, env_file, environ, starts)
     assert (r.returncode == 0, REFUSAL in r.stderr) == (starts, not starts), r
 
 
-def _server_env(launcher, tmp_path) -> dict[str, str]:
-    pid = (tmp_path / "arp-jupyter" / "api.pid").read_text().strip()
+def _server_env(launcher, tmp_path, name: str = "api") -> dict[str, str]:
+    pid = (tmp_path / "arp-jupyter" / f"{name}.pid").read_text().strip()
     raw = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
     return dict(item.decode().split("=", 1) for item in raw if b"=" in item)
 
@@ -243,3 +270,50 @@ def test_up_gives_the_api_a_sandbox_secret(launcher, tmp_path):  # agent-semanti
     launcher.launch("down")
     assert launcher.launch("up", ARP_AUTH_MODE="local", ARP_SANDBOX_SHARED_SECRET="mine").returncode == 0
     assert _server_env(launcher, tmp_path)["ARP_SANDBOX_SHARED_SECRET"] == "mine"
+
+
+def _alive(tmp_path, name: str) -> bool:
+    pidfile = tmp_path / "arp-jupyter" / f"{name}.pid"
+    return pidfile.exists() and Path(f"/proc/{pidfile.read_text().strip()}").exists()
+
+
+def test_up_starts_worker_and_sandbox_with_the_api_secret(launcher, tmp_path):  # WP3: one command starts the stack
+    r = launcher.launch("up", ARP_AUTH_MODE="local")
+    assert r.returncode == 0, r
+    api, worker, sandbox = (_server_env(launcher, tmp_path, n) for n in ("api", "worker", "sandbox"))
+    secret = api["ARP_SANDBOX_SHARED_SECRET"]
+    assert worker["ARP_SANDBOX_SHARED_SECRET"] == sandbox["ARP_SANDBOX_SHARED_SECRET"] == secret
+    assert api["ARP_SANDBOX_URL"] == worker["ARP_SANDBOX_URL"] == f"http://127.0.0.1:{sandbox['ARP_SANDBOX_PORT']}"
+    assert sandbox["ARP_API_URL"] == f"http://127.0.0.1:{launcher.port}"
+    assert api["HF_HUB_OFFLINE"] == worker["HF_HUB_OFFLINE"] == "1"
+    # the sandbox gets an empty environment apart from what it needs: not the database DSN, not the model settings
+    assert sorted(k for k in sandbox if k.startswith("ARP_")) == [
+        "ARP_API_URL", "ARP_SANDBOX_BACKEND", "ARP_SANDBOX_PORT", "ARP_SANDBOX_SHARED_SECRET"]
+    r = launcher.launch("up", ARP_AUTH_MODE="local")
+    assert r.returncode == 0 and r.stdout.startswith("already running"), r
+    assert launcher.launch("down").returncode == 0
+    assert not any(_alive(tmp_path, n) for n in ("api", "worker", "sandbox"))
+
+
+def test_up_stops_when_the_sandbox_cannot_start(launcher, tmp_path):
+    (launcher.copy / "bin" / "node").write_text("#!/bin/bash\nexit 1\n")  # Node older than 22, or none
+    r = launcher.launch("up", ARP_AUTH_MODE="local")
+    assert (r.returncode, "Node 22" in r.stderr, launcher.serving()) == (1, True, False), r
+    r = launcher.launch("up", ARP_AUTH_MODE="local", ARP_LAUNCH_SANDBOX="off")
+    assert r.returncode == 0 and not _alive(tmp_path, "sandbox"), r
+
+
+def test_up_keeps_a_release_build(launcher):
+    """A frontend/dist with a RELEASE file came from the release archive: never rebuilt, so npm is not needed."""
+    dist = launcher.copy / "frontend" / "dist"
+    (dist / "RELEASE").write_text("v9.9.9\nabc\n")
+    (launcher.copy / "frontend" / "src").mkdir()
+    (launcher.copy / "frontend" / "src" / "main.tsx").write_text("newer than the build")
+    r = launcher.launch("up", ARP_AUTH_MODE="local")
+    assert r.returncode == 0, r
+    assert "frontend" not in launcher.npm_calls.read_text()  # only sandbox/ ran npm
+
+
+def test_up_rejects_an_unknown_postgres_mode(launcher):
+    r = launcher.launch("up", ARP_AUTH_MODE="local", ARP_LAUNCH_POSTGRES="docker")
+    assert (r.returncode, "ARP_LAUNCH_POSTGRES must be conda, pgserver or unset" in r.stderr) == (2, True), r
