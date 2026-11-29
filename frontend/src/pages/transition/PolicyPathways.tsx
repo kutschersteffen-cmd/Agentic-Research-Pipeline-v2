@@ -105,7 +105,7 @@ function PathwayTable() {
 }
 
 /** The 58/42 full-window layout: research and drafting on the left, the pinned document viewer on the right. */
-function FocusLayout({ back, title, kicker, children, viewer }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode; viewer: React.ReactNode }) {
+export function FocusLayout({ back, title, kicker, children, viewer }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode; viewer: React.ReactNode }) {
   return (
     <div className="page ti-page ti-focus">
       <nav className="ti-crumbs" aria-label="Breadcrumb"><a href={back[0]}>← {back[1]}</a></nav>

@@ -6853,12 +6853,41 @@
      "reports": {
       "title": "Reports",
       "type": "integer"
+     },
+     "reviewed_values": {
+      "title": "Reviewed Values",
+      "type": "integer"
+     },
+     "xbrl_first_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Xbrl First Year"
+     },
+     "xbrl_last_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Xbrl Last Year"
      }
     },
     "required": [
      "company_id",
      "name",
-     "reports"
+     "reports",
+     "reviewed_values",
+     "xbrl_first_year",
+     "xbrl_last_year"
     ],
     "title": "DeskCompany",
     "type": "object"
@@ -14888,6 +14917,193 @@
      "provenance"
     ],
     "title": "QueryThemesResponse",
+    "type": "object"
+   },
+   "RadarCandidateRef": {
+    "properties": {
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "theme_id"
+    ],
+    "title": "RadarCandidateRef",
+    "type": "object"
+   },
+   "RadarHistoryEntry": {
+    "properties": {
+     "burst": {
+      "title": "Burst",
+      "type": "number"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "period": {
+      "title": "Period",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "period",
+     "mention_count",
+     "share",
+     "burst"
+    ],
+    "title": "RadarHistoryEntry",
+    "type": "object"
+   },
+   "RadarResponse": {
+    "properties": {
+     "companies": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "periods": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Periods",
+      "type": "array"
+     },
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/RadarTheme"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "periods",
+     "themes"
+    ],
+    "title": "RadarResponse",
+    "type": "object"
+   },
+   "RadarTheme": {
+    "description": "One theme on the Theme Radar (spec theme-radar-screen); built by emerging_themes/radar.py::build_radar.",
+    "properties": {
+     "baseline_share": {
+      "title": "Baseline Share",
+      "type": "number"
+     },
+     "burst": {
+      "title": "Burst",
+      "type": "number"
+     },
+     "candidate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RadarCandidateRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "first_period": {
+      "title": "First Period",
+      "type": "string"
+     },
+     "flag": {
+      "enum": [
+       "accelerating",
+       "rising",
+       "new",
+       "steady",
+       "cooling"
+      ],
+      "title": "Flag",
+      "type": "string"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/RadarHistoryEntry"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "labels": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+     },
+     "last_period": {
+      "title": "Last Period",
+      "type": "string"
+     },
+     "radar_id": {
+      "title": "Radar Id",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "source_mix": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Source Mix",
+      "type": "object"
+     },
+     "status": {
+      "enum": [
+       "none",
+       "candidate",
+       "under_review",
+       "promoted",
+       "rejected",
+       "disconfirmed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "radar_id",
+     "label",
+     "flag",
+     "burst",
+     "share",
+     "baseline_share",
+     "first_period",
+     "last_period",
+     "status",
+     "candidate",
+     "source_mix",
+     "company_count",
+     "labels",
+     "history"
+    ],
+    "title": "RadarTheme",
     "type": "object"
    },
    "RankMove": {
@@ -23739,6 +23955,797 @@
     "title": "WalkOrTalk",
     "type": "string"
    },
+   "WarRoom": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "identifiers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Identifiers",
+      "type": "object"
+     },
+     "issuer_name": {
+      "title": "Issuer Name",
+      "type": "string"
+     },
+     "objectives": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomObjective"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "programme_assessments": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomProgrammeAssessment"
+      },
+      "title": "Programme Assessments",
+      "type": "array"
+     },
+     "programmes": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomProgrammeChip"
+      },
+      "title": "Programmes",
+      "type": "array"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "sector_barriers": {
+      "$ref": "#/components/schemas/WarRoomSectorBarriers"
+     },
+     "voice_assessments": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomVoiceAssessment"
+      },
+      "title": "Voice Assessments",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomVote"
+      },
+      "title": "Votes",
+      "type": "array"
+     },
+     "watchdog": {
+      "$ref": "#/components/schemas/WarRoomWatchdog"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "issuer_name",
+     "sector",
+     "country",
+     "identifiers",
+     "programmes",
+     "engagements",
+     "objectives",
+     "watchdog",
+     "programme_assessments",
+     "voice_assessments",
+     "sector_barriers",
+     "votes"
+    ],
+    "title": "WarRoom",
+    "type": "object"
+   },
+   "WarRoomBarrierCell": {
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "confidence": {
+      "title": "Confidence",
+      "type": "string"
+     },
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "last_verified": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Verified"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "sector",
+     "region",
+     "category",
+     "criterion",
+     "rating",
+     "confidence",
+     "last_verified"
+    ],
+    "title": "WarRoomBarrierCell",
+    "type": "object"
+   },
+   "WarRoomEngagement": {
+    "properties": {
+     "coalition_role": {
+      "title": "Coalition Role",
+      "type": "string"
+     },
+     "collaboration_mode": {
+      "title": "Collaboration Mode",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "interaction_class": {
+      "title": "Interaction Class",
+      "type": "string"
+     },
+     "max_allowed_influence": {
+      "title": "Max Allowed Influence",
+      "type": "integer"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "voice_eligible": {
+      "title": "Voice Eligible",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "theme",
+     "status",
+     "interaction_class",
+     "voice_eligible",
+     "collaboration_mode",
+     "coalition_role",
+     "max_allowed_influence",
+     "started_at"
+    ],
+    "title": "WarRoomEngagement",
+    "type": "object"
+   },
+   "WarRoomHistoryItem": {
+    "properties": {
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "occurred_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Occurred At"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "occurred_at",
+     "summary",
+     "actor"
+    ],
+    "title": "WarRoomHistoryItem",
+    "type": "object"
+   },
+   "WarRoomIssuerHistory": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomHistoryItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "WarRoomIssuerHistory",
+    "type": "object"
+   },
+   "WarRoomIssuerList": {
+    "properties": {
+     "issuers": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomIssuerRow"
+      },
+      "title": "Issuers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "issuers"
+    ],
+    "title": "WarRoomIssuerList",
+    "type": "object"
+   },
+   "WarRoomIssuerRow": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "engagement_count": {
+      "title": "Engagement Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "country",
+     "engagement_count"
+    ],
+    "title": "WarRoomIssuerRow",
+    "type": "object"
+   },
+   "WarRoomObjective": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "milestone_progress_pct": {
+      "title": "Milestone Progress Pct",
+      "type": "number"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "objective_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective Status"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     }
+    },
+    "required": [
+     "objective_id",
+     "engagement_id",
+     "description",
+     "programme_id",
+     "objective_status",
+     "milestone_progress_pct"
+    ],
+    "title": "WarRoomObjective",
+    "type": "object"
+   },
+   "WarRoomProgrammeAssessment": {
+    "properties": {
+     "assessed_at": {
+      "title": "Assessed At",
+      "type": "string"
+     },
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "expectation_id": {
+      "title": "Expectation Id",
+      "type": "string"
+     },
+     "observed_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observed Value"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "source_kind": {
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "expectation_id",
+     "programme_id",
+     "status",
+     "source_kind",
+     "observed_value",
+     "assessed_at"
+    ],
+    "title": "WarRoomProgrammeAssessment",
+    "type": "object"
+   },
+   "WarRoomProgrammeChip": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "objective_count": {
+      "title": "Objective Count",
+      "type": "integer"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "status",
+     "objective_count"
+    ],
+    "title": "WarRoomProgrammeChip",
+    "type": "object"
+   },
+   "WarRoomSectorBarriers": {
+    "properties": {
+     "barriers": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomBarrierCell"
+      },
+      "title": "Barriers",
+      "type": "array"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "sector",
+     "barriers"
+    ],
+    "title": "WarRoomSectorBarriers",
+    "type": "object"
+   },
+   "WarRoomVoiceAssessment": {
+    "properties": {
+     "assessed_by": {
+      "title": "Assessed By",
+      "type": "string"
+     },
+     "assessment_date": {
+      "title": "Assessment Date",
+      "type": "string"
+     },
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "influence_level": {
+      "title": "Influence Level",
+      "type": "integer"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "validation_required": {
+      "title": "Validation Required",
+      "type": "boolean"
+     },
+     "validation_status": {
+      "title": "Validation Status",
+      "type": "string"
+     },
+     "validator_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Validator Name"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "objective_id",
+     "engagement_id",
+     "assessment_date",
+     "influence_level",
+     "validation_required",
+     "validation_status",
+     "assessed_by",
+     "validator_name"
+    ],
+    "title": "WarRoomVoiceAssessment",
+    "type": "object"
+   },
+   "WarRoomVote": {
+    "properties": {
+     "against_management": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Management"
+     },
+     "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "linked_objective_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Linked Objective Ids",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision_id",
+     "meeting_date",
+     "item_number",
+     "description",
+     "vote",
+     "against_management",
+     "linked_objective_ids"
+    ],
+    "title": "WarRoomVote",
+    "type": "object"
+   },
+   "WarRoomWatchdog": {
+    "properties": {
+     "commitments": {
+      "items": {
+       "$ref": "#/components/schemas/WarRoomWatchdogCommitment"
+      },
+      "title": "Commitments",
+      "type": "array"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/WarRoomWatchdogCounts"
+     }
+    },
+    "required": [
+     "commitments",
+     "counts"
+    ],
+    "title": "WarRoomWatchdog",
+    "type": "object"
+   },
+   "WarRoomWatchdogCommitment": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "target_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Date"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "verified_doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified Doc Id"
+     },
+     "verified_xbrl_tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified Xbrl Tag"
+     },
+     "watchdog_verdict": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watchdog Verdict"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "engagement_id",
+     "text",
+     "status",
+     "watchdog_verdict",
+     "verified_doc_id",
+     "verified_xbrl_tag",
+     "target_date"
+    ],
+    "title": "WarRoomWatchdogCommitment",
+    "type": "object"
+   },
+   "WarRoomWatchdogCounts": {
+    "properties": {
+     "broken": {
+      "title": "Broken",
+      "type": "integer"
+     },
+     "fulfilled": {
+      "title": "Fulfilled",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "open",
+     "fulfilled",
+     "broken"
+    ],
+    "title": "WarRoomWatchdogCounts",
+    "type": "object"
+   },
    "WeightedNode": {
     "properties": {
      "node_id": {
@@ -28686,6 +29693,28 @@
      }
     },
     "summary": "Update Light Scan Schedule",
+    "tags": [
+     "emerging-themes"
+    ]
+   }
+  },
+  "/api/emerging-themes/radar": {
+   "get": {
+    "description": "Theme Radar: every theme of the last six scans with its flag, history, status and source mix.",
+    "operationId": "radar_api_emerging_themes_radar_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RadarResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Radar",
     "tags": [
      "emerging-themes"
     ]
@@ -37630,6 +38659,187 @@
      }
     },
     "summary": "Post Votes Xlsx",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers": {
+   "get": {
+    "operationId": "list_issuers_api_stewardship_issuers_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WarRoomIssuerList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Issuers",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/brief": {
+   "get": {
+    "operationId": "get_brief_api_stewardship_issuers__company_uuid__brief_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/markdown": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Brief",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/history": {
+   "get": {
+    "operationId": "get_history_api_stewardship_issuers__company_uuid__history_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "title": "Kind",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WarRoomIssuerHistory"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get History",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/warroom": {
+   "get": {
+    "operationId": "get_war_room_api_stewardship_issuers__company_uuid__warroom_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WarRoom"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get War Room",
     "tags": [
      "stewardship"
     ]

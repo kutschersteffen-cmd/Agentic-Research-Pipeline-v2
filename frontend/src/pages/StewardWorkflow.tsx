@@ -64,18 +64,6 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
         </p>
         <HouseUniverse onChanged={bump} />
       </header>
-      <nav className="tab-bar" aria-label="StewardIQ sections">
-        {STAGE_TABS.map((t) => (
-          <a
-            key={t.id}
-            href={`#/stewardship/${t.id}`}
-            className={tab === t.id ? "nav-tab active" : "nav-tab"}
-            aria-current={tab === t.id ? "page" : undefined}
-          >
-            {t.label}
-          </a>
-        ))}
-      </nav>
       {tab === "workbench" && <WorkbenchStudio key={reloadKey} />}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
     </div>

@@ -1,6 +1,6 @@
 """Assessment runs, four-eyes rating overrides and the CSV export (spec Screen 6, D10, D11, D12, D16).
 
-A run evaluates the project's ratified scorecard (D10) over every company with stored inputs and keeps the
+A run evaluates the project's ratified scorecard (D10) over every company with inputs or Argus values (D21) and keeps the
 result: one snapshot row plus one score row per company, whose `override` column holds the override proposals.
 """
 
@@ -13,8 +13,9 @@ import uuid
 from sqlalchemy import select
 
 from arp.db.postgres_models import AssessmentIssuerScoreModel, AssessmentSnapshotModel
+from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.audit import company_audit
-from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
+from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.overlays import barrier_matrix, indicators
 from arp.domains.transition.projects import get_project
 from arp.domains.transition.scorecard.definition import ScorecardDefinition, scale_of
@@ -34,7 +35,7 @@ def _rank_key(row: dict) -> tuple:
 def run_assessment(project_id: str, by: str) -> dict:
     get_project(project_id)
     scorecard_id, version, definition = latest_ratified(project_id)
-    stored = stored_inputs(project_id)
+    stored = project_companies(project_id)
     matrix, items = barrier_matrix(project_id), indicators(project_id)
     audits = {ref: company_audit(project_id, ref, inputs, matrix, items) for ref, inputs in stored.items()}
     values = {ref: {**(inputs.get("indicators") or {}),

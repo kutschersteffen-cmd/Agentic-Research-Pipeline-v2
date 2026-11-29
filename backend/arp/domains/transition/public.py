@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arp.domains.transition.analysis import company_detail, lever_audit, plan_analysis
+from arp.domains.transition.analysis import company_detail, plan_analysis
 from arp.domains.transition.assessments import (
     export_csv,
     get_assessment,
@@ -12,6 +12,7 @@ from arp.domains.transition.assessments import (
     run_assessment,
 )
 from arp.domains.transition.audit import evidence_audit
+from arp.domains.transition.audit import lever_rows as lever_audit
 from arp.domains.transition.handoffs import (
     compose_schema,
     get_handoff,
@@ -66,6 +67,8 @@ from arp.domains.transition.semantic import RunTransitionSource
 from arp.domains.transition.store import WorkbenchError
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
 from arp.transition_barrier.dataset import check_rule_book
+from arp.transition_barrier.dataset import filter_scores as barrier_scores
+from arp.transition_barrier.dataset import sectors as barrier_sectors
 from arp.transition_barrier.ratings import Ratings, current_cell
 from arp.transition_data.benchmarks import check_benchmarks, load_benchmarks, sector_for_isic
 
@@ -83,6 +86,8 @@ __all__ = [
     "WorkbenchError",
     "approve_source",
     "barrier_matrix",
+    "barrier_scores",
+    "barrier_sectors",
     "cell_history",
     "check_benchmarks",
     "check_rule_book",
