@@ -131,6 +131,8 @@ def test_gate_needs_holdout_before_any_model_call(env):
 
 
 def test_refusals(env):
+    r = _run("--set", "water_scarcity_exposed", "--documents-dir", str(env / "docs"), "--split", "tune")
+    assert r.exit_code == 0 and "label accuracy: 0.000" in r.output  # risk sets are scored now (theme-risk-mode AC-67)
     r = _run("--set", "no_such_set")
     assert r.exit_code == 1 and "Golden set not found: no_such_set" in r.output
     _set(env / "F")
