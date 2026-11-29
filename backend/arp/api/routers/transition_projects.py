@@ -11,6 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
+from arp.api.deps import read_capped, settings_dep
 from arp.domains.transition import public as transition
 
 router = APIRouter(prefix="/api/transition-projects", tags=["transition-projects"])
@@ -226,8 +227,8 @@ async def research_search(project_id: str, body: SearchBody) -> dict:
 
 @router.post(P + "/research/upload", status_code=201)
 async def research_upload(project_id: str, file: UploadFile, session_id: str | None = Form(None),
-                          user: Principal = Depends(current_user)) -> dict:
-    data = await file.read()
+                          user: Principal = Depends(current_user), settings=Depends(settings_dep)) -> dict:
+    data = await read_capped(file, settings)
     return await run_in_threadpool(transition.upload, project_id, file.filename or "", data, user.user_id, session_id)
 
 
