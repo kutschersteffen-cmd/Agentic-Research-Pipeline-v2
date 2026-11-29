@@ -14,7 +14,7 @@ from arp.cli._shared import _run_store
 from arp.config import Settings, get_settings
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.review import review_items
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveredDocument, DiscoveryCompanyResult, DiscoveryRunParams
 from arp.storage.run_store import RunStore

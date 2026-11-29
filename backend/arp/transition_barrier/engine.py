@@ -13,8 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from arp.transition_barrier.render import _with_unit, render_group
-from arp.transition_barrier.rule_book import CriterionRules
+from arp.transition_data.render import _with_unit, render_group
+from arp.transition_data.rule_book import CriterionRules
 
 MAX_COMBINATIONS = 1000
 _RANK = {"low": 0, "medium": 1, "high": 2}

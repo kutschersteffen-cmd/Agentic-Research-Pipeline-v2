@@ -104,7 +104,7 @@ def test_step_settings_are_bounded():
 
 def _finished_run(store, calls, **body):
     """A run started through /start, then marked finished."""
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.job_manager import JobManager
 
     run_id = JobManager(store).create_run("extraction", {}, 2).run_id
     fake = calls  # the fixture's fakes return a fixed run id; give it a real one
@@ -149,7 +149,7 @@ def test_restart_from_a_step_reruns_one_company_with_fresh_steps(calls, tmp_path
 
 
 def test_restart_refuses_a_running_run_or_an_unknown_step(calls, tmp_path, monkeypatch, pg):
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.job_manager import JobManager
 
     monkeypatch.setattr(extraction, "get_registry", lambda: "registry")
     store = RunStore(pg, tmp_path)
@@ -166,7 +166,7 @@ def test_restart_refuses_a_running_run_or_an_unknown_step(calls, tmp_path, monke
 def test_restart_of_a_pre_gate_custom_run_runs_as_trial(calls, tmp_path, monkeypatch, pg):
     # A start_request.json saved before the release gate has no `trial`: that run was ungated,
     # so its restart runs as a trial rather than being refused for draft fields.
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.job_manager import JobManager
 
     monkeypatch.setattr(extraction, "get_registry", lambda: "registry")
     store = RunStore(pg, tmp_path)

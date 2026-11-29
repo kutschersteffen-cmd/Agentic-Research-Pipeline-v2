@@ -13,7 +13,7 @@ from arp.config import get_settings
 from arp.storage.run_store import RunStore
 from arp.transition_barrier import dataset, store
 from arp.transition_barrier.facts import pdf_pages
-from arp.transition_barrier.rule_book import load_rule_book
+from arp.transition_data.rule_book import load_rule_book
 from tests.transition_barrier_helpers import (
     A_ANALYST,
     CELL,

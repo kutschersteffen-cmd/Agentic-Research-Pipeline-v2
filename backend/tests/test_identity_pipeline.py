@@ -8,7 +8,7 @@ from arp.discovery.identity_pipeline import (
     run_identity_resolution,
 )
 from arp.discovery.match_rules import needs_recheck
-from arp.orchestration.review_queue import append_decision, record_review_decision
+from arp.job_runtime.review_queue import append_decision, record_review_decision
 from arp.schemas.common import CompanyRef
 from arp.schemas.discovery import EdgarNameMatch, IdentityAdjudication, IdentityResolutionResult, IdentityVerdict
 from arp.schemas.issuer import IdentifierMap

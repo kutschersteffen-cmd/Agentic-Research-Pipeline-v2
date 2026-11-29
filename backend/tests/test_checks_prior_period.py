@@ -1,6 +1,6 @@
 from arp.checks.prior_period import check_comparative_jump, check_last_decided, check_last_rejected, open_restatement_candidates
 from arp.checks.runner import CheckContext
-from arp.extraction.history import RunHistory
+from arp.job_runtime.history import RunHistory
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.datapoints import (
     CheckConfig,
@@ -148,7 +148,7 @@ def test_rejected_value_fails_prior_rejected_until_a_human_approves(tmp_path, pg
 
 
 def _decide(store, run_id, key, **row):
-    from arp.orchestration.review_queue import append_decision
+    from arp.job_runtime.review_queue import append_decision
     from arp.schemas.review import ReviewDecision
 
     append_decision(store, run_id, ReviewDecision(

@@ -18,9 +18,9 @@ from pydantic import BaseModel
 from arp.argus.flows import ArgusFlow
 from arp.core.atomic_io import atomic_write_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
+from arp.db.doc_identity import reporting_year
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.doc_check import _contains_name, check_document
-from arp.ingestion.doc_identity import reporting_year
 from arp.schemas.common import CompanyRef
 from arp.storage.document_store import DocumentContentStore
 

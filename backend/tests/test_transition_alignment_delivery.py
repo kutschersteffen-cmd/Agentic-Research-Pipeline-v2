@@ -8,9 +8,9 @@ from itertools import count
 
 from arp.schemas.transition_alignment import ActionOut, AssumptionOut, B02Out
 from arp.transition_alignment.actions import REGIONS
-from arp.transition_alignment.benchmarks import ScenarioGroup
 from arp.transition_alignment.capex import Fact
 from arp.transition_alignment.delivery import scenario_entries, score_coverage, score_phaseouts, score_targets
+from arp.transition_data.benchmarks import ScenarioGroup
 from tests.transition_alignment_helpers import FIXTURES
 
 P1 = "Fixture Steel Transition Plan 2025"

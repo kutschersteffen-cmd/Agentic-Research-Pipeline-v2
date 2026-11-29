@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from arp.transition_barrier.units import convert
+from arp.transition_data.units import convert
 
 SRC = {"title": "Fixture rate", "url": "https://example.org/fx"}
 RATES = [
