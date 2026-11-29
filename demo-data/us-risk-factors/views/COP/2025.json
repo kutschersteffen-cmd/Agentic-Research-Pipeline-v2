@@ -69,16 +69,6 @@
     },
     {
       "id": "r6",
-      "heading": "\"Critical Accounting Estimates\" section of Management's Discussion and Analysis of Financial Condition and Results of Operations",
-      "category": "Risks Related to Our Industry",
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r7",
       "heading": "Our business may be adversely affected by price controls; government-imposed limitations on production or exports of crude oil, bitumen, LNG, natural gas and NGLs; or the unavailability of adequate gathering, processing, compression, transportation, and pipeline facilities and equipment for our production of crude oil, bitumen, natural gas and NGLs.",
       "category": "Risks Related to Our Industry",
       "theme": "regulation",
@@ -88,7 +78,7 @@
       "mitigations": []
     },
     {
-      "id": "r8",
+      "id": "r7",
       "heading": "Our ability to manage risk or influence outcomes in joint ventures may be constrained.",
       "category": "Risks Related to Our Industry",
       "theme": "other",
@@ -98,7 +88,7 @@
       "mitigations": []
     },
     {
-      "id": "r9",
+      "id": "r8",
       "heading": "Our operations are subject to hazards and risks that require significant and continuous oversight.",
       "category": "Risks Related to Our Industry",
       "theme": "people",
@@ -113,7 +103,7 @@
       ]
     },
     {
-      "id": "r10",
+      "id": "r9",
       "heading": "We expect to continue to incur substantial capital expenditures and operating costs as a result of our compliance with existing and future environmental laws and regulations.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -123,9 +113,19 @@
       "mitigations": []
     },
     {
+      "id": "r10",
+      "heading": "Existing and future laws, regulations and internal initiatives relating to global climate change, such as limitations on GHG emissions or provisions aimed at reducing such emissions, may impact or limit our business plans, result in significant expenditures, promote alternative uses of energy or reduce demand for our products.",
+      "category": "Legal and Regulatory Risks",
+      "theme": "climate_transition",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
       "id": "r11",
-      "heading": "\"—Company Response to Climate-Related Risks\"",
-      "category": "“—Climate Change”",
+      "heading": "Broader investor and societal attention to and efforts to address global climate change may limit who can do business with us or our access to financial markets and could subject us to litigation.",
+      "category": "Legal and Regulatory Risks",
       "theme": "climate_transition",
       "section": "Item 1A",
       "change": null,
@@ -134,9 +134,9 @@
     },
     {
       "id": "r12",
-      "heading": "Existing and future laws, regulations and internal initiatives relating to global climate change, such as limitations on GHG emissions or provisions aimed at reducing such emissions, may impact or limit our business plans, result in significant expenditures, promote alternative uses of energy or reduce demand for our products.",
-      "category": "“—Climate Change”",
-      "theme": "climate_transition",
+      "heading": "Political and economic developments could damage our operations and materially reduce our profitability and cash flows.",
+      "category": "Legal and Regulatory Risks",
+      "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -144,9 +144,9 @@
     },
     {
       "id": "r13",
-      "heading": "\"—Company Response to Climate-Related Risks\"",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "other",
+      "heading": "Political and economic factors in international markets could have a material adverse effect on us.",
+      "category": "Legal and Regulatory Risks",
+      "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -154,9 +154,9 @@
     },
     {
       "id": "r14",
-      "heading": "Broader investor and societal attention to and efforts to address global climate change may limit who can do business with us or our access to financial markets and could subject us to litigation.",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "climate_transition",
+      "heading": "We may need additional capital in the future, and it may not be available on acceptable terms or at all.",
+      "category": "Other Risk Factors Facing our Business or Operations",
+      "theme": "financial",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -164,9 +164,9 @@
     },
     {
       "id": "r15",
-      "heading": "Political and economic developments could damage our operations and materially reduce our profitability and cash flows.",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "geopolitical",
+      "heading": "Our business may be adversely affected by deterioration in the credit quality of, or defaults under our contracts with, third parties with whom we do business.",
+      "category": "Other Risk Factors Facing our Business or Operations",
+      "theme": "financial",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -174,9 +174,9 @@
     },
     {
       "id": "r16",
-      "heading": "Political and economic factors in international markets could have a material adverse effect on us.",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "geopolitical",
+      "heading": "Our ability to execute our capital return program is subject to certain considerations.",
+      "category": "Other Risk Factors Facing our Business or Operations",
+      "theme": "financial",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -184,48 +184,8 @@
     },
     {
       "id": "r17",
-      "heading": "Other Risk Factors Facing our Business or Operations",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r18",
-      "heading": "We may need additional capital in the future, and it may not be available on acceptable terms or at all.",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "financial",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r19",
-      "heading": "Our business may be adversely affected by deterioration in the credit quality of, or defaults under our contracts with, third parties with whom we do business.",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "financial",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r20",
-      "heading": "Our ability to execute our capital return program is subject to certain considerations.",
-      "category": "\"Contingencies—Climate Change”",
-      "theme": "financial",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r21",
       "heading": "There are substantial risks with any acquisitions or divestitures we have completed or that we may choose to undertake.",
-      "category": "\"Contingencies—Climate Change”",
+      "category": "Other Risk Factors Facing our Business or Operations",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -238,9 +198,9 @@
       ]
     },
     {
-      "id": "r22",
+      "id": "r18",
       "heading": "Our technologies, systems and networks are subject to cybersecurity threats.",
-      "category": "\"Contingencies—Climate Change”",
+      "category": "Other Risk Factors Facing our Business or Operations",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
