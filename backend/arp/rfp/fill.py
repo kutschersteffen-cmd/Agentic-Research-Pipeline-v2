@@ -10,7 +10,7 @@ import re
 import zipfile
 from xml.etree import ElementTree
 
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.rfp.locations import docx_cell, paragraph_index, split_cell
 from arp.rfp.text import is_placeholder
 

@@ -19,9 +19,9 @@ from arp.api.main import app
 from arp.cli import app as cli
 from arp.cli import rfp as rfp_cli
 from arp.config import get_settings
+from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.errors import NotConfigured
 from arp.llm.base import LLMUsage
 from arp.rfp import store
 from arp.rfp.detect import DetectedQuestions, ReportedQuestion

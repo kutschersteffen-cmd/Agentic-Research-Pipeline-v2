@@ -1,0 +1,4 @@
+canonical: arp.transition_data.validation
+arp.cli.transition_barrier
+tests.e2e.test_transition_section
+tests.test_transition_barrier_rule_book

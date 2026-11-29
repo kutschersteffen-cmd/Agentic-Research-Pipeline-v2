@@ -95,8 +95,7 @@ def test_isic4_section_from_division():
 
 
 def test_core_nace_helpers_and_shim_reexports():
-    from arp.research.indirect_exposure import nace as shim
-
+    from arp.core import nace as shim
     assert sector_name("Manufacture of electrical machinery and apparatus n.e.c. (31)") == (
         "Manufacture of electrical machinery and apparatus n.e.c."
     )

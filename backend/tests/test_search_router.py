@@ -8,9 +8,9 @@ import pytest
 from arp.api.routers import search as search_router
 from arp.api.routers.search import _like_pattern, _score_text, _search_taxonomies, search
 from arp.config import Settings
+from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.errors import NotConfigured
 from arp.schemas.search import SearchHit, SearchResultType
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
