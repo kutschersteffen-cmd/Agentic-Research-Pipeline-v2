@@ -11,7 +11,7 @@ No step needs a Docker daemon, Docker Compose or `/var/run/docker.sock`.
   run's operation list and relays allowed calls to `ARP_API_URL` (default `http://127.0.0.1:8000`) at
   `/api/sandbox/tools/<op_id>` with the token.
 - **The backend**, `sandbox/backends/<ARP_SANDBOX_BACKEND>.mjs`, which runs the workers. Its interface is `start()`,
-  `dispatch(tier, request)`, `runtime()`, `stop()`. Only `deno` (the default) is built.
+  `dispatch(tier, request)`, `runtime()`, `stop()`. Built: `deno` (the default) and `node` (no Deno, see below).
 - **Tier A (`tier="js"`)**: one `workerd` process per run (`sandbox/sandbox.capnp`, `globalOutbound = "deny"`), started
   with an empty environment. Its only reachable address is that run's tool socket,
   `$ARP_SANDBOX_SOCK_DIR/tool-<128-bit hex>` (default directory `$TMPDIR/arp-sock-<proxy pid>`, mode 0700, removed
@@ -42,6 +42,7 @@ workers and exits 0.
 | `ARP_SANDBOX_BACKEND` | Result |
 |---|---|
 | `deno` (default) | Built: Tier A `workerd`, Tier B Deno + Pyodide, as child processes of the proxy. |
+| `node` | Built: Tier A as in `deno`, Tier B Pyodide under Node 22 behind a seccomp launcher. See "Backend `node` (no Deno)". |
 | `gke-gvisor` | Exits 1: `sandbox backend gke-gvisor is not built yet; use deno`. Planned: GKE Sandbox (`runtimeClassName: gvisor`) for native or heavy packages. |
 | `cloud-run-jobs` | Exits 1: `sandbox backend cloud-run-jobs is not built yet; use deno`. Planned: one Cloud Run job per run, Tier B only. |
 | `cloudflare-sandbox` | Exits 1: `sandbox backend cloudflare-sandbox is reserved; no decision to send data to a third party`. |
@@ -60,6 +61,7 @@ The optional production backends get their own spec.
 | `ARP_SANDBOX_PY_WALL_MS` | 60000 | Tier B wall time, then `SIGKILL` and `execution exceeded <n> s`. |
 | `ARP_SANDBOX_PY_MEMORY_MB` | 1024 | Tier B RSS limit, read every 100 ms (`/proc/<pid>/status`, else `ps -o rss=`), then `SIGKILL` and `execution exceeded the <n> MB memory limit`; a `MemoryError` reads the same. |
 | `ARP_SANDBOX_DENO` | `deno` on `PATH` | Path to `deno`. |
+| `ARP_SANDBOX_PYTHON` | `python3` on `PATH` | Backend `node`: the Python that runs the `no_net.py` launcher. |
 | `ARP_SANDBOX_SHARED_SECRET` | none | Required by the API with `ARP_AUTH_MODE=local`; the API sends it as `X-Sandbox-Secret`. |
 
 ## Running it locally
@@ -76,6 +78,48 @@ ARP_SANDBOX_SHARED_SECRET=... node server.mjs
 
 Without `deno` on `PATH`, or without the vendored Pyodide, the proxy still starts and serves Tier A; it logs
 `tier python off: ...` and answers Python runs with that message.
+
+## Backend `node` (no Deno)
+
+For hosts that have Node 22 but no Deno (spec Phase 1.3, D12). Set `ARP_SANDBOX_BACKEND=node` for the proxy;
+everything except Tier B's worker process is the same as `deno`.
+
+**Requirements:** Linux on x86_64 or aarch64 with seccomp (no root needed), Node 22 at or above 22.13.1
+(`node` and `node_min` in `sandbox/py/versions.json`; another major or an older 22.x stops the proxy with
+`node <found> does not match the pinned 22 (>= 22.13.1) (sandbox/py/versions.json)`), and `python3`
+(`ARP_SANDBOX_PYTHON`, default `python3`, resolved on `PATH` at startup).
+
+**Worker:** `<python> -I -S sandbox/py/no_net.py <node> --permission --allow-fs-read=<repo>/sandbox/py/pyodide
+--allow-fs-read=<repo>/sandbox/py/runner.mjs --max-old-space-size=768 sandbox/py/runner.mjs`, started with an empty
+environment. Node's permission model refuses file writes, reads outside those two paths, child processes, worker
+threads, addons, WASI and the inspector, but it has no network permission. `no_net.py` (stdlib `ctypes`) therefore
+installs a seccomp filter first that answers `EPERM` to `socket`, `socketpair`, `io_uring_setup` and to signals or
+tracing aimed at other processes, then `execve`s Node with an empty environment. The warm worker preloads `numpy`,
+`pandas` and `pydantic` (about 340-420 MB RSS); a run whose code names `scipy` or `statsmodels` gets them loaded first
+(a few seconds, up to about 900 MB), since under Node 22 each loaded side module keeps its own copy of the wasm
+function table in V8's heap.
+
+**Fail closed:** at start the proxy runs the worker command line once as `runner.mjs selftest <port>`, which tries a
+socket to the proxy's own port. Only `EPERM` turns Tier B on (`tier python ready (backend=node)` once the warm worker
+is loaded). Otherwise, or when `python3` is missing, Tier B is off, Tier A still serves, and Python runs answer
+`tier python off: kernel network filter not in effect (<reason>)` or
+`tier python off: <python> is not on PATH (needed for the network filter)`.
+
+**Vendoring Pyodide without Deno:** `node fetch_pyodide.mjs` in `sandbox/py` does what `deno task fetch-pyodide` does.
+To use a mirror, give the tarball (the release's `pyodide-0.29.3.tar.bz2`, top-level `pyodide/`) as the first
+argument or in `ARP_PYODIDE_SOURCE`: a local path makes no network request, an `https://` URL (Artifactory) is
+downloaded with Node's `fetch`, which does not use `HTTPS_PROXY`; behind a proxy download it first:
+
+```
+cd sandbox && npm ci && npm run build
+(cd py && node fetch_pyodide.mjs /path/to/pyodide-0.29.3.tar.bz2)
+ARP_SANDBOX_BACKEND=node ARP_SANDBOX_SHARED_SECRET=... node server.mjs
+```
+
+`ARP_SANDBOX_BACKEND=node bash backend/scripts/e2e_stack.sh up` needs no `deno`: it vendors Pyodide with
+`node fetch_pyodide.mjs` (passing `ARP_PYODIDE_SOURCE` on) and starts the proxy with the `node` backend, passing
+`ARP_SANDBOX_PYTHON` through when it is set. Tests: `ARP_SANDBOX_BACKEND=node ARP_SANDBOX_PYTHON=/usr/bin/python3
+node --test test/node*.test.mjs` in `sandbox/`; under plain `npm test` they skip.
 
 ## Building the image with BuildKit
 
