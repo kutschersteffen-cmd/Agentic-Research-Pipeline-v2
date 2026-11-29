@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from arp.config import Settings
 from arp.emerging_themes.scheduler import EmergingThemesScheduler
-from arp.orchestration.interval_scheduler import calendar_due
+from arp.platform.interval_scheduler import calendar_due
 from arp.schemas.calibration import CalibrationScheduleConfig
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig
 from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig

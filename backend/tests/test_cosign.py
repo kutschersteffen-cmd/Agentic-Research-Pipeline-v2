@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store
 from arp.api.routers import extraction as extraction_router
-from arp.orchestration.review_queue import effective_decisions, record_cosign, record_review_decision
+from arp.job_runtime.review_queue import effective_decisions, record_cosign, record_review_decision
 from arp.storage.run_store import RunStore
 
 ALICE = Principal(user_id="u_alice", name="Alice", role="approver")
@@ -105,7 +105,7 @@ def test_review_decisions_final_only_after_cosign(run_store):
 
 
 def test_cosign_refused_for_new_shape_decision(run_store):
-    from arp.orchestration.review_queue import append_decision
+    from arp.job_runtime.review_queue import append_decision
     from arp.schemas.review import ReviewDecision
 
     append_decision(run_store, "r1", ReviewDecision(

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from arp.orchestration.batch_runner import run_company_batch
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.batch_runner import run_company_batch
+from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.storage.run_store import RunStore

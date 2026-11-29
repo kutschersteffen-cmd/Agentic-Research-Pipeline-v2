@@ -16,7 +16,7 @@ from arp.db import models as m
 from arp.db.observations import record
 from arp.db.session import transaction
 from arp.db.to_observations import to_observations
-from arp.orchestration.review_queue import record_review_decision
+from arp.job_runtime.review_queue import record_review_decision
 from arp.planning.applicability import plan_fields
 from arp.presets.transition_capex import FIELD_IDS, build_transition_capex_schema
 from arp.presets.transition_plan_actions import TARGET_FIELDS

@@ -19,7 +19,7 @@ from arp.golden_set.runner import _BUNDLED_CASES_PATH, load_cases
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.local_files import parser_version
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.orchestration.review_queue import append_decision
+from arp.job_runtime.review_queue import append_decision
 from arp.publish.candidates import run_candidates
 from arp.retrieval.content_store_factory import content_store_for
 from arp.review.quality import _perturb, record_confirmed_correction, reviewer_stats, seed_known_answers

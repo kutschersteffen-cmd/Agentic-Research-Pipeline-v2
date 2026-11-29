@@ -6,7 +6,7 @@ import os
 import pytest
 
 from arp.api.auth import Principal
-from arp.orchestration.review_queue import append_decision
+from arp.job_runtime.review_queue import append_decision
 from arp.platform.storage.document_blob_store import LocalBlobStore
 from arp.publish.candidates import Skip
 from arp.publish.release import SYSTEM, publish_run, withdraw

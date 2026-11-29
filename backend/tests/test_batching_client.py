@@ -5,9 +5,9 @@ import httpx
 from anthropic import APIConnectionError
 from pydantic import BaseModel
 
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.step_tally import tally_run
 from arp.llm.batching_client import CUSTOM_ID_LEN, BatchingLLMClient, BatchRequestFailed, custom_id
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.step_tally import tally_run
 from arp.storage.run_store import RunStore
 from tests.fake_batches import FakeBatches
 from tests.postgres_helpers import pg_dsn
@@ -360,7 +360,7 @@ async def test_cancelling_other_run_never_cancels_this_runs_batch(tmp_path, pg):
 
 
 async def test_cancelled_batch_run_ends_cancelled_not_partial(tmp_path, pg):
-    from arp.orchestration.batch_runner import run_company_batch
+    from arp.job_runtime.batch_runner import run_company_batch
     from arp.schemas.common import CompanyRef, JobStatus
 
     store = RunStore(pg, tmp_path / "runs")
