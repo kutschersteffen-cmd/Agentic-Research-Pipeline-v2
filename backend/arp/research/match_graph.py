@@ -9,8 +9,10 @@ from typing import TypedDict
 from langgraph.graph import END, StateGraph
 
 from arp.config import Settings
-from arp.grounding import ground_citations
+from arp.domains.argus.public import field_evidence
+from arp.grounding import _page_for_offset, ground_citations
 from arp.ingestion.parsing import chunk_document
+from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.arbitration import compute_arbitration
 from arp.research.company_role import derive_company_role
@@ -23,12 +25,20 @@ from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import FieldDataType, FieldDefinition
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
 from arp.schemas.revenue_exposure import RevenueExposureResult
-from arp.schemas.thematic import ActivityDefinition, AgentOpinion, CompanyMatch, ExposureEstimate, FunnelRecord, MatchVerdict
+from arp.schemas.thematic import (
+    ActivityDefinition,
+    AgentOpinion,
+    CompanyMatch,
+    EvidenceRef,
+    ExposureEstimate,
+    FunnelRecord,
+    MatchVerdict,
+)
 
-_MAX_EVIDENCE_CHUNKS_PER_CALL = 12
 logger = logging.getLogger(__name__)
 
 
@@ -61,6 +71,7 @@ class MatchState(TypedDict):
     revenue_exposure: RevenueExposureResult | None
     rd_exposure: RDExposureResult | None
     evidence: list[DocumentChunk]
+    evidence_explain: dict
     phrase_hits: bool
     funnel_thresholds: dict[str, float] | None
     funnel_query: FunnelQuery | None
@@ -119,7 +130,7 @@ async def _resolve_rd(state: MatchState) -> dict:
 
 def _route_after_revenue(state: MatchState) -> str:
     revenue_exposure = state["revenue_exposure"]
-    if revenue_exposure is not None and revenue_exposure.revenue.value_pct is not None:
+    if revenue_exposure is not None and revenue_exposure.revenue.value_pct is not None and revenue_exposure.revenue.source != "modelled":
         # Path 1 (catalogue) or path 2 (extraction) resolved a hard
         # number -- the qualitative debate (path 3) is skipped entirely,
         # both for cost and because a real disclosed/extracted figure
@@ -135,7 +146,9 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
     revenue = revenue_exposure.revenue
     banded = band_exposure(revenue.value_pct, settings)
     verdict = MatchVerdict.EXCLUDE if banded == ExposureEstimate.NONE else MatchVerdict.INCLUDE
-    source_desc = "structured revenue catalogue" if revenue.source == "catalogue" else "an extracted, grounded disclosure figure"
+    source_desc = {"catalogue": "structured revenue catalogue", "reported": "reported segment revenue"}.get(
+        revenue.source, "an extracted, grounded disclosure figure"
+    )
     rationale = f"Resolved via {source_desc}: {revenue.value_pct:.1%} of revenue attributed to this activity. {revenue.notes}".strip()
     citations = [revenue.citation] if revenue.citation else []
     ungrounded = revenue.citation is not None and not revenue.citation.grounded
@@ -174,36 +187,56 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
 
 async def _gather_evidence(state: MatchState) -> dict:
     # Chunking and ranking are CPU-bound and wait on the embedding lock: on the event loop they froze the whole API.
-    return {"evidence": await asyncio.to_thread(_select_evidence, state)}
+    evidence, explain = await asyncio.to_thread(_select_evidence, state)
+    return {"evidence": evidence, "evidence_explain": explain}
 
 
-def _select_evidence(state: MatchState) -> list[DocumentChunk]:
+def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     activity = state["activity"]
-    settings = state["settings"]
     # With the funnel on, its wider keyword list (schema fields, stage words) chooses the evidence (spec amendment B).
     keywords = state["funnel_query"].keywords if state["funnel_query"] else activity.seed_keywords
-    all_chunks: list[DocumentChunk] = []
-    for doc in state["documents"]:
-        all_chunks.extend(chunk_document(doc, keywords=keywords))
+    explain: dict = {}
     if state["phrase_hits"]:  # risk themes: a chunk counts only with a whole seed keyword, not one of its words
-        phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in activity.seed_keywords]
-        all_chunks = [c for c in all_chunks if any(p.search(c.text) for p in phrases)]
+        return _phrase_hit_evidence(state, keywords, explain), explain
+    field = FieldDefinition(
+        name=activity.name, description=activity.in_scope_description, data_type=FieldDataType.STRING,
+        extraction_instructions="", seed_keywords=keywords,
+    )
+    return field_evidence(field, state["documents"], state["settings"], explain=explain), explain
 
+
+def _phrase_hit_evidence(state: MatchState, keywords: list[str], explain: dict) -> list[DocumentChunk]:
+    """Risk themes keep their own evidence path: only chunks holding a whole seed keyword are ranked."""
+    settings = state["settings"]
+    phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in state["activity"].seed_keywords]
+    all_chunks = [c for doc in state["documents"] for c in chunk_document(doc, keywords=keywords)
+                  if any(p.search(c.text) for p in phrases)]
     content_store = None
     if settings.hybrid_retrieval_enabled:
-        # Opt-in, so this store is only ever constructed on the path
-        # that's actually going to use it.
         from arp.retrieval.content_store_factory import build_hybrid_content_store
 
         content_store = build_hybrid_content_store(settings)
-
     return select_relevant_chunks(
         all_chunks,
         keywords,
-        max_chunks=_MAX_EVIDENCE_CHUNKS_PER_CALL,
+        max_chunks=settings.evidence_max_chunks,
         hybrid_retrieval_enabled=settings.hybrid_retrieval_enabled,
         content_store=content_store,
+        explain=explain,
     )
+
+
+def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
+    scores = state["evidence_explain"].get("scores", {})
+    ranks = state["evidence_explain"].get("ranks", {})
+    return [
+        EvidenceRef(
+            **trace.passage(c, scores.get(c.chunk_id, {})), chunk_id=c.chunk_id, rank=i,
+            page=_page_for_offset(state["documents_by_id"][c.doc_id].page_breaks, c.char_start),
+            ranks=ranks.get(c.chunk_id, {}),
+        )
+        for i, c in enumerate(state["evidence"], start=1)
+    ]
 
 
 def _route_after_evidence(state: MatchState) -> str:
@@ -242,6 +275,7 @@ async def _finalize_screened_out(state: MatchState) -> dict:
     match = (await _finalize_no_evidence(state))["match"]
     return {"match": match.model_copy(update={
         "adjudicator_rationale": "screened out by funnel", "advocate": None, "opposing": None, "funnel": state["funnel"],
+        "evidence_status": "selected", "evidence": _evidence_refs(state),
     })}
 
 
@@ -288,6 +322,7 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         rd_exposure=state["rd_exposure"],
         arbitration=arbitration,
         flagged_for_review=undocumented or structural_flag or arbitration.methods_disagree or arbitration.mid_band,
+        evidence_status="no_documents" if undocumented else "no_matching_chunks",
     )
     return {"match": match}
 
@@ -319,11 +354,16 @@ def _calibrated_confidence(settings: Settings, confidence: float) -> float | Non
 
 async def _run_adjudicator_node(state: MatchState) -> dict:
     adjudication, usage = await run_adjudicator(
-        state["company"].name, state["activity"], state["advocate"], state["opposing"], state["llm"]
+        state["company"].name, state["activity"], state["evidence"], state["advocate"], state["opposing"], state["llm"]
     )
     settings = state["settings"]
     calibrated = _calibrated_confidence(settings, adjudication.confidence)
-    grounded_citations = ground_citations(adjudication.citations, state["documents_by_id"], settings.grounding_fuzzy_threshold)
+    passages = {c.chunk_id: c for c in state["evidence"]}
+    threshold = settings.grounding_fuzzy_threshold
+    grounded_citations = ground_citations(adjudication.citations, state["documents_by_id"], threshold, passages=passages)
+    advocate, opposing = state["advocate"], state["opposing"]
+    advocate = advocate.model_copy(update={"citations": ground_citations(advocate.citations, state["documents_by_id"], threshold, passages=passages)})
+    opposing = opposing.model_copy(update={"citations": ground_citations(opposing.citations, state["documents_by_id"], threshold, passages=passages)})
     all_grounded = all(c.grounded for c in grounded_citations) if grounded_citations else False
     flagged = (
         adjudication.verdict == MatchVerdict.UNCERTAIN
@@ -352,8 +392,8 @@ async def _run_adjudicator_node(state: MatchState) -> dict:
         exposure_estimate=adjudication.exposure_estimate,
         confidence=adjudication.confidence,
         calibrated_confidence=calibrated,
-        advocate=state["advocate"],
-        opposing=state["opposing"],
+        advocate=advocate,
+        opposing=opposing,
         adjudicator_rationale=adjudication.adjudicator_rationale,
         citations=grounded_citations,
         indirect_exposure=state["indirect"],
@@ -363,6 +403,8 @@ async def _run_adjudicator_node(state: MatchState) -> dict:
         company_role=company_role,
         flagged_for_review=flagged or arbitration.methods_disagree or arbitration.mid_band,
         funnel=state["funnel"],
+        evidence_status="selected",
+        evidence=_evidence_refs(state),
     )
     return {"match": match, "usages": state["usages"] + [usage]}
 
@@ -459,6 +501,7 @@ async def match_company_activity(
         "revenue_exposure": None,
         "rd_exposure": None,
         "evidence": [],
+        "evidence_explain": {},
         "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
