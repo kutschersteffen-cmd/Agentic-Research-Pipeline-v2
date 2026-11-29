@@ -39,7 +39,7 @@ type Turn = RefineTurn & { kind: "storyline" | "deck" };
 export type Present = ReturnType<typeof usePresent>;
 
 /** One Present thread's state, shared by its stream, composer and stage. `reportId` null keeps it idle. */
-export function usePresent(reportId: string | null) {
+export function usePresent(reportId: string | null, onBuilt?: () => void) {
   const [manifest, setManifest] = useState<ReportManifest | null>(null);
   const [storyline, setStoryline] = useState<Storyline | null>(null);
   const [html, setHtml] = useState<string | null>(null);
@@ -159,11 +159,18 @@ export function usePresent(reportId: string | null) {
   }
 
   const approve = () => run("approve", async () => {
-    if (reportId) setManifest(await api.approveStoryline(reportId));
+    if (!reportId) return;
+    const m = await api.approveStoryline(reportId);
+    onBuilt?.(); // the inbox drops its `Review storyline` row
+    if (shown.current !== reportId) return;
+    setManifest(m);
     announce("The deck is built.");
   });
   const render = () => run("render", async () => {
-    if (reportId) setManifest(await api.renderReport(reportId));
+    if (!reportId) return;
+    const m = await api.renderReport(reportId);
+    if (shown.current !== reportId) return;
+    setManifest(m);
     announce("PPTX and PDF are re-rendered.");
   });
   const undo = () => run("undo", async () => {

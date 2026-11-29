@@ -115,7 +115,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const refineCtl = refineControls(canAsk);
   // A Present thread (spec presentation-agent): chat turns go to its storyline, then to its deck.
   const presentSel = selected?.kind === "presentation" ? selected.id : null;
-  const present = usePresent(presentSel);
+  const present = usePresent(presentSel, () => loadInbox());
   const presentations = usePresentations();
   const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
   const fixed = refine.doc !== null || presentSel !== null; // the composer talks to one document: no mode buttons
@@ -390,9 +390,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
 
   /** **Turn into a deck…**: a Present thread seeded from an answered ask, an accepted exploration or a done plan. */
   function turnIntoDeck(kind: "ask" | "exploration" | "plan", id: string, prompt: string) {
+    const sentFrom = current.current;
     return act(async () => {
       const reportId = await startPresentation({ prompt: prompt.slice(0, 4000), source: { kind, id } });
-      select({ kind: "presentation", id: reportId });
+      if (sameThread(current.current, sentFrom)) select({ kind: "presentation", id: reportId }); // else the rail shows it
     });
   }
 
@@ -590,6 +591,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
               <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
             </div>
             {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
+            {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
           </form>
           )}
         </section>
