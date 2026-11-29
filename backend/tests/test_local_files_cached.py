@@ -5,8 +5,8 @@ from reportlab.pdfgen import canvas
 
 from arp.grounding import ground_citations
 from arp.ingestion import local_files
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.local_files import LocalFileDocumentSource
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import Citation, CompanyRef, DocType
 from arp.storage.document_store import DocumentContentStore
 from tests.postgres_helpers import pg_dsn
@@ -50,9 +50,9 @@ def _write_doc(tmp_path, company_id, doc_type, name, text):
 
 def test_indexing_config_hooks_are_called_on_registration(tmp_path, monkeypatch):
     upload_calls = []
-    monkeypatch.setattr("arp.storage.document_blob_store.blob_store_for", lambda config: None)
+    monkeypatch.setattr("arp.platform.storage.document_blob_store.blob_store_for", lambda config: None)
     monkeypatch.setattr(
-        "arp.storage.document_blob_store.upload_or_fail",
+        "arp.platform.storage.document_blob_store.upload_or_fail",
         lambda store, content_key, data: upload_calls.append((content_key, data)) or "s3://arp-documents/fake",
     )
     _write_doc(tmp_path, "acme", DocType.ANNUAL_REPORT_10K, "report.txt", "Some disclosure text about green capex.")
