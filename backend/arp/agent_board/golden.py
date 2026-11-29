@@ -8,7 +8,7 @@ from pathlib import Path
 
 from arp.agent_board.checks import BlockInvalid, checked_view
 from arp.agent_board.draw import SYSTEM, BoardBlockDraft, build_prompt, unverified
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 
 # The spec's fixture "Done plan D": one stored index_construct call with two sector weights.
 DONE_PLAN_D = {"brief": "Sector weights of the index", "status": "done", "steps": [

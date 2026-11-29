@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 
 _SYSTEM_PROMPT = """\
 You turn a question about the tool's stored data into a filter. You never answer the question yourself and never state

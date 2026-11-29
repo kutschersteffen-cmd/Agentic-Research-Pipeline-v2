@@ -12,7 +12,7 @@ from math import ceil, floor
 
 from pydantic import ValidationError
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.reporting.browser import measure
 from arp.reporting.design_checks import design_checks
 from arp.reporting.house_style import Tokens, get_variant, load_tokens
