@@ -52,8 +52,7 @@ python scripts/demo_pack.py export --out arpv2-demo-pack.tar.gz
 
 `build_demo_db.py` expects the 10 reports in `demo/showcase/documents/`, the electrolyser golden-set documents
 (`backend/scripts/fetch_exposure_documents.py`) in `/home/user/electrolyser-docs` and the DWS statement PDF in
-`/home/user/rfp/`. Until PR #160 is on main, `war_room` needs `ARP_PREP_WAR_ROOM_SEED` pointing at a copy of
-its `backend/scripts/seed_war_room_demo.py`. Model answers are cached in `/home/user/demo-cache/claude-cli`, parses in
+`/home/user/rfp/`. Model answers are cached in `/home/user/demo-cache/claude-cli`, parses in
 `/home/user/demo-cache/document_store`: a rebuild with both caches takes minutes. The first full build took about
 four hours, most of it docling on CPU.
 

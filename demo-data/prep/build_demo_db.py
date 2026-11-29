@@ -366,10 +366,8 @@ WAR_ROOM_LINKS = {"wrdemo_rwe_e1_o2": "DE0007037129", "wrdemo_basf_e1_o1": "DE00
 def war_room() -> str:
     """The Issuer War-Room issuers RWE and BASF (seed_war_room_demo.py, PR #160), plus what that seed leaves out:
     the vote ledger (N-PX), a vote linked to one objective each, and target dates on the commitments."""
-    seed = BACKEND / "scripts" / "seed_war_room_demo.py"
-    seed = seed if seed.exists() else Path(os.environ["ARP_PREP_WAR_ROOM_SEED"])
-    done = subprocess.run([sys.executable, str(seed), "--dsn", os.environ["ARP_POSTGRES_DSN"]], capture_output=True,
-                          text=True, check=True).stdout.strip()
+    done = subprocess.run([sys.executable, "scripts/seed_war_room_demo.py", "--dsn", os.environ["ARP_POSTGRES_DSN"]],
+                          capture_output=True, text=True, check=True).stdout.strip()
     if psql("select count(*) from vote_decisions") == "0":
         arp("stewardship", "load-npx", str(REPO / "data" / "voting" / "npx_urth"))
     sql = []
