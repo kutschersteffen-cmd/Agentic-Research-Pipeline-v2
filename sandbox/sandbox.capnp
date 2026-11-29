@@ -1,5 +1,6 @@
-# workerd config for one execution; server.mjs starts a fresh process per execution and sets the socket port and
-# the ARP API address on the command line.
+# workerd config for one execution; the proxy (server.mjs, backends/deno.mjs) starts a fresh process per execution and
+# sets the socket port and, as `arp`, that run's Unix tool socket (unix:$ARP_SANDBOX_SOCK_DIR/tool-<id>) on the command
+# line, so the only address this worker can reach is the proxy.
 using Workerd = import "/workerd/workerd.capnp";
 
 const config :Workerd.Config = (

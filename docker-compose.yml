@@ -45,8 +45,10 @@ services:
     # through the bridge too, and every host on the network would become an
     # approver. (Other containers on the compose network are trusted as well.)
     # Switching to real sign-in: create config/users.json, set
-    # ARP_AUTH_MODE=local below and drop ARP_DEV_TRUSTED_NETWORKS. Tokens are
-    # shared secrets over plain HTTP, so put TLS in front before widening ports.
+    # ARP_AUTH_MODE=local below and drop ARP_DEV_TRUSTED_NETWORKS, and set the same
+    # ARP_SANDBOX_SHARED_SECRET here and on `sandbox` (local auth refuses to start
+    # without it). Tokens are shared secrets over plain HTTP, so put TLS in front
+    # before widening ports.
     depends_on:
       postgres:
         condition: service_healthy

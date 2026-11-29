@@ -22,7 +22,9 @@ from arp.db.postgres_schema import ensure_schema, ensure_schema_on_connection, s
 
 BASELINE_REV = "0001_baseline"
 M2_REV = "0002_signal_store_desk_uploads"
-HEAD_REV = "0003_semantic_layer_slice1"
+S1_REV = "0003_semantic_layer_slice1"
+HEAD_REV = "0006_semantic_sandbox_executions"
+SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
 
@@ -42,7 +44,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == M2_REV
+    assert head_script.down_revision == S1_REV
+    assert script.get_revision(S1_REV).down_revision == M2_REV
     assert script.get_revision(M2_REV).down_revision == BASELINE_REV
 
     baseline_script = script.get_revision(BASELINE_REV)
@@ -127,6 +130,7 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
                         "alembic_version",
                     } <= created
                     assert created >= M2_TABLES
+                    assert created >= SANDBOX_TABLES
                     assert {ix["name"] for ix in insp.get_indexes("signal_items")} >= {"ix_signal_items_item_at"}
                     assert {ix["name"] for ix in insp.get_indexes("signal_scans")} >= {"ix_signal_scans_finished_at"}
                     assert {ix["name"] for ix in insp.get_indexes("desk_uploads")} >= {
@@ -501,3 +505,28 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
                 session.commit()
     finally:
         engine.dispose()
+
+
+def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+    """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        for _ in range(2):  # the second pass re-runs 0006 over its own output
+            command.stamp(alembic_config(pg), S1_REV)
+            upgrade_head(pg)
+            assert current_revision(pg) == HEAD_REV
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            assert set(insp.get_table_names()) >= SANDBOX_TABLES
+            assert insp.get_pk_constraint("sandbox_executions")["constrained_columns"] == ["token_sha256"]
+            [fk] = insp.get_foreign_keys("sandbox_execution_calls")
+            assert (fk["referred_table"], fk["constrained_columns"]) == ("sandbox_executions", ["token_sha256"])
+        assert schema_report(pg)["drift"] == []
+        command.downgrade(alembic_config(pg), S1_REV)
+        with engine.connect() as conn:
+            assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
+        upgrade_head(pg)
+        assert current_revision(pg) == HEAD_REV
+    finally:
+        engine.dispose()
+        ensure_schema(pg)

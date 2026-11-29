@@ -98,7 +98,7 @@ test("the inbox footer counts what waits in Needs you (AC-31, amended in slice 1
 });
 
 test("every inbox kind the route serves has a label", () => {
-  assert.deepEqual(Object.keys(INBOX_KIND).sort(), ["exploration", "plan_approval", "step_review"]);
+  assert.deepEqual(Object.keys(INBOX_KIND).sort(), ["exploration", "plan_approval", "step_review", "storyline_review"]);
 });
 
 // Slice 13: ask threads (Phase 7).

@@ -101,6 +101,9 @@ class Settings(BaseSettings):
     identifier_map_path: Path = REPO_ROOT / "data" / "identifier_map.jsonl"
     taxonomies_dir: Path = Field(default=REPO_ROOT / "taxonomies")
     scorecards_dir: Path = Field(default=REPO_ROOT / "scorecards", description="Holdout reports of `arp golden-set theme`.")
+    confidence_calibration_path: Path | None = Field(
+        default=None, description="Written by `arp golden-set calibrate`; defaults to scorecards_dir/confidence_calibration.json."
+    )
     portfolios_dir: Path = Field(default=REPO_ROOT / "portfolios")
     qa_audit_path: Path | None = Field(default=None, description="Q&A audit log; defaults to portfolios_dir/qa_audit.jsonl.")
     documents_dir: Path = Field(default=REPO_ROOT / "data" / "documents")
@@ -296,7 +299,12 @@ class Settings(BaseSettings):
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
-    sandbox_token_seconds: float = Field(default=60.0, gt=0, description="Lifetime of an exploration's tool token.")
+    sandbox_token_seconds: float = Field(default=60.0, gt=0, le=120, description="Lifetime of an exploration's tool token; at most 120 s.")
+    sandbox_shared_secret: str | None = Field(
+        default=None,
+        description="Sent as X-Sandbox-Secret on every call to sandbox_url; the sandbox requires it when it has the same "
+        "ARP_SANDBOX_SHARED_SECRET. Required when auth_mode is 'local'.",
+    )
     known_answer_rate: float = Field(
         default=0.05, ge=0.0, le=1.0,
         description="Known-answer items seeded per open review item when `golden-set seed-known-answers` gets no --count.",

@@ -520,6 +520,29 @@
     "title": "ActivityStandardsMapping",
     "type": "object"
    },
+   "ActivitySummary": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "in_scope_description": {
+      "title": "In Scope Description",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_id",
+     "name",
+     "in_scope_description"
+    ],
+    "title": "ActivitySummary",
+    "type": "object"
+   },
    "ActivityTier": {
     "description": "Where an activity sits in the theme's value chain -- mirrors the\ncore/enabling/critical-input tiering used by supply-chain-anchored\ntaxonomy construction (see docs/METHODOLOGY.md's indirect-exposure\ndiscussion). Most activities are LLM-drafted directly from the theme\ndescription and are the theme's own core business, hence the CORE\ndefault; ENABLING/CRITICAL_INPUT are for activities surfaced by\nsupply-chain analysis or an authority source rather than invented\nfreeform.",
     "enum": [
@@ -678,6 +701,193 @@
      "question"
     ],
     "title": "AgentAskRequest",
+    "type": "object"
+   },
+   "AggregateGroup": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key",
+     "value",
+     "provenance"
+    ],
+    "title": "AggregateGroup",
+    "type": "object"
+   },
+   "AggregateHoldingsRequest": {
+    "properties": {
+     "aggregation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aggregation"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "filters": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "Filters",
+      "type": "object"
+     },
+     "group_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "portfolio_id",
+         "company_id",
+         "sector",
+         "country",
+         "currency",
+         "asset_class"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group By"
+     },
+     "metric_id": {
+      "title": "Metric Id",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Ids"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "metric_id"
+    ],
+    "title": "AggregateHoldingsRequest",
+    "type": "object"
+   },
+   "AggregateHoldingsResponse": {
+    "properties": {
+     "aggregation": {
+      "title": "Aggregation",
+      "type": "string"
+     },
+     "denominator_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Denominator Count"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/AggregateGroup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Groups"
+     },
+     "metric_id": {
+      "title": "Metric Id",
+      "type": "string"
+     },
+     "numerator_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numerator Count"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "metric_id",
+     "aggregation",
+     "value",
+     "provenance"
+    ],
+    "title": "AggregateHoldingsResponse",
     "type": "object"
    },
    "AggregationPolicy": {
@@ -6230,6 +6440,39 @@
     "title": "DerivedRule",
     "type": "object"
    },
+   "DescribeOntologyRequest": {
+    "properties": {
+     "entity_kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntityKind"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "DescribeOntologyRequest",
+    "type": "object"
+   },
+   "DescribeOntologyResponse": {
+    "properties": {
+     "ontology": {
+      "$ref": "#/components/schemas/OntologySpec"
+     },
+     "skeleton": {
+      "title": "Skeleton",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ontology",
+     "skeleton"
+    ],
+    "title": "DescribeOntologyResponse",
+    "type": "object"
+   },
    "DeskChatCreated": {
     "properties": {
      "created_at": {
@@ -7294,6 +7537,39 @@
     "title": "DraftSchemaRequest",
     "type": "object"
    },
+   "EmergingCandidateSummary": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "theme_name": {
+      "title": "Theme Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "theme_id",
+     "theme_name",
+     "status",
+     "description"
+    ],
+    "title": "EmergingCandidateSummary",
+    "type": "object"
+   },
    "EmergingThemesRunRequest": {
     "properties": {
      "companies": {
@@ -7438,6 +7714,214 @@
     "title": "Engaged",
     "type": "object"
    },
+   "EngagementRow": {
+    "properties": {
+     "commitments": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Commitments",
+      "type": "array"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalation_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Escalation Stage"
+     },
+     "milestone_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Milestone Stage"
+     },
+     "objectives": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "severity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Severity"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "stw_company_id": {
+      "title": "Stw Company Id",
+      "type": "string"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "vote_meetings": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Vote Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_id",
+     "stw_company_id"
+    ],
+    "title": "EngagementRow",
+    "type": "object"
+   },
+   "EntityCandidate": {
+    "properties": {
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "identifiers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Identifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "is_restricted": {
+      "default": false,
+      "title": "Is Restricted",
+      "type": "boolean"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "match_reason": {
+      "title": "Match Reason",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "name",
+     "match_reason"
+    ],
+    "title": "EntityCandidate",
+    "type": "object"
+   },
    "EntityKind": {
     "enum": [
      "Company",
@@ -7569,6 +8053,17 @@
        }
       ],
       "title": "Error"
+     },
+     "final_artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Artifact Id"
      },
      "id": {
       "title": "Id",
@@ -7862,6 +8357,118 @@
      "partial"
     ],
     "title": "ExposureThresholds",
+    "type": "object"
+   },
+   "FactRow": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "canonical_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Canonical Unit"
+     },
+     "canonical_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Canonical Value"
+     },
+     "citations": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "stored_field_id": {
+      "title": "Stored Field Id",
+      "type": "string"
+     },
+     "tier": {
+      "$ref": "#/components/schemas/TrustTier"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "valid_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid From"
+     },
+     "value": {
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_id",
+     "field_id",
+     "stored_field_id",
+     "period_end",
+     "basis",
+     "value",
+     "tier"
+    ],
+    "title": "FactRow",
     "type": "object"
    },
    "FactStatus": {
@@ -9278,6 +9885,24 @@
     "title": "HoldingsUniverseRequest",
     "type": "object"
    },
+   "Identifier": {
+    "properties": {
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "value"
+    ],
+    "title": "Identifier",
+    "type": "object"
+   },
    "IdentifierOut": {
     "properties": {
      "scheme": {
@@ -9373,7 +9998,8 @@
       "enum": [
        "plan_approval",
        "step_review",
-       "exploration"
+       "exploration",
+       "storyline_review"
       ],
       "title": "Kind",
       "type": "string"
@@ -9388,6 +10014,17 @@
        }
       ],
       "title": "Plan Id"
+     },
+     "report_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Id"
      },
      "seq": {
       "anyOf": [
@@ -9425,6 +10062,24 @@
     ],
     "title": "IndicatorCategory",
     "type": "string"
+   },
+   "IndirectExposure": {
+    "properties": {
+     "downstream": {
+      "title": "Downstream",
+      "type": "number"
+     },
+     "upstream": {
+      "title": "Upstream",
+      "type": "number"
+     }
+    },
+    "required": [
+     "upstream",
+     "downstream"
+    ],
+    "title": "IndirectExposure",
+    "type": "object"
    },
    "InstantiateRequest": {
     "properties": {
@@ -10574,6 +11229,57 @@
     "title": "NoteCitation",
     "type": "object"
    },
+   "NoteCitationRef": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "source_id",
+     "quote"
+    ],
+    "title": "NoteCitationRef",
+    "type": "object"
+   },
    "NoteCreate": {
     "properties": {
      "company_id": {
@@ -10640,6 +11346,37 @@
      "citations"
     ],
     "title": "NoteItem",
+    "type": "object"
+   },
+   "NoteItemSummary": {
+    "properties": {
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/NoteCitationRef"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section",
+     "title",
+     "text",
+     "citations"
+    ],
+    "title": "NoteItemSummary",
     "type": "object"
    },
    "NoteList": {
@@ -11586,6 +12323,294 @@
     "title": "PortfolioQuantityLens",
     "type": "object"
    },
+   "PresentationIn": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/QuantitativeDataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "enum": [
+         "concise",
+         "balanced",
+         "comprehensive"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "images": {
+      "items": {
+       "$ref": "#/components/schemas/ReportImageIn"
+      },
+      "title": "Images",
+      "type": "array"
+     },
+     "max_slides": {
+      "anyOf": [
+       {
+        "maximum": 25.0,
+        "minimum": 3.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Slides"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "enum": [
+         "executive",
+         "client_pitch",
+         "committee",
+         "workshop"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "prompt": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+     },
+     "purpose": {
+      "anyOf": [
+       {
+        "enum": [
+         "recommendation",
+         "review",
+         "process",
+         "briefing"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purpose"
+     },
+     "run_refs": {
+      "items": {
+       "$ref": "#/components/schemas/RunRef"
+      },
+      "title": "Run Refs",
+      "type": "array"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PresentationSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "enum": [
+         "light",
+         "dark"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "PresentationIn",
+    "type": "object"
+   },
+   "PresentationRow": {
+    "properties": {
+     "deck_edited_since_render": {
+      "title": "Deck Edited Since Render",
+      "type": "boolean"
+     },
+     "has_deck": {
+      "title": "Has Deck",
+      "type": "boolean"
+     },
+     "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+     },
+     "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+     },
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     },
+     "source_kind": {
+      "enum": [
+       "brief",
+       "ask",
+       "exploration",
+       "plan"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "report_id",
+     "title",
+     "status",
+     "source_kind",
+     "source_id",
+     "has_deck",
+     "deck_edited_since_render",
+     "input_tokens",
+     "output_tokens",
+     "updated_at"
+    ],
+    "title": "PresentationRow",
+    "type": "object"
+   },
+   "PresentationSource": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "ask",
+       "exploration",
+       "plan"
+      ],
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ],
+    "title": "PresentationSource",
+    "type": "object"
+   },
+   "PresentationSources": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/SourceDataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+     },
+     "images": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Images",
+      "type": "array"
+     },
+     "notes": {
+      "title": "Notes",
+      "type": "string"
+     },
+     "run_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Run Refs",
+      "type": "array"
+     },
+     "theme": {
+      "enum": [
+       "light",
+       "dark"
+      ],
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_refs",
+     "datasets",
+     "notes",
+     "images",
+     "theme"
+    ],
+    "title": "PresentationSources",
+    "type": "object"
+   },
+   "PresentationStarted": {
+    "properties": {
+     "report_id": {
+      "title": "Report Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "report_id"
+    ],
+    "title": "PresentationStarted",
+    "type": "object"
+   },
    "PriceShockFocus": {
     "properties": {
      "dp_pct": {
@@ -12290,6 +13315,121 @@
     "title": "ProposalStarted",
     "type": "object"
    },
+   "ProvenanceEnvelope": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "conflicting_sources_count": {
+      "default": 0,
+      "title": "Conflicting Sources Count",
+      "type": "integer"
+     },
+     "coverage_by_tier": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Coverage By Tier",
+      "type": "object"
+     },
+     "covered_weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Covered Weight Pct"
+     },
+     "filtered_unentitled_sources": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Filtered Unentitled Sources",
+      "type": "array"
+     },
+     "licences": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Licences",
+      "type": "array"
+     },
+     "missing_count": {
+      "title": "Missing Count",
+      "type": "integer"
+     },
+     "restricted_issuers": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Restricted Issuers",
+      "type": "array"
+     },
+     "simulated_count": {
+      "default": 0,
+      "title": "Simulated Count",
+      "type": "integer"
+     },
+     "simulated_note": {
+      "default": "",
+      "title": "Simulated Note",
+      "type": "string"
+     },
+     "trust_floor": {
+      "title": "Trust Floor",
+      "type": "string"
+     },
+     "unmapped_keys": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Unmapped Keys",
+      "type": "array"
+     },
+     "unresolved_weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unresolved Weight Pct"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "trust_floor",
+     "as_of",
+     "coverage_by_tier",
+     "missing_count"
+    ],
+    "title": "ProvenanceEnvelope",
+    "type": "object"
+   },
    "QAAnswer": {
     "properties": {
      "answer_text": {
@@ -12462,6 +13602,414 @@
      "delta_meur"
     ],
     "title": "QuantityShockNode",
+    "type": "object"
+   },
+   "QueryFactsRequest": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "field_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Field Ids",
+      "type": "array"
+     },
+     "include_citations": {
+      "default": false,
+      "title": "Include Citations",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 500,
+      "maximum": 5000.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_ids"
+    ],
+    "title": "QueryFactsRequest",
+    "type": "object"
+   },
+   "QueryFactsResponse": {
+    "properties": {
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/FactRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows",
+     "provenance"
+    ],
+    "title": "QueryFactsResponse",
+    "type": "object"
+   },
+   "QueryOperationsRequest": {
+    "properties": {
+     "contains": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contains"
+     },
+     "filters": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "default": {},
+      "title": "Filters",
+      "type": "object"
+     },
+     "limit": {
+      "default": 200,
+      "maximum": 2000.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "target": {
+      "enum": [
+       "issues",
+       "outputs",
+       "feeds"
+      ],
+      "title": "Target",
+      "type": "string"
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "title": "QueryOperationsRequest",
+    "type": "object"
+   },
+   "QueryOperationsResponse": {
+    "properties": {
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "target": {
+      "title": "Target",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "target",
+     "total",
+     "rows",
+     "provenance"
+    ],
+    "title": "QueryOperationsResponse",
+    "type": "object"
+   },
+   "QueryStewardshipRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "include_commitments": {
+      "default": true,
+      "title": "Include Commitments",
+      "type": "boolean"
+     },
+     "include_votes": {
+      "default": false,
+      "title": "Include Votes",
+      "type": "boolean"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "title": "QueryStewardshipRequest",
+    "type": "object"
+   },
+   "QueryStewardshipResponse": {
+    "properties": {
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/EngagementRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows",
+     "provenance"
+    ],
+    "title": "QueryStewardshipResponse",
+    "type": "object"
+   },
+   "QueryThemesRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "dossier_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dossier Id"
+     },
+     "include_exposures": {
+      "default": true,
+      "title": "Include Exposures",
+      "type": "boolean"
+     },
+     "include_notes": {
+      "default": false,
+      "title": "Include Notes",
+      "type": "boolean"
+     },
+     "min_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "pure_play",
+         "significant",
+         "minor",
+         "none"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Keep exposures whose best exposure estimate is at least this.",
+      "title": "Min Tier"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "title": "QueryThemesRequest",
+    "type": "object"
+   },
+   "QueryThemesResponse": {
+    "properties": {
+     "activities": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ActivitySummary"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "candidate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EmergingCandidateSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dossier": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeDossierSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "exposures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ThemeExposure"
+      },
+      "title": "Exposures",
+      "type": "array"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ThemeNoteSummary"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "taxonomy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaxonomySummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "provenance"
+    ],
+    "title": "QueryThemesResponse",
     "type": "object"
    },
    "RankMove": {
@@ -13316,6 +14864,69 @@
     "title": "Rejection",
     "type": "object"
    },
+   "RelationEdge": {
+    "properties": {
+     "attributes": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Attributes",
+      "type": "object"
+     },
+     "hop": {
+      "title": "Hop",
+      "type": "integer"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Canonical id (company UUID, value-chain node id); None when unmapped.",
+      "title": "Source"
+     },
+     "source_key": {
+      "description": "The key in the backing store (Neo4j issuer key, EXIOBASE node id).",
+      "title": "Source Key",
+      "type": "string"
+     },
+     "source_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "target_key": {
+      "title": "Target Key",
+      "type": "string"
+     },
+     "target_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     }
+    },
+    "required": [
+     "hop",
+     "source_kind",
+     "source",
+     "source_key",
+     "target_kind",
+     "target",
+     "target_key"
+    ],
+    "title": "RelationEdge",
+    "type": "object"
+   },
    "RelationKind": {
     "enum": [
      "HELD_IN",
@@ -13335,6 +14946,38 @@
     ],
     "title": "RelationKind",
     "type": "string"
+   },
+   "RelationResult": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "edges": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/RelationEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unavailable Reason"
+     }
+    },
+    "required": [
+     "available"
+    ],
+    "title": "RelationResult",
+    "type": "object"
    },
    "RelationSpec": {
     "properties": {
@@ -14068,6 +15711,65 @@
      "rounds"
     ],
     "title": "ResearchView",
+    "type": "object"
+   },
+   "ResolveEntitiesRequest": {
+    "properties": {
+     "kind": {
+      "default": "company",
+      "enum": [
+       "company",
+       "portfolio",
+       "taxonomy",
+       "dossier",
+       "sector"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "query": {
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "ResolveEntitiesRequest",
+    "type": "object"
+   },
+   "ResolveEntitiesResponse": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/EntityCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "exact",
+       "ambiguous",
+       "not_found"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "candidates"
+    ],
+    "title": "ResolveEntitiesResponse",
     "type": "object"
    },
    "RestartRequest": {
@@ -15218,6 +16920,87 @@
     "title": "RunFailure",
     "type": "object"
    },
+   "RunQuality": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "holdout_companies": {
+      "title": "Holdout Companies",
+      "type": "integer"
+     },
+     "precision": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Precision"
+     },
+     "quotes_found": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quotes Found"
+     },
+     "recall_core": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall Core"
+     },
+     "recall_peripheral": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall Peripheral"
+     },
+     "set_id": {
+      "title": "Set Id",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "set_id",
+     "taxonomy_id",
+     "taxonomy_version",
+     "created_at",
+     "holdout_companies",
+     "precision",
+     "recall_core",
+     "recall_peripheral",
+     "quotes_found"
+    ],
+    "title": "RunQuality",
+    "type": "object"
+   },
    "RunRef": {
     "properties": {
      "kind": {
@@ -15868,6 +17651,71 @@
      "score"
     ],
     "title": "SearchHit",
+    "type": "object"
+   },
+   "SearchMetricsRequest": {
+    "properties": {
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "field_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Ids"
+     },
+     "limit": {
+      "default": 25,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     }
+    },
+    "title": "SearchMetricsRequest",
+    "type": "object"
+   },
+   "SearchMetricsResponse": {
+    "properties": {
+     "metrics": {
+      "items": {
+       "$ref": "#/components/schemas/MetricDef"
+      },
+      "title": "Metrics",
+      "type": "array"
+     }
+    },
+    "required": [
+     "metrics"
+    ],
+    "title": "SearchMetricsResponse",
     "type": "object"
    },
    "SearchResponse": {
@@ -16729,6 +18577,29 @@
      "how"
     ],
     "title": "SourceCreate",
+    "type": "object"
+   },
+   "SourceDataset": {
+    "properties": {
+     "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "name",
+     "rows"
+    ],
+    "title": "SourceDataset",
     "type": "object"
    },
    "SourceFile": {
@@ -17835,6 +19706,46 @@
     "title": "TaxonomyStatus",
     "type": "string"
    },
+   "TaxonomySummary": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "version",
+     "name",
+     "status",
+     "ratified_by"
+    ],
+    "title": "TaxonomySummary",
+    "type": "object"
+   },
    "Technology": {
     "properties": {
      "citations": {
@@ -17948,6 +19859,142 @@
      "description"
     ],
     "title": "ThemeDefinition",
+    "type": "object"
+   },
+   "ThemeDossierSummary": {
+    "properties": {
+     "dossier_id": {
+      "title": "Dossier Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "origin": {
+      "title": "Origin",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     }
+    },
+    "required": [
+     "dossier_id",
+     "name",
+     "status",
+     "origin",
+     "taxonomy_id"
+    ],
+    "title": "ThemeDossierSummary",
+    "type": "object"
+   },
+   "ThemeExposure": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Canonical company UUID; None when the run company does not bridge.",
+      "title": "Company Id"
+     },
+     "company_key": {
+      "description": "The company's id in the theme run.",
+      "title": "Company Key",
+      "type": "string"
+     },
+     "direct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Layer 1: direct revenue share (percent).",
+      "title": "Direct"
+     },
+     "exposure_tier": {
+      "enum": [
+       "pure_play",
+       "significant",
+       "minor",
+       "none"
+      ],
+      "title": "Exposure Tier",
+      "type": "string"
+     },
+     "io_indirect": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IndirectExposure"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Layer 3: input-output (Leontief/Ghosh) exposure."
+     },
+     "issuer_key": {
+      "title": "Issuer Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "supply_chain": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Layer 2: revenue from exposed customers via SUPPLIES_TO.",
+      "title": "Supply Chain"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "company_key",
+     "issuer_key",
+     "name",
+     "taxonomy_id",
+     "run_id",
+     "exposure_tier",
+     "direct",
+     "supply_chain",
+     "io_indirect"
+    ],
+    "title": "ThemeExposure",
     "type": "object"
    },
    "ThemeLayerRow": {
@@ -18102,6 +20149,70 @@
      "rows"
     ],
     "title": "ThemeLayers",
+    "type": "object"
+   },
+   "ThemeNoteSummary": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "citations": {
+      "description": "Every citation of the note's items, in item order.",
+      "items": {
+       "$ref": "#/components/schemas/NoteCitationRef"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/NoteItemSummary"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "round": {
+      "title": "Round",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "round",
+     "taxonomy_version",
+     "status",
+     "approved_by",
+     "approved_at",
+     "items",
+     "citations"
+    ],
+    "title": "ThemeNoteSummary",
     "type": "object"
    },
    "Threshold": {
@@ -18567,6 +20678,86 @@
      "guideline"
     ],
     "title": "TransitionPlanIndicator",
+    "type": "object"
+   },
+   "TraverseRelationsRequest": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "depth": {
+      "default": 1,
+      "maximum": 3.0,
+      "minimum": 1.0,
+      "title": "Depth",
+      "type": "integer"
+     },
+     "relations": {
+      "items": {
+       "$ref": "#/components/schemas/RelationKind"
+      },
+      "minItems": 1,
+      "title": "Relations",
+      "type": "array"
+     },
+     "start_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Start Ids",
+      "type": "array"
+     },
+     "start_kind": {
+      "$ref": "#/components/schemas/EntityKind",
+      "default": "Company"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "relations"
+    ],
+    "title": "TraverseRelationsRequest",
+    "type": "object"
+   },
+   "TraverseRelationsResponse": {
+    "properties": {
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "relations": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/RelationResult"
+      },
+      "title": "Relations",
+      "type": "object"
+     }
+    },
+    "required": [
+     "relations",
+     "provenance"
+    ],
+    "title": "TraverseRelationsResponse",
     "type": "object"
    },
    "TrendPoint": {
@@ -21615,7 +23806,7 @@
   },
   "/api/agent/inbox": {
    "get": {
-    "description": "Draft plans, calls awaiting review and `done` explorations not yet accepted, oldest first (a plan or an exploration\nby its `created_at`, a call by its `started_at`).",
+    "description": "Draft plans, calls awaiting review, `done` explorations not yet accepted and Present storylines awaiting review,\noldest first (a plan, an exploration or a report by its `created_at`, a call by its `started_at`). A plan's report\nhas its `step_review` row only: one gate, one row.",
     "operationId": "inbox_api_agent_inbox_get",
     "responses": {
      "200": {
@@ -21636,6 +23827,115 @@
     "summary": "Inbox",
     "tags": [
      "agent"
+    ]
+   }
+  },
+  "/api/agent/presentations": {
+   "get": {
+    "description": "Every Present report, newest `created_at` first. Any signed-in role.",
+    "operationId": "list_presentations_api_agent_presentations_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PresentationRow"
+         },
+         "title": "Response List Presentations Api Agent Presentations Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Presentations",
+    "tags": [
+     "presentations"
+    ]
+   },
+   "post": {
+    "description": "Checks the source, saves a `pending` report and answers; gathering and the storyline draft run in the background\nand end in `storyline_ready`, or `failed` with `error` set.",
+    "operationId": "create_presentation_api_agent_presentations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PresentationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PresentationStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Presentation",
+    "tags": [
+     "presentations"
+    ]
+   }
+  },
+  "/api/agent/presentations/{report_id}": {
+   "get": {
+    "description": "What the deck was gathered from (the Sources view); 404 for an unknown id or a report not made in Present.",
+    "operationId": "get_presentation_sources_api_agent_presentations__report_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PresentationSources"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Presentation Sources",
+    "tags": [
+     "presentations"
     ]
    }
   },
@@ -32994,6 +35294,384 @@
     ]
    }
   },
+  "/api/semantic/query/aggregate-holdings": {
+   "post": {
+    "description": "A metric over portfolio holdings under its aggregation policy, with coverage and weight accounting.",
+    "operationId": "aggregate_holdings",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AggregateHoldingsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AggregateHoldingsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aggregate Holdings",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/describe-ontology": {
+   "post": {
+    "description": "Compact entity, edge and trust-tier schema, optionally for one entity kind.",
+    "operationId": "describe_ontology",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DescribeOntologyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DescribeOntologyResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Describe Ontology",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/facts": {
+   "post": {
+    "description": "Company facts at a trust floor (default `accepted`), filtered to the caller's entitled sources.",
+    "operationId": "query_facts",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryFactsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryFactsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Facts",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/operations": {
+   "post": {
+    "description": "Data Hub open issues, output catalog or feed freshness, filtered without any model call.",
+    "operationId": "query_operations",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryOperationsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryOperationsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Operations",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/resolve-entities": {
+   "post": {
+    "description": "Free text or a typed identifier to canonical ids: `exact`, `ambiguous` (ranked candidates) or `not_found`.",
+    "operationId": "resolve_entities",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResolveEntitiesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolveEntitiesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Resolve Entities",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/search-metrics": {
+   "post": {
+    "description": "Metrics by keyword, domain, synonym, XBRL tag or id, with unit, aggregation policy and relations.",
+    "operationId": "search_metrics",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SearchMetricsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchMetricsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Metrics",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/stewardship": {
+   "post": {
+    "description": "StewardIQ engagements with objectives, commitments and (optionally) vote meetings.",
+    "operationId": "query_stewardship",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryStewardshipRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryStewardshipResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Stewardship",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/themes": {
+   "post": {
+    "description": "R&D Lab: a Theme Dossier with its candidate, ratified taxonomy and activities, approved research notes and the\n3-layer company exposure (`direct`, `supply_chain`, `io_indirect`) of the newest completed theme run.",
+    "operationId": "query_themes",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryThemesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryThemesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Themes",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/traverse-relations": {
+   "post": {
+    "description": "Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an\nunconfigured store answers `available: false` with its `unavailable_reason`.",
+    "operationId": "traverse_relations",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TraverseRelationsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TraverseRelationsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Traverse Relations",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
   "/api/smart-search": {
    "post": {
     "description": "A plain-language question becomes a filter over issues, outputs or feeds (the model's only job); code applies it.\nEvery call leaves an audit row, like Ask the Portfolio.",
@@ -35727,6 +38405,49 @@
      }
     },
     "summary": "Get Theme Layers",
+    "tags": [
+     "themes"
+    ]
+   }
+  },
+  "/api/themes/runs/{run_id}/quality": {
+   "get": {
+    "description": "The stored holdout scorecard of the run's taxonomy version (written by `arp golden-set theme`).",
+    "operationId": "get_theme_quality_api_themes_runs__run_id__quality_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunQuality"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Theme Quality",
     "tags": [
      "themes"
     ]
