@@ -4,6 +4,7 @@ import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
 import { WorkbenchStudio } from "./steward/workbench";
+import { StewardReporting } from "../features/stewardiq/reporting/StewardReporting";
 
 export { STAGE_TABS };
 
@@ -49,9 +50,9 @@ function HouseUniverse({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-/** StewardIQ workspace: Selection Workbench and Outreach Drafting. */
+/** StewardIQ workspace: Selection Workbench, Outreach Drafting and FIR VOICE Reporting. */
 export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
-  const tab = initialTab === "drafting" ? "drafting" : "workbench";
+  const tab = initialTab === "drafting" || initialTab === "reporting" ? initialTab : "workbench";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
 
@@ -66,6 +67,7 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
       </header>
       {tab === "workbench" && <WorkbenchStudio key={reloadKey} />}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
+      {tab === "reporting" && <StewardReporting />}
     </div>
   );
 }

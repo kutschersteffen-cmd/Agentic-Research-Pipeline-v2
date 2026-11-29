@@ -57,6 +57,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/issuerWarRoom", "Issuer War-Room"],
       ["#/stewardship/workbench", "Priority worklist"],
       ["#/stewardship/drafting", "Drafting"],
+      ["#/stewardship/reporting", "Reporting"],
       ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
     ],
