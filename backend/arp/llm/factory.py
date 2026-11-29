@@ -6,7 +6,7 @@ from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.llm.batching_client import BatchingLLMClient
 from arp.llm.fallback_client import FallbackLLMClient
-from arp.llm.gemini_client import GeminiClient
+from arp.llm.gemini_client import GeminiClient, load_token_provider
 from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.platform.llm.base import LLMClient
 
@@ -30,6 +30,8 @@ def build_llm_client(
     model = model or settings.llm_model
     refresh = settings.llm_cache_refresh if cache_refresh is None else cache_refresh
     vertex = dict(vertex_project=settings.gcp_project, vertex_location=settings.gcp_location) if settings.gemini_use_vertex else {}
+    if settings.gemini_base_url or settings.gemini_token_provider:
+        vertex.update(base_url=settings.gemini_base_url, token_provider=load_token_provider(settings.gemini_token_provider))
     if model.startswith("gemini-"):
         if not settings.gemini_available:
             raise NotConfigured(f"ARP_GEMINI_API_KEY is not set, and the run uses the Gemini model {model}.")
