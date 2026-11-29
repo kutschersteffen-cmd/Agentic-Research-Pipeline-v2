@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from arp.company_graph import CompanyGraphError, edges_at, open_graph
 from arp.config import Settings, get_settings
 from arp.db import models as m
-from arp.db.companies import company_for, lookup
+from arp.db.companies import company_for, lookup, normalise_identifier
 from arp.db.session import require_dsn, transaction
 from arp.emerging_themes.pipeline import load_candidates_with_status
 from arp.platform.semantic.ontology import NEO4J_NOT_CONFIGURED, VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
@@ -84,24 +84,32 @@ def resolve_company_id(s: Session, raw: str) -> uuid.UUID | None:
     return lookup(s, scheme, value)
 
 
+def _norm_key(key: str) -> str:
+    """A graph issuer key compared the way `company_identifiers` stores values: no whitespace, upper case."""
+    return normalise_identifier("UNIVERSE", key)
+
+
 def _graph_keys(s: Session, company_id: uuid.UUID) -> set[str]:
-    """Every issuer key the company graph may hold for the company: its UUID, its LEIs, its provisional keys."""
-    keys = {str(company_id)}
+    """Every issuer key the company graph may hold for the company, normalised: its UUID, its LEIs, its universe
+    and legacy (security-master) keys as `arp theme edges import` stores them, and their provisional ARP keys."""
+    keys = {_norm_key(str(company_id))}
     rows = s.execute(select(m.CompanyIdentifier.scheme, m.CompanyIdentifier.value).where(
         m.CompanyIdentifier.company_id == company_id, m.CompanyIdentifier.valid_to.is_(None)))
     for scheme, value in rows:
-        if scheme == "LEI":
-            keys.add(value)
-        elif scheme == "UNIVERSE":
-            keys.add(f"ARP:{uuid.uuid5(ARP_NAMESPACE, value)}")
+        if scheme in ("LEI", "UNIVERSE", "INTERNAL"):
+            keys.add(_norm_key(value))
+        if scheme == "UNIVERSE":
+            keys.add(_norm_key(f"ARP:{uuid.uuid5(ARP_NAMESPACE, value)}"))
     return keys
 
 
 def _key_company(s: Session, key: str) -> uuid.UUID | None:
-    """The company a graph issuer key names: a registry UUID, else an active LEI."""
+    """The company a graph issuer key names: a registry UUID, else an active LEI, universe key or legacy key."""
     found = company_for(s, issuer_key=key, issuer_scheme="INTERNAL")
-    if found is None and lei_is_valid(key):
-        found = company_for(s, issuer_key=key, issuer_scheme="LEI")
+    if found is None and lei_is_valid(_norm_key(key)):
+        found = company_for(s, issuer_key=_norm_key(key), issuer_scheme="LEI")
+    if found is None:
+        found = company_for(s, universe_id=key) or lookup(s, m.IdScheme.INTERNAL, key)
     return found
 
 
@@ -227,7 +235,7 @@ def _walk(start_keys: set[str], edges: list, depth: int) -> list[tuple[int, obje
     """(hop, edge) for every supplier -> customer edge reached from `start_keys` in at most `depth` hops."""
     out: dict[str, list] = defaultdict(list)
     for e in edges:
-        out[e.supplier_key].append(e)
+        out[_norm_key(e.supplier_key)].append(e)
     found: list[tuple[int, object]] = []
     seen, frontier = set(start_keys), sorted(start_keys)
     for hop in range(1, depth + 1):
@@ -235,9 +243,9 @@ def _walk(start_keys: set[str], edges: list, depth: int) -> list[tuple[int, obje
         for key in frontier:
             for e in sorted(out.get(key, ()), key=lambda e: e.customer_key):
                 found.append((hop, e))
-                if e.customer_key not in seen:
-                    seen.add(e.customer_key)
-                    nxt.append(e.customer_key)
+                if (customer := _norm_key(e.customer_key)) not in seen:
+                    seen.add(customer)
+                    nxt.append(customer)
         frontier = nxt
     return found
 

@@ -116,6 +116,49 @@ def test_supplies_to_walks_hops_from_a_typed_id_and_lists_unmapped_keys(graph):
     assert body["provenance"]["missing_count"] == 1
 
 
+def test_supplies_to_follows_edges_imported_by_the_cli_under_universe_and_legacy_keys(pg, client, monkeypatch,
+                                                                                    tmp_path):  # AC-12
+    from typer.testing import CliRunner
+
+    from arp.cli import app as cli_app
+    from arp.cli import theme as cli_theme
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    with transaction(pg) as s:
+        a, b, c = m.Company(name="Acme"), m.Company(name="Beta"), m.Company(name="Gamma")
+        s.add_all([a, b, c])
+        s.flush()
+        s.add(m.CompanyIdentifier(company_id=a.id, scheme="UNIVERSE", value="ACME-1"))
+        s.add(m.CompanyIdentifier(company_id=b.id, scheme="UNIVERSE", value="BETA-2"))
+        s.add(m.CompanyIdentifier(company_id=c.id, scheme="INTERNAL", value="SM-GAMMA"))
+        a_id, b_id, c_id = a.id, b.id, c.id
+    csv_path = tmp_path / "edges.csv"
+    csv_path.write_text(
+        "supplier_key,supplier_name,customer_key,customer_name,revenue_share,source_doc,source_passage,"
+        "effective_date,published_at\n"
+        "acme-1,Acme,beta-2,Beta,0.3,ar.pdf,p. 4,2024-01-01,2024-02-01\n"
+        "beta-2,Beta,SM-GAMMA,Gamma,0.1,ar.pdf,p. 5,2024-01-01,2024-02-01\n"
+    )
+    stored: list = []  # the graph as import_edges writes it: issuer_key is the CSV key verbatim
+    monkeypatch.setenv("ARP_NEO4J_URI", "bolt://graph.test:7687")
+    get_settings.cache_clear()
+    monkeypatch.setattr(cli_theme, "open_graph", lambda settings: _Driver())
+    monkeypatch.setattr(cli_theme, "import_edges", lambda driver, rows: stored.extend(rows) or len(rows))
+    assert CliRunner().invoke(cli_app, ["theme", "edges", "import", "--csv", str(csv_path)]).exit_code == 0
+    edges = [Edge(r.supplier_key, r.customer_key, r.revenue_share) for r in stored]
+    monkeypatch.setattr(rd_semantic, "open_graph", lambda settings: _Driver())
+    monkeypatch.setattr(rd_semantic, "edges_at", lambda driver, as_of: (edges, {}))
+
+    body = _traverse(client, start_ids=[str(a_id)], relations=["SUPPLIES_TO"], depth=2).json()
+    got = [(e["hop"], e["source"], e["target"], e["source_key"], e["target_key"])
+           for e in body["relations"]["SUPPLIES_TO"]["edges"]]
+    assert got == [(1, str(a_id), str(b_id), "acme-1", "beta-2"), (2, str(b_id), str(c_id), "beta-2", "SM-GAMMA")]
+    assert body["provenance"]["unmapped_keys"] == []
+    typed = _traverse(client, start_ids=["UNIVERSE:ACME-1"], relations=["SUPPLIES_TO"]).json()
+    assert [e["target"] for e in typed["relations"]["SUPPLIES_TO"]["edges"]] == [str(b_id)]
+
+
 def test_unreachable_graph_is_unavailable_not_a_500(pg, client, monkeypatch):
     monkeypatch.setenv("ARP_NEO4J_URI", "bolt://graph.test:7687")
     get_settings.cache_clear()
