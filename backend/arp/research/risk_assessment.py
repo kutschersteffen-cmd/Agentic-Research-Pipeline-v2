@@ -17,12 +17,12 @@ _BODY_MAX = 3000
 
 
 def _first_hit(text: str, start: int, end: int, terms: list[str]) -> tuple[str, int] | None:
-    hits = [(m.start(), term) for term in terms
+    hits = [(m.start(), i) for i, term in enumerate(terms)
             if (m := re.compile(rf"\b{re.escape(term)}s?\b", re.I).search(text, start, end))]
     if not hits:
         return None
-    offset, term = min(hits)
-    return term, offset
+    offset, i = min(hits)  # same offset: the term listed first
+    return terms[i], offset
 
 
 async def assess_risk(theme: ThemeDefinition, documents: list[SourceDocument], matches: list[CompanyMatch],
