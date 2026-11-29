@@ -81,6 +81,20 @@ def build_llm_client(
     return FallbackLLMClient(primary, gemini, warning) if settings.gemini_available else primary
 
 
+def build_gemini_embed_client(settings: Settings) -> GeminiClient:
+    """A GeminiClient for settings.gemini_embed_model with the same sign-in as the Gemini LLM clients (key, Vertex or gateway)."""
+    if not settings.gemini_available:
+        raise NotConfigured("embed_model is gemini, but no Gemini sign-in is configured (ARP_GEMINI_API_KEY, Vertex or a gateway).")
+    extra: dict = dict(vertex_project=settings.gcp_project, vertex_location=settings.gcp_location) if settings.gemini_use_vertex else {}
+    if settings.gemini_base_url or settings.gemini_token_provider:
+        extra["base_url"] = settings.gemini_base_url
+    if settings.gemini_token_provider:
+        extra["token_provider"] = load_token_provider(settings.gemini_token_provider)
+    return GeminiClient(
+        api_key=settings.gemini_api_key, model=settings.gemini_embed_model, cache_dir=settings.cache_dir, cache_enabled=False, **extra,
+    )
+
+
 def build_verifier_llm_client(settings: Settings) -> LLMClient:
     """A second client, deliberately on `llm_verifier_model` rather than
     `llm_model`, for every independent Verifier/Kritiker call (extraction,
