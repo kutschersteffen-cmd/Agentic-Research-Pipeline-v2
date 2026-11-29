@@ -56,6 +56,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/stewardship/workbench", "Workbench"],
       ["#/stewardship/drafting", "Drafting"],
       ["#/portfolioMonitor", "Portfolio Monitor"],
+      ["#/stewardship/reporting", "Reporting"],
       ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
       ["#/triage", "Triage Inbox"],
