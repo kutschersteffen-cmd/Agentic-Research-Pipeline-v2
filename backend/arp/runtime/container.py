@@ -6,6 +6,7 @@ from types import ModuleType
 
 from arp.domains import DOMAINS
 from arp.platform.hooks import register_extraction_runner
+from arp.platform.semantic.registry import register_semantic_adapters
 
 
 def domain_facades() -> dict[str, ModuleType]:
@@ -31,5 +32,7 @@ def domain_facades() -> dict[str, ModuleType]:
 def wire() -> None:
     """Register cross-domain runtime hooks via domain public facades (idempotent)."""
     from arp.domains.argus import public as argus
+    from arp.domains.data_hub import public as data_hub
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
+    register_semantic_adapters(MetricSource=data_hub.PostgresMetricSource())

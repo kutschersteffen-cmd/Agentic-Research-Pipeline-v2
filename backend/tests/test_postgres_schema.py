@@ -36,7 +36,7 @@ def _execute(sql: str) -> list:
     returns no result set)."""
     from sqlalchemy import text
 
-    from arp.storage.postgres import get_engine
+    from arp.db.postgres import get_engine
 
     with get_engine(DSN).begin() as conn:
         result = conn.execute(text(sql))

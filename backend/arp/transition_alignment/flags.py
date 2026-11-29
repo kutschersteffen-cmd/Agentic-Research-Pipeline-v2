@@ -11,7 +11,7 @@ from arp.presets.transition_plan_actions import OPERATES_FIELDS
 from arp.schemas.transition_alignment import ActionOut, CoverageOut, FlagOut, PhaseoutOut, RedlineOut, TargetOut
 from arp.transition_alignment.actions import REGIONS, _first
 from arp.transition_alignment.capex import Fact
-from arp.transition_barrier.render import fmt_number
+from arp.transition_data.render import fmt_number
 
 _FLAGS = {  # id: (title, cite), in response order
     "no_lowcarbon_capex": ("Falling emissions claimed, no low-carbon capex", "ACT Framework p.64"),

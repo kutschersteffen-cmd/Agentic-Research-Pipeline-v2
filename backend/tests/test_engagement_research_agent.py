@@ -1,4 +1,4 @@
-from arp.engagement.research_agent import ResearchDossierDraft, research_company_issue
+from arp.domains.stewardiq.agents.research_agent import ResearchDossierDraft, research_company_issue
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument

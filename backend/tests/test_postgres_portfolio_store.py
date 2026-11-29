@@ -28,7 +28,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -
 
 @pytest.fixture
 def store(tmp_path):
-    from arp.storage.postgres import ensure_schema
+    from arp.db.postgres import ensure_schema
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     ensure_schema(DSN)
@@ -196,7 +196,7 @@ def test_governance_events_delegate_to_file_store(store):
 
 
 def test_pgvector_embeddings_store_roundtrip():
-    from arp.storage.postgres import ensure_schema
+    from arp.db.postgres import ensure_schema
     from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
 
     ensure_schema(DSN)

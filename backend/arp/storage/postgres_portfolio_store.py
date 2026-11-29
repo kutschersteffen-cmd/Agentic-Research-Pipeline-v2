@@ -6,6 +6,7 @@ news, flags, analytics and monitoring rules/alerts delegate to the wrapped file-
 
 from __future__ import annotations
 
+from arp.db.postgres import get_engine
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import (
     DataPointObservation,
@@ -23,7 +24,6 @@ from arp.schemas.portfolio_monitoring import AlertRule
 from arp.schemas.value_chain import LinkRule
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master
 from arp.storage.portfolio_store import PortfolioStore
-from arp.storage.postgres import get_engine
 
 
 class PostgresPortfolioStore:

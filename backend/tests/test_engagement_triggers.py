@@ -4,7 +4,12 @@ from sqlalchemy import update
 
 from arp.db.postgres_models import StwEngagementModel
 from arp.db.session import transaction
-from arp.engagement.triggers import ControversySignal, StaticControversySource, run_trigger_screen, scan_for_stalled_issues
+from arp.domains.stewardiq.agents.triggers import (
+    ControversySignal,
+    StaticControversySource,
+    run_trigger_screen,
+    scan_for_stalled_issues,
+)
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import IssueSeverity, IssueStatus, TriggerSource
 from arp.storage.postgres_engagement_store import PostgresEngagementStore

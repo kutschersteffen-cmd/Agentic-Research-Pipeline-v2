@@ -15,9 +15,9 @@ from sqlalchemy.orm import Session
 
 from arp.core.errors import NotConfigured
 from arp.db.agent_models import AgentExploration
+from arp.db.plan_models import AgentAsk, ResearchPlan, ResearchPlanCall, ResearchPlanTemplate
 from arp.orchestration.plan_check import check_script
 from arp.orchestration.plan_interp import dry_run
-from arp.orchestration.plan_models import AgentAsk, ResearchPlan, ResearchPlanCall, ResearchPlanTemplate
 from arp.schemas.common import new_id
 
 
@@ -119,7 +119,7 @@ def kept_calls(plan: dict[str, Any], calls: list[dict[str, Any]]) -> tuple[list[
 
 class PlanStore:
     def __init__(self, dsn: str):
-        from arp.storage.postgres import get_engine
+        from arp.db.postgres import get_engine
 
         self.dsn = dsn  # run_lease takes its advisory lock on this
         self.engine = get_engine(dsn)

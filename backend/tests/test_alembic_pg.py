@@ -21,7 +21,8 @@ from arp.db.postgres_models import Base, SignalItemModel, SignalScanModel
 from arp.db.postgres_schema import ensure_schema, ensure_schema_on_connection, schema_report
 
 BASELINE_REV = "0001_baseline"
-HEAD_REV = "0002_signal_store_desk_uploads"
+M2_REV = "0002_signal_store_desk_uploads"
+HEAD_REV = "0003_semantic_layer_slice1"
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
 
@@ -41,7 +42,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == BASELINE_REV
+    assert head_script.down_revision == M2_REV
+    assert script.get_revision(M2_REV).down_revision == BASELINE_REV
 
     baseline_script = script.get_revision(BASELINE_REV)
     assert baseline_script is not None
@@ -65,7 +67,7 @@ def test_alembic_config_and_baseline_script_metadata():
     sql = buf.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
     assert "CREATE TABLE" in sql and BASELINE_REV in sql
-    assert HEAD_REV in sql
+    assert HEAD_REV in sql and M2_REV in sql
     for marker in (
         "signal_items",
         "signal_scans",
@@ -75,6 +77,9 @@ def test_alembic_config_and_baseline_script_metadata():
         "ix_desk_uploads_chat_id",
         "ix_desk_uploads_created_at",
         "ADD COLUMN IF NOT EXISTS fetch_failures",
+        "semantic_metric_overlays",
+        "ADD COLUMN IF NOT EXISTS is_restricted",
+        "sch_transition_capex_v1",
     ):
         assert marker in sql
 
@@ -272,6 +277,37 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
     finally:
         engine.dispose()
         ensure_schema(pg)
+
+
+def test_0003_semantic_layer_seed_is_idempotent(pg):
+    """0003: companies.is_restricted, semantic_metric_overlays and the released schema sch_transition_capex_v1."""
+    from arp.db.fields import SchemaRegistry
+
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        for _ in range(2):  # the second pass re-runs 0003 over its own output
+            command.stamp(alembic_config(pg), M2_REV)
+            upgrade_head(pg)
+            assert current_revision(pg) == HEAD_REV
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            assert "semantic_metric_overlays" in insp.get_table_names()
+            cols = {c["name"]: c for c in insp.get_columns("companies")}
+            assert cols["is_restricted"]["nullable"] is False
+            n = conn.execute(text(
+                "SELECT count(*) FROM data_schema_fields WHERE schema_id = 'sch_transition_capex_v1'")).scalar()
+            assert n == 2
+            released = conn.execute(text(
+                "SELECT count(*) FROM field_definitions WHERE field_id IN ('tp_aligned_capex_eur', 'tp_total_capex_eur') "
+                "AND released_at IS NOT NULL AND data_type = 'currency_amount' AND unit = 'EUR'")).scalar()
+            assert released == 2
+        schema = SchemaRegistry(pg).get("sch_transition_capex_v1")
+        assert schema.release_flag is True
+        assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
+        report = schema_report(pg)
+        assert report["current"] is True and report["drift"] == []
+    finally:
+        engine.dispose()
 
 
 def test_signal_scans_legacy_column_addition_ac41(pg):

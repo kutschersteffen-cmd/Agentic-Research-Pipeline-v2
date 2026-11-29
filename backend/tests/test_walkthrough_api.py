@@ -17,14 +17,14 @@ from arp.api.main import app
 from arp.config import Settings
 from arp.extraction.pipeline import load_run_schema
 from arp.extraction.verifier_agent import VerifierOutput
-from arp.orchestration.review_queue import append_decision
+from arp.job_runtime import trace
+from arp.job_runtime.review_queue import append_decision
 from arp.review.quality import seed_known_answers
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewDecision
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
-from arp.walkthrough import trace
 from tests import test_extraction_corrections_pipeline as corr
 from tests.conftest import FakeLLMClient
 from tests.postgres_helpers import pg_dsn

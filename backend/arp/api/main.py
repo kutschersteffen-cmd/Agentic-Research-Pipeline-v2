@@ -51,6 +51,7 @@ from arp.api.routers import (
     sandbox_tools,
     search,
     security_master,
+    semantic,
     stewardship,
     stewardship_intake,
     stewardship_worklist,
@@ -71,8 +72,8 @@ from arp.db.session import require_cutover, require_postgres
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.stewardship.universe import wait_for_fill
-from arp.transition_alignment.benchmarks import check_benchmarks
 from arp.transition_barrier.dataset import check_rule_book
+from arp.transition_data.benchmarks import check_benchmarks
 
 wire_runtime()
 
@@ -145,6 +146,7 @@ app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
+app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(sandbox_tools.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])

@@ -22,8 +22,8 @@ def db_init_postgres() -> None:
     against an already-current database changes nothing. `arp db
     check-postgres` reports what a database has without touching it."""
     settings = get_settings()
+    from arp.db.postgres import ensure_schema, get_engine
     from arp.db.postgres_schema import rekey_company_ids
-    from arp.storage.postgres import ensure_schema, get_engine
 
     result = ensure_schema(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since

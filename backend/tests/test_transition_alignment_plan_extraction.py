@@ -13,6 +13,16 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.pipeline import _extract_company, create_extraction_run, execute_extraction_run
+from arp.extraction.plan_extraction import (
+    ActionDraft,
+    AssumptionDraft,
+    Cited,
+    PhaseoutDraft,
+    PlanDraft,
+    TargetDraft,
+    extract_plan,
+    plan_evidence,
+)
 from arp.extraction.routing import route
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
@@ -23,16 +33,6 @@ from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldQuality, FieldStatus
 from arp.schemas.review import field_item_key, period_key
 from arp.storage.run_store import RunStore
-from arp.transition_alignment.plan_extraction import (
-    ActionDraft,
-    AssumptionDraft,
-    Cited,
-    PhaseoutDraft,
-    PlanDraft,
-    TargetDraft,
-    extract_plan,
-    plan_evidence,
-)
 from tests.conftest import PRINCIPAL
 from tests.transition_alignment_helpers import ta_dirs  # noqa: F401 - fixture
 
@@ -247,7 +247,7 @@ async def test_phaseout_rows(tmp_path, fake_llm):
 
 
 def test_prompt_absolute_targets_and_enums():
-    from arp.transition_alignment.plan_extraction import _SYSTEM
+    from arp.extraction.plan_extraction import _SYSTEM
     assert "intensity" in _SYSTEM and all(e in _SYSTEM for e in ('"S1+2"', '"S1+2+3"', '"closure"', '"conversion"',
                                                                   '"sale"', '"tCO2e"', '"MtCO2e"'))
 

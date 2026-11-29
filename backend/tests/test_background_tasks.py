@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi import BackgroundTasks
 
-from arp.api.routers.stewardship import _deck_response
+from arp.api.routers.stewardship_reporting import _deck_response
 from arp.api.run_scheduling import _tasks, keep_task
 
 

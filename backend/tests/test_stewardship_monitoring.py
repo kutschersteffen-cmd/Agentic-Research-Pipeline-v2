@@ -6,7 +6,7 @@ import json
 import pytest
 from fastapi import HTTPException
 
-from arp.api.routers.stewardship import (
+from arp.api.routers.stewardship_monitoring import (
     OpenFromTriggerRequest,
     monitoring_triggers,
     open_engagement_from_trigger,

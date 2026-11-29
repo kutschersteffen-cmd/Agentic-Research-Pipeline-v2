@@ -10,8 +10,8 @@ import pytest
 from arp.config import Settings
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.discovery.pipeline import create_discovery_run
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.jobs import LocalJobLauncher, RunBusy, _mark_failed, hold_run, run_lease
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import LocalJobLauncher, RunBusy, _mark_failed, hold_run, run_lease
 from arp.research.pipeline import create_theme_run
 from arp.schemas.common import CompanyRef
 from arp.schemas.thematic import ThemeDefinition
@@ -45,7 +45,7 @@ def test_run_lease_refuses_second_holder(tmp_path, pg):
 def test_run_lease_released_when_process_killed(tmp_path, pg):
     code = (
         "import sys, time; from pathlib import Path\n"
-        "from arp.orchestration.jobs import run_lease\n"
+        "from arp.job_runtime.jobs import run_lease\n"
         "from arp.storage.run_store import RunStore\n"
         "with run_lease(RunStore(sys.argv[2], Path(sys.argv[1])), 'r1'):\n"
         "    print('ready', flush=True); time.sleep(60)\n"
