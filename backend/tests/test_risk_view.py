@@ -113,6 +113,15 @@ def test_section_finder_prefers_the_longest_span():
     assert find_risk_section("## Risk report\nbody\n**Outlook**\nlater") == (0, len("## Risk report\nbody\n"))
 
 
+def test_section_finder_skips_contents_and_cross_references():  # real 10-K layouts: AVGO, MPC, CVX, SLB
+    body = "Item\xa01A. Risk Factors\nOur business is risky.\nSee the \nConsolidated Financial Statements\n and notes.\nItem\xa01B. x\n"
+    text = ("Risk Factors\n21\n1B.\nUnresolved\n" + body
+            + "Refer to \nItem 1A. Risk Factors\n for further discussion.\nmuch more text\nlater\n")
+    assert find_risk_section(text) == (text.index("Item\xa01A."), text.index("Item\xa01B."))
+    wrapped = "Principal risks\nand uncertainties\nbody\n"  # a wrapped non-Item heading still starts a section
+    assert find_risk_section(wrapped) == (0, len(wrapped))
+
+
 def test_no_section_makes_no_call(env):  # AC-1, AC-2
     v = run_doc(env, env.pdf("p0.pdf", P0), "Z")
     assert v["status"] == "no_section" and v["risks"] == []
@@ -126,6 +135,11 @@ def test_10k_headings_categories_and_calls(env):  # AC-3, AC-4, AC-5, AC-15
         assert r["section"] == "Item 1A" and "page" not in r and r["category"] == "Industry Risk Factors"
         assert r["change"] is None and r["theme"] == "other"
     assert len(env.calls("MitigationQuotes")) == 2
+
+
+def test_10k_nbsp_heading_is_labelled_item_1a(env):  # AC-5 with "Item&nbsp;1A." as in real 10-Ks
+    v = run_doc(env, env.html("k1n.htm", K1.replace("<b>Item 1A.", "<b>Item\xa01A.")), "N")
+    assert [r["heading"] for r in v["risks"]] == [R1, R2] and {r["section"] for r in v["risks"]} == {"Item 1A"}
 
 
 def test_10k_mitigations_are_grounded(env):  # AC-6, AC-7
@@ -273,3 +287,21 @@ def test_theme_without_models_extra_warns_once(monkeypatch, caplog):
     with caplog.at_level("WARNING", logger="arp.risk_view.view"):
         assert view._theme("a") == "other" and view._theme("b") == "other"
     assert len(caplog.records) == 1 and "[models]" in caplog.records[0].message
+
+
+def test_theme_when_model_unreachable_warns_once(monkeypatch, caplog):
+    from arp import models
+    from arp.risk_view import view
+
+    calls = []
+
+    def offline(*_a, **_k):
+        calls.append(1)
+        raise OSError("We couldn't connect to 'https://huggingface.co'")
+
+    monkeypatch.setattr(models, "classify", offline)
+    monkeypatch.setattr(view, "_model_unavailable", False)
+    with caplog.at_level("WARNING", logger="arp.risk_view.view"):
+        assert view._theme("a") == "other" and view._theme("b") == "other"
+    assert len(caplog.records) == 1 and "could not be loaded" in caplog.records[0].message
+    assert len(calls) == 1  # sticky: not retried for every heading

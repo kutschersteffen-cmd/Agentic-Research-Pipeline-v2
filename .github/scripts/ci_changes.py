@@ -1,6 +1,7 @@
 """Which CI jobs a pull request needs, from the files its merge commit changes (`git diff HEAD^1 HEAD`).
 
-Prints `backend=`, `frontend=` and `app=` (either of the two: E2E, container scan) lines for $GITHUB_OUTPUT.
+Prints `backend=`, `frontend=`, `app=` (either of the two: E2E, container scan) and `sandbox_node=` (the
+"Sandbox (node backend)" job: a file under sandbox/ or backend/scripts/e2e_stack.sh changed) lines for $GITHUB_OUTPUT.
 The first matching rule wins. A file no rule matches, or an empty list, runs everything, so a new folder is
 safe by default. A path counts for a job when that job's build or tests read it. `--selftest` checks fixed cases.
 """
@@ -17,6 +18,7 @@ RULES = [
     ("backend/arp/extraction/routing.py", BF),
     ("backend/tests/fixtures/rule_sentences.json", BF),  # frontend/tests/ruleSentence.test.ts
     ("backend/*", B),
+    ("frontend/src/features/stewardiq/*", BF),  # backend job runs test_stewardiq_slicing_guards.py on every slice PR
     ("frontend/*", F),
     ("DESIGN.md", F),  # frontend/tests/designDoc.test.ts, workspaceCard.test.ts
     ("docs/transition_barrier/*", B),
@@ -41,12 +43,15 @@ def jobs(files):
     need = set() if files else BF
     for f in files:
         need |= next((areas for pattern, areas in RULES if fnmatch(f, pattern)), BF)
-    return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need)}
+    sandbox_node = any(fnmatch(f, "sandbox/*") or f == "backend/scripts/e2e_stack.sh" for f in files)
+    return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need), "sandbox_node": sandbox_node}
 
 
 CASES = [  # (name, changed files, jobs that run)
     ("frontend only", ["frontend/src/pages/Home.tsx", "frontend/tests/landing.test.ts"], "frontend app"),
     ("backend only", ["backend/arp/api/main.py", "backend/tests/test_api.py"], "backend app"),
+    ("transition research agents", ["backend/arp/domains/transition/research.py",
+                                    "backend/tests/golden/transition_intel/cases.jsonl"], "backend app"),
     ("docs only", ["docs/superpowers/specs/2026-11-16-x-design.md", "README.md"], ""),
     (".claude only", [".claude/skills/steward/SKILL.md", ".claude/hooks/check.sh"], ""),
     ("mixed", ["backend/arp/api/main.py", "frontend/src/App.tsx", "docs/x.md"], "backend frontend app"),
@@ -59,8 +64,11 @@ CASES = [  # (name, changed files, jobs that run)
     ("docs/transition_barrier", ["docs/transition_barrier/RULE_BOOK.md"], "backend app"),
     ("docs/INSTALLATION.md", ["docs/INSTALLATION.md"], "backend app"),
     ("DESIGN.md", ["DESIGN.md"], "frontend app"),
+    ("stewardiq frontend", ["frontend/src/features/stewardiq/x.tsx"], "backend frontend app"),
     ("unknown top-level file", ["docker-compose.yml"], "backend frontend app"),
     ("empty list", [], "backend frontend app"),
+    ("sandbox", ["sandbox/py/runner.mjs"], "backend frontend app sandbox_node"),
+    ("e2e_stack.sh", ["backend/scripts/e2e_stack.sh"], "backend app sandbox_node"),
 ]
 
 

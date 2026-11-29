@@ -19,15 +19,78 @@ from arp.cli.db import db_app
 from arp.db.migrations import ALEMBIC_DIR, ALEMBIC_INI, alembic_config, current_revision, stamp_head, upgrade_head
 from arp.db.postgres_models import Base, SignalItemModel, SignalScanModel
 from arp.db.postgres_schema import ensure_schema, ensure_schema_on_connection, schema_report
+from tests.postgres_helpers import leave_stewardiq_voice
 
 BASELINE_REV = "0001_baseline"
 M2_REV = "0002_signal_store_desk_uploads"
 S1_REV = "0003_semantic_layer_slice1"
 SANDBOX_REV = "0006_semantic_sandbox_executions"
 QUANT_REV = "0007_quant_loop_artifacts"
-HEAD_REV = "0005_transition_workbench"
+TRANSITION_REV = "0005_transition_workbench"
+HEAD_REV = "0004_stewardiq_voice"
 SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
+EXPECTED_0004_DRIFT = [  # D1: the 59 columns 0004 adds to existing tables are not on the ORM models
+    "stw_activities.activity_date exists in the database but not in the models",
+    "stw_activities.approved_at exists in the database but not in the models",
+    "stw_activities.approved_by exists in the database but not in the models",
+    "stw_activities.channel exists in the database but not in the models",
+    "stw_activities.citation_ids exists in the database but not in the models",
+    "stw_activities.company_counterparty_level exists in the database but not in the models",
+    "stw_activities.company_receptiveness exists in the database but not in the models",
+    "stw_activities.created_at exists in the database but not in the models",
+    "stw_activities.document_id exists in the database but not in the models",
+    "stw_activities.e6_interaction_type exists in the database but not in the models",
+    "stw_activities.extension_metadata exists in the database but not in the models",
+    "stw_activities.participants exists in the database but not in the models",
+    "stw_activities.provenance exists in the database but not in the models",
+    "stw_activities.workflow_status exists in the database but not in the models",
+    "stw_commitments.extension_metadata exists in the database but not in the models",
+    "stw_commitments.source_activity_id exists in the database but not in the models",
+    "stw_commitments.verified_at exists in the database but not in the models",
+    "stw_commitments.verified_by exists in the database but not in the models",
+    "stw_commitments.verified_doc_id exists in the database but not in the models",
+    "stw_commitments.verified_xbrl_tag exists in the database but not in the models",
+    "stw_commitments.watchdog_verdict exists in the database but not in the models",
+    "stw_companies.company_uuid exists in the database but not in the models",
+    "stw_engagements.case_close_date exists in the database but not in the models",
+    "stw_engagements.case_open_date exists in the database but not in the models",
+    "stw_engagements.case_status exists in the database but not in the models",
+    "stw_engagements.coalition_name exists in the database but not in the models",
+    "stw_engagements.coalition_role exists in the database but not in the models",
+    "stw_engagements.collaboration_mode exists in the database but not in the models",
+    "stw_engagements.company_uuid exists in the database but not in the models",
+    "stw_engagements.created_at exists in the database but not in the models",
+    "stw_engagements.extension_metadata exists in the database but not in the models",
+    "stw_engagements.interaction_class exists in the database but not in the models",
+    "stw_engagements.lead_engager exists in the database but not in the models",
+    "stw_engagements.materiality_tier exists in the database but not in the models",
+    "stw_engagements.max_allowed_influence exists in the database but not in the models",
+    "stw_engagements.pm_owner exists in the database but not in the models",
+    "stw_engagements.schema_version exists in the database but not in the models",
+    "stw_engagements.selection_date exists in the database but not in the models",
+    "stw_engagements.selection_rule_ref exists in the database but not in the models",
+    "stw_engagements.updated_at exists in the database but not in the models",
+    "stw_engagements.voice_eligible exists in the database but not in the models",
+    "stw_objectives.ambition_level exists in the database but not in the models",
+    "stw_objectives.created_at exists in the database but not in the models",
+    "stw_objectives.current_milestone exists in the database but not in the models",
+    "stw_objectives.current_performance exists in the database but not in the models",
+    "stw_objectives.esg_pillar exists in the database but not in the models",
+    "stw_objectives.esg_theme exists in the database but not in the models",
+    "stw_objectives.extension_metadata exists in the database but not in the models",
+    "stw_objectives.house_expectation exists in the database but not in the models",
+    "stw_objectives.library_code exists in the database but not in the models",
+    "stw_objectives.milestone_progress_pct exists in the database but not in the models",
+    "stw_objectives.objective_status exists in the database but not in the models",
+    "stw_objectives.programme_id exists in the database but not in the models",
+    "vote_decisions.company_uuid exists in the database but not in the models",
+    "vote_decisions.for_against_management exists in the database but not in the models",
+    "vote_decisions.source_accession exists in the database but not in the models",
+    "vote_items.company_uuid exists in the database but not in the models",
+    "vote_meetings.company_uuid exists in the database but not in the models",
+    "vote_meetings.source_accession exists in the database but not in the models",
+]
 
 
 def test_alembic_config_and_baseline_script_metadata():
@@ -46,7 +109,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == QUANT_REV
+    assert head_script.down_revision == TRANSITION_REV
+    assert script.get_revision(TRANSITION_REV).down_revision == QUANT_REV
     assert script.get_revision(QUANT_REV).down_revision == SANDBOX_REV
     assert script.get_revision(SANDBOX_REV).down_revision == S1_REV
     assert script.get_revision(S1_REV).down_revision == M2_REV
@@ -79,7 +143,7 @@ def test_alembic_config_and_baseline_script_metadata():
     sql = buf.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
     assert "CREATE TABLE" in sql and BASELINE_REV in sql
-    assert HEAD_REV in sql and QUANT_REV in sql and SANDBOX_REV in sql and S1_REV in sql and M2_REV in sql
+    assert HEAD_REV in sql and TRANSITION_REV in sql and QUANT_REV in sql and SANDBOX_REV in sql and S1_REV in sql and M2_REV in sql
     for marker in (
         "signal_items",
         "signal_scans",
@@ -94,6 +158,7 @@ def test_alembic_config_and_baseline_script_metadata():
         "sch_transition_capex_v1",
         "assessment_projects",
         "barrier_cell_assessments",
+        "v_voice_layer_a_external",
     ):
         assert marker in sql
 
@@ -104,6 +169,7 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
     fresh_db = "arp_alembic_fresh_test"
     fresh_dsn = make_url(pg).set(database=fresh_db).render_as_string(hide_password=False)
     try:
+        leave_stewardiq_voice(pg)
         with admin_eng.connect() as conn:
             conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
         assert current_revision(pg) is None
@@ -148,7 +214,7 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
             assert current_revision(fresh_dsn) == HEAD_REV
             report = schema_report(fresh_dsn)
             assert report["current"] is True
-            assert report["drift"] == []
+            assert report["drift"] == EXPECTED_0004_DRIFT
         finally:
             with admin_eng.connect() as conn:
                 conn.execute(text(f"DROP DATABASE IF EXISTS {fresh_db} WITH (FORCE)"))
@@ -156,24 +222,28 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
         admin_eng.dispose()
 
     # 3. Full CLI & programmatic upgrade/idempotency/stamp round-trip on the main test DB.
-    upgrade_head(pg)
-    assert current_revision(pg) == HEAD_REV
+    try:
+        upgrade_head(pg)
+        assert current_revision(pg) == HEAD_REV
 
-    upgrade_head(pg)
-    assert current_revision(pg) == HEAD_REV
+        upgrade_head(pg)
+        assert current_revision(pg) == HEAD_REV
 
-    stamp_head(pg)
-    assert current_revision(pg) == HEAD_REV
+        stamp_head(pg)
+        assert current_revision(pg) == HEAD_REV
 
-    runner = CliRunner()
-    for args in (["current"], ["upgrade"], ["stamp-head"]):
-        res = runner.invoke(db_app, args)
-        assert res.exit_code == 0, res.output
-        assert HEAD_REV in res.output
+        runner = CliRunner()
+        for args in (["current"], ["upgrade"], ["stamp-head"]):
+            res = runner.invoke(db_app, args)
+            assert res.exit_code == 0, res.output
+            assert HEAD_REV in res.output
+    finally:
+        leave_stewardiq_voice(pg)
 
 
 def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
     # Simulate an existing 0001_baseline database that does not yet have any of the 0002 tables.
+    leave_stewardiq_voice(pg)
     command.stamp(alembic_config(pg), BASELINE_REV)
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -187,7 +257,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005_transition_workbench.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
@@ -271,7 +341,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
 
         report = schema_report(pg)
         assert report["current"] is True
-        assert report["drift"] == []
+        assert report["drift"] == EXPECTED_0004_DRIFT
 
         # Re-running upgrade_head is a no-op.
         upgrade_head(pg)
@@ -288,9 +358,10 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
         assert current_revision(pg) == HEAD_REV
         report_after = schema_report(pg)
         assert report_after["current"] is True
-        assert report_after["drift"] == []
+        assert report_after["drift"] == EXPECTED_0004_DRIFT
     finally:
         engine.dispose()
+        leave_stewardiq_voice(pg)
         ensure_schema(pg)
 
 
@@ -301,6 +372,7 @@ def test_0003_semantic_layer_seed_is_idempotent(pg):
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
         for _ in range(2):  # the second pass re-runs 0003 over its own output
+            leave_stewardiq_voice(pg)  # 0004 is not idempotent: step back before re-stamping
             command.stamp(alembic_config(pg), M2_REV)
             upgrade_head(pg)
             assert current_revision(pg) == HEAD_REV
@@ -320,9 +392,10 @@ def test_0003_semantic_layer_seed_is_idempotent(pg):
         assert schema.release_flag is True
         assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
         report = schema_report(pg)
-        assert report["current"] is True and report["drift"] == []
+        assert report["current"] is True and report["drift"] == EXPECTED_0004_DRIFT
     finally:
         engine.dispose()
+        leave_stewardiq_voice(pg)
 
 
 def test_signal_scans_legacy_column_addition_ac41(pg):
@@ -373,6 +446,7 @@ def test_signal_scans_legacy_column_addition_ac41(pg):
         assert report_a["drift"] == []
 
         # Path B: Alembic 0002 upgrade over the same pre-slice-d table.
+        leave_stewardiq_voice(pg)
         command.stamp(alembic_config(pg), BASELINE_REV)
         with engine.begin() as conn:
             conn.execute(text("DROP TABLE IF EXISTS signal_scans"))
@@ -397,9 +471,10 @@ def test_signal_scans_legacy_column_addition_ac41(pg):
 
         report_b = schema_report(pg)
         assert report_b["current"] is True
-        assert report_b["drift"] == []
+        assert report_b["drift"] == EXPECTED_0004_DRIFT
     finally:
         engine.dispose()
+        leave_stewardiq_voice(pg)
         ensure_schema(pg)
 
 
@@ -511,6 +586,7 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
                 session.commit()
     finally:
         engine.dispose()
+        leave_stewardiq_voice(pg)
 
 
 def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
@@ -518,6 +594,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
         for _ in range(2):  # the second pass re-runs 0006 over its own output
+            leave_stewardiq_voice(pg)  # 0004 is not idempotent (stewardiq-voice-schema-design D2)
             command.stamp(alembic_config(pg), S1_REV)
             upgrade_head(pg)
             assert current_revision(pg) == HEAD_REV
@@ -527,7 +604,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
             assert insp.get_pk_constraint("sandbox_executions")["constrained_columns"] == ["token_sha256"]
             [fk] = insp.get_foreign_keys("sandbox_execution_calls")
             assert (fk["referred_table"], fk["constrained_columns"]) == ("sandbox_executions", ["token_sha256"])
-        assert schema_report(pg)["drift"] == []
+        assert schema_report(pg)["drift"] == EXPECTED_0004_DRIFT
         command.downgrade(alembic_config(pg), S1_REV)
         with engine.connect() as conn:
             assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
@@ -535,6 +612,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         assert current_revision(pg) == HEAD_REV
     finally:
         engine.dispose()
+        leave_stewardiq_voice(pg)
         ensure_schema(pg)
 
 
@@ -545,6 +623,7 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
     new_exploration_cols = {"final_artifact_id", "turns_json", "narrative", "narrative_unverified", "breach"}
     try:
         for _ in range(2):  # the second pass re-runs 0007 over its own output
+            leave_stewardiq_voice(pg)  # 0004 is not idempotent (stewardiq-voice-schema-design D2)
             command.stamp(alembic_config(pg), SANDBOX_REV)
             upgrade_head(pg)
             assert current_revision(pg) == HEAD_REV
@@ -555,7 +634,7 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
             assert {"exploration_id", "call_limit"} <= {c["name"] for c in insp.get_columns("sandbox_executions")}
             fks = {fk["referred_table"] for fk in insp.get_foreign_keys("agent_explorations")}
             assert "agent_artifacts" in fks
-        assert schema_report(pg)["drift"] == []
+        assert schema_report(pg)["drift"] == EXPECTED_0004_DRIFT
         command.downgrade(alembic_config(pg), SANDBOX_REV)
         with engine.connect() as conn:
             insp = inspect(conn)
@@ -566,4 +645,5 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
         assert current_revision(pg) == HEAD_REV
     finally:
         engine.dispose()
+        leave_stewardiq_voice(pg)
         ensure_schema(pg)

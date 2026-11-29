@@ -19,7 +19,9 @@ Extraction calls think at a low level; verifier clients keep the model default."
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import importlib
 import json
 from pathlib import Path
 
@@ -62,25 +64,63 @@ def _failure(model: type, msg: str) -> ValidationError:
     return ValidationError.from_exception_data(model.__name__, [{"type": PydanticCustomError("llm_output", msg), "loc": (), "input": None}])
 
 
+@functools.lru_cache(maxsize=4)
+def load_token_provider(spec: str | None) -> object | None:
+    """`module:Name` from ARP_GEMINI_TOKEN_PROVIDER: a class is built once per process with no arguments, anything else
+    is used as it is. The result must have a `token` attribute (a property is read again before every call)."""
+    if not spec:
+        return None
+    module_name, sep, attr = spec.partition(":")
+    if not sep or not module_name or not attr:
+        raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER must look like module:Name, got {spec!r}.")
+    try:
+        found = getattr(importlib.import_module(module_name), attr)
+    except (ImportError, AttributeError) as exc:
+        raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER {spec!r} cannot be loaded: {exc}") from exc
+    provider = found() if isinstance(found, type) else found
+    if not hasattr(provider, "token"):
+        raise ValueError(f"ARP_GEMINI_TOKEN_PROVIDER {spec!r} has no `token` attribute.")
+    return provider
+
+
 class GeminiClient(LLMClient):
     def __init__(
         self, api_key: str | None, model: str, cache_dir: Path, cache_enabled: bool = True, cache_refresh: bool = False,
         fallback_from: str = "", *, vertex_project: str | None = None, vertex_location: str = "global",
-        thinking_level: str | None = None,
+        thinking_level: str | None = None, base_url: str | None = None, token_provider: object | None = None,
     ) -> None:
-        retry = types.HttpRetryOptions(attempts=_MAX_NETWORK_RETRIES + 1)
+        self._http = types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=_MAX_NETWORK_RETRIES + 1), base_url=base_url)
+        # A token provider stands in for the API key; its token is read before every call and the SDK client is
+        # rebuilt when it changes, so an expiring OAuth token behind a gateway is renewed mid-run.
+        self._token_provider = None if vertex_project else token_provider  # Vertex signs in on its own
+        self._clients: dict[str, genai.Client] = {}  # by token; earlier clients stay open for calls still in flight
         # Vertex AI signs in with Google application default credentials; an API key is not sent.
-        auth = dict(vertexai=True, project=vertex_project, location=vertex_location) if vertex_project else dict(api_key=api_key)
-        self._client = genai.Client(**auth, http_options=types.HttpOptions(retry_options=retry))
+        if vertex_project:
+            self._client = genai.Client(vertexai=True, project=vertex_project, location=vertex_location, http_options=self._http)
+        elif token_provider is None:
+            self._client = genai.Client(api_key=api_key, http_options=self._http)
         self.model = model
         self.fallback_from = fallback_from
         self.thinking_level = thinking_level  # "low", "medium", ...; None keeps the model's default
         self._schema_level: dict[str, int] = {}  # output model name -> 0 full schema, 1 relaxed, 2 schema in prompt
         self.cache = DiskLLMCache(cache_dir, enabled=cache_enabled, refresh=cache_refresh)
 
+    def _sdk(self) -> genai.Client:
+        if self._token_provider is None:
+            return self._client
+        token = self._token_provider.token
+        if not isinstance(token, str) or not token:
+            # never let the SDK fall back to GOOGLE_API_KEY from the environment and send that to the gateway
+            raise RuntimeError("ARP_GEMINI_TOKEN_PROVIDER returned no token.")
+        if token not in self._clients:
+            # Earlier clients are kept, not closed: a call still in flight on one would be resent. A token lives
+            # for an hour or so, so this holds a handful of idle clients per day.
+            self._clients[token] = genai.Client(api_key=token, http_options=self._http)
+        return self._clients[token]
+
     async def _send(self, contents: list[types.Content], config: types.GenerateContentConfig) -> types.GenerateContentResponse:
         """One request; the seam tests replace."""
-        return await self._client.aio.models.generate_content(model=self.model, contents=contents, config=config)
+        return await self._sdk().aio.models.generate_content(model=self.model, contents=contents, config=config)
 
     async def complete_structured(
         self,

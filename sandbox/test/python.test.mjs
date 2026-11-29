@@ -155,6 +155,20 @@ test("AC-1: the Deno process gets only --allow-read on the vendored Pyodide, log
   }
 });
 
+test("AC-90: with ARP_SANDBOX_BACKEND unset the Tier B line stays the Deno one (no --permission, no no_net.py)", async () => {
+  const proxy = startProxy({});
+  try {
+    const argv = JSON.parse(await waitFor(() => proxy.output().err.match(/spawn tier=python argv=(.*)/)?.[1]));
+    assert.equal(argv[0], "run");
+    assert.deepEqual(argv.filter((a) => a.startsWith("--allow-read=")).map((a) => a.endsWith("sandbox/py/pyodide")), [true]);
+    assert.ok(!argv.includes("--permission"));
+    assert.ok(!argv.some((a) => a.includes("no_net.py")));
+  } finally {
+    proxy.child.kill("SIGTERM");
+    await proxy.exited;
+  }
+});
+
 test("AC-62: the warm Tier B process stays at or under 768 MB RSS once loaded", async () => {
   assert.equal(await backend.pythonWarmReady(), true);
   const pid = backend.runtime().warm_python_pid;

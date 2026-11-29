@@ -1,3 +1,5 @@
+import pytest
+
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk
 
@@ -162,3 +164,26 @@ def test_reports_an_unranked_fallback_only(monkeypatch):
     select_relevant_chunks(chunks, ["alpha"], fallback_to_all=True, on_unranked_fallback=flag)  # a hit: BM25 ranked
     select_relevant_chunks(chunks, ["zzz"], fallback_to_all=True, rerank_candidates=2, on_unranked_fallback=flag)
     assert calls == [1]
+
+
+@pytest.mark.parametrize("error", [ModuleNotFoundError("No module named 'fastembed'"), OSError("huggingface.co unreachable"),
+                                   ValueError("Could not load model from cache")])  # fastembed offline without a cached model
+def test_hybrid_falls_back_to_bm25_when_embeddings_are_unusable(monkeypatch, error):
+    from arp.retrieval import select_evidence
+
+    calls = []
+
+    def unusable(*_a, **_k):
+        calls.append(1)
+        raise error
+
+    monkeypatch.setattr(select_evidence, "_vector_ranking", unusable)
+    monkeypatch.setattr(select_evidence, "_embeddings_unavailable", False)
+    chunks = [DocumentChunk(doc_id="d1", company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, text=t, char_start=0, char_end=len(t))
+              for t in ("capex capex capex plan", "capex plan", "unrelated text")]
+    explain: dict = {}
+    out = select_relevant_chunks(chunks, ["capex"], max_chunks=2, hybrid_retrieval_enabled=True, content_store=object(), explain=explain)
+
+    assert [c.text for c in out] == ["capex capex capex plan", "capex plan"] and explain["method"] == "bm25"
+    select_relevant_chunks(chunks, ["capex"], max_chunks=2, hybrid_retrieval_enabled=True, content_store=object())
+    assert len(calls) == 1  # sticky: the model is not loaded again in this process

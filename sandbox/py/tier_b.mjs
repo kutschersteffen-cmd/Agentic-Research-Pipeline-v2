@@ -28,20 +28,23 @@ export function denoArgs(mode) {
 }
 
 function resolveBinary(name) {
-  if (name.includes("/")) return name;
-  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
-    const path = join(dir || ".", name);
+  return name.includes("/") ? name : (findBinary(name) ?? name);
+}
+
+// The absolute path of an executable `name` (a path is checked as given), against the proxy's PATH; null if none.
+export function findBinary(name) {
+  for (const path of name.includes("/") ? [name] : (process.env.PATH ?? "").split(delimiter).map((d) => join(d || ".", name))) {
     try {
       accessSync(path, constants.X_OK);
       return path;
     } catch {
-      // not in this directory
+      // not here
     }
   }
-  return name;
+  return null;
 }
 
-function pins() {
+export function pins() {
   return JSON.parse(readFileSync(join(here, "versions.json"), "utf8"));
 }
 
@@ -62,10 +65,16 @@ export function runtimeProblem() {
   if (deno !== pin.deno) {
     return { fatal: true, message: `deno ${deno} does not match the pinned ${pin.deno} (sandbox/py/versions.json)` };
   }
+  return pyodideProblem("deno task fetch-pyodide");
+}
+
+// The vendored Pyodide: missing turns Tier B off (`fetch` names the command that vendors it), another version is fatal.
+export function pyodideProblem(fetch) {
+  const pin = pins();
   // The version is read from the vendored package.json: pyodide-lock.json's info.version is a dev string in 0.29.x.
   const pyodide = found(() => JSON.parse(readFileSync(join(PYODIDE_DIR, "package.json"), "utf8")).version);
   if (pyodide === null) {
-    return { fatal: false, message: "tier python off: no vendored Pyodide; run `deno task fetch-pyodide` in sandbox/py" };
+    return { fatal: false, message: `tier python off: no vendored Pyodide; run \`${fetch}\` in sandbox/py` };
   }
   if (pyodide !== pin.pyodide) {
     return { fatal: true, message: `pyodide ${pyodide} does not match the pinned ${pin.pyodide} (sandbox/py/versions.json)` };
@@ -84,13 +93,19 @@ export function rssMb(pid) {  // Linux /proc, else `ps -o rss=`; null where neit
   return Number.isFinite(kb) && kb > 0 ? kb / 1024 : null;
 }
 
-// One Deno process: `next()` resolves to each JSON line it writes; `send` writes one. It stays in `live` until finished.
-function spawnWorker(mode, log, live) {
+// The `deno` backend's worker: {file, args, logged (the argv the spawn line shows), env}.
+// PATH only (no secrets): without it Deno cannot resolve a command name and would fail before its permission check.
+function denoCommand(mode) {
+  const args = denoArgs(mode);
+  return { file: DENO, args, logged: args, env: { PATH: "/usr/bin:/bin" } };
+}
+
+// One worker process: `next()` resolves to each JSON line it writes; `send` writes one. It stays in `live` until finished.
+function spawnWorker(mode, log, live, command) {
   const cwd = mkdtempSync(join(tmpdir(), "arp-py-"));
-  const argv = denoArgs(mode);
-  if (!mode) log(`spawn tier=python argv=${JSON.stringify(argv)}`);
-  // PATH only (no secrets): without it Deno cannot resolve a command name and would fail before its permission check.
-  const child = spawn(DENO, argv, { cwd, env: { PATH: "/usr/bin:/bin" }, stdio: ["pipe", "pipe", "pipe"] });
+  const { file, args, logged, env } = command(mode);
+  if (!mode) log(`spawn tier=python argv=${JSON.stringify(logged)}`);
+  const child = spawn(file, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
   const worker = { child, cwd, live, stderr: "", waiters: [], queue: [], done: false, size: 0 };
   live.add(worker);
   let buf = "";
@@ -143,19 +158,20 @@ function failed(error) {
   return { status: "failed", result: null, error, warnings: [] };
 }
 
-export function createTierB({ log = console.error } = {}) {
+// `command(mode)` builds the worker's command line (default: the `deno` backend's).
+export function createTierB({ log = console.error, command = denoCommand } = {}) {
   let warm = null;
   let checker = null;
   let checks = Promise.resolve();
   let stopped = false;
-  const live = new Set(); // every Deno process not yet finished, running runs included: stop() ends all of them
+  const live = new Set(); // every worker process not yet finished, running runs included: stop() ends all of them
 
   // A warm worker that dies while waiting (OOM killer, crash) is replaced, so one is always loading or ready; a
   // respawn waits at least RESPAWN_MS after the last one, so a worker that cannot start does not spin.
   let lastWarm = 0;
   function spawnWarm() {
     lastWarm = Date.now();
-    const worker = spawnWorker(null, log, live);
+    const worker = spawnWorker(null, log, live, command);
     worker.child.on("exit", (code, signal) => {
       if (stopped || warm !== worker) return;
       log(`tier python warm worker exited (${code ?? signal}): ${worker.stderr.trim().slice(-500)}`);
@@ -166,7 +182,7 @@ export function createTierB({ log = console.error } = {}) {
   }
 
   function take() {
-    const worker = warm && !warm.done ? warm : spawnWorker(null, log, live);
+    const worker = warm && !warm.done ? warm : spawnWorker(null, log, live, command);
     warm = stopped ? null : spawnWarm();
     return worker;
   }
@@ -217,7 +233,7 @@ export function createTierB({ log = console.error } = {}) {
   function check(code) {
     const next = checks.then(async () => {
       if (!checker || checker.done) {
-        checker = spawnWorker("check", log, live);
+        checker = spawnWorker("check", log, live, command);
         if ((await checker.ready).type !== "ready") return { ok: true, error: null }; // execute checks again itself
         checker.send({ harness: HARNESS });
       }

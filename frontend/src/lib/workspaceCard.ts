@@ -111,12 +111,12 @@ export const alsoWaiting = (w: Waiting): { text: string; href: string }[] =>
     : [];
 
 /** What a start-page workspace card shows: the way in, each process's state, and one status line. */
-export function cardView(w: Workspace, runs: RunManifest[] | null, flow: StewardshipFlow | null, now: Date): CardView {
+export function cardView(w: Workspace, runs: RunManifest[] | null, flow: StewardshipFlow | null, now: Date, activity: Activity | null = null): CardView {
   // Before runs load (or when the backend is down) every state is unknown, not idle.
   if (!runs) {
     return { dots: w.processes.map(() => "unknown"), now: "", status: cardStatus(null, [], ""), awaits: false, label: `${w.name}. ${w.processes.map((p) => `${p.title}: status unknown`).join("; ")}` };
   }
-  const dots = w.processes.map((p) => processState(p, runs, flow));
+  const dots = w.processes.map((p) => processState(p, runs, flow, activity));
   // The process named is the one a person should look at: a wait first, then running or failed.
   const firstWait = dots.indexOf("wait");
   const at = firstWait >= 0 ? firstWait : dots.findIndex((st) => st === "now" || st === "failed");
