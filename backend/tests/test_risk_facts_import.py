@@ -18,7 +18,7 @@ DATA = Path(__file__).parents[2] / "demo-data" / "us-risk-factors"
 OXY_URL = "https://www.sec.gov/Archives/edgar/data/797468/000162828026009059/oxy-20251231.htm"
 R1 = "Volatile global and local commodity pricing strongly affects the Company’s results of operations."
 R1_M = "Management may choose to put hedges in place in the future for oil, NGL and natural gas commodities."
-TOTAL = "20 companies, 643 risks, 272 mitigations, 1558 facts"
+TOTAL = "20 companies, 563 risks, 272 mitigations, 1398 facts"
 
 
 def test_clean_category():  # AC-15
@@ -52,7 +52,7 @@ def imported(pg):
 
 def test_import_twice_is_idempotent(pg, imported):  # AC-1, AC-2
     lines = imported.output.splitlines()
-    assert lines[-1] == f"{TOTAL} (1558 new)"
+    assert lines[-1] == f"{TOTAL} (1398 new)"
     assert "ok OXY: 17 risks, 3 mitigations, 37 facts (37 new)" in lines
     before = _counts(pg)
     again = _import()
@@ -134,10 +134,11 @@ def test_risk_factors_endpoint(pg, imported):  # AC-12, AC-13, AC-14, AC-16, AC-
     r1 = body["risks"][0]
     assert (r1["heading"], r1["theme"], r1["category"]) == (R1, "market", None)
     assert [m["quote"] for m in r1["mitigations"]] == [R1_M] and r1["mitigations"][0]["fact_id"]
-    assert body["risks"][1]["category"] is None  # the file says "table of contents"
+    assert body["risks"][1]["category"] is None
     cvx = client.get("/api/companies/TICKER:CVX/risk-factors").json()["risks"]
-    assert len(cvx) == 17
-    assert [r["category"] for r in cvx] == ["BUSINESS AND OPERATIONAL RISK FACTORS"] * 16 + ["GENERAL RISK FACTORS"]
+    assert len(cvx) == 16
+    assert [r["category"] for r in cvx] == (["BUSINESS AND OPERATIONAL RISK FACTORS"] * 9
+                                            + ["LEGAL, REGULATORY AND ESG-RELATED RISK FACTORS"] * 6 + ["GENERAL RISK FACTORS"])
     xom = client.get("/api/companies/TICKER:XOM/risk-factors").json()["risks"]
     assert len(xom) == 2 and sum(bool(r["mitigations"]) for r in xom) == 1 and sum(len(r["mitigations"]) for r in xom) == 5
     with transaction(pg) as s:

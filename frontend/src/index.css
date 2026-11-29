@@ -2949,7 +2949,11 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .risk-list p { margin: 0 0 var(--s-1); }
 .risk-heading { font-weight: 600; }
 .risk-theme { font-size: var(--text-sm); }
-.risk-mitigation { font-size: var(--text-sm); }
+.risk-mitigation { font-size: var(--text-sm); border-left: 3px solid var(--accent); padding-left: var(--s-2); }
+.risk-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-1); }
+.risk-list .risk-meta-row p { margin: 0; }
+.risk-meta-row button { flex: none; margin: 0; padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); }
+.risk-show-all { margin-top: var(--s-3); }
 
 /* --- Transition Intel workbench (spec transition-intel-workbench, slice 4) ---
    Flat panels, 1px hairlines, square status dots and segmented 8px bars (DESIGN.md "Pixel mark language").
