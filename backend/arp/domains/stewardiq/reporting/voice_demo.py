@@ -24,16 +24,17 @@ _DEMO_OBJ = f"SELECT objective_id FROM stw_objectives WHERE engagement_id IN ({_
 _DEMO_CO = "SELECT company_id FROM stw_companies WHERE source = :src"
 # Rows users added to the demo engagements since the last seed (activities, commitments, ...), in FK order.
 _CHILDREN = (
+    ("stw_evidence_suggestions", "engagement_id", _DEMO_ENG),
+    ("stw_evidence_suggestions", "company_id", _DEMO_CO),
     ("stw_objective_vote_links", "objective_id", _DEMO_OBJ),
     ("stw_activities", "objective_id", _DEMO_OBJ),
     ("stw_commitments", "objective_id", _DEMO_OBJ),
     *((t, "engagement_id", _DEMO_ENG) for t in (
         "stw_evidence_assessments", "stw_activities", "stw_commitments", "stw_transitions",
-        "stw_watch_topics", "stw_evidence_suggestions", "stw_client_exceptions",
+        "stw_watch_topics", "stw_client_exceptions",
     )),
     ("stw_objectives", "engagement_id", _DEMO_ENG),
     ("stw_contacts", "company_id", _DEMO_CO),
-    ("stw_evidence_suggestions", "company_id", _DEMO_CO),
 )
 
 

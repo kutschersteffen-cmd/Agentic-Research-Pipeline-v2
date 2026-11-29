@@ -142,6 +142,21 @@ describe("Layer B narrative", () => {
     await waitFor(() => expect(calls.some((c) => c.url.includes("/layer-b/runs/rep_2/export?format=pdf"))).toBe(true));
   });
 
+  it("sends one ratify for a double click and keeps the button off", async () => {
+    const calls = stub("approver", [{ ...RUN, status: "draft" }], "approver2");
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
+    await waitFor(() => expect(ratify.disabled).toBe(false));
+    await act(async () => {
+      fireEvent.click(ratify);
+      fireEvent.click(ratify);
+    });
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/ratify"))).toBe(true));
+    expect(calls.filter((c) => c.url.endsWith("/ratify"))).toHaveLength(1);
+    expect(ratify.disabled).toBe(true);
+  });
+
   it("disables ratify for the draft's own author", async () => {
     stub("approver", [{ ...RUN, status: "draft", generated_by: "approver1" }], "approver1");
     mount();

@@ -162,6 +162,9 @@ function LayerB() {
     saving.current = true;
     save.mutate(text);
   };
+  // Runs this page has sent a ratify for: their button stays off until the list shows them ratified.
+  const [ratifying, setRatifying] = useState<Set<string>>(new Set());
+  const ratifyClicked = useRef(new Set<string>());
   const ratify = useMutation({
     mutationFn: async (id: string) =>
       unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs/{run_id}/ratify", { params: { path: { run_id: id } } })),
@@ -169,8 +172,18 @@ function LayerB() {
       setError(null);
       qc.invalidateQueries({ queryKey: ["stewardiq", "layer-b-runs"] });
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error, id) => {
+      setError(e.message);
+      ratifyClicked.current.delete(id);
+      setRatifying((s) => new Set([...s].filter((x) => x !== id)));
+    },
   });
+  const ratifyRun = (id: string) => {
+    if (ratifyClicked.current.has(id)) return;
+    ratifyClicked.current.add(id);
+    setRatifying((s) => new Set(s).add(id));
+    ratify.mutate(id);
+  };
   const canWrite = !!me && RANK[me.role] >= 1;
 
   return (
@@ -250,9 +263,9 @@ function LayerB() {
                     <div className="toolbar">
                       {r.status === "draft" && (
                         <button
-                          disabled={!canRatify(r, me) || ratify.isPending}
+                          disabled={!canRatify(r, me) || ratify.isPending || ratifying.has(r.report_run_id)}
                           title={canRatify(r, me) ? "Ratify this report" : "Needs an approver who did not write it"}
-                          onClick={() => ratify.mutate(r.report_run_id)}
+                          onClick={() => ratifyRun(r.report_run_id)}
                         >
                           Ratify
                         </button>
