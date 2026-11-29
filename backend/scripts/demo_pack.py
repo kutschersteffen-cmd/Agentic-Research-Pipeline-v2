@@ -3,6 +3,9 @@
     python scripts/demo_pack.py export --out demo-pack.tar.gz     # where the demo was prepared
     python scripts/demo_pack.py import demo-pack.tar.gz           # in the target workspace, on an empty database
 
+`export --pyodide FILE` also packs a Pyodide tarball; `import` then puts it in ${ARP_LAUNCH_HOME:-~/.arp}/pyodide/,
+where scripts/launch_jupyter.sh looks for one when ARP_PYODIDE_SOURCE is unset.
+
 Run from backend/. `import` needs `psql` on PATH and an empty database at ARP_POSTGRES_DSN (only extensions in it);
 it restores the dump, moves every folder to the target's configured location (ARP_RUNS_DIR, ARP_DOCUMENTS_DIR, ...),
 rewrites the stored paths to match, runs `arp db upgrade` and prints one `ok|FAIL <check>` line per check.
@@ -48,11 +51,17 @@ def _psql(dsn: str, sql: str) -> str:
     return done.stdout.strip()
 
 
-def export(settings: Settings, out: Path) -> int:
+def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     dsn = settings.postgres_dsn
+    if pyodide is not None and not pyodide.is_file():
+        print(f"FAIL pyodide: {pyodide} is not a file")
+        return 1
     with tempfile.TemporaryDirectory() as tmp:
         pack = Path(tmp) / "demo-pack"
         (pack / "folders").mkdir(parents=True)
+        if pyodide is not None:
+            (pack / "pyodide").mkdir()
+            shutil.copy2(pyodide, pack / "pyodide" / pyodide.name)
         dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", _libpq(dsn)],
                               capture_output=True, text=True)
         if dump.returncode:
@@ -91,6 +100,16 @@ def _extract(archive: Path, into: Path) -> Path:
     return into / "demo-pack"
 
 
+def _launch_home() -> Path:
+    """ARP_LAUNCH_HOME as scripts/launch_jupyter.sh reads it: the environment, else backend/.env, else ~/.arp."""
+    value = os.environ.get("ARP_LAUNCH_HOME", "")
+    env = Path(__file__).resolve().parents[1] / ".env"
+    if not value and env.is_file():
+        lines = [ln for ln in env.read_text().splitlines() if ln.startswith("ARP_LAUNCH_HOME=")]
+        value = lines[-1].split("=", 1)[1].strip("'\"") if lines else ""
+    return Path(value).expanduser() if value else Path.home() / ".arp"
+
+
 def import_pack(settings: Settings, archive: Path) -> int:
     dsn = settings.postgres_dsn
     if shutil.which("psql") is None:
@@ -122,6 +141,11 @@ def import_pack(settings: Settings, archive: Path) -> int:
                                  encoding="utf-8", errors="surrogateescape")
             shutil.copytree(src, dest, dirs_exist_ok=True)
             print(f"ok folder {field}: {dest}")
+        for tarball in sorted(pack.glob("pyodide/*.tar.bz2")):
+            home = _launch_home() / "pyodide"
+            home.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(tarball, home / tarball.name)
+            print(f"ok pyodide: {home / tarball.name}")
     up = subprocess.run([sys.executable, "-m", "arp", "db", "upgrade"], capture_output=True, text=True)
     print(f"{'ok' if up.returncode == 0 else 'FAIL'} upgrade: {(up.stdout + up.stderr).strip().splitlines()[-1:]}")
     failed = up.returncode != 0
@@ -138,12 +162,13 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export", help="Pack the configured database and folders.")
     e.add_argument("--out", type=Path, default=Path("demo-pack.tar.gz"))
+    e.add_argument("--pyodide", type=Path, help="A Pyodide .tar.bz2 to ship with the package.")
     i = sub.add_parser("import", help="Restore a package into an empty database and the configured folders.")
     i.add_argument("archive", type=Path)
     args = p.parse_args(argv)
     os.environ.setdefault("PGCONNECT_TIMEOUT", "10")
     settings = get_settings()
-    return export(settings, args.out) if args.cmd == "export" else import_pack(settings, args.archive)
+    return export(settings, args.out, args.pyodide) if args.cmd == "export" else import_pack(settings, args.archive)
 
 
 if __name__ == "__main__":

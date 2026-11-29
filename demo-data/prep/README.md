@@ -47,7 +47,7 @@ source ../demo-data/prep/prep_env.sh && arp db upgrade
 bash ../demo-data/prep/prep_stack.sh up                                  # API + worker, model calls via claude CLI
 python ../demo-data/prep/build_demo_db.py                                # one ok|FAIL line per step
 python ../demo-data/argus/compare_rwe_v1.py --run <argus run id> --dsn ${ARP_POSTGRES_DSN/+psycopg/}
-python scripts/demo_pack.py export --out arpv2-demo-pack.tar.gz
+python scripts/demo_pack.py export --out arpv2-demo-pack.tar.gz --pyodide <pyodide-0.29.3-arp.tar.bz2>
 ```
 
 `build_demo_db.py` expects the 10 reports in `demo/showcase/documents/`, the electrolyser golden-set documents
