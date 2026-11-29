@@ -77,7 +77,7 @@ def test_cli_runs_only_long_cases(monkeypatch, pg):  # AC-11; pg: the CLI callba
 
     from arp.cli import app as cli_app
     from arp.cli import golden_set as cli
-    from arp.golden_set.schema import GoldenSetCaseResult, GoldenSetReport
+    from arp.schemas.golden_set import GoldenSetCaseResult, GoldenSetReport
 
     async def fake_run(cases, **kw):
         return GoldenSetReport(total=len(cases), passed=len(cases), results=[

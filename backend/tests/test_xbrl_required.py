@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from arp.ingestion.xbrl import REVENUE_TAGS, XbrlFactSource
-from arp.xbrl_pipeline.models import FactRow
+from arp.storage.xbrl_models import FactRow
 from arp.xbrl_pipeline.required import resolve_required, resolve_required_esef
 
 FIXTURE = Path(__file__).parent / "fixtures" / "xbrl" / "companyfacts_small.json"

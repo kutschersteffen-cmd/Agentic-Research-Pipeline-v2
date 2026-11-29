@@ -286,3 +286,52 @@ def test_dev_sign_in_accepts_any_origin_when_allowed_origins_is_a_wildcard(users
 
     assert post(["*"]).status_code == 200
     assert post(["http://localhost:5173"]).status_code == 401  # unchanged: a foreign origin gets no dev sign-in
+
+
+def _dev_local(settings: Settings) -> TestClient:
+    return TestClient(make_app(settings), client=("127.0.0.1", 5000))
+
+
+def test_dev_mode_bearer_token_signs_in_as_its_user(users_file, tmp_path):  # spec transition-intel-workbench D25
+    local = _dev_local(Settings(auth_mode="dev", users_file=users_file, runs_dir=tmp_path / "runs"))
+    assert local.post("/approve", headers=bearer("ta")).status_code == 403
+    assert local.post("/approve", headers=bearer("tp")).json()["user_id"] == "u_p"
+    assert local.post("/r", headers=bearer("tv")).status_code == 403
+
+
+def test_dev_mode_without_token_stays_dev(users_file, tmp_path):  # AC-82
+    local = _dev_local(Settings(auth_mode="dev", users_file=users_file, runs_dir=tmp_path / "runs"))
+    me = local.post("/approve").json()
+    assert (me["user_id"], me["role"]) == ("dev", "approver")
+
+
+def test_dev_mode_unknown_token_falls_back_to_dev(users_file, tmp_path):  # AC-92
+    local = _dev_local(Settings(auth_mode="dev", users_file=users_file, runs_dir=tmp_path / "runs"))
+    res = local.post("/approve", headers=bearer("t_unknown"))
+    assert res.status_code == 200
+    assert (res.json()["user_id"], res.json()["role"]) == ("dev", "approver")
+
+
+def test_dev_mode_missing_users_file_falls_back_to_dev(tmp_path):  # AC-93
+    local = _dev_local(Settings(auth_mode="dev", users_file=tmp_path / "absent.json", runs_dir=tmp_path / "runs"))
+    assert local.post("/approve").json()["user_id"] == "dev"
+    assert local.post("/approve", headers=bearer("ta")).json()["user_id"] == "dev"
+
+
+def test_dev_mode_token_from_untrusted_host_is_still_checked(users_file, tmp_path):
+    remote = TestClient(make_app(Settings(auth_mode="dev", users_file=users_file, runs_dir=tmp_path / "runs")),
+                        client=("10.0.0.5", 5000))
+    assert remote.post("/approve", headers=bearer("t_unknown")).status_code == 401
+    assert remote.post("/approve", headers=bearer("tp")).status_code == 200
+
+
+def test_e2e_users_file_maps_the_three_test_tokens():
+    from pathlib import Path
+
+    load_users.cache_clear()
+    users = load_users(Path(__file__).resolve().parents[2] / "config" / "users.e2e.json")
+    assert {t: (u.user_id, u.role) for t, u in users.items()} == {
+        "t_analyst1": ("analyst1", "analyst"),
+        "t_approver1": ("approver1", "approver"),
+        "t_approver2": ("approver2", "approver"),
+    }
