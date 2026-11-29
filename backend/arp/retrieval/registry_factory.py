@@ -7,9 +7,9 @@ from functools import lru_cache
 from arp.config import Settings, get_settings
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.esef import EsefDocumentSource
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.retrieval.content_store_factory import content_store_for
 from arp.storage.document_store import DocumentContentStore
 

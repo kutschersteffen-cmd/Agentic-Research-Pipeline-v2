@@ -4,10 +4,10 @@ import hashlib
 
 import pytest
 
+from arp.platform.storage.document_blob_store import LocalBlobStore
 from arp.publish.facts import Fact
 from arp.publish.gate import lineage_error, reground, sample
 from arp.schemas.common import Citation
-from arp.storage.document_blob_store import LocalBlobStore
 from arp.storage.document_store import DocumentContentStore
 from tests.postgres_helpers import pg_dsn
 

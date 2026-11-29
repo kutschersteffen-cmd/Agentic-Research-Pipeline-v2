@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from arp.config import Settings
-from arp.ingestion.indexing_config import IndexingConfig
+from arp.platform.storage.indexing_config import IndexingConfig
 
 
 def _settings(tmp_path, **overrides) -> Settings:
