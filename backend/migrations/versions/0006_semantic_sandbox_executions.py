@@ -1,6 +1,6 @@
 """Semantic layer Slice 4: sandbox_executions and sandbox_execution_calls (Postgres-backed sandbox tokens, D16).
 
-Revision ID: 0004_sandbox_executions
+Revision ID: 0006_semantic_sandbox_executions
 Revises: 0003_semantic_layer_slice1
 Create Date: 2026-11-28
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0004_sandbox_executions"
+revision: str = "0006_semantic_sandbox_executions"
 down_revision: str | Sequence[str] | None = "0003_semantic_layer_slice1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

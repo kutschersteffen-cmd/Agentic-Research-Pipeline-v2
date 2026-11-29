@@ -206,7 +206,9 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     """Runs `code` in the sandbox tier (`js` or `python`) with a fresh token for the sandbox lane. Returns
     {status, result, error, tool_calls, warnings}; Tier B code gets the generated `am_sdk.py` with it."""
     settings = settings or get_settings()
-    token = mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, tier)
+    from starlette.concurrency import run_in_threadpool
+
+    token = await run_in_threadpool(mint_token, sorted(SANDBOX_CAPABILITIES), principal, settings, tier)
     body = {"code": code, "tier": tier, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)}
     if tier == "python":
         body["sdk"] = openapi_sdk.artifacts()["am_sdk"]
@@ -226,7 +228,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
                 error = f"sandbox at {settings.sandbox_url} is busy (too many code runs at once); try again in a moment"
     finally:
-        execution = release(token)
+        execution = await run_in_threadpool(release, token)
     calls = execution.tool_calls if execution else []
     if execution and execution.breach and status != "timeout":
         status, result, error = "failed", None, execution.breach

@@ -22,7 +22,7 @@ export const PY_MEMORY_MB = Number(process.env.ARP_SANDBOX_PY_MEMORY_MB ?? 1024)
 
 // No --allow-net/env/write/run/ffi/sys/import: the only permission is reading the vendored Pyodide.
 export function denoArgs(mode) {
-  return ["run", "--no-prompt", "--cached-only", `--allow-read=${PYODIDE_DIR}`, "--v8-flags=--max-old-space-size=256",
+  return ["run", "--no-prompt", "--cached-only", "--no-config", `--allow-read=${PYODIDE_DIR}`, "--v8-flags=--max-old-space-size=256",
           RUNNER, ...(mode ? [mode] : [])];
 }
 
@@ -83,14 +83,15 @@ export function rssMb(pid) {  // Linux /proc, else `ps -o rss=`; null where neit
   return Number.isFinite(kb) && kb > 0 ? kb / 1024 : null;
 }
 
-// One Deno process: `lines` yields each JSON line it writes; `send` writes one.
-function spawnWorker(mode, log) {
+// One Deno process: `next()` resolves to each JSON line it writes; `send` writes one. It stays in `live` until finished.
+function spawnWorker(mode, log, live) {
   const cwd = mkdtempSync(join(tmpdir(), "arp-py-"));
   const argv = denoArgs(mode);
   if (!mode) log(`spawn tier=python argv=${JSON.stringify(argv)}`);
   // PATH only (no secrets): without it Deno cannot resolve a command name and would fail before its permission check.
   const child = spawn(DENO, argv, { cwd, env: { PATH: "/usr/bin:/bin" }, stdio: ["pipe", "pipe", "pipe"] });
-  const worker = { child, cwd, stderr: "", waiters: [], queue: [], done: false, size: 0 };
+  const worker = { child, cwd, live, stderr: "", waiters: [], queue: [], done: false, size: 0 };
+  live.add(worker);
   let buf = "";
   child.stderr.on("data", (d) => { worker.stderr = (worker.stderr + d).slice(-2000); });
   child.stdout.on("data", (d) => {
@@ -130,6 +131,7 @@ function deliver(worker, msg) {
 function finish(worker, msg) {
   if (worker.done) return;
   worker.done = true;
+  worker.live.delete(worker);
   worker.child.kill("SIGKILL");
   rmSync(worker.cwd, { recursive: true, force: true });
   deliver(worker, msg);
@@ -144,10 +146,12 @@ export function createTierB({ log = console.error } = {}) {
   let warm = null;
   let checker = null;
   let checks = Promise.resolve();
+  let stopped = false;
+  const live = new Set(); // every Deno process not yet finished, running runs included: stop() ends all of them
 
   function take() {
-    const worker = warm && !warm.done ? warm : spawnWorker(null, log);
-    warm = spawnWorker(null, log);
+    const worker = warm && !warm.done ? warm : spawnWorker(null, log, live);
+    warm = stopped ? null : spawnWorker(null, log, live);
     return worker;
   }
 
@@ -197,7 +201,7 @@ export function createTierB({ log = console.error } = {}) {
   function check(code) {
     const next = checks.then(async () => {
       if (!checker || checker.done) {
-        checker = spawnWorker("check", log);
+        checker = spawnWorker("check", log, live);
         if ((await checker.ready).type !== "ready") return { ok: true, error: null }; // execute checks again itself
         checker.send({ harness: HARNESS });
       }
@@ -214,13 +218,17 @@ export function createTierB({ log = console.error } = {}) {
   }
 
   return {
-    start() { warm ??= spawnWorker(null, log); },
+    start() {
+      stopped = false;
+      warm ??= spawnWorker(null, log, live);
+    },
     warmPid() { return warm && !warm.done ? warm.child.pid : null; },
     async warmReady() { return warm ? (await warm.ready).type === "ready" : false; },
     execute,
     check,
     stop() {
-      for (const w of [warm, checker]) if (w) finish(w, { type: "exit", error: "stopped" });
+      stopped = true;
+      for (const w of [...live]) finish(w, { type: "exit", error: "stopped" });
       warm = checker = null;
     },
   };
