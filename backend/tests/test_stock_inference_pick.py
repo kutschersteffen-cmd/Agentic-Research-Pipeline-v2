@@ -65,7 +65,7 @@ def fake_steps(calls=None):
 def ctx(pg, tmp_path):
     from arp.config import Settings
     from arp.db.runs import RunStore
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.job_manager import JobManager
 
     store = RunStore(pg, tmp_path / "runs")
     run_id = JobManager(store).create_run("stock_inference", {"methodology": [], "segments": None}, 3).run_id

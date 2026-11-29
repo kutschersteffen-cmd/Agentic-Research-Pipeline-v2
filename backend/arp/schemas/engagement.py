@@ -12,7 +12,7 @@ class MilestoneStage(StrEnum):
     """Illustrative 6-step engagement milestone framework -- swap for the
     house's actual stewardship framework; nothing downstream depends on
     these exact names, only on the fact that every issue has *some* current
-    stage from an ordered progression (see arp.engagement.orchestrator)."""
+    stage from an ordered progression (see arp.domains.stewardiq.agents.orchestrator)."""
 
     IDENTIFIED = "identified"
     CONTACTED = "contacted"

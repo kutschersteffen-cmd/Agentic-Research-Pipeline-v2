@@ -14,8 +14,8 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.pool import NullPool
 
 from arp.core.errors import NotConfigured
+from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
 from arp.job_runtime.job_manager import JobManager
-from arp.storage.postgres import _CONNECT_TIMEOUT_SECONDS
 from arp.storage.run_store import RunStore
 
 if TYPE_CHECKING:
