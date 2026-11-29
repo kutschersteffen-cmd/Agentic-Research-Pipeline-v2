@@ -308,6 +308,18 @@ def test_ac_34_seed_twice(db):
     assert _sql(db, "SELECT count(*) FROM companies WHERE name IN ('RWE AG', 'BASF SE')") == 2
 
 
+@needs_pg
+def test_seed_keeps_engagement_records_readable(db, client):
+    """The seeded objectives and commitments fit the engagement record model, so the worklist and the
+    engagement records still answer after the demo seed (a seed without objective_type made both 500)."""
+    subprocess.run([sys.executable, "scripts/seed_war_room_demo.py", "--dsn", db], cwd=BACKEND, check=True,
+                   capture_output=True)
+    assert client.get("/api/stewardship/worklist").status_code == 200
+    records = client.get("/api/engagement/records")
+    assert records.status_code == 200
+    assert "wrdemo_rwe" in records.text
+
+
 def test_ac_33_no_removed_feature_words():
     files = ["backend/arp/domains/stewardiq/war_room.py", "backend/arp/api/routers/stewardship_war_room.py",
              "frontend/src/features/stewardiq/IssuerWarRoom.tsx"]
