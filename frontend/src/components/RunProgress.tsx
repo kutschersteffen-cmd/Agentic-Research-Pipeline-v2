@@ -9,6 +9,7 @@ export function RunProgress({
   pollMs = 2500,
   runType = "theme",
   onFinish,
+  onManifest,
 }: {
   runId: string;
   pollMs?: number;
@@ -16,6 +17,8 @@ export function RunProgress({
   runType?: string;
   /** Called when a poll sees the run leave running/pending after this card saw it active. */
   onFinish?: () => void;
+  /** Called with each manifest a poll loads. */
+  onManifest?: (m: RunManifest) => void;
 }) {
   const [manifest, setManifest] = useState<RunManifest | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -27,8 +30,10 @@ export function RunProgress({
   const cancelledRef = useRef(false);
   const sawActiveRef = useRef(false);
   const onFinishRef = useRef(onFinish);
+  const onManifestRef = useRef(onManifest);
   useEffect(() => {
     onFinishRef.current = onFinish;
+    onManifestRef.current = onManifest;
   });
 
   async function poll() {
@@ -36,6 +41,7 @@ export function RunProgress({
       const m = (await api.getRun(runId)) as RunManifest;
       if (cancelledRef.current) return;
       setManifest(m);
+      onManifestRef.current?.(m);
       setLoadError(null);
       if (m.status === "running" || m.status === "pending") {
         sawActiveRef.current = true;
