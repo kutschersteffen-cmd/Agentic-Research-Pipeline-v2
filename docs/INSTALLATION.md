@@ -451,7 +451,7 @@ ARP_GEMINI_FALLBACK_MODEL=<model-name-with-location>
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<model-name-with-location>
 ```
 
-The provider class is built once with no arguments; its `token` attribute is read before every call and the client
+The provider class is built once per process with no arguments; its `token` attribute is read before every call and the client
 is rebuilt when it changes, so a token that expires during a long run is renewed. `scripts/launch_jupyter.sh check`
 sends one test call to the extractor model and one to the verifier model.
 
