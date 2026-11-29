@@ -342,6 +342,7 @@ export const api = {
     return { status: res.status, body: await res.json().catch(() => null) };
   },
   rfpExportUrl: (id: number) => `${API_BASE}/api/rfp/projects/${id}/export`,
+  stewardshipReportingUrl: (path: string) => `${API_BASE}/api/stewardship/reporting${path}`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
   getWaiting: () => typedApi.GET("/api/waiting").then((r) => unwrap(r) as unknown as WaitingCounts),

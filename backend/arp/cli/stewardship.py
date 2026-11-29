@@ -64,3 +64,16 @@ def seed_expectations_cmd() -> None:
     with transaction(require_dsn(get_settings())) as s:
         inserted, present = lifecycle.seed_expectations(s)
     typer.echo(f"Seeded {inserted} expectations ({present} already present)")
+
+
+@stewardship_app.command("voice-demo-seed")
+def voice_demo_seed_cmd() -> None:
+    """Write six demo engagements (source voice_demo) covering every FIR VOICE Layer A gate; safe to re-run."""
+    from arp.domains.stewardiq.public import voice_demo_seed
+
+    try:
+        counts = voice_demo_seed(require_dsn(get_settings()))
+    except ClientInputError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"voice demo: {counts['engagements']} engagements, {counts['assessments']} assessments")
