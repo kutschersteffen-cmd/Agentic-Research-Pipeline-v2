@@ -34,7 +34,7 @@ const BLACK: Record<string, string> = {
   "--text": "#f0f0f0", "--muted": "#c7c7c5", "--accent": "#56aeb1", "--accent-tint": "rgb(86 174 177 / 0.14)",
   "--sidebar-bg": "#0a0b0b", "--on-accent": "#000000", "--await": "rgb(236 132 74 / 0.14)",
   "--await-edge": "#ec844a", "--hi": "#ec844a", "--hi-ink": "#ec844a", "--on-hi": "#000000",
-  "--high": "#83c460", "--low": "#e84057", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
+  "--high": "#83c460", "--low": "#eb4b61", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
   "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "#7cc5c7",
   "--font-pixel": '"geist pixel square", "geist mono", ui-monospace, monospace',
 };
@@ -108,7 +108,7 @@ test("ac9_mid_vs_hi_delta", () => {
 
 test("ac12a_chart_slots", () => {
   const cats = (t: Map<string, string>) => [1, 2, 3, 4].map((i) => t.get(`--cat-${i}`));
-  assert.deepEqual(cats(root), ["#56aeb1", "#d34f8e", "#ec844a", "#755bba"]);
+  assert.deepEqual(cats(root), ["#56aeb1", "#d34f8e", "#c7c7c5", "#755bba"]);
 });
 
 test("ac14_untouched_tokens", (t) => {

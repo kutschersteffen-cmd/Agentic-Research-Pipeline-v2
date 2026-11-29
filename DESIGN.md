@@ -19,7 +19,7 @@ colors:
   signal-amber-wash: "rgb(236 132 74 / 0.14)"
   status-high: "#83C460"
   status-mid: "#E8C64D"
-  status-low: "#E84057"
+  status-low: "#EB4B61"
   status-run: "#9a85d6"
   status-neutral: "#939494"
   sidebar: "#0a0b0b"
@@ -147,7 +147,7 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 
 **Key Characteristics:**
 - Black ground, ink accent for controls, amber reserved for 'waiting on a person'.
-- Status colours (green / yellow / red / blue) describe runs and ratings, never the person-must-act state.
+- Status colours (green / yellow / red / purple) describe runs and ratings, never the person-must-act state.
 - Cards are flat: a panel fill and a hairline, no shadow.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels and state; a serif only for quoted source text.
 - Five signature elements carry the identity: the Pixel mark language, the needs-you shape, evidence paper, the Orb and the status rail.
@@ -173,7 +173,7 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 
 ## Colors
 
-An ink-on-black palette with one reserved signal and a small set of status colours.
+A petrol-on-black palette with one reserved signal and a small set of status colours.
 
 ### Primary
 - **Accent** (`--accent`: Fiduciary Petrol, #56AEB1): primary buttons (black label, 8:1), links, done-step dots and lineage steps that are complete. Hover goes to **Accent Ink** (#7cc5c7); a faint **Accent Tint** (`--accent-tint`) backs secondary-button hover and a pressed filter chip.
@@ -187,7 +187,7 @@ An ink-on-black palette with one reserved signal and a small set of status colou
 - **Ground** (`--bg`: #000000): the page.
 - **Panel** (`--panel`: #141615; `--panel-2`: #1b1d1c): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#0a0b0b) is kept for dark workbench panel headers; there is no app sidebar.
 - **Hairline** (`--panel-border`: Dark Gray #2B2D2C): every border and divider; #4a4c4b (`--panel-border-strong`) is the hover edge.
-- **Field Border** (#6d7889): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
+- **Field Border** (#939494): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
 - **Well** (#1b1d1c): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
 - **Muted** (#C7C7C5): secondary text and labels; ≥4.5:1 on ground, panel and well.
 - **Secondary text** (`--text-2`: 80% ink, 20% muted): page intros, process descriptions and start-card purposes. Meta lines and captions stay muted.
@@ -203,7 +203,7 @@ An ink-on-black palette with one reserved signal and a small set of status colou
 
 **The Status Is Not The Signal Rule.** Status colours describe runs and ratings. Red marks a failed run and also a Low (L) rating on Transition Barriers; that second use is a deliberate, confirmed exception, because the matrix reads as a traffic light. It never marks something waiting on a person.
 
-**Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (blue, magenta, gold, violet; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never gold or amber, because amber means a person must act.
+**Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (petrol, pink, light grey, purple; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never gold or amber, because amber means a person must act.
 
 **The Arcade Exception.** The hidden arcade games draw in their own neon palette. They sit outside the product and are the only place where neon is decoration.
 
@@ -280,13 +280,13 @@ Source excerpts are shown as a sheet of paper.
 - The cited span gets the paper's amber highlighter mark (`--paper-mark`).
 
 ### Lineage Trail *(Pixel Mark provenance pattern)*
-Where a value's history matters, a four-step trail built from the Pixel Mark Language shows source → extracted → reviewed → published: accent squares for done steps, amber for waiting on a person, red for a conflict, blue for running, hollow for not reached.
+Where a value's history matters, a four-step trail built from the Pixel Mark Language shows source → extracted → reviewed → published: accent squares for done steps, amber for waiting on a person, red for a conflict, purple for running, hollow for not reached.
 
 ### The Orb
 The visual for ARP's agents: a gold holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
 
 ### Status Rail
-Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
+Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
 
 ## Components
 
@@ -301,7 +301,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 
 ### Chips and Badges
 - **Rating badge:** pastel (see Secondary colours), 2px corners.
-- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` blue).
+- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` purple).
 - **"Needs you" count:** amber fill with black text, square (2px), on the top bar's Review Queue link. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`); the label names each part. Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of pill buttons with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.

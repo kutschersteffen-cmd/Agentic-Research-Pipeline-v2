@@ -37,7 +37,7 @@
      stage, badges) rendered as small text/borders, not chart marks. */
   --high: #83C460;
   --mid: #E8C64D;
-  --low: #E84057;
+  --low: #EB4B61; /* Steffen's #E84057 nudged lighter: 4.6:1 as text on --well (hover rows) */
   --run: #9a85d6; /* running work */
   --paper: #f5f2ea; /* source excerpt card: light paper on the black page */
   --ink: #1b1a17;
@@ -108,7 +108,7 @@
   /* Chart categorical slots (lib/palette.ts explains the validation). */
   --cat-1: #56AEB1;
   --cat-2: #D34F8E;
-  --cat-3: #EC844A;
+  --cat-3: #C7C7C5; /* not amber: amber is the signal */
   --cat-4: #755BBA;
   /* Brand orange (DESIGN.md, The Brand Colour Rule): the logo apex and the landing caption's square only. */
   --brand-apex: #ff6a2b;
@@ -1536,14 +1536,14 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 .ws-drawing .ws-top { stroke: color-mix(in srgb, var(--text) 55%, transparent); }
 .ws-drawing .ws-shadow { fill: rgb(255 255 255 / 0.04); stroke: none; }
 .ws-drawing .ws-detail { fill: none; stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-dasharray: 2 4; }
-.ws-g-face-0 { stop-color: #15181f; }
-.ws-g-face-1 { stop-color: #07080a; }
-.ws-g-top-0 { stop-color: #262a33; }
-.ws-g-top-1 { stop-color: #12141a; }
-.ws-g-now-0 { stop-color: #1d4a7a; }
-.ws-g-now-1 { stop-color: #0a1a2e; }
-.ws-g-wait-0 { stop-color: #5a4519; }
-.ws-g-wait-1 { stop-color: #241b08; }
+.ws-g-face-0 { stop-color: #161817; }
+.ws-g-face-1 { stop-color: #070808; }
+.ws-g-top-0 { stop-color: #2a2c2b; }
+.ws-g-top-1 { stop-color: #141615; }
+.ws-g-now-0 { stop-color: #3a3060; }
+.ws-g-now-1 { stop-color: #15112a; }
+.ws-g-wait-0 { stop-color: #5c3018; }
+.ws-g-wait-1 { stop-color: #24130a; }
 .ws-drawing .ws-accent-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
 .ws-drawing .ws-lit-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
 .ws-drawing .ws-accent-now { stroke: var(--run); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--run) 90%, transparent)); }
