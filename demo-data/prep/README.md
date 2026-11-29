@@ -1,6 +1,6 @@
 # Building the demo data package (prep only)
 
-How the database behind `demo/showcase/RUN_SHEET.md` is built, in a cloud session, and how it becomes one file
+How the database behind `demo/showcase/RUN_SHEET_V2.md` is built, in a cloud session, and how it becomes one file
 for the bank workspace. None of this runs in the product.
 
 ## What is in the package

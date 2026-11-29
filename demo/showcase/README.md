@@ -1,7 +1,7 @@
 # Showcase demo pack
 
-Data and a run sheet for the ARPv2 presentation on 1 Dec 2026; the presenter reads `RUN_SHEET.md`. (The first
-version was for the v1 showcase on 17 Nov, spec `docs/superpowers/specs/2026-11-12-showcase-demo-pack-design.md`.)
+Data and run sheets. The ARPv2 presentation on 1 Dec 2026 follows `RUN_SHEET_V2.md`; `RUN_SHEET.md` is the v1
+showcase of 17 Nov (spec `docs/superpowers/specs/2026-11-12-showcase-demo-pack-design.md`), kept as its tests pin it.
 
 **For the demo, import the prepared package** instead of loading and running everything again. From `backend/`,
 into an empty database (`create extension vector` done, `backend/.env` pointing at it):
