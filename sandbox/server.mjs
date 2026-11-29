@@ -2,8 +2,10 @@
 //   POST /check   {code}                              -> {ok, error}
 //   POST /execute {code, token, capabilities}         -> {status: "done"|"failed"|"timeout", result, error}
 //   GET  /health                                      -> {ok: true}
+// With ARP_SANDBOX_SHARED_SECRET set, /check and /execute need a matching X-Sandbox-Secret header (else 401).
 // Each execution gets its own workerd process, killed after the wall time, so a busy loop cannot hold the service.
 import { spawn } from "node:child_process";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -24,6 +26,17 @@ if (!/^[1-9][0-9]*$/.test(MAX_PARALLEL)) {
   process.exit(1);
 }
 let running = 0; // /execute requests in progress
+const SECRET = process.env.ARP_SANDBOX_SHARED_SECRET || "";
+
+function digest(value) {
+  return createHash("sha256").update(String(value)).digest();
+}
+
+// Constant time: both sides are hashed to the same length before the compare.
+export function secretMatches(header, secret = SECRET) {
+  if (!secret) return true;
+  return typeof header === "string" && timingSafeEqual(digest(header), digest(secret));
+}
 
 function rssMb(pid) {  // Linux: resident set size from the VmRSS line (kB) of /proc; null where it cannot be read
   try {
@@ -117,6 +130,10 @@ export function createSandboxServer() {
     try {
       if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
       if (req.method !== "POST" || !["/check", "/execute"].includes(req.url)) return send(res, 404, { detail: "not found" });
+      if (!secretMatches(req.headers["x-sandbox-secret"])) {
+        for await (const _ of req); // read and discard the body
+        return send(res, 401, { detail: "missing or wrong X-Sandbox-Secret" });
+      }
       if (req.url === "/check") return send(res, 200, checkCode((await readJson(req))?.code));
       if (running >= Number(MAX_PARALLEL)) {
         for await (const _ of req); // read and discard the body

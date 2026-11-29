@@ -29,21 +29,28 @@ wait_for() {  # wait_for URL NAME LOG
   return 1
 }
 
-start_api() {  # from backend/, with the environment exported above
+start_api() {  # from backend/, with the environment exported above plus the sandbox secret `up` wrote
+  if [ -z "${ARP_SANDBOX_SHARED_SECRET:-}" ] && [ -f "$state/sandbox_secret" ]; then
+    export ARP_SANDBOX_SHARED_SECRET=$(cat "$state/sandbox_secret")
+  fi
   nohup uvicorn arp.api.main:app --host 127.0.0.1 --port 8000 >"$state/api.log" 2>&1 &
   echo $! >"$state/api.pid"
 }
 
-start_sandbox() {  # exploration sandbox (sandbox/): an empty environment apart from PATH and HOME, so no secret reaches it
+start_sandbox() {  # exploration sandbox (sandbox/): an empty environment apart from PATH, HOME and its own shared secret
   cd "$root/sandbox"
   [ -d node_modules ] || npm ci --no-audit --no-fund >"$state/sandbox-install.log" 2>&1
   npm run build >/dev/null
-  nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL=http://127.0.0.1:8000 node server.mjs >"$state/sandbox.log" 2>&1 &
+  nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL=http://127.0.0.1:8000 \
+    ARP_SANDBOX_SHARED_SECRET="$(cat "$state/sandbox_secret")" node server.mjs >"$state/sandbox.log" 2>&1 &
   echo $! >"$state/sandbox.pid"
 }
 
 case "${1:-up}" in
   up)
+    # A fresh random secret per run for the API and the sandbox (X-Sandbox-Secret); restart-api reuses it.
+    (umask 077 && printf %s "${ARP_SANDBOX_SHARED_SECRET:-$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')}" \
+      >"$state/sandbox_secret")
     start_sandbox
     cd "$root/backend"
     arp db init-postgres >/dev/null

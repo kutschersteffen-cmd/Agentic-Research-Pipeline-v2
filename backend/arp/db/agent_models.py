@@ -1,4 +1,5 @@
-"""ORM models for Agent explorations and the Agent Board (`agent_explorations`, `agent_board_blocks`, `agent_board_versions`)."""
+"""ORM models for Agent explorations, the Agent Board (`agent_explorations`, `agent_board_blocks`,
+`agent_board_versions`) and the sandbox execution tokens (`sandbox_executions`, `sandbox_execution_calls`)."""
 
 from __future__ import annotations
 
@@ -6,8 +7,8 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, Numeric, Text, Uuid
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, Numeric, Text, Uuid, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from arp.db.postgres_models import Base
@@ -62,3 +63,33 @@ class AgentBoardVersion(Base):
     origin: Mapped[str] = mapped_column(Text)
     unverified: Mapped[list] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SandboxExecution(Base):
+    """One exploration's tool token, keyed by its SHA-256 (spec agent-semantic-layer-ontology D16): shared by every
+    API process, so any of them can serve the sandbox's tool calls. `call_count` is raised atomically per call."""
+
+    __tablename__ = "sandbox_executions"
+
+    token_sha256: Mapped[str] = mapped_column(Text, primary_key=True)
+    principal_json: Mapped[dict] = mapped_column(JSONB)
+    capabilities: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    call_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    breach: Mapped[str | None] = mapped_column(Text, nullable=True)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SandboxExecutionCall(Base):
+    """One capability call of an execution, appended by `reserve_call` (no JSONB array to race on)."""
+
+    __tablename__ = "sandbox_execution_calls"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    token_sha256: Mapped[str] = mapped_column(
+        Text, ForeignKey("sandbox_executions.token_sha256", ondelete="CASCADE"), index=True)
+    capability_id: Mapped[str] = mapped_column(Text)
+    args: Mapped[object | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    result_bytes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
