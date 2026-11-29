@@ -1,6 +1,6 @@
 # Risk factors as facts on the company page
 
-Status: Draft
+Status: Approved by owner (29 Nov 2026, 09:10 Berlin, on PR #133 at 467f3ff)
 Slug: `company-risk-facts`
 Risk: this spec PR is `risk:low`. The build is one PR, `risk:normal` (a CLI import, one read endpoint, one company-page
 section; no migration, no auth, no money path).
