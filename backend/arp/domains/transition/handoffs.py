@@ -113,17 +113,17 @@ def _asks(company: dict | None, policies: dict[str, str], questions: dict[str, s
     return asks
 
 
-def _programme(log, body: dict, by: str) -> str:
+def _programme(programmes, body: dict, by: str) -> str:
     if body.get("programme_id"):
         return body["programme_id"]
     name = (body.get("programme_name") or "").strip()
     if not name:
         raise Invalid("give programme_id or programme_name")
-    existing = next((p for p in log.programmes() if p["name"].lower() == name.lower()), None)
+    existing = next((p for p in programmes.programmes() if p["name"].lower() == name.lower()), None)
     if existing is not None:
         return existing["programme_id"]
     try:
-        return log.create(name, by)["programme_id"]
+        return programmes.create(name, by)["programme_id"]
     except ValueError as exc:
         raise Invalid(str(exc)) from None
 
@@ -135,11 +135,11 @@ def handoff_programme(project_id: str, assessment_id: str, body: dict, by: str) 
         raise Invalid("issuer_ids must name at least one company")
     assessment = get_assessment(project_id, assessment_id)
     settings = get_settings()
-    log = stewardiq.ProgrammeLog(settings.stewardship_streams_dir, dsn=settings.postgres_dsn)
+    programmes = stewardiq.ProgrammeLog(settings.stewardship_streams_dir, dsn=settings.postgres_dsn)
     names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}
-    pid = _programme(log, body, by)
+    pid = _programme(programmes, body, by)
     try:
-        log.change(pid, names, issuer_ids, [], [], None, by)
+        programmes.change(pid, names, issuer_ids, [], [], None, by)
     except KeyError:
         raise NotFound(f"unknown programme {pid}") from None
     except ValueError as exc:
@@ -214,6 +214,8 @@ def publish_preset(project_id: str, body: dict, by: str) -> dict:
     dump = schema.model_dump(mode="json")
     with tx() as session:
         row = session.get(CustomArgusPresetModel, schema.schema_id)
+        if row is not None and row.project_id != project_id:
+            raise Conflict(f"preset id {schema.schema_id} belongs to project {row.project_id}")
         if row is None:
             session.add(CustomArgusPresetModel(schema_id=schema.schema_id, project_id=project_id, schema_jsonb=dump))
         else:

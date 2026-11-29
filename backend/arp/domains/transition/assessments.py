@@ -66,7 +66,7 @@ def _override_view(row: AssessmentIssuerScoreModel, letters: dict[str, str]) -> 
     override."""
     out = dict(row.payload)
     proposals = (row.override or {}).get("proposals", [])
-    ratified = [p for p in proposals if p["status"] == "ratified"]
+    ratified = sorted((p for p in proposals if p["status"] == "ratified"), key=lambda p: p["ratified_at"])
     out["computed_letter_rating"] = out["letter_rating"]
     if ratified:
         out["letter_rating"] = ratified[-1]["letter_rating"]
@@ -113,7 +113,7 @@ def list_assessments(project_id: str) -> list[dict]:
 
 
 def _issuer(session, assessment_id: str, ref: str) -> AssessmentIssuerScoreModel:
-    row = session.get(AssessmentIssuerScoreModel, (assessment_id, ref))
+    row = session.get(AssessmentIssuerScoreModel, (assessment_id, ref), with_for_update=True)
     if row is None:
         raise NotFound(f"{ref} is not in assessment {assessment_id}")
     return row
@@ -130,7 +130,9 @@ def propose_override(project_id: str, assessment_id: str, body: dict, by: str) -
                     "letter_rating": body["letter_rating"], "rationale": body["rationale"],
                     "evidence_url": body.get("evidence_url"), "status": "proposed", "proposed_by": by,
                     "proposed_at": now(), "ratified_by": None, "ratified_at": None}
-        row.override = {"proposals": [*(row.override or {}).get("proposals", []), proposal]}
+        older = [{**p, "status": "superseded"} if p["status"] == "proposed" else p
+                 for p in (row.override or {}).get("proposals", [])]  # one open proposal per company
+        row.override = {"proposals": [*older, proposal]}
         return proposal
 
 
@@ -139,7 +141,7 @@ def ratify_override(project_id: str, assessment_id: str, override_id: str, by: s
     with tx() as session:
         _snapshot(session, project_id, assessment_id)
         rows = session.scalars(select(AssessmentIssuerScoreModel).where(
-            AssessmentIssuerScoreModel.assessment_id == assessment_id))
+            AssessmentIssuerScoreModel.assessment_id == assessment_id).with_for_update())
         for row in rows:
             proposals = [dict(p) for p in (row.override or {}).get("proposals", [])]
             match = next((p for p in proposals if p["override_id"] == override_id), None)
@@ -159,6 +161,13 @@ def _cell(value) -> str:
     return "" if value is None else str(value)
 
 
+def _text(value) -> str:
+    """A free-text cell, defused against spreadsheet formula injection (OWASP): a leading `=`, `+`, `-`, `@`, tab
+    or CR gets a `'`."""
+    text = _cell(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 def export_csv(project_id: str, assessment_id: str) -> str:
     """D16: header, then one line per company in rank order."""
     assessment = get_assessment(project_id, assessment_id)
@@ -167,7 +176,7 @@ def export_csv(project_id: str, assessment_id: str) -> str:
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["rank", "issuer_ref", "company", "composite_score", "letter_rating", *groups, *CSV_TAIL])
     for c in assessment["companies"]:
-        writer.writerow([c["rank"], c["issuer_ref"], c["company"], _cell(c["composite"]), _cell(c["letter_rating"]),
+        writer.writerow([c["rank"], _text(c["issuer_ref"]), _text(c["company"]), _cell(c["composite"]), _cell(c["letter_rating"]),
                          *(_cell(c["groups"].get(g, {}).get("score")) for g in groups),
                          *(_cell(c.get(f)) for f in CSV_TAIL)])
     return out.getvalue()

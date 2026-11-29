@@ -151,6 +151,36 @@ def test_override_needs_a_rationale_and_a_letter_on_the_scale(api):
     assert api.post(url, json={"issuer_ref": "C1", "letter_rating": "ZZ", "rationale": "r"}).status_code == 422
 
 
+def test_latest_ratified_override_wins_and_an_older_open_one_is_superseded(api):  # D12
+    _scorecard(api)
+    _inputs(api, "C1", "Co", indicators={"i1": True})
+    aid = _assess(api)["assessment_id"]
+    url = f"{BASE}/assessments/{aid}/overrides"
+
+    def propose(letter):
+        return api.as_(ANALYST).post(url, json={"issuer_ref": "C1", "letter_rating": letter, "rationale": "r"}).json()[
+            "override_id"]
+
+    first, second = propose("BBB"), propose("CCC")
+    stale = api.as_(APPROVER2).post(f"{url}/{first}/ratify")
+    assert (stale.status_code, stale.json()) == (422, {"detail": f"override {first} is superseded"})
+    assert api.post(f"{url}/{second}/ratify").status_code == 200
+    third = propose("A")
+    assert api.as_(APPROVER2).post(f"{url}/{third}/ratify").status_code == 200
+    row = _row(api.get(f"{BASE}/assessments/{aid}").json(), "C1")
+    assert (row["letter_rating"], row["override_status"]) == ("A", "ratified")
+    assert [o["status"] for o in row["overrides"]] == ["superseded", "ratified", "ratified"]
+
+
+def test_csv_defuses_formula_text(api):  # export.csv must not carry live spreadsheet formulas
+    _scorecard(api)
+    _inputs(api, "+X1", '=HYPERLINK("http://evil","x")', indicators={"i1": True})
+    aid = _assess(api)["assessment_id"]
+    row = list(csv.reader(io.StringIO(api.get(f"{BASE}/assessments/{aid}/export.csv").text)))[1]
+    assert (row[1], row[2]) == ("'+X1", '\'=HYPERLINK("http://evil","x")')
+    assert row[3] == "100.0"
+
+
 def test_csv_export(api):  # AC-59, D16
     _scorecard(api, (("G1", 60, ("i1",)), ("G2", 40, ("i2",))))
     _inputs(api, "P", "Plus", indicators={"i1": True, "i2": True}, coverage_pct=80)
