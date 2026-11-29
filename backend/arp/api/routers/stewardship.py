@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from arp.api.routers import stewardship_monitoring, stewardship_outreach, stewardship_policies, stewardship_reporting
+from arp.api.routers import (
+    stewardship_monitoring,
+    stewardship_outreach,
+    stewardship_policies,
+    stewardship_reporting,
+    stewardship_war_room,
+)
 
 router = APIRouter()
 router.include_router(stewardship_policies.router)
 router.include_router(stewardship_monitoring.router)
 router.include_router(stewardship_reporting.router)
 router.include_router(stewardship_outreach.router)
+router.include_router(stewardship_war_room.router)
