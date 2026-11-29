@@ -163,8 +163,8 @@ vendor_pyodide() {  # Tier B's Pyodide, from the pinned release tarball; does no
     return 1
   fi
   (cd "$root/sandbox/py" && ARP_PYODIDE_SOURCE=$source node fetch_pyodide.mjs) >"$state/pyodide.log" 2>&1 && return 0
-  echo "warning: Pyodide not vendored, so Python explorations are off: $(tail -1 "$state/pyodide.log" | cut -c1-200)" >&2
-  echo "  set ARP_PYODIDE_SOURCE in backend/.env to the pyodide-0.29.3.tar.bz2 path, then $0 up again" >&2
+  echo "warning: Pyodide not vendored (source: ${source:-GitHub release}), so Python explorations are off: $(grep -m1 '^Error' "$state/pyodide.log" || tail -1 "$state/pyodide.log" | cut -c1-200)" >&2
+  echo "  set ARP_PYODIDE_SOURCE in backend/.env to the tarball path (or put it in $home/pyodide/), then $0 up again" >&2
   return 1
 }
 
@@ -323,7 +323,7 @@ case "${1:-}" in
       case "$tier" in
         "tier python ready"*) echo "ok sandbox python" ;;
         "") echo "FAIL sandbox python: ${sandbox_up:+not ready yet (log: $state/sandbox.log)}${sandbox_up:-the sandbox is not running}"; rc=1 ;;
-        *"no vendored Pyodide"*) echo "FAIL sandbox python: no vendored Pyodide; set ARP_PYODIDE_SOURCE, then up"; rc=1 ;;
+        *"no vendored Pyodide"*) echo "FAIL sandbox python: no vendored Pyodide; set ARP_PYODIDE_SOURCE or import the demo package (pyodide in ~/.arp/pyodide/), then up"; rc=1 ;;
         *) echo "FAIL sandbox python: ${tier#tier python off: }"; rc=1 ;;
       esac
     fi
