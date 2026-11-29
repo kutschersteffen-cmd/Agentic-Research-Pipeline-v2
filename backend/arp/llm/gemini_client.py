@@ -118,6 +118,12 @@ class GeminiClient(LLMClient):
             self._clients[token] = genai.Client(api_key=token, http_options=self._http)
         return self._clients[token]
 
+    def embed(self, texts: list[str], *, task_type: str, dim: int) -> list[list[float]]:
+        """One embedding call: a vector of `dim` numbers per text, in input order (RETRIEVAL_DOCUMENT or RETRIEVAL_QUERY)."""
+        config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=dim)
+        result = self._sdk().models.embed_content(model=self.model, contents=texts, config=config)
+        return [list(e.values or []) for e in result.embeddings or []]
+
     async def _send(self, contents: list[types.Content], config: types.GenerateContentConfig) -> types.GenerateContentResponse:
         """One request; the seam tests replace."""
         return await self._sdk().aio.models.generate_content(model=self.model, contents=contents, config=config)

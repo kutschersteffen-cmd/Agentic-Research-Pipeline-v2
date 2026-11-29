@@ -233,10 +233,31 @@ class Settings(BaseSettings):
         description="A passage is not sent when a better-ranked sent passage of the same document covers at least "
         "80 % of its characters (arp/retrieval/select_evidence.py).",
     )
-    embed_model: Literal["minilm", "e5-large", "bge-m3"] = Field(
+    embed_model: Literal["minilm", "e5-large", "bge-m3", "gemini"] = Field(
         default="minilm",
         description="Embedder of hybrid retrieval's vector ranking. e5-large and bge-m3 run only on arp-models "
-        "(compute_models_url); without it, or when it fails, a field is ranked with minilm (arp/retrieval/select_evidence.py).",
+        "(compute_models_url); gemini calls gemini_embed_model through the Gemini settings (key, Vertex or gateway). "
+        "Without them, or when a call fails, a field is ranked with minilm (arp/retrieval/select_evidence.py).",
+    )
+    gemini_embed_model: str = Field(
+        default="gemini-embedding-001",
+        description="Gemini embedding model for embed_model=gemini. A gateway may need its own name for it "
+        "(the bank's: gemini-embedding-001-eu).",
+    )
+    gemini_embed_dim: int = Field(
+        default=768,
+        ge=128,
+        le=3072,
+        description="output_dimensionality sent with every Gemini embedding call (the model returns 3072 by default). "
+        "768 is one of Google's recommended sizes and stays under pgvector's 2,000-dimension index limit; "
+        "chunk_embeddings.embedding is untyped, so any size fits without a schema change. Vectors are cached per "
+        "model and size, so changing it re-embeds.",
+    )
+    gemini_embed_batch: int = Field(
+        default=100,
+        ge=1,
+        le=250,
+        description="Texts per Gemini embedding call. Lower it (down to 1) if a gateway rejects batched calls.",
     )
     rerank_model: Literal["cross-encoder", "colbert"] = Field(
         default="cross-encoder",

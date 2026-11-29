@@ -18,7 +18,7 @@ from arp.core.model_registry import DEFAULT_EMBED_DIM, DEFAULT_EMBED_MODEL_NAME
 EMBED_MODEL_NAME = DEFAULT_EMBED_MODEL_NAME
 EMBED_DIM = DEFAULT_EMBED_DIM
 # Settings.embed_model -> registry key. Only "embed" (this module's model) also runs locally.
-EMBED_KEYS = {"minilm": "embed", "e5-large": "embed_e5_large", "bge-m3": "embed_bge_m3"}
+EMBED_KEYS = {"minilm": "embed", "e5-large": "embed_e5_large", "bge-m3": "embed_bge_m3", "gemini": "gemini"}
 # (query, passage) prefixes a model expects, from its model card; added only to the text sent to it
 PREFIXES = {"embed_e5_large": ("query: ", "passage: ")}
 
