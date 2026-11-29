@@ -116,8 +116,8 @@ def test_only_an_approver_loads_the_master(tmp_path):
 def test_feeds_overview_shows_each_feed_and_whether_it_is_behind(env):
     from datetime import date
 
+    from arp.db.source_loads import LoadRecord, record_load
     from arp.portfolio import feeds
-    from arp.portfolio.loads import LoadRecord, record_load
 
     store, idmap = env
     store.save_holder(HolderConfig(holder_id="P1", kind="portfolio", source="api", as_of="2026-09-30"))
@@ -136,8 +136,8 @@ def test_feeds_overview_shows_each_feed_and_whether_it_is_behind(env):
 def test_feeds_include_holdings_loaded_without_a_holder_config(env):
     from datetime import date
 
+    from arp.db.source_loads import LoadRecord, record_load
     from arp.portfolio import feeds
-    from arp.portfolio.loads import LoadRecord, record_load
 
     store, idmap = env
     record_load(store, LoadRecord(kind="holdings", source_id="pf_seed", month="2026-09", status="ok", content_hash="h"))

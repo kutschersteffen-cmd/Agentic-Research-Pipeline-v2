@@ -15,7 +15,7 @@ from arp.api.main import app
 from arp.api.routers import extraction, runs
 from arp.cli import app as cli
 from arp.config import Settings
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
 from arp.storage.run_store import RunStore
 from arp.transition_plan.indicators import load_indicators

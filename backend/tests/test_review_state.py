@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from arp.api.auth import Principal
-from arp.orchestration.review_queue import (
+from arp.job_runtime.review_queue import (
     PUBLIC_KEYS,
     append_decision,
     blind_for,

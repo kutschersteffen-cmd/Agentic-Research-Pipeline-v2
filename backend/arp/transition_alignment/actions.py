@@ -18,10 +18,10 @@ from arp.schemas.transition_alignment import (
     ComparisonOut,
     PlanOut,
 )
-from arp.transition_alignment.benchmarks import Source, citation
 from arp.transition_alignment.capex import Fact
-from arp.transition_barrier.render import fmt_number
-from arp.transition_barrier.units import convert
+from arp.transition_data.benchmarks import Source, citation
+from arp.transition_data.render import fmt_number
+from arp.transition_data.units import convert
 
 REGIONS = ("European Union", "United States", "China")
 NO_REGION = "No operating region disclosed"

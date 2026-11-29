@@ -21,7 +21,7 @@ from urllib.parse import urlencode
 import httpx
 
 from arp.config import Settings
-from arp.portfolio.loads import LoadRecord, record_load
+from arp.db.source_loads import LoadRecord, record_load
 from arp.schemas.portfolio import NewsItem
 from arp.storage.identifier_map import IdentifierMapStore
 
