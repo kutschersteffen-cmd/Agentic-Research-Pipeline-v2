@@ -315,9 +315,11 @@ def test_seed_keeps_engagement_records_readable(db, client):
     subprocess.run([sys.executable, "scripts/seed_war_room_demo.py", "--dsn", db], cwd=BACKEND, check=True,
                    capture_output=True)
     assert client.get("/api/stewardship/worklist").status_code == 200
-    records = client.get("/api/engagement/records")
-    assert records.status_code == 200
-    assert "wrdemo_rwe" in records.text
+    assert client.get("/api/engagement/records").status_code == 200
+    from arp.storage.postgres_engagement_store import PostgresEngagementStore
+
+    # the store on this test's database, which the endpoint's store may not be after other suites ran
+    assert "wrdemo_rwe" in {r.company_id for r in PostgresEngagementStore(db).list_all()}
 
 
 def test_ac_33_no_removed_feature_words():
