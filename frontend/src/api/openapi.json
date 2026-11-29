@@ -4444,6 +4444,189 @@
     "title": "ClearAlertsRequest",
     "type": "object"
    },
+   "ClientException": {
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision": {
+      "title": "Decision",
+      "type": "string"
+     },
+     "exception_id": {
+      "title": "Exception Id",
+      "type": "string"
+     },
+     "exception_type": {
+      "title": "Exception Type",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "exception_id",
+     "client_id",
+     "company_id",
+     "exception_type",
+     "theme",
+     "note",
+     "status",
+     "decision",
+     "created_by",
+     "decided_by",
+     "decided_at",
+     "created_at"
+    ],
+    "title": "ClientException",
+    "type": "object"
+   },
+   "ClientExceptionCreate": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exception_type": {
+      "enum": [
+       "exclusion_list",
+       "programme_override",
+       "threshold_override",
+       "reporting_overlay"
+      ],
+      "title": "Exception Type",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "company_id",
+     "exception_type",
+     "note"
+    ],
+    "title": "ClientExceptionCreate",
+    "type": "object"
+   },
+   "ClientExceptionDecision": {
+    "properties": {
+     "decision": {
+      "enum": [
+       "adopt",
+       "decline"
+      ],
+      "title": "Decision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "title": "ClientExceptionDecision",
+    "type": "object"
+   },
+   "ClientExceptionList": {
+    "properties": {
+     "exceptions": {
+      "items": {
+       "$ref": "#/components/schemas/ClientException"
+      },
+      "title": "Exceptions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "exceptions"
+    ],
+    "title": "ClientExceptionList",
+    "type": "object"
+   },
    "CloseRequest": {
     "properties": {
      "company_id": {
@@ -11465,6 +11648,67 @@
     "title": "LogOutreachSentRequest",
     "type": "object"
    },
+   "Mandate": {
+    "properties": {
+     "aum_eur": {
+      "title": "Aum Eur",
+      "type": "number"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "house",
+       "client"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label",
+     "kind",
+     "portfolio_ids",
+     "aum_eur",
+     "company_count"
+    ],
+    "title": "Mandate",
+    "type": "object"
+   },
+   "MandateList": {
+    "properties": {
+     "mandates": {
+      "items": {
+       "$ref": "#/components/schemas/Mandate"
+      },
+      "title": "Mandates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandates"
+    ],
+    "title": "MandateList",
+    "type": "object"
+   },
    "MapStandardsRequest": {
     "properties": {
      "use_sample_io": {
@@ -12658,6 +12902,125 @@
      "funds"
     ],
     "title": "OverlapRequest",
+    "type": "object"
+   },
+   "Overlay": {
+    "properties": {
+     "aum_eur": {
+      "title": "Aum Eur",
+      "type": "number"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "engaged_count": {
+      "title": "Engaged Count",
+      "type": "integer"
+     },
+     "exceptions": {
+      "items": {
+       "$ref": "#/components/schemas/ClientException"
+      },
+      "title": "Exceptions",
+      "type": "array"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/OverlayHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "house_view_pct": {
+      "title": "House View Pct",
+      "type": "number"
+     },
+     "kind": {
+      "enum": [
+       "house",
+       "client"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "live_exception_count": {
+      "title": "Live Exception Count",
+      "type": "integer"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label",
+     "kind",
+     "portfolio_ids",
+     "aum_eur",
+     "company_count",
+     "engaged_count",
+     "live_exception_count",
+     "house_view_pct",
+     "holdings",
+     "exceptions"
+    ],
+    "title": "Overlay",
+    "type": "object"
+   },
+   "OverlayHolding": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "engaged": {
+      "title": "Engaged",
+      "type": "boolean"
+     },
+     "exposure_eur": {
+      "title": "Exposure Eur",
+      "type": "number"
+     },
+     "live_exceptions": {
+      "title": "Live Exceptions",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "open_issues": {
+      "title": "Open Issues",
+      "type": "integer"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "exposure_eur",
+     "weight_pct",
+     "engaged",
+     "open_issues",
+     "live_exceptions"
+    ],
+    "title": "OverlayHolding",
     "type": "object"
    },
    "OverrideBody": {
@@ -39378,6 +39741,225 @@
      }
     },
     "summary": "Get War Room",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates": {
+   "get": {
+    "description": "The house first, then every client mandate (portfolios tagged `client:<id>`), in EUR.",
+    "operationId": "get_mandates_api_stewardship_mandates_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MandateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Mandates",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/{mandate_id}/exceptions": {
+   "get": {
+    "operationId": "get_exceptions_api_stewardship_mandates__mandate_id__exceptions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientExceptionList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Exceptions",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "description": "Record where a client departs from the house view for a company it holds.",
+    "operationId": "post_exception_api_stewardship_mandates__mandate_id__exceptions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClientExceptionCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientException"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Exception",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision": {
+   "post": {
+    "description": "Adopt or decline a pending exception: an approver who did not record it (four-eyes).",
+    "operationId": "post_exception_decision_api_stewardship_mandates__mandate_id__exceptions__exception_id__decision_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "exception_id",
+      "required": true,
+      "schema": {
+       "title": "Exception Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClientExceptionDecision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientException"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Exception Decision",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/{mandate_id}/overlay": {
+   "get": {
+    "operationId": "get_overlay_api_stewardship_mandates__mandate_id__overlay_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Overlay"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Overlay",
     "tags": [
      "stewardship"
     ]
