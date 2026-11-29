@@ -321,9 +321,13 @@ def test_init_postgres_masks_the_password(pg):
     from typer.testing import CliRunner
 
     from arp.cli.db import db_app
+    from tests.postgres_helpers import leave_stewardiq_voice
 
-    result = CliRunner().invoke(db_app, ["init-postgres"])
-    assert result.exit_code == 0 and "Postgres schema ready" in result.output and "arp:arp@" not in result.output
+    try:
+        result = CliRunner().invoke(db_app, ["init-postgres"])
+        assert result.exit_code == 0 and "Postgres schema ready" in result.output and "arp:arp@" not in result.output
+    finally:
+        leave_stewardiq_voice(pg)
 
 
 def test_retrying_gives_up_after_four_attempts_and_skips_other_errors(monkeypatch):

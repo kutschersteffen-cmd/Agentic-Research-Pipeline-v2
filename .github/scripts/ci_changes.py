@@ -17,6 +17,7 @@ RULES = [
     ("backend/arp/extraction/routing.py", BF),
     ("backend/tests/fixtures/rule_sentences.json", BF),  # frontend/tests/ruleSentence.test.ts
     ("backend/*", B),
+    ("frontend/src/features/stewardiq/*", BF),  # backend job runs test_stewardiq_slicing_guards.py on every slice PR
     ("frontend/*", F),
     ("DESIGN.md", F),  # frontend/tests/designDoc.test.ts, workspaceCard.test.ts
     ("docs/transition_barrier/*", B),
@@ -61,6 +62,7 @@ CASES = [  # (name, changed files, jobs that run)
     ("docs/transition_barrier", ["docs/transition_barrier/RULE_BOOK.md"], "backend app"),
     ("docs/INSTALLATION.md", ["docs/INSTALLATION.md"], "backend app"),
     ("DESIGN.md", ["DESIGN.md"], "frontend app"),
+    ("stewardiq frontend", ["frontend/src/features/stewardiq/x.tsx"], "backend frontend app"),
     ("unknown top-level file", ["docker-compose.yml"], "backend frontend app"),
     ("empty list", [], "backend frontend app"),
 ]
