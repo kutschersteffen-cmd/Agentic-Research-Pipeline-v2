@@ -10099,6 +10099,8 @@ export interface components {
             accepted_at: string | null;
             /** Accepted By */
             accepted_by: string | null;
+            /** Breach */
+            breach?: string | null;
             /** Code */
             code: string;
             /** Cost Usd */
@@ -10125,6 +10127,13 @@ export interface components {
             miniapp_html: string | null;
             /** Model */
             model: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /**
+             * Narrative Unverified
+             * @default []
+             */
+            narrative_unverified: number[];
             /** Question */
             question: string;
             /** Result */
@@ -10136,9 +10145,19 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "done" | "failed" | "timeout";
+            status: "done" | "failed" | "timeout" | "stopped";
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCall"][];
+            /**
+             * Turns
+             * @default []
+             */
+            turns: components["schemas"]["Turn"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
         };
         /** ExplorationPlanRequest */
         ExplorationPlanRequest: {
@@ -10147,10 +10166,21 @@ export interface components {
         };
         /** ExplorationRequest */
         ExplorationRequest: {
+            /**
+             * Max Turns
+             * @default 1
+             */
+            max_turns: number;
             /** Question */
             question: string;
             /** Source Ask Id */
             source_ask_id?: string | null;
+            /**
+             * Tier
+             * @default js
+             * @enum {string}
+             */
+            tier: "js" | "python";
         };
         /** Exposure */
         Exposure: {
@@ -14967,6 +14997,33 @@ export interface components {
          * @enum {string}
          */
         TrustTier: "published" | "approved" | "auto_accepted" | "xbrl" | "provider" | "pending_review" | "held" | "estimated_proxy" | "simulated" | "exploratory";
+        /** Turn */
+        Turn: {
+            /** Artifact Id */
+            artifact_id: string | null;
+            /** Code */
+            code: string;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Error */
+            error: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "failed" | "timeout" | "stopped";
+            /** Summary */
+            summary: unknown;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "js" | "python";
+            /** Tool Calls */
+            tool_calls: components["schemas"]["ToolCall"][];
+            /** Turn Index */
+            turn_index: number;
+        };
         /** UniverseRequest */
         UniverseRequest: {
             /**

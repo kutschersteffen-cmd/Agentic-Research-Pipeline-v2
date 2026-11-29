@@ -1,7 +1,7 @@
 """Add the Transition Intel workbench tables (spec transition-intel-workbench §4).
 
 Revision ID: 0005_transition_workbench
-Revises: 0006_semantic_sandbox_executions
+Revises: 0007_quant_loop_artifacts
 Create Date: 2026-11-28
 """
 
@@ -14,7 +14,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0005_transition_workbench"
-down_revision: str | Sequence[str] | None = "0006_semantic_sandbox_executions"
+down_revision: str | Sequence[str] | None = "0007_quant_loop_artifacts"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

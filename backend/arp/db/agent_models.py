@@ -1,5 +1,6 @@
 """ORM models for Agent explorations, the Agent Board (`agent_explorations`, `agent_board_blocks`,
-`agent_board_versions`) and the sandbox execution tokens (`sandbox_executions`, `sandbox_execution_calls`)."""
+`agent_board_versions`) and the sandbox execution tokens (`sandbox_executions`, `sandbox_execution_calls`), and
+the multi-turn loop's `agent_artifacts`."""
 
 from __future__ import annotations
 
@@ -32,6 +33,34 @@ class AgentExploration(Base):
     source_ask_id: Mapped[str | None] = mapped_column(Text, ForeignKey("agent_asks.id"), nullable=True)  # Phase 7, D11
     miniapp_html: Mapped[str | None] = mapped_column(Text, nullable=True)  # Phase 5: written by "Show as mini-app"
     miniapp_asks: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)  # its follow-up questions
+    # spec hardened-execution-sandbox Slice 3: the multi-turn loop (null on single-turn explorations)
+    final_artifact_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("agent_artifacts.artifact_id", use_alter=True, name="fk_agent_explorations_final_artifact_id"),
+        nullable=True)
+    turns_json: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    narrative: Mapped[str | None] = mapped_column(Text, nullable=True)
+    narrative_unverified: Mapped[list | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    breach: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AgentArtifact(Base):
+    """One multi-turn exploration turn's full output (spec hardened-execution-sandbox Phase 3.1); never updated."""
+
+    __tablename__ = "agent_artifacts"
+
+    artifact_id: Mapped[str] = mapped_column(Text, primary_key=True)  # art_<uuid4>
+    exploration_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("agent_explorations.id", ondelete="CASCADE"), nullable=True, index=True)
+    turn_index: Mapped[int] = mapped_column(Integer)
+    sandbox_tier: Mapped[str] = mapped_column(Text)  # js | python
+    kind: Mapped[str] = mapped_column(Text)  # table | json | chart_spec
+    payload_json: Mapped[object] = mapped_column(JSONB)
+    summary_json: Mapped[object] = mapped_column(JSONB)
+    provenance_json: Mapped[object] = mapped_column(JSONB)
+    row_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    byte_size: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class AgentBoardBlock(Base):
@@ -79,6 +108,9 @@ class SandboxExecution(Base):
     breach: Mapped[str | None] = mapped_column(Text, nullable=True)
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # hardened-execution-sandbox Slice 3: a multi-turn turn's exploration (its session budget) and its own call cap
+    exploration_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
+    call_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)  # null: CALL_LIMIT
 
 
 class SandboxExecutionCall(Base):

@@ -238,6 +238,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.install.outputs.playwright }}
 
+      # Tier B of the sandbox (Deno + Pyodide); the version must equal sandbox/py/versions.json, else the proxy exits.
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+        if: env.DRILL != 'true'
+        with:
+          deno-version: "2.5.6"
+
       - name: Start the app (this PR)
         if: env.DRILL != 'true'
         run: |

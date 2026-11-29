@@ -78,8 +78,7 @@ test("a listed operation goes from the isolate over the socket to ARP with the t
   assert.deepEqual(seen, [{ url: "/api/sandbox/tools/resolve_entities", auth: "Bearer tok" }]);
 });
 
-test("tier python is refused in this slice; an unknown tier is named", async () => {
-  assert.equal((await execute({ code: "RESULT = 1", tier: "python" })).error, "tier python is not built yet");
+test("an unknown tier is named", async () => {
   assert.equal((await execute({ code: "1", tier: "ruby" })).error, 'tier must be "js" or "python"');
 });
 

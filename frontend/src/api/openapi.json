@@ -8214,6 +8214,17 @@
       ],
       "title": "Accepted By"
      },
+     "breach": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Breach"
+     },
      "code": {
       "title": "Code",
       "type": "string"
@@ -8297,6 +8308,25 @@
       ],
       "title": "Model"
      },
+     "narrative": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narrative"
+     },
+     "narrative_unverified": {
+      "default": [],
+      "items": {
+       "type": "number"
+      },
+      "title": "Narrative Unverified",
+      "type": "array"
+     },
      "question": {
       "title": "Question",
       "type": "string"
@@ -8329,7 +8359,8 @@
       "enum": [
        "done",
        "failed",
-       "timeout"
+       "timeout",
+       "stopped"
       ],
       "title": "Status",
       "type": "string"
@@ -8339,6 +8370,22 @@
        "$ref": "#/components/schemas/ToolCall"
       },
       "title": "Tool Calls",
+      "type": "array"
+     },
+     "turns": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Turn"
+      },
+      "title": "Turns",
+      "type": "array"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
       "type": "array"
      }
     },
@@ -8383,6 +8430,11 @@
    },
    "ExplorationRequest": {
     "properties": {
+     "max_turns": {
+      "default": 1,
+      "title": "Max Turns",
+      "type": "integer"
+     },
      "question": {
       "minLength": 1,
       "title": "Question",
@@ -8398,6 +8450,15 @@
        }
       ],
       "title": "Source Ask Id"
+     },
+     "tier": {
+      "default": "js",
+      "enum": [
+       "js",
+       "python"
+      ],
+      "title": "Tier",
+      "type": "string"
      }
     },
     "required": [
@@ -21474,6 +21535,85 @@
     ],
     "title": "TrustTier",
     "type": "string"
+   },
+   "Turn": {
+    "properties": {
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Id"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "status": {
+      "enum": [
+       "done",
+       "failed",
+       "timeout",
+       "stopped"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary"
+     },
+     "tier": {
+      "enum": [
+       "js",
+       "python"
+      ],
+      "title": "Tier",
+      "type": "string"
+     },
+     "tool_calls": {
+      "items": {
+       "$ref": "#/components/schemas/ToolCall"
+      },
+      "title": "Tool Calls",
+      "type": "array"
+     },
+     "turn_index": {
+      "title": "Turn Index",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "turn_index",
+     "tier",
+     "code",
+     "status",
+     "artifact_id",
+     "summary",
+     "error",
+     "tool_calls",
+     "cost_usd"
+    ],
+    "title": "Turn",
+    "type": "object"
    },
    "UniverseRequest": {
     "properties": {
