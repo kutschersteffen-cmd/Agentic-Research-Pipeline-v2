@@ -143,3 +143,22 @@ def test_embed_client_uses_the_gateway_sign_in(tmp_path, monkeypatch):
                  cache_dir=tmp_path)
     c = factory.build_gemini_embed_client(s)
     assert c.model == "gemini-embedding-001-eu" and c._token_provider is not None and c._http.base_url == "https://gw.example"
+
+
+def test_fallback_never_mixes_dimensions(gemini):
+    """Chunks embedded with Gemini, then the query call fails: MiniLM ranks the field from its own rows only."""
+    _, fake = gemini
+    real = fake.embed
+
+    def fail_on_query(texts, *, task_type, dim):
+        if task_type == "RETRIEVAL_QUERY":
+            raise RuntimeError("503")
+        return real(texts, task_type=task_type, dim=dim)
+
+    fake.embed = fail_on_query
+    store = _DictStore()
+    ids, explain = _rank(store)
+    assert explain["embed_model"] == "embed" and len(ids) == 3
+    dims = {(model, len(v)) for (_, model), v in store.rows.items()}
+    assert ("gemini-embedding-001-eu@768", 768) in dims
+    assert {d for m, d in dims if not m.startswith("gemini")} == {384}  # MiniLM's chunk and query rows
