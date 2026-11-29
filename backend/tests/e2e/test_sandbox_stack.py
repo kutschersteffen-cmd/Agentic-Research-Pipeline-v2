@@ -47,7 +47,7 @@ def test_after_restart_api_the_api_sends_the_secret_the_proxy_holds():
 
 def test_from_slice_2_the_proxy_also_keeps_one_warm_deno_child():  # AC-53, Tier B
     proxy = int((STATE / "sandbox.pid").read_text())
-    args = subprocess.run(["ps", "-o", "args=", "--ppid", str(proxy)], capture_output=True, text=True).stdout
+    args = subprocess.run(["ps", "-ww", "-o", "args=", "--ppid", str(proxy)], capture_output=True, text=True).stdout
     runners = [line for line in args.splitlines() if "runner.ts" in line and not line.endswith(" check")]
     assert len(runners) == 1  # the /check process, once started, runs no code and is not counted
 
