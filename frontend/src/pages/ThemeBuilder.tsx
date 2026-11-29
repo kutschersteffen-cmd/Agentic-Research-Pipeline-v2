@@ -12,6 +12,7 @@ import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, RunQua
 import { activatable } from "../lib/activatable";
 import { ProposedTag } from "../components/ProposedTag";
 import { ThemeLayersTable } from "../components/ThemeLayersTable";
+import { ThemeRiskRegion } from "../components/ThemeRiskRegion";
 import { errorDetail } from "../lib/themeLayers";
 import { activityOptions, companies as companiesWord, savedDraftLine } from "../lib/themeBuilder";
 import { DraftInput } from "../components/DraftInput";
@@ -488,6 +489,8 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       </section>
 
       {error && <p className="error-text" role="alert">{error}</p>}
+
+      {runId && <ThemeRiskRegion runId={runId} />}
 
       {runId && (
         <section className="card">
