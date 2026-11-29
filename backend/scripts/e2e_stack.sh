@@ -37,11 +37,12 @@ start_api() {  # from backend/, with the environment exported above plus the san
   echo $! >"$state/api.pid"
 }
 
-start_sandbox() {  # exploration sandbox (sandbox/): an empty environment apart from PATH, HOME and its own shared secret
+start_sandbox() {  # the sandbox proxy (sandbox/server.mjs, :8790): an empty environment apart from PATH, HOME, its backend
+  # (ARP_SANDBOX_BACKEND, only `deno` is built) and its own shared secret. It starts its workerd worker itself; no Docker.
   cd "$root/sandbox"
   [ -d node_modules ] || npm ci --no-audit --no-fund >"$state/sandbox-install.log" 2>&1
   npm run build >/dev/null
-  nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL=http://127.0.0.1:8000 \
+  nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL=http://127.0.0.1:8000 ARP_SANDBOX_BACKEND="${ARP_SANDBOX_BACKEND:-deno}" \
     ARP_SANDBOX_SHARED_SECRET="$(cat "$state/sandbox_secret")" node server.mjs >"$state/sandbox.log" 2>&1 &
   echo $! >"$state/sandbox.pid"
 }
@@ -85,8 +86,13 @@ case "${1:-up}" in
   down)
     for p in api web sandbox; do
       [ -f "$state/$p.pid" ] && kill "$(cat "$state/$p.pid")" 2>/dev/null || true
-      rm -f "$state/$p.pid"
     done
+    # The proxy stops its workers on SIGTERM; wait until it has exited, so none of them is left running.
+    if [ -f "$state/sandbox.pid" ]; then
+      pid=$(cat "$state/sandbox.pid")
+      for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+    fi
+    rm -f "$state"/{api,web,sandbox}.pid
     ;;
   *) echo "Usage: $0 up|restart-api|down" >&2; exit 2 ;;
 esac

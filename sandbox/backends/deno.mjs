@@ -1,0 +1,126 @@
+// The `deno` execution backend (spec hardened-execution-sandbox, D11): workers are plain child processes of the proxy.
+// Tier A ("js") runs in a fresh workerd process per execution, whose only reachable address is that run's Unix tool
+// socket. Tier B ("python", Deno + Pyodide) comes in Slice 2.
+// Interface shared by every backend: start(), dispatch(tier, request), runtime(), stop().
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { checkCode } from "../check.mjs";
+import { openRun, toolSocket } from "../relay.mjs";
+
+const here = dirname(dirname(fileURLToPath(import.meta.url))); // sandbox/
+const WORKERD = process.env.ARP_SANDBOX_WORKERD || createRequire(import.meta.url)("workerd").default; // the native binary
+const WALL_MS = Number(process.env.ARP_SANDBOX_WALL_MS ?? 30000);
+const API_URL = new URL(process.env.ARP_API_URL ?? "http://127.0.0.1:8000");
+const MEMORY_MB = Number(process.env.ARP_SANDBOX_MEMORY_MB ?? 512);
+
+let warm = null; // one pre-started Tier A worker, so a run does not wait for workerd to boot; only after start()
+let started = false;
+
+export function rssMb(pid) {  // Linux: resident set size from the VmRSS line (kB) of /proc; null where it cannot be read
+  try {
+    const kb = readFileSync(`/proc/${pid}/status`, "utf8").match(/^VmRSS:\s*(\d+) kB/m);
+    return kb ? Number(kb[1]) / 1024 : null;
+  } catch {
+    return null;
+  }
+}
+
+async function startWorkerd() {
+  const sock = await toolSocket();
+  const argv = ["serve", "sandbox.capnp", "--experimental", "--socket-addr", "http=127.0.0.1:0",
+    "--external-addr", `arp=unix:${sock.path}`, "--control-fd=3"];
+  console.error(`spawn tier=js argv=${JSON.stringify(argv)}`);
+  // An empty environment: nothing the proxy was started with reaches workerd.
+  const child = spawn(WORKERD, argv, { cwd: here, env: {}, stdio: ["ignore", "ignore", "pipe", "pipe"] });
+  let stderr = "";
+  child.stderr.on("data", (d) => { stderr = (stderr + d).slice(-2000); });
+  const port = new Promise((resolve, reject) => {
+    let buf = "";
+    child.stdio[3].on("data", (d) => {
+      buf += d;
+      const line = buf.split("\n").find((l) => l.includes('"listen"'));
+      if (line) resolve(JSON.parse(line).port);
+    });
+    child.on("error", reject); // a missing or non-executable binary fails this execution, not the service
+    child.on("exit", (code) => reject(new Error(`workerd exited (${code}): ${stderr.trim()}`)));
+  });
+  port.catch(() => {}); // a warm worker that dies is replaced; its run, if any, sees the rejection itself
+  const worker = { child, port, sock, stop() { child.kill("SIGKILL"); sock.close(); } };
+  child.on("exit", () => { if (warm === worker) warm = null; });
+  return worker;
+}
+
+async function takeWorker() {
+  const worker = warm && warm.child.exitCode === null && warm.child.signalCode === null ? warm : await startWorkerd();
+  warm = null;
+  if (started) warm = await startWorkerd().catch(() => null);
+  return worker;
+}
+
+async function runJs({ code, token, capabilities }) {
+  const checked = checkCode(code);
+  if (!checked.ok) return { status: "failed", result: null, error: checked.error };
+  const run = openRun({ token, capabilities }, API_URL);
+  const worker = await takeWorker();
+  worker.sock.attach(run);
+  const { child, port } = worker;
+  let timer, watch;
+  const wall = new Promise((resolve) => {
+    timer = setTimeout(() => resolve({ status: "timeout", result: null, error: `execution exceeded ${WALL_MS / 1000} s` }), WALL_MS);
+  });
+  // workerd has no per-isolate memory cap outside Cloudflare, so the whole process is watched and killed at the limit.
+  const memory = new Promise((resolve) => {
+    watch = setInterval(() => {
+      if ((rssMb(child.pid) ?? 0) > MEMORY_MB) {
+        child.kill("SIGKILL");
+        resolve({ status: "failed", result: null, error: `execution exceeded the ${MEMORY_MB} MB memory limit` });
+      }
+    }, 20);
+  });
+  const exec = (async () => {
+    const res = await fetch(`http://127.0.0.1:${await port}/`, {
+      method: "POST",
+      body: JSON.stringify({ code, capabilities: Array.isArray(capabilities) ? capabilities : [], timeout_ms: WALL_MS + 5000 }),
+    });
+    const out = await res.json();
+    if (out.error !== undefined) return { status: "failed", result: null, error: String(out.error) };
+    if (typeof out.result_json !== "string") return { status: "failed", result: null, error: "code failed without a message" };
+    return { status: "done", result: JSON.parse(out.result_json), error: null };
+  })().catch((err) => ({ status: "failed", result: null, error: `sandbox error: ${err.message}` }));
+  let out;
+  try {
+    out = await Promise.race([memory, exec, wall]);
+  } finally {
+    clearTimeout(timer);
+    clearInterval(watch);
+    worker.stop();
+  }
+  // A refused operation fails the run even if its code caught the refusal (a timeout still reads as a timeout).
+  if (run.breach && out.status !== "timeout") return { status: "failed", result: null, error: run.breach.error, breach: run.breach.breach };
+  return out;
+}
+
+export async function start() {
+  started = true;
+  warm ??= await startWorkerd().catch((err) => { console.error(`warm worker did not start: ${err.message}`); return null; });
+}
+
+export async function dispatch(tier, request) {
+  if (tier === "js") return runJs(request);
+  if (tier === "python") return { status: "failed", result: null, error: "tier python is not built yet" };
+  return { status: "failed", result: null, error: 'tier must be "js" or "python"' };
+}
+
+export function runtime() {
+  return { backend: "deno", tiers: ["js"] };
+}
+
+export function stop() {
+  started = false;
+  warm?.stop();
+  warm = null;
+}

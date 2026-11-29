@@ -9501,6 +9501,8 @@ export interface components {
             created_at: string;
             /** Error */
             error: string | null;
+            /** Final Artifact Id */
+            final_artifact_id?: string | null;
             /** Id */
             id: string;
             /**
