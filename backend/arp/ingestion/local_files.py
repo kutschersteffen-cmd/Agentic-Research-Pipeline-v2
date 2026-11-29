@@ -83,7 +83,17 @@ def _docling_converter(ocr: bool = True):
 def _has_text_layer(path: Path, sample: int = 5, min_chars: int = 50) -> bool:
     """Most sampled pages carry extractable text, so OCR would only re-read what is already
     there (and costs most of the parse time). A scanned PDF has next to none."""
-    import pypdfium2
+    try:
+        import pypdfium2
+    except ImportError:  # comes with the [parsing] extra; without it, pypdf reads the sample pages
+        from pypdf import PdfReader
+        from pypdf.errors import PyPdfError
+
+        try:
+            pages = PdfReader(path).pages[:sample]
+            return len(pages) > 0 and sum(len((p.extract_text() or "").strip()) >= min_chars for p in pages) * 2 >= len(pages)
+        except PyPdfError:
+            return False
 
     try:
         pdf = pypdfium2.PdfDocument(str(path))
@@ -212,7 +222,29 @@ def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:
     if remote is not None:
         _parse_facts.compute = True
         return remote
-    return _extract_pdf_text_local(path)
+    try:
+        return _extract_pdf_text_local(path)
+    except (ImportError, OSError) as exc:  # no [parsing] extra, or its layout model can't be downloaded (offline)
+        _warn_plain_pdf(f"{type(exc).__name__}: {exc}")
+        _parse_facts.plain = True
+        return _extract_pdf_text_plain(path)
+
+
+@functools.cache
+def _warn_plain_pdf(reason: str) -> None:
+    logger.warning("Docling is not usable (%s); PDFs are read as plain text with pypdf, without tables", reason)
+
+
+def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+    """The PDF's text layer page by page with pypdf: no layout model, no tables, no OCR."""
+    from pypdf import PdfReader
+
+    parts = [page.extract_text() or "" for page in PdfReader(path).pages]
+    page_breaks, cursor = [], 0
+    for text in parts:
+        page_breaks.append(cursor)
+        cursor += len(text) + 2  # matches the "\n\n" join below
+    return "\n\n".join(parts), page_breaks, []
 
 
 def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:
@@ -308,7 +340,7 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
     table_spans = rest[0] if rest else []
     suffix = path.suffix.lower()
     if suffix in _PDF_SUFFIXES:
-        parser = "compute" if facts.get("compute") else "docling"
+        parser = "compute" if facts.get("compute") else "pypdf" if facts.get("plain") else "docling"
     elif suffix in _DOCX_SUFFIXES:
         parser = "docling"
     elif suffix in _HTML_SUFFIXES:

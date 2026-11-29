@@ -82,3 +82,59 @@ def test_table_markdown_from_docling_passes_through_unmangled(monkeypatch, tmp_p
     assert "| Segment | Revenue | OpInc |" in text
     assert "| Auto | 500 | 50 |" in text
     assert "| Software | 300 | 90 |" in text
+
+
+def _two_page_pdf(path):
+    from reportlab.pdfgen import canvas
+
+    c = canvas.Canvas(str(path))
+    for line in ("Net zero by 2050 across all operations of the group.", "Capital expenditure of 1.2 billion in 2025 on furnaces."):
+        c.drawString(72, 720, line)
+        c.showPage()
+    c.save()
+
+
+def test_pdf_falls_back_to_plain_text_when_docling_is_not_installed(monkeypatch, tmp_path):
+    def missing(ocr=True):
+        raise ModuleNotFoundError("No module named 'docling'")
+
+    monkeypatch.setattr(local_files, "_docling_converter", missing)
+    path = tmp_path / "report.pdf"
+    _two_page_pdf(path)
+
+    text, page_breaks, _tables, report = local_files.parse_file_with_report(path)
+
+    assert len(page_breaks) == 2 and report["parser"] == "pypdf" and report["page_count"] == 2
+    assert text[page_breaks[0]:].startswith("Net zero by 2050")
+    assert text[page_breaks[1]:].startswith("Capital expenditure of 1.2 billion")
+
+
+def test_pdf_falls_back_to_plain_text_when_the_layout_model_cannot_be_downloaded(monkeypatch, tmp_path):
+    class Offline:
+        def convert(self, path):
+            raise OSError("We couldn't connect to 'https://huggingface.co'")
+
+    monkeypatch.setattr(local_files, "_docling_converter", lambda ocr=True: Offline())
+    path = tmp_path / "report.pdf"
+    _two_page_pdf(path)
+
+    text, page_breaks, _spans = parse_file_to_text_with_pages(path)
+
+    assert "furnaces" in text and len(page_breaks) == 2
+
+
+def test_text_layer_check_works_without_pypdfium2(monkeypatch, tmp_path):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "pypdfium2", None)  # import raises ImportError, as without the [parsing] extra
+    path = tmp_path / "report.pdf"
+    _two_page_pdf(path)
+    blank = tmp_path / "scan.pdf"
+    from reportlab.pdfgen import canvas
+
+    c = canvas.Canvas(str(blank))
+    c.showPage()
+    c.save()
+
+    assert local_files._has_text_layer(path) is True
+    assert local_files._has_text_layer(blank) is False
