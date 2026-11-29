@@ -1,8 +1,8 @@
 """hardened-execution-sandbox Slice 3: agent_artifacts, multi-turn columns on agent_explorations, and
 sandbox_executions.exploration_id / call_limit for the per-turn and per-exploration call budgets.
 
-Revision ID: 0006_quant_loop_artifacts
-Revises: 0004_sandbox_executions
+Revision ID: 0007_quant_loop_artifacts
+Revises: 0006_semantic_sandbox_executions
 Create Date: 2026-11-29
 """
 
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0006_quant_loop_artifacts"
-down_revision: str | Sequence[str] | None = "0004_sandbox_executions"
+revision: str = "0007_quant_loop_artifacts"
+down_revision: str | Sequence[str] | None = "0006_semantic_sandbox_executions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

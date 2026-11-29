@@ -226,8 +226,10 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
     replaces the sandbox's 256 KB result cap."""
     settings = settings or get_settings()
-    token = mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, tier, exploration_id=exploration_id,
-                       call_limit=call_limit)
+    from starlette.concurrency import run_in_threadpool
+
+    token = await run_in_threadpool(lambda: mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, tier,
+                                                       exploration_id=exploration_id, call_limit=call_limit))
     body = {"code": code, "tier": tier, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)}
     if max_result_bytes:
         body["max_result_bytes"] = max_result_bytes
@@ -250,7 +252,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
                 error = f"sandbox at {settings.sandbox_url} is busy (too many code runs at once); try again in a moment"
     finally:
-        execution = release(token)
+        execution = await run_in_threadpool(release, token)
     calls = execution.tool_calls if execution else []
     if execution and execution.breach and status != "timeout":
         status, result, error = "failed", None, execution.breach

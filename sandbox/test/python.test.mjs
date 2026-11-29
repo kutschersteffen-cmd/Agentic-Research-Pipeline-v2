@@ -90,6 +90,22 @@ async function waitFor(fn, ms = 60000) {
   throw new Error("timed out");
 }
 
+test("stop() also ends a Python run in progress, so no worker outlives the proxy", async () => {
+  const { createTierB } = await import("../py/tier_b.mjs");
+  const before = new Set(childrenOf(process.pid).map(([pid]) => pid));
+  const tierB = createTierB({ log: () => {} });
+  const running = tierB.execute({ code: "while True: pass", sdk: "", run: { call: async () => ({ status: 200, body: null }) } });
+  const ours = await waitFor(() => {
+    const pids = childrenOf(process.pid).filter(([pid, comm]) => comm.startsWith("deno") && !before.has(pid));
+    return pids.length ? pids : null;
+  });
+  await new Promise((r) => setTimeout(r, 2000)); // the run's worker is loading or running, not the warm one
+  tierB.stop();
+  assert.equal((await running).status, "failed");
+  await waitFor(() => ours.every(([pid]) => { try { process.kill(Number(pid), 0); return false; } catch { return true; } }), 5000);
+  assert.deepEqual(childrenOf(process.pid).filter(([pid, comm]) => comm.startsWith("deno") && !before.has(pid)), []);
+});
+
 function startProxy(env) {
   const child = spawn(process.execPath, ["server.mjs"], {
     cwd: SANDBOX, env: { PATH: process.env.PATH, ARP_SANDBOX_PORT: "0", ...env }, stdio: ["ignore", "pipe", "pipe"],

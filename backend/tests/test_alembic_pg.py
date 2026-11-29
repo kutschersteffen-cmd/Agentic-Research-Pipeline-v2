@@ -23,8 +23,8 @@ from arp.storage.postgres_models import Base, SignalItemModel, SignalScanModel
 BASELINE_REV = "0001_baseline"
 M2_REV = "0002_signal_store_desk_uploads"
 S1_REV = "0003_semantic_layer_slice1"
-SANDBOX_REV = "0004_sandbox_executions"
-HEAD_REV = "0006_quant_loop_artifacts"
+SANDBOX_REV = "0006_semantic_sandbox_executions"
+HEAD_REV = "0007_quant_loop_artifacts"
 SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
@@ -506,11 +506,11 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
         engine.dispose()
 
 
-def test_0004_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
-    """0004 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
+def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+    """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
-        for _ in range(2):  # the second pass re-runs 0004 over its own output
+        for _ in range(2):  # the second pass re-runs 0006 over its own output
             command.stamp(alembic_config(pg), S1_REV)
             upgrade_head(pg)
             assert current_revision(pg) == HEAD_REV
@@ -531,13 +531,13 @@ def test_0004_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         ensure_schema(pg)
 
 
-def test_0006_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
-    """0006 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
+def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
+    """0007 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
     and sandbox_executions.exploration_id / call_limit."""
     engine = create_engine(pg, poolclass=pool.NullPool)
     new_exploration_cols = {"final_artifact_id", "turns_json", "narrative", "narrative_unverified", "breach"}
     try:
-        for _ in range(2):  # the second pass re-runs 0006 over its own output
+        for _ in range(2):  # the second pass re-runs 0007 over its own output
             command.stamp(alembic_config(pg), SANDBOX_REV)
             upgrade_head(pg)
             assert current_revision(pg) == HEAD_REV
