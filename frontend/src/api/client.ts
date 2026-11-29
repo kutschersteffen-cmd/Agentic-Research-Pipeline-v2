@@ -1031,6 +1031,9 @@ export const api = {
   transitionDocumentUrl: (projectId: string, docId: string) =>
     `${API_BASE}/api/transition-projects/${encodeURIComponent(projectId)}/research/documents/${encodeURIComponent(docId)}`,
   transitionResearch: {
+    latestSession: (projectId: string) =>
+      request<{ session_id: string | null; approved: { source_id: string; doc_id: string | null; title: string | null; url: string | null }[] }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/sessions/latest`),
     newSession: (projectId: string) =>
       request<{ session_id: string }>(`/api/transition-projects/${encodeURIComponent(projectId)}/research/sessions`, jsonBody("POST", {})),
     search: (projectId: string, sessionId: string, query: string) =>

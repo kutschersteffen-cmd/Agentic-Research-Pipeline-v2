@@ -165,7 +165,9 @@ export function citationsOf(sources: unknown[] | undefined): Citation[] {
     const doc = (o.doc_id ?? o.source_id) as unknown;
     const page = Number(o.page);
     if (typeof doc !== "string" || !Number.isInteger(page) || page < 1) continue;
-    out.push({ doc_id: doc, title: typeof o.title === "string" ? o.title : doc, page, quote: typeof o.quote === "string" ? o.quote : "" });
+    const quote = typeof o.quote === "string" ? o.quote : "";
+    if (out.some((c) => c.doc_id === doc && c.page === page && c.quote === quote)) continue; // one quote, several fields
+    out.push({ doc_id: doc, title: typeof o.title === "string" ? o.title : doc, page, quote });
   }
   return out;
 }

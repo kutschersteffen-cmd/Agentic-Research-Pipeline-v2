@@ -42074,6 +42074,50 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/research/sessions/latest": {
+   "get": {
+    "operationId": "latest_research_session_api_transition_projects__project_id__research_sessions_latest_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Latest Research Session Api Transition Projects  Project Id  Research Sessions Latest Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Latest Research Session",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/research/sessions/{session_id}/sources/{source_id}/approve": {
    "post": {
     "operationId": "approve_source_api_transition_projects__project_id__research_sessions__session_id__sources__source_id__approve_post",
