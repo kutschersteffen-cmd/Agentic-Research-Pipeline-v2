@@ -28,8 +28,14 @@ BASE = "/api/stewardship/issuers"
 @pytest.fixture
 def db(monkeypatch):
     """A new database at Alembic head, also the app's DSN. Dropped afterwards."""
+    from arp.api.deps import get_engagement_store, get_stream_store
     from arp.config import get_settings
     from arp.db.migrations import alembic_config
+
+    def clear_caches():  # the routes cache stores built on this throwaway database
+        get_settings.cache_clear()
+        get_engagement_store.cache_clear()
+        get_stream_store.cache_clear()
 
     name = f"arp_wr_{uuid.uuid4().hex[:10]}"
     admin = create_engine(DSN, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
@@ -39,10 +45,10 @@ def db(monkeypatch):
     try:
         command.upgrade(alembic_config(dsn), "head")
         monkeypatch.setenv("ARP_POSTGRES_DSN", dsn)
-        get_settings.cache_clear()
+        clear_caches()
         yield dsn
     finally:
-        get_settings.cache_clear()
+        clear_caches()
         with admin.connect() as conn:
             conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
         admin.dispose()
