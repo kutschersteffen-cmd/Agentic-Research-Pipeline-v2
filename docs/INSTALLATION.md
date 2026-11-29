@@ -480,8 +480,12 @@ Packages come from your Artifactory: point conda, pip and npm at it once
 ```bash
 conda env create -f environment.jupyter.yml   # Python 3.14, Node 22, Postgres 16 + pgvector, pystemmer
 conda activate arp-jupyter
-pip install -e "backend[all,postgres,models]"
+pip install -c backend/constraints.txt -e "backend[all,postgres,models]"
 ```
+
+`backend/constraints.txt` pins the versions CI ran green on Python 3.12 and 3.14 (lxml and nltk
+included), so Artifactory cannot hand out newer ones on the day. If one pinned version is missing there,
+delete that line and tell the owner.
 
 `models` brings torch for NLI and the taggers; `all` includes `parsing`
 (docling), which Argus needs. torch and torchvision must come from the same

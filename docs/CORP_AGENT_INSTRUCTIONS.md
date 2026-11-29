@@ -29,7 +29,7 @@ Each must hold before you start. If one does not, stop and report which one.
 2. The conda environment exists and is active: `conda env create -f environment.jupyter.yml` then
    `conda activate arp-jupyter` (conda, pip and npm already point at Artifactory; see `docs/INSTALLATION.md`,
    section "Bank Jupyter (Vertex)").
-3. The backend is installed: `pip install -e "backend[all,postgres,models]"` finished without error.
+3. The backend is installed: `pip install -c backend/constraints.txt -e "backend[all,postgres,models]"` finished without error.
 4. `frontend/dist/RELEASE` exists (the release tarball `arp-frontend-<tag>.tar.gz` unpacked with
    `tar -xzf arp-frontend-<tag>.tar.gz -C frontend`).
 5. `~/.arp/models` exists (from `scripts/launch_jupyter.sh models`, or copied in).
