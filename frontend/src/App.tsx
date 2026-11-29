@@ -24,6 +24,7 @@ import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
+  IssuerWarRoom,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -77,6 +78,8 @@ const TABS = [
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
+  // StewardIQ slice 7; navigation to it comes with slice 11.
+  { id: "issuerWarRoom", label: "Issuer War-Room" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -329,6 +332,7 @@ function App() {
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && <Company companyRef={route.params[0]} />}
+        {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
       </main>

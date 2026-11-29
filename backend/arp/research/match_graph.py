@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from typing import TypedDict
 
 from langgraph.graph import END, StateGraph
@@ -60,6 +61,7 @@ class MatchState(TypedDict):
     revenue_exposure: RevenueExposureResult | None
     rd_exposure: RDExposureResult | None
     evidence: list[DocumentChunk]
+    phrase_hits: bool
     funnel_thresholds: dict[str, float] | None
     funnel_query: FunnelQuery | None
     funnel: FunnelRecord | None
@@ -183,6 +185,9 @@ def _select_evidence(state: MatchState) -> list[DocumentChunk]:
     all_chunks: list[DocumentChunk] = []
     for doc in state["documents"]:
         all_chunks.extend(chunk_document(doc, keywords=keywords))
+    if state["phrase_hits"]:  # risk themes: a chunk counts only with a whole seed keyword, not one of its words
+        phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in activity.seed_keywords]
+        all_chunks = [c for c in all_chunks if any(p.search(c.text) for p in phrases)]
 
     content_store = None
     if settings.hybrid_retrieval_enabled:
@@ -419,6 +424,7 @@ async def match_company_activity(
     company_sectors: set[str] | None = None,
     funnel_thresholds: dict[str, float] | None = None,
     funnel_query: FunnelQuery | None = None,
+    phrase_hits: bool = False,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -433,6 +439,7 @@ async def match_company_activity(
     regardless of which branch produced it. With `funnel_thresholds` set
     (the theme funnel is on), a pair with evidence is scored by
     arp/research/funnel.py first and only goes to the debate if it passes.
+    With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -452,6 +459,7 @@ async def match_company_activity(
         "revenue_exposure": None,
         "rd_exposure": None,
         "evidence": [],
+        "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
         "funnel": None,
