@@ -19,7 +19,16 @@ from typer.testing import CliRunner
 
 from arp.domains.stewardiq.portfolio_monitor.ask_chart import chart_for_answer
 from arp.domains.stewardiq.portfolio_monitor.chart_spec import ChartRow, PortfolioChartSpec
-from arp.domains.stewardiq.portfolio_monitor.monitor import MonitorFilters, MonitorInputError, cli_command, compute_monitor
+from arp.domains.stewardiq.portfolio_monitor.monitor import (
+    Issuer,
+    MonitorFilters,
+    MonitorInputError,
+    breakdown,
+    build_chart,
+    cli_command,
+    compute_monitor,
+    kpis,
+)
 from arp.domains.stewardiq.portfolio_monitor.vega import to_vega_lite
 from arp.schemas.portfolio import AggregationResult, AggregationRow, AnalyticSpec, TrendPoint
 
@@ -436,3 +445,27 @@ def test_ask_trend_and_unresolvable(tmp_path):  # AC-37, AC-38
     c2, _, _ = _ask_client(tmp_path / "u", _ParsedQuestion(resolvable=False, clarification_needed="which?"))
     none = c2.post("/api/portfolio/ask", json={"question": "u"}).json()
     assert none["resolvable"] is False and none["chart_spec"] is None
+
+
+def _issuer_row(cid: str, name: str, exposure: float, sector: str = "Utilities"):
+    return Issuer(company_id=cid, issuer_name=name, sector=sector, region="EU", exposure_eur=exposure,
+                  equity_eur=exposure, fixed_income_eur=0.0, portfolios_holding=1, portfolio_ids=["p"],
+                  waci_tco2e_per_eur_m=10.0, financed_emissions_ktco2e=1.0, walk_talk_gap=0.0,
+                  composite_risk_score=50.0, active_engagement_id=None, is_hotspot=False, programme_gaps={})
+
+
+def test_issuer_chart_keeps_same_name_companies_apart():  # review S3
+    issuers = [_issuer_row("c1", "Acme", 100.0), _issuer_row("c2", "Acme", 50.0)]
+    spec = build_chart(issuers, chart_type="bar", group_by="issuer", metric="exposure_eur", top=10, f=MonitorFilters(),
+                       as_of_date=None)
+    assert [(r.label, r.value) for r in spec.data] == [("Acme", 100.0), ("Acme", 50.0)]
+
+
+def test_short_positions_keep_percentages_in_range():  # review S2
+    issuers = [_issuer_row("c1", "Long", 100.0), _issuer_row("c2", "Short", -60.0, sector="Energy")]
+    k = kpis(issuers)
+    assert 0.0 <= k.waci_coverage_pct <= 100.0
+    assert all(0.0 <= b.weight_pct <= 100.0 for b in breakdown(issuers, "sector"))
+    spec = build_chart(issuers, chart_type="bar", group_by="sector", metric="waci", top=10, f=MonitorFilters(),
+                       as_of_date=None)
+    assert spec.coverage_pct is not None and spec.coverage_pct <= 100.0

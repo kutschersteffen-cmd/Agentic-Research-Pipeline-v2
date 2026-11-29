@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { ChartSpecView } from "./ChartSpecView";
 import {
@@ -46,7 +46,7 @@ export function PortfolioMonitor() {
   const [question, setQuestion] = useState("");
 
   const all = useQuery({ queryKey: ["portfolio-monitor", NO_FILTERS], queryFn: () => loadMonitor(NO_FILTERS) });
-  const monitor = useQuery({ queryKey: ["portfolio-monitor", filters], queryFn: () => loadMonitor(filters) });
+  const monitor = useQuery({ queryKey: ["portfolio-monitor", filters], queryFn: () => loadMonitor(filters), placeholderData: keepPreviousData });
   const ask = useMutation({
     mutationFn: (q: string) =>
       typedApi
@@ -121,7 +121,9 @@ export function PortfolioMonitor() {
           </div>
 
           {data.issuers.length === 0 ? (
-            <p className="card muted" role="status">No registry-linked holdings yet.</p>
+            <p className="card muted" role="status">
+              {options && options.issuers.length > 0 ? "No issuers match these filters." : "No registry-linked holdings yet."}
+            </p>
           ) : (
             <>
               <div className="pm-charts">

@@ -126,7 +126,8 @@ def _f(v: Any) -> float | None:
 
 
 def _pct(part: float, whole: float) -> float:
-    return round(part / whole * 100.0, 2) if whole > 0 else 0.0
+    """Share in 0..100; negative positions (shorts) can't push it past either end."""
+    return min(100.0, max(0.0, round(part / whole * 100.0, 2))) if whole > 0 else 0.0
 
 
 _ROLLUP_SQL = """
@@ -313,13 +314,15 @@ def cli_command(chart_type: str, group_by: str, metric: str, top: int, f: Monito
 def _chart_rows(issuers: list[Issuer], group_by: str, metric: str) -> list[tuple[str, float]]:
     _, _, field, combine = METRICS[metric]
     label_field = GROUPS[group_by][1]
-    groups: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    # Issuers group by company_id so two companies sharing a name stay two rows.
+    groups: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
     for i in issuers:
         value = getattr(i, field)
         if value is not None:
-            groups[getattr(i, label_field)].append((float(value), i.exposure_eur))
+            key = i.company_id if group_by == "issuer" else getattr(i, label_field)
+            groups[(key, getattr(i, label_field))].append((float(value), i.exposure_eur))
     rows = []
-    for label, pairs in groups.items():
+    for (_, label), pairs in groups.items():
         if group_by == "issuer" or combine == "sum":
             rows.append((label, round(sum(v for v, _ in pairs), 2)))
         elif (w := _weighted(pairs)) is not None:

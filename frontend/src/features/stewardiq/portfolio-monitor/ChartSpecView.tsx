@@ -17,8 +17,8 @@ export function ChartSpecView({ spec }: { spec: ChartSpec }) {
         <p className="muted">No data for this selection.</p>
       ) : (
         <ul className="pm-bars">
-          {rows.map((r) => (
-            <li key={r.label}>
+          {rows.map((r, n) => (
+            <li key={`${n}-${r.label}`}>
               <div className="pm-bar-head">
                 <span className="pm-bar-label">{r.label}</span>
                 <span className="pm-bar-value">
