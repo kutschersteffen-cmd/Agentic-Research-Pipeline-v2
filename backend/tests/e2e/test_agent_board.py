@@ -163,10 +163,11 @@ def test_tiles_checklist_and_live_labels(page):  # noqa: F811  AC-50, AC-51, AC-
     _post(pid, "table", "W", {"live": "/steps/0/result/weights", "columns": ["sector", "weight"]})
     _post(pid, "table", "Gone", {"live": "/steps/5/result", "columns": ["a"]})
     _board(page, pid)
+    expect(page.locator(".board-tile")).to_have_count(2)
     assert page.locator(".board-tile").all_inner_texts() == ["Utilities\n31.0%\n+4.0 pts\nvs Q2", "Issuers\n1,234.5\n-12"]
     w = page.locator(".board-block", has=page.get_by_role("heading", name="W", exact=True))
-    assert w.locator(".board-label").inner_text() == "Live · step 1"
-    assert "0.31" in w.locator("table").inner_text()
+    expect(w.locator(".board-label")).to_have_text("Live · step 1")
+    expect(w.locator("table")).to_contain_text("0.31")
     expect(page.get_by_text("live data not found: /steps/5/result")).to_be_visible()
     with page.expect_response(lambda r: r.request.method == "PATCH"):
         page.get_by_label("Call vendor").check()
@@ -297,7 +298,7 @@ def test_a_running_plan_redraws_live_blocks_without_a_reload(page):  # noqa: F81
     page.route(f"**/api/plans/{pid}", plan)
     _post(pid, "table", "W", {"live": "/steps/0/result/weights", "columns": ["sector", "weight"]})
     _board(page, pid)
-    assert "0.31" in page.locator(".board-table").inner_text()
+    expect(page.locator(".board-table")).to_contain_text("0.31")
     plans = PlanStore(DSN)
     plans.update_call(pid, 1, result={"weights": [{"sector": "Energy", "weight": 0.125}, {"sector": "Utilities", "weight": 0.4}]})
     page.wait_for_function("document.querySelector('.board-table').textContent.includes('0.4')", timeout=15_000)
