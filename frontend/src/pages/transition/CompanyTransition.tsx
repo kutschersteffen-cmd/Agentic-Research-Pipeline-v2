@@ -86,7 +86,7 @@ function WalkTalk({ d }: { d: CompanyDetail }) {
                       <td className="detail-cell">{i.question}<div className="muted mono ti-sub">{i.identifier ?? i.id}</div></td>
                       <td className="mono">{i.classification}</td>
                       <td className="mono">{answer(i.answer)}</td>
-                      <td className="detail-cell muted">{i.guideline}</td>
+                      <td className="detail-cell muted">{i.guideline && <details className="ti-guideline"><summary>Show guideline</summary>{i.guideline}</details>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -229,6 +229,13 @@ function Actions({ d }: { d: CompanyDetail }) {
   );
 }
 
+const PRESET_TITLE: Record<string, string> = {
+  transition_plan_indicators: "Plan indicators",
+  sch_transition_capex: "Transition capex",
+  sch_transition_plan_actions: "Plan actions",
+  sch_transition_delivery_kpis: "Delivery KPIs",
+};
+
 function Coverage({ d }: { d: CompanyDetail }) {
   return (
     <>
@@ -236,10 +243,10 @@ function Coverage({ d }: { d: CompanyDetail }) {
       <div className="ti-cov-grid">
         {Object.entries(d.coverage.presets).map(([id, p]) => (
           <div key={id} className="card ti-card">
-            <h2 className="mono">{id}</h2>
-            <p className="muted">{PRESET_LABEL[id]} · {fmtPct(p.pct)}</p>
+            <h2 className="ti-cov-title" title={id}>{PRESET_TITLE[id] ?? PRESET_LABEL[id] ?? id}</h2>
+            <p className="muted">{fmtPct(p.pct)} covered</p>
             <SegBar lit={segments(p.pct)} />
-            {p.missing.length > 0 && <p className="muted ti-sub">{p.missing.length} missing: <span className="mono">{p.missing.slice(0, 6).join(", ")}{p.missing.length > 6 ? " …" : ""}</span></p>}
+            {p.missing.length > 0 && <p className="muted ti-sub">{p.missing.length} missing: <span className="mono ti-wrap">{p.missing.slice(0, 6).join(", ")}{p.missing.length > 6 ? " …" : ""}</span></p>}
             {p.missing.length > 0 && <a href={`#/argus/new/${encodeURIComponent(id)}`}>Extract Missing in Argus →</a>}
           </div>
         ))}

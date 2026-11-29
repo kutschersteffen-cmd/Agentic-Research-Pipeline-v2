@@ -263,8 +263,9 @@ def ratify_pathway(project_id: str, sector: str, by: str) -> dict:
 
 
 def indicator_id(identifier: str) -> str:
-    """The preset `field_id` of a bundled indicator: `A_ambition_4` -> `tp_a_ambition_4` (D1)."""
-    return f"tp_{identifier.lower()}"
+    """The preset `field_id` of a bundled indicator: `A_ambition_4` -> `tp_a_ambition_4`,
+    `A_fossil fuels_50` -> `tp_a_fossil_fuels_50` (D1)."""
+    return "tp_" + identifier.lower().replace(" ", "_")
 
 
 def _bundled_indicators(theme: str) -> dict[str, dict]:

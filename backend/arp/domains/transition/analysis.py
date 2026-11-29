@@ -1,13 +1,13 @@
 """Plan Analysis (Screen 1): the project's companies with their live dimension cells, and one company's page.
 
-Everything is read at request time from the company inputs (D21) and the project's live overlays, so a ratified
+Everything is read at request time from the company inputs and Argus values (D21) and the project's live overlays, so a ratified
 barrier cell or pathway shows on the next read (spec transition-intel-workbench §2, Screen 1; D13, D21).
 """
 
 from __future__ import annotations
 
 from arp.domains.argus.public import PRESETS
-from arp.domains.transition.inputs import stored_inputs
+from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.overlays import barrier_matrix, indicators, pathways
 from arp.domains.transition.store import NotFound
 
@@ -89,7 +89,25 @@ def _sector_barriers(matrix: dict, sector: str | None) -> list[dict]:
     return out
 
 
-def _company_row(ref: str, inputs: dict, matrix: dict, paths: dict[str, dict], preset_fields: dict) -> dict:
+def _walk_talk(inputs: dict, kinds: dict[str, str]) -> dict:
+    """The given walk/talk %, else the share of walk (talk) indicators answered Yes."""
+    values = inputs.get("indicators") or {}
+    out = {}
+    for kind in ("walk", "talk"):
+        given = inputs.get(f"{kind}_pct")
+        ids = [i for i, k in kinds.items() if k == kind]
+        answered = [values[i] for i in ids if isinstance(values.get(i), bool)]
+        out[f"{kind}_pct"] = given if given is not None else (
+            round(100 * sum(answered) / len(ids), 1) if answered and ids else None)
+    return out
+
+
+def _kinds(project_id: str) -> dict[str, str]:
+    return {i["id"]: i.get("classification") for i in indicators(project_id)}
+
+
+def _company_row(ref: str, inputs: dict, matrix: dict, paths: dict[str, dict], preset_fields: dict,
+                 kinds: dict[str, str]) -> dict:
     values = inputs.get("indicators") or {}
     sector, region = inputs.get("sector"), inputs.get("region")
     pathway = paths.get(sector or "")
@@ -101,7 +119,8 @@ def _company_row(ref: str, inputs: dict, matrix: dict, paths: dict[str, dict], p
     _, live_barrier = _tech_rating(matrix, criteria, sector, region, None)
     return {
         "issuer_ref": ref, "company": inputs.get("company") or ref, "sector": sector, "region": region,
-        "walk_talk": {"walk_pct": inputs.get("walk_pct"), "talk_pct": inputs.get("talk_pct")},
+        "walk_talk": _walk_talk(inputs, kinds),
+        "origin": inputs.get("origin", "analyst_assessment"),
         "capex": {"actual_pct": actual, "benchmark_pct": bench, "gap_pp": gap,
                   "benchmark_status": pathway.get("status") if pathway else None},
         "redlines": {"breached": inputs.get("redlines_breached") or 0, "flags": inputs.get("consistency_flags") or 0,
@@ -121,7 +140,9 @@ def plan_analysis(project_id: str) -> dict:
     """Landing matrix: stat tiles and one row per company with inputs."""
     matrix, preset_fields = barrier_matrix(project_id), _preset_fields()
     paths = {p["sector"]: p for p in pathways(project_id)}
-    rows = [_company_row(ref, inp, matrix, paths, preset_fields) for ref, inp in stored_inputs(project_id).items()]
+    kinds = _kinds(project_id)
+    every = project_companies(project_id, [f for fs in preset_fields.values() for f in fs])
+    rows = [_company_row(ref, inp, matrix, paths, preset_fields, kinds) for ref, inp in every.items()]
     for r in rows:
         r.pop("_levers")
     rows.sort(key=lambda r: r["company"].lower())
@@ -141,13 +162,13 @@ def plan_analysis(project_id: str) -> dict:
 
 def company_detail(project_id: str, ref: str) -> dict:
     """One company's page: the landing row plus everything its five tabs show."""
-    every = stored_inputs(project_id)
+    matrix, preset_fields = barrier_matrix(project_id), _preset_fields()
+    every = project_companies(project_id, [f for fs in preset_fields.values() for f in fs])
     inputs = every.get(ref)
     if inputs is None:
-        raise NotFound(f"no inputs for company {ref}")
-    matrix, preset_fields = barrier_matrix(project_id), _preset_fields()
+        raise NotFound(f"no inputs or Argus values for company {ref}")
     paths = {p["sector"]: p for p in pathways(project_id)}
-    row = _company_row(ref, inputs, matrix, paths, preset_fields)
+    row = _company_row(ref, inputs, matrix, paths, preset_fields, _kinds(project_id))
     values = inputs.get("indicators") or {}
     pathway = paths.get(inputs.get("sector") or "") or {}
     plan = [{k: i.get(k) for k in ("id", "identifier", "category", "classification", "question", "guideline", "status")}

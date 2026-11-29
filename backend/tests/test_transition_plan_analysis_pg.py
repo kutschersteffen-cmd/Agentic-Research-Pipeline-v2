@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
+from tests.transition_alignment_helpers import seed_defaults  # noqa: F401  (fixture)
 
 BASE = "/api/transition-projects/climate_transition"
 ANALYST = Principal(user_id="analyst1", name="analyst1", role="analyst")
@@ -74,3 +75,23 @@ def test_ratified_cell_shows_on_company_page(api):  # the data behind AC-70
 
 def test_unknown_company_is_404(api):
     assert api.get(BASE + "/companies/nobody/detail").status_code == 404
+
+
+def test_argus_only_company_is_listed_and_inputs_win(api, seed_defaults):  # noqa: F811  (D21)
+    ref = str(seed_defaults["C"])
+    row = next(r for r in api.get(BASE + "/analysis").json()["companies"] if r["issuer_ref"] == ref)
+    assert (row["company"], row["origin"], row["capex"]["actual_pct"]) == ("Fixture Steel AG", "argus", 12)
+    detail = api.get(f"{BASE}/companies/{ref}/detail").json()
+    assert detail["capex_detail"]["ry_pct"] == 12
+    api.as_(ANALYST).put(f"{BASE}/companies/{ref}/inputs", json={"indicators": {"tc_lowcarbon_capex_share_pct": 30}})
+    row = next(r for r in api.get(BASE + "/analysis").json()["companies"] if r["issuer_ref"] == ref)
+    assert (row["company"], row["capex"]["actual_pct"]) == ("Fixture Steel AG", 30)
+
+
+def test_indicator_ids_match_the_preset_field_ids(api):  # an id with a space counts as answered in coverage
+    ids = {i["id"] for i in api.get(BASE + "/indicators").json()}
+    assert "tp_a_fossil_fuels_50" in ids and not any(" " in i for i in ids)
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs",
+                         json={**AC46, "coverage_pct": None, "indicators": {"tp_a_fossil_fuels_50": True}})
+    missing = api.get(BASE + "/analysis").json()["companies"][0]["coverage"]["presets"]["transition_plan_indicators"]
+    assert "tp_a_fossil_fuels_50" not in missing["missing"]

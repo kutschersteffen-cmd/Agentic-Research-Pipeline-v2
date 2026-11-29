@@ -1,0 +1,87 @@
+"""Argus accepted values as Plan Analysis inputs (D21): a project's companies are those with analyst inputs or
+Argus values, and analyst inputs win per field.
+
+Argus values are the counted current facts (approved, auto-accepted or edited) of the four transition presets,
+read from the shared fact store. A company is keyed by its StewardIQ issuer id (`isin_<ISIN>`) where it has an ISIN,
+else by its company id.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+
+from arp.db import models as m
+from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
+from arp.domains.transition.store import tx
+from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
+
+_COUNTED = (m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED)
+_BOOLS = {"yes": True, "true": True, "no": False, "false": False}
+_US = {"US", "USA", "UNITED STATES"}
+_CN = {"CN", "CHN", "CHINA"}
+_EU = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT",
+       "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"}
+
+
+def _region(country: str | None) -> str | None:
+    c = (country or "").strip().upper()
+    if c in _US:
+        return "United States"
+    if c in _CN:
+        return "China"
+    return "European Union" if c in _EU else None
+
+
+def _value(v):
+    if isinstance(v, dict) and "value" in v:
+        v = v["value"]
+    if isinstance(v, str) and v.strip().lower() in _BOOLS:
+        return _BOOLS[v.strip().lower()]
+    return v
+
+
+def argus_companies(field_ids: list[str]) -> dict[str, dict]:
+    """issuer ref -> {company, sector, region, indicators} from the counted current facts of `field_ids`: per field,
+    the latest period, the plain basis first."""
+    f = m.CompanyFact
+    q = (select(f.company_id, f.field_id, f.value, f.period_end, f.basis)
+         .where(f.valid_to.is_(None), f.status.in_(_COUNTED), f.field_id.in_(field_ids)))
+    with tx() as s:
+        rows = s.execute(q).all()
+        if not rows:
+            return {}
+        ids = {r.company_id for r in rows}
+        companies = {c.id: (c.name, c.isic_code, c.country)
+                     for c in s.scalars(select(m.Company).where(m.Company.id.in_(ids)))}
+        isins = dict(s.execute(select(m.CompanyIdentifier.company_id, m.CompanyIdentifier.value).where(
+            m.CompanyIdentifier.company_id.in_(ids), m.CompanyIdentifier.scheme == m.IdScheme.ISIN,
+            m.CompanyIdentifier.valid_to.is_(None))).all())
+    picked: dict[tuple, tuple] = {}
+    for r in sorted(rows, key=lambda r: (r.period_end is not None, r.period_end, r.basis == ""), reverse=True):
+        picked.setdefault((r.company_id, r.field_id), r)
+    bench = load_benchmarks()
+    out: dict[str, dict] = {}
+    for (cid, fid), r in picked.items():
+        if cid not in companies:
+            continue
+        name, isic, country = companies[cid]
+        ref = f"isin_{isins[cid]}" if cid in isins else str(cid)
+        entry = out.setdefault(ref, {"company": name, "sector": sector_for_isic(bench, isic),
+                                     "region": _region(country), "indicators": {}, "levers": [], "origin": "argus"})
+        entry["indicators"][fid] = _value(r.value)
+    return out
+
+
+def project_companies(project_id: str, field_ids: list[str]) -> dict[str, dict]:
+    """Argus values overlaid with the project's analyst inputs, field by field (analyst inputs win)."""
+    merged = argus_companies(field_ids)
+    for ref, inputs in stored_inputs(project_id).items():
+        base = merged.get(ref, {"indicators": {}, "levers": []})
+        given = {k: v for k, v in inputs.items() if v is not None and k not in ("indicators", "levers")}
+        merged[ref] = {**base, **given,
+                       "indicators": {**base.get("indicators", {}), **(inputs.get("indicators") or {})},
+                       "levers": inputs.get("levers") or base.get("levers") or []}
+    for entry in merged.values():
+        for k in COMPANY_FIELDS:
+            entry.setdefault(k, None)
+    return merged
