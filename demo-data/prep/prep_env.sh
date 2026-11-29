@@ -1,5 +1,5 @@
 # Prep-only environment for building the demo data package in a cloud session (source it from backend/).
-# Every writable runtime folder goes under $ARP_DEMO_STATE, so export_demo_pack.sh can pack exactly that folder.
+# Every writable runtime folder goes under $ARP_DEMO_STATE, so `scripts/demo_pack.py export` can pack exactly that folder.
 export ARP_DEMO_STATE=${ARP_DEMO_STATE:-/home/user/demo-state}
 export ARP_POSTGRES_DSN=${ARP_POSTGRES_DSN:-postgresql+psycopg://arp:arp@localhost:5432/arp_demo}
 for d in runs documents xbrl publish blobs review_quality review_analytics value_chain_recipes reports report_images \

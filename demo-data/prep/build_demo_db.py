@@ -403,9 +403,37 @@ def triage() -> str:
     return f"{q['pending_count']} pending, {q['ratified_count']} ratified in the Triage Inbox"
 
 
+DEDUPE_SQL = """
+create temp table dup as
+  select d.doc_id as old, k.doc_id as keep, d.local_path from documents d
+  join lateral (select doc_id from documents k where k.company_id = d.company_id and k.content_key = d.content_key
+                order by (select count(*) from value_citations v where v.doc_id = k.doc_id) desc, k.doc_id limit 1) k on true
+  where d.doc_id <> k.doc_id;
+update value_citations v set doc_id = dup.keep from dup where v.doc_id = dup.old;
+update run_results r set result = replace(r.result::text, dup.old, dup.keep)::jsonb from dup where r.result::text like '%' || dup.old || '%';
+delete from documents d using dup where d.doc_id = dup.old;
+select coalesce(string_agg(local_path, E'\\n'), '') from dup;
+"""
+
+
+def dedupe_documents() -> str:
+    """The theme runs register a report the Argus run already holds under a second folder (rwe/, heidelberg_materials/),
+    so the company page says "Documents 2". Keeps the document with the most citations per company and file, repoints
+    the citations and run results to it, and removes the copy; also drops the generic exchange page (stock.html) the
+    electrolyser run saved for two Chinese issuers, which no value cites."""
+    paths = [p for p in psql(DEDUPE_SQL).splitlines() if p.startswith("/")]
+    stock = psql("delete from documents d where local_path like '%/stock.html' and not exists "
+                 "(select 1 from value_citations v where v.doc_id = d.doc_id) returning local_path").splitlines()
+    stock = [p for p in stock if p.startswith("/")]
+    for p in paths + stock:
+        Path(p).unlink(missing_ok=True)
+    dups = psql("select count(*) from (select 1 from documents group by company_id, content_key having count(*) > 1) x")
+    return f"{len(paths)} duplicate and {len(stock)} stock.html documents removed, {dups} duplicates left"
+
+
 STEPS = {"showcase": showcase, "argus": argus, "approve": approve, "capex": capex, "electrolyser": electrolyser,
          "electrification": electrification, "indicators": indicators, "inputs": inputs, "link_holdings": link_holdings, "nucor": nucor,
-         "war_room": war_room, "triage": triage}
+         "war_room": war_room, "triage": triage, "dedupe_documents": dedupe_documents}
 
 
 def main() -> int:

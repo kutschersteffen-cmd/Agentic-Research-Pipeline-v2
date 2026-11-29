@@ -13,6 +13,12 @@ into an empty database (`create extension vector` done, `backend/.env` pointing 
 It restores the database and the data folders, runs `arp db upgrade` and checks the row counts. What the package
 holds and how it was built: `demo-data/prep/README.md`.
 
+Import before the first `scripts/launch_jupyter.sh up`: starting the API creates the tables, and the import refuses a
+database that already has some (then create a new one). With `ARP_LAUNCH_POSTGRES=pgserver` there is no `psql` on
+`PATH`; add pgserver's `pginstall/bin` folder (`python -c "import pgserver, pathlib; print(pathlib.Path(pgserver.__file__).parent / 'pginstall' / 'bin')"`) first.
+The prepared answers were made with Claude (the company page names `claude-opus-5-5` as verifier); a live run in the
+bank uses Gemini and can answer differently.
+
 To load only this folder's base data without the prepared runs, `scripts/launch_jupyter.sh users` once (it prints
 two tokens and two lines to add to `backend/.env`), then `scripts/launch_jupyter.sh up`, then from `backend/`, with
 the first token:
