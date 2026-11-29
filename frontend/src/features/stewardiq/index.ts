@@ -5,3 +5,4 @@ export const EngagementDashboard = lazy(() => import("../../pages/EngagementDash
 export const ReportBuilder = lazy(() => import("../../pages/ReportBuilder").then((x) => ({ default: x.ReportBuilder })));
 export const PortfolioMonitor = lazy(() => import("./portfolio-monitor/PortfolioMonitor").then((x) => ({ default: x.PortfolioMonitor })));
 export const RfpAnswers = lazy(() => import("../../pages/RfpAnswers").then((x) => ({ default: x.RfpAnswers })));
+export const IssuerWarRoom = lazy(() => import("./IssuerWarRoom").then((x) => ({ default: x.IssuerWarRoom })));

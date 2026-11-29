@@ -4975,6 +4975,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/issuers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Issuers */
+        get: operations["list_issuers_api_stewardship_issuers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/issuers/{company_uuid}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brief */
+        get: operations["get_brief_api_stewardship_issuers__company_uuid__brief_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/issuers/{company_uuid}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get History */
+        get: operations["get_history_api_stewardship_issuers__company_uuid__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/issuers/{company_uuid}/warroom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get War Room */
+        get: operations["get_war_room_api_stewardship_issuers__company_uuid__warroom_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/monitoring/open-engagement": {
         parameters: {
             query?: never;
@@ -16576,6 +16644,235 @@ export interface components {
          * @enum {string}
          */
         WalkOrTalk: "walk" | "talk";
+        /** WarRoom */
+        WarRoom: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Country */
+            country: string | null;
+            /** Engagements */
+            engagements: components["schemas"]["WarRoomEngagement"][];
+            /** Identifiers */
+            identifiers: {
+                [key: string]: string;
+            };
+            /** Issuer Name */
+            issuer_name: string;
+            /** Objectives */
+            objectives: components["schemas"]["WarRoomObjective"][];
+            /** Programme Assessments */
+            programme_assessments: components["schemas"]["WarRoomProgrammeAssessment"][];
+            /** Programmes */
+            programmes: components["schemas"]["WarRoomProgrammeChip"][];
+            /** Sector */
+            sector: string | null;
+            sector_barriers: components["schemas"]["WarRoomSectorBarriers"];
+            /** Voice Assessments */
+            voice_assessments: components["schemas"]["WarRoomVoiceAssessment"][];
+            /** Votes */
+            votes: components["schemas"]["WarRoomVote"][];
+            watchdog: components["schemas"]["WarRoomWatchdog"];
+        };
+        /** WarRoomBarrierCell */
+        WarRoomBarrierCell: {
+            /** Category */
+            category: string;
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: string;
+            /** Criterion */
+            criterion: string;
+            /** Last Verified */
+            last_verified: string | null;
+            /** Rating */
+            rating: string;
+            /** Region */
+            region: string;
+            /** Sector */
+            sector: string;
+        };
+        /** WarRoomEngagement */
+        WarRoomEngagement: {
+            /** Coalition Role */
+            coalition_role: string;
+            /** Collaboration Mode */
+            collaboration_mode: string;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Interaction Class */
+            interaction_class: string;
+            /** Max Allowed Influence */
+            max_allowed_influence: number;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string | null;
+            /** Theme */
+            theme: string | null;
+            /** Voice Eligible */
+            voice_eligible: boolean;
+        };
+        /** WarRoomHistoryItem */
+        WarRoomHistoryItem: {
+            /** Actor */
+            actor: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Occurred At */
+            occurred_at: string | null;
+            /** Summary */
+            summary: string | null;
+        };
+        /** WarRoomIssuerHistory */
+        WarRoomIssuerHistory: {
+            /** Items */
+            items: components["schemas"]["WarRoomHistoryItem"][];
+        };
+        /** WarRoomIssuerList */
+        WarRoomIssuerList: {
+            /** Issuers */
+            issuers: components["schemas"]["WarRoomIssuerRow"][];
+        };
+        /** WarRoomIssuerRow */
+        WarRoomIssuerRow: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Country */
+            country: string | null;
+            /** Engagement Count */
+            engagement_count: number;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
+        };
+        /** WarRoomObjective */
+        WarRoomObjective: {
+            /** Description */
+            description: string | null;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Milestone Progress Pct */
+            milestone_progress_pct: number;
+            /** Objective Id */
+            objective_id: string;
+            /** Objective Status */
+            objective_status: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+        };
+        /** WarRoomProgrammeAssessment */
+        WarRoomProgrammeAssessment: {
+            /** Assessed At */
+            assessed_at: string;
+            /** Assessment Id */
+            assessment_id: string;
+            /** Expectation Id */
+            expectation_id: string;
+            /** Observed Value */
+            observed_value: string | null;
+            /** Programme Id */
+            programme_id: string;
+            /** Source Kind */
+            source_kind: string;
+            /** Status */
+            status: string;
+        };
+        /** WarRoomProgrammeChip */
+        WarRoomProgrammeChip: {
+            /** Label */
+            label: string;
+            /** Objective Count */
+            objective_count: number;
+            /** Programme Id */
+            programme_id: string;
+            /** Status */
+            status: string;
+        };
+        /** WarRoomSectorBarriers */
+        WarRoomSectorBarriers: {
+            /** Barriers */
+            barriers: components["schemas"]["WarRoomBarrierCell"][];
+            /** Sector */
+            sector: string | null;
+        };
+        /** WarRoomVoiceAssessment */
+        WarRoomVoiceAssessment: {
+            /** Assessed By */
+            assessed_by: string;
+            /** Assessment Date */
+            assessment_date: string;
+            /** Assessment Id */
+            assessment_id: string;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Influence Level */
+            influence_level: number;
+            /** Objective Id */
+            objective_id: string;
+            /** Validation Required */
+            validation_required: boolean;
+            /** Validation Status */
+            validation_status: string;
+            /** Validator Name */
+            validator_name: string | null;
+        };
+        /** WarRoomVote */
+        WarRoomVote: {
+            /** Against Management */
+            against_management: boolean | null;
+            /** Decision Id */
+            decision_id: string;
+            /** Description */
+            description: string | null;
+            /** Item Number */
+            item_number: string | null;
+            /** Linked Objective Ids */
+            linked_objective_ids: string[];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Vote */
+            vote: string;
+        };
+        /** WarRoomWatchdog */
+        WarRoomWatchdog: {
+            /** Commitments */
+            commitments: components["schemas"]["WarRoomWatchdogCommitment"][];
+            counts: components["schemas"]["WarRoomWatchdogCounts"];
+        };
+        /** WarRoomWatchdogCommitment */
+        WarRoomWatchdogCommitment: {
+            /** Commitment Id */
+            commitment_id: string;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Status */
+            status: string;
+            /** Target Date */
+            target_date: string | null;
+            /** Text */
+            text: string;
+            /** Verified Doc Id */
+            verified_doc_id: string | null;
+            /** Verified Xbrl Tag */
+            verified_xbrl_tag: string | null;
+            /** Watchdog Verdict */
+            watchdog_verdict: string | null;
+        };
+        /** WarRoomWatchdogCounts */
+        WarRoomWatchdogCounts: {
+            /** Broken */
+            broken: number;
+            /** Fulfilled */
+            fulfilled: number;
+            /** Open */
+            open: number;
+            /** Total */
+            total: number;
+        };
         /** WeightedNode */
         WeightedNode: {
             /** Node Id */
@@ -26065,6 +26362,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeReport"];
+                };
+            };
+        };
+    };
+    list_issuers_api_stewardship_issuers_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarRoomIssuerList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_api_stewardship_issuers__company_uuid__brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_api_stewardship_issuers__company_uuid__history_get: {
+        parameters: {
+            query?: {
+                kind?: string;
+            };
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarRoomIssuerHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_war_room_api_stewardship_issuers__company_uuid__warroom_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarRoom"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

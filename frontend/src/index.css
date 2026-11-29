@@ -371,7 +371,7 @@ ins > .visually-hidden, del > .visually-hidden { user-select: none; }
 /* reference documents: buttons stay focusable while busy (aria-disabled), so the busy state is shown here */
 .rfp-documents button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 .citation-marker { background: none; border: none; padding: 0 0 0 0.25em; color: var(--accent, inherit); font: inherit; font-size: 0.85em; vertical-align: super; cursor: pointer; min-height: 0; }
-.field-label.inline-label { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; }
+.field-label.inline-label { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; white-space: nowrap; }
 .field-label.inline-label > select { margin-top: 0; width: auto; max-width: 100%; }
 .review-item-source { margin: 0 0 var(--s-1); }
 details.start-run > summary { cursor: pointer; list-style-position: outside; }
@@ -641,6 +641,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .source-card.selected { border-color: var(--accent); }
 
 .inline-block { margin-top: var(--s-2); }
+.inline-block + .sub-nav { margin-top: var(--s-3); }
 
 .standards-mapping {
   display: flex;
