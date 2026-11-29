@@ -1,3 +1,0 @@
-canonical: arp.db.agent_models
-arp.agent.explorations
-tests.test_agent_exploration_plan_pg

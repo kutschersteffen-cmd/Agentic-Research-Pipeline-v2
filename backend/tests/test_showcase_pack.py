@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 from arp.argus.companies import _SHAPE, parse_rows
-from arp.transition_alignment.benchmarks import load_benchmarks, sector_for_isic
+from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 from arp.universe import load_company_universe
 
 PACK = Path(__file__).parents[2] / "demo" / "showcase"

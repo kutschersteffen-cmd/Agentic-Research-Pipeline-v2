@@ -5,11 +5,11 @@ from datetime import date
 import pytest
 
 from arp.config import Settings
+from arp.db.source_loads import latest_load
 from arp.holdings.intake import IntakeError, ingest
 from arp.holdings.validate import validate
 from arp.portfolio.climate.esg_api_source import pull_esg
 from arp.portfolio.climate.esg_intake import FIELD_IDS, ingest_esg_bytes
-from arp.portfolio.loads import latest_load
 from arp.schemas.common import CompanyRef
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.portfolio_store import PortfolioStore

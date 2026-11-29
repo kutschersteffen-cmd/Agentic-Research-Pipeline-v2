@@ -8,9 +8,14 @@ import typer
 
 from arp.cli._shared import _engagement_store, _registry
 from arp.config import get_settings
-from arp.engagement.orchestrator import decide_next_action
-from arp.engagement.reporting_agent import compile_report
-from arp.engagement.triggers import ControversySignal, StaticControversySource, run_trigger_screen, scan_for_stalled_issues
+from arp.domains.stewardiq.agents.orchestrator import decide_next_action
+from arp.domains.stewardiq.agents.reporting_agent import compile_report
+from arp.domains.stewardiq.agents.triggers import (
+    ControversySignal,
+    StaticControversySource,
+    run_trigger_screen,
+    scan_for_stalled_issues,
+)
 from arp.llm.factory import build_llm_client
 from arp.schemas.engagement import CorrespondenceEntry, EscalationStage, IssueSeverity, TriggerSource
 from arp.universe import load_company_universe
@@ -95,7 +100,7 @@ def engagement_log_correspondence(
 def engagement_verify_commitment(
     company_id: str, issue_id: str, commitment_id: str, by: str = typer.Option(...), evidence: str = typer.Option(None)
 ) -> None:
-    from arp.engagement.tracking_agent import MissingEvidence, log_commitment_verified
+    from arp.domains.stewardiq.agents.tracking_agent import MissingEvidence, log_commitment_verified
 
     try:
         log_commitment_verified(_engagement_store(), company_id, issue_id, commitment_id, by, evidence)
@@ -115,7 +120,7 @@ def engagement_dossier_draft(
     """Research Agent: drafts a grounded briefing dossier for one issue.
     The result is written to disk, not auto-applied, so a human can run the
     dossier-accuracy review checkpoint before any Drafting Agent handoff."""
-    from arp.engagement.research_agent import NoDocuments, research_company_issue
+    from arp.domains.stewardiq.agents.research_agent import NoDocuments, research_company_issue
 
     settings = get_settings()
     llm = build_llm_client(settings)

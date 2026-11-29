@@ -21,8 +21,8 @@ from arp.db.models import BarrierSourceDocument
 from arp.db.session import transaction
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.verifier_agent import VerifierOutput
-from arp.llm.base import LLMUsage
 from arp.net_safety import UnsafeURLError
+from arp.platform.llm.base import LLMUsage
 from arp.transition_barrier import fetching
 
 FIXTURES = Path(__file__).parent / "fixtures" / "transition_barrier"

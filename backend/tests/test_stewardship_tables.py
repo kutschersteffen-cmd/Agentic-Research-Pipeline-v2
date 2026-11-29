@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
-from arp.storage.postgres import get_engine
+from arp.db.postgres import get_engine
 from arp.storage.postgres_models import STEWARDSHIP_TABLES
 from arp.storage.postgres_schema import ensure_schema
 

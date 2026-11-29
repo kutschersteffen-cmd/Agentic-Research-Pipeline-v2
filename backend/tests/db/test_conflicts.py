@@ -17,7 +17,7 @@ from arp.db.companies import ensure_universe_company
 from arp.db.observations import ObservationIn, record
 from arp.db.session import transaction
 from arp.db.to_observations import to_observations
-from arp.orchestration.review_queue import record_review_decision
+from arp.job_runtime.review_queue import record_review_decision
 from arp.schemas.common import CompanyRef, RunManifest
 
 FY24 = date(2024, 12, 31)
@@ -77,7 +77,7 @@ def _accept(run_store, pg, status):
     else:
         _run(run_store, pg, 11.0, run_id="r1", route="review")
         record_review_decision(run_store, "r1", KEY, "correct", "bob", {"value": 12.0})
-        from arp.orchestration.review_queue import record_cosign
+        from arp.job_runtime.review_queue import record_cosign
         from tests.conftest import PRINCIPAL
 
         record_cosign(run_store, "r1", KEY, PRINCIPAL)
@@ -169,11 +169,11 @@ def test_a_value_without_a_run_still_supersedes(pg):
 
 
 def test_run_review_count_includes_the_conflict(run_store, pg):
-    from arp.orchestration.batch_runner import run_company_batch
+    from arp.job_runtime.batch_runner import run_company_batch
 
     _accept(run_store, pg, m.FactStatus.APPROVED)
     universe = [CompanyRef(company_id="acme", name="Acme")]
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.job_manager import JobManager
 
     run_id = JobManager(run_store).create_run("extraction", {}, 1, companies=universe).run_id
 

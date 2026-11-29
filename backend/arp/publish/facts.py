@@ -221,7 +221,7 @@ class PublishStore:
     """Postgres store for published facts, releases and the outbox (E72)."""
 
     def __init__(self, dsn: str):
-        from arp.storage.postgres import get_engine
+        from arp.db.postgres import get_engine
 
         self.engine = get_engine(dsn)
 

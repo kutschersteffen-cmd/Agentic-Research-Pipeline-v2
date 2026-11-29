@@ -22,7 +22,7 @@ from arp.config import get_settings
 from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.rfp import store
 from arp.rfp.detect import DetectedQuestions, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut, FactCheck
@@ -418,7 +418,7 @@ def _set_project(project_id, **values):
 
 def test_autofill_after_a_restart_left_the_run_drafting(env, pg, tmp_path):
     from arp.db.runs import RunStore
-    from arp.orchestration.jobs import run_lease
+    from arp.job_runtime.jobs import run_lease
 
     project = _project(env)
     _set_project(project["id"], run_status="drafting", run_id="rfp_stale")

@@ -5,7 +5,7 @@ import httpx
 from arp.discovery.gleif import name_matches
 from arp.discovery.site_finder import SearchBlocked, WebSearchClient
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.discovery import IdentityAdjudication, IdentitySignals, WebSearchHit
 
 # A single LLM call, used only when a direct SEC EDGAR name lookup doesn't

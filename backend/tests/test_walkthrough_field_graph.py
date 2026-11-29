@@ -220,7 +220,7 @@ async def test_entry_records_three_near_misses(fake_llm):  # AC-16
 
 
 async def test_grouped_entry_keeps_source_scores(fake_llm):  # AC-17, AC-18
-    from arp.llm.base import LLMUsage
+    from arp.platform.llm.base import LLMUsage
 
     chunks = chunk_document(_DOC, keywords=["emissions"])
     explain = {"method": "bm25", "reranked": False, "candidates": 1, "near_miss_chunks": [],
@@ -280,8 +280,8 @@ async def test_entry_records_node_seconds(fake_llm):  # AC-1
 
 
 async def test_calls_record_usage(fake_llm):  # AC-3, AC-4, AC-5 (the fake client reports 10 in / 10 out)
-    from arp.llm.base import LLMUsage
-    from arp.orchestration.cost_tracker import estimate_cost_usd
+    from arp.platform.cost_tracker import estimate_cost_usd
+    from arp.platform.llm.base import LLMUsage
 
     sink = {}
     await _run(_agreeing_llm(fake_llm), _field(), sink=sink)
@@ -316,7 +316,7 @@ async def test_a_node_run_twice_adds_up(monkeypatch):  # AC-19
     import pytest
 
     from arp.job_runtime import step_tally
-    from arp.walkthrough.trace import field_entry
+    from arp.job_runtime.trace import field_entry
 
     class Graph:
         async def astream(self, state, stream_mode):

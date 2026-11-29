@@ -47,7 +47,7 @@ def _app(tmp_path, llm, principal=APPROVER):
 
 
 def _rows(settings):
-    from arp.storage.jsonl_io import read_jsonl
+    from arp.core.jsonl_io import read_jsonl
     return read_jsonl(settings.portfolios_dir / "qa_audit.jsonl")
 
 

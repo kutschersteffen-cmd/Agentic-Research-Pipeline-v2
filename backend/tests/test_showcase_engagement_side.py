@@ -12,8 +12,8 @@ from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.routers import engagement, stewardship
 from arp.config import Settings
-from arp.engagement.research_agent import NoDocuments, ResearchDossierDraft, research_company_issue
-from arp.engagement.tracking_agent import log_meeting_summary_validated, log_outreach_sent
+from arp.domains.stewardiq.agents.research_agent import NoDocuments, ResearchDossierDraft, research_company_issue
+from arp.domains.stewardiq.agents.tracking_agent import log_meeting_summary_validated, log_outreach_sent
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.engagement import (

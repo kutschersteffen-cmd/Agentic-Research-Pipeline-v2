@@ -5,8 +5,8 @@ import pytest
 from arp.api.auth import Principal
 from arp.ask import _row as ask_row
 from arp.ask import newest_transition_plan
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.review_queue import append_decision
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.review_queue import append_decision
 from arp.presets.transition_plan import SCHEMA_ID, build_transition_plan_schema
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import ExtractedField, ExtractionRecord

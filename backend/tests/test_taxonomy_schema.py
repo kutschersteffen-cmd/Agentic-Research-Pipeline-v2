@@ -15,7 +15,7 @@ from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, resolve_company_activity_exposure
 from arp.research.taxonomy_schema import EVIDENCE_KEYS, _evidence_field, activity_fields, build_taxonomy_schema
@@ -233,7 +233,7 @@ class _Recording:
         self._draft = ExtractionDraft(value=18.5, raw_value_text=quote, citations=[Citation(doc_id=doc.doc_id, doc_type=doc.doc_type, quote=quote)], confidence=0.9)
 
     async def complete_structured(self, *, system, prompt, output_model, **_k):
-        from arp.llm.base import LLMUsage
+        from arp.platform.llm.base import LLMUsage
 
         self.prompts.append(prompt)
         out = self._draft if issubclass(output_model, ExtractionDraft) else VerifierOutput(agrees=True, confidence=0.9, notes="ok")

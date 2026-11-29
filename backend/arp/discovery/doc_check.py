@@ -7,8 +7,8 @@ from typing import NamedTuple
 
 from pypdf import PdfReader
 
+from arp.db.doc_identity import reporting_year
 from arp.discovery.names import clean_name
-from arp.ingestion.doc_identity import reporting_year
 from arp.schemas.common import CompanyRef
 
 PAGES_HEAD = 5

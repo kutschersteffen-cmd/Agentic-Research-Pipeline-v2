@@ -31,8 +31,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arp.core.atomic_io import atomic_write_text
 from arp.schemas.portfolio import DataPointObservation
-from arp.storage.atomic_io import atomic_write_text
 from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
 
 SOURCES = ("sample", "portfolio")

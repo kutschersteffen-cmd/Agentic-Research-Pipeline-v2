@@ -8,8 +8,8 @@ import pytest
 from arp.config import Settings
 from arp.extraction.evidence_gate import EvidenceGate, GateAnswer, gate_run
 from arp.extraction.pipeline import input_settings
-from arp.llm.base import LLMUsage
-from arp.orchestration.cost_tracker import estimate_cost_usd
+from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocType, DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
@@ -126,7 +126,7 @@ async def test_dropped_and_usage():  # AC-20, AC-21 (the gate's part; the trace 
     r = await _gate(Stub(GateAnswer(keep=[2, 5, 9]))).apply(_field(), PASSAGES)
     assert [PASSAGES.index(c) + 1 for c in r.dropped] == [4, 6, 7, 8, 10]
     assert r.usage == USAGE
-    from arp.walkthrough import trace
+    from arp.job_runtime import trace
     call = trace.call(r.usage, r.answer)
     assert (call["model"], call["input_tokens"], call["output_tokens"]) == ("claude-haiku-5-5", 1000, 50)
     assert call["cost_usd"] == round(estimate_cost_usd("claude-haiku-5-5", USAGE), 6)

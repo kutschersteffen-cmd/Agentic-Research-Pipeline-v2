@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arp.domains.transition.semantic import RunTransitionSource
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
 from arp.transition_barrier.dataset import check_rule_book
 from arp.transition_barrier.ratings import Ratings, current_cell
@@ -13,6 +14,7 @@ __all__ = [
     "BARRIER_RUN_TYPE",
     "DOMAIN_NAME",
     "Ratings",
+    "RunTransitionSource",
     "check_benchmarks",
     "check_rule_book",
     "current_cell",

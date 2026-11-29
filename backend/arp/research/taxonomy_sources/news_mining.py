@@ -3,7 +3,7 @@ from __future__ import annotations
 from arp.discovery.site_finder import SearchReport, WebSearchClient
 from arp.ingestion.parsing import chunk_document
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.taxonomy_sources.corpus_synthesis import synthesize_activities_from_corpus
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import CompanyRef, DocType
