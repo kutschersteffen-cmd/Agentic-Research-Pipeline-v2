@@ -2973,6 +2973,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Monitor
+         * @description StewardIQ Portfolio Monitor: EUR exposure, financed emissions, hotspots and programme gaps across the latest
+         *     holdings snapshots (spec stewardiq-portfolio-monitor-design).
+         */
+        get: operations["portfolio_monitor_api_portfolio_monitor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portfolio/monitoring/alerts": {
         parameters: {
             query?: never;
@@ -5014,6 +5035,204 @@ export interface paths {
         };
         /** Get War Room */
         get: operations["get_war_room_api_stewardship_issuers__company_uuid__warroom_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Candidates */
+        get: operations["get_candidates_api_stewardship_lifecycle_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Programmes */
+        get: operations["get_programmes_api_stewardship_lifecycle_programmes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/programmes/{programme_id}/expectations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Expectation */
+        post: operations["post_expectation_api_stewardship_lifecycle_programmes__programme_id__expectations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/{company_uuid}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Assessment */
+        post: operations["post_assessment_api_stewardship_lifecycle__company_uuid__assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/{company_uuid}/dossier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dossier */
+        get: operations["get_dossier_api_stewardship_lifecycle__company_uuid__dossier_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/{company_uuid}/ratify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Ratify */
+        post: operations["post_ratify_api_stewardship_lifecycle__company_uuid__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/lifecycle/{company_uuid}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Stage */
+        put: operations["put_stage_api_stewardship_lifecycle__company_uuid__stage_put"];
+        post?: never;
+        /** Delete Stage */
+        delete: operations["delete_stage_api_stewardship_lifecycle__company_uuid__stage_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Mandates
+         * @description The house first, then every client mandate (portfolios tagged `client:<id>`), in EUR.
+         */
+        get: operations["get_mandates_api_stewardship_mandates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates/{mandate_id}/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Exceptions */
+        get: operations["get_exceptions_api_stewardship_mandates__mandate_id__exceptions_get"];
+        put?: never;
+        /**
+         * Post Exception
+         * @description Record where a client departs from the house view for a company it holds.
+         */
+        post: operations["post_exception_api_stewardship_mandates__mandate_id__exceptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Exception Decision
+         * @description Adopt or decline a pending exception: an approver who did not record it (four-eyes).
+         */
+        post: operations["post_exception_decision_api_stewardship_mandates__mandate_id__exceptions__exception_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates/{mandate_id}/overlay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overlay */
+        get: operations["get_overlay_api_stewardship_mandates__mandate_id__overlay_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8507,6 +8726,51 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /**
+         * AskAnswer
+         * @description The ask's answer plus the chart of its figures (spec stewardiq-portfolio-monitor-design D10).
+         */
+        AskAnswer: {
+            /**
+             * Answer Text
+             * @default
+             */
+            answer_text: string;
+            chart_spec?: components["schemas"]["PortfolioChartSpec"] | null;
+            /**
+             * Clarification Needed
+             * @default
+             */
+            clarification_needed: string;
+            /** Question */
+            question: string;
+            /** Resolvable */
+            resolvable: boolean;
+            result?: components["schemas"]["AggregationResult"] | null;
+            /**
+             * Scale
+             * @default units
+             * @enum {string}
+             */
+            scale: "units" | "millions";
+            /** Snapshot Dates */
+            snapshot_dates?: string[];
+            spec?: components["schemas"]["AnalyticSpec"] | null;
+            /** Trend */
+            trend?: components["schemas"]["TrendPoint"][] | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Vintage
+             * @default {}
+             */
+            vintage: {
+                [key: string]: unknown;
+            };
+        };
         /** AskExplorationLink */
         AskExplorationLink: {
             /** Exploration Id */
@@ -9032,6 +9296,19 @@ export interface components {
          * @enum {string}
          */
         BreachType: "holdings_caused" | "data_caused" | "mixed" | "unknown";
+        /** Breakdown */
+        Breakdown: {
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Financed Emissions Ktco2E */
+            financed_emissions_ktco2e: number;
+            /** Issuer Count */
+            issuer_count: number;
+            /** Label */
+            label: string;
+            /** Weight Pct */
+            weight_pct: number;
+        };
         /** BriefActivities */
         BriefActivities: {
             /** By Company */
@@ -9267,6 +9544,15 @@ export interface components {
             code: string;
             /** Region */
             region: string;
+        };
+        /** ChartRow */
+        ChartRow: {
+            /** Cumulative Pct */
+            cumulative_pct?: number | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
         };
         /** ChartSpec */
         ChartSpec: {
@@ -9513,6 +9799,60 @@ export interface components {
              * @enum {string}
              */
             status: "resolved" | "false_positive";
+        };
+        /** ClientException */
+        ClientException: {
+            /** Client Id */
+            client_id: string;
+            /** Company Id */
+            company_id: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision */
+            decision: string;
+            /** Exception Id */
+            exception_id: string;
+            /** Exception Type */
+            exception_type: string;
+            /** Note */
+            note: string;
+            /** Status */
+            status: string;
+            /** Theme */
+            theme: string | null;
+        };
+        /** ClientExceptionCreate */
+        ClientExceptionCreate: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Exception Type
+             * @enum {string}
+             */
+            exception_type: "exclusion_list" | "programme_override" | "threshold_override" | "reporting_overlay";
+            /** Note */
+            note: string;
+            /** Theme */
+            theme?: string | null;
+        };
+        /** ClientExceptionDecision */
+        ClientExceptionDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "adopt" | "decline";
+        };
+        /** ClientExceptionList */
+        ClientExceptionList: {
+            /** Exceptions */
+            exceptions: components["schemas"]["ClientException"][];
         };
         /** CloseRequest */
         CloseRequest: {
@@ -11686,6 +12026,45 @@ export interface components {
          * @enum {string}
          */
         IssueSeverity: "low" | "medium" | "high";
+        /** Issuer */
+        Issuer: {
+            /** Active Engagement Id */
+            active_engagement_id: string | null;
+            /** As Of */
+            as_of?: string | null;
+            /** Company Id */
+            company_id: string;
+            /** Composite Risk Score */
+            composite_risk_score: number | null;
+            /** Equity Eur */
+            equity_eur: number;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Financed Emissions Ktco2E */
+            financed_emissions_ktco2e: number;
+            /** Fixed Income Eur */
+            fixed_income_eur: number;
+            /** Is Hotspot */
+            is_hotspot: boolean;
+            /** Issuer Name */
+            issuer_name: string;
+            /** Portfolio Ids */
+            portfolio_ids: string[];
+            /** Portfolios Holding */
+            portfolios_holding: number;
+            /** Programme Gaps */
+            programme_gaps: {
+                [key: string]: number | null;
+            };
+            /** Region */
+            region: string;
+            /** Sector */
+            sector: string;
+            /** Waci Tco2E Per Eur M */
+            waci_tco2e_per_eur_m: number | null;
+            /** Walk Talk Gap */
+            walk_talk_gap: number;
+        };
         /** ItemDecisionRequest */
         ItemDecisionRequest: {
             /** Comment */
@@ -11748,6 +12127,27 @@ export interface components {
             value: number | null;
             /** Year */
             year: number | null;
+        };
+        /** Kpis */
+        Kpis: {
+            /** Engaged Exposure Pct */
+            engaged_exposure_pct: number;
+            /** Equity Eur */
+            equity_eur: number;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Financed Emissions Ktco2E */
+            financed_emissions_ktco2e: number;
+            /** Fixed Income Eur */
+            fixed_income_eur: number;
+            /** Hotspot Count */
+            hotspot_count: number;
+            /** Issuer Count */
+            issuer_count: number;
+            /** Waci Coverage Pct */
+            waci_coverage_pct: number;
+            /** Waci Tco2E Per Eur M */
+            waci_tco2e_per_eur_m: number | null;
         };
         /** LabelRule */
         LabelRule: {
@@ -12026,6 +12426,29 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** Mandate */
+        Mandate: {
+            /** Aum Eur */
+            aum_eur: number;
+            /** Company Count */
+            company_count: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "house" | "client";
+            /** Label */
+            label: string;
+            /** Mandate Id */
+            mandate_id: string;
+            /** Portfolio Ids */
+            portfolio_ids: string[];
+        };
+        /** MandateList */
+        MandateList: {
+            /** Mandates */
+            mandates: components["schemas"]["Mandate"][];
+        };
         /** MapStandardsRequest */
         MapStandardsRequest: {
             /**
@@ -12144,6 +12567,45 @@ export interface components {
             mentions: number | null;
             /** Rd */
             rd: number | null;
+        };
+        /** MonitorEcho */
+        MonitorEcho: {
+            /** Asset Class */
+            asset_class: string | null;
+            /** Hotspots Only */
+            hotspots_only: boolean;
+            /** Portfolio Id */
+            portfolio_id: string | null;
+            /** Region */
+            region: string | null;
+            /** Sector */
+            sector: string | null;
+            /** Top N */
+            top_n: number;
+        };
+        /** MonitorResponse */
+        MonitorResponse: {
+            /** As Of Date */
+            as_of_date: string | null;
+            /** By Region */
+            by_region: components["schemas"]["Breakdown"][];
+            /** By Sector */
+            by_sector: components["schemas"]["Breakdown"][];
+            /** Charts */
+            charts: components["schemas"]["PortfolioChartSpec"][];
+            /**
+             * Currency
+             * @default EUR
+             */
+            currency: string;
+            filters: components["schemas"]["MonitorEcho"];
+            /** Issuers */
+            issuers: components["schemas"]["Issuer"][];
+            kpis: components["schemas"]["Kpis"];
+            /** Portfolios */
+            portfolios: components["schemas"]["PortfolioRef"][];
+            /** Programme Gaps */
+            programme_gaps: components["schemas"]["ProgrammeGap"][];
         };
         /** MonthlyRunRequest */
         MonthlyRunRequest: {
@@ -12479,6 +12941,51 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** Overlay */
+        Overlay: {
+            /** Aum Eur */
+            aum_eur: number;
+            /** Company Count */
+            company_count: number;
+            /** Engaged Count */
+            engaged_count: number;
+            /** Exceptions */
+            exceptions: components["schemas"]["ClientException"][];
+            /** Holdings */
+            holdings: components["schemas"]["OverlayHolding"][];
+            /** House View Pct */
+            house_view_pct: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "house" | "client";
+            /** Label */
+            label: string;
+            /** Live Exception Count */
+            live_exception_count: number;
+            /** Mandate Id */
+            mandate_id: string;
+            /** Portfolio Ids */
+            portfolio_ids: string[];
+        };
+        /** OverlayHolding */
+        OverlayHolding: {
+            /** Company Id */
+            company_id: string;
+            /** Engaged */
+            engaged: boolean;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Live Exceptions */
+            live_exceptions: number;
+            /** Name */
+            name: string;
+            /** Open Issues */
+            open_issues: number;
+            /** Weight Pct */
+            weight_pct: number;
+        };
         /** OverrideBody */
         OverrideBody: {
             /** Evidence Url */
@@ -12605,6 +13112,43 @@ export interface components {
             /** Upstream Share */
             upstream_share: number | null;
         };
+        /** PortfolioChartSpec */
+        PortfolioChartSpec: {
+            /** As Of Date */
+            as_of_date?: string | null;
+            /** Chart Id */
+            chart_id: string;
+            /**
+             * Chart Type
+             * @enum {string}
+             */
+            chart_type: "bar" | "pareto" | "donut" | "trend";
+            /** Cli Command */
+            cli_command?: string | null;
+            /** Coverage Pct */
+            coverage_pct?: number | null;
+            /**
+             * Currency
+             * @default EUR
+             * @constant
+             */
+            currency: "EUR";
+            /** Data */
+            data?: components["schemas"]["ChartRow"][];
+            /** Group By */
+            group_by: string;
+            /** Metric */
+            metric: string;
+            /**
+             * Subtitle
+             * @default
+             */
+            subtitle: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+        };
         /** PortfolioFootprint */
         PortfolioFootprint: {
             /** By Region */
@@ -12693,6 +13237,13 @@ export interface components {
             change_pct: number | null;
             /** Linked Weight */
             linked_weight: number;
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
+        /** PortfolioRef */
+        PortfolioRef: {
+            /** Name */
+            name: string;
             /** Portfolio Id */
             portfolio_id: string;
         };
@@ -12935,6 +13486,19 @@ export interface components {
             programme_id: string;
             /** Proposed */
             proposed: number;
+        };
+        /** ProgrammeGap */
+        ProgrammeGap: {
+            /** Assessed Issuers */
+            assessed_issuers: number;
+            /** Avg Gap Score */
+            avg_gap_score: number | null;
+            /** Flagged Issuers */
+            flagged_issuers: number;
+            /** Label */
+            label: string;
+            /** Programme Id */
+            programme_id: string;
         };
         /** ProgrammeHandoff */
         ProgrammeHandoff: {
@@ -14991,6 +15555,274 @@ export interface components {
              * @enum {string}
              */
             system: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS";
+        };
+        /** SelAction */
+        SelAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "INCLUDE" | "CONTINUE" | "TERMINATE" | "DECLINE_MONITOR";
+            /** Exit Reason Code */
+            exit_reason_code?: string | null;
+            /** Non Selection Rationale */
+            non_selection_rationale?: string | null;
+            /** Programme Id */
+            programme_id: string;
+            /** Promoted Expectation Ids */
+            promoted_expectation_ids?: string[];
+        };
+        /** SelAssessment */
+        SelAssessment: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Assessed By */
+            assessed_by: string;
+            /** Assessment Id */
+            assessment_id: string;
+            /** Assessment Summary */
+            assessment_summary: string | null;
+            /** Expectation Id */
+            expectation_id: string;
+            /** Observed Value */
+            observed_value: string | null;
+            /** Source Kind */
+            source_kind: string;
+            /** Status */
+            status: string;
+        };
+        /** SelAssessmentRequest */
+        SelAssessmentRequest: {
+            /** Assessment Summary */
+            assessment_summary?: string | null;
+            /** Expectation Id */
+            expectation_id: string;
+            /** Observed Value */
+            observed_value?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Met" | "Partial" | "Gap" | "Broken" | "No Data";
+        };
+        /** SelCandidate */
+        SelCandidate: {
+            /** Active Programmes */
+            active_programmes: string[];
+            /** Company Uuid */
+            company_uuid: string;
+            /** Country */
+            country: string | null;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Name */
+            name: string | null;
+            open_review: components["schemas"]["SelReviewSummary"] | null;
+            /** Sector */
+            sector: string | null;
+        };
+        /** SelCandidatesResponse */
+        SelCandidatesResponse: {
+            /** Candidates */
+            candidates: components["schemas"]["SelCandidate"][];
+            /** Count */
+            count: number;
+            /** Queue */
+            queue: string;
+        };
+        /** SelDossier */
+        SelDossier: {
+            company: components["schemas"]["SelCandidate"];
+            /** History */
+            history: components["schemas"]["SelEvent"][];
+            open_review: components["schemas"]["SelReview"] | null;
+            /** Programmes */
+            programmes: components["schemas"]["SelDossierProgramme"][];
+        };
+        /** SelDossierExpectation */
+        SelDossierExpectation: {
+            /** Ambition Level */
+            ambition_level: string;
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Assessed By */
+            assessed_by: string | null;
+            /** Assessment Summary */
+            assessment_summary: string | null;
+            /** Display Order */
+            display_order: number;
+            /** Expectation Id */
+            expectation_id: string;
+            /** Expectation Rule */
+            expectation_rule: string;
+            /** Observed Value */
+            observed_value: string | null;
+            /** Programme Id */
+            programme_id: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** SelDossierProgramme */
+        SelDossierProgramme: {
+            /** Active */
+            active: boolean;
+            /** Expectations */
+            expectations: components["schemas"]["SelDossierExpectation"][];
+            /** Label */
+            label: string;
+            /** Programme Id */
+            programme_id: string;
+        };
+        /** SelEvent */
+        SelEvent: {
+            /** Action */
+            action: string;
+            /** Actor Id */
+            actor_id: string;
+            /** Effective At */
+            effective_at: string | null;
+            /** Exit Reason Code */
+            exit_reason_code: string | null;
+            /** Lifecycle Event Id */
+            lifecycle_event_id: string;
+            /** Programme Id */
+            programme_id: string;
+            /** Review Id */
+            review_id: string | null;
+            /** Validator Id */
+            validator_id: string | null;
+        };
+        /** SelExpectation */
+        SelExpectation: {
+            /** Ambition Level */
+            ambition_level: string;
+            /** Display Order */
+            display_order: number;
+            /** Expectation Id */
+            expectation_id: string;
+            /** Expectation Rule */
+            expectation_rule: string;
+            /** Programme Id */
+            programme_id: string;
+            /** Title */
+            title: string;
+        };
+        /** SelNewExpectationRequest */
+        SelNewExpectationRequest: {
+            /**
+             * Ambition Level
+             * @default Operational
+             * @enum {string}
+             */
+            ambition_level: "Transparency" | "Operational" | "Strategic";
+            /** Expectation Rule */
+            expectation_rule: string;
+            /** Title */
+            title: string;
+        };
+        /** SelProgramme */
+        SelProgramme: {
+            /** Description */
+            description: string | null;
+            /** Expectations */
+            expectations: components["schemas"]["SelExpectation"][];
+            /** Label */
+            label: string;
+            /** Programme Id */
+            programme_id: string;
+        };
+        /** SelProgrammesResponse */
+        SelProgrammesResponse: {
+            /** Programmes */
+            programmes: components["schemas"]["SelProgramme"][];
+        };
+        /** SelRatifyResponse */
+        SelRatifyResponse: {
+            /** Events */
+            events: components["schemas"]["SelEvent"][];
+            /** Ratified By */
+            ratified_by: string;
+            /** Review Id */
+            review_id: string;
+            /** Review Status */
+            review_status: string;
+        };
+        /** SelReview */
+        SelReview: {
+            /** Actions */
+            actions: components["schemas"]["SelAction"][];
+            /** Analyst Id */
+            analyst_id: string;
+            /** Coalition Role */
+            coalition_role: string;
+            /** Company Uuid */
+            company_uuid: string;
+            /** Created At */
+            created_at: string | null;
+            /** Exposure Eur Snapshot */
+            exposure_eur_snapshot: number;
+            /** Four Eyes Required */
+            four_eyes_required: boolean;
+            /** Interaction Class */
+            interaction_class: string;
+            /** Rationale Memo */
+            rationale_memo: string;
+            /** Review Id */
+            review_id: string;
+            /** Review Status */
+            review_status: string;
+            /** Review Type */
+            review_type: string;
+        };
+        /** SelReviewSummary */
+        SelReviewSummary: {
+            /** Action Count */
+            action_count: number;
+            /** Analyst Id */
+            analyst_id: string;
+            /** Four Eyes Required */
+            four_eyes_required: boolean;
+            /** Review Id */
+            review_id: string;
+            /** Review Status */
+            review_status: string;
+        };
+        /** SelStageRequest */
+        SelStageRequest: {
+            /** Actions */
+            actions: components["schemas"]["SelAction"][];
+            /**
+             * Coalition Role
+             * @default N/A (Individual)
+             * @enum {string}
+             */
+            coalition_role: "N/A (Individual)" | "Lead Engager" | "Co-Lead" | "Active Participant" | "Passive Signatory";
+            /**
+             * Interaction Class
+             * @default Engagement
+             * @enum {string}
+             */
+            interaction_class: "Engagement" | "Dialogue";
+            /**
+             * Rationale Memo
+             * @default
+             */
+            rationale_memo: string;
+            /**
+             * Review Type
+             * @default initial_inclusion
+             * @enum {string}
+             */
+            review_type: "initial_inclusion" | "periodic_continuation" | "ad_hoc_trigger" | "termination_review";
+        };
+        /** SelWithdrawResponse */
+        SelWithdrawResponse: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Withdrawn */
+            withdrawn: number;
         };
         /** SelectedElsewhere */
         SelectedElsewhere: {
@@ -22662,7 +23494,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QAAnswer"];
+                    "application/json": components["schemas"]["AskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -22855,6 +23687,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_monitor_api_portfolio_monitor_get: {
+        parameters: {
+            query?: {
+                portfolio_id?: string | null;
+                asset_class?: string | null;
+                sector?: string | null;
+                region?: string | null;
+                hotspots_only?: boolean;
+                top_n?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -26584,6 +27452,410 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WarRoom"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_candidates_api_stewardship_lifecycle_candidates_get: {
+        parameters: {
+            query?: {
+                queue?: string;
+                search?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelCandidatesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_programmes_api_stewardship_lifecycle_programmes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelProgrammesResponse"];
+                };
+            };
+        };
+    };
+    post_expectation_api_stewardship_lifecycle_programmes__programme_id__expectations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelNewExpectationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelExpectation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_assessment_api_stewardship_lifecycle__company_uuid__assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelAssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelAssessment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dossier_api_stewardship_lifecycle__company_uuid__dossier_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelDossier"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_ratify_api_stewardship_lifecycle__company_uuid__ratify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelRatifyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_stage_api_stewardship_lifecycle__company_uuid__stage_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelStageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_stage_api_stewardship_lifecycle__company_uuid__stage_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelWithdrawResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mandates_api_stewardship_mandates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateList"];
+                };
+            };
+        };
+    };
+    get_exceptions_api_stewardship_mandates__mandate_id__exceptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientExceptionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_exception_api_stewardship_mandates__mandate_id__exceptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientExceptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientException"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_exception_decision_api_stewardship_mandates__mandate_id__exceptions__exception_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientExceptionDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientException"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overlay_api_stewardship_mandates__mandate_id__overlay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overlay"];
                 };
             };
             /** @description Validation Error */

@@ -132,7 +132,7 @@
     {
       "id": "r10",
       "heading": "The Company’s future performance depends in part on support from third-party software developers.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "supply_chain",
       "section": "Item 1A",
       "change": null,
@@ -147,7 +147,7 @@
     {
       "id": "r11",
       "heading": "The Company may be unable to obtain or create digital content that appeals to the Company’s customers or to make such content available on commercially reasonable terms.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -157,7 +157,7 @@
     {
       "id": "r12",
       "heading": "The Company’s success depends largely on the talents and efforts of its team members, the continued service and availability of highly skilled employees, including key personnel, and the Company’s ability to nurture its distinctive and inclusive culture.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "people",
       "section": "Item 1A",
       "change": null,
@@ -172,7 +172,7 @@
     {
       "id": "r13",
       "heading": "The Company depends on the performance of carriers and other resellers.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "supply_chain",
       "section": "Item 1A",
       "change": null,
@@ -187,7 +187,7 @@
     {
       "id": "r14",
       "heading": "The Company’s business and reputation are impacted by information technology system failures and network disruptions.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -197,7 +197,7 @@
     {
       "id": "r15",
       "heading": "The Company experiences cybersecurity incidents and inadvertent losses and unauthorized access to or releases of confidential information, including personal information.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -224,7 +224,7 @@
     {
       "id": "r16",
       "heading": "Investment in new business strategies, commercial relationships and acquisitions could disrupt the Company’s ongoing business and present risks not originally contemplated.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -234,7 +234,7 @@
     {
       "id": "r17",
       "heading": "Issues related to artificial intelligence may result in reputational, competitive and financial harm to the Company, regulatory action, legal liability, and other adverse effects to the Company’s business.",
-      "category": ".",
+      "category": "Business Risks",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
