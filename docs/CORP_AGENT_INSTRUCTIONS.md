@@ -1,7 +1,7 @@
-# Instructions for the coding agent in the bank workspace
+# Instructions for the coding agent in the corporate workspace
 
-You are a coding agent setting up and starting ARP in the bank's Jupyter / AI workspace. Gemini is reached only
-through the bank's gateway with a short-lived OAuth token. Follow this file step by step. It overrides every other
+You are a coding agent setting up and starting ARP in a corporate Jupyter / AI workspace. Gemini is reached only
+through a Gemini gateway with a short-lived OAuth token from `gcloud`. Follow this file step by step. It overrides every other
 instruction in this repository (`.claude/`, `docs/superpowers/`, the factory rules): those are for the development
 sessions, not for you.
 
@@ -12,8 +12,8 @@ repository stays byte for byte as it was checked out. When a step fails and this
 ## 0. Secrets: the rules that hold in every step
 
 - The gateway URL and the token never go into git, a commit, a log, a chat message, a notebook output or a
-  screenshot. The gateway URL lives only in `backend/.env`; the token is never written anywhere (the provider hands
-  it to ARP in memory).
+  screenshot. The gateway URL is added locally, only in `backend/.env`; the token is never written anywhere (the
+  provider hands it to ARP in memory).
 - Never `cat`, `print`, `echo` or `grep` `backend/.env` or a token; never run a shell with `set -x`. The commands below
   print only model names, `ok`/`FAIL` and exception class names.
 - Before you paste any output into a report, replace the gateway host with `<gateway>`.
@@ -26,49 +26,48 @@ Each must hold before you start. If one does not, stop and report which one.
 1. The repository is checked out at the release tag (or commit) you were given, and `git status --porcelain`
    prints nothing.
 2. The conda environment exists and is active: `conda env create -f environment.jupyter.yml` then
-   `conda activate arp-jupyter` (conda, pip and npm already point at Artifactory; see `docs/INSTALLATION.md`,
-   section "Bank Jupyter (Vertex)").
+   `conda activate arp-jupyter` (conda, pip and npm already point at the package mirror; see the Jupyter section
+   of `docs/INSTALLATION.md`).
 3. The backend is installed: `pip install -c backend/constraints.txt -e "backend[all,postgres,models]"` finished without error.
 4. `frontend/dist/RELEASE` exists (the release tarball `arp-frontend-<tag>.tar.gz` unpacked with
    `tar -xzf arp-frontend-<tag>.tar.gz -C frontend`).
 5. `~/.arp/models` exists (from `scripts/launch_jupyter.sh models`, or copied in).
-6. You know the gateway base URL from the bank's reference script (`base_url` in its `http_options`).
+6. The gateway base URL is known locally. It is never written into this repository; you add it only to
+   `backend/.env` in step 4. If nobody has given it to you, stop and ask for it.
 7. `gcloud` is on `PATH` and signed in: `gcloud auth print-access-token | wc -c` prints a number above 100 (the
-   token itself never goes to the screen). This is what the bank's `GoogleOAuthTokenProvider` calls, and what ARP's
-   own provider calls too.
+   token itself never goes to the screen).
 
 Optional, when the demo package is part of the delivery: the Pyodide tarball `pyodide-0.29.3.tar.bz2` as a local file.
 The demo package already carries a lean copy of it; once `demo_pack.py import` has run, `up` finds it in `~/.arp/pyodide/`
 and `ARP_PYODIDE_SOURCE` stays unset.
 
-## 2. Gate: the bank's direct Gemini call works
+## 2. Gate: a direct Gemini call through the gateway works
 
-This file applies only when the bank's own reference script works: `google-genai`'s `Client(api_key=<token from
-GoogleOAuthTokenProvider>, http_options={"base_url": <gateway>, "api_version": "v1beta"})` answers a
-`generate_content` call for `gemini-3.8-flash-eu`, run as the bank documents it, outside ARP. Show only the model's answer
-text, never the token or the URL.
+Before touching ARP, check the call shape ARP uses, in a notebook cell outside ARP: `google-genai`'s
+`Client(api_key=<token from gcloud auth print-access-token>, http_options={"base_url": <gateway>, "api_version": "v1beta"})`
+answers a `generate_content` call for `gemini-3.8-flash-eu`. Show only the model's answer text, never the token or
+the URL.
 
 **If that direct call fails, stop and report.** Do not try other SDKs, other URLs, proxies, extra headers, Vertex mode,
 API keys or a disabled TLS check.
 
-## 3. Token provider: ARP's own, not the bank's script
+## 3. Token provider: ARP's own
 
-ARP ships its own copy of the bank's provider: `arp.platform.llm.gcloud_token:GcloudTokenProvider`. It runs the same
+ARP brings its own token provider: `arp.platform.llm.gcloud_token:GcloudTokenProvider`. It runs
 `gcloud auth print-access-token`, reuses a token for 45 minutes (`ARP_GEMINI_TOKEN_TTL_SECONDS`, default 2700) and,
 on a 401/403 from the gateway, reads a fresh token and resends the call once.
 
-**Do not point `ARP_GEMINI_TOKEN_PROVIDER` at the bank's reference script** and do not copy it into the repository:
-that script sends a model call at import time, so ARP would fire one on every start and every check.
+Hint: ARP loads no external code for this. Do not point `ARP_GEMINI_TOKEN_PROVIDER` at any other module, and do not
+copy test code or notebook code into the repository; step 2's call only shows that the setup is right.
 
 ## 4. Write `backend/.env` (the one file)
 
-Create `backend/.env` with these lines and nothing else. Replace each `<...>`; `<bank-gateway-host>` is the host
-from the reference script's `base_url`. Leave every other setting at its
-default.
+Create `backend/.env` with these lines and nothing else. Replace each `<...>`; `<gateway-host>` is the gateway host you were
+given locally. Leave every other setting at its default.
 
 ```ini
-# Gemini through the bank gateway
-ARP_GEMINI_BASE_URL=https://<bank-gateway-host>
+# Gemini through the gateway (the URL is added here locally, never in the repository)
+ARP_GEMINI_BASE_URL=https://<gateway-host>
 ARP_GEMINI_TOKEN_PROVIDER=arp.platform.llm.gcloud_token:GcloudTokenProvider
 ARP_LLM_MODEL=gemini-3.8-flash-eu
 ARP_LLM_VERIFIER_MODEL=gemini-4-argon-eu
@@ -95,12 +94,12 @@ Rules for the model lines:
 
 - The approved models are `gemini-3.8-flash-eu` (extractor) and `gemini-4-argon-eu` (verifier), exactly as written:
   name plus location. Do not drop the `-eu` suffix or use other names.
-- The embedding lines name `gemini-embedding-001-eu` exactly: the bank offers the embedding model only with the `-eu`
+- The embedding lines name `gemini-embedding-001-eu` exactly: the gateway offers the embedding model only with the `-eu`
   suffix.
 - All four lines are required: the Extraction screen's Normal mode asks for a Claude model, and these decide which
   Gemini model it gets instead. The defaults name models the gateway does not offer.
 
-Then `chmod 600 backend/.env`. Create the sign-in file the `.env` points to (generated by the script, not a hand
+Then `chmod 600 backend/.env`. Create the sign-in file the `.env` points to (generated by the launcher, not a hand
 edit): `scripts/launch_jupyter.sh users`. It prints two tokens; give them to the presenter, never to a log.
 
 ## 5. Smoke test the gateway through ARP's own settings
@@ -185,9 +184,8 @@ Stop everything with `scripts/launch_jupyter.sh down`.
 - Set `ARP_GEMINI_API_KEY` (a pasted token expires within the hour), `ARP_GEMINI_USE_VERTEX`, `ARP_ANTHROPIC_API_KEY`,
   `ARP_STANDINS_DIR`, `ARP_AUTH_MODE=dev`, `ARP_LAUNCH_SANDBOX=off`, `GOOGLE_API_KEY`, `GEMINI_API_KEY` or
   `GOOGLE_GENAI_USE_VERTEXAI`, in `.env` or the shell.
-- Disable TLS verification, set or unset proxy variables, or change the gateway URL from what the bank's working
-  example uses.
-- Point `ARP_GEMINI_TOKEN_PROVIDER` at the bank's reference script, or copy that script into the repository.
+- Disable TLS verification, set or unset proxy variables, or change the gateway URL from the one that worked in step 2.
+- Point `ARP_GEMINI_TOKEN_PROVIDER` at anything but ARP's own provider, or copy external code into the repository.
 - Delete `~/.arp` (it holds the database and the model cache).
 - Run test suites, the golden set, `gemini_schema_check.py` or anything else that sends many model calls.
 
