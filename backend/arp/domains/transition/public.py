@@ -18,6 +18,18 @@ from arp.domains.transition.overlays import (
     ratify_pathway,
 )
 from arp.domains.transition.projects import Theme, create_project, get_project, list_projects
+from arp.domains.transition.research import (
+    TransitionResearchDraft,
+    approve_source,
+    create_session,
+    document,
+    draft_for_session,
+    extract,
+    search,
+    upload,
+)
+from arp.domains.transition.research_golden import load_cases as load_draft_golden_cases
+from arp.domains.transition.research_golden import score as score_draft_golden
 from arp.domains.transition.scorecard.definition import ScorecardDefinition
 from arp.domains.transition.scorecard.engine import evaluate_scorecard
 from arp.domains.transition.scorecards import (
@@ -46,21 +58,28 @@ __all__ = [
     "RunTransitionSource",
     "ScorecardDefinition",
     "Theme",
+    "TransitionResearchDraft",
     "WorkbenchError",
+    "approve_source",
     "barrier_matrix",
     "cell_history",
     "check_benchmarks",
     "check_rule_book",
     "create_project",
     "create_scorecard",
+    "create_session",
     "current_cell",
+    "document",
+    "draft_for_session",
     "evaluate_scorecard",
+    "extract",
     "get_project",
     "get_scorecard",
     "indicators",
     "list_projects",
     "list_scorecards",
     "load_benchmarks",
+    "load_draft_golden_cases",
     "new_version",
     "pathways",
     "preview",
@@ -74,6 +93,9 @@ __all__ = [
     "ratify_pathway",
     "ratify_version",
     "save_inputs",
+    "score_draft_golden",
+    "search",
     "sector_for_isic",
     "update_version",
+    "upload",
 ]

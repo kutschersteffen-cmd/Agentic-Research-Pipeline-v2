@@ -281,7 +281,7 @@ The schema is versioned with Alembic:
 ```bash
 arp db upgrade        # apply pending migrations
 arp db current        # print the revision the database is at
-arp db stamp-head     # once, for a database created by `arp db init-postgres` before Alembic
+arp db init-postgres  # once, for a database created before Alembic: adds what is missing, then upgrades to head
 arp db check-postgres # report whether the schema is current (gates a deploy)
 ```
 

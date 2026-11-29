@@ -18,6 +18,7 @@ RULES = [
     ("backend/arp/extraction/routing.py", BF),
     ("backend/tests/fixtures/rule_sentences.json", BF),  # frontend/tests/ruleSentence.test.ts
     ("backend/*", B),
+    ("frontend/src/features/stewardiq/*", BF),  # backend job runs test_stewardiq_slicing_guards.py on every slice PR
     ("frontend/*", F),
     ("DESIGN.md", F),  # frontend/tests/designDoc.test.ts, workspaceCard.test.ts
     ("docs/transition_barrier/*", B),
@@ -49,6 +50,8 @@ def jobs(files):
 CASES = [  # (name, changed files, jobs that run)
     ("frontend only", ["frontend/src/pages/Home.tsx", "frontend/tests/landing.test.ts"], "frontend app"),
     ("backend only", ["backend/arp/api/main.py", "backend/tests/test_api.py"], "backend app"),
+    ("transition research agents", ["backend/arp/domains/transition/research.py",
+                                    "backend/tests/golden/transition_intel/cases.jsonl"], "backend app"),
     ("docs only", ["docs/superpowers/specs/2026-11-16-x-design.md", "README.md"], ""),
     (".claude only", [".claude/skills/steward/SKILL.md", ".claude/hooks/check.sh"], ""),
     ("mixed", ["backend/arp/api/main.py", "frontend/src/App.tsx", "docs/x.md"], "backend frontend app"),
@@ -61,6 +64,7 @@ CASES = [  # (name, changed files, jobs that run)
     ("docs/transition_barrier", ["docs/transition_barrier/RULE_BOOK.md"], "backend app"),
     ("docs/INSTALLATION.md", ["docs/INSTALLATION.md"], "backend app"),
     ("DESIGN.md", ["DESIGN.md"], "frontend app"),
+    ("stewardiq frontend", ["frontend/src/features/stewardiq/x.tsx"], "backend frontend app"),
     ("unknown top-level file", ["docker-compose.yml"], "backend frontend app"),
     ("empty list", [], "backend frontend app"),
     ("sandbox", ["sandbox/py/runner.mjs"], "backend frontend app sandbox_node"),
