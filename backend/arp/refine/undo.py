@@ -10,9 +10,10 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.refine.agent import mark_deck_edited
 from arp.refine.rfp_ops import question_state
+from arp.refine.storyline_ops import snapshot
 from arp.refine.turns import drop_turn, start_turn
 from arp.refine.visual_ops import restore_settings
-from arp.schemas.reporting import Deck
+from arp.schemas.reporting import Deck, DeckSettings, Storyline
 from arp.storage.reporting_store import ReportingStore
 
 NOTHING_TO_UNDO = "Nothing to undo."
@@ -44,6 +45,8 @@ def undo_last(kind: str, doc_id: str, user_id: str, store: ReportingStore) -> in
                 raise UndoRefused(NOTHING_TO_UNDO)
             if kind == "deck":
                 _undo_deck(t, doc_id, store)
+            elif kind == "storyline":
+                _undo_storyline(t, doc_id, store)
             else:
                 qs = {str(q.id): q for q in s.scalars(select(m.RfpQuestion).where(
                     m.RfpQuestion.id.in_([int(k) for k in t.after])).with_for_update())}
@@ -71,3 +74,13 @@ def _undo_deck(t: m.RefineTurn, doc_id: str, store: ReportingStore) -> None:
         restore_settings(request, t.before["_request"])
         store.save_request(doc_id, request)
     mark_deck_edited(store, doc_id)
+
+
+def _undo_storyline(t: m.RefineTurn, doc_id: str, store: ReportingStore) -> None:
+    storyline, request = store.load_storyline(doc_id), store.load_request(doc_id)
+    if storyline is None or request is None or snapshot(storyline, request) != t.after:
+        raise UndoRefused(_CONFLICT.format("The storyline"))
+    request.deck = DeckSettings.model_validate(t.before["deck"])
+    request.layout.theme = t.before["theme"]
+    store.save_request(doc_id, request)
+    store.save_storyline(doc_id, Storyline.model_validate(t.before["storyline"]))

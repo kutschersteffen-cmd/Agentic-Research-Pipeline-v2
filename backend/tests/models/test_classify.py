@@ -3,7 +3,8 @@ import pytest
 
 from arp import compute_client as client
 from arp import models
-from arp.models import cache, local, registry
+from arp.core import model_registry as registry
+from arp.models import cache, local
 
 
 class StandInNLI:

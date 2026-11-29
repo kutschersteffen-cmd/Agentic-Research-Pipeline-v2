@@ -9,9 +9,9 @@ from typer.testing import CliRunner
 from arp.cli import app
 from arp.db import models as m
 from arp.db.companies import resolve_company
+from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef
-from arp.storage.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
 
 FIXTURE = Path(__file__).parent / "fixtures" / "npx"
 COMMITTED = Path(__file__).parents[2] / "data" / "voting" / "npx_urth"

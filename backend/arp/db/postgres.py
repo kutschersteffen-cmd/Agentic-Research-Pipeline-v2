@@ -15,7 +15,7 @@ def ensure_schema(dsn: str) -> dict:
     CREATE TABLE IF NOT EXISTS). Call once per deployment of a schema
     change (`arp db init-postgres`), not per request.
 
-    Lives in arp/storage/postgres_schema.py, which also offers the
+    Lives in arp/db/postgres_schema.py, which also offers the
     read-only `schema_report` behind `arp db check-postgres`; re-exported
     here because every existing caller imports it from this module.
     """

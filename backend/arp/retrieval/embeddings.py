@@ -4,7 +4,7 @@ import numpy as np
 
 import arp.models.local as local
 from arp import models
-from arp.models.registry import DEFAULT_EMBED_DIM, DEFAULT_EMBED_MODEL_NAME
+from arp.core.model_registry import DEFAULT_EMBED_DIM, DEFAULT_EMBED_MODEL_NAME
 
 # 384-dim, ONNX, ~220MB -- multilingual (not the earlier bge-small-en-v1.5,
 # English-only) so DE-language disclosures rank meaningfully once hybrid

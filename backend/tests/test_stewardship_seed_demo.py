@@ -5,13 +5,7 @@ import pytest
 from sqlalchemy import func, select
 
 from arp.db.companies import resolve_company
-from arp.db.session import transaction
-from arp.schemas.common import CompanyRef
-from arp.stewardship import seed_demo as seed_demo_module
-from arp.stewardship.intake import IntakeReport, Rejection
-from arp.stewardship.seed_demo import MSCI_WORLD, seed_demo, select_companies
-from arp.stewardship.style import check, load_blocklist
-from arp.storage.postgres_models import (
+from arp.db.postgres_models import (
     StwActivityModel,
     StwCompanyModel,
     StwEngagementModel,
@@ -22,6 +16,12 @@ from arp.storage.postgres_models import (
     StwWatchTopicModel,
     VoteMeetingModel,
 )
+from arp.db.session import transaction
+from arp.schemas.common import CompanyRef
+from arp.stewardship import seed_demo as seed_demo_module
+from arp.stewardship.intake import IntakeReport, Rejection
+from arp.stewardship.seed_demo import MSCI_WORLD, seed_demo, select_companies
+from arp.stewardship.style import check, load_blocklist
 
 TABLES = (StwCompanyModel, StwEngagementModel, StwObjectiveModel, StwActivityModel, StwEventModel)
 

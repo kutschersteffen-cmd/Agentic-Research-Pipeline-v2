@@ -8,8 +8,7 @@ import uuid
 from sqlalchemy import inspect, select, text
 
 from arp.db import models as m
-from arp.db.session import engine, transaction
-from arp.storage.postgres_models import (
+from arp.db.postgres_models import (
     FactEventModel,
     HoldingModel,
     PublishedFactModel,
@@ -17,6 +16,7 @@ from arp.storage.postgres_models import (
     SecurityModel,
     SecurityResolutionModel,
 )
+from arp.db.session import engine, transaction
 
 LEI = "5493001KJTIIGC8Y1R12"
 ISIN = "US0000000001"
@@ -72,7 +72,7 @@ def _seed(pg) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 def _rerun_step(pg) -> dict:
-    from arp.storage.postgres_schema import ensure_schema
+    from arp.db.postgres_schema import ensure_schema
 
     with engine(pg).begin() as c:
         c.execute(text("DELETE FROM schema_migrations WHERE name = 'phase1_rekey'"))
@@ -80,7 +80,7 @@ def _rerun_step(pg) -> dict:
 
 
 def test_rekey_backfills_company_id_and_reports_unmatched(pg):
-    from arp.storage.postgres_schema import schema_report
+    from arp.db.postgres_schema import schema_report
 
     acme, beta = _seed(pg)
     assert "phase1_rekey" in _rerun_step(pg)["steps_applied"]
@@ -103,7 +103,7 @@ def test_rekey_backfills_company_id_and_reports_unmatched(pg):
 
 def test_rekey_reruns_for_companies_that_arrive_later(pg):
     """ensure_schema runs before `arp db import` creates the companies, so the import re-keys again."""
-    from arp.storage.postgres_schema import rekey_company_ids
+    from arp.db.postgres_schema import rekey_company_ids
 
     with transaction(pg) as s:
         s.add(ReleaseModel(release_id="rel1", doc_id="d", content_key="ck", storage_uri="u", issuer_key=LEI,

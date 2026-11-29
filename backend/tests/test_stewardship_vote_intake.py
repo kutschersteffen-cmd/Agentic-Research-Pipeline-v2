@@ -2,11 +2,11 @@ import pytest
 from sqlalchemy import func, select
 
 from arp.db.companies import ensure_universe_company
+from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.schemas.vote_ledger import against_management
 from arp.stewardship.intake import intake_votes, meeting_key
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
 
 
 @pytest.mark.parametrize(
@@ -157,7 +157,7 @@ def test_isin_company_id_and_isin_only_row_share_a_meeting(pg):
 
 
 def test_old_format_keys_rewritten_so_resend_finds_them(pg):
-    from arp.storage.postgres_schema import _vote_meeting_key_namespaces
+    from arp.db.postgres_schema import _vote_meeting_key_namespaces
 
     PostgresEngagementStore(pg).get_or_create("acme", "Acme")
     rows = [
@@ -289,7 +289,7 @@ def _run_steps(pg, *steps):
 
 def test_unknown_company_id_with_isin_rekeyed_by_repair_step(pg):
     # #450 round-3 code review B1: #440 keyed this row `NOPE:<date>`; the first step made it cid:NOPE, intake keys isin:
-    from arp.storage.postgres_schema import _vote_meeting_key_namespaces, _vote_meeting_key_repair
+    from arp.db.postgres_schema import _vote_meeting_key_namespaces, _vote_meeting_key_repair
 
     row = {**_row(), "company_id": "NOPE"}
     intake_votes([row], pg, "api")
@@ -302,7 +302,7 @@ def test_unknown_company_id_with_isin_rekeyed_by_repair_step(pg):
 
 
 def test_repair_step_keeps_resolved_cid_and_skips_taken_key(pg, caplog):
-    from arp.storage.postgres_schema import _vote_meeting_key_repair
+    from arp.db.postgres_schema import _vote_meeting_key_repair
 
     with transaction(pg) as s:
         ensure_universe_company(s, "C9", name="Nine")
@@ -357,7 +357,7 @@ def test_two_listings_of_one_company_are_two_meetings(pg):  # AC-24
 
 
 def test_listing_key_step_rekeys_cid_meeting_so_resend_updates(pg, caplog):  # AC-25
-    from arp.storage.postgres_schema import _vote_meeting_listing_key
+    from arp.db.postgres_schema import _vote_meeting_listing_key
 
     _syn(pg)
     row = {**_row(1, isin="US0000000001"), "company_id": "SYN01"}

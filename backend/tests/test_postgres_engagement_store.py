@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 
 from arp.core.errors import ClientInputError
 from arp.core.safe_path import UnsafeIdentifierError
+from arp.db.postgres_models import StwActivityModel, StwEventModel
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
@@ -28,7 +29,6 @@ from arp.schemas.engagement import (
     TriggerSource,
 )
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.postgres_models import StwActivityModel, StwEventModel
 
 
 def _count(dsn, model):

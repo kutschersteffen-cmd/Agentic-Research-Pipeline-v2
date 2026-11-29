@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from arp import compute_client as client
 from arp.compute import server
 from arp.config import Settings
-from arp.models.registry import entry, model_header
+from arp.core.model_registry import entry, model_header
 from arp.retrieval import embeddings, rerank
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk
@@ -246,7 +246,7 @@ def test_postgres_column_takes_any_dimension(pg):  # AC-8
     from typer.testing import CliRunner
 
     from arp.cli import app
-    from arp.storage.postgres_schema import _MIGRATIONS_TABLE
+    from arp.db.postgres_schema import _MIGRATIONS_TABLE
 
     engine = create_engine(pg)
     with engine.begin() as conn:

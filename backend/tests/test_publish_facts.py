@@ -96,7 +96,7 @@ def test_published_facts_unique_key_version():
     pytest.importorskip("pgvector")
     from sqlalchemy import UniqueConstraint
 
-    from arp.storage.postgres_models import PublishedFactModel
+    from arp.db.postgres_models import PublishedFactModel
 
     cols = {
         frozenset(c.name for c in u.columns)

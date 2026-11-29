@@ -26,7 +26,7 @@ def reset_postgres_tables(dsn: str) -> None:
 
     import arp.db.models  # noqa: F401  (register every table on Base)
     from arp.db.postgres import get_engine
-    from arp.storage.postgres_models import Base
+    from arp.db.postgres_models import Base
 
     engine = get_engine(dsn)
     with engine.begin() as conn:
