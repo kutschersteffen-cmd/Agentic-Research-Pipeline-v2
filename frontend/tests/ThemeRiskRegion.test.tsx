@@ -24,7 +24,7 @@ const K: RiskResults = {
   ],
 };
 
-function setup(params: Record<string, string>, risk: Promise<RiskResults>) {
+function setup(params: Record<string, string>, risk: () => Promise<RiskResults>) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
   vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
   vi.spyOn(api, "getThemeLayers").mockRejectedValue(new Error("500 no layers"));
@@ -34,7 +34,7 @@ function setup(params: Record<string, string>, risk: Promise<RiskResults>) {
     run_id: "run_k", run_type: "theme", status: "completed", params, company_count: 4, completed_count: 4, failed_count: 0,
     review_count: 0, estimated_cost_usd: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0,
   } as never);
-  const getRisk = vi.spyOn(api, "getThemeRisk").mockReturnValue(risk);
+  const getRisk = vi.spyOn(api, "getThemeRisk").mockImplementation(risk);
   render(<ThemeBuilder initialRunId="run_k" />);
   return getRisk;
 }
@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe("Risk exposure region", () => {
   it("shows chips, note and one row per result in API order", async () => {
-    setup({ mode: "risk", topic: "Water scarcity" }, Promise.resolve(K));
+    setup({ mode: "risk", topic: "Water scarcity" }, () => Promise.resolve(K));
     const r = await region();
     await within(r).findByRole("table");
     expect(within(r).getAllByRole("button").map((b) => b.textContent)).toEqual(["Disclosed 2", "Not disclosed 1", "Not exposed 1"]);
@@ -66,7 +66,7 @@ describe("Risk exposure region", () => {
   });
 
   it("filters by one chip at a time and shows all rows when pressed again", async () => {
-    setup({ mode: "risk" }, Promise.resolve(K));
+    setup({ mode: "risk" }, () => Promise.resolve(K));
     const r = await region();
     const chip = await within(r).findByRole("button", { name: "Not disclosed 1" });
     fireEvent.click(chip);
@@ -80,7 +80,7 @@ describe("Risk exposure region", () => {
   });
 
   it("expands a row into its disclosure, place and mitigations", async () => {
-    setup({ mode: "risk" }, Promise.resolve(K));
+    setup({ mode: "risk" }, () => Promise.resolve(K));
     const r = await region();
     fireEvent.click(await within(r).findByText("Halden Beverages"));
     let detail = r.querySelector(".detail-cell")!.textContent!;
@@ -96,13 +96,13 @@ describe("Risk exposure region", () => {
   });
 
   it("says when the risk results fail to load", async () => {
-    setup({ mode: "risk" }, Promise.reject(new Error("500 boom")));
+    setup({ mode: "risk" }, () => Promise.reject(new Error("500 boom")));
     const r = await region();
     expect(await within(r).findByText("Risk results could not be loaded.")).toBeTruthy();
   });
 
   it("shows nothing and asks nothing for an activity run", async () => {
-    const getRisk = setup({}, Promise.resolve(K));
+    const getRisk = setup({}, () => Promise.resolve(K));
     await screen.findByText("Run quality");
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("region", { name: "Risk exposure" })).toBeNull();
