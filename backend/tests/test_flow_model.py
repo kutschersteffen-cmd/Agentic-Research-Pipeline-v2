@@ -33,7 +33,7 @@ class _Recording:
         self.calls, self.systems, self.prompts = [], [], []
 
     async def complete_structured(self, *, system, prompt, output_model, **kw):
-        from arp.llm.base import LLMUsage
+        from arp.platform.llm.base import LLMUsage
 
         self.calls.append(output_model.__name__)
         self.systems.append(system)

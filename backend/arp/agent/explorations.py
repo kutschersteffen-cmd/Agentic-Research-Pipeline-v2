@@ -26,8 +26,8 @@ from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.agent_models import AgentExploration
 from arp.db.plan_models import AgentAsk
-from arp.llm.base import LLMClient
 from arp.orchestration.capabilities import CATALOG
+from arp.platform.llm.base import LLMClient
 
 
 def _out(row: AgentExploration) -> dict[str, Any]:

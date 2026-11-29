@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.rfp.locations import Layout, paragraph_index
 from arp.rfp.text import is_placeholder, normalise
 

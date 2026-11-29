@@ -4,11 +4,11 @@ import logging
 
 from arp.config import Settings
 from arp.core.errors import NotConfigured
-from arp.llm.base import LLMClient
 from arp.llm.batching_client import BatchingLLMClient
 from arp.llm.fallback_client import FallbackLLMClient
 from arp.llm.gemini_client import GeminiClient
 from arp.llm.langchain_client import LangChainAnthropicClient
+from arp.platform.llm.base import LLMClient
 
 log = logging.getLogger("arp.llm.fallback_client")
 

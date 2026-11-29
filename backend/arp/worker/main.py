@@ -22,6 +22,7 @@ from sqlalchemy.pool import NullPool
 from arp.api.deps import (
     get_calibration_scheduler,
     get_emerging_themes_scheduler,
+    get_light_scan_scheduler,
     get_portfolio_monitoring_scheduler,
     get_publishing_scheduler,
     get_review_analytics_scheduler,
@@ -67,6 +68,7 @@ def _build_schedulers() -> list:
         get_taxonomy_researcher_scheduler(),
         get_calibration_scheduler(),
         get_emerging_themes_scheduler(),
+        get_light_scan_scheduler(),
         get_portfolio_monitoring_scheduler(),
         get_publishing_scheduler(),
         get_review_analytics_scheduler(),
