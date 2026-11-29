@@ -22249,6 +22249,135 @@
     "title": "TrendPoint",
     "type": "object"
    },
+   "TriageItem": {
+    "properties": {
+     "category": {
+      "enum": [
+       "voice_l3_validation",
+       "e6_outreach_advocacy",
+       "zero_form_capture",
+       "broken_commitment"
+      ],
+      "title": "Category",
+      "type": "string"
+     },
+     "category_label": {
+      "title": "Category Label",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "issuer_name": {
+      "title": "Issuer Name",
+      "type": "string"
+     },
+     "proposed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed By"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "ratified"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "category",
+     "category_label",
+     "status",
+     "title",
+     "issuer_name",
+     "engagement_id",
+     "proposed_by",
+     "ratified_by"
+    ],
+    "title": "TriageItem",
+    "type": "object"
+   },
+   "TriageQueue": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TriageItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "pending_count": {
+      "title": "Pending Count",
+      "type": "integer"
+     },
+     "ratified_count": {
+      "title": "Ratified Count",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "ratified",
+       "all"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "count",
+     "pending_count",
+     "ratified_count",
+     "items"
+    ],
+    "title": "TriageQueue",
+    "type": "object"
+   },
+   "TriageRatifyRequest": {
+    "properties": {
+     "comment": {
+      "default": "",
+      "title": "Comment",
+      "type": "string"
+     }
+    },
+    "title": "TriageRatifyRequest",
+    "type": "object"
+   },
    "TriggerCounts": {
     "properties": {
      "high": {
@@ -39711,6 +39840,122 @@
      }
     },
     "summary": "Post Style Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/triage": {
+   "get": {
+    "operationId": "get_triage_api_stewardship_triage_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "pending",
+       "enum": [
+        "pending",
+        "ratified",
+        "all"
+       ],
+       "title": "Status",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TriageQueue"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Triage",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/triage/{item_id}/ratify": {
+   "post": {
+    "operationId": "post_triage_ratify_api_stewardship_triage__item_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/TriageRatifyRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TriageItem"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Not allowed to ratify"
+     },
+     "404": {
+      "description": "Unknown item"
+     },
+     "409": {
+      "description": "Already ratified"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Triage Ratify",
     "tags": [
      "stewardship"
     ]
