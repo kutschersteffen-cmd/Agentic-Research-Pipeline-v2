@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from typing import TypedDict
 
 from langgraph.graph import END, StateGraph
@@ -10,6 +11,7 @@ from langgraph.graph import END, StateGraph
 from arp.config import Settings
 from arp.domains.argus.public import field_evidence
 from arp.grounding import _page_for_offset, ground_citations
+from arp.ingestion.parsing import chunk_document
 from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.arbitration import compute_arbitration
@@ -21,6 +23,7 @@ from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.matcher_agents import run_adjudicator, run_advocate, run_opposing
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
+from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 from arp.schemas.exposure import IndirectExposureResult
@@ -69,6 +72,7 @@ class MatchState(TypedDict):
     rd_exposure: RDExposureResult | None
     evidence: list[DocumentChunk]
     evidence_explain: dict
+    phrase_hits: bool
     funnel_thresholds: dict[str, float] | None
     funnel_query: FunnelQuery | None
     funnel: FunnelRecord | None
@@ -189,12 +193,35 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     activity = state["activity"]
     # With the funnel on, its wider keyword list (schema fields, stage words) chooses the evidence (spec amendment B).
     keywords = state["funnel_query"].keywords if state["funnel_query"] else activity.seed_keywords
+    explain: dict = {}
+    if state["phrase_hits"]:  # risk themes: a chunk counts only with a whole seed keyword, not one of its words
+        return _phrase_hit_evidence(state, keywords, explain), explain
     field = FieldDefinition(
         name=activity.name, description=activity.in_scope_description, data_type=FieldDataType.STRING,
         extraction_instructions="", seed_keywords=keywords,
     )
-    explain: dict = {}
     return field_evidence(field, state["documents"], state["settings"], explain=explain), explain
+
+
+def _phrase_hit_evidence(state: MatchState, keywords: list[str], explain: dict) -> list[DocumentChunk]:
+    """Risk themes keep their own evidence path: only chunks holding a whole seed keyword are ranked."""
+    settings = state["settings"]
+    phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in state["activity"].seed_keywords]
+    all_chunks = [c for doc in state["documents"] for c in chunk_document(doc, keywords=keywords)
+                  if any(p.search(c.text) for p in phrases)]
+    content_store = None
+    if settings.hybrid_retrieval_enabled:
+        from arp.retrieval.content_store_factory import build_hybrid_content_store
+
+        content_store = build_hybrid_content_store(settings)
+    return select_relevant_chunks(
+        all_chunks,
+        keywords,
+        max_chunks=settings.evidence_max_chunks,
+        hybrid_retrieval_enabled=settings.hybrid_retrieval_enabled,
+        content_store=content_store,
+        explain=explain,
+    )
 
 
 def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
@@ -437,6 +464,7 @@ async def match_company_activity(
     company_sectors: set[str] | None = None,
     funnel_thresholds: dict[str, float] | None = None,
     funnel_query: FunnelQuery | None = None,
+    phrase_hits: bool = False,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -451,6 +479,7 @@ async def match_company_activity(
     regardless of which branch produced it. With `funnel_thresholds` set
     (the theme funnel is on), a pair with evidence is scored by
     arp/research/funnel.py first and only goes to the debate if it passes.
+    With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -471,6 +500,7 @@ async def match_company_activity(
         "rd_exposure": None,
         "evidence": [],
         "evidence_explain": {},
+        "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
         "funnel": None,

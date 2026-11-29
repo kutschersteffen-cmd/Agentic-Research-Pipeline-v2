@@ -74,6 +74,8 @@ demo/showcase/documents/*.pdf
 # Local screenshots and review captures, not for the repo
 docs/design-shots/
 .impeccable/review/
+.impeccable/config.local.json
+.claude/settings.local.json
 
 # Vendored Pyodide (sandbox/py: deno task fetch-pyodide)
 sandbox/py/pyodide/
