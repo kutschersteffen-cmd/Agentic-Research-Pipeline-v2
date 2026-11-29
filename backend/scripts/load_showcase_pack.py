@@ -173,9 +173,19 @@ def argus_plan(ctx: Ctx) -> tuple[str, str]:
     return _argus(ctx, "transition_plan_indicators", _present(ctx, "10-K", {"RWE"}), rwe_only=True)
 
 
+def us_risk_factors(ctx: Ctx) -> tuple[str, str]:
+    """The 20 US 10-Ks' risk factors as facts (spec company-risk-facts), with the loader's own environment."""
+    done = subprocess.run([sys.executable, "-m", "arp", "risk-view", "import", "--dir", str(REPO / "demo-data" / "us-risk-factors")],
+                          cwd=REPO / "backend", capture_output=True, text=True)
+    if done.returncode:
+        last = (done.stderr.strip() or done.stdout.strip() or f"exit {done.returncode}").splitlines()[-1]
+        raise RuntimeError(last)
+    return "ok", done.stdout.strip().splitlines()[-1]
+
+
 STEPS: dict[str, Callable[[Ctx], tuple[str, str]]] = {
     "companies": companies, "universe": universe, "portfolios": portfolios, "documents": documents,
-    "argus-capex": argus_capex, "argus-plan": argus_plan,
+    "argus-capex": argus_capex, "argus-plan": argus_plan, "us_risk_factors": us_risk_factors,
 }
 
 

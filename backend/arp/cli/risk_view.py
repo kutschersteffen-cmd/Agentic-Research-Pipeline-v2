@@ -57,6 +57,15 @@ def batch_cmd(manifest: Path = typer.Option(..., "--manifest", help="CSV with co
         raise typer.Exit(1)
 
 
+@risk_view_app.command("import")
+def import_cmd(dir: Path = typer.Option(..., "--dir", help="A risk-view directory: companies.csv, filings.json, views/.")) -> None:
+    """Import the risks, themes and mitigations as facts cited to each 10-K (needs ARP_POSTGRES_DSN)."""
+    from arp.db.session import require_dsn
+    from arp.risk_view.facts_import import import_dir
+
+    raise typer.Exit(import_dir(dir, require_dsn(get_settings()), typer.echo))
+
+
 def _norm(s: str) -> str:
     return " ".join(s.split()).casefold()
 

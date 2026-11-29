@@ -402,3 +402,69 @@ def known_companies(session: Session, run_type: str) -> list[dict]:
     )
     seen = {r["company_id"]: {"company_id": r["company_id"], "name": r.get("name"), "ticker": r.get("ticker")} for r in refs if r.get("company_id")}
     return sorted(seen.values(), key=lambda c: c["company_id"])
+
+
+# --- risk factors (spec company-risk-facts) ---------------------------------------------------
+
+
+class RiskMitigationOut(BaseModel):
+    fact_id: int
+    quote: str
+
+
+class RiskFactorOut(BaseModel):
+    fact_id: int
+    risk_id: str
+    heading: str
+    theme: str
+    category: str | None
+    mitigations: list[RiskMitigationOut]
+
+
+class RiskFilingOut(BaseModel):
+    doc_id: str
+    title: str
+    source_url: str | None
+    period_end: date
+
+
+class CompanyRiskFactors(BaseModel):
+    filing: RiskFilingOut | None
+    risks: list[RiskFactorOut]
+
+
+_RISK_FIELDS = ("risk_factor", "risk_factor_theme", "risk_mitigation")
+_CATEGORY_PREFIX = "Item 1A › "
+
+
+def _risk_number(basis: str) -> tuple[int, ...]:
+    """`r10` → (10,), `r1.m2` → (1, 2): numeric order, so r2 sorts before r10."""
+    return tuple(int("".join(ch for ch in part if ch.isdigit()) or 0) for part in basis.split("."))
+
+
+def risk_factors(session: Session, company_id: UUID) -> CompanyRiskFactors:
+    """The current risk facts of the newest period that has any, with themes, mitigations and their filing."""
+    f = m.CompanyFact
+    current = [f.company_id == company_id, f.valid_to.is_(None)]
+    period = session.scalar(select(func.max(f.period_end)).where(*current, f.field_id == "risk_factor"))
+    if period is None:
+        return CompanyRiskFactors(filing=None, risks=[])
+    facts_ = session.scalars(select(f).where(*current, f.field_id.in_(_RISK_FIELDS), f.period_end == period)).all()
+    risks = sorted((x for x in facts_ if x.field_id == "risk_factor"), key=lambda x: _risk_number(x.basis))
+    themes = {x.basis: x.value for x in facts_ if x.field_id == "risk_factor_theme"}
+    mitigations: dict[str, list[m.CompanyFact]] = {}
+    for x in sorted((x for x in facts_ if x.field_id == "risk_mitigation"), key=lambda x: _risk_number(x.basis)):
+        mitigations.setdefault(x.basis.split(".")[0], []).append(x)
+    cites = _primary_citations(session, [x.observation_id for x in risks])
+    out = []
+    for x in risks:
+        location = cites[x.observation_id][0].location if x.observation_id in cites else None
+        category = location[len(_CATEGORY_PREFIX):] if location and location.startswith(_CATEGORY_PREFIX) else None
+        out.append(RiskFactorOut(
+            fact_id=x.id, risk_id=x.basis, heading=x.value, theme=themes.get(x.basis) or "other", category=category or None,
+            mitigations=[RiskMitigationOut(fact_id=mm.id, quote=mm.value) for mm in mitigations.get(x.basis, [])],
+        ))
+    doc_id = next((cites[x.observation_id][0].doc_id for x in risks if x.observation_id in cites), None)
+    doc = session.get(m.Document, doc_id) if doc_id else None
+    filing = RiskFilingOut(doc_id=doc.doc_id, title=doc.title, source_url=doc.source_url, period_end=period) if doc else None
+    return CompanyRiskFactors(filing=filing, risks=out)
