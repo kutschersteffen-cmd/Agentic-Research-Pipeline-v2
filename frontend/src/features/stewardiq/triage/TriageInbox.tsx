@@ -29,6 +29,7 @@ export function TriageInbox() {
       setSelected((s) => Math.max(0, Math.min(s, items.length - 2)));
     } catch (e) {
       setStatus(errorDetail(e));
+      void qc.invalidateQueries({ queryKey: triageKey });  // e.g. a 409: someone else ratified it, so reload the queue
     } finally {
       busy.current = false;
     }

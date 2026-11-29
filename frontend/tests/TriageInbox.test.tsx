@@ -84,6 +84,7 @@ describe("Triage Inbox", () => {
     vi.spyOn(triageApi, "ratify").mockRejectedValue(new Error("409: Triage item e6:b is already ratified"));
     fireEvent.click((await screen.findAllByRole("button", { name: "Ratify" }))[1]);
     expect(await screen.findByText("Triage item e6:b is already ratified")).toBeTruthy();
+    await waitFor(() => expect(triageApi.queue).toHaveBeenCalledTimes(2));
   });
 
   it("J/K move the selection, A ratifies it, modifiers and form controls are ignored", async () => {
