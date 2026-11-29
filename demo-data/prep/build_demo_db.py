@@ -431,9 +431,22 @@ def dedupe_documents() -> str:
     return f"{len(paths)} duplicate and {len(stock)} stock.html documents removed, {dups} duplicates left"
 
 
+def drop_fund_positions() -> str:
+    """MSCI EM's holdings file lists two other index funds (Xtrackers MSCI China A and MSCI Brazil) as positions. The
+    demo shows no fund of the bank's own group, so they go: their holdings rows, securities and legacy company rows."""
+    out = psql("with s as (select security_id, company_id from securities where name ilike '%xtrackers%'), "
+               "h as (delete from holdings where security_id in (select security_id from s) returning 1), "
+               "d as (delete from securities where security_id in (select security_id from s) returning company_id) "
+               "select (select count(*) from h) || ' ' || (select count(*) from d)")
+    held, secs = out.split()
+    legacy = psql("with d as (delete from legacy_companies where name ilike '%xtrackers%' returning 1) select count(*) from d")
+    return f"{held} holdings rows, {secs} securities and {legacy} legacy company rows of Xtrackers funds removed"
+
+
 STEPS = {"showcase": showcase, "argus": argus, "approve": approve, "capex": capex, "electrolyser": electrolyser,
          "electrification": electrification, "indicators": indicators, "inputs": inputs, "link_holdings": link_holdings, "nucor": nucor,
-         "war_room": war_room, "triage": triage, "dedupe_documents": dedupe_documents}
+         "war_room": war_room, "triage": triage, "dedupe_documents": dedupe_documents,
+         "drop_fund_positions": drop_fund_positions}
 
 
 def main() -> int:
