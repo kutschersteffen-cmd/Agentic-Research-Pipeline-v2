@@ -2641,6 +2641,9 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
   .start-topbar-search, .start-topbar-ask, .start-topbar-nav > a, .start-topbar-spaces-btn { min-height: 44px; }
   .start-topbar-me { width: 44px; height: 44px; }
   .ws-row { padding: 0 max(var(--s-4), env(safe-area-inset-right, 0px)) 0 max(var(--s-4), env(safe-area-inset-left, 0px)); }
+  /* Wrap instead of scrolling sideways inside the strip, so every screen stays in view. */
+  .ws-row { flex-wrap: wrap; height: auto; overflow-x: visible; column-gap: var(--s-4); row-gap: 0; }
+  .ws-row a, .ws-row-more-btn { min-height: 40px; }
   .start-topbar-ask kbd { display: none; }
   .start-topbar-end, .start-topbar-nav { gap: var(--s-3); }
   .app-shell-start .app-main { padding: var(--s-8) var(--s-4) 64px; }
