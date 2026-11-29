@@ -1,7 +1,7 @@
 // Host worker: runs one exploration's code in a fresh workerd isolate (spec agent-panel-code-mode, Phase 4).
 // The isolate sees one object, `codemode`; each method call comes back here over RPC. A capability outside the
-// execution's list is refused without calling ARP; the rest go to ARP's tool route with the execution token, which
-// stays in this worker and never enters the isolate.
+// execution's list is refused without calling out; the rest go over this run's Unix socket (the ARP binding) to the
+// proxy, server.mjs, which adds the execution token. Neither this worker nor the isolate ever holds the token.
 import { DynamicWorkerExecutor, normalizeCode } from "@cloudflare/codemode";
 import { RpcTarget } from "cloudflare:workers";
 
@@ -21,14 +21,15 @@ class Capabilities extends RpcTarget {
       this.breach ??= message;
       return { __codemode_control__: "error", message };
     }
-    const res = await this.env.ARP.fetch(`${this.job.api_origin}/api/sandbox/tools/${encodeURIComponent(name)}`, {
+    const res = await this.env.ARP.fetch(`http://proxy/tool/${encodeURIComponent(name)}`, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${this.job.token}` },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(args ?? {}),
     });
     const body = await res.json().catch(() => null);
     if (res.ok) return body;
-    const message = typeof body?.detail === "string" ? body.detail : `${name} failed with HTTP ${res.status}`;
+    const detail = typeof body?.detail === "string" ? body.detail : body?.error;
+    const message = typeof detail === "string" ? detail : `${name} failed with HTTP ${res.status}`;
     if (res.status === 429) this.breach ??= message;
     return { __codemode_control__: "error", message };
   }

@@ -175,6 +175,7 @@ class Exploration(BaseModel):
     source_ask: SourceAsk | None
     miniapp_html: str | None
     miniapp_asks: list[str] | None
+    final_artifact_id: str | None = None  # spec hardened-execution-sandbox: multi-turn artifacts (Slice 3); null until then
 
 
 @router.post("/explorations", response_model=Exploration)

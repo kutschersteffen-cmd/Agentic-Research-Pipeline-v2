@@ -71,6 +71,7 @@ from arp.api.routers import (
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.transition.public import WorkbenchError
+from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.stewardship.universe import wait_for_fill
@@ -105,6 +106,8 @@ async def lifespan(app: FastAPI):
             'ARP_AUTH_MODE=dev with "*" in ARP_ALLOWED_ORIGINS lets any website act as the dev approver. '
             "List the real origins in ARP_ALLOWED_ORIGINS, or set ARP_AUTH_MODE=local."
         )
+    if settings.auth_mode == "local" and not settings.sandbox_shared_secret:
+        raise NotConfigured("ARP_SANDBOX_SHARED_SECRET must be set when ARP_AUTH_MODE=local")
     check_rule_book()  # an invalid rule book stops startup, naming its first error
     check_benchmarks()  # so does an invalid benchmarks file
     require_postgres(settings)  # Postgres is the system of record: no DSN or no answer, no app
@@ -120,6 +123,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Agentic Research Pipeline", version="0.1.0", lifespan=lifespan)
+openapi_sdk.register_openapi(app.openapi)  # the Code Mode SDK reads the agent-semantic routes from it (D14)
 
 # Host check for every route: a host check, not auth. Stops
 # DNS rebinding from turning a foreign site into a loopback "dev" caller.
