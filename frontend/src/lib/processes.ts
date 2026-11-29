@@ -58,6 +58,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/portfolioMonitor", "Portfolio Monitor"],
       ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
+      ["#/triage", "Triage Inbox"],
     ],
     processes: [
       {
