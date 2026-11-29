@@ -18,7 +18,7 @@ from arp.db.session import require_dsn, transaction
 from arp.grounding import _page_for_offset
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.ingestion.parsing import chunk_document
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.select_evidence import select_relevant_chunks

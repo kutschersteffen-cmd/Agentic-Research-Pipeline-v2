@@ -5,9 +5,9 @@ from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.pipeline import _extract_company
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMClient, LLMUsage
 from arp.llm.factory import build_llm_client
 from arp.llm.langchain_client import LangChainAnthropicClient
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
 
