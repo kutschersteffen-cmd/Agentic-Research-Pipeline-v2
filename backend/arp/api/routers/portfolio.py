@@ -14,6 +14,15 @@ from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
 from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
+from arp.db.session import require_dsn
+from arp.domains.stewardiq.portfolio_monitor.ask_chart import chart_for_answer
+from arp.domains.stewardiq.portfolio_monitor.chart_spec import PortfolioChartSpec
+from arp.domains.stewardiq.portfolio_monitor.monitor import (
+    MonitorFilters,
+    MonitorInputError,
+    MonitorResponse,
+    compute_monitor,
+)
 from arp.holdings.file_source import file_ref
 from arp.holdings.intake import IntakeError
 from arp.holdings.validate import iso_date
@@ -178,14 +187,20 @@ def _check_ask_request(req: AskRequest, store: PortfolioStore) -> None:
             raise HTTPException(422, f"unknown portfolio_id '{pid}'")
 
 
-@router.post("/ask", response_model=qa_agent.QAAnswer)
+class AskAnswer(qa_agent.QAAnswer):
+    """The ask's answer plus the chart of its figures (spec stewardiq-portfolio-monitor-design D10)."""
+
+    chart_spec: PortfolioChartSpec | None = None
+
+
+@router.post("/ask", response_model=AskAnswer)
 async def ask(
     req: AskRequest,
     store: PortfolioStore = Depends(get_portfolio_store),
     llm: LLMClient = Depends(get_llm_client),
     settings: Settings = Depends(settings_dep),
     principal: Principal = Depends(current_user),
-) -> qa_agent.QAAnswer:
+) -> AskAnswer:
     """Answers a plain-language portfolio question. The LLM only drafts the
     query (see qa_agent.py); the returned `result`/`spec` always show the
     real, deterministically computed figures behind `answer_text`. Every
@@ -197,7 +212,8 @@ async def ask(
         answer, _usage = await qa_agent.answer_question(
             req.question, llm, store, securities, companies, portfolio_ids=req.portfolio_ids, as_of=req.as_of,
             date_range=tuple(req.date_range) if req.date_range else None)
-        return answer
+        return AskAnswer(**answer.model_dump(), chart_spec=chart_for_answer(
+            resolvable=answer.resolvable, spec=answer.spec, result=answer.result, trend=answer.trend, unit=answer.unit))
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
         logger.exception("portfolio ask failed")
@@ -331,4 +347,25 @@ def post_monthly_run(
     try:
         return run_month(store, settings, body.month, portfolio_ids=ids, esg_provider=body.esg_provider)
     except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/monitor", response_model=MonitorResponse)
+def portfolio_monitor(
+    portfolio_id: str | None = None,
+    asset_class: str | None = None,
+    sector: str | None = None,
+    region: str | None = None,
+    hotspots_only: bool = False,
+    top_n: int = Query(10, ge=1, le=200),
+    settings: Settings = Depends(settings_dep),
+    _: Principal = Depends(current_user),
+) -> MonitorResponse:
+    """StewardIQ Portfolio Monitor: EUR exposure, financed emissions, hotspots and programme gaps across the latest
+    holdings snapshots (spec stewardiq-portfolio-monitor-design)."""
+    filters = MonitorFilters(portfolio_id=portfolio_id or None, asset_class=asset_class or None,
+                             sector=sector or None, region=region or None, hotspots_only=hotspots_only)
+    try:
+        return compute_monitor(require_dsn(settings), filters, top_n)
+    except MonitorInputError as exc:
         raise HTTPException(422, str(exc)) from exc
