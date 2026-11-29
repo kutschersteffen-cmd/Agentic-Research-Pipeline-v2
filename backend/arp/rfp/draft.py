@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from arp.grounding import ground_claim
 from arp.ingestion.parsing import chunk_document
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.rfp.text import (
     APPROVED as APPROVED,

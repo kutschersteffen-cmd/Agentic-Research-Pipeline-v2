@@ -62,7 +62,7 @@ async def test_llm_explicit_none_passthrough(fake_llm):
 
 
 async def test_llm_prompt_names_the_company_and_says_unknown_for_missing_fields():
-    from arp.llm.base import LLMUsage
+    from arp.platform.llm.base import LLMUsage
 
     prompts = []
 
