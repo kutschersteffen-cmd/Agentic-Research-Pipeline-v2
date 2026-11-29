@@ -3049,6 +3049,6 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-viewer-nav { margin: 0; }
 .ti-viewer-frame { flex: 1; min-height: 320px; border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: white; }
 @media (max-width: 980px) {
-  .ti-focus-grid { grid-template-columns: 1fr; }
+  .ti-focus-grid { grid-template-columns: minmax(0, 1fr); }
   .ti-viewer { position: static; height: 70vh; }
 }

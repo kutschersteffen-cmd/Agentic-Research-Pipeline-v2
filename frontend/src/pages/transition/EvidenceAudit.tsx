@@ -24,6 +24,13 @@ export function EvidenceAudit({ params }: { params: string[] }) {
   const list = companies.data?.companies ?? [];
   const ref = params[0] ?? list[0]?.issuer_ref;
   const [viewing, setViewing] = useState<Citation | null>(null);
+  // In the one-column layout the viewer sits below both tables, so bring it into view.
+  const open = (c: Citation) => {
+    setViewing(c);
+    if (window.matchMedia("(max-width: 980px)").matches) {
+      requestAnimationFrame(() => document.querySelector(".ti-viewer")?.scrollIntoView({ block: "start" }));
+    }
+  };
   return (
     <div className="page ti-page ti-focus">
       <header className="ti-head ti-company-head">
@@ -51,7 +58,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
       )}
       {ref && (
         <div className="ti-focus-grid">
-          <div className="ti-focus-main"><CompanyAudit key={ref} companyRef={ref} onOpen={setViewing} /></div>
+          <div className="ti-focus-main"><CompanyAudit key={ref} companyRef={ref} onOpen={open} /></div>
           <DocViewer citation={viewing} onClose={() => setViewing(null)} />
         </div>
       )}
