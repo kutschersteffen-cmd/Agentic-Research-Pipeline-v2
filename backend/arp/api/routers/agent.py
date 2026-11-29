@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from arp import ask
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_run_store, settings_dep
+from arp.api.deps import get_reporting_store, get_run_store, settings_dep
 from arp.api.routers import plans
 from arp.api.routers.ask import ERROR_DETAIL, AskDeps, answer, ask_deps
 from arp.api.routers.plans import plan_store
@@ -23,15 +23,18 @@ from arp.db.session import require_dsn
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore
+from arp.schemas.reporting import ReportStatus
+from arp.storage.reporting_store import ReportingStore
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
 
 class InboxRow(BaseModel):
-    kind: Literal["plan_approval", "step_review", "exploration"]
+    kind: Literal["plan_approval", "step_review", "exploration", "storyline_review"]
     plan_id: str | None
     seq: int | None
     exploration_id: str | None
+    report_id: str | None = None
     title: str
     href: str
 
@@ -50,9 +53,11 @@ def exploration_store(settings: Settings = Depends(settings_dep)) -> Exploration
 
 @router.get("/inbox", response_model=list[InboxRow])
 def inbox(store: PlanStore = Depends(plan_store), run_store: RunStore = Depends(get_run_store),
-          explorations: ExplorationStore = Depends(exploration_store)) -> list[InboxRow]:
-    """Draft plans, calls awaiting review and `done` explorations not yet accepted, oldest first (a plan or an exploration
-    by its `created_at`, a call by its `started_at`)."""
+          explorations: ExplorationStore = Depends(exploration_store),
+          reports: ReportingStore = Depends(get_reporting_store)) -> list[InboxRow]:
+    """Draft plans, calls awaiting review, `done` explorations not yet accepted and Present storylines awaiting review,
+    oldest first (a plan, an exploration or a report by its `created_at`, a call by its `started_at`). A plan's report
+    has its `step_review` row only: one gate, one row."""
     rows = [(p["created_at"], InboxRow(kind="plan_approval", plan_id=p["id"], seq=None, exploration_id=None,
                                        title=p["brief"][:60], href=f"#/agent/{p['id']}"))
             for p in store.list() if p["status"] == "draft"]
@@ -62,6 +67,11 @@ def inbox(store: PlanStore = Depends(plan_store), run_store: RunStore = Depends(
     rows += [(e["created_at"], InboxRow(kind="exploration", plan_id=None, seq=None, exploration_id=e["id"],
                                         title=e["question"][:60], href=f"#/agent/exploration/{e['id']}"))
              for e in explorations.list() if e["status"] == "done" and e["accepted_at"] is None]
+    rows += [(datetime.fromisoformat(r.created_at), InboxRow(
+        kind="storyline_review", plan_id=None, seq=None, exploration_id=None, report_id=r.report_id,
+        title=f"Review storyline: {r.title}", href=f"#/agent/presentation/{r.report_id}"))
+        for r in reports.list_reports() if r.presentation is not None and r.presentation.source_kind != "plan"
+        and r.status == ReportStatus.STORYLINE_READY]
     return [row for _, row in sorted(rows, key=lambda r: r[0])]
 
 

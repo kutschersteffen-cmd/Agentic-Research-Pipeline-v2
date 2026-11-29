@@ -244,10 +244,56 @@ export interface paths {
         };
         /**
          * Inbox
-         * @description Draft plans, calls awaiting review and `done` explorations not yet accepted, oldest first (a plan or an exploration
-         *     by its `created_at`, a call by its `started_at`).
+         * @description Draft plans, calls awaiting review, `done` explorations not yet accepted and Present storylines awaiting review,
+         *     oldest first (a plan, an exploration or a report by its `created_at`, a call by its `started_at`). A plan's report
+         *     has its `step_review` row only: one gate, one row.
          */
         get: operations["inbox_api_agent_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/presentations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Presentations
+         * @description Every Present report, newest `created_at` first. Any signed-in role.
+         */
+        get: operations["list_presentations_api_agent_presentations_get"];
+        put?: never;
+        /**
+         * Create Presentation
+         * @description Checks the source, saves a `pending` report and answers; gathering and the storyline draft run in the background
+         *     and end in `storyline_ready`, or `failed` with `error` set.
+         */
+        post: operations["create_presentation_api_agent_presentations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/presentations/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Presentation Sources
+         * @description What the deck was gathered from (the Sources view); 404 for an unknown id or a report not made in Present.
+         */
+        get: operations["get_presentation_sources_api_agent_presentations__report_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5709,6 +5755,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/themes/runs/{run_id}/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Theme Quality
+         * @description The stored holdout scorecard of the run's taxonomy version (written by `arp golden-set theme`).
+         */
+        get: operations["get_theme_quality_api_themes_runs__run_id__quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/themes/runs/{run_id}/results": {
         parameters: {
             query?: never;
@@ -10740,9 +10806,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "plan_approval" | "step_review" | "exploration";
+            kind: "plan_approval" | "step_review" | "exploration" | "storyline_review";
             /** Plan Id */
             plan_id: string | null;
+            /** Report Id */
+            report_id?: string | null;
             /** Seq */
             seq: number | null;
             /** Title */
@@ -11736,6 +11804,87 @@ export interface components {
             linked_weight: number;
             /** Portfolio Id */
             portfolio_id: string;
+        };
+        /** PresentationIn */
+        PresentationIn: {
+            /** Datasets */
+            datasets?: components["schemas"]["QuantitativeDataset"][];
+            /** Detail */
+            detail?: ("concise" | "balanced" | "comprehensive") | null;
+            /** Images */
+            images?: components["schemas"]["ReportImageIn"][];
+            /** Max Slides */
+            max_slides?: number | null;
+            /** Profile */
+            profile?: ("executive" | "client_pitch" | "committee" | "workshop") | null;
+            /** Prompt */
+            prompt: string;
+            /** Purpose */
+            purpose?: ("recommendation" | "review" | "process" | "briefing") | null;
+            /** Run Refs */
+            run_refs?: components["schemas"]["RunRef"][];
+            source?: components["schemas"]["PresentationSource"] | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Theme */
+            theme?: ("light" | "dark") | null;
+        };
+        /** PresentationRow */
+        PresentationRow: {
+            /** Deck Edited Since Render */
+            deck_edited_since_render: boolean;
+            /** Has Deck */
+            has_deck: boolean;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Report Id */
+            report_id: string;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "brief" | "ask" | "exploration" | "plan";
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** PresentationSource */
+        PresentationSource: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ask" | "exploration" | "plan";
+        };
+        /** PresentationSources */
+        PresentationSources: {
+            /** Datasets */
+            datasets: components["schemas"]["SourceDataset"][];
+            /** Images */
+            images: string[];
+            /** Notes */
+            notes: string;
+            /** Run Refs */
+            run_refs: string[];
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "light" | "dark";
+        };
+        /** PresentationStarted */
+        PresentationStarted: {
+            /** Report Id */
+            report_id: string;
         };
         /** PriceShockFocus */
         PriceShockFocus: {
@@ -13312,6 +13461,27 @@ export interface components {
             /** Traceback */
             traceback: string | null;
         };
+        /** RunQuality */
+        RunQuality: {
+            /** Created At */
+            created_at: string;
+            /** Holdout Companies */
+            holdout_companies: number;
+            /** Precision */
+            precision: number | null;
+            /** Quotes Found */
+            quotes_found: number | null;
+            /** Recall Core */
+            recall_core: number | null;
+            /** Recall Peripheral */
+            recall_peripheral: number | null;
+            /** Set Id */
+            set_id: string;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Version */
+            taxonomy_version: number;
+        };
         /** RunRef */
         RunRef: {
             /**
@@ -13941,6 +14111,15 @@ export interface components {
             url: string;
             /** Why */
             why: string;
+        };
+        /** SourceDataset */
+        SourceDataset: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
         };
         /** SourceFile */
         SourceFile: {
@@ -16052,6 +16231,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxRow"][];
+                };
+            };
+        };
+    };
+    list_presentations_api_agent_presentations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationRow"][];
+                };
+            };
+        };
+    };
+    create_presentation_api_agent_presentations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresentationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_presentation_sources_api_agent_presentations__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationSources"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -26215,6 +26478,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeLayers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_theme_quality_api_themes_runs__run_id__quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunQuality"];
                 };
             };
             /** @description Validation Error */

@@ -12,7 +12,7 @@ from arp.api.main import app
 from arp.company_graph import CompanyGraphError, Edge
 from arp.config import get_settings
 from arp.domains.rd_lab import semantic as rd_semantic
-from arp.platform.semantic.query_engine import UNRESOLVED_MESSAGE, check_company_ids
+from arp.platform.semantic.query_engine import UNRESOLVED_REFERENCE, check_company_ids
 
 LEI_B = "5493001KJTIIGC8Y1R12"
 LEI_C = "529900T8BM49AURSDO55"
@@ -51,9 +51,9 @@ def test_unconfigured_graph_and_value_chain_answer_unavailable(client):  # AC-11
 def test_traverse_rejects_names_unknown_relations_and_deep_walks(client):
     assert check_company_ids(["ISIN:DE0001", str(uuid.uuid4())]) is None
     resp = _traverse(client, start_ids=["Alpha Energy"], relations=["SUPPLIES_TO"])
-    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_MESSAGE)
+    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_REFERENCE)
     resp = _traverse(client, start_ids=["FOO:1"], relations=["SUPPLIES_TO"])
-    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_MESSAGE)
+    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_REFERENCE)
     resp = _traverse(client, start_ids=[], relations=["HELD_IN"])
     assert resp.status_code == 422
     assert resp.json()["detail"] == "relation 'HELD_IN' is not traversable; traversable: FLOWS_TO, SUPPLIES_TO"
@@ -114,6 +114,49 @@ def test_supplies_to_walks_hops_from_a_typed_id_and_lists_unmapped_keys(graph):
     assert [(e["hop"], e["source"], e["target"]) for e in edges] == [(1, str(a), str(b)), (2, str(b), None)]
     assert body["provenance"]["unmapped_keys"] == sorted(["ISIN:XX0000000000", LEI_C])
     assert body["provenance"]["missing_count"] == 1
+
+
+def test_supplies_to_follows_edges_imported_by_the_cli_under_universe_and_legacy_keys(pg, client, monkeypatch,
+                                                                                    tmp_path):  # AC-12
+    from typer.testing import CliRunner
+
+    from arp.cli import app as cli_app
+    from arp.cli import theme as cli_theme
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    with transaction(pg) as s:
+        a, b, c = m.Company(name="Acme"), m.Company(name="Beta"), m.Company(name="Gamma")
+        s.add_all([a, b, c])
+        s.flush()
+        s.add(m.CompanyIdentifier(company_id=a.id, scheme="UNIVERSE", value="ACME-1"))
+        s.add(m.CompanyIdentifier(company_id=b.id, scheme="UNIVERSE", value="BETA-2"))
+        s.add(m.CompanyIdentifier(company_id=c.id, scheme="INTERNAL", value="SM-GAMMA"))
+        a_id, b_id, c_id = a.id, b.id, c.id
+    csv_path = tmp_path / "edges.csv"
+    csv_path.write_text(
+        "supplier_key,supplier_name,customer_key,customer_name,revenue_share,source_doc,source_passage,"
+        "effective_date,published_at\n"
+        "acme-1,Acme,beta-2,Beta,0.3,ar.pdf,p. 4,2024-01-01,2024-02-01\n"
+        "beta-2,Beta,SM-GAMMA,Gamma,0.1,ar.pdf,p. 5,2024-01-01,2024-02-01\n"
+    )
+    stored: list = []  # the graph as import_edges writes it: issuer_key is the CSV key verbatim
+    monkeypatch.setenv("ARP_NEO4J_URI", "bolt://graph.test:7687")
+    get_settings.cache_clear()
+    monkeypatch.setattr(cli_theme, "open_graph", lambda settings: _Driver())
+    monkeypatch.setattr(cli_theme, "import_edges", lambda driver, rows: stored.extend(rows) or len(rows))
+    assert CliRunner().invoke(cli_app, ["theme", "edges", "import", "--csv", str(csv_path)]).exit_code == 0
+    edges = [Edge(r.supplier_key, r.customer_key, r.revenue_share) for r in stored]
+    monkeypatch.setattr(rd_semantic, "open_graph", lambda settings: _Driver())
+    monkeypatch.setattr(rd_semantic, "edges_at", lambda driver, as_of: (edges, {}))
+
+    body = _traverse(client, start_ids=[str(a_id)], relations=["SUPPLIES_TO"], depth=2).json()
+    got = [(e["hop"], e["source"], e["target"], e["source_key"], e["target_key"])
+           for e in body["relations"]["SUPPLIES_TO"]["edges"]]
+    assert got == [(1, str(a_id), str(b_id), "acme-1", "beta-2"), (2, str(b_id), str(c_id), "beta-2", "SM-GAMMA")]
+    assert body["provenance"]["unmapped_keys"] == []
+    typed = _traverse(client, start_ids=["UNIVERSE:ACME-1"], relations=["SUPPLIES_TO"]).json()
+    assert [e["target"] for e in typed["relations"]["SUPPLIES_TO"]["edges"]] == [str(b_id)]
 
 
 def test_unreachable_graph_is_unavailable_not_a_500(pg, client, monkeypatch):
@@ -305,7 +348,7 @@ def test_themes_filters_and_floors(dossier):
     assert _themes(client, dossier_id="dos_missing").status_code == 404
     assert _themes(client, taxonomy_id="tax_missing").status_code == 404
     assert _themes(client, dossier_id=did, taxonomy_id="tax_other").status_code == 422
-    assert _themes(client, company_ids=["Grid One"]).json()["detail"] == UNRESOLVED_MESSAGE
+    assert _themes(client, company_ids=["Grid One"]).json()["detail"] == UNRESOLVED_REFERENCE
     assert _themes(client).json()["detail"] == "pass dossier_id, taxonomy_id or company_ids"
 
 
