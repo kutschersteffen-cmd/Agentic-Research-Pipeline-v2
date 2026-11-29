@@ -26,8 +26,9 @@ from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.agent_models import AgentExploration
 from arp.db.plan_models import AgentAsk
-from arp.orchestration.capabilities import CATALOG
 from arp.platform.llm.base import LLMClient
+from arp.platform.semantic import openapi_sdk
+from arp.platform.semantic.ontology import compact_skeleton
 
 
 def _out(row: AgentExploration) -> dict[str, Any]:
@@ -134,55 +135,18 @@ Rules:
   a table; keep the result under 256 KB.
 - At most 400 lines and 50 `codemode` calls. Do not loop forever: the run stops after 30 seconds.
 - A method resolves to null when ARP has nothing for the arguments; handle null.
-- Never invent figures: every number you return comes from a `codemode` result or arithmetic on one."""
+- Never invent figures: every number you return comes from a `codemode` result or arithmetic on one.
+- The methods compute nothing with a model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical
+  methods; call `resolve_entities` first to turn a name into one. A refused call (an aggregation the metric does not
+  allow, a bare name) throws with the rule it broke.
 
-
-def _ts(schema: dict, defs: dict) -> str:
-    """A TypeScript type for a JSON schema (the subset Pydantic writes for ARP's models)."""
-    if "$ref" in schema:
-        return _ts(defs[schema["$ref"].rsplit("/", 1)[-1]], defs)
-    if "anyOf" in schema:
-        return " | ".join(_ts(s, defs) for s in schema["anyOf"])
-    if "enum" in schema:
-        return " | ".join(f'"{v}"' if isinstance(v, str) else str(v) for v in schema["enum"])
-    if "const" in schema:
-        return f'"{schema["const"]}"' if isinstance(schema["const"], str) else str(schema["const"])
-    kind = schema.get("type")
-    if kind == "array":
-        item = _ts(schema.get("items", {}), defs)
-        return f"({item})[]" if "|" in item else f"{item}[]"
-    if kind == "object" and "properties" in schema:
-        required = set(schema.get("required", []))
-        fields = "; ".join(f"{name}{'' if name in required else '?'}: {_ts(s, defs)}"
-                           for name, s in schema["properties"].items())
-        return f"{{ {fields} }}"
-    if kind == "object":
-        return "Record<string, unknown>"
-    return {"string": "string", "integer": "number", "number": "number", "boolean": "boolean", "null": "null"}.get(
-        kind, "unknown")
-
-
-def _output_models() -> dict[str, type[BaseModel]]:
-    from arp import ask, smart_search
-    from arp.portfolio import qa_agent
-
-    return {"transition_plan": ask.TransitionPlanCard,
-            "portfolio_exposure": qa_agent.QAAnswer, "smart_search": smart_search.SearchAnswer}
+ARP's ontology:
+""" + compact_skeleton()
 
 
 def declarations() -> str:
-    """The sandbox lane as TypeScript declarations, generated from the capability catalog."""
-    outputs = _output_models()
-    lines = ["declare const codemode: {"]
-    for cap in (c for c in CATALOG if c.lane == "sandbox"):
-        args = cap.input_model.model_json_schema()
-        out = outputs.get(cap.id)
-        returns = _ts(out.model_json_schema(), out.model_json_schema().get("$defs", {})) if out else "unknown"
-        nullable = cap.id == "transition_plan"
-        lines.append(f"  /** {cap.summary} Resolves to {cap.output_note}{' or null' if nullable else ''}. */")
-        lines.append(f"  {cap.id}(args: {_ts(args, args.get('$defs', {}))}): Promise<{returns}{' | null' if nullable else ''}>;")
-    lines.append("};")
-    return "\n".join(lines)
+    """The sandbox lane as TypeScript declarations, generated from the `agent-semantic` routes' OpenAPI schema (D14)."""
+    return openapi_sdk.artifacts()["declarations"]
 
 
 def build_prompt(question: str, retry: tuple[str, str] | None = None) -> str:

@@ -153,15 +153,11 @@ class OperationsSource(Protocol):
     def rows(self, target: str) -> list[dict]: ...
 
 
-# --- Slice 3: R&D Lab and optional graph stores --------------------------------------------------------------
-# Requests and responses are the `query_engine` models (typed `Any` here: `query_engine` imports this module).
-
-
 @runtime_checkable
 class ThemeSource(Protocol):
     """R&D Lab: dossiers, emerging-theme candidates, ratified taxonomies, approved notes and 3-layer exposures."""
 
-    def query_themes(self, req: Any) -> Any: ...
+    def query_themes(self, req: Any) -> Any: ...  # QueryThemesRequest -> QueryThemesResponse
 
 
 @runtime_checkable
@@ -170,4 +166,4 @@ class RelationSource(Protocol):
 
     traversable: frozenset[RelationKind]
 
-    def traverse(self, req: Any) -> Any: ...
+    def traverse(self, req: Any) -> Any: ...  # TraverseRelationsRequest -> TraverseRelationsResponse

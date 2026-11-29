@@ -42,6 +42,6 @@ def wire() -> None:
         MetricSource=data_hub.PostgresMetricSource(), EntityResolver=data_hub.PostgresEntityResolver(),
         FactSource=data_hub.PostgresFactSource(), HoldingsSource=data_hub.PortfolioHoldingsSource(),
         OperationsSource=data_hub.DataHubOperationsSource(), TransitionSource=transition.RunTransitionSource(),
-        StewardshipSource=stewardiq.PostgresStewardshipSource(), ThemeSource=rd_lab.RdLabThemeSource(),
-        RelationSource=rd_lab.RdLabRelationSource(),
+        StewardshipSource=stewardiq.PostgresStewardshipSource(),
+        ThemeSource=rd_lab.RdLabThemeSource(), RelationSource=rd_lab.RdLabRelationSource(),
     )
