@@ -112,7 +112,7 @@ async def build_risk_view(path: Path, company_id: str, fiscal_year: int, llm, pr
         return out
     out["status"] = "ok"
     start, end = span
-    section = "Item 1A" if re.match(r"Item 1A\b", clean(text[start:].split("\n", 1)[0]), re.I) else "Item 3.D"
+    section = "Item 1A" if re.match(r"Item\s+1A\b", clean(text[start:].split("\n", 1)[0]), re.I) else "Item 3.D"
     inside = [h for h in headings if start <= h[0] < end]
     risks, category = [], None
     for n, (pos, h_end, heading) in enumerate(inside):
