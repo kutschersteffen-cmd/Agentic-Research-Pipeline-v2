@@ -420,8 +420,8 @@ function CalibrationPanel() {
                     <td>{f.activity_name ? <>{f.activity_name} <span className="mono muted">{f.activity_id}</span></> : f.activity_id}</td>
                     <td><VerdictBadge verdict={f.old_verdict} /></td>
                     <td><ConfidenceBadge value={f.old_confidence} /></td>
-                    <td>{when(f.old_generated_at)}</td>
-                    <td>{when(f.newest_document_at)}</td>
+                    <td>{new Date(f.old_generated_at).toLocaleString()}</td>
+                    <td>{new Date(f.newest_document_at).toLocaleString()}</td>
                     <td>{f.reason}</td>
                   </tr>
                 ))}

@@ -5,7 +5,6 @@ import { usePortfolioPane } from "../../context/usePortfolioPane";
 import { announce } from "../../lib/announce";
 import { ageLabel, needsOverrideReason, parseIntakeError, previousMonth, rowErrorText } from "../../lib/holdings";
 import type { HolderStatus, IntakeResult, RowError } from "../../types";
-import { when } from "../../lib/runs";
 
 const KINDS = ["index", "portfolio"] as const;
 const FORMATS = ["csv", "xlsx"] as const;
@@ -186,7 +185,7 @@ export function HoldingsIntake() {
               <td>{h.source ?? "—"}</td>
               <td>{h.as_of ?? "—"}</td>
               <td>{ageLabel(h.age_days)}</td>
-              <td>{h.last_pull_at ? when(h.last_pull_at) : "—"}</td>
+              <td>{h.last_pull_at ? new Date(h.last_pull_at).toLocaleString() : "—"}</td>
               <td>
                 <span className={h.stale ? "badge badge-low" : "badge badge-neutral"} title={h.last_error ?? undefined}>{h.stale ? "Stale" : "Current"}</span>
               </td>

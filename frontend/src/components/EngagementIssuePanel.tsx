@@ -14,7 +14,6 @@ import type {
   OutreachLetterDraft,
   ResearchDossier,
 } from "../types";
-import { dateText, when } from "../lib/runs";
 
 const ESCALATION_STAGES: EscalationStage[] = [
   "private_engagement",
@@ -224,7 +223,7 @@ export function EngagementIssuePanel({
         <span className={escalationClass(issue.escalation_stage)}>{fmt(issue.escalation_stage)}</span>
         <span className="chip">severity: {issue.severity}</span>
         <span className="chip">source: {fmt(issue.source)}</span>
-        <span className="chip">opened {dateText(issue.opened_at)}</span>
+        <span className="chip">opened {new Date(issue.opened_at).toLocaleDateString()}</span>
         {isDemoIssue(issue) && <span className="chip">Demo data</span>}
       </div>
 
@@ -269,7 +268,7 @@ export function EngagementIssuePanel({
               <li key={i}>
                 {t.label}
                 <div className="timeline-meta">
-                  {when(t.at)}
+                  {new Date(t.at).toLocaleString()}
                   {t.note ? ` — ${t.note}` : ""}
                 </div>
               </li>
@@ -286,7 +285,7 @@ export function EngagementIssuePanel({
             <li key={c.entry_id}>
               [{c.type}] {c.summary}
               <div className="timeline-meta">
-                {when(c.date)} {c.logged_by ? `-- logged by ${c.logged_by}` : ""}
+                {new Date(c.date).toLocaleString()} {c.logged_by ? `-- logged by ${c.logged_by}` : ""}
               </div>
             </li>
           ))}
@@ -302,7 +301,7 @@ export function EngagementIssuePanel({
               {c.text}
               <div className="activity-meta">
                 <span className={`badge ${c.status === "verified" ? "badge-high" : c.status === "missed" ? "badge-low" : "badge-mid"}`}>{c.status}</span>
-                <span>made {dateText(c.made_at)}</span>
+                <span>made {new Date(c.made_at).toLocaleDateString()}</span>
                 {c.target_date && <span>target {c.target_date}</span>}
                 {c.validated_by && <span>verified by {c.validated_by}</span>}
                 {c.evidence && <span>evidence: {c.evidence}</span>}

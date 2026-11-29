@@ -3,7 +3,6 @@ import { api } from "../../api/client";
 import { SignedInAs } from "../../components/SignedInAs";
 import { useMe } from "../../lib/reviewer";
 import type { StewardPolicyId, StewardPolicyInfo } from "../../types";
-import { dateText } from "../../lib/runs";
 
 export function fmt(v: unknown): string {
   if (v === null || v === undefined) return "not set";
@@ -215,7 +214,7 @@ export function VersionsPanel({
                   <td>{v.note || "—"}</td>
                   <td>
                     {v.created_by}
-                    {v.created_at ? ` · ${dateText(v.created_at)}` : ""}
+                    {v.created_at ? ` · ${new Date(v.created_at).toLocaleDateString()}` : ""}
                   </td>
                   <td>
                     {active ? <strong>active</strong> : "inactive"}

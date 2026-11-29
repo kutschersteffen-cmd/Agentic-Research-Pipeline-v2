@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { announce } from "../lib/announce";
 import type { FeedRow } from "../types";
-import { dateText } from "../lib/runs";
 
 const LABEL: Record<FeedRow["feed"], string> = {
   security_master: "Security master",
@@ -78,7 +77,7 @@ export function Feeds() {
                 <td>
                   {r.last_load ? (
                     <>
-                      {dateText(r.last_load.at)} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
+                      {new Date(r.last_load.at).toLocaleDateString()} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
                       {r.last_load.detail && <span className="muted"> · {r.last_load.detail}</span>}
                     </>
                   ) : (
