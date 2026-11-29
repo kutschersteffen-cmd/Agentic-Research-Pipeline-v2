@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from datetime import UTC, datetime
 from io import StringIO
 
@@ -14,7 +15,6 @@ from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
 import arp.db.models as db_models
-import arp.db.postgres_models as storage_postgres_models
 from arp.cli.db import db_app
 from arp.db.migrations import ALEMBIC_DIR, ALEMBIC_INI, alembic_config, current_revision, stamp_head, upgrade_head
 from arp.db.postgres_models import Base, SignalItemModel, SignalScanModel
@@ -47,13 +47,11 @@ def test_alembic_config_and_baseline_script_metadata():
     assert baseline_script is not None
     assert baseline_script.down_revision is None
 
-    # Re-export parity: models live canonically in db/postgres_models and are re-exported by storage/postgres_models.
+    # Models live canonically in db/postgres_models; the storage/postgres_models shim is gone.
     assert SignalItemModel.__module__.endswith(".db.postgres_models")
     assert SignalScanModel.__module__.endswith(".db.postgres_models")
-    assert storage_postgres_models.SignalItemModel is SignalItemModel
-    assert storage_postgres_models.SignalScanModel is SignalScanModel
-    assert "SignalItemModel" in storage_postgres_models.__all__
-    assert "SignalScanModel" in storage_postgres_models.__all__
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("arp.storage.postgres_models")
 
     tables = set(Base.metadata.tables.keys())
     assert {"companies", "runs", "fields", "desk_chats", "desk_scope", "desk_turns"} <= tables
