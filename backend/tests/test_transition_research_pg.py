@@ -165,6 +165,23 @@ def test_pdf_upload_streams_back_and_can_be_approved(api):  # AC-42, D29
                                          "quote": "Renewable Power Generation Costs. In the European Union"}).json()
     assert out["grounded"] and out["source_id"] == doc_id
     assert api.get(f"/api/transition-projects/prj_other/research/documents/{doc_id}").status_code == 404
+    api.answer({"rating": "L"}, {"rating": "Renewable Power Generation Costs. In the European Union"})
+    body = {"session_id": sid, "source_ids": [doc_id], "target": {"criterion_code": "PWR-T1", "region": "EU"}}
+    cited = api.post(R + "/draft-barrier", json=body).json()["proposal"]["proposed"]["approved_sources"]
+    assert [(c["doc_id"], c["page"], c["field"], c["title"]) for c in cited] == [(doc_id, 1, "rating", "costs.pdf")]
+
+
+def test_search_result_approves_in_another_session_and_citations_name_the_grounding_source(api):  # D29, D30
+    sid, src = _session_with_approved_url(api)
+    other = api.post(R + "/sessions").json()["session_id"]  # never searched: the source id still resolves
+    assert api.post(f"{R}/sessions/{other}/sources/{src}/approve").status_code == 200
+    doc_id = api.post(R + "/upload", files={"file": ("u.pdf", _pdf("Uploaded note on grid connection queues."),
+                                                     "application/pdf")}).json()["doc_id"]
+    assert api.post(f"{R}/sessions/{sid}/sources/{doc_id}/approve").status_code == 200
+    api.answer({"rating": "L"}, {"rating": QUOTE})  # grounded in the URL source, not in the requested upload
+    body = {"session_id": sid, "source_ids": [doc_id], "target": {"criterion_code": "PWR-T1", "region": "EU"}}
+    cited = api.post(R + "/draft-barrier", json=body).json()["proposal"]["proposed"]["approved_sources"]
+    assert [(c["source_id"], c["doc_id"], c["page"], c["quote"]) for c in cited] == [(src, None, None, QUOTE)]
 
 
 def test_missing_document_and_non_pdf(api):  # AC-43, AC-44

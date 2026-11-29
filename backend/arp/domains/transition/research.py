@@ -14,6 +14,7 @@ import uuid
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from sqlalchemy import select
 
 from arp import standins
 from arp.config import Settings, get_settings
@@ -240,26 +241,37 @@ async def _fetch_url_text(url: str) -> str | None:
     return "\n".join(texts)
 
 
-async def approve_source(project_id: str, session_id: str, source_id: str, by: str) -> dict:
+def _candidate(project_id: str, session_id: str, source_id: str) -> dict | None:
+    """The search result `source_id` names, from this session or, failing that, any session of the project
+    (a source id is the same for the same URL in every session)."""
     with tx() as session:
-        payload = _payload(_session(session, project_id, session_id))
-    candidate = payload["candidates"].get(source_id)
+        found = _payload(_session(session, project_id, session_id))["candidates"].get(source_id)
+        if found is not None:
+            return found
+        rows = session.scalars(select(ResearchSessionModel).where(ResearchSessionModel.project_id == project_id))
+        return next((c for r in rows if (c := (r.payload or {}).get("candidates", {}).get(source_id))), None)
+
+
+async def approve_source(project_id: str, session_id: str, source_id: str, by: str) -> dict:
+    candidate = _candidate(project_id, session_id, source_id)
+    pages = None
     if candidate is not None and candidate.get("kind") == "url":
         text = await _fetch_url_text(candidate["url"])
-        entry = {"source_id": source_id, "title": candidate.get("title"), "url": candidate["url"]}
+        entry = {"source_id": source_id, "doc_id": None, "title": candidate.get("title"), "url": candidate["url"]}
     else:
         doc = _docs().get(source_id)
         if doc is None or doc.get("project_id") != project_id:
             raise NotFound(f"unknown source {source_id}")
-        text = doc.get("text")
-        entry = {"source_id": source_id, "title": doc.get("filename"), "url": None}
+        text, pages = doc.get("text"), doc.get("pages")
+        entry = {"source_id": source_id, "doc_id": source_id, "title": doc.get("filename"), "url": None}
     if not text or not text.strip():
         raise Invalid(f"source text unavailable: {source_id}")
     with tx() as session:
         row = _session(session, project_id, session_id)
         current = _payload(row)
         row.payload = {**current, "approved": {**current["approved"],
-                                               source_id: {**entry, "text": text, "approved_by": by, "at": now()}}}
+                                               source_id: {**entry, "text": text, "pages": pages,
+                                                           "approved_by": by, "at": now()}}}
     return {"session_id": session_id, **entry, "status": "approved"}
 
 
@@ -312,6 +324,22 @@ def _store(project_id: str, kind: Kind, target: dict, value: dict, by: str, sour
                              approved_sources=sources)
 
 
+def _citations(approved: dict[str, dict], chosen: list[str], quotes: dict[str, str], threshold: float) -> list[dict]:
+    """One `approved_sources` entry per kept field: `{source_id, doc_id, page, quote, field, title, url}`, citing the
+    approved source the quote was found in (the requested ones first) and, for an uploaded PDF, its 1-based page."""
+    order = [*chosen, *(sid for sid in approved if sid not in chosen)]
+    out = []
+    for field, quote in quotes.items():
+        sid = next((s for s in order if is_grounded(quote, approved[s]["text"], threshold)), None)
+        if sid is None:
+            continue
+        src = approved[sid]
+        page = next((n for n, t in enumerate(src.get("pages") or [], 1) if is_grounded(quote, t, threshold)), None)
+        out.append({"source_id": sid, "doc_id": src.get("doc_id"), "page": page, "quote": quote, "field": field,
+                    "title": src.get("title"), "url": src.get("url")})
+    return out
+
+
 async def draft_for_session(project_id: str, kind: Kind, session_id: str, source_ids: list[str], target: dict,
                             by: str, *, llm=None, settings: Settings | None = None) -> dict:
     """D30: `{"value", "ungrounded", "proposal"}`; the proposal is stored only when a field (for a barrier: the
@@ -329,10 +357,7 @@ async def draft_for_session(project_id: str, kind: Kind, session_id: str, source
                          fuzzy_threshold=settings.grounding_fuzzy_threshold,
                          ground_texts=[s["text"] for s in approved.values()])
     value, ungrounded = result["value"], result["ungrounded"]
-    threshold = settings.grounding_fuzzy_threshold
-    sources = [{"source_id": sid, "title": approved[sid].get("title"), "url": approved[sid].get("url"),
-                "quotes": {k: q for k, q in result["quotes"].items() if is_grounded(q, approved[sid]["text"], threshold)}}
-               for sid in chosen]
+    sources = _citations(approved, chosen, result["quotes"], settings.grounding_fuzzy_threshold)
     storable = "rating" in value if kind == "barrier" else bool(value)
     proposal = None
     if storable:
@@ -343,6 +368,7 @@ async def draft_for_session(project_id: str, kind: Kind, session_id: str, source
                 raise
             value.pop("rules")  # a drafted rule that does not validate is dropped, not the whole draft
             result["quotes"].pop("rules", None)
+            sources = [c for c in sources if c["field"] != "rules"]
             ungrounded.append("rules")
             proposal = _store(project_id, kind, target, value, by, sources) if value else None
     return {"value": value, "ungrounded": ungrounded, "quotes": result["quotes"], "proposal": proposal}
@@ -363,14 +389,15 @@ def upload(project_id: str, filename: str, data: bytes, by: str, session_id: str
     if len(data) > MAX_UPLOAD_BYTES:
         raise Invalid("document is over 50 MB")
     try:
-        text = "\n".join(pdf_pages(data))
+        pages = pdf_pages(data)
     except Exception:  # pypdf raises many types on a damaged file
         raise Invalid("unreadable PDF") from None
+    text = "\n".join(pages)
     doc_id = f"doc_{uuid.uuid4().hex[:12]}"
     _docs().put(doc_id, {"project_id": project_id, "filename": filename or f"{doc_id}.pdf",
                          "content_type": "application/pdf", "size": len(data),
                          "sha256": hashlib.sha256(data).hexdigest(), "uploaded_by": by, "at": now(),
-                         "text": text, "data_b64": base64.b64encode(data).decode("ascii")})
+                         "text": text, "pages": pages, "data_b64": base64.b64encode(data).decode("ascii")})
     if session_id:
         _add_candidates(project_id, session_id, {doc_id: {"source_id": doc_id, "kind": "upload", "title": filename,
                                                           "url": None, "snippet": text[:300],
