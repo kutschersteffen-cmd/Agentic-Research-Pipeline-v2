@@ -6,11 +6,11 @@ import shutil
 from pathlib import Path
 
 from arp.config import Settings
+from arp.core.safe_path import safe_id
 from arp.discovery.change_detector import ChangeDetector
 from arp.schemas.common import CompanyRef
 from arp.schemas.discovery import DiscoveryCompanyResult
 from arp.schemas.review import ReasonCode
-from arp.storage.safe_path import safe_id
 
 _FLAGS = {"none": ReasonCode.MATCH_AMBIGUOUS, "no_text": ReasonCode.CHECK_FAILED}
 

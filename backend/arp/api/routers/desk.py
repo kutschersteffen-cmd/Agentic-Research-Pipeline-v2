@@ -16,6 +16,7 @@ from arp.api.auth import Principal, require_role
 from arp.api.deps import get_llm_client, get_run_store
 from arp.api.run_scheduling import keep_task
 from arp.config import get_settings
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.research_desk.turn import (
@@ -26,7 +27,6 @@ from arp.research_desk.turn import (
     run_turn,
     scope_companies,
 )
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 router = APIRouter(prefix="/api/desk", tags=["desk"])
 _analyst = require_role("analyst")
