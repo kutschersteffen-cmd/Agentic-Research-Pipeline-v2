@@ -6,9 +6,9 @@
   "risks": [
     {
       "id": "r1",
-      "heading": "Risks Related to our Business and Industry",
-      "category": null,
-      "theme": "other",
+      "heading": "Our operations can be difficult to predict because our results of operations may fluctuate in future periods.",
+      "category": "Risks Related to our Business and Industry",
+      "theme": "market",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -16,8 +16,8 @@
     },
     {
       "id": "r2",
-      "heading": "Our operations can be difficult to predict because our results of operations may fluctuate in future periods.",
-      "category": null,
+      "heading": "Our results of operations may be negatively impacted by unfavorable economic and market conditions and the uncertain geopolitical environment.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -26,8 +26,8 @@
     },
     {
       "id": "r3",
-      "heading": "Our results of operations may be negatively impacted by unfavorable economic and market conditions and the uncertain geopolitical environment.",
-      "category": null,
+      "heading": "Our revenue for a particular period is difficult to predict, and a shortfall in revenue may harm our results of operations.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -36,18 +36,8 @@
     },
     {
       "id": "r4",
-      "heading": "Our revenue for a particular period is difficult to predict, and a shortfall in revenue may harm our results of operations.",
-      "category": null,
-      "theme": "market",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r5",
       "heading": "Supply chain issues, including financial problems of contract manufacturers or component suppliers, or a shortage of adequate component supply or manufacturing capacity that increase our costs or cause a delay in our ability to fulfill orders, could have an adverse impact on our business and results of operations, and our failure to estimate customer demand properly or significant purchase commitments made in anticipation of such demand may result in excess or obsolete component supply or other charges, which could negatively impact our gross margins.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "supply_chain",
       "section": "Item 1A",
       "change": null,
@@ -80,9 +70,19 @@
       ]
     },
     {
-      "id": "r6",
+      "id": "r5",
       "heading": "We expect gross margin to vary over time, and our level of product gross margin may not be sustainable.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r6",
+      "heading": "Sales to the service provider and cloud market, including sales of AI infrastructure solutions to large cloud and hyperscaler customers, are especially volatile and may be concentrated among a limited number of customers, and weakness in orders from this industry may harm our results of operations or financial condition.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -91,8 +91,8 @@
     },
     {
       "id": "r7",
-      "heading": "Sales to the service provider and cloud market, including sales of AI infrastructure solutions to large cloud and hyperscaler customers, are especially volatile and may be concentrated among a limited number of customers, and weakness in orders from this industry may harm our results of operations or financial condition.",
-      "category": null,
+      "heading": "Disruption of or changes in our distribution model could harm our sales and margins.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -101,18 +101,8 @@
     },
     {
       "id": "r8",
-      "heading": "Disruption of or changes in our distribution model could harm our sales and margins.",
-      "category": null,
-      "theme": "market",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r9",
       "heading": "The markets in which we compete are intensely competitive, which could negatively impact our achievement of revenue growth.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -125,9 +115,9 @@
       ]
     },
     {
-      "id": "r10",
+      "id": "r9",
       "heading": "Inventory management relating to our sales to our two-tier distribution channel is complex, and excess inventory may harm our gross margins.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -144,9 +134,9 @@
       ]
     },
     {
-      "id": "r11",
+      "id": "r10",
       "heading": "Issues related to the development and use of artificial intelligence (AI) could give rise to legal and/or regulatory action, damage our reputation or otherwise materially harm our business.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -159,9 +149,9 @@
       ]
     },
     {
-      "id": "r12",
+      "id": "r11",
       "heading": "Our financial performance may be negatively impacted by demand for, and costs to deliver, our software subscription offerings; and interruptions or performance problems associated with these offerings, including interruptions or performance problems caused by third-party providers on which we rely, may negatively impact our business and financial results.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -174,9 +164,9 @@
       ]
     },
     {
-      "id": "r13",
+      "id": "r12",
       "heading": "We depend upon the development of new products and services, and enhancements to existing products and services, and if we fail to predict and respond to emerging technological trends and customers’ changing needs, our results of operations and market share may suffer.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -189,9 +179,9 @@
       ]
     },
     {
-      "id": "r14",
+      "id": "r13",
       "heading": "Changes in industry structure and market conditions could lead to charges related to discontinuances of certain of our products or businesses, asset impairments and workforce reductions or restructurings.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -204,9 +194,9 @@
       ]
     },
     {
-      "id": "r15",
+      "id": "r14",
       "heading": "Over the long term we intend to invest in engineering, sales, service and marketing activities, and in key priority areas, and these investments may achieve delayed, or lower than expected, benefits which could harm our results of operations.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -223,9 +213,9 @@
       ]
     },
     {
-      "id": "r16",
+      "id": "r15",
       "heading": "We have made and expect to continue to make acquisitions that could disrupt our operations and harm our results of operations.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -233,9 +223,19 @@
       "mitigations": []
     },
     {
-      "id": "r17",
+      "id": "r16",
       "heading": "Entrance into new or developing markets exposes us to additional competition and will likely increase demands on our service and support operations.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r17",
+      "heading": "If we do not successfully manage our strategic alliances, we may not realize the expected benefits from such alliances, and we may experience increased competition or delays in product development.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -244,8 +244,8 @@
     },
     {
       "id": "r18",
-      "heading": "If we do not successfully manage our strategic alliances, we may not realize the expected benefits from such alliances, and we may experience increased competition or delays in product development.",
-      "category": null,
+      "heading": "Product quality problems could lead to reduced revenue, gross margins, and net income.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -254,18 +254,8 @@
     },
     {
       "id": "r19",
-      "heading": "Product quality problems could lead to reduced revenue, gross margins, and net income.",
-      "category": null,
-      "theme": "market",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r20",
       "heading": "Due to the global nature of our operations, political or economic changes or other factors in a specific country or region could harm our results of operations or financial condition.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
@@ -278,9 +268,19 @@
       ]
     },
     {
-      "id": "r21",
+      "id": "r20",
       "heading": "We are exposed to the credit risk of some of our customers and to credit exposures in weakened markets, which could result in material losses.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
+      "theme": "financial",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r21",
+      "heading": "We are exposed to fluctuations in the market values of our portfolio investments and in interest rates; impairment of our investments could harm our earnings.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -289,8 +289,8 @@
     },
     {
       "id": "r22",
-      "heading": "We are exposed to fluctuations in the market values of our portfolio investments and in interest rates; impairment of our investments could harm our earnings.",
-      "category": null,
+      "heading": "We are exposed to fluctuations in currency exchange rates that could negatively impact our financial results and cash flows.",
+      "category": "Risks Related to our Business and Industry",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -299,18 +299,8 @@
     },
     {
       "id": "r23",
-      "heading": "We are exposed to fluctuations in currency exchange rates that could negatively impact our financial results and cash flows.",
-      "category": null,
-      "theme": "financial",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r24",
       "heading": "Failure to retain and recruit key personnel would harm our ability to meet key objectives.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "people",
       "section": "Item 1A",
       "change": null,
@@ -323,9 +313,9 @@
       ]
     },
     {
-      "id": "r25",
+      "id": "r24",
       "heading": "Adverse resolution of claims, litigation or governmental investigations may harm our results of operations or financial condition.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -333,9 +323,9 @@
       "mitigations": []
     },
     {
-      "id": "r26",
+      "id": "r25",
       "heading": "Our results of operations may be negatively impacted and damage to our reputation may occur due to the production and sale of counterfeit versions of our products.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -348,9 +338,9 @@
       ]
     },
     {
-      "id": "r27",
+      "id": "r26",
       "heading": "Changes in our provision for income taxes or adverse outcomes resulting from examination of our income tax returns could negatively impact our results.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -363,9 +353,9 @@
       ]
     },
     {
-      "id": "r28",
+      "id": "r27",
       "heading": "Our business and operations are especially subject to the risks of earthquakes, floods, and other natural catastrophic events (including as a result of global climate change).",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "climate_physical",
       "section": "Item 1A",
       "change": null,
@@ -373,9 +363,9 @@
       "mitigations": []
     },
     {
-      "id": "r29",
+      "id": "r28",
       "heading": "Terrorism, war, and other events may harm our business, results of operations or financial condition.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
@@ -383,9 +373,9 @@
       "mitigations": []
     },
     {
-      "id": "r30",
+      "id": "r29",
       "heading": "There can be no assurance that our results of operations or financial condition will not be negatively impacted by our incurrence of debt.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -393,9 +383,9 @@
       "mitigations": []
     },
     {
-      "id": "r31",
+      "id": "r30",
       "heading": "Our reputation and/or business could be negatively impacted by matters relating to environmental, social, and governance and/or our reporting of such matters.",
-      "category": null,
+      "category": "Risks Related to our Business and Industry",
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -403,7 +393,7 @@
       "mitigations": []
     },
     {
-      "id": "r32",
+      "id": "r31",
       "heading": "Our proprietary rights may prove difficult to enforce.",
       "category": "Risks Related to Intellectual Property",
       "theme": "regulation",
@@ -413,7 +403,7 @@
       "mitigations": []
     },
     {
-      "id": "r33",
+      "id": "r32",
       "heading": "We may be found to infringe on intellectual property rights of others.",
       "category": "Risks Related to Intellectual Property",
       "theme": "regulation",
@@ -423,7 +413,7 @@
       "mitigations": []
     },
     {
-      "id": "r34",
+      "id": "r33",
       "heading": "We rely on the availability of third-party licenses.",
       "category": "Risks Related to Intellectual Property",
       "theme": "supply_chain",
@@ -433,9 +423,19 @@
       "mitigations": []
     },
     {
+      "id": "r34",
+      "heading": "Cyber attacks, data breaches or other incidents impacting our solutions and IT environment may disrupt our operations, harm our results of operations or financial condition, and damage our reputation or otherwise materially harm our business; and cyber attacks, data breaches or other incidents on our customers’ or third-party providers’ networks, or in third-party products we use, could result in claims of liability against us, give rise to legal and/or regulatory action, damage our reputation or otherwise materially harm our business.",
+      "category": "Risks Related to Cybersecurity, Privacy, and Regulatory Requirements",
+      "theme": "cyber",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
       "id": "r35",
-      "heading": "Risks Related to Cybersecurity, Privacy, and Regulatory Requirements",
-      "category": "Risks Related to Intellectual Property",
+      "heading": "Vulnerabilities and critical security defects, prioritization decisions regarding remedying vulnerabilities or security defects, failure of third-party providers to remedy vulnerabilities or security defects, or customers not deploying security updates in a timely manner or deciding not to upgrade our solutions to those with security updates or security enhancements applied could result in claims of liability against us, damage our reputation, or otherwise materially harm our business.",
+      "category": "Risks Related to Cybersecurity, Privacy, and Regulatory Requirements",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -444,8 +444,8 @@
     },
     {
       "id": "r36",
-      "heading": "Cyber attacks, data breaches or other incidents impacting our solutions and IT environment may disrupt our operations, harm our results of operations or financial condition, and damage our reputation or otherwise materially harm our business; and cyber attacks, data breaches or other incidents on our customers’ or third-party providers’ networks, or in third-party products we use, could result in claims of liability against us, give rise to legal and/or regulatory action, damage our reputation or otherwise materially harm our business.",
-      "category": "Risks Related to Intellectual Property",
+      "heading": "Our actual or perceived failure to adequately protect and appropriately use data could result in claims of legal and/or regulatory action against us, damage our reputation, or otherwise materially harm our business.",
+      "category": "Risks Related to Cybersecurity, Privacy, and Regulatory Requirements",
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -454,9 +454,9 @@
     },
     {
       "id": "r37",
-      "heading": "Vulnerabilities and critical security defects, prioritization decisions regarding remedying vulnerabilities or security defects, failure of third-party providers to remedy vulnerabilities or security defects, or customers not deploying security updates in a timely manner or deciding not to upgrade our solutions to those with security updates or security enhancements applied could result in claims of liability against us, damage our reputation, or otherwise materially harm our business.",
-      "category": "Risks Related to Intellectual Property",
-      "theme": "cyber",
+      "heading": "Our business, results of operations, or financial condition could be materially harmed by evolving regulatory uncertainty or obligations applicable to our products and services.",
+      "category": "Risks Related to Cybersecurity, Privacy, and Regulatory Requirements",
+      "theme": "regulation",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
@@ -464,19 +464,9 @@
     },
     {
       "id": "r38",
-      "heading": "Our actual or perceived failure to adequately protect and appropriately use data could result in claims of legal and/or regulatory action against us, damage our reputation, or otherwise materially harm our business.",
-      "category": "Risks Related to Intellectual Property",
-      "theme": "cyber",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r39",
-      "heading": "Our business, results of operations, or financial condition could be materially harmed by evolving regulatory uncertainty or obligations applicable to our products and services.",
-      "category": "Risks Related to Intellectual Property",
-      "theme": "regulation",
+      "heading": "Our stock price may be volatile.",
+      "category": "Risks Related to Ownership of Our Stock",
+      "theme": "financial",
       "section": "Item 1A",
       "change": null,
       "prior_id": null,
