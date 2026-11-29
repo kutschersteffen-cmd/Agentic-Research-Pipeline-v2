@@ -162,3 +162,13 @@ def test_fallback_never_mixes_dimensions(gemini):
     dims = {(model, len(v)) for (_, model), v in store.rows.items()}
     assert ("gemini-embedding-001-eu@768", 768) in dims
     assert {d for m, d in dims if not m.startswith("gemini")} == {384}  # MiniLM's chunk and query rows
+
+
+def test_a_failing_client_build_falls_back_to_minilm(gemini, monkeypatch, caplog):
+    def broken(settings):
+        raise RuntimeError("`gcloud` is not on PATH")
+
+    monkeypatch.setattr(factory, "build_gemini_embed_client", broken)
+    with caplog.at_level(logging.WARNING):
+        assert _rank()[1]["embed_model"] == "embed"
+    assert "gcloud" in caplog.text

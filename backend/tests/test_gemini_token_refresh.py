@@ -1,4 +1,4 @@
-"""Gateway sign-in as the bank's reference client: token as api_key, api_version v1beta, token reused for a TTL and
+"""Gateway sign-in: token as api_key, api_version v1beta, token reused for a TTL and
 read again after it or after a 401/403 (LLM and embedding calls alike)."""
 
 import json
@@ -9,6 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 
 import pytest
+from google.genai import types
 from pydantic import BaseModel
 
 from arp.config import Settings
@@ -24,6 +25,8 @@ class Answer(BaseModel):
 class _Gateway(BaseHTTPRequestHandler):
     seen: list[tuple[str, str | None]] = []
     refuse: set[str] = set()  # tokens answered with 401
+    refuse_400: set[str] = set()  # tokens answered with Google's 400 for an expired API key
+    bad_request: set[str] = set()  # tokens answered with an ordinary 400
 
     def do_POST(self):  # noqa: N802 - http.server's name
         self.rfile.read(int(self.headers["Content-Length"]))
@@ -31,6 +34,11 @@ class _Gateway(BaseHTTPRequestHandler):
         _Gateway.seen.append((self.path, key))
         if key in _Gateway.refuse:
             status, body = 401, {"error": {"code": 401, "message": "token expired", "status": "UNAUTHENTICATED"}}
+        elif key in _Gateway.refuse_400:
+            status, body = 400, {"error": {"code": 400, "message": "API key expired. Please renew the API key.",
+                                           "status": "INVALID_ARGUMENT", "details": [{"reason": "API_KEY_INVALID"}]}}
+        elif key in _Gateway.bad_request:
+            status, body = 400, {"error": {"code": 400, "message": "Invalid JSON payload", "status": "INVALID_ARGUMENT"}}
         elif self.path.endswith(":batchEmbedContents"):
             status, body = 200, {"embeddings": [{"values": [0.5, 0.5]}]}
         else:
@@ -51,7 +59,7 @@ class _Gateway(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def gateway():
-    _Gateway.seen, _Gateway.refuse = [], set()
+    _Gateway.seen, _Gateway.refuse, _Gateway.refuse_400, _Gateway.bad_request = [], set(), set(), set()
     server = HTTPServer(("127.0.0.1", 0), _Gateway)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}"
@@ -125,12 +133,12 @@ def test_embeddings_refresh_the_same_way(tmp_path, gateway, clock):
 
 def test_factory_passes_the_ttl_to_llm_and_embedding_clients(tmp_path, monkeypatch):
     monkeypatch.setattr(factory, "load_token_provider", lambda spec: _Counting())
-    s = Settings(anthropic_api_key=None, gemini_api_key=None, cache_dir=tmp_path, gemini_base_url="https://bank-gateway.invalid",
+    s = Settings(anthropic_api_key=None, gemini_api_key=None, cache_dir=tmp_path, gemini_base_url="https://gateway.invalid",
                  gemini_token_provider="arp.platform.llm.gcloud_token:GcloudTokenProvider", llm_model="gemini-3.8-flash-eu")
-    assert s.gemini_token_ttl_seconds == 2700
+    assert s.gemini_token_ttl_seconds == 300
     llm, emb = factory.build_llm_client(s), factory.build_gemini_embed_client(s)
     for c in (llm, emb):
-        assert c._token_ttl == 2700 and c._http.api_version == "v1beta" and c._http.base_url == "https://bank-gateway.invalid"
+        assert c._token_ttl == 300 and c._http.api_version == "v1beta" and c._http.base_url == "https://gateway.invalid"
 
 
 def _fake_gcloud(tmp_path, body):
@@ -223,17 +231,68 @@ def test_a_hanging_embed_call_times_out_and_is_bounded(tmp_path, slow):
     assert client.embed(["a"], task_type="RETRIEVAL_DOCUMENT", dim=1) == [[1.0]]
     assert _Slow.seen[-1] == "/v1beta/models/gemini-embedding-001-eu:batchEmbedContents"
     _Slow.seen, _Slow.hang = [], 100
+    client._embed_http.retry_options = types.HttpRetryOptions(attempts=5, initial_delay=0.01, max_delay=0.05)  # fast backoff
     started = time.monotonic()
     with pytest.raises(_TIMEOUTS):
         client.embed(["a"], task_type="RETRIEVAL_DOCUMENT", dim=1)
-    assert len(_Slow.seen) == 2 and time.monotonic() - started < 8  # timeout_retries=1: two attempts, then raised
+    assert len(_Slow.seen) == 5 and time.monotonic() - started < 8  # the SDK's attempts, then raised
 
 
 def test_factory_passes_the_timeouts(tmp_path, monkeypatch):
     monkeypatch.setattr(factory, "load_token_provider", lambda spec: _Counting())
-    s = Settings(anthropic_api_key=None, gemini_api_key=None, cache_dir=tmp_path, gemini_base_url="https://bank-gateway.invalid",
+    s = Settings(anthropic_api_key=None, gemini_api_key=None, cache_dir=tmp_path, gemini_base_url="https://gateway.invalid",
                  gemini_token_provider="m:P", llm_model="gemini-3.8-flash-eu", gemini_timeout_seconds=90)
     assert (Settings().gemini_timeout_seconds, Settings().gemini_embed_timeout_seconds, Settings().gemini_timeout_retries) == (180, 30, 1)
     for c in (factory.build_llm_client(s), factory.build_gemini_embed_client(s)):
         assert c._http.timeout == 90_000 and c._embed_http.timeout == 30_000 and c._timeout_retries == 1
-        assert c._embed_http.retry_options.attempts == 2 and c._embed_http.base_url == "https://bank-gateway.invalid"
+        assert c._embed_http.retry_options.attempts == 5 and c._embed_http.base_url == "https://gateway.invalid"
+
+
+async def test_googles_400_for_an_expired_key_also_reads_a_new_token(tmp_path, gateway, clock):
+    client = _client(tmp_path, gateway, _Counting())
+    _Gateway.refuse_400 = {"tok-1"}
+    assert (await client.complete_structured(system="s", prompt="p", output_model=Answer))[0].value == 7
+    assert [k for _, k in _Gateway.seen] == ["tok-1", "tok-2"]
+
+
+async def test_an_ordinary_400_is_not_a_token_refusal(tmp_path, gateway, clock):
+    provider = _Counting()
+    client = _client(tmp_path, gateway, provider)
+    _Gateway.bad_request = {"tok-1"}
+    with pytest.raises(gemini_client.errors.ClientError):
+        await client.complete_structured(system="s", prompt="p", output_model=Answer)
+    assert provider.reads == 1
+
+
+def test_parallel_refusals_read_one_new_token(tmp_path, gateway, clock):
+    from concurrent.futures import ThreadPoolExecutor
+
+    provider = _Counting()
+    client = _client(tmp_path, gateway, provider, model="gemini-embedding-001-eu")
+    client.embed(["a"], task_type="RETRIEVAL_DOCUMENT", dim=2)
+    _Gateway.refuse = {"tok-1"}
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda _: client.embed(["a"], task_type="RETRIEVAL_DOCUMENT", dim=2), range(8)))
+    assert results == [[[0.5, 0.5]]] * 8
+    assert provider.reads == 2  # tok-1, then one replacement for all eight refusals
+
+
+def test_gcloud_provider_never_waits_for_input(tmp_path, monkeypatch):
+    _fake_gcloud(tmp_path, 'read answer && echo "tok-$answer" || { echo "reauth needed" >&2; exit 1; }')
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    with pytest.raises(RuntimeError, match="reauth needed"):
+        _ = GcloudTokenProvider().token
+
+
+def test_gcloud_provider_timeout_is_a_clear_error(tmp_path, monkeypatch):
+    import subprocess
+
+    _fake_gcloud(tmp_path, "echo x")
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+
+    def hang(*a, **kw):
+        raise subprocess.TimeoutExpired(cmd="gcloud", timeout=20)
+
+    monkeypatch.setattr(subprocess, "run", hang)
+    with pytest.raises(RuntimeError, match="did not answer within 20 s"):
+        _ = GcloudTokenProvider().token

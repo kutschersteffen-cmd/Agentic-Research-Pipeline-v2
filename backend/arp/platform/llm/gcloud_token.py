@@ -20,7 +20,12 @@ class GcloudTokenProvider:
         exe = shutil.which(self._command)
         if exe is None:
             raise RuntimeError(f"`{self._command}` is not on PATH; GcloudTokenProvider needs the Google Cloud CLI signed in.")
-        out = subprocess.run([exe, "auth", "print-access-token"], capture_output=True, text=True, timeout=60, check=False)
+        try:
+            # stdin closed: a gcloud that needs a re-login fails at once instead of waiting for an answer
+            out = subprocess.run([exe, "auth", "print-access-token"], capture_output=True, text=True, timeout=20,
+                                 stdin=subprocess.DEVNULL, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError("`gcloud auth print-access-token` did not answer within 20 s; run it by hand to sign in.") from exc
         if out.returncode != 0:
             raise RuntimeError(f"`gcloud auth print-access-token` failed with exit code {out.returncode}: {out.stderr.strip()[:200]}")
         return out.stdout.strip()

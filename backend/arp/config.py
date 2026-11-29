@@ -43,10 +43,11 @@ class Settings(BaseSettings):
         "401/403, so an expiring OAuth token is renewed. The module must be importable, e.g. on PYTHONPATH.",
     )
     gemini_token_ttl_seconds: int = Field(
-        default=2700,
+        default=300,
         ge=0,
-        description="How long a GeminiClient reuses a token from gemini_token_provider before reading it again (gcloud "
-        "access tokens live about an hour; 2700 s = 45 min). 0 reads it before every call.",
+        description="How long a GeminiClient reuses a token from gemini_token_provider before reading it again. gcloud "
+        "hands out its cached token until minutes before it expires, so this stays short (300 s); a refused token "
+        "(401/403, or 400 for an expired key) is replaced at once. 0 reads it before every call.",
     )
     gemini_timeout_seconds: float = Field(
         default=180.0,
@@ -262,7 +263,7 @@ class Settings(BaseSettings):
     gemini_embed_model: str = Field(
         default="gemini-embedding-001",
         description="Gemini embedding model for embed_model=gemini. A gateway may need its own name for it "
-        "(the bank's: gemini-embedding-001-eu).",
+        "(e.g. with a location suffix: gemini-embedding-001-eu).",
     )
     gemini_embed_dim: int = Field(
         default=768,
