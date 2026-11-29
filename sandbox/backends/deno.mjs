@@ -81,7 +81,7 @@ function takeWorker() {
   return next.catch(() => null).then((w) => (w && live.has(w) ? w : startWorkerd()));
 }
 
-async function runJs({ code, token, capabilities }) {
+async function runJs({ code, token, capabilities, max_result_bytes }) {
   const checked = checkCode(code);
   if (!checked.ok) return { status: "failed", result: null, error: checked.error };
   const run = openRun({ token, capabilities }, API_URL);
@@ -104,7 +104,8 @@ async function runJs({ code, token, capabilities }) {
   const exec = (async () => {
     const res = await fetch(`http://127.0.0.1:${await port}/`, {
       method: "POST",
-      body: JSON.stringify({ code, capabilities: Array.isArray(capabilities) ? capabilities : [], timeout_ms: WALL_MS + 5000 }),
+      body: JSON.stringify({ code, capabilities: Array.isArray(capabilities) ? capabilities : [], timeout_ms: WALL_MS + 5000,
+        max_result_bytes }),
     });
     const out = await res.json();
     if (out.error !== undefined) return { status: "failed", result: null, error: String(out.error) };
@@ -124,7 +125,7 @@ async function runJs({ code, token, capabilities }) {
   return out;
 }
 
-async function runPython({ code, sdk, token, capabilities }) {
+async function runPython({ code, sdk, token, capabilities, max_result_bytes }) {
   if (!tierB) return { status: "failed", result: null, error: pythonProblem.message };
   const checked = await tierB.check(code); // refused code does not use up the warm worker
   if (!checked.ok) return { status: "failed", result: null, error: checked.error, warnings: [] };
@@ -133,8 +134,10 @@ async function runPython({ code, sdk, token, capabilities }) {
   if (run.breach && out.status !== "timeout") {
     return { status: "failed", result: null, error: run.breach.error, breach: run.breach.breach, warnings: [] };
   }
-  // A single run keeps Tier A's 256 KB result cap; the harness already refused anything over 2 MB.
-  if (out.status === "done" && Buffer.byteLength(JSON.stringify(out.result ?? null)) > RESULT_LIMIT) {
+  // A single run keeps Tier A's 256 KB result cap; a multi-turn turn asks for 2 MB (max_result_bytes), which the
+  // harness already enforces ("output exceeds 2 MB").
+  const turn = max_result_bytes === 2097152;
+  if (!turn && out.status === "done" && Buffer.byteLength(JSON.stringify(out.result ?? null)) > RESULT_LIMIT) {
     return { status: "failed", result: null, error: "result exceeds 256 KB", warnings: [] };
   }
   return out;
