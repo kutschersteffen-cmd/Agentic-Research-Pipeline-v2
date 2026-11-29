@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { lazy, useState, useEffect } from "react";
 import { api } from "../api/client";
 import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
@@ -6,6 +6,8 @@ import { DraftingStudio } from "./steward/drafting";
 import { WorkbenchStudio } from "./steward/workbench";
 
 export { STAGE_TABS };
+
+const ClientOverlay = lazy(() => import("../features/stewardiq/ClientOverlay").then((x) => ({ default: x.ClientOverlay })));
 
 /** Which companies the house program covers (see backend stewardship/universe.py). */
 function HouseUniverse({ onChanged }: { onChanged: () => void }) {
@@ -50,8 +52,8 @@ function HouseUniverse({ onChanged }: { onChanged: () => void }) {
 }
 
 /** StewardIQ workspace: Selection Workbench and Outreach Drafting. */
-export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
-  const tab = initialTab === "drafting" ? "drafting" : "workbench";
+export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string; mandateId?: string }) {
+  const tab = initialTab === "drafting" || initialTab === "mandates" ? initialTab : "workbench";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
 
@@ -78,6 +80,7 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
       </nav>
       {tab === "workbench" && <WorkbenchStudio key={reloadKey} />}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
+      {tab === "mandates" && <ClientOverlay key={reloadKey} mandateId={mandateId} />}
     </div>
   );
 }

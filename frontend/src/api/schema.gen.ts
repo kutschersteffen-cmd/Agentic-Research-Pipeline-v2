@@ -4934,6 +4934,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Mandates
+         * @description The house first, then every client mandate (portfolios tagged `client:<id>`), in EUR.
+         */
+        get: operations["get_mandates_api_stewardship_mandates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates/{mandate_id}/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Exceptions */
+        get: operations["get_exceptions_api_stewardship_mandates__mandate_id__exceptions_get"];
+        put?: never;
+        /**
+         * Post Exception
+         * @description Record where a client departs from the house view for a company it holds.
+         */
+        post: operations["post_exception_api_stewardship_mandates__mandate_id__exceptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Exception Decision
+         * @description Adopt or decline a pending exception: an approver who did not record it (four-eyes).
+         */
+        post: operations["post_exception_decision_api_stewardship_mandates__mandate_id__exceptions__exception_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/mandates/{mandate_id}/overlay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overlay */
+        get: operations["get_overlay_api_stewardship_mandates__mandate_id__overlay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/monitoring/open-engagement": {
         parameters: {
             query?: never;
@@ -9249,6 +9327,60 @@ export interface components {
              */
             status: "resolved" | "false_positive";
         };
+        /** ClientException */
+        ClientException: {
+            /** Client Id */
+            client_id: string;
+            /** Company Id */
+            company_id: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision */
+            decision: string;
+            /** Exception Id */
+            exception_id: string;
+            /** Exception Type */
+            exception_type: string;
+            /** Note */
+            note: string;
+            /** Status */
+            status: string;
+            /** Theme */
+            theme: string | null;
+        };
+        /** ClientExceptionCreate */
+        ClientExceptionCreate: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Exception Type
+             * @enum {string}
+             */
+            exception_type: "exclusion_list" | "programme_override" | "threshold_override" | "reporting_overlay";
+            /** Note */
+            note: string;
+            /** Theme */
+            theme?: string | null;
+        };
+        /** ClientExceptionDecision */
+        ClientExceptionDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "adopt" | "decline";
+        };
+        /** ClientExceptionList */
+        ClientExceptionList: {
+            /** Exceptions */
+            exceptions: components["schemas"]["ClientException"][];
+        };
         /** CloseRequest */
         CloseRequest: {
             /** Company Id */
@@ -11677,6 +11809,29 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** Mandate */
+        Mandate: {
+            /** Aum Eur */
+            aum_eur: number;
+            /** Company Count */
+            company_count: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "house" | "client";
+            /** Label */
+            label: string;
+            /** Mandate Id */
+            mandate_id: string;
+            /** Portfolio Ids */
+            portfolio_ids: string[];
+        };
+        /** MandateList */
+        MandateList: {
+            /** Mandates */
+            mandates: components["schemas"]["Mandate"][];
+        };
         /** MapStandardsRequest */
         MapStandardsRequest: {
             /**
@@ -12129,6 +12284,51 @@ export interface components {
             funds: {
                 [key: string]: string;
             };
+        };
+        /** Overlay */
+        Overlay: {
+            /** Aum Eur */
+            aum_eur: number;
+            /** Company Count */
+            company_count: number;
+            /** Engaged Count */
+            engaged_count: number;
+            /** Exceptions */
+            exceptions: components["schemas"]["ClientException"][];
+            /** Holdings */
+            holdings: components["schemas"]["OverlayHolding"][];
+            /** House View Pct */
+            house_view_pct: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "house" | "client";
+            /** Label */
+            label: string;
+            /** Live Exception Count */
+            live_exception_count: number;
+            /** Mandate Id */
+            mandate_id: string;
+            /** Portfolio Ids */
+            portfolio_ids: string[];
+        };
+        /** OverlayHolding */
+        OverlayHolding: {
+            /** Company Id */
+            company_id: string;
+            /** Engaged */
+            engaged: boolean;
+            /** Exposure Eur */
+            exposure_eur: number;
+            /** Live Exceptions */
+            live_exceptions: number;
+            /** Name */
+            name: string;
+            /** Open Issues */
+            open_issues: number;
+            /** Weight Pct */
+            weight_pct: number;
         };
         /** OverrideBody */
         OverrideBody: {
@@ -25675,6 +25875,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeReport"];
+                };
+            };
+        };
+    };
+    get_mandates_api_stewardship_mandates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateList"];
+                };
+            };
+        };
+    };
+    get_exceptions_api_stewardship_mandates__mandate_id__exceptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientExceptionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_exception_api_stewardship_mandates__mandate_id__exceptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientExceptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientException"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_exception_decision_api_stewardship_mandates__mandate_id__exceptions__exception_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientExceptionDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientException"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overlay_api_stewardship_mandates__mandate_id__overlay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overlay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

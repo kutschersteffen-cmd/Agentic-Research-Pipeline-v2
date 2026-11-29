@@ -318,7 +318,7 @@ function App() {
             onPendingAskTaken={() => setAgentAsk(null)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
-        {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
+        {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
         {active === "engagement" && <EngagementDashboard />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}

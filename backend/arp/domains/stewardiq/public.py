@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import arp.domains.stewardiq.overlay as overlay
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from arp.rfp.store import project_out, project_summaries, questions_of
@@ -27,6 +28,7 @@ __all__ = [
     "from_portfolio",
     "load_sample",
     "normalize_actor_id",
+    "overlay",
     "project_out",
     "project_summaries",
     "questions_of",
