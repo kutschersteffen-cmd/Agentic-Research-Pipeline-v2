@@ -226,3 +226,28 @@ def test_a_single_turn_breach_is_reported(pg, client, standins, sent):  # AC-41 
     body = client.post("/api/agent/explorations", json={"question": "q", "tier": "python"}).json()
     assert (body["status"], body["breach"]) == ("failed", "unlisted_operation:universe_build")
     assert client.get(f"/api/agent/explorations/{body['id']}").json()["breach"] == "unlisted_operation:universe_build"
+
+
+@pytest.mark.parametrize("payload", [
+    {"value": "企" * 5000},  # json kind: the preview is ASCII-escaped in the prompt, 6 bytes per character
+    {"columns": [{"name": f"{i:02d}" + "n" * 400, "type": "string"} for i in range(50)], "rows": [["x"] * 50]},
+])
+def test_the_summary_never_passes_16384_bytes(payload):
+    kind, stored, _ = quant_loop.to_payload(payload)
+    summary = quant_loop.summarize("art_1", kind, stored, {"capabilities": [], "tool_calls": 0})
+    assert len(json.dumps(summary, sort_keys=True).encode()) <= 16384
+    assert summary["truncated"] is True
+
+
+def test_a_model_failure_after_turn_1_stores_what_ran(pg, client, standins, sent):
+    res = _run(client, standins, [_code("rows:2"), {"error": "model overloaded"}], max_turns=3)
+    assert res.status_code == 200
+    body = res.json()
+    assert (body["status"], body["error"]) == ("failed", "model call for turn 2 failed: model overloaded")
+    assert len(body["turns"]) == 1 and body["turns"][0]["artifact_id"]
+    assert body["result"] is None and body["code"] == "rows:2"
+    assert _artifact(pg, body["turns"][0]["artifact_id"])["row_count"] == 2
+
+
+def test_a_model_failure_on_turn_1_is_502(client, standins, sent):
+    assert _run(client, standins, [{"error": "model overloaded"}], max_turns=3).status_code == 502

@@ -173,8 +173,24 @@ def _fit(summary: dict) -> dict:
         rows.pop()
     while len(columns) > SUMMARY_COLUMNS and size() > SUMMARY_BYTES:
         columns.pop()
+    _shrink(summary, size)
     summary["truncated"] = True
     return summary
+
+
+def _shrink(summary: dict, size) -> None:
+    """Still too big after the drops (a long preview, non-ASCII text, long column names): halve the preview, then cut
+    column names shorter and shorter, then drop columns, until the sorted JSON's encoded bytes fit."""
+    while size() > SUMMARY_BYTES and summary.get("preview"):
+        summary["preview"] = summary["preview"][: len(summary["preview"]) // 2]
+    columns = summary.get("columns", [])
+    limit = SAMPLE_CHARS
+    while size() > SUMMARY_BYTES and limit:
+        for c in columns:
+            c["name"] = c["name"][:limit]
+        limit //= 2
+    while size() > SUMMARY_BYTES and columns:
+        columns.pop()
 
 
 def summarize(artifact_id: str, kind: str, payload: Any, provenance: dict) -> dict:
@@ -277,7 +293,14 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
     total, model, cap = 0.0, None, settings.exploration_max_cost_usd
     end = None
     for index in range(max_turns):
-        action, model, cost = await next_action(settings, build_prompt(question, tier, turns, max_turns), llm)
+        try:
+            action, model, cost = await next_action(settings, build_prompt(question, tier, turns, max_turns), llm)
+        except RuntimeError as exc:
+            if not turns:
+                raise  # nothing ran yet: the route answers 502 as on the single-turn path
+            end = _stopped(("failed", f"model call for turn {index + 1} failed: {exc}", None), turns, artifacts, outputs)
+            end["result"] = None
+            break
         total += cost
         if action.action == "finish":
             end = _finish(action, turns, artifacts, outputs)
