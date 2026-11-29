@@ -72,3 +72,11 @@ def test_chunk_ids_are_unique_including_on_the_pathological_fixture():
 
     ids = [c.chunk_id for c in chunks]
     assert len(set(ids)) == len(ids)
+
+
+def test_long_single_paragraph_10k_chunks_without_error():
+    # nltk 3.10's 5 s ReDoS timeout made Punkt raise TimeoutError on text like this (8 MB, no blank lines).
+    text = "The Company produces industrial gases. Revenue grew 4.2% in fiscal 2025 vs. 2024. " * 100_000
+    doc = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="t", full_text=text)
+    chunks = chunk_document(doc)
+    assert chunks[0].char_start == 0 and chunks[-1].char_end == len(text)
