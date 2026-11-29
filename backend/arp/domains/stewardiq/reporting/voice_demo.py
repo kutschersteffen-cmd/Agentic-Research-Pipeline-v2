@@ -48,13 +48,13 @@ def voice_demo_seed(dsn: str) -> dict[str, int]:
             )
             s.execute(
                 text("INSERT INTO stw_engagements (engagement_id, source, external_id, company_id, company_uuid, "
-                     "status, interaction_class) VALUES (:k, :src, :k, :k, :uuid, 'open', :cls)"),
+                     "status, interaction_class, theme) VALUES (:k, :src, :k, :k, :uuid, 'open', :cls, 'voice_demo')"),
                 {"k": key, "src": SOURCE, "uuid": company_uuid, "cls": klass},
             )
             s.execute(
                 text("INSERT INTO stw_objectives (objective_id, source, external_id, engagement_id, description, "
-                     "status, ambition_level) VALUES (:o, :src, :o, :k, :d, 'in_progress', :amb)"),
-                {"o": f"{key}_o1", "src": SOURCE, "k": key, "d": desc, "amb": ambition},
+                     "status, ambition_level, objective_type) VALUES (:o, :src, :o, :k, :d, 'in_progress', :amb, :typ)"),
+                {"o": f"{key}_o1", "src": SOURCE, "k": key, "d": desc, "amb": ambition, "typ": ambition.lower()},
             )
             if level is None:
                 continue

@@ -371,3 +371,21 @@ def test_ac48_ac49_no_migration_no_orm_class():
 def test_ac59_no_llm_in_reporting():
     src = "\n".join(p.read_text() for p in (REPO / "backend/arp/domains/stewardiq/reporting").glob("*.py"))
     assert "arp.llm" not in src and "arp.platform.llm" not in src
+
+
+@needs_pg
+def test_house_report_reads_the_voice_demo_rows(api):
+    r = api("GET", "/../report", "tv")
+    assert r.status_code == 200, r.text
+
+
+def test_markdown_pdf_keeps_every_string_closed():
+    """Review blocker: a long line with brackets must not leave a PDF string open."""
+    from arp.domains.stewardiq.reporting.render import render_markdown_pdf
+
+    long = "- Charlie Chemicals SE: outputs: " + "Letters (two) and meetings (three) with the board. " * 8
+    pdf = render_markdown_pdf(f"# Brief\n\n{long}\n{long}\nEnd line (last).")
+    ops = [ln for ln in pdf.split(b"\n") if ln.endswith(b"Tj T*")]
+    assert ops and all(ln.startswith(b"(") and ln.endswith(b") Tj T*") for ln in ops)
+    text = b"".join(ln[1:-7] for ln in ops).replace(b"\\(", b"(").replace(b"\\)", b")")
+    assert text.count(b"(two)") == 16 and b"End line (last)." in text

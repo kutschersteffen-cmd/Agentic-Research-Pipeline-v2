@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
@@ -109,6 +109,11 @@ function LayerB() {
   const [text, setText] = useState("");
   const [flags, setFlags] = useState<Flag[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [savedText, setSavedText] = useState<string | null>(null);
+  // What the current text was generated with: a draft records that, not later changes to the controls.
+  const [used, setUsed] = useState<{ framework: Framework; toggles: Toggles } | null>(null);
+  // Set synchronously on click, so a double click cannot save the same text twice.
+  const saving = useRef(false);
   const runs = useQuery({
     queryKey: ["stewardiq", "layer-b-runs"],
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/reporting/layer-b/runs")).runs,
@@ -133,20 +138,30 @@ function LayerB() {
     mutationFn: async () => unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b", { body: { framework, toggles } })),
     onSuccess: (d) => {
       setText(d.markdown);
+      setUsed({ framework: d.framework as Framework, toggles: d.toggles as Toggles });
       setFlags(d.e8_flags as Flag[]);
       setError(null);
     },
     onError: (e: Error) => setError(e.message),
   });
   const save = useMutation({
-    mutationFn: async () =>
-      unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs", { body: { framework, toggles, markdown: text } })),
-    onSuccess: () => {
+    mutationFn: async (markdown: string) =>
+      unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs", { body: { ...(used ?? { framework, toggles }), markdown } })),
+    onSuccess: (_run, markdown) => {
       setError(null);
+      setSavedText(markdown);
       qc.invalidateQueries({ queryKey: ["stewardiq", "layer-b-runs"] });
     },
     onError: (e: Error) => setError(e.message),
+    onSettled: () => {
+      saving.current = false;
+    },
   });
+  const saveDraft = () => {
+    if (saving.current || text === savedText) return;
+    saving.current = true;
+    save.mutate(text);
+  };
   const ratify = useMutation({
     mutationFn: async (id: string) =>
       unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs/{run_id}/ratify", { params: { path: { run_id: id } } })),
@@ -190,8 +205,8 @@ function LayerB() {
       />
       <div className="toolbar">
         <span role="status" className={flags.length ? "error-text" : "muted"}>E8 style check: {e8Label(flags)}</span>
-        <button disabled={!canWrite || !text.trim() || save.isPending} onClick={() => save.mutate()}>
-          Save draft
+        <button disabled={!canWrite || !text.trim() || save.isPending || text === savedText} onClick={saveDraft}>
+          {text === savedText ? "Saved" : "Save draft"}
         </button>
       </div>
       {flags.length > 0 && (

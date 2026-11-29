@@ -3,19 +3,26 @@
 from __future__ import annotations
 
 import io
+import textwrap
 
 from arp.core.errors import NotConfigured
 
 _LINES_PER_PAGE = 52  # title + summary + 50 rows fit on the first page
+_WIDTH = 120  # characters per printed line at 9 pt Helvetica on A4
 
 
 def _pdf_escape(line: str) -> str:
     latin = line.encode("latin-1", errors="replace").decode("latin-1")
-    return latin.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")[:150]
+    return latin.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _wrap(lines: list[str]) -> list[str]:
+    """Long lines continue on the next printed line instead of running off the page."""
+    return [part for line in lines for part in (textwrap.wrap(line, _WIDTH, subsequent_indent="  ") or [""])]
 
 
 def render_pdf(lines: list[str]) -> bytes:
-    """A PDF 1.4 with Helvetica text, uncompressed, one page per 52 lines."""
+    """A PDF 1.4 with Helvetica text, uncompressed, one page per 52 lines, each line printed whole."""
     pages = [lines[i : i + _LINES_PER_PAGE] for i in range(0, len(lines), _LINES_PER_PAGE)] or [[]]
     font_obj = 3 + 2 * len(pages)
     objs: list[bytes] = [
@@ -52,7 +59,7 @@ def render_pdf(lines: list[str]) -> bytes:
 def render_markdown_pdf(markdown: str) -> bytes:
     lines = markdown.splitlines()
     title = next((ln.lstrip("# ").strip() for ln in lines if ln.startswith("# ")), "FIR VOICE report")
-    return render_pdf([title, "", *[ln for ln in lines if not ln.startswith("# ")]])
+    return render_pdf(_wrap([title, "", *[ln for ln in lines if not ln.startswith("# ")]]))
 
 
 def render_markdown_pptx(markdown: str) -> bytes:
