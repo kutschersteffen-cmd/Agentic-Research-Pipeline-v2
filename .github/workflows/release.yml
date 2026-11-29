@@ -1,6 +1,6 @@
 name: Release frontend
 
-# The built one-port frontend (VITE_API_BASE=.) as a release file, so the bank Jupyter needs no frontend build:
+# The built one-port frontend (VITE_API_BASE=.) as a release file, so the corporate Jupyter needs no frontend build:
 # `tar -xzf arp-frontend-<tag>.tar.gz -C frontend` gives frontend/dist with a RELEASE file, which
 # scripts/launch_jupyter.sh up serves as it is. A pushed v* tag attaches the file to that tag's GitHub release;
 # a manual run only keeps it as a workflow artifact.

@@ -1,4 +1,4 @@
-# pip constraints for the bank install: the exact versions CI ran green on Python 3.12 and 3.14.
+# pip constraints for the corporate install: the exact versions CI ran green on Python 3.12 and 3.14.
 #
 #   pip install -c backend/constraints.txt -e "backend[all,postgres,models]"
 #

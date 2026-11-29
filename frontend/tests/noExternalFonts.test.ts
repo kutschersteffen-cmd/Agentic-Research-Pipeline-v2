@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
-// The bank proxy can leave a request to fonts.googleapis.com hanging, and a stylesheet link in
+// A corporate proxy can leave a request to fonts.googleapis.com hanging, and a stylesheet link in
 // <head> blocks the first paint until it answers. Fonts ship with the app instead.
 const read = (rel: string): string => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 
