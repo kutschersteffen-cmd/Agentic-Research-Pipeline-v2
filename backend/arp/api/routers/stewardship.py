@@ -10,6 +10,7 @@ from arp.api.routers import (
     stewardship_outreach,
     stewardship_policies,
     stewardship_reporting,
+    stewardship_war_room,
 )
 
 router = APIRouter()
@@ -18,3 +19,4 @@ router.include_router(stewardship_monitoring.router)
 router.include_router(stewardship_reporting.router)
 router.include_router(stewardship_outreach.router)
 router.include_router(stewardship_mandates.router)
+router.include_router(stewardship_war_room.router)
