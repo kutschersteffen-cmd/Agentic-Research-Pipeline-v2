@@ -47,9 +47,12 @@ test("F2: no amber wash on a waiting Argus row", () => assert.doesNotMatch(css, 
 test("F5: the start page's orb is capped at 320px", () => assert.match(css, /min\(100cqw, 100cqh, 320px\)/));
 
 test("F2/F13: the new status dots are square markers, as the design system says", () => {
-  for (const sel of [".proposed-tag::before", ".status-dot::before"]) {
+  for (const sel of [".review-controls .proposed-tag::before", ".status-dot::before"]) {
     const i = css.indexOf(`${sel} {`);
     assert.ok(i >= 0, sel);
     assert.doesNotMatch(css.slice(i, css.indexOf("}", i)), /border-radius/);
   }
 });
+
+test("F3: a flow that fades at an edge draws its focus ring inside the box", () =>
+  assert.match(css, /\.hub-flow:is\(\[data-more-start\], \[data-more-end\]\):focus-visible \{ outline-offset: -2px; \}/));

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
-import { WorkspaceOverview, centreStep } from "../src/pages/ProcessHub";
+import { StartPage, WorkspaceOverview, centreStep } from "../src/pages/ProcessHub";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
@@ -47,6 +47,7 @@ describe("StewardIQ workspace status (F9) and process boards (F3)", () => {
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{}, {}] } as never);
     const { container } = render(<WorkspaceOverview id="stewardiq" />);
     expect(await screen.findByText("4 items to ratify · 2 engagements")).toBeTruthy();
+    expect(screen.queryByText("no activity yet")).toBeNull(); // the process rows do not contradict the count
     const board = container.querySelector<HTMLElement>(".hub-flow");
     expect(board).not.toBeNull();
     Object.defineProperty(board!, "scrollWidth", { configurable: true, value: 900 });
@@ -54,6 +55,20 @@ describe("StewardIQ workspace status (F9) and process boards (F3)", () => {
     fireEvent.scroll(board!);
     expect(board!.hasAttribute("data-more-end")).toBe(true);
     expect(board!.hasAttribute("data-more-start")).toBe(false);
+  });
+});
+
+describe("StewardIQ card on the start page (F9)", () => {
+  it("counts triage items and engagements instead of No runs yet", async () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
+    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
+    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
+    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
+    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 4 } as never);
+    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{}, {}] } as never);
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
+    render(<StartPage />);
+    expect(await screen.findByText("4 items to ratify · 2 engagements")).toBeTruthy();
   });
 });
 

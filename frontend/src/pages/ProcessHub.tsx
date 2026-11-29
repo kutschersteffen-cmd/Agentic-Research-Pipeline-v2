@@ -99,7 +99,9 @@ function useStewardCounts(on: boolean): string | null {
  * screen readers. */
 function WorkspaceCard({ w, runs, flow, known }: { w: Workspace; runs: RunManifest[] | null; flow: StewardshipFlow | null; known: boolean }) {
   const v = cardView(w, runs, flow, new Date());
-  const { word, tone } = v.status;
+  // StewardIQ leaves no run: when nothing else is said, the card counts its triage items and engagements.
+  const counted = useStewardCounts(w.id === "stewardiq");
+  const { word, tone } = v.status.tone === "idle" && counted ? { ...v.status, word: counted } : v.status;
   // Running: name the step and where it sits; every other detail stays as cardStatus() gives it.
   const detail = (tone === "now" && runningDetail(w, runs, flow)) || v.status.detail;
   const n = w.processes.length;
@@ -461,7 +463,7 @@ function attentionStep(states: StepState[]): number {
 
 /** One process drawn as its steps in order: each card carries the step's live
  * state and what it hands on; a click opens its details panel under the flow. */
-export function ProcessFlow({ p, runs, flow, activity, foldable = true, flowSettled = flow !== null, runsSettled = runs !== null }: { p: Process; runs: RunManifest[] | null; flow: StewardshipFlow | null; activity: Activity | null; foldable?: boolean; flowSettled?: boolean; runsSettled?: boolean }) {
+export function ProcessFlow({ p, runs, flow, activity, foldable = true, flowSettled = flow !== null, runsSettled = runs !== null, quiet = false }: { quiet?: boolean; p: Process; runs: RunManifest[] | null; flow: StewardshipFlow | null; activity: Activity | null; foldable?: boolean; flowSettled?: boolean; runsSettled?: boolean }) {
   const state = runs ? processState(p, runs, flow, activity) : null;
   const [open, setOpen] = useState<number | null>(null);
   // While a panel is open the flow keeps the fold it had when the panel opened, so a poll never folds it away under the reader.
@@ -540,7 +542,7 @@ export function ProcessFlow({ p, runs, flow, activity, foldable = true, flowSett
       <div className="section-heading">
         <h2 id={`process-${p.id}`}>{p.title}</h2>
         <span className="hub-process-meta">
-          {state && (
+          {state && !(quiet && state === "idle") && (
             <span className="hub-process-state">
               <span className={`hub-mark hub-mark-${state}`} aria-hidden />
               <span className={`hub-status-${state}`}>{STATE_LABEL[state]}</span>
@@ -784,7 +786,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
           </p>
         ))}
         {w.processes.map((p) => (
-          <ProcessFlow key={p.id} p={p} runs={runs} flow={flow} activity={activity} flowSettled={flow !== null || flowError !== null} runsSettled={runs !== null || error !== null} />
+          <ProcessFlow key={p.id} p={p} runs={runs} flow={flow} activity={activity} flowSettled={flow !== null || flowError !== null} runsSettled={runs !== null || error !== null} quiet={counted !== null} />
         ))}
         <HandoffLegend />
       </div>

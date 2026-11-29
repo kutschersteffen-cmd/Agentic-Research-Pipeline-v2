@@ -659,8 +659,8 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
   font-size: var(--text-xs);
   font-weight: 600;
 }
-/* A small square (markers are square in this system) says "waiting on a person"; it takes the tag's own border colour, so the signal amber stays on the tag. */
-.proposed-tag::before { content: ""; display: inline-block; margin-right: var(--s-1_5); vertical-align: middle; border: 3px solid; border-color: inherit; }
+/* In a decision cell, a small square (markers are square in this system; other tags carry their own ✎) says "waiting on a person"; it takes the tag's own border colour, so the signal amber stays on the tag. */
+.review-controls .proposed-tag::before { content: ""; display: inline-block; margin-right: var(--s-1_5); vertical-align: middle; border: 3px solid; border-color: inherit; }
 .proposed > .proposed-tag { display: table; }
 .wb-new-trigger.proposed-tag { margin: 0 var(--s-1_5) 0 0; white-space: nowrap; }
 /* Phone: the cell shows only ~130px beside the pinned Name, so the tag sits above the counts, not beside them. */
@@ -1683,6 +1683,7 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 .hub-flow[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 .hub-flow[data-more-start] { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
 .hub-flow[data-more-start][data-more-end] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.hub-flow:is([data-more-start], [data-more-end]):focus-visible { outline-offset: -2px; } /* the fade mask would clip a ring drawn outside the box */
 .hub-flow[data-dragging], .hub-flow[data-dragging] * { cursor: grabbing; user-select: none; }
 .hub-flow-item { min-width: 0; position: relative; display: flex; zoom: var(--fz, 1); }
 /* The arrow into each step after the first, as on the extraction pipeline. */
