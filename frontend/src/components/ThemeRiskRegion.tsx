@@ -39,10 +39,13 @@ export function ThemeRiskRegion({ runId, results }: { runId: string; results: un
     };
   }, [runId, results]);
 
-  const rows = risk && risk !== "error" ? risk.results.filter((r) => !only || r.label === only) : [];
+  const data = risk && risk !== "error" ? risk : null;
+  // A refresh can drop the chosen label's count to 0, which removes its chip: then show all rows.
+  const active = data && only && data.counts[only] > 0 ? only : null;
+  const rows = data ? data.results.filter((r) => !active || r.label === active) : [];
 
   return (
-    <section className="card" aria-labelledby="risk-exposure-heading">
+    <section className="card risk-exposure" aria-labelledby="risk-exposure-heading">
       <h2 id="risk-exposure-heading">Risk exposure</h2>
       {risk === null && <p className="muted">Loading…</p>}
       {risk === "error" && <p className="error-text">Risk results could not be loaded.</p>}
@@ -51,7 +54,7 @@ export function ThemeRiskRegion({ runId, results }: { runId: string; results: un
         <>
           <div role="group" aria-label="Filter by exposure" className="filter-chips risk-filter">
             {LABELS.filter(([k]) => risk.counts[k] > 0).map(([k, text]) => (
-              <button key={k} type="button" className="filter-chip" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)}>
+              <button key={k} type="button" className="filter-chip" aria-pressed={active === k} onClick={() => setOnly(active === k ? null : k)}>
                 {`${text} ${risk.counts[k]}`}
               </button>
             ))}
