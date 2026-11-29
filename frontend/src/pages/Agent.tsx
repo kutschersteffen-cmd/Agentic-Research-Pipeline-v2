@@ -120,8 +120,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
   const fixed = refine.doc !== null || presentSel !== null; // the composer talks to one document: no mode buttons
   const copy = refine.doc ? REFINE_COPY : presentSel ? PRESENT_TURN_COPY : COMPOSER_COPY[mode];
-  const sending = refine.doc ? refine.busy : presentSel ? present.busy || busy : busy;
-  const closed = sending || (refine.doc !== null && refine.turns === null); // a Refine thread's history must load first
+  // A Present thread that is gathering, building or failed has nothing to chat about: closed, but not sending.
+  const sending = refine.doc ? refine.busy : presentSel ? (present.busy && present.kind !== null) || busy : busy;
+  const closed = sending || (refine.doc !== null && refine.turns === null) // a Refine thread's history must load first
+    || (presentSel !== null && present.kind === null);
 
   const loadInbox = useCallback(() => {
     api.getAgentInbox().then(setInbox).catch((e: Error) => setError(`The inbox could not be loaded: ${e.message}.`));

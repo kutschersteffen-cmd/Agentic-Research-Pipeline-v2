@@ -246,6 +246,8 @@ describe("a Present thread", () => {
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText("Gathering failed")).toBeTruthy();
+    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement; // closed, not "Sending…"
+    expect(send.disabled).toBe(true);
     expect(await screen.findByText(/Present threads could not be loaded/)).toBeTruthy();
     expect(within(stage()).getByText("The storyline shows here once the sources are gathered.")).toBeTruthy();
   });
