@@ -37,6 +37,15 @@ def _clamp(p: int, n: int) -> int:
     return max(0, min(p, n))
 
 
+def _artifact_data(a) -> object:
+    """An artifact as live pointers see it (`/artifacts/<artifact_id>/...`): its payload_json, a table's rows as
+    objects keyed by column name so `live.rows_of` reads them unchanged (hardened-execution-sandbox AC-11)."""
+    if a.kind != "table":
+        return a.payload_json
+    names = [c["name"] for c in a.payload_json["columns"]]
+    return {"columns": a.payload_json["columns"], "rows": [dict(zip(names, r, strict=False)) for r in a.payload_json["rows"]]}
+
+
 class BoardStore:
     def __init__(self, dsn: str):
         from arp.db.postgres import get_engine
@@ -61,11 +70,13 @@ class BoardStore:
     def thread_data(self, thread_kind: str, thread_id: str) -> dict:
         """The thread data for a draw (spec "Drawing"): a plan's, or an exploration's question, status and result."""
         if thread_kind == "exploration":
-            from arp.db.agent_models import AgentExploration
+            from arp.db.agent_models import AgentArtifact, AgentExploration
 
             with Session(self.engine) as s:
                 e = s.get(AgentExploration, uuid.UUID(thread_id))
-                return {"question": e.question, "status": e.status, "result": e.result}
+                arts = s.scalars(select(AgentArtifact).where(AgentArtifact.exploration_id == e.id)).all()
+                return {"question": e.question, "status": e.status, "result": e.result,
+                        "artifacts": {a.artifact_id: _artifact_data(a) for a in arts}}
         return self.plan_data(thread_id)
 
     def plan_data(self, plan_id: str) -> dict:

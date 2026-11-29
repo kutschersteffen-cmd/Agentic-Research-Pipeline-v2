@@ -36,6 +36,9 @@ def _out(row: AgentExploration) -> dict[str, Any]:
     out["id"] = str(row.id)
     out["cost_usd"] = float(row.cost_usd or 0)
     out["label"] = "accepted" if row.accepted_at else "exploratory"
+    out["turns"] = row.turns_json or []  # multi-turn only (hardened-execution-sandbox Slice 3)
+    out["narrative_unverified"] = row.narrative_unverified or []
+    out["warnings"] = out["turns"][-1].get("warnings", []) if out["turns"] else []
     return out
 
 
@@ -79,7 +82,7 @@ class ExplorationStore:
         """Stores the exploration; `source_ask_id` is the ask whose `Explore` sent the question."""
         row = AgentExploration(
             id=uuid.uuid4(), question=question, code=code, status=run["status"], result=run["result"],
-            error=run["error"], tool_calls=run["tool_calls"], model=model, cost_usd=Decimal(repr(cost_usd)),
+            error=run["error"], tool_calls=run["tool_calls"], breach=run.get("breach"), model=model, cost_usd=Decimal(repr(cost_usd)),
             created_at=datetime.now(UTC), source_ask_id=source_ask_id)
         with Session(self.engine, expire_on_commit=False) as s, s.begin():
             s.add(row)
@@ -144,31 +147,58 @@ ARP's ontology:
 """ + compact_skeleton()
 
 
+class PythonExplorationCode(BaseModel):
+    code: str = Field(description="A Python script that assigns the answer to RESULT.")
+
+
+PYTHON_SYSTEM = """You write Python that answers a question over ARP's data (spec hardened-execution-sandbox, Tier B). It
+runs in Pyodide with no network, no file system outside memory and no secrets, and with numpy, pandas, scipy,
+statsmodels and pydantic available. ARP's data comes only from the functions of the module `am_sdk` (already imported)
+declared below; each takes one dict of arguments (or keywords) and returns JSON-like dicts and lists. Call only those.
+
+Rules:
+- Assign the answer to the top-level variable `RESULT`. A pandas DataFrame becomes a list of records, numpy values plain
+  numbers, dates ISO strings and NaN or Inf null. Keep it under 256 KB.
+- At most 500 lines and 50 `am_sdk` calls. Do not loop forever: the run stops after 60 seconds.
+- Do not import socket, subprocess, ssl, http, urllib, requests, httpx, ctypes, cffi, multiprocessing, js or pyodide.ffi.
+- A function returns None when ARP has nothing for the arguments; handle None.
+- Never invent figures: every number in RESULT comes from an `am_sdk` result or computation on one.
+- The functions compute nothing with a model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical
+  functions; call `resolve_entities` first to turn a name into one. A refused call raises with the rule it broke.
+
+ARP's ontology:
+""" + compact_skeleton()
+
+
 def declarations() -> str:
     """The sandbox lane as TypeScript declarations, generated from the `agent-semantic` routes' OpenAPI schema (D14)."""
     return openapi_sdk.artifacts()["declarations"]
 
 
-def build_prompt(question: str, retry: tuple[str, str] | None = None) -> str:
-    prompt = f"Methods available to your code:\n```ts\n{declarations()}\n```\n\nQuestion: {question}"
+def build_prompt(question: str, retry: tuple[str, str] | None = None, tier: str = "js") -> str:
+    lang = "python" if tier == "python" else "js"
+    sdk = f"```python\n{openapi_sdk.artifacts()['am_sdk']}```" if tier == "python" else f"```ts\n{declarations()}\n```"
+    prompt = f"{'Functions' if tier == 'python' else 'Methods'} available to your code:\n{sdk}\n\nQuestion: {question}"
     if retry:
         code, error = retry
-        prompt += f"\n\nYour previous code did not parse:\n```js\n{code}\n```\nError: {error}\nWrite it again so it parses."
+        prompt += f"\n\nYour previous code did not parse:\n```{lang}\n{code}\n```\nError: {error}\nWrite it again so it parses."
     return prompt
 
 
 async def write_code(settings: Settings, question: str, *, llm: LLMClient | None = None,
-                     retry: tuple[str, str] | None = None) -> tuple[str, str, float]:
+                     retry: tuple[str, str] | None = None, tier: str = "js") -> tuple[str, str, float]:
     """(code, model, cost) for the question from one model call; `retry` is the (code, error) that did not parse.
-    With stand-ins, entry 1 of explore.json answers the first attempt and entry 2 the retry."""
+    With stand-ins, entry 1 of explore.json answers the first attempt and entry 2 the retry (Python for tier python)."""
     if settings.standins_dir is not None:
         return standins.exploration_code(settings.standins_dir, question, 2 if retry else 1), "stand-in", 0.0
     from arp.llm.factory import build_llm_client
     from arp.platform.cost_tracker import estimate_cost_usd
 
     llm = llm or build_llm_client(settings)
-    out, usage = await llm.complete_structured(system=SYSTEM, prompt=build_prompt(question, retry),
-                                               output_model=ExplorationCode)
+    python = tier == "python"
+    out, usage = await llm.complete_structured(system=PYTHON_SYSTEM if python else SYSTEM,
+                                               prompt=build_prompt(question, retry, tier),
+                                               output_model=PythonExplorationCode if python else ExplorationCode)
     model = usage.model or settings.llm_model
     return out.code, model, estimate_cost_usd(model, usage)
 
@@ -179,25 +209,27 @@ def _parse_error(checked: dict) -> str | None:
 
 
 async def run_question(settings: Settings, question: str, principal: Principal, *,
-                       llm: LLMClient | None = None) -> tuple[str, str, float, dict[str, Any]]:
-    """Writes code for the question (one retry when it does not parse) and runs it in the sandbox:
+                       llm: LLMClient | None = None, tier: str = "js") -> tuple[str, str, float, dict[str, Any]]:
+    """Writes code for the question (one retry when it does not parse) and runs it in the sandbox tier:
     (code, model, cost, run), `run` as `sandbox.execute` returns it."""
-    code, model, cost = await write_code(settings, question, llm=llm)
-    error = _parse_error(await sandbox.check(code, settings))
+    code, model, cost = await write_code(settings, question, llm=llm, tier=tier)
+    error = _parse_error(await sandbox.check(code, settings, tier))
     if error:
-        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error))
+        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), tier=tier)
         cost += retry_cost
-        error = _parse_error(await sandbox.check(code, settings))
+        error = _parse_error(await sandbox.check(code, settings, tier))
     if error:
-        return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": []}
-    return code, model, cost, await sandbox.execute(code, principal, settings)
+        return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": [], "warnings": []}
+    return code, model, cost, await sandbox.execute(code, principal, settings, tier)
 
 
 async def explore(store: ExplorationStore, settings: Settings, question: str, principal: Principal, *,
-                  llm: LLMClient | None = None, source_ask_id: str | None = None) -> dict:
-    """Answers the question in the sandbox and stores the outcome, whatever it is."""
-    code, model, cost, run = await run_question(settings, question, principal, llm=llm)
-    return store.add(question=question, code=code, run=run, model=model, cost_usd=cost, source_ask_id=source_ask_id)
+                  llm: LLMClient | None = None, source_ask_id: str | None = None, tier: str = "js") -> dict:
+    """Answers the question in the sandbox tier and stores the outcome, whatever it is. The run's `warnings` come
+    with the answer only; they are not stored."""
+    code, model, cost, run = await run_question(settings, question, principal, llm=llm, tier=tier)
+    stored = store.add(question=question, code=code, run=run, model=model, cost_usd=cost, source_ask_id=source_ask_id)
+    return {**stored, "warnings": run.get("warnings", [])}
 
 
 class NotDone(Exception):

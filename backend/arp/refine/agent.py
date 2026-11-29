@@ -22,6 +22,7 @@ from arp.refine.turns import (
     finish_turn,
     save_progress,
 )
+from arp.refine.visual_ops import REPORT_OPS, checked_deck, request_settings
 from arp.reporting.house_style import load_layouts
 from arp.rfp.store import questions_of
 from arp.schemas.reporting import ChartType, ReportStatus
@@ -45,6 +46,14 @@ the operations that do it. Slide numbers are the positions listed in the documen
 - set_variant(slide, variant): switch to another variant the slide's layout allows.
 - set_chart_type(slide, chart_type): change the chart's type; its data stays.
 - move_slide(slide, to) / delete_slide(slide): reorder or remove a slide.
+Slides with a `visual` (house deck):
+- set_subheading / set_kicker / set_source_line / set_speaker_notes(slide, text); set_type_step(slide, type_step), -1 to 2.
+- replace_visual(slide, visual): a whole new visual object, same shape as the visuals listed.
+- add_slide(after, text, visual): a new slide after that position (0: first), `text` its headline.
+- set_chart_kind(slide, kind): bar, column, stacked_column, line, waterfall or heatmap; its data stays.
+- set_emphasis(slide, index): 0-based item to emphasise (KPI tiles, points, next-step actions, flow steps).
+- set_flow_mermaid(slide, mermaid): redraw a flowchart from Mermaid flowchart text.
+- set_theme(theme): light or dark. set_cover_image(name): a registered image name, or null to remove it.
 Use only slot and variant names the slide's layout allows. Never invent figures. If the request is unclear, ask in
 the reply and return no ops.""",
     "storyline": """You help a person revise the storyline of a slide deck before its slides are built. Reply in one or two
@@ -63,7 +72,9 @@ Never invent figures. If the request is unclear, ask in the reply and return no 
 
 class RefineOp(BaseModel):
     op: Literal["rewrite", "leave_blank", "set_text", "set_headline", "set_variant", "set_chart_type", "move_slide",
-                "delete_slide"]
+                "delete_slide", "set_subheading", "set_kicker", "set_source_line", "set_speaker_notes", "set_type_step",
+                "set_theme", "set_cover_image", "replace_visual", "add_slide", "set_chart_kind", "set_emphasis",
+                "set_flow_mermaid"]
     question_ids: list[int] | None = None
     instruction: str | None = None
     slide: int | None = None
@@ -72,6 +83,14 @@ class RefineOp(BaseModel):
     variant: str | None = None
     chart_type: ChartType | None = None
     to: int | None = None
+    visual: dict | None = None
+    kind: str | None = None
+    mermaid: str | None = None
+    index: int | None = None
+    after: int | None = None
+    theme: Literal["light", "dark"] | None = None
+    name: str | None = None
+    type_step: int | None = None
 
 
 class RefineOps(BaseModel):
@@ -86,8 +105,12 @@ def _deck_lines(slides: list[dict]) -> list[str]:
         layout = layouts.get(s["layout"])
         allowed = {v.id: [x.name for x in v.slots] for v in layout.variants} if layout else {}
         chart = (s.get("chart") or {}).get("chart_type")
-        lines.append(json.dumps({"slide": i, "layout": s["layout"], "variant": s["variant"], "headline": s["headline"],
-                                 "slots": s["slots"], "chart_type": chart, "allowed_variants_and_slots": allowed}))
+        line = {"slide": i, "layout": s["layout"], "variant": s["variant"], "headline": s["headline"],
+                "slots": s["slots"], "chart_type": chart, "allowed_variants_and_slots": allowed}
+        if s.get("visual"):  # a house-deck slide: its visual without the computed flow layout
+            line = {"slide": i, "headline": s["headline"], "subheading": s.get("subheading", ""), "kicker": s.get("kicker", ""),
+                    "visual": {k: v for k, v in s["visual"].items() if k != "layout"}}
+        lines.append(json.dumps(line))
     return lines
 
 
@@ -157,15 +180,29 @@ def _apply_deck(turn_id: int, doc_id: str, deck, document: dict, ops: list[dict]
     """All ops in one step; the turn row is written first, so a saved deck always has its undo, and a reaped turn
     writes no deck."""
     request = store.load_request(doc_id)
-    findings = "\n".join(f.message for f in store.load_findings(doc_id))
-    new, r = apply_deck_ops(deck, ops, request.datasets if request else [], findings)
-    edited = new != deck
-    after = new.model_dump(mode="json")
+    old_findings = store.load_findings(doc_id)
+    settings = request_settings(request) if request else None
+    new, r = apply_deck_ops(deck, ops, request.datasets if request else [], "\n".join(f.message for f in old_findings),
+                            request=request)
+    edited = new != deck or (request is not None and request_settings(request) != settings)
+    findings = None
+    if edited and request is not None:
+        structural = [o for o in ops if o.get("op") in ("move_slide", "delete_slide", "add_slide")]
+        # restructured only when one of those ops applied: alone they change the order, nothing else
+        moved = bool(structural) and apply_deck_ops(deck, structural, request.datasets, "")[0] != deck
+        new, findings = checked_deck(doc_id, new, request, store, old_findings, restructured=moved)
+    before, after = document, new.model_dump(mode="json")
+    if any(o.get("op") in REPORT_OPS for o in ops) and request is not None:  # undo restores the report settings too
+        before, after = {**before, "_request": settings}, {**after, "_request": request_settings(request)}
     saved = save_progress(turn_id, ops=ops, result=_result(reply, r["changed"], r["not_changed"], r["check_figures"]),
-                          before=document if edited else None, after=after if edited else None)
+                          before=before if edited else None, after=after if edited else None)
     if edited and saved:
         try:
             store.save_deck(doc_id, new)
+            if request is not None and request_settings(request) != settings:
+                store.save_request(doc_id, request)
+            if findings is not None:
+                store.save_findings(doc_id, findings)
         except Exception:
             save_progress(turn_id, before={}, after={})  # nothing was written, so undo must skip this turn
             raise
