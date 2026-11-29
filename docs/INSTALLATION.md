@@ -550,8 +550,14 @@ fallback models are unset or the same. Logs: `${TMPDIR:-/tmp}/arp-jupyter/` (`ap
 `worker.log`, `sandbox.log`, `postgres.log`).
 
 **Sandbox and worker.** The sandbox runs model-written code for explorations
-on port 8790, and only the API reaches it. Without Deno it runs JavaScript
-only (Tier A) and says `tier python off` in `sandbox.log`.
+on port 8790, and only the API reaches it. `up` starts it with the `node`
+backend (`ARP_SANDBOX_BACKEND`, docs/SANDBOX_DEPLOYMENT.md "Backend node"): Python
+runs in Pyodide inside Node 22, behind a seccomp network filter, no Deno needed.
+Pyodide comes from its release tarball `pyodide-0.29.3.tar.bz2` (about 390 MB,
+GitHub release `pyodide/pyodide`; the npm package lacks numpy and pandas): set
+`ARP_PYODIDE_SOURCE` in `backend/.env` to a local copy or an Artifactory URL, and
+`up` vendors it into `sandbox/py/pyodide` once. Without it JavaScript still runs.
+`check` adds `sandbox node`, `sandbox network filter` and `sandbox python`.
 `ARP_LAUNCH_SANDBOX=off` starts none. The worker runs the schedulers and
 queued plans; the API does not.
 

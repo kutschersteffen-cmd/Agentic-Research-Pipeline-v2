@@ -285,6 +285,7 @@ def test_up_starts_worker_and_sandbox_with_the_api_secret(launcher, tmp_path):  
     assert worker["ARP_SANDBOX_SHARED_SECRET"] == sandbox["ARP_SANDBOX_SHARED_SECRET"] == secret
     assert api["ARP_SANDBOX_URL"] == worker["ARP_SANDBOX_URL"] == f"http://127.0.0.1:{sandbox['ARP_SANDBOX_PORT']}"
     assert sandbox["ARP_API_URL"] == f"http://127.0.0.1:{launcher.port}"
+    assert sandbox["ARP_SANDBOX_BACKEND"] == "node"  # the bank workspace has Node 22 and no Deno
     assert api["HF_HUB_OFFLINE"] == worker["HF_HUB_OFFLINE"] == "1"
     # the sandbox gets an empty environment apart from what it needs: not the database DSN, not the model settings
     assert sorted(k for k in sandbox if k.startswith("ARP_")) == [
