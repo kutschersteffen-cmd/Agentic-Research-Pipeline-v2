@@ -17,8 +17,10 @@ const WALL_MS = Number(process.env.ARP_SANDBOX_WALL_MS ?? 30000);
 const API_URL = new URL(process.env.ARP_API_URL ?? "http://127.0.0.1:8000");
 const MEMORY_MB = Number(process.env.ARP_SANDBOX_MEMORY_MB ?? 512);
 
-let warm = null; // one pre-started Tier A worker, so a run does not wait for workerd to boot; only after start()
+let warm = null; // promise of one pre-started Tier A worker, so a run does not wait for workerd; only after start()
 let started = false;
+let stopping = false;
+const live = new Set(); // every workerd process not yet stopped: stop() kills all of them, running runs included
 
 export function rssMb(pid) {  // Linux: resident set size from the VmRSS line (kB) of /proc; null where it cannot be read
   try {
@@ -31,6 +33,10 @@ export function rssMb(pid) {  // Linux: resident set size from the VmRSS line (k
 
 async function startWorkerd() {
   const sock = await toolSocket();
+  if (stopping) {
+    sock.close();
+    throw new Error("sandbox is stopping");
+  }
   const argv = ["serve", "sandbox.capnp", "--experimental", "--socket-addr", "http=127.0.0.1:0",
     "--external-addr", `arp=unix:${sock.path}`, "--control-fd=3"];
   console.error(`spawn tier=js argv=${JSON.stringify(argv)}`);
@@ -49,16 +55,22 @@ async function startWorkerd() {
     child.on("exit", (code) => reject(new Error(`workerd exited (${code}): ${stderr.trim()}`)));
   });
   port.catch(() => {}); // a warm worker that dies is replaced; its run, if any, sees the rejection itself
-  const worker = { child, port, sock, stop() { child.kill("SIGKILL"); sock.close(); } };
-  child.on("exit", () => { if (warm === worker) warm = null; });
+  const worker = { child, port, sock, stop() { if (!live.delete(worker)) return; child.kill("SIGKILL"); sock.close(); } };
+  live.add(worker);
+  child.on("exit", () => worker.stop());
   return worker;
 }
 
-async function takeWorker() {
-  const worker = warm && warm.child.exitCode === null && warm.child.signalCode === null ? warm : await startWorkerd();
-  warm = null;
-  if (started) warm = await startWorkerd().catch(() => null);
-  return worker;
+function refill() {
+  warm = started ? startWorkerd() : null;
+  warm?.catch(() => {}); // a refill that fails is retried by the next take
+}
+
+// Synchronous up to the returned promise, so overlapping dispatches never share or drop a worker.
+function takeWorker() {
+  const next = warm ?? startWorkerd();
+  refill();
+  return next.catch(() => null).then((w) => (w && live.has(w) ? w : startWorkerd()));
 }
 
 async function runJs({ code, token, capabilities }) {
@@ -106,7 +118,9 @@ async function runJs({ code, token, capabilities }) {
 
 export async function start() {
   started = true;
-  warm ??= await startWorkerd().catch((err) => { console.error(`warm worker did not start: ${err.message}`); return null; });
+  stopping = false;
+  if (!warm) refill();
+  await warm.catch((err) => console.error(`warm worker did not start: ${err.message}`));
 }
 
 export async function dispatch(tier, request) {
@@ -121,6 +135,7 @@ export function runtime() {
 
 export function stop() {
   started = false;
-  warm?.stop();
+  stopping = true;
   warm = null;
+  for (const worker of [...live]) worker.stop();
 }

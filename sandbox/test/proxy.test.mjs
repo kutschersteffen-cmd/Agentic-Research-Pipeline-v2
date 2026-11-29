@@ -127,3 +127,32 @@ test("AC-53: the proxy keeps one warm workerd child with an empty environment, a
   await waitFor(() => { try { process.kill(Number(pid), 0); return false; } catch { return true; } });
   assert.throws(() => statSync(dir)); // the socket directory is removed on exit
 });
+
+test("overlapping executions with a warm worker leave exactly the warm one, and stop() leaves none", async () => {
+  const backend = await import("../backends/deno.mjs");
+  await backend.start();
+  const workerds = () => childrenOf(process.pid).filter(([, comm]) => comm.startsWith("workerd"));
+  const outs = await Promise.all([1, 2, 3].map((n) => execute({ code: `return ${n}`, token: "t", capabilities: [] })));
+  assert.deepEqual(outs.map((o) => o.result), [1, 2, 3]);
+  await waitFor(() => workerds().length === 1);
+  backend.stop();
+  await waitFor(() => workerds().length === 0);
+});
+
+test("AC-53: SIGTERM during running executions leaves no workerd behind", async () => {
+  const dir = join(mkdtempSync(join(tmpdir(), "arp-proxy-test-")), "sock");
+  const port = 8792;
+  const proxy = startProxy({ ARP_SANDBOX_PORT: String(port), ARP_SANDBOX_SOCK_DIR: dir, ARP_SANDBOX_WALL_MS: "60000" });
+  await waitFor(() => proxy.output().out.includes("listening"));
+  const runs = [1, 2, 3].map(() => fetch(`http://127.0.0.1:${port}/execute`, {
+    method: "POST", body: JSON.stringify({ code: "while (true) {}", token: "t", capabilities: [] }),
+  }).catch(() => null));
+  const pids = (await waitFor(() => {
+    const found = childrenOf(proxy.child.pid).filter(([, comm]) => comm.startsWith("workerd"));
+    return found.length >= 4 ? found : null; // 3 busy runs plus the warm one
+  })).map(([pid]) => Number(pid));
+  proxy.child.kill("SIGTERM");
+  assert.equal((await proxy.exited).code, 0);
+  await Promise.all(runs);
+  await waitFor(() => pids.every((pid) => { try { process.kill(pid, 0); return false; } catch { return true; } }));
+});
