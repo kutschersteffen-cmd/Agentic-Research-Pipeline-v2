@@ -50,6 +50,10 @@ python ../demo-data/argus/compare_rwe_v1.py --run <argus run id> --dsn ${ARP_POS
 python scripts/demo_pack.py export --out arpv2-demo-pack.tar.gz --pyodide <pyodide-0.29.3-arp.tar.bz2>
 ```
 
+The export packs each report once (files the blob store also holds come back from it on import) and leaves out the
+simulated portfolio observations when `data/simulated/esg_simulated.csv` reproduces them; the import writes them again
+(about 30 s).
+
 `build_demo_db.py` expects the 10 reports in `demo/showcase/documents/`, the electrolyser golden-set documents
 (`backend/scripts/fetch_exposure_documents.py`) in `/home/user/electrolyser-docs` and the DWS statement PDF in
 `/home/user/rfp/`. Model answers are cached in `/home/user/demo-cache/claude-cli`, parses in
