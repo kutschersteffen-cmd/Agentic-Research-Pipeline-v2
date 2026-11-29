@@ -1,15 +1,15 @@
 # Run sheet: ARPv2 for the tech team, 1 Dec 2026 (60 minutes)
 
 ARPv2 on the bank's Jupyter / AI workspace, Gemini only. 30 minutes architecture (deck, WP6), 30 minutes
-features on prepared data. Every scene below runs on the demo data package; only A3 (Nucor) and the RFP
-auto-fill start a model call live. Each scene has a fallback.
+features on prepared data. Every scene below runs on the demo data package; only A3 (Nucor) starts a model
+call live. Each scene has a fallback.
 
 Storyline companies: RWE, E.ON, Engie, BASF, thyssenkrupp, Heidelberg Materials, NextEra, Duke Energy, Dow
 (prepared) and Nucor (live). Reports: `documents.csv`, the 2025 annual reports or 10-Ks.
 
 Say it on screen: the prepared results were computed in a cloud session with Claude (Anthropic), not Gemini,
 because no Gemini key was available there. Prompts, schemas, grounding checks and the review flow are the
-product's own; only the model differs. The live Nucor run and the RFP auto-fill in the bank use Gemini.
+product's own; only the model differs. The live Nucor run in the bank uses Gemini.
 Docling read the prepared reports with its fast table mode; the bank uses the default.
 
 ## Day before
@@ -91,16 +91,7 @@ If #124 is merged: Plan Analysis lists the 9 Argus companies from their approved
 seeded inputs), then Policies & Pathways.
 Fallback T1: Indicators only.
 
-## 53 to 56 · RFP Answers
-
-F1 (prepared and live). RFP Answers (`#/rfp`) → Library: 25 approved answers (`demo-data/rfp-dws/`, PR #127)
-and the reference document "DWS Stewardship Statement 2026". Project "Demo investor questionnaire" is
-auto-filled: per question the drafted answer, its source (file and cell or page) and the share of unchanged
-text; one draft is already approved. Approve one more, then Export. `ANSWER_KEY.md` (presenter only) says
-what each question should get. Live option: New project → upload `rfp_questionnaire_stewardship.xlsx` again.
-Fallback F1: the prepared project.
-
-## 56 to 58 · Agents and StewardIQ
+## 53 to 58 · Agents and StewardIQ
 
 Agent panel: two prepared questions on the demo data (WP6 holds them with checked answers). StewardIQ: per
 the plan, WP2 decides what is shown. Data in the package: the Issuer War-Room for RWE and BASF (real N-PX

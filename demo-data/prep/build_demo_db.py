@@ -4,7 +4,7 @@
 
 From backend/. Model answers come from the claude CLI cache when the same call was made before, so a rebuild after a
 first full run costs minutes, not hours. One line per step, `ok|FAIL <step>: <detail>`.
-Steps, in order: showcase, argus, approve, capex, electrolyser, electrification, indicators, rfp, inputs, link_holdings,
+Steps, in order: showcase, argus, approve, capex, electrolyser, electrification, indicators, inputs, link_holdings,
 nucor, war_room, triage.
 """
 from __future__ import annotations
@@ -30,8 +30,6 @@ API = "http://127.0.0.1:8000"
 TOKENS = {"analyst": "t_analyst1", "approver": "t_approver1", "approver2": "t_approver2"}
 ARGUS_COMPANIES = ["RWE", "EOAN", "ENGI", "BAS", "TKA", "HEI", "NEE", "DUK", "DOW"]  # Nucor stays for the live run
 ELECTROLYSER_DOCS = Path(os.environ.get("ARP_PREP_ELECTROLYSER_DOCS", "/home/user/electrolyser-docs"))
-RFP_DIR = REPO / "demo-data" / "rfp-dws"
-RFP_PDF = Path(os.environ.get("ARP_PREP_RFP_PDF", "/home/user/rfp/DWS Stewardship Statement 2026_update.pdf"))
 STATE = PREP / "build_state.json"  # run ids of this build, read by later steps and by the README
 
 ELECTRIFICATION = {
@@ -302,30 +300,6 @@ def indicators() -> str:
     return "1 custom indicator ratified, 1 proposed"
 
 
-def rfp() -> str:
-    with client() as c:
-        if not call(c, "GET", "/api/rfp/library"):
-            with (RFP_DIR / "dws_approved_answers_library.xlsx").open("rb") as f:
-                call(c, "POST", "/api/rfp/library/import", files={"files": ("dws_approved_answers_library.xlsx", f)})
-        if not call(c, "GET", "/api/rfp/documents"):
-            with RFP_PDF.open("rb") as f:
-                call(c, "POST", "/api/rfp/documents", files={"file": (RFP_PDF.name, f, "application/pdf")},
-                     data={"title": "DWS Stewardship Statement 2026", "document_date": "2026-06-30"})
-        with (RFP_DIR / "rfp_questionnaire_stewardship.xlsx").open("rb") as f:
-            project = call(c, "POST", "/api/rfp/projects", files={"file": ("rfp_questionnaire_stewardship.xlsx", f)},
-                           data={"investor": "Demo investor questionnaire"})
-        pid = project["id"]
-        while (p := call(c, "GET", f"/api/rfp/projects/{pid}"))["run_status"] not in ("done", "failed"):
-            time.sleep(10)
-        drafted = [q for q in p.get("questions", []) if q.get("status") in ("drafted", "edited") and q.get("answer")]
-        if drafted:  # one approved answer, so Export already writes something
-            q = drafted[0]
-            call(c, "POST", f"/api/rfp/projects/{pid}/questions/{q['id']}/approve",
-                 json={"confirmed_flags": q.get("flags") or []})
-    save(rfp_project=pid)
-    return f"project {pid}: {len(p.get('questions', []))} questions, {len(drafted)} drafted, 1 approved"
-
-
 def inputs() -> str:
     """Nucor has no prepared Argus run, so Plan Analysis lists it from its inputs; the 9 come from approved values."""
     body = {"company": "Nucor Corp", "sector": "Steel", "region": "United States"}
@@ -430,7 +404,7 @@ def triage() -> str:
 
 
 STEPS = {"showcase": showcase, "argus": argus, "approve": approve, "capex": capex, "electrolyser": electrolyser,
-         "electrification": electrification, "indicators": indicators, "rfp": rfp, "inputs": inputs, "link_holdings": link_holdings, "nucor": nucor,
+         "electrification": electrification, "indicators": indicators, "inputs": inputs, "link_holdings": link_holdings, "nucor": nucor,
          "war_room": war_room, "triage": triage}
 
 

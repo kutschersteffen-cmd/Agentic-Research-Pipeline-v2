@@ -13,7 +13,6 @@ for the bank workspace. None of this runs in the product.
 | R&D Lab R1 | Golden-set taxonomy `tax_electrolyser_makers` ratified, theme run on the 29 holdout companies that have a report, holdout scorecard (Run quality box) | `electrolyser` |
 | R&D Lab R3 | Taxonomy "Electrification value chain" (authority run, reviewed: duplicates removed, accepted, ratified, schema released) and a second identical run left in review | `electrification` |
 | Transition Intel T1 | One custom indicator ratified (coal exit date), one proposed (executive pay tied to a GHG target); Nucor's inputs so Plan Analysis lists it | `indicators`, `inputs` |
-| RFP F1 | Library (25 answers from `demo-data/rfp-dws/`), the DWS Stewardship Statement as reference document, one auto-filled project with one approved answer | `rfp` |
 | StewardIQ | Issuer War-Room for RWE and BASF (`seed_war_room_demo.py` from PR #160), the real N-PX votes of iShares MSCI World (`data/voting/npx_urth/`, `arp stewardship load-npx`) with one vote linked per engagement objective, commitment target dates; Triage Inbox (PR #167): 4 items to ratify (one per category, proposed by analyst1), 1 ratified. Engagement content is invented | `war_room`, `triage` |
 | Showcase base | The 10 companies, the "Showcase companies" universe, the reports, public ETF portfolios with simulated ESG history (`arp showcase load`) | `showcase` |
 
@@ -55,8 +54,7 @@ simulated portfolio observations when `data/simulated/esg_simulated.csv` reprodu
 (about 30 s).
 
 `build_demo_db.py` expects the 10 reports in `demo/showcase/documents/`, the electrolyser golden-set documents
-(`backend/scripts/fetch_exposure_documents.py`) in `/home/user/electrolyser-docs` and the DWS statement PDF in
-`/home/user/rfp/`. Model answers are cached in `/home/user/demo-cache/claude-cli`, parses in
+(`backend/scripts/fetch_exposure_documents.py`) in `/home/user/electrolyser-docs`. Model answers are cached in `/home/user/demo-cache/claude-cli`, parses in
 `/home/user/demo-cache/document_store`: a rebuild with both caches takes minutes. The first full build took about
 four hours, most of it docling on CPU.
 
