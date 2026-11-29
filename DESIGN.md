@@ -2,27 +2,27 @@
 name: Agentic Research Platform
 description: A black instrument panel with a gold holographic Orb for the agents, where amber lights up only when a person must act.
 colors:
-  ink: "#eceef2"
-  accent: "#eceef2"
-  accent-ink: "#ffffff"
-  accent-tint: "rgb(236 238 242 / 0.08)"
+  ink: "#F0F0F0"
+  accent: "#56AEB1"
+  accent-ink: "#7cc5c7"
+  accent-tint: "rgb(86 174 177 / 0.14)"
   ground: "#000000"
-  panel: "#0b0c0f"
-  panel-2: "#101217"
-  hairline: "rgb(255 255 255 / 0.10)"
-  hairline-strong: "rgb(255 255 255 / 0.18)"
-  field-border: "#6d7889"
-  well: "#101217"
-  muted: "#9aa3b2"
-  text-2: "color-mix(in oklch, #eceef2 80%, #9aa3b2)"
-  signal-amber: "#e0b25a"
-  signal-amber-wash: "rgb(224 178 90 / 0.14)"
-  status-high: "#4fd69c"
-  status-mid: "#f2c94c"
-  status-low: "#ff6b7a"
-  status-run: "#5fb0ff"
-  status-neutral: "#9a9ba0"
-  sidebar: "#050506"
+  panel: "#141615"
+  panel-2: "#1b1d1c"
+  hairline: "#2B2D2C"
+  hairline-strong: "#4a4c4b"
+  field-border: "#939494"
+  well: "#1b1d1c"
+  muted: "#C7C7C5"
+  text-2: "color-mix(in oklch, #F0F0F0 80%, #C7C7C5)"
+  signal-amber: "#EC844A"
+  signal-amber-wash: "rgb(236 132 74 / 0.14)"
+  status-high: "#83C460"
+  status-mid: "#E8C64D"
+  status-low: "#E84057"
+  status-run: "#9a85d6"
+  status-neutral: "#939494"
+  sidebar: "#0a0b0b"
   paper: "#f5f2ea"
   paper-mark: "#f6ecd6"
   brand-orange: "#ff6a2b"
@@ -176,20 +176,20 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 An ink-on-black palette with one reserved signal and a small set of status colours.
 
 ### Primary
-- **Accent** (`--accent`: ink, #eceef2): primary buttons, links, done-step dots and lineage steps that are complete. Hover goes to **Accent Ink** (#ffffff); a faint **Accent Tint** (`--accent-tint`) backs secondary-button hover and a pressed filter chip.
-- **Ink** (`--text`: #eceef2): all text and structural lines.
-- **Signal Amber** (#e0b25a): the one colour for "a person must act": the "Needs you" count in the top bar, waiting step dots and borders, proposed-not-ratified items. It is text-safe on the ground, the panel and the well; its wash (amber at 14%) backs waiting tiles and pending banners.
+- **Accent** (`--accent`: Fiduciary Petrol, #56AEB1): primary buttons (black label, 8:1), links, done-step dots and lineage steps that are complete. Hover goes to **Accent Ink** (#7cc5c7); a faint **Accent Tint** (`--accent-tint`) backs secondary-button hover and a pressed filter chip.
+- **Ink** (`--text`: #F0F0F0): all text and structural lines.
+- **Signal Amber** (#EC844A): the one colour for "a person must act": the "Needs you" count in the top bar, waiting step dots and borders, proposed-not-ratified items. It is text-safe on the ground, the panel and the well; its wash (amber at 14%) backs waiting tiles and pending banners.
 
 ### Secondary
-- **Status High / Mid / Low / Run / Neutral** (green, yellow, red, blue, grey; see frontmatter): run status pills, escalation stage, H/M/L ratings. Rating badges are pastel: a 16% tint of the status colour with a label mixed 62% status / 38% ink and a 32% tint border. Labels sit at text contrast (≥4.5:1) on every ground they appear on.
+- **Status High / Mid / Low / Run / Neutral** (green, yellow, red, purple, grey; see frontmatter): run status pills, escalation stage, H/M/L ratings. Rating badges are pastel: a 16% tint of the status colour with a label mixed 62% status / 38% ink and a 32% tint border. Labels sit at text contrast (≥4.5:1) on every ground they appear on.
 
 ### Neutral
 - **Ground** (`--bg`: #000000): the page.
-- **Panel** (`--panel`: #0b0c0f; `--panel-2`: #101217): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#050506) is kept for dark workbench panel headers; there is no app sidebar.
-- **Hairline** (`--panel-border`: white at 10%): every border and divider; white at 18% (`--panel-border-strong`) is the hover edge.
+- **Panel** (`--panel`: #141615; `--panel-2`: #1b1d1c): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#0a0b0b) is kept for dark workbench panel headers; there is no app sidebar.
+- **Hairline** (`--panel-border`: Dark Gray #2B2D2C): every border and divider; #4a4c4b (`--panel-border-strong`) is the hover edge.
 - **Field Border** (#6d7889): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
-- **Well** (#101217): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
-- **Muted** (#9aa3b2): secondary text and labels; ≥4.5:1 on ground, panel and well.
+- **Well** (#1b1d1c): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
+- **Muted** (#C7C7C5): secondary text and labels; ≥4.5:1 on ground, panel and well.
 - **Secondary text** (`--text-2`: 80% ink, 20% muted): page intros, process descriptions and start-card purposes. Meta lines and captions stay muted.
 
 ### Named Rules
