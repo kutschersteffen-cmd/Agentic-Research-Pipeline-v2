@@ -7,7 +7,7 @@ and one page; no schema, no permissions change).
 Umbrella: `docs/superpowers/specs/2026-11-28-stewardiq-slicing-design.md` (slice 7, F24/F25 without the
 Escalation ladder and without Ballot Override). Its rules 1 to 9 and rows AC-1 to AC-12 hold for this slice too.
 
-Status: draft, waiting for approval.
+Status: **approved by the owner on 2026-11-29** (button, on head `c9d20bb`).
 
 ## Summary
 
