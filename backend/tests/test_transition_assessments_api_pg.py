@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.domains.transition.audit import abatement_on_l_or_m_tech, verdict
+from tests.transition_alignment_helpers import seed_defaults  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.usefixtures("sample_house_universe")
 
@@ -283,3 +284,9 @@ def test_publish_preset(api):  # AC-84, AC-86 to AC-89
     assert api.get("/api/extraction/presets/sch_ti_custom_1").json() == published.json()["schema"]
     installed = api.post("/api/extraction/presets/sch_ti_custom_1/install")
     assert installed.json()["schema_id"] == "sch_ti_custom_1"
+
+
+def test_assessment_scores_argus_only_companies(api, seed_defaults):  # noqa: F811  (D21: inputs or Argus values)
+    _scorecard(api, (("G1", 100, ("tp_a_ambition_3",)),))
+    row = _row(_assess(api), str(seed_defaults["C"]))
+    assert (row["company"], row["composite"]) == ("Fixture Steel AG", 100.0)

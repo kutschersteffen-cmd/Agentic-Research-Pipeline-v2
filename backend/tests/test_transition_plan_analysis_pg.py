@@ -95,3 +95,27 @@ def test_indicator_ids_match_the_preset_field_ids(api):  # an id with a space co
                          json={**AC46, "coverage_pct": None, "indicators": {"tp_a_fossil_fuels_50": True}})
     missing = api.get(BASE + "/analysis").json()["companies"][0]["coverage"]["presets"]["transition_plan_indicators"]
     assert "tp_a_fossil_fuels_50" not in missing["missing"]
+
+
+def test_evidence_audit_reads_argus_facts_with_their_citation(api, seed_defaults):  # noqa: F811  (Screen 4, D21)
+    ref = str(seed_defaults["C"])
+    rows = {r["id"]: r for r in api.get(f"{BASE}/companies/{ref}/evidence-audit").json()["indicators"]}
+    net_zero = rows["tp_a_ambition_3"]
+    assert (net_zero["value"], net_zero["review_status"]) == (True, "approved")
+    assert net_zero["evidence"]["page"] == 25
+    assert net_zero["evidence"]["quote"] == "We aim to reach net zero across our operations by 2050."
+    assert (net_zero["evidence"]["doc_id"], net_zero["evidence"]["doc_type"]) == ("P1", "transition_plan")
+    api.as_(ANALYST).put(f"{BASE}/companies/{ref}/inputs", json={"indicators": {"tp_a_ambition_3": False}})
+    net_zero = next(r for r in api.get(f"{BASE}/companies/{ref}/evidence-audit").json()["indicators"]
+                    if r["id"] == "tp_a_ambition_3")
+    assert (net_zero["value"], net_zero["review_status"], net_zero["evidence"]) == (False, "analyst_assessment", None)
+
+
+def test_plan_analysis_and_audit_share_lever_verdicts(api):  # one D13 implementation
+    _ratify_cell(api, "PWR-T2", "China", "L")
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs", json=AC46)
+    detail = api.get(BASE + "/companies/iss_volt/detail").json()
+    audit = api.get(BASE + "/companies/iss_volt/evidence-audit").json()
+    assert [lv["verdict"] for lv in detail["levers"]] == [lv["verdict"] for lv in audit["levers"]]
+    assert [lv["matched_criterion"] for lv in detail["levers"]] == ["PWR-T1", "PWR-T2", "PWR-T2"]
+    assert detail["abatement_on_l_or_m_tech_pct"] == audit["abatement_on_l_or_m_tech_pct"] == 60.0

@@ -1057,5 +1057,8 @@ export const api = {
     draftBenchmark: (projectId: string, sessionId: string, sourceIds: string[], sector: string) =>
       request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
         `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-benchmark`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { sector } })),
+    draftIndicator: (projectId: string, sessionId: string, sourceIds: string[], fieldId: string) =>
+      request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-indicator`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { field_id: fieldId } })),
   },
 };
