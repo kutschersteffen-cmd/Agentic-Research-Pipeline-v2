@@ -12,7 +12,7 @@ from arp.api.main import app
 from arp.company_graph import CompanyGraphError, Edge
 from arp.config import get_settings
 from arp.domains.rd_lab import semantic as rd_semantic
-from arp.platform.semantic.query_engine import UNRESOLVED_MESSAGE, check_company_ids
+from arp.platform.semantic.query_engine import UNRESOLVED_REFERENCE, check_company_ids
 
 LEI_B = "5493001KJTIIGC8Y1R12"
 LEI_C = "529900T8BM49AURSDO55"
@@ -51,9 +51,9 @@ def test_unconfigured_graph_and_value_chain_answer_unavailable(client):  # AC-11
 def test_traverse_rejects_names_unknown_relations_and_deep_walks(client):
     assert check_company_ids(["ISIN:DE0001", str(uuid.uuid4())]) is None
     resp = _traverse(client, start_ids=["Alpha Energy"], relations=["SUPPLIES_TO"])
-    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_MESSAGE)
+    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_REFERENCE)
     resp = _traverse(client, start_ids=["FOO:1"], relations=["SUPPLIES_TO"])
-    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_MESSAGE)
+    assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_REFERENCE)
     resp = _traverse(client, start_ids=[], relations=["HELD_IN"])
     assert resp.status_code == 422
     assert resp.json()["detail"] == "relation 'HELD_IN' is not traversable; traversable: FLOWS_TO, SUPPLIES_TO"
@@ -305,7 +305,7 @@ def test_themes_filters_and_floors(dossier):
     assert _themes(client, dossier_id="dos_missing").status_code == 404
     assert _themes(client, taxonomy_id="tax_missing").status_code == 404
     assert _themes(client, dossier_id=did, taxonomy_id="tax_other").status_code == 422
-    assert _themes(client, company_ids=["Grid One"]).json()["detail"] == UNRESOLVED_MESSAGE
+    assert _themes(client, company_ids=["Grid One"]).json()["detail"] == UNRESOLVED_REFERENCE
     assert _themes(client).json()["detail"] == "pass dossier_id, taxonomy_id or company_ids"
 
 

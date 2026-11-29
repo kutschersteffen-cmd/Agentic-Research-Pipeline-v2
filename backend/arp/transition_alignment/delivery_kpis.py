@@ -6,8 +6,8 @@ from __future__ import annotations
 import math
 
 from arp.schemas.transition_alignment import ActionOut, KpiOut
-from arp.transition_alignment.benchmarks import SectorEntry, kpi_prefixes, range_text
 from arp.transition_alignment.capex import Fact
+from arp.transition_data.benchmarks import SectorEntry, kpi_prefixes, range_text
 
 NO_KPI = "No delivery KPI for this sector."
 

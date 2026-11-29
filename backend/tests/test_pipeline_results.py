@@ -1,4 +1,4 @@
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
 from arp.schemas.arbitration import ArbitrationResult
 from arp.schemas.thematic import CompanyMatch, ExposureEstimate, MatchVerdict

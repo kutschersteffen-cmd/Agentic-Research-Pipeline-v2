@@ -77,7 +77,7 @@ def _seed(store) -> None:
 def stores(tmp_path):
     """The same dataset in both backends, plus the securities/companies
     lookups `execute` takes."""
-    from arp.storage.postgres import ensure_schema
+    from arp.db.postgres import ensure_schema
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     ensure_schema(DSN)

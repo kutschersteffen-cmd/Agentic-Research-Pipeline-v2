@@ -28,13 +28,13 @@ from arp.platform.semantic.query_engine import (
     ActivitySummary,
     EmergingCandidateSummary,
     IndirectExposure,
-    InvalidQueryError,
     NoteCitationRef,
     NoteItemSummary,
     QueryThemesRequest,
     QueryThemesResponse,
     RelationEdge,
     RelationResult,
+    SemanticQueryError,
     TaxonomySummary,
     ThemeDossierSummary,
     ThemeExposure,
@@ -291,7 +291,7 @@ class RdLabThemeSource:
         if dossier is None:
             raise UnknownEntityError(f"unknown dossier '{req.dossier_id}'")
         if req.taxonomy_id and req.taxonomy_id != dossier.taxonomy_id:
-            raise InvalidQueryError(
+            raise SemanticQueryError(
                 f"dossier '{dossier.dossier_id}' is defined by taxonomy '{dossier.taxonomy_id}', not '{req.taxonomy_id}'")
         return dossier, dossier.taxonomy_id
 

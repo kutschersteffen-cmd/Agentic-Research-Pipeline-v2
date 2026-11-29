@@ -235,9 +235,9 @@ async def test_cost_includes_the_finished_calls_of_a_company_in_progress(client,
 
     from langgraph.graph import END, START, StateGraph
 
-    from arp.orchestration.batch_runner import run_company_batch
-    from arp.orchestration.cost_tracker import estimate_cost_usd
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.batch_runner import run_company_batch
+    from arp.job_runtime.job_manager import JobManager
+    from arp.platform.cost_tracker import estimate_cost_usd
     from arp.platform.llm.base import LLMUsage
     from arp.schemas.common import CompanyRef
 
@@ -284,8 +284,8 @@ async def test_cost_includes_the_finished_calls_of_a_company_in_progress(client,
 
 
 async def test_a_failed_companys_finished_calls_stay_in_the_cost(client, settings, run_store):
-    from arp.orchestration.batch_runner import run_company_batch
-    from arp.orchestration.job_manager import JobManager
+    from arp.job_runtime.batch_runner import run_company_batch
+    from arp.job_runtime.job_manager import JobManager
     from arp.schemas.common import CompanyRef
 
     async def worker(company):

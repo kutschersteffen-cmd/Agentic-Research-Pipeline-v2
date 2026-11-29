@@ -195,7 +195,7 @@ async def test_hybrid_retrieval_setting_reaches_evidence_selection(tmp_path, fak
 async def test_a_run_counts_the_items_through_each_step(pg, tmp_path, fake_llm):
     """End to end through run_company_batch: one company has evidence, one does not."""
     from arp.extraction.pipeline import run_extraction
-    from arp.orchestration.step_tally import step_counts
+    from arp.job_runtime.step_tally import step_counts
     from arp.storage.run_store import RunStore
 
     class _ByCompany(DocumentSource):

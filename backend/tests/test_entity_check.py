@@ -181,8 +181,8 @@ async def test_record_lists_kept_documents(tmp_path, fake_llm):
 
 
 def _release_history(tmp_path, sub, *, extra=None, run_id="old", trial=False, decision="approve", second_required=False):
-    from arp.extraction.history import RunHistory
-    from arp.orchestration.review_queue import append_decision
+    from arp.job_runtime.history import RunHistory
+    from arp.job_runtime.review_queue import append_decision
     from arp.schemas.common import RunManifest
     from arp.schemas.review import ReviewDecision, held_item_key
     from arp.storage.run_store import RunStore
@@ -222,8 +222,8 @@ def test_released_documents_ignores_unagreed_release(tmp_path):
 
 def _two_runs(tmp_path, sub, second_decision):
     """Run `old` releases the held doc; run `new` (later) holds it again and decides `second_decision`."""
-    from arp.extraction.history import RunHistory
-    from arp.orchestration.review_queue import append_decision
+    from arp.job_runtime.history import RunHistory
+    from arp.job_runtime.review_queue import append_decision
     from arp.schemas.common import RunManifest
     from arp.schemas.review import ReviewDecision, held_item_key
     from arp.storage.run_store import RunStore

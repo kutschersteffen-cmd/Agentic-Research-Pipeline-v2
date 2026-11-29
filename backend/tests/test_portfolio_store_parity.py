@@ -52,7 +52,7 @@ def _postgres_store(tmp_path):
     """A store on an *empty* scratch database: several assertions below are
     unfiltered ("every portfolio at this date"), so a row left behind by
     another suite would change their totals. See tests/postgres_helpers.py."""
-    from arp.storage.postgres import ensure_schema
+    from arp.db.postgres import ensure_schema
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     ensure_schema(DSN)

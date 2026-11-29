@@ -32,7 +32,7 @@ def test_pptx_endpoint_skips_the_pdf_and_the_browser(tmp_path, pg, monkeypatch):
     from fastapi import BackgroundTasks
 
     import arp.stewardship.client_report as cr
-    from arp.api.routers.stewardship import get_house_report_pptx
+    from arp.api.routers.stewardship_reporting import get_house_report_pptx
 
     monkeypatch.setattr(cr, "write_pdf", lambda *a: pytest.fail("the endpoint deletes its temp dir; no PDF"))
     streams = StreamStore(tmp_path)
