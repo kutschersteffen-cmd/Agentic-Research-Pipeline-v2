@@ -236,6 +236,8 @@ class RiskAssessment(BaseModel):
 default `None`) and its usages into the cost. `execute_theme_run`'s row becomes
 `{"company_matches": [...], "risk": <assessment>}` for a risk theme; an activity theme's row stays
 `{"company_matches": [...]}`. Review items, matches and everything else are unchanged.
+For a risk theme, `match_company_activity` gets `phrase_hits=True`: a channel takes a chunk as evidence only when it
+holds a whole seed keyword (case-insensitive `\b<escaped keyword>s?\b`), not just one of its words (added with slice 3, PR #151).
 
 **Reading it.** `GET /api/themes/runs/{run_id}/risk`: when the manifest is a `theme` run with `params.mode == "risk"`,
 200 with `{"topic", "counts", "results"}`: `counts` = `{"exposed_disclosed", "exposed_undisclosed", "not_exposed",
