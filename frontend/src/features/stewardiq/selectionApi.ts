@@ -66,6 +66,7 @@ export function reviewType(actions: Action[]) {
 const path = (company_uuid: string) => ({ params: { path: { company_uuid } } });
 
 export const selection = {
+  programmes: () => typedApi.GET("/api/stewardship/lifecycle/programmes").then(unwrap),
   candidates: (queue: Queue, search: string) =>
     typedApi.GET("/api/stewardship/lifecycle/candidates", { params: { query: { queue, search } } }).then(unwrap),
   dossier: (id: string) => typedApi.GET("/api/stewardship/lifecycle/{company_uuid}/dossier", path(id)).then(unwrap),

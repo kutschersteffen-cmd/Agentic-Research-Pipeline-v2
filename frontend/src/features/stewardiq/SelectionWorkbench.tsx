@@ -15,6 +15,8 @@ export function SelectionWorkbench() {
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const list = useQuery({ queryKey: ["selection", "candidates", queue, search], queryFn: () => selection.candidates(queue, search) });
+  const programmes = useQuery({ queryKey: ["selection", "programmes"], queryFn: selection.programmes });
+  const labels: Record<string, string> = Object.fromEntries((programmes.data?.programmes ?? []).map((p) => [p.programme_id, p.label]));
 
   return (
     <div className="sw-page">
@@ -37,7 +39,7 @@ export function SelectionWorkbench() {
         <ul className="sw-candidates">
           {list.data?.candidates.map((c) => (
             <li key={c.company_uuid}>
-              <CandidateRow c={c} active={chosen === c.company_uuid} onChoose={() => setChosen(c.company_uuid)} />
+              <CandidateRow c={c} labels={labels} active={chosen === c.company_uuid} onChoose={() => setChosen(c.company_uuid)} />
             </li>
           ))}
         </ul>
@@ -49,13 +51,13 @@ export function SelectionWorkbench() {
   );
 }
 
-function CandidateRow({ c, active, onChoose }: { c: Candidate; active: boolean; onChoose: () => void }) {
+function CandidateRow({ c, labels, active, onChoose }: { c: Candidate; labels: Record<string, string>; active: boolean; onChoose: () => void }) {
   const badge = c.open_review ? (c.open_review.four_eyes_required ? "Awaiting four-eyes" : "Staged") : null;
   return (
     <button type="button" className={`sw-candidate${active ? " active" : ""}`} aria-current={active || undefined} onClick={onChoose}>
       <span className="sw-name">{c.name ?? c.company_uuid}</span>
       <span className="mono muted">{formatExposure(c.exposure_eur)}</span>
-      <span className="muted sw-progs">{c.active_programmes.length ? c.active_programmes.join(", ") : "No active programme"}</span>
+      <span className="muted sw-progs">{c.active_programmes.length ? c.active_programmes.map((id) => labels[id] ?? id).join(", ") : "No active programme"}</span>
       {badge && <span className="proposed-tag">{badge}</span>}
     </button>
   );

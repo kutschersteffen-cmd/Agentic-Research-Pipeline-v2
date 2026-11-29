@@ -18,11 +18,12 @@ const exp = (id: string, programme_id: string, title: string) => ({
 });
 let openReview: Record<string, unknown> | null;
 let history: Record<string, unknown>[];
+let activeProgrammes: string[];
 const calls: { method: string; url: string; body?: unknown }[] = [];
 
 function candidate() {
   return {
-    company_uuid: A, name: "Alpha AG", sector: null, country: null, exposure_eur: 55_000_000, active_programmes: [],
+    company_uuid: A, name: "Alpha AG", sector: null, country: null, exposure_eur: 55_000_000, active_programmes: activeProgrammes,
     open_review: openReview ? { review_id: "rev_1", review_status: openReview.review_status, analyst_id: "dev", four_eyes_required: openReview.four_eyes_required, action_count: 1 } : null,
   };
 }
@@ -42,6 +43,7 @@ function dossier() {
 beforeEach(() => {
   openReview = null;
   history = [];
+  activeProgrammes = [];
   calls.length = 0;
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("matchMedia", vi.fn().mockImplementation((q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })));
@@ -53,6 +55,7 @@ beforeEach(() => {
     if (url.includes("/api/me")) return json({ user_id: "dev", name: "dev", role: "approver" });
     if (url.includes("/api/waiting")) return json({ total: 0, by_type: {} });
     if (url.includes("/api/runs")) return json({ runs: [] });
+    if (url.includes("/lifecycle/programmes")) return json({ programmes: [{ programme_id: "climate", label: "Climate", description: null, expectations: [] }] });
     if (url.includes("/lifecycle/candidates")) return json({ queue: "all", count: 1, candidates: [candidate()] });
     if (url.endsWith("/dossier")) return json(dossier());
     if (url.endsWith("/stage") && method === "PUT") {
@@ -103,6 +106,12 @@ describe("Selection Workbench", () => {
     expect(await screen.findByText("EUR 55.0 m")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Staged" }));
     await waitFor(() => expect(calls.some((c) => c.url.includes("queue=staged"))).toBe(true));
+  });
+
+  it("names active programmes by label in the list", async () => {
+    activeProgrammes = ["climate"];
+    renderPage();
+    expect(await screen.findByText("Climate")).toBeTruthy();
   });
 
   it("stages an inclusion, then shows the four-eyes refusal verbatim", async () => {
