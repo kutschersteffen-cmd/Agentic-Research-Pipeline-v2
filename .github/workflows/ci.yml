@@ -275,7 +275,7 @@ jobs:
       ARP_NEO4J_URI: ""
       ARP_SANDBOX_BACKEND: node
       ARP_SANDBOX_PYTHON: /usr/bin/python3
-      ARP_STANDINS_DIR: ${{ runner.temp }}/standins
+      ARP_STANDINS_DIR: /tmp/arp-node-standins
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
