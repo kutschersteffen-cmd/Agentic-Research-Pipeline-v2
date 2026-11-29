@@ -14,7 +14,8 @@
 # ARP_LAUNCH_POSTGRES=conda runs Postgres from PATH (conda-forge postgresql + pgvector), =pgserver runs it from the
 # pgserver pip package (Python 3.12 or older); either keeps its data in ARP_LAUNCH_HOME (default ~/.arp), listens on a
 # Unix socket only and sets ARP_POSTGRES_DSN. Unset: ARP_POSTGRES_DSN names your own Postgres.
-# The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE);
+# The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE,
+# or the lean one in $ARP_LAUNCH_HOME/pyodide/);
 # ARP_LAUNCH_SANDBOX=off starts no sandbox (explorations then fail). A frontend/dist with a RELEASE file is a release
 # build (no npm needed) and is never rebuilt.
 set -euo pipefail
@@ -145,9 +146,18 @@ node_version() {  # prints the Node version; fails with the reason when it is no
     console.log(v);' 2>&1)
 }
 
+pyodide_source() {  # ARP_PYODIDE_SOURCE, else the lean tarball that `demo_pack.py import` leaves in $home/pyodide/
+  local source file
+  source=$(setting ARP_PYODIDE_SOURCE)
+  if [ -z "$source" ]; then
+    for file in "$home"/pyodide/pyodide-*.tar.bz2; do [ -f "$file" ] && source=$file; done
+  fi
+  printf '%s' "$source"
+}
+
 vendor_pyodide() {  # Tier B's Pyodide, from the pinned release tarball; does nothing once vendored
   local source
-  source=$(setting ARP_PYODIDE_SOURCE)
+  source=$(pyodide_source)
   if [[ "$source" =~ ^https?://[^/]*@ ]]; then  # Node's fetch refuses user:token URLs, and the URL would land in the log
     echo "warning: ARP_PYODIDE_SOURCE must not carry credentials; download the tarball (curl -u ...) and give its path. Python explorations are off" >&2
     return 1

@@ -38,6 +38,8 @@ Each must hold before you start. If one does not, stop and report which one.
    location suffix, e.g. `gemini-3.5-flash-eu-xb`). If no list of approved models is available, stop and ask.
 
 Optional, when the demo package is part of the delivery: the Pyodide tarball `pyodide-0.29.3.tar.bz2` as a local file.
+The demo package already carries a lean copy of it; once `demo_pack.py import` has run, `up` finds it in `~/.arp/pyodide/`
+and `ARP_PYODIDE_SOURCE` stays unset.
 
 ## 2. Gate: the bank's direct Gemini call works
 
@@ -204,7 +206,7 @@ scripts/launch_jupyter.sh check   # one line per check
 - `ok postgres`
 - `ok model <ARP_LLM_MODEL>` and `ok verifier <ARP_LLM_VERIFIER_MODEL>`: real calls through the gateway with the token provider
 - `ok frontend`, `ok worker`, `ok sandbox (backend node)`, `ok sandbox node ...`, `ok sandbox network filter`
-- `ok sandbox python` only when `ARP_PYODIDE_SOURCE` is set; without it that line fails, which is expected
+- `ok sandbox python` only when `ARP_PYODIDE_SOURCE` is set or the demo package was imported; otherwise that line fails, which is expected
 - one `ok`/`model cache` line per offline model
 - `skip compute models`, `skip compute parse` are fine. `warn gemini fallback` is fine when only one model is approved.
 - `fetch` may fail when the workspace has no internet; report it, it does not block the demo.
