@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from arp.ingestion.doc_identity import assign_identity, published_at_for, reporting_year
+from arp.db.doc_identity import assign_identity, published_at_for, reporting_year
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.discovery import CaptureRecord

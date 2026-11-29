@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db.agent_models import AgentExploration
-from arp.orchestration.plan_models import AgentAsk, ResearchPlan
+from arp.db.plan_models import AgentAsk, ResearchPlan
 
 HISTORY_TURNS = 5  # the limit POST /api/ask has
 HISTORY_TEXT = 1000
@@ -18,7 +18,7 @@ HISTORY_TEXT = 1000
 
 class AskStore:
     def __init__(self, dsn: str):
-        from arp.storage.postgres import get_engine
+        from arp.db.postgres import get_engine
 
         self.engine = get_engine(dsn)
 

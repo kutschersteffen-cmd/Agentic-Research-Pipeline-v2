@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
-from arp.agent_board.models import AgentBoardBlock, AgentBoardVersion
+from arp.db.agent_models import AgentBoardBlock, AgentBoardVersion
 
 MAX_BLOCKS = 50
 
@@ -39,13 +39,13 @@ def _clamp(p: int, n: int) -> int:
 
 class BoardStore:
     def __init__(self, dsn: str):
-        from arp.storage.postgres import get_engine
+        from arp.db.postgres import get_engine
 
         self.engine = get_engine(dsn)
 
     def thread_exists(self, thread_kind: str, thread_id: str) -> bool:
         if thread_kind == "exploration":
-            from arp.agent.models import AgentExploration
+            from arp.db.agent_models import AgentExploration
 
             try:
                 key = uuid.UUID(thread_id)
@@ -53,7 +53,7 @@ class BoardStore:
                 return False
             with Session(self.engine) as s:
                 return s.get(AgentExploration, key) is not None
-        from arp.orchestration.plan_models import ResearchPlan
+        from arp.db.plan_models import ResearchPlan
 
         with Session(self.engine) as s:
             return s.get(ResearchPlan, thread_id) is not None
@@ -61,7 +61,7 @@ class BoardStore:
     def thread_data(self, thread_kind: str, thread_id: str) -> dict:
         """The thread data for a draw (spec "Drawing"): a plan's, or an exploration's question, status and result."""
         if thread_kind == "exploration":
-            from arp.agent.models import AgentExploration
+            from arp.db.agent_models import AgentExploration
 
             with Session(self.engine) as s:
                 e = s.get(AgentExploration, uuid.UUID(thread_id))
@@ -70,7 +70,7 @@ class BoardStore:
 
     def plan_data(self, plan_id: str) -> dict:
         """The plan's thread data for a draw (spec "Drawing"): brief, status and its stored calls by `seq`."""
-        from arp.orchestration.plan_models import ResearchPlan, ResearchPlanCall
+        from arp.db.plan_models import ResearchPlan, ResearchPlanCall
 
         with Session(self.engine) as s:
             plan = s.get(ResearchPlan, plan_id)

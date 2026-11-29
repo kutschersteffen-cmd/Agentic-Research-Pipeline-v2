@@ -8,17 +8,22 @@ from pydantic import BaseModel
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_llm_client, get_registry, settings_dep
 from arp.config import Settings
-from arp.engagement.drafting_agent import draft_meeting_summary, draft_outreach_letter, draft_talking_points
-from arp.engagement.orchestrator import decide_next_action
-from arp.engagement.reporting_agent import compile_report
-from arp.engagement.research_agent import NoDocuments, research_company_issue
-from arp.engagement.tracking_agent import (
+from arp.domains.stewardiq.agents.drafting_agent import draft_meeting_summary, draft_outreach_letter, draft_talking_points
+from arp.domains.stewardiq.agents.orchestrator import decide_next_action
+from arp.domains.stewardiq.agents.reporting_agent import compile_report
+from arp.domains.stewardiq.agents.research_agent import NoDocuments, research_company_issue
+from arp.domains.stewardiq.agents.tracking_agent import (
     MissingEvidence,
     log_commitment_verified,
     log_meeting_summary_validated,
     log_outreach_sent,
 )
-from arp.engagement.triggers import ControversySignal, StaticControversySource, run_trigger_screen, scan_for_stalled_issues
+from arp.domains.stewardiq.agents.triggers import (
+    ControversySignal,
+    StaticControversySource,
+    run_trigger_screen,
+    scan_for_stalled_issues,
+)
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import Contact, EscalationStage, IssueSeverity, IssueStatus, TriggerSource

@@ -13,8 +13,8 @@ from pydantic import BaseModel
 
 from arp.config import Settings
 from arp.db.session import require_dsn
+from arp.db.source_loads import latest_load
 from arp.portfolio.climate.esg_intake import MONTH
-from arp.portfolio.loads import latest_load
 from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_threshold_rules, list_alerts
 from arp.stewardship import alerts_feed, monitoring, vote_ledger_feed
 from arp.stewardship.alerts_feed import LIVE
