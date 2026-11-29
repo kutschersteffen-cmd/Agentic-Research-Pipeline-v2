@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arp.argus.flows import FlowStore
 from arp.extraction import pipeline as _extraction_pipeline
+from arp.extraction.extractor_agent import format_evidence
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.review_queue import queue_for_review
 from arp.presets.registry import PRESETS
@@ -33,5 +34,6 @@ __all__ = [
     "create_extraction_run",
     "decide",
     "execute_extraction_run",
+    "format_evidence",
     "queue_for_review",
 ]

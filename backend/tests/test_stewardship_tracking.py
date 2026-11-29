@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from fastapi import HTTPException
 
-from arp.api.routers.stewardship import CloseRequest, close_engagement, get_case_study
+from arp.api.routers.stewardship_outreach import CloseRequest, close_engagement, get_case_study
 from arp.schemas.engagement import (
     Commitment,
     CommitmentStatus,
