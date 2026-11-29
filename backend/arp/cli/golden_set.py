@@ -372,7 +372,7 @@ def golden_set_retrieval(
                  "tree_context_enabled": tree_context}
     settings = settings.model_copy(update={k: v for k, v in overrides.items() if v is not None})
     compare = embed_models is not None or rerank_models is not None
-    embeds = _choices(embed_models, "--embed-model", ("minilm", "e5-large", "bge-m3")) or [settings.embed_model]
+    embeds = _choices(embed_models, "--embed-model", ("minilm", "e5-large", "bge-m3", "gemini")) or [settings.embed_model]
     reranks = _choices(rerank_models, "--rerank-model", ("off", "cross-encoder", "colbert")) or [
         settings.rerank_model if settings.rerank_enabled else "off"
     ]

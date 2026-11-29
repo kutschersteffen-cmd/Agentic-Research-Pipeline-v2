@@ -1,5 +1,5 @@
 #!/bin/bash
-# ARP on one port for a JupyterLab behind Jupyter Server Proxy (docs/INSTALLATION.md "Bank Jupyter (Vertex)").
+# ARP on one port for a JupyterLab behind Jupyter Server Proxy (docs/INSTALLATION.md "Corporate Jupyter (Vertex)").
 # The API serves the built frontend (ARP_FRONTEND_DIST), so the browser needs only port 8000:
 #
 #   scripts/launch_jupyter.sh up      # Postgres (when ARP_LAUNCH_POSTGRES is set), migrations, sandbox, API, worker; prints the URL
@@ -36,7 +36,7 @@ setting() {  # setting NAME: its value from the environment, else from backend/.
 }
 
 sandbox_backend=$(setting ARP_SANDBOX_BACKEND)
-sandbox_backend=${sandbox_backend:-node}  # node: Node 22 and no Deno, as in the bank workspace; deno where Deno is
+sandbox_backend=${sandbox_backend:-node}  # node: Node 22 and no Deno, as in the corporate workspace; deno where Deno is
 home=$(setting ARP_LAUNCH_HOME)
 home=${home:-$HOME/.arp}
 pg_mode=$(setting ARP_LAUNCH_POSTGRES)

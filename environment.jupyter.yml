@@ -1,5 +1,5 @@
-# Conda environment for ARP in the bank Jupyter workspace (scripts/launch_jupyter.sh, docs/INSTALLATION.md
-# "Bank Jupyter (Vertex)"). Everything here comes from conda-forge, through your Artifactory's conda-forge remote:
+# Conda environment for ARP in a corporate Jupyter workspace (scripts/launch_jupyter.sh, docs/INSTALLATION.md
+# "Corporate Jupyter (Vertex)"). Everything here comes from conda-forge, through your Artifactory's conda-forge remote:
 #
 #   conda env create -f environment.jupyter.yml
 #   conda activate arp-jupyter
@@ -18,4 +18,4 @@ dependencies:
   - nodejs=22
   - postgresql=16
   - pgvector
-  - pystemmer<3
+  - pystemmer=2.2.0.3

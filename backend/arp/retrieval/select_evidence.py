@@ -141,30 +141,89 @@ def _model_vector_ranking(
     e = entry(key)
     query_prefix, passage_prefix = PREFIXES.get(key, ("", ""))
 
-    def remote(batch: list[str]) -> np.ndarray | None:
+    def remote(batch: list[str], query: bool) -> np.ndarray | None:
         try:
-            vectors = compute_client.embed(batch, model_header(e), e.dim)
+            vectors = compute_client.embed([(query_prefix if query else passage_prefix) + t for t in batch], model_header(e), e.dim)
         except Exception as exc:  # noqa: BLE001 - an outage costs the better model, never the run
             logger.warning("arp-models embed failed (%s: %s).", type(exc).__name__, exc)
             return None
         vectors = None if vectors is None else np.asarray(vectors, dtype=np.float32)
         return vectors if vectors is not None and vectors.shape == (len(batch), e.dim) else None
 
+    return _remote_vector_ranking(candidates, query_text, content_store, texts, e.hf_id, compute_client.EMBED_BATCH, remote)
+
+
+# Set once a Gemini embedding call failed in this process: every later field is ranked with MiniLM, without a retry.
+_gemini_embed_failed = False
+_gemini_clients: dict[tuple, object] = {}  # one SDK client per sign-in, reused by every field
+
+
+def _gemini_vector_ranking(
+    candidates: list[DocumentChunk], query_text: str, content_store: DocumentContentStore, texts: dict[str, str],
+) -> list[str] | None:
+    """_vector_ranking with Settings.gemini_embed_model at gemini_embed_dim, through the Gemini sign-in. Cached under
+    `<model>@<dim>`. None (rank with MiniLM) when Gemini is not configured or a call failed in this process."""
+    global _gemini_embed_failed
+    from arp.config import get_settings
+    from arp.llm.factory import build_gemini_embed_client
+
+    settings = get_settings()
+    if _gemini_embed_failed:
+        return None
+    if not settings.gemini_available:
+        _gemini_embed_failed = True
+        logger.warning("ARP_EMBED_MODEL is gemini but no Gemini sign-in is configured; embedding with MiniLM.")
+        return None
+    dim = settings.gemini_embed_dim
+    client_key = (settings.gemini_embed_model, settings.gemini_base_url, settings.gemini_token_provider, settings.gemini_use_vertex)
+    if client_key not in _gemini_clients:
+        try:
+            _gemini_clients[client_key] = build_gemini_embed_client(settings)
+        except Exception as exc:  # noqa: BLE001 - e.g. gcloud missing: the field is ranked with MiniLM, never fails
+            _gemini_embed_failed = True
+            logger.warning("Gemini embedding client for %s failed (%s: %s); embedding with MiniLM.", settings.gemini_embed_model, type(exc).__name__, exc)
+            return None
+    client = _gemini_clients[client_key]
+
+    def remote(batch: list[str], query: bool) -> np.ndarray | None:
+        global _gemini_embed_failed
+        try:
+            vectors = np.asarray(
+                client.embed(batch, task_type="RETRIEVAL_QUERY" if query else "RETRIEVAL_DOCUMENT", dim=dim), dtype=np.float32
+            )
+        except Exception as exc:  # noqa: BLE001 - an outage costs the better model, never the run
+            logger.warning("Gemini embedding with %s failed (%s: %s); embedding with MiniLM.", settings.gemini_embed_model, type(exc).__name__, exc)
+            vectors = None
+        if vectors is None or vectors.shape != (len(batch), dim):
+            _gemini_embed_failed = True
+            return None
+        return vectors
+
+    tag = f"{settings.gemini_embed_model}@{dim}"
+    return _remote_vector_ranking(candidates, query_text, content_store, texts, tag, settings.gemini_embed_batch, remote)
+
+
+def _remote_vector_ranking(
+    candidates: list[DocumentChunk], query_text: str, content_store: DocumentContentStore, texts: dict[str, str],
+    tag: str, batch_size: int, remote: Callable[[list[str], bool], np.ndarray | None],
+) -> list[str] | None:
+    """Cosine ranking with vectors from `remote(texts, is_query)`, cached under `tag` per chunk. None as soon as a
+    call returns None; vectors that did come back stay stored."""
     keys = {c.chunk_id: _embedding_key(c, texts[c.chunk_id]) for c in candidates}
-    cached = content_store.lookup_embeddings(list(keys.values()), e.hf_id)
+    cached = content_store.lookup_embeddings(list(keys.values()), tag)
     if any(k not in cached for k in keys.values()):
         with _EMBED_LOCK:
-            cached = content_store.lookup_embeddings(list(keys.values()), e.hf_id)
+            cached = content_store.lookup_embeddings(list(keys.values()), tag)
             missing = [c for c in candidates if keys[c.chunk_id] not in cached]
-            for start in range(0, len(missing), compute_client.EMBED_BATCH):  # each batch stored as it arrives
-                batch = missing[start : start + compute_client.EMBED_BATCH]
-                vectors = remote([passage_prefix + texts[c.chunk_id] for c in batch])
+            for start in range(0, len(missing), batch_size):  # each batch stored as it arrives
+                batch = missing[start : start + batch_size]
+                vectors = remote([texts[c.chunk_id] for c in batch], False)
                 if vectors is None:
                     return None
                 new_vectors = {keys[c.chunk_id]: vectors[i] for i, c in enumerate(batch)}
-                content_store.store_embeddings(new_vectors, e.hf_id)
+                content_store.store_embeddings(new_vectors, tag)
                 cached.update(new_vectors)
-    query_vec = remote([query_prefix + query_text])
+    query_vec = remote([query_text], True)
     return None if query_vec is None else _cosine_ranking(candidates, keys, cached, query_vec[0])
 
 
@@ -315,11 +374,14 @@ def _hybrid_fuse(
     from arp.retrieval.embeddings import EMBED_KEYS
 
     embed_key = EMBED_KEYS[embed_model]
-    vector_ranking = (
-        _model_vector_ranking(candidates, query_text, content_store, texts, embed_key) if embed_key != "embed" else None
-    )
+    if embed_key == "gemini":
+        vector_ranking = _gemini_vector_ranking(candidates, query_text, content_store, texts)
+    else:
+        vector_ranking = (
+            _model_vector_ranking(candidates, query_text, content_store, texts, embed_key) if embed_key != "embed" else None
+        )
     if vector_ranking is None:
-        if embed_key != "embed" and _FALLBACK_WARNING not in compute_client._warned:  # once per process
+        if embed_key not in ("embed", "gemini") and _FALLBACK_WARNING not in compute_client._warned:  # once per process
             compute_client._warned.add(_FALLBACK_WARNING)
             logger.warning(_FALLBACK_WARNING)
         embed_key = "embed"

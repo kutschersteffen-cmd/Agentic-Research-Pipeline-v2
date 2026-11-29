@@ -23,7 +23,7 @@ If you're on macOS/Linux, or not behind a corporate proxy, the plain
 8. [Running the app](#running-the-app)
 9. [Verifying your setup](#verifying-your-setup)
 10. [LLM provider: Claude and Gemini](#llm-provider-claude-and-gemini)
-11. [Bank Jupyter (Vertex)](#bank-jupyter-vertex)
+11. [Corporate Jupyter (Vertex)](#corporate-jupyter-vertex)
 12. [Troubleshooting](#troubleshooting)
 13. [Keeping your setup up to date](#keeping-your-setup-up-to-date)
 
@@ -403,12 +403,12 @@ SDK) and every other model to `LangChainAnthropicClient`
   certificate setup you did for `api.anthropic.com` above.
 - **Vertex AI:** set `ARP_GEMINI_USE_VERTEX=true` and `ARP_GCP_PROJECT` to call
   Gemini with Google Application Default Credentials instead of an API key.
-  See [Bank Jupyter (Vertex)](#bank-jupyter-vertex).
+  See [Corporate Jupyter (Vertex)](#corporate-jupyter-vertex).
 
 `pytest -q` in `backend/` needs no API key at all (every LLM call is mocked in
 the unit test suite).
 
-## Bank Jupyter (Vertex)
+## Corporate Jupyter (Vertex)
 
 ARP on one port inside a JupyterLab, reached through Jupyter Server Proxy, with
 Gemini on Vertex AI. One command starts Postgres (optional), the database
@@ -427,12 +427,13 @@ ARP_LLM_VERIFIER_MODEL=gemini-3.6-flash
 # The defaults name a model your Vertex project may not offer, so set both.
 ARP_GEMINI_FALLBACK_MODEL=gemini-3.6-flash
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-3.6-flash
-# Behind the bank's Gemini gateway instead of Vertex (the model names carry the location, e.g. -eu-xb):
-# ARP_GEMINI_BASE_URL=<gateway URL, only in this file>
-# ARP_GEMINI_TOKEN_PROVIDER=<module:ClassName of your token provider>
-# ARP_LLM_MODEL=gemini-3.5-flash-eu-xb
-# ARP_GEMINI_FALLBACK_MODEL=gemini-3.5-flash-eu-xb
-# ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<a second approved model, e.g. a Pro model>
+# Behind a Gemini gateway instead of Vertex (model names may carry a location suffix, e.g. -eu):
+# ARP_GEMINI_BASE_URL=https://<gateway-host>
+# ARP_GEMINI_TOKEN_PROVIDER=arp.platform.llm.gcloud_token:GcloudTokenProvider
+# ARP_LLM_MODEL=<approved-model>-eu
+# ARP_LLM_VERIFIER_MODEL=<approved-verifier-model>-eu
+# ARP_GEMINI_FALLBACK_MODEL=<approved-model>-eu
+# ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<approved-verifier-model>-eu
 
 # Postgres: either your own server ...
 ARP_POSTGRES_DSN=postgresql+psycopg://<user>:<password>@<host>:5432/arp
@@ -454,18 +455,22 @@ ARP_TRUSTED_HOSTS=["*"]
 instead of Vertex or an API key, set these instead of `ARP_GEMINI_USE_VERTEX`, `ARP_GCP_PROJECT` and `ARP_GCP_LOCATION`:
 
 ```ini
-ARP_GEMINI_BASE_URL=https://<your-gateway>          # keep the real address in .env, never in the repo
-ARP_GEMINI_TOKEN_PROVIDER=<module>:<ProviderClass>  # e.g. bank_auth:GoogleOAuthTokenProvider, importable on PYTHONPATH
-ARP_LLM_MODEL=<model-name-with-location>            # e.g. gemini-3.5-flash-eu-xb
+ARP_GEMINI_BASE_URL=https://<gateway-host>     # keep the real address in .env, never in the repo
+ARP_GEMINI_TOKEN_PROVIDER=arp.platform.llm.gcloud_token:GcloudTokenProvider  # or <module>:<ProviderClass>
+ARP_LLM_MODEL=<model-name-with-location>            # name plus location suffix, e.g. <model>-eu
 ARP_LLM_VERIFIER_MODEL=<model-name-with-location>
 ARP_GEMINI_FALLBACK_MODEL=<model-name-with-location>
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<model-name-with-location>
 ```
 
-The provider class is built once per process with no arguments; its `token` attribute is read before every call and the client
-is rebuilt when it changes, so a token that expires during a long run is renewed. `scripts/launch_jupyter.sh check`
+The token goes in as the API key, on the gateway's `v1beta` API. `GcloudTokenProvider` runs `gcloud auth
+print-access-token` (gcloud on PATH, signed in); a provider class of your own is built once per process with no arguments
+and needs a `token` attribute. Each client reuses a token for `ARP_GEMINI_TOKEN_TTL_SECONDS` (default 300; gcloud hands
+out its cached token until minutes before it expires), then reads it again; when the gateway refuses it (401/403, or the
+400 Google answers for an expired key) it reads a new one at once and resends the call. LLM and
+embedding calls (`ARP_EMBED_MODEL=gemini`, `ARP_GEMINI_EMBED_MODEL=gemini-embedding-001-eu`) work the same way. `scripts/launch_jupyter.sh check`
 sends one test call to the extractor model and one to the verifier model.
-A coding agent doing this setup in the bank follows `docs/CORP_AGENT_INSTRUCTIONS.md`: it edits only `backend/.env`.
+A coding agent doing this setup in a corporate workspace follows `docs/CORP_AGENT_INSTRUCTIONS.md`: it edits only `backend/.env`.
 
 **Theme funnel.** Without `ARP_COMPUTE_MODELS_URL` the theme funnel's models run
 inside the backend process, with no container or service. NLI needs the `models`
@@ -480,8 +485,14 @@ Packages come from your Artifactory: point conda, pip and npm at it once
 ```bash
 conda env create -f environment.jupyter.yml   # Python 3.14, Node 22, Postgres 16 + pgvector, pystemmer
 conda activate arp-jupyter
-pip install -e "backend[all,postgres,models]"
+pip install -c backend/constraints.txt -e "backend[all,postgres,models]"
 ```
+
+`backend/constraints.txt` pins the versions CI ran green on Python 3.12 and 3.14 (lxml and nltk
+included), so Artifactory cannot hand out newer ones on the day. If one pinned version is missing there,
+delete that line and tell the owner. It needs Python 3.12 or 3.14 (numpy 2.5 and scipy 1.18
+need 3.12 or newer; on 3.11 leave out `-c`), and `python -V` must not print 3.14.1, which networkx and
+torchvision exclude.
 
 `models` brings torch for NLI and the taggers; `all` includes `parsing`
 (docling), which Argus needs. torch and torchvision must come from the same
@@ -579,7 +590,7 @@ use them only if your Vertex project offers both.
 **Sign-in behind the proxy.** Open ARP, click the round account button at the
 top right and paste a token into the "Access token" box; the browser keeps it
 until you sign out. Without a
-token every API call but the health check answers 401, from the bank network
+token every API call but the health check answers 401, from the corporate network
 and from the Jupyter machine itself, so someone who only has the link sees the token box and
 nothing else. The page and the API share one origin through the proxy, so
 `ARP_ALLOWED_ORIGINS` is not needed. Never combine `ARP_AUTH_MODE=dev` with

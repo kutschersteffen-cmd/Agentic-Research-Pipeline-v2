@@ -9,7 +9,7 @@ Simulated: the ESG values, controversial revenue shares, transition grades (A to
 Invented: the three trigger-scan rows in S2 and the client name "Demo Pension Fund"; nothing else is invented.
 
 Holdings are public ETF holdings files (public constituent exports as of 2 Nov 2026, AI & Big Data as of
-12 Nov 2026); no position of the bank is shown.
+12 Nov 2026); no real position is shown.
 
 ## Day before
 
@@ -150,7 +150,7 @@ No scene of its own has a fallback here: if the A1 run is not finished, show its
 
 ## Start from an empty database
 
-There is no reset command. In the bank Jupyter: `scripts/launch_jupyter.sh down`; ask for the Postgres
+There is no reset command. In the corporate Jupyter: `scripts/launch_jupyter.sh down`; ask for the Postgres
 database to be dropped and created again (or point `ARP_POSTGRES_DSN` at a fresh one); move `runs/` and
 `data/documents/` aside; keep `config/users.json` and the two sign-in lines in `backend/.env`;
 `scripts/launch_jupyter.sh up` (it migrates the new database); then the day-before list from step 3.
