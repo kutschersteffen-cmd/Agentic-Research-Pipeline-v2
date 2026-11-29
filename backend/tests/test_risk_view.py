@@ -287,3 +287,21 @@ def test_theme_without_models_extra_warns_once(monkeypatch, caplog):
     with caplog.at_level("WARNING", logger="arp.risk_view.view"):
         assert view._theme("a") == "other" and view._theme("b") == "other"
     assert len(caplog.records) == 1 and "[models]" in caplog.records[0].message
+
+
+def test_theme_when_model_unreachable_warns_once(monkeypatch, caplog):
+    from arp import models
+    from arp.risk_view import view
+
+    calls = []
+
+    def offline(*_a, **_k):
+        calls.append(1)
+        raise OSError("We couldn't connect to 'https://huggingface.co'")
+
+    monkeypatch.setattr(models, "classify", offline)
+    monkeypatch.setattr(view, "_model_unavailable", False)
+    with caplog.at_level("WARNING", logger="arp.risk_view.view"):
+        assert view._theme("a") == "other" and view._theme("b") == "other"
+    assert len(caplog.records) == 1 and "could not be loaded" in caplog.records[0].message
+    assert len(calls) == 1  # sticky: not retried for every heading

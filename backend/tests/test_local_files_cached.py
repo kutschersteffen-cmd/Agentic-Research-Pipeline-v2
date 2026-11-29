@@ -213,3 +213,34 @@ def test_max_concurrent_parses_bounds_in_flight_parses(tmp_path):
 
     assert len(docs) == 6
     assert max_in_flight <= 2
+
+
+def test_plain_pdf_parse_is_cached_under_its_own_parser_version(tmp_path, monkeypatch):
+    """Docling failing mid-fetch (offline layout model): the pypdf text must not be stored as docling's parse."""
+    calls = []
+
+    class Offline:
+        def convert(self, path):
+            calls.append(path)
+            raise OSError("We couldn't connect to 'https://huggingface.co'")
+
+    monkeypatch.setattr(local_files, "_docling_converter", lambda ocr=True: Offline())
+    monkeypatch.setattr(local_files, "_plain_pdf", False)
+    d = tmp_path / "docs" / "acme" / DocType.ANNUAL_REPORT_10K.value
+    d.mkdir(parents=True)
+    c = canvas.Canvas(str(d / "report.pdf"))
+    c.drawString(72, 720, "Net zero by 2050 across all operations of the group.")
+    c.save()
+    content_store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = LocalFileDocumentSource(tmp_path / "docs", content_store=content_store)
+
+    docs = asyncio.run(source.fetch(CompanyRef(company_id="acme", name="Acme")))
+    docs_again = asyncio.run(source.fetch(CompanyRef(company_id="acme", name="Acme")))
+
+    assert "Net zero by 2050" in docs[0].full_text and docs_again[0].full_text == docs[0].full_text
+    assert len(calls) == 1  # sticky: docling is not tried again in this process
+    plain = local_files.parser_version()
+    assert plain.endswith("|pdf=pypdf")
+    key = content_store._parsed_content.content_key_for_file(d / "report.pdf")
+    assert content_store._parsed_content.lookup(key, plain) is not None
+    assert content_store._parsed_content.lookup(key, local_files._docling_parser_version()) is None
