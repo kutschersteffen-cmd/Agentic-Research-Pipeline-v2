@@ -19,7 +19,7 @@ import httpx
 from arp.agent.explorations import run_question
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 
 SANDBOX_DIR = Path(__file__).resolve().parents[3] / "sandbox"
 PRINCIPAL = Principal(user_id="golden", name="golden", role="analyst")

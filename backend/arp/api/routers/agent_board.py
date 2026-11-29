@@ -18,7 +18,7 @@ from arp.agent_board.draw import DrawRefused, draw, unverified
 from arp.agent_board.store import MAX_BLOCKS, BlockNotFound, BoardFull, BoardStore, NothingToUndo
 from arp.config import get_settings
 from arp.db.session import require_dsn
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/agent/boards", tags=["agent-board"])

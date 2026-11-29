@@ -143,7 +143,7 @@ class FakeLLMClient:
         self.images: list[list[bytes] | None] = []
 
     async def complete_structured(self, *, system, prompt, output_model, max_validation_retries=2, temperature=0.0, max_tokens=8192, images=None):
-        from arp.llm.base import LLMUsage
+        from arp.platform.llm.base import LLMUsage
 
         name = output_model.__name__
         self.calls.append(name)

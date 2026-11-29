@@ -15,7 +15,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from arp.emerging_themes.synthesis import independent_source_count
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
     ActionType,

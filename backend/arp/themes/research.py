@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from arp.discovery.site_finder import SearchResult, SearchUnreachable, WebSearchClient
 from arp.grounding import ground_citations
 from arp.ingestion.html_text import extract_html_text
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.research.taxonomy_sources.fetch import _MAX_CHARS, fetch_source_text_or_empty
 from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.schemas.taxonomy import Taxonomy
