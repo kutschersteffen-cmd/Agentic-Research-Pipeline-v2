@@ -9,7 +9,9 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from arp.db.postgres_models import ScorecardModel
+from arp.domains.transition.audit import company_audit
 from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
+from arp.domains.transition.overlays import barrier_matrix
 from arp.domains.transition.projects import get_project
 from arp.domains.transition.scorecard.definition import ScorecardDefinition, weight_error
 from arp.domains.transition.scorecard.engine import evaluate_scorecard
@@ -147,9 +149,34 @@ def preview(project_id: str, body: dict) -> dict:
     values = body.get("values") or {}
     if not isinstance(values, dict) or not all(isinstance(v, dict) for v in values.values()):
         raise Invalid("values must map each company ref to an object of indicator values")
+    return {"companies": evaluate_scorecard(definition, company_values(project_id, values))}
+
+
+def company_values(project_id: str, values: dict[str, dict]) -> dict[str, dict]:
+    """`values` per company, filled with the stored company fields and the audit's abatement share where not
+    given (D22)."""
     stored = stored_inputs(project_id)
+    matrix = None
     companies = {}
     for ref, given in values.items():
-        saved = stored.get(ref, {})
+        saved = dict(stored.get(ref, {}))
+        if saved.get("levers") and "abatement_on_l_or_m_tech_pct" not in given:
+            matrix = matrix if matrix is not None else barrier_matrix(project_id)
+            saved["abatement_on_l_or_m_tech_pct"] = company_audit(project_id, ref, saved, matrix, [])[
+                "abatement_on_l_or_m_tech_pct"]
         companies[ref] = {**{f: saved.get(f) for f in COMPUTED_FIELDS if saved.get(f) is not None}, **given}
-    return {"companies": evaluate_scorecard(definition, companies)}
+    return companies
+
+
+def latest_ratified(project_id: str) -> tuple[str, int, ScorecardDefinition]:
+    """D10: the highest ratified version of the project's most recently ratified scorecard. The table keeps no
+    ratification time, so "most recently" is read as the scorecard whose newest ratified version was created
+    last."""
+    with tx() as session:
+        rows = list(session.scalars(select(ScorecardModel).where(
+            ScorecardModel.project_id == project_id, ScorecardModel.status == "ratified")))
+        if not rows:
+            raise Conflict("no ratified scorecard")
+        newest = max(rows, key=lambda r: (r.created_at, r.version))
+        best = max((r for r in rows if r.scorecard_id == newest.scorecard_id), key=lambda r: r.version)
+        return best.scorecard_id, best.version, ScorecardDefinition.model_validate(_definition(best))

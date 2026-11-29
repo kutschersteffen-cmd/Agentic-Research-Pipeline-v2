@@ -9834,6 +9834,15 @@
       "title": "Label",
       "type": "string"
      },
+     "provenance": {
+      "enum": [
+       "live_ratified",
+       "observed",
+       "simulated"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
      "simulated": {
       "title": "Simulated",
       "type": "boolean"
@@ -9856,9 +9865,30 @@
     "required": [
      "value",
      "simulated",
-     "label"
+     "label",
+     "provenance"
     ],
     "title": "Grade",
+    "type": "object"
+   },
+   "GradesHandoff": {
+    "properties": {
+     "issuer_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer Ids"
+     }
+    },
+    "title": "GradesHandoff",
     "type": "object"
    },
    "GroupRequest": {
@@ -12418,6 +12448,42 @@
     "title": "OverlapRequest",
     "type": "object"
    },
+   "OverrideBody": {
+    "properties": {
+     "evidence_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Url"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "letter_rating": {
+      "minLength": 1,
+      "title": "Letter Rating",
+      "type": "string"
+     },
+     "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "letter_rating",
+     "rationale"
+    ],
+    "title": "OverrideBody",
+    "type": "object"
+   },
    "Passage": {
     "properties": {
      "char_end": {
@@ -13820,6 +13886,45 @@
      "members"
     ],
     "title": "ProgrammeDetail",
+    "type": "object"
+   },
+   "ProgrammeHandoff": {
+    "properties": {
+     "issuer_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Issuer Ids",
+      "type": "array"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "programme_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Name"
+     }
+    },
+    "required": [
+     "issuer_ids"
+    ],
+    "title": "ProgrammeHandoff",
     "type": "object"
    },
    "ProgrammeList": {
@@ -29654,6 +29759,7 @@
   },
   "/api/extraction/presets": {
    "get": {
+    "description": "The bundled presets in `PRESETS` order, then the published ones.",
     "operationId": "list_presets_api_extraction_presets_get",
     "responses": {
      "200": {
@@ -29680,7 +29786,7 @@
   },
   "/api/extraction/presets/{preset_id}": {
    "get": {
-    "description": "The preset's schema as the code builds it now; nothing is saved.",
+    "description": "The preset's schema as the code builds it now (or as published); nothing is saved.",
     "operationId": "get_preset_api_extraction_presets__preset_id__get",
     "parameters": [
      {
@@ -40482,6 +40588,473 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/assessments": {
+   "get": {
+    "operationId": "list_assessments_api_transition_projects__project_id__assessments_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Assessments Api Transition Projects  Project Id  Assessments Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Assessments",
+    "tags": [
+     "transition-projects"
+    ]
+   },
+   "post": {
+    "operationId": "run_assessment_api_transition_projects__project_id__assessments_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Run Assessment Api Transition Projects  Project Id  Assessments Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Assessment",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}": {
+   "get": {
+    "operationId": "get_assessment_api_transition_projects__project_id__assessments__assessment_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Assessment Api Transition Projects  Project Id  Assessments  Assessment Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Assessment",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/export.csv": {
+   "get": {
+    "operationId": "export_csv_api_transition_projects__project_id__assessments__assessment_id__export_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Csv",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-grades": {
+   "post": {
+    "operationId": "handoff_grades_api_transition_projects__project_id__assessments__assessment_id__handoff_stewardship_grades_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/GradesHandoff"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Handoff Grades Api Transition Projects  Project Id  Assessments  Assessment Id  Handoff Stewardship Grades Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Handoff Grades",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-programme": {
+   "post": {
+    "operationId": "handoff_programme_api_transition_projects__project_id__assessments__assessment_id__handoff_stewardship_programme_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProgrammeHandoff"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Handoff Programme Api Transition Projects  Project Id  Assessments  Assessment Id  Handoff Stewardship Programme Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Handoff Programme",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides": {
+   "post": {
+    "operationId": "propose_override_api_transition_projects__project_id__assessments__assessment_id__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Override Api Transition Projects  Project Id  Assessments  Assessment Id  Overrides Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Override",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides/{override_id}/ratify": {
+   "post": {
+    "operationId": "ratify_override_api_transition_projects__project_id__assessments__assessment_id__overrides__override_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "override_id",
+      "required": true,
+      "schema": {
+       "title": "Override Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Override Api Transition Projects  Project Id  Assessments  Assessment Id  Overrides  Override Id  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Override",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}": {
    "put": {
     "operationId": "propose_cell_api_transition_projects__project_id__barriers_cells__code___region__put",
@@ -40832,6 +41405,59 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/companies/{ref}/evidence-audit": {
+   "get": {
+    "operationId": "evidence_audit_api_transition_projects__project_id__companies__ref__evidence_audit_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Evidence Audit Api Transition Projects  Project Id  Companies  Ref  Evidence Audit Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Evidence Audit",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/companies/{ref}/inputs": {
    "put": {
     "operationId": "save_inputs_api_transition_projects__project_id__companies__ref__inputs_put",
@@ -40890,6 +41516,59 @@
      }
     },
     "summary": "Save Inputs",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/handoffs/{handoff_id}": {
+   "get": {
+    "operationId": "get_handoff_api_transition_projects__project_id__handoffs__handoff_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "handoff_id",
+      "required": true,
+      "schema": {
+       "title": "Handoff Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Handoff Api Transition Projects  Project Id  Handoffs  Handoff Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Handoff",
     "tags": [
      "transition-projects"
     ]
@@ -41747,6 +42426,106 @@
      }
     },
     "summary": "Research Upload",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/schemas/compose": {
+   "get": {
+    "operationId": "compose_schema_api_transition_projects__project_id__schemas_compose_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Compose Schema Api Transition Projects  Project Id  Schemas Compose Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compose Schema",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/schemas/publish-preset": {
+   "post": {
+    "operationId": "publish_preset_api_transition_projects__project_id__schemas_publish_preset_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Publish Preset Api Transition Projects  Project Id  Schemas Publish Preset Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Publish Preset",
     "tags": [
      "transition-projects"
     ]

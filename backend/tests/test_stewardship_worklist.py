@@ -326,7 +326,7 @@ def test_observed_columns_and_simulated_flag():
                  for f, v in (("transition_grade", "E"), ("esg_score", 3.9), ("controversy_level", 2), ("ghg_intensity", 12.0))}}  # fmt: skip
     sample = {"issuers": [{"issuer_id": "C", "name": "C", "sector": "x", "holding": {}}]}
     row = worklist.indicators(sample, [], [], {"C": ("bilateral", True)}, {}, obs, date(2026, 11, 14))[0]
-    assert row["transition_grade"] == {"value": "E", "simulated": True, "label": "Not credible"}
+    assert row["transition_grade"] == {"value": "E", "simulated": True, "label": "Not credible", "provenance": "simulated"}
     assert row["esg_score"] == {"value": 3.9, "simulated": True}
     assert {k: row["normalised"][k] for k in ("transition_grade", "esg_score", "controversy", "carbon_intensity", "coverage_tier")} == {
         "transition_grade": 0.8, "esg_score": pytest.approx(0.61), "controversy": 0.4, "carbon_intensity": 1.0, "coverage_tier": 1.0

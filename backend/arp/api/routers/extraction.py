@@ -28,6 +28,7 @@ from arp.ingestion.registry import ONLY_DOCUMENTS, DocumentSourceRegistry, for_r
 from arp.job_runtime.review_queue import effective_decisions, item_states, public_decision, record_cosign
 from arp.job_runtime.step_tally import step_counts
 from arp.llm.factory import batch_settings
+from arp.platform.hooks import get_preset_provider
 from arp.presets.green import green_summary
 from arp.presets.registry import PRESETS, install_preset
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
@@ -92,17 +93,31 @@ def get_schema(schema_id: str, version: int | None = None, registry: SchemaRegis
         raise HTTPException(404, "Schema not found") from None
 
 
+def _published() -> dict[str, DataPointSchema]:
+    """Presets published from Transition Intel (the provider `wire()` registers), by schema id, bundled ids left out."""
+    provider = get_preset_provider()
+    return {sch.schema_id: sch for sch in (provider() if provider else []) if sch.schema_id not in PRESETS}
+
+
+def _preset(preset_id: str) -> DataPointSchema:
+    if preset_id in PRESETS:
+        return PRESETS[preset_id]()
+    if (published := _published().get(preset_id)) is not None:
+        return published
+    raise HTTPException(404, "Preset not found")
+
+
 @router.get("/presets")
 def list_presets() -> list[dict]:
-    return [{"preset_id": pid, "name": (s := build()).name, "field_count": len(s.fields)} for pid, build in PRESETS.items()]
+    """The bundled presets in `PRESETS` order, then the published ones."""
+    schemas = [(pid, build()) for pid, build in PRESETS.items()] + list(_published().items())
+    return [{"preset_id": pid, "name": s.name, "field_count": len(s.fields)} for pid, s in schemas]
 
 
 @router.get("/presets/{preset_id}", response_model=DataPointSchema)
 def get_preset(preset_id: str) -> DataPointSchema:
-    """The preset's schema as the code builds it now; nothing is saved."""
-    if preset_id not in PRESETS:
-        raise HTTPException(404, "Preset not found")
-    return PRESETS[preset_id]()
+    """The preset's schema as the code builds it now (or as published); nothing is saved."""
+    return _preset(preset_id)
 
 
 @router.post("/presets/{preset_id}/install")
@@ -110,10 +125,7 @@ def install_preset_endpoint(
     preset_id: str, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("analyst")),
 ) -> dict:
-    try:
-        saved = install_preset(preset_id, registry)
-    except KeyError:
-        raise HTTPException(404, "Preset not found") from None
+    saved = install_preset(preset_id, registry) if preset_id in PRESETS else registry.save(_preset(preset_id))
     return {"schema_id": saved.schema_id, "version": saved.version}
 
 

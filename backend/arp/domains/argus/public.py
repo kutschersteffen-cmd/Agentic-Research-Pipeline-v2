@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arp.argus.flows import FlowStore
+from arp.config import get_settings
+from arp.db.fields import SchemaRegistry
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
 from arp.ingestion.xbrl import XbrlFactSource
@@ -24,6 +26,16 @@ async def execute_extraction_run(*args, **kwargs):
     return await _extraction_pipeline.execute_extraction_run(*args, **kwargs)
 
 
+def save_schema(schema):
+    """Save `schema` as a new registry version (the registry behind `/api/extraction/schemas`)."""
+    return SchemaRegistry(get_settings().postgres_dsn).save(schema)
+
+
+def release_schema(schema_id: str, version: int, released_by: str | None = None):
+    """Release one registry version of a schema."""
+    return SchemaRegistry(get_settings().postgres_dsn).release(schema_id, version, released_by=released_by)
+
+
 __all__ = [
     "DOMAIN_NAME",
     "FlowStore",
@@ -36,4 +48,6 @@ __all__ = [
     "execute_extraction_run",
     "format_evidence",
     "queue_for_review",
+    "release_schema",
+    "save_schema",
 ]

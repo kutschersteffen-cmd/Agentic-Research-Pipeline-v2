@@ -21,3 +21,32 @@ def get_extraction_runner() -> tuple[CreateExtractionFn, ExecuteExtractionFn]:
     if _extraction_runner is None:
         raise RuntimeError("Extraction runner not registered; call arp.runtime.container.wire() at startup.")
     return _extraction_runner
+
+
+TransitionGradeProvider = Callable[[], dict[str, str]]
+PresetProvider = Callable[[], list]
+
+_transition_grade_provider: TransitionGradeProvider | None = None
+_preset_provider: PresetProvider | None = None
+
+
+def register_transition_grade_provider(fn: TransitionGradeProvider) -> None:
+    """Register `fn() -> {issuer_id: grade}`: live ratified transition grades for the stewardship worklist."""
+    global _transition_grade_provider
+    _transition_grade_provider = fn
+
+
+def get_transition_grade_provider() -> TransitionGradeProvider | None:
+    """The registered grade provider, or None before `wire()` (no live grades then)."""
+    return _transition_grade_provider
+
+
+def register_preset_provider(fn: PresetProvider) -> None:
+    """Register `fn() -> list[DataPointSchema]`: published presets listed after the bundled ones."""
+    global _preset_provider
+    _preset_provider = fn
+
+
+def get_preset_provider() -> PresetProvider | None:
+    """The registered preset provider, or None before `wire()` (bundled presets only then)."""
+    return _preset_provider
