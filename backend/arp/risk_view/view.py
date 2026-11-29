@@ -61,11 +61,19 @@ def _warn_no_models() -> None:
     logger.warning("risk themes need the [models] extra (pip install 'arp[models]'); every risk is labelled 'other'")
 
 
+@functools.cache
+def _warn_model_unavailable(error: str) -> None:
+    logger.warning("risk theme model could not be loaded (%s); every risk is labelled 'other'", error)
+
+
 def _theme(heading: str) -> str:
     try:
         scores = models.classify([heading], list(THEMES.values()), hypothesis="This risk is about {}.")[0][0]
     except ImportError:  # the optional [models] extra (transformers/torch) is not installed
         _warn_no_models()
+        return "other"
+    except OSError as e:  # model files not cached and huggingface.co unreachable (offline or blocked network)
+        _warn_model_unavailable(type(e).__name__)
         return "other"
     key, label = max(THEMES.items(), key=lambda kv: scores.get(kv[1], 0.0))
     return key if scores.get(label, 0.0) >= 0.5 else "other"
