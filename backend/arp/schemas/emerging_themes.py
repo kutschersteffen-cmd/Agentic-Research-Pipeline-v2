@@ -46,6 +46,53 @@ class RawMention(BaseModel):
     fetched_at: str = Field(default_factory=now_iso)
 
 
+class SignalSourceType(StrEnum):
+    NEWS = "news"
+    FILINGS = "filings"
+    REGULATORS = "regulators"
+    RESEARCH = "research"
+    JOBS = "jobs"
+
+
+SIGNAL_SOURCE_TYPE: dict[MentionSourceType, SignalSourceType] = {
+    MentionSourceType.GDELT: SignalSourceType.NEWS,
+    MentionSourceType.EDGAR_FTS: SignalSourceType.FILINGS,
+    MentionSourceType.REGULATORY_RSS: SignalSourceType.REGULATORS,
+}
+
+
+class SignalItem(BaseModel):
+    content_hash: str
+    source: MentionSourceType
+    source_type: SignalSourceType
+    title: str
+    text: str
+    url: str
+    raw_entity_names: list[str]
+    published_at: str | None
+    published_at_is_estimated: bool
+    item_at: str
+    first_seen_at: str
+    last_seen_at: str
+
+
+class SignalScan(BaseModel):
+    scan_id: str = Field(default_factory=lambda: new_id("scan"))
+    kind: Literal["light", "full"]
+    run_id: str | None = None
+    started_at: str
+    finished_at: str
+    items_fetched: dict[str, int]
+    items_new: dict[str, int]
+    fetch_failures: dict[str, int] = Field(default_factory=dict)
+    lag_hours: dict[str, float | None] = Field(default_factory=dict)
+    unclustered_share: float | None = None
+
+
+class SignalHealthResponse(BaseModel):
+    scans: list[SignalScan]
+
+
 class ActionType(StrEnum):
     """Roadmap P3's action-evidence taxonomy: classifies whether a claim
     describes something a company actually *did* (talk vs. walk) rather
@@ -454,3 +501,11 @@ class EmergingThemesScheduleConfig(BaseModel):
     last_calendar_fire: str | None = None
 
     _iso_dates = field_validator("calendar_dates")(iso_dates)
+
+
+class LightScanScheduleConfig(BaseModel):
+    enabled: bool = False
+    interval_hours: float = 24.0
+    last_scan_id: str | None = None
+    next_run_at: str | None = None
+

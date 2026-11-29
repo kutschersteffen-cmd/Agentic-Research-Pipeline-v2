@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from arp.ingestion.indexing_config import IndexingConfig
-from arp.storage import document_blob_store
+from arp.platform.storage import document_blob_store
+from arp.platform.storage.indexing_config import IndexingConfig
 
 
 def test_local_blob_store_roundtrip(tmp_path):
