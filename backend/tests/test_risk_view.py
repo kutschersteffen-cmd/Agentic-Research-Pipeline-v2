@@ -305,3 +305,39 @@ def test_theme_when_model_unreachable_warns_once(monkeypatch, caplog):
         assert view._theme("a") == "other" and view._theme("b") == "other"
     assert len(caplog.records) == 1 and "could not be loaded" in caplog.records[0].message
     assert len(calls) == 1  # sticky: not retried for every heading
+
+
+def test_10k_split_heading_runs_are_joined(env):  # one heading in several bold runs of one paragraph; CO<sub>2</sub>
+    html = k_html([("x", "")]).replace(
+        "<p><b>x</b></p>",
+        "<p><b>Our quarries may run short of CO</b><sub><b>2</b></sub><b> for</b> <b>curing concrete</b></p>" + B1
+        + "<p><b>Our competitors could undercut our cement prices in every region</b></p>" + B2)
+    v = run_doc(env, env.html("ks.htm", html), "S")
+    assert [r["heading"] for r in v["risks"]] == ["Our quarries may run short of CO₂ for curing concrete",
+                                                  "Our competitors could undercut our cement prices in every region"]
+
+
+def test_10k_group_intro_boilerplate_and_cross_references(env):
+    see = "<p>See <b>“—Our competitors could undercut our prices in every single region”</b> above for more.</p>"
+    html = k_html([
+        ("You should carefully consider the following risks before investing in our securities.", ""),
+        ("Risks Related to Our Industry and Our Markets Overall", ""),
+        (R1, B1 + see),
+        ("Cautionary Statement Regarding Forward-Looking Statements in this report", "<p>We may say things.</p>"),
+        ("Competition laws and new market regulation in the European Union:", ""),
+        (R2, B2)])
+    v = run_doc(env, env.html("kg.htm", html), "G")
+    assert [(r["heading"], r["category"]) for r in v["risks"]] == [
+        (R1, "Risks Related to Our Industry and Our Markets Overall"),
+        (R2, "Competition laws and new market regulation in the European Union:")]
+    assert len(env.calls("MitigationQuotes")) == 2
+
+
+def test_10k_sub_headings_stay_in_the_risk_and_short_risks_count(env):  # Microsoft's layout; page furniture
+    sub = "<p><b>Competition among cement producers in our regions</b></p>"
+    page = "<p><b>Table of Contents</b></p><p><b>12</b></p>"
+    html = k_html([(R1 + ".", ""), ("x", "")]).replace("<p><b>x</b></p>", sub + B1 + page + page + page
+                                                      + "<p><b>We may have additional tax liabilities.</b></p>" + B2)
+    v = run_doc(env, env.html("km.htm", html), "T")
+    assert [(r["heading"], r["category"]) for r in v["risks"]] == [
+        (R1 + ".", "Industry Risk Factors"), ("We may have additional tax liabilities.", "Industry Risk Factors")]

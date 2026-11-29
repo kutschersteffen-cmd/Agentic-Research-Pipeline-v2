@@ -6,16 +6,6 @@
   "risks": [
     {
       "id": "r1",
-      "heading": "You should carefully consider each of the following risks and all the other information contained in this Annual Report on Form 10-K in evaluating us and our common stock. Although the risks are organized by headings, and each risk is discussed separately, many are interrelated. Our business, financial condition, results of operations and cash flows could be materially and adversely affected by these risks, and, as a result, the trading price of our common stock could decline. We have in the past been adversely affected by certain of, and may in the future be affected by, these risks.",
-      "category": null,
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r2",
       "heading": "Our financial results are affected by volatile refining margins, which are dependent on factors beyond our control.",
       "category": "Business and Operational Risks",
       "theme": "market",
@@ -25,7 +15,7 @@
       "mitigations": []
     },
     {
-      "id": "r3",
+      "id": "r2",
       "heading": "Industry, market, technological and regulatory developments regarding emissions, fuel efficiency and alternative fuel vehicles may decrease demand for liquid transportation fuels.",
       "category": "Business and Operational Risks",
       "theme": "climate_transition",
@@ -35,7 +25,7 @@
       "mitigations": []
     },
     {
-      "id": "r4",
+      "id": "r3",
       "heading": "Our operations are subject to business interruptions and present inherent hazards and risks, which could adversely impact our results of operations and financial condition.",
       "category": "Business and Operational Risks",
       "theme": "other",
@@ -45,7 +35,7 @@
       "mitigations": []
     },
     {
-      "id": "r5",
+      "id": "r4",
       "heading": "We are increasingly dependent on the performance of our information technology systems and those of our third-party business partners and service providers.",
       "category": "Business and Operational Risks",
       "theme": "cyber",
@@ -55,7 +45,7 @@
       "mitigations": []
     },
     {
-      "id": "r6",
+      "id": "r5",
       "heading": "Increasing regulatory focus on and expanding laws related to data privacy issues could expose us to increased liability, subject us to lawsuits, investigations, reputational harm and increase costs and restrictions on our operations that could significantly and adversely affect our business.",
       "category": "Business and Operational Risks",
       "theme": "regulation",
@@ -65,7 +55,7 @@
       "mitigations": []
     },
     {
-      "id": "r7",
+      "id": "r6",
       "heading": "As we integrate artificial intelligence technologies into our processes, these technologies may present business, compliance and reputational risks.",
       "category": "Business and Operational Risks",
       "theme": "other",
@@ -75,7 +65,7 @@
       "mitigations": []
     },
     {
-      "id": "r8",
+      "id": "r7",
       "heading": "The availability and cost of renewable identification numbers and credits related to low carbon fuel programs and incentives could have an adverse effect on our financial condition and results of operations.",
       "category": "Business and Operational Risks",
       "theme": "regulation",
@@ -90,7 +80,7 @@
       ]
     },
     {
-      "id": "r9",
+      "id": "r8",
       "heading": "Competitors that produce their own supply of feedstocks, own their own retail sites, or have greater financial resources may have a competitive advantage.",
       "category": "Business and Operational Risks",
       "theme": "market",
@@ -100,7 +90,7 @@
       "mitigations": []
     },
     {
-      "id": "r10",
+      "id": "r9",
       "heading": "We may be negatively impacted by inflation.",
       "category": "Business and Operational Risks",
       "theme": "financial",
@@ -110,7 +100,7 @@
       "mitigations": []
     },
     {
-      "id": "r11",
+      "id": "r10",
       "heading": "We are subject to interruptions of supply and increased costs as a result of our reliance on third-party transportation of crude oil and refined products.",
       "category": "Business and Operational Risks",
       "theme": "supply_chain",
@@ -120,7 +110,7 @@
       "mitigations": []
     },
     {
-      "id": "r12",
+      "id": "r11",
       "heading": "A significant decrease in oil and natural gas production in MPLX’s areas of operation may adversely affect MPLX’s business, financial condition, results of operations and cash available for distribution to its unitholders, including MPC.",
       "category": "Business and Operational Risks",
       "theme": "market",
@@ -130,7 +120,7 @@
       "mitigations": []
     },
     {
-      "id": "r13",
+      "id": "r12",
       "heading": "Severe weather events, other climate conditions and earth movement and other geological hazards may adversely affect our assets and ongoing operations.",
       "category": "Business and Operational Risks",
       "theme": "climate_physical",
@@ -145,7 +135,7 @@
       ]
     },
     {
-      "id": "r14",
+      "id": "r13",
       "heading": "We are subject to risks arising from our operations outside the United States and generally to worldwide political and economic developments.",
       "category": "Business and Operational Risks",
       "theme": "geopolitical",
@@ -160,7 +150,7 @@
       ]
     },
     {
-      "id": "r15",
+      "id": "r14",
       "heading": "Our investments in joint ventures could be adversely affected by our reliance on our joint venture partners and their financial condition, and our joint venture partners may have interests or goals that are inconsistent with ours.",
       "category": "Business and Operational Risks",
       "theme": "financial",
@@ -170,7 +160,7 @@
       "mitigations": []
     },
     {
-      "id": "r16",
+      "id": "r15",
       "heading": "Terrorist attacks or other targeted operational disruptions may affect our facilities or those of our customers and suppliers.",
       "category": "Business and Operational Risks",
       "theme": "geopolitical",
@@ -180,7 +170,7 @@
       "mitigations": []
     },
     {
-      "id": "r17",
+      "id": "r16",
       "heading": "We have significant debt obligations; therefore, our business, financial condition, results of operations and cash flows could be harmed by a deterioration of our credit profile or downgrade of our credit ratings, a decrease in debt capacity or unsecured commercial credit available to us, or by factors adversely affecting credit markets generally.",
       "category": "Financial Risks",
       "theme": "financial",
@@ -190,7 +180,7 @@
       "mitigations": []
     },
     {
-      "id": "r18",
+      "id": "r17",
       "heading": "Significant variations in the market prices of crude oil and refined products can affect our financial performance.",
       "category": "Financial Risks",
       "theme": "market",
@@ -200,7 +190,7 @@
       "mitigations": []
     },
     {
-      "id": "r19",
+      "id": "r18",
       "heading": "Our working capital, cash flows and liquidity can be significantly affected by decreases in commodity prices.",
       "category": "Financial Risks",
       "theme": "market",
@@ -210,7 +200,7 @@
       "mitigations": []
     },
     {
-      "id": "r20",
+      "id": "r19",
       "heading": "Increases in interest rates could adversely impact our ability to issue equity, refinance existing debt or incur additional debt for acquisitions or other purposes and our ability to pay dividends at our intended levels.",
       "category": "Financial Risks",
       "theme": "financial",
@@ -220,7 +210,7 @@
       "mitigations": []
     },
     {
-      "id": "r21",
+      "id": "r20",
       "heading": "We may incur losses and additional costs as a result of our forward-contract activities and derivative transactions.",
       "category": "Financial Risks",
       "theme": "financial",
@@ -230,7 +220,7 @@
       "mitigations": []
     },
     {
-      "id": "r22",
+      "id": "r21",
       "heading": "We do not insure against all potential losses, and, therefore, our business, financial condition, results of operations and cash flows could be adversely affected by unexpected liabilities and increased costs.",
       "category": "Financial Risks",
       "theme": "financial",
@@ -249,7 +239,7 @@
       ]
     },
     {
-      "id": "r23",
+      "id": "r22",
       "heading": "We have recorded goodwill and other intangible assets that could become further impaired and result in material non-cash charges to our results of operations.",
       "category": "Financial Risks",
       "theme": "financial",
@@ -259,7 +249,7 @@
       "mitigations": []
     },
     {
-      "id": "r24",
+      "id": "r23",
       "heading": "Large capital projects can be subject to delays, take years to complete, and market conditions could deteriorate significantly between the project approval date and the project startup date, negatively impacting project returns.",
       "category": "Financial Risks",
       "theme": "market",
@@ -269,7 +259,7 @@
       "mitigations": []
     },
     {
-      "id": "r25",
+      "id": "r24",
       "heading": "We expect to continue to incur substantial capital expenditures and operating costs to meet the requirements of evolving environmental and other laws or regulations. Changes to the federal government’s policies and operations could lead to increased regulatory uncertainty and volatility and increased state regulation, which may impact our business, financial condition and results of operations.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -279,7 +269,7 @@
       "mitigations": []
     },
     {
-      "id": "r26",
+      "id": "r25",
       "heading": "The tax treatment of publicly traded partnerships or an investment in MPLX units could be subject to potential legislative, judicial or administrative changes and differing interpretations, possibly on a retroactive basis.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -289,7 +279,7 @@
       "mitigations": []
     },
     {
-      "id": "r27",
+      "id": "r26",
       "heading": "Climate change and GHG emission regulation could affect our operations, energy consumption patterns and regulatory obligations, any of which could adversely impact our business, results of operations and financial condition.",
       "category": "Legal and Regulatory Risks",
       "theme": "climate_transition",
@@ -299,7 +289,7 @@
       "mitigations": []
     },
     {
-      "id": "r28",
+      "id": "r27",
       "heading": "Energy companies are subject to increasing environmental and climate-related litigation.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -309,7 +299,7 @@
       "mitigations": []
     },
     {
-      "id": "r29",
+      "id": "r28",
       "heading": "We are subject to risks associated with societal and political pressures and other forms of opposition to the development, transportation and use of carbon-based fuels. Such risks could adversely impact our business and our ability to continue to operate or realize certain growth strategies.",
       "category": "Legal and Regulatory Risks",
       "theme": "climate_transition",
@@ -319,7 +309,7 @@
       "mitigations": []
     },
     {
-      "id": "r30",
+      "id": "r29",
       "heading": "Increasing attention to environmental, social and governance matters may impact our business and financial results.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -329,7 +319,7 @@
       "mitigations": []
     },
     {
-      "id": "r31",
+      "id": "r30",
       "heading": "Our goals, targets and disclosures related to ESG matters expose us to numerous risks, including risks to our reputation and stock price.",
       "category": "Legal and Regulatory Risks",
       "theme": "other",
@@ -344,7 +334,7 @@
       ]
     },
     {
-      "id": "r32",
+      "id": "r31",
       "heading": "Regulatory and other requirements concerning the transportation of crude oil and other commodities by rail may cause increases in transportation costs or limit the amount of crude oil that we can transport by rail.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -354,37 +344,17 @@
       "mitigations": []
     },
     {
+      "id": "r32",
+      "heading": "If California or other jurisdictions (i) establish a maximum refining margin and impose a financial penalty for profits above such maximum refining margin, (ii) impose restrictions on turnaround and maintenance activities or (iii) require that petroleum refiners maintain a minimum inventory of transportation fuels, our financial results and profitability could be adversely affected.",
+      "category": "Legal and Regulatory Risks",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
       "id": "r33",
-      "heading": "If California or other jurisdictions (i) establish a maximum refining margin and impose a financial penalty for profits above such maximum refining margin, (ii) impose restrictions on turnaround and maintenance activities or (iii)",
-      "category": "Legal and Regulatory Risks",
-      "theme": "regulation",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r34",
-      "heading": "require that petroleum refiners maintain a minimum inventory of transportation fuels",
-      "category": "Legal and Regulatory Risks",
-      "theme": "regulation",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r35",
-      "heading": ", our financial results and profitability could be adversely affected.",
-      "category": "Legal and Regulatory Risks",
-      "theme": "other",
-      "section": "Item 1A",
-      "change": null,
-      "prior_id": null,
-      "mitigations": []
-    },
-    {
-      "id": "r36",
       "heading": "Increased regulation of hydraulic fracturing and other oil and gas production activities could result in reductions or delays in U.S. production of crude oil and natural gas, which could adversely affect our results of operations and financial condition.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -394,7 +364,7 @@
       "mitigations": []
     },
     {
-      "id": "r37",
+      "id": "r34",
       "heading": "Historic or current operations could subject us to significant legal liability or restrict our ability to operate.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -404,7 +374,7 @@
       "mitigations": []
     },
     {
-      "id": "r38",
+      "id": "r35",
       "heading": "A portion of our workforce is unionized, and we may face labor disruptions that could materially and adversely affect our business, financial condition, results of operations and cash flows.",
       "category": "Legal and Regulatory Risks",
       "theme": "people",
@@ -414,7 +384,7 @@
       "mitigations": []
     },
     {
-      "id": "r39",
+      "id": "r36",
       "heading": "One of our subsidiaries acts as the general partner of a master limited partnership, which may expose us to certain legal liabilities.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -424,7 +394,7 @@
       "mitigations": []
     },
     {
-      "id": "r40",
+      "id": "r37",
       "heading": "If foreign investment in us or MPLX exceeds certain levels, we could be prohibited from operating vessels engaged in U.S. coastwise trade, which could adversely affect our business, financial condition, results of operations and cash flows.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -434,7 +404,7 @@
       "mitigations": []
     },
     {
-      "id": "r41",
+      "id": "r38",
       "heading": "Our operations could be disrupted if we are unable to maintain or obtain real property rights required for our business.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -444,7 +414,7 @@
       "mitigations": []
     },
     {
-      "id": "r42",
+      "id": "r39",
       "heading": "Certain of our facilities are located on Native American tribal lands and are subject to various federal and tribal approvals and regulations, which can increase our costs and delay or prevent our efforts to conduct operations.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -454,7 +424,7 @@
       "mitigations": []
     },
     {
-      "id": "r43",
+      "id": "r40",
       "heading": "The Court of Chancery of the State of Delaware will be, to the extent permitted by law, the sole and exclusive forum for most disputes between us and our shareholders.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -464,7 +434,7 @@
       "mitigations": []
     },
     {
-      "id": "r44",
+      "id": "r41",
       "heading": "Provisions in our corporate governance documents could operate to delay or prevent a change in control of our company, dilute the voting power or reduce the value of our capital stock or affect its liquidity.",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
@@ -474,7 +444,7 @@
       "mitigations": []
     },
     {
-      "id": "r45",
+      "id": "r42",
       "heading": "Significant stockholders may attempt to effect changes at our company or acquire control over our company, which could impact the pursuit of business strategies and adversely affect our results of operations and financial condition.",
       "category": "General Risk Factors",
       "theme": "other",
@@ -484,7 +454,7 @@
       "mitigations": []
     },
     {
-      "id": "r46",
+      "id": "r43",
       "heading": "Significant acquisitions, including the Northwind Midstream Acquisition and the BANGL Acquisition, will involve the integration of new assets or businesses and may present substantial risks that could adversely affect our business, financial conditions, results of operations and cash flows.",
       "category": "General Risk Factors",
       "theme": "other",
@@ -494,7 +464,7 @@
       "mitigations": []
     },
     {
-      "id": "r47",
+      "id": "r44",
       "heading": "Compliance with and changes in tax laws could materially and adversely impact our financial condition, results of operations and cash flows.",
       "category": "General Risk Factors",
       "theme": "regulation",

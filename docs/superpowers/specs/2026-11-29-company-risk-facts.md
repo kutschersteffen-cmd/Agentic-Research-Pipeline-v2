@@ -1,6 +1,7 @@
 # Risk factors as facts on the company page
 
-Status: Approved by owner (29 Nov 2026, 09:10 Berlin, on PR #133 at 467f3ff)
+Status: Approved by owner (29 Nov 2026, 09:10 Berlin, on PR #133 at 467f3ff). Revised for slice 2 (cleaner headings,
+new counts, `Show all` button) approved by owner (29 Nov 2026, 13:06 Berlin, on PR #164 at 3e7db9d).
 Slug: `company-risk-facts`
 Risk: this spec PR is `risk:low`. The build is one PR, `risk:normal` (a CLI import, one read endpoint, one company-page
 section; no migration, no auth, no money path).
@@ -16,7 +17,7 @@ None needed a question; the defaults below are approved with the spec.
 ## Why
 
 `arp risk-view` writes each 10-K's Item 1A risks to a JSON file (`demo-data/us-risk-factors/views/<TICKER>/<FY>.json`,
-20 US companies, 643 risks, 272 grounded mitigation quotes). Nothing reads those files back: the risks are not in the
+20 US companies, 563 risks, 272 grounded mitigation quotes). Nothing reads those files back: the risks are not in the
 fact ledger, so the company page does not show them and the agent's `query_facts` cannot find them.
 
 ## What the user can do afterwards
@@ -111,7 +112,7 @@ Each fact's observation gets one primary citation to the filing's document: `quo
 **Shown category.** The view's `category` after trimming, kept only if it starts with an ASCII capital letter, does
 not end with `.` or `:`, and its casefold is not `table of contents`, `risk factors summary`,
 `consolidated financial statements`, `k factors` or the company's `companies.csv` name. Otherwise there is none
-(`clean_category()` in `arp/risk_view/facts_import.py`). On the demo data 412 of 643 risks keep a category.
+(`clean_category()` in `arp/risk_view/facts_import.py`). On the demo data 514 of 563 risks keep a category.
 
 ### Import command
 
@@ -123,7 +124,7 @@ company, and prints one line per company, then a total:
 ```
 ok OXY: 17 risks, 3 mitigations, 37 facts (37 new)
 ...
-20 companies, 643 risks, 272 mitigations, 1558 facts (1558 new)
+20 companies, 563 risks, 272 mitigations, 1398 facts (1398 new)
 ```
 
 `new` counts facts whose current value was inserted or superseded by this run. Before calling `record`, the import
@@ -172,6 +173,8 @@ renders as Transition does: `Loading…` status line, or the error in `role="ale
 - One list item per risk, in response order: the heading in quotation marks (“…”); below it a muted line
   `<Label>` or `<Label> · <category>`; then each mitigation as `Mitigation: “<quote>”`; a `Trail` button that opens
   the risk's `risk_factor` fact in the existing trail drawer.
+- When more than 10 risks match the chosen theme, only the first 10 show, followed by a button
+  `Show all <k> risks` (`<k>` = the matching count) that shows the rest; changing the theme shows the first 10 again.
 - At 390 px wide the page has no horizontal scroll.
 
 ### Showcase loader
@@ -189,12 +192,12 @@ Stack: `backend/scripts/e2e_stack.sh up` (dev auth). **Import I**: on that stack
 below come from `demo-data/us-risk-factors/views/OXY/2025.json`: 17 risks, 3 mitigations (on `r1`, `r10`, `r17`),
 `r1` heading `Volatile global and local commodity pricing strongly affects the Company’s results of operations.`,
 theme `market`, category null, mitigation `Management may choose to put hedges in place in the future for oil, NGL and
-natural gas commodities.`; `r2` category in the file `table of contents`.
+natural gas commodities.`; `r2` category null.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |---|---|---|---|---|
-| AC-1 | Stack database with no risk facts | Run Import I | Exits 0; the last line is `20 companies, 643 risks, 272 mitigations, 1558 facts (1558 new)`; one line reads `ok OXY: 17 risks, 3 mitigations, 37 facts (37 new)` | holdout |
-| AC-2 | After AC-1 | Run Import I again | Exits 0; the last line is `20 companies, 643 risks, 272 mitigations, 1558 facts (0 new)`; the row counts of `field_observations`, `company_facts`, `companies`, `documents` and `value_citations` are unchanged | holdout |
+| AC-1 | Stack database with no risk facts | Run Import I | Exits 0; the last line is `20 companies, 563 risks, 272 mitigations, 1398 facts (1398 new)`; one line reads `ok OXY: 17 risks, 3 mitigations, 37 facts (37 new)` | holdout |
+| AC-2 | After AC-1 | Run Import I again | Exits 0; the last line is `20 companies, 563 risks, 272 mitigations, 1398 facts (0 new)`; the row counts of `field_observations`, `company_facts`, `companies`, `documents` and `value_citations` are unchanged | holdout |
 | AC-3 | After Import I | `GET /api/companies/TICKER:OXY` | HTTP 200; `name="Occidental Petroleum Corp."`; `identifiers` contains `TICKER`/`OXY`, `CIK`/`797468` and `UNIVERSE`/`OXY` | holdout |
 | AC-4 | A company already registered with `CIK` `797468` (name `Occidental`) before Import I | Run Import I; `GET /api/companies?q=Occidental` | Exactly 1 hit; its id equals the earlier company's id | holdout |
 | AC-5 | After Import I | `SELECT doc_id, doc_type, title, source_url FROM documents WHERE doc_id='sec-0001628280-26-009059'` | One row: `10-K`, `Occidental Petroleum Corp. 10-K FY2025`, `https://www.sec.gov/Archives/edgar/data/797468/000162828026009059/oxy-20251231.htm` | holdout |
@@ -205,19 +208,20 @@ natural gas commodities.`; `r2` category in the file `table of contents`.
 | AC-10 | After Import I; OXY's company UUID `<O>` | `POST /api/semantic/query/facts` `{"company_ids": ["<O>"], "field_ids": ["risk_factor"]}` | HTTP 200; 17 rows, `basis` values `r1`…`r17`, each `tier="auto_accepted"`; the `r1` row's `value` is the r1 heading | holdout |
 | AC-11 | After Import I; `<O>` as AC-10 | `POST /api/semantic/query/facts` `{"company_ids": ["<O>"], "field_ids": ["risk_mitigation"], "include_citations": true}` | 3 rows with `basis` `r1.m1`, `r10.m1`, `r17.m1`; each has one citation whose `quote` equals the row's `value` | holdout |
 | AC-12 | After Import I | `GET /api/companies/TICKER:OXY/risk-factors` | HTTP 200; `filing.title="Occidental Petroleum Corp. 10-K FY2025"`, `filing.period_end="2025-12-31"`, `filing.source_url` = AC-5's URL; `risks` has 17 entries with `risk_id` `r1`…`r17` in that order | holdout |
-| AC-13 | After Import I | Same call as AC-12 | `risks[0]` = `risk_id "r1"`, the r1 heading, `theme "market"`, `category null`, one mitigation with the r1 quote and a non-null `fact_id`; `risks[1].category` is null (file value `table of contents`) | holdout |
-| AC-14 | After Import I | `GET /api/companies/TICKER:CVX/risk-factors` | 17 risks; `category="BUSINESS AND OPERATIONAL RISK FACTORS"` on r1–r16 and `category="GENERAL RISK FACTORS"` on r17 | holdout |
+| AC-13 | After Import I | Same call as AC-12 | `risks[0]` = `risk_id "r1"`, the r1 heading, `theme "market"`, `category null`, one mitigation with the r1 quote and a non-null `fact_id`; `risks[1].category` is null | holdout |
+| AC-14 | After Import I | `GET /api/companies/TICKER:CVX/risk-factors` | 16 risks; `category="BUSINESS AND OPERATIONAL RISK FACTORS"` on r1–r9, `category="LEGAL, REGULATORY AND ESG-RELATED RISK FACTORS"` on r10–r15 and `category="GENERAL RISK FACTORS"` on r16 | holdout |
 | AC-15 | — | `clean_category(x, "Chevron Corp.")` for x = `" Legal and Regulatory Risks "`, `"Table of Contents"`, `"effectively."`, `"•"`, `"“—Climate Change”"`, `None`; and `clean_category("Acme Holdings", "Acme Holdings")` | `"Legal and Regulatory Risks"`, then `None` for each of the other six | unit |
-| AC-30 | After Import I | Count current `company_facts` rows of the three fields whose observation has no primary `value_citations` row joined to a `documents` row with non-null `source_url` | 0 (of 1558 current facts of the three fields) | holdout |
+| AC-32 | — | `build_risk_view` on small 10-K HTML fixtures | One heading split over bold runs of one paragraph is one risk (`CO<sub>2</sub>` reads `CO₂`); intro lines, group headings longer than 40 characters and colon run-ins set the category; a quoted cross-reference (`See “—…”`) and a forward-looking-statements heading are not risks; a risk sentence followed by sub-headings keeps them in its body; `We may have additional tax liabilities.` is a risk; a heading seen 3 times or more, or with fewer than 3 letters, is skipped | unit |
+| AC-30 | After Import I | Count current `company_facts` rows of the three fields whose observation has no primary `value_citations` row joined to a `documents` row with non-null `source_url` | 0 (of 1398 current facts of the three fields) | holdout |
 | AC-31 | After Import I | `GET /api/companies/TICKER:CVX` | HTTP 200; `name="Chevron Corp."`; `identifiers` contains `TICKER`/`CVX` | holdout |
 | AC-16 | A registered company with no risk facts | `GET /api/companies/{ref}/risk-factors` | HTTP 200; body exactly `{"filing": null, "risks": []}` | holdout |
 | AC-17 | — | `GET /api/companies/TICKER:NOPE/risk-factors` | HTTP 404; `detail="Company not found"` | holdout |
 | AC-18 | A directory like `demo-data/us-risk-factors` plus `views/ZZZ/2025.json` (status `ok`, 1 risk) and no `ZZZ` row in `companies.csv` | `arp risk-view import --dir <that dir>` | Exits 1; prints `skip ZZZ: not in companies.csv`; the other 20 companies print `ok` lines | holdout |
 | AC-19 | Stack database with no risk facts; a directory with the `companies.csv` and `filings.json` of `demo-data/us-risk-factors` and one view, `views/OXY/2025.json`, with `status` `"no_section"` | `arp risk-view import --dir <that dir>` | Exits 1; prints `skip OXY: status no_section`; afterwards no `risk_factor` fact exists for OXY | holdout |
-| AC-20 | After Import I; `ARP_POSTGRES_DSN` set | `load_showcase_pack.py --only us_risk_factors` | Exits 0; prints `ok us_risk_factors: 20 companies, 643 risks, 272 mitigations, 1558 facts (0 new)` | unit |
+| AC-20 | After Import I; `ARP_POSTGRES_DSN` set | `load_showcase_pack.py --only us_risk_factors` | Exits 0; prints `ok us_risk_factors: 20 companies, 563 risks, 272 mitigations, 1398 facts (0 new)` | unit |
 | AC-20b | `ARP_POSTGRES_DSN` unset | `load_showcase_pack.py --only us_risk_factors` | Exits 1; prints `FAIL us_risk_factors: ARP_POSTGRES_DSN is required: Postgres is the system of record.` | unit |
 | AC-21 | After Import I; 1280 px wide | Open `#/companies/TICKER:OXY` | Below the Transition section, before Facts: heading `Risk factors`; meta line `17 risks from the 10-K for the period ending 2025-12-31 · 3 with mitigations`; link `Open 10-K on sec.gov` to AC-5's URL opening in a new tab | evaluator |
-| AC-22 | Same as AC-21 | Read the Risk factors list | 17 items in order r1…r17; the first shows “<r1 heading>”, the muted line `Market`, and `Mitigation: “<r1 mitigation>”` | evaluator |
+| AC-22 | Same as AC-21 | Read the Risk factors list | 10 items in order r1…r10, then a button `Show all 17 risks`; after pressing it 17 items r1…r17. The first shows “<r1 heading>”, the muted line `Market`, and `Mitigation: “<r1 mitigation>”` | evaluator |
 | AC-22b | After Import I; 1280 px wide | Open `#/companies/TICKER:CVX` and read the first Risk factors item | Its muted line is `Market · BUSINESS AND OPERATIONAL RISK FACTORS` | evaluator |
 | AC-22c | After Import I | `GET /api/companies/TICKER:XOM/risk-factors`, then open `#/companies/TICKER:XOM` | API: 2 risks, 1 of them with mitigations (5 quotes in all); page meta line `2 risks from the 10-K for the period ending 2025-12-31 · 1 with mitigations` | evaluator |
 | AC-23 | Same as AC-21 | Open the `Theme` select, choose `Regulation (4)` | Options start `All themes (17)`, then exactly `Financial (4)`, `Regulation (4)`, `Market (2)`, `Other (2)`, `Climate transition (1)`, `Cyber (1)`, `Geopolitical (1)`, `Supply chain (1)`, `Water (1)`; after the choice exactly 4 risks show | evaluator |
@@ -238,3 +242,4 @@ natural gas commodities.`; `r2` category in the file `table of contents`.
 | # | Size | PR contents | Risk | Rows |
 |---|---|---|---|---|
 | 1 | S | `arp/risk_view/facts_import.py`, `import` command in `arp/cli/risk_view.py` and its Postgres check in `arp/cli/__init__.py`, `company_view.risk_factors` + `GET /api/companies/{ref}/risk-factors`, OpenAPI + generated types + contract line, `RiskFactorsSection.tsx` in `Company.tsx`, `us_risk_factors` step in `load_showcase_pack.py`, tests. Needs `UI review (factory)` | `risk:normal` | AC-1 to AC-31 (with AC-20b, AC-22b, AC-22c) |
+| 2 | S | Heading rules in `arp/risk_view/view.py`, `demo-data/us-risk-factors/rebuild_views.py` and the rebuilt views (no new model calls: the earlier mitigation quotes and themes are carried over), new counts in tests, `Show all` button and clickable link and `Trail` styling. Needs `UI review (factory)` | `risk:normal` | AC-1, AC-2, AC-13, AC-14, AC-20, AC-22, AC-30, AC-32 changed; the rest re-run |

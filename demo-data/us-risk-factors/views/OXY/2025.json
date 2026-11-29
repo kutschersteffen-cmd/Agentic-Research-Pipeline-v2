@@ -22,7 +22,7 @@
     {
       "id": "r2",
       "heading": "Anadarko’s Tronox settlement may not be deductible for income tax purposes and the Company may be required to repay the tax refund Anadarko received in 2016 related to the deduction of the Tronox settlement payment.",
-      "category": "table of contents",
+      "category": null,
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -32,7 +32,7 @@
     {
       "id": "r3",
       "heading": "The Company’s indebtedness could limit financial flexibility and increase vulnerability to adverse conditions.",
-      "category": "table of contents",
+      "category": null,
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -42,7 +42,7 @@
     {
       "id": "r4",
       "heading": "Government actions, regulatory changes and political, economic and social instability may adversely affect the Company’s operations and results of operations.",
-      "category": "table of contents",
+      "category": null,
       "theme": "geopolitical",
       "section": "Item 1A",
       "change": null,
@@ -52,7 +52,7 @@
     {
       "id": "r5",
       "heading": "The Company may be adversely affected by claims, litigation, government investigations and other proceedings.",
-      "category": "table of contents",
+      "category": null,
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -62,7 +62,7 @@
     {
       "id": "r6",
       "heading": "The Company is subject to operational hazards and catastrophic events.",
-      "category": "table of contents",
+      "category": null,
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -72,7 +72,7 @@
     {
       "id": "r7",
       "heading": "Health, safety and environmental laws and regulations and climate-related policies could have a material adverse effect on the Company’s financial condition, results of operations and cash flows.",
-      "category": "table of contents",
+      "category": null,
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -82,7 +82,7 @@
     {
       "id": "r8",
       "heading": "The Company’s carbon management and sustainability initiatives and strategic objectives involve significant risks and uncertainties.",
-      "category": "table of contents",
+      "category": null,
       "theme": "climate_transition",
       "section": "Item 1A",
       "change": null,
@@ -92,7 +92,7 @@
     {
       "id": "r9",
       "heading": "The Company operates in highly competitive environments and may not be able to source production or replace reserves.",
-      "category": "table of contents",
+      "category": null,
       "theme": "market",
       "section": "Item 1A",
       "change": null,
@@ -102,7 +102,7 @@
     {
       "id": "r10",
       "heading": "The Company’s oil and gas reserves and other significant financial statement items are estimates based on professional judgment and may be subject to revision.",
-      "category": "table of contents",
+      "category": null,
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -117,7 +117,7 @@
     {
       "id": "r11",
       "heading": "The Company may experience delays, cost overruns, losses or unrealized expectations in development efforts and exploration activities.",
-      "category": "table of contents",
+      "category": null,
       "theme": "other",
       "section": "Item 1A",
       "change": null,
@@ -127,7 +127,7 @@
     {
       "id": "r12",
       "heading": "The Company’s operations could be adversely affected if it is unable to source water or sand or dispose of surplus fluids.",
-      "category": "table of contents",
+      "category": null,
       "theme": "water",
       "section": "Item 1A",
       "change": null,
@@ -147,7 +147,7 @@
     {
       "id": "r14",
       "heading": "Acquisitions, divestitures and other transactions may cause financial results to differ from the Company’s or investors’ expectations, may not deliver anticipated benefits and could disrupt current operations.",
-      "category": ".",
+      "category": null,
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
@@ -157,7 +157,7 @@
     {
       "id": "r15",
       "heading": "An Occidental subsidiary acts as the general partner of WES, a publicly traded master limited partnership, which may involve potential legal liability.",
-      "category": ".",
+      "category": null,
       "theme": "regulation",
       "section": "Item 1A",
       "change": null,
@@ -167,7 +167,7 @@
     {
       "id": "r16",
       "heading": "The Company is exposed to cybersecurity, digital infrastructure and data security risks.",
-      "category": ".",
+      "category": null,
       "theme": "cyber",
       "section": "Item 1A",
       "change": null,
@@ -177,7 +177,7 @@
     {
       "id": "r17",
       "heading": "Insurance does not cover all risks, which could result in significant financial exposure.",
-      "category": "table of contents",
+      "category": null,
       "theme": "financial",
       "section": "Item 1A",
       "change": null,
