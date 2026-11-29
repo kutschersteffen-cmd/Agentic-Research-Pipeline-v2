@@ -19,7 +19,6 @@ from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDra
 from arp.extraction.pipeline import _extract_company, create_extraction_run, execute_extraction_run
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.golden_set.runner import run_golden_set
-from arp.golden_set.schema import GoldenSetCase
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.revenue_exposure.resolver import extract_schema_fields
 from arp.research.stock_inference.profile import profile_stock
@@ -34,6 +33,7 @@ from arp.schemas.datapoints import (
     FieldDataType,
     FieldDefinition,
 )
+from arp.schemas.golden_set import GoldenSetCase
 from arp.storage.run_store import RunStore
 from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
 from tests.test_transition_alignment_plan_extraction import _plan, _record, _script

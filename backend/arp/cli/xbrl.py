@@ -11,11 +11,11 @@ import typer
 from arp.cli._shared import _run_store
 from arp.config import get_settings
 from arp.storage.identifier_map import IdentifierMapStore
+from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
 from arp.universe_workbench.mapping import MasterIndex
 from arp.universe_workbench.routing import route_universe
 from arp.xbrl_pipeline.fetch import build_source, create_xbrl_run, execute_xbrl_run
-from arp.xbrl_pipeline.store import XbrlStore
 
 xbrl_app = typer.Typer(help="XBRL fact pipeline: fetch SEC company facts or EU ESEF filings, screen routing, inspect segments.")
 _TAG_ID = re.compile(r"^[\w.-]+:[\w.-]+$")

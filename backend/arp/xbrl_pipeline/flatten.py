@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from arp.xbrl_pipeline.models import CatalogEntry, FactRow
+from arp.storage.xbrl_models import CatalogEntry, FactRow
 
 
 def _concepts(facts: dict) -> Iterator[tuple[str, str, dict]]:

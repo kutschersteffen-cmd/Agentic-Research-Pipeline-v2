@@ -11,6 +11,7 @@ from arp.ingestion.edgar import AnnualOriginal
 from arp.orchestration.resume import restart_run
 from arp.schemas.common import CompanyRef
 from arp.storage.run_store import RunStore
+from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline.fetch import (
     FETCH_DELAY_SECONDS,
     create_xbrl_run,
@@ -18,7 +19,6 @@ from arp.xbrl_pipeline.fetch import (
     fetch_company,
     with_retry,
 )
-from arp.xbrl_pipeline.store import XbrlStore
 from tests.postgres_helpers import pg_dsn
 
 pytestmark = pytest.mark.usefixtures("pg")  # pg_dsn() helpers below

@@ -14,11 +14,11 @@ from arp.schemas.common import CompanyRef
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
+from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
 from arp.universe_workbench.availability import availability
 from arp.universe_workbench.mapping import MasterIndex, map_company
 from arp.universe_workbench.routing import route_company
-from arp.xbrl_pipeline.store import XbrlStore
 
 logger = logging.getLogger(__name__)
 

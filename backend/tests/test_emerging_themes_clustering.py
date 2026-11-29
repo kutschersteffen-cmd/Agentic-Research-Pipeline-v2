@@ -1,7 +1,7 @@
 import numpy as np
 
-from arp.emerging_themes.clustering import _jaccard, _label_member_sets, cluster_tags
 from arp.schemas.emerging_themes import ExtractedTag, MentionSourceType, RawMention
+from arp.text_clustering import _jaccard, _label_member_sets, cluster_tags
 
 
 def test_label_member_sets_drops_noise_label():

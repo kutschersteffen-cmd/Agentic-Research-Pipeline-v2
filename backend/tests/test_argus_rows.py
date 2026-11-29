@@ -13,7 +13,7 @@ from arp.db.session import engine
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
-from arp.xbrl_pipeline.store import XbrlStore
+from arp.storage.xbrl_store import XbrlStore
 from tests.conftest import PRINCIPAL
 
 IK = "lei:K1"

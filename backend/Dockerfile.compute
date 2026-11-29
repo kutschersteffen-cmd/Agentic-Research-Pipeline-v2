@@ -56,7 +56,7 @@ RUN python -c "\
 from docling.datamodel.base_models import InputFormat; \
 from fastembed import TextEmbedding; \
 from fastembed.rerank.cross_encoder import TextCrossEncoder; \
-from arp.compute.client import CLOUD_RERANK_MODEL; \
+from arp.compute_client import CLOUD_RERANK_MODEL; \
 from arp.ingestion.local_files import _docling_converter; \
 from arp.retrieval.embeddings import EMBED_MODEL_NAME; \
 [_docling_converter(ocr).initialize_pipeline(InputFormat.PDF) for ocr in (True, False)]; \

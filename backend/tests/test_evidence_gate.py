@@ -171,7 +171,7 @@ def test_golden_set_gate_output(monkeypatch, pg):  # AC-34; pg: the CLI callback
 
     from arp.cli import app as cli_app
     from arp.cli import golden_set as cli
-    from arp.golden_set.schema import GoldenSetCaseResult, GoldenSetReport
+    from arp.schemas.golden_set import GoldenSetCaseResult, GoldenSetReport
 
     def case(cid, ok):
         return GoldenSetCaseResult(case_id=cid, description="d", passed=ok, expected_value=1.0, actual_value=1.0 if ok else 2.0,

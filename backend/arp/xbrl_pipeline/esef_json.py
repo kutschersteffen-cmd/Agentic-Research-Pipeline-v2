@@ -9,7 +9,7 @@ from lxml import html
 
 from arp.ingestion.esef import DimFact, text_of
 from arp.ingestion.xbrl import _full_year
-from arp.xbrl_pipeline.models import CatalogEntry, FactRow
+from arp.storage.xbrl_models import CatalogEntry, FactRow
 
 _PLAIN = {"concept", "entity", "period", "unit"}
 
