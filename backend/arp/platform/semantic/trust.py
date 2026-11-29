@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Literal
 
@@ -94,10 +94,14 @@ def _ts(c: FactCandidate) -> datetime:
     v = c.valid_from
     if v is None:
         return datetime.min
-    return v.replace(tzinfo=None) if isinstance(v, datetime) else datetime(v.year, v.month, v.day)
+    if isinstance(v, datetime):
+        return v.astimezone(UTC).replace(tzinfo=None) if v.tzinfo else v
+    return datetime(v.year, v.month, v.day)
 
 
 def _disagree(a: object, b: object, tolerance: float) -> bool:
+    if a is None or b is None:  # a missing value is not a second opinion
+        return False
     if isinstance(a, bool) or isinstance(b, bool) or not isinstance(a, int | float) or not isinstance(b, int | float):
         return a != b
     scale = max(abs(a), abs(b))

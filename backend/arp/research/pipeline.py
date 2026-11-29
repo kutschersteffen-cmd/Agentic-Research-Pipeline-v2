@@ -10,8 +10,8 @@ from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
-from arp.llm.base import LLMClient, LLMUsage
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.funnel import funnel_query
 from arp.research.funnel_thresholds import thresholds_for
 from arp.research.indirect_exposure.company_mapper import company_nace_sectors, resolve_company_sector
@@ -88,7 +88,9 @@ async def _match_company(
         usages.append(u_sector)
     company_sectors = company_nace_sectors(company) or ({company_sector} if company_sector else set())
 
-    funnel_thresholds = thresholds_for(theme.theme_id) if settings.models_universe_funnel_enabled else None
+    funnel_on = settings.models_universe_funnel_enabled
+    funnel_thresholds = None if funnel_on is False else thresholds_for(
+        theme.theme_id, settings.funnel_thresholds_path, tuned_only=funnel_on is None)
     for activity in theme.activities:
         match, activity_usages = await match_company_activity(
             company,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from arp.core.nace import code_set_sectors, isic_to_nace2, nace_sectors
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.schemas.common import CompanyRef
 
