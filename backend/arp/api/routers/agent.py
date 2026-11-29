@@ -144,9 +144,10 @@ def list_ask_threads(asks: AskStore = Depends(ask_store)) -> list[dict]:
 
 class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
+    tier: Literal["js", "python"] = "js"  # spec hardened-execution-sandbox: Tier A (workerd) or Tier B (Pyodide);
+    # with max_turns >= 2 the tier of turn 1, later turns follow the model
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
     max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
-    tier: Literal["js", "python"] = "js"  # with max_turns >= 2: turn 1's tier, later turns follow the model
 
 
 class SourceAsk(BaseModel):
@@ -192,7 +193,7 @@ class Exploration(BaseModel):
     miniapp_asks: list[str] | None
     final_artifact_id: str | None = None  # spec hardened-execution-sandbox Slice 3: the multi-turn loop
     breach: str | None = None
-    warnings: list[str] = []
+    warnings: list[str] = []  # the run's (or the final turn's), e.g. non_finite_values_coerced_to_null
     turns: list[Turn] = []
     narrative: str | None = None
     narrative_unverified: list[float] = []
@@ -212,7 +213,7 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
         if req.max_turns > 1:
             return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
                                             tier=req.tier, source_ask_id=req.source_ask_id)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id)
+        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, tier=req.tier)
     except NotConfigured:
         raise
     except RuntimeError as exc:

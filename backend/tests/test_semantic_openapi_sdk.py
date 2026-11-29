@@ -4,6 +4,8 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import types
+from unittest import mock
 
 from fastapi import FastAPI
 from pydantic import BaseModel
@@ -39,7 +41,7 @@ def _app() -> FastAPI:
 
 def test_artifacts_cover_exactly_the_nine_agent_semantic_routes():  # AC-28
     out = openapi_sdk.build_artifacts(_app().openapi())
-    assert set(out) == {"allowed_paths", "declarations"}
+    assert set(out) == {"allowed_paths", "declarations", "am_sdk"}
     assert out["allowed_paths"] == NINE
     for op, model in PAIRS.items():
         assert f"  {op}(args: {model}Request): Promise<{model}Response>;" in out["declarations"]
@@ -71,6 +73,39 @@ def test_ts_type_names_refs_and_records():
     assert refs == ["Foo"]
     assert openapi_sdk.ts_type({"type": "object", "additionalProperties": {"type": "integer"}}) == "Record<string, number>"
     assert openapi_sdk.ts_type({"type": ["string", "null"]}) == "string | null"
+
+
+def test_am_sdk_has_the_same_nine_operations_and_compiles(tmp_path):  # hardened-execution-sandbox AC-4
+    out = openapi_sdk.build_artifacts(_app().openapi())
+    path = tmp_path / "am_sdk.py"
+    path.write_text(out["am_sdk"])
+    assert subprocess.run([sys.executable, "-m", "py_compile", str(path)]).returncode == 0
+    defs = sorted(line.split("(")[0][4:] for line in out["am_sdk"].splitlines() if line.startswith("def "))
+    assert defs == sorted(PAIRS)
+    for op, model in PAIRS.items():
+        assert f"def {op}(args: '{model}Request | None' = None, /, **kwargs: Any) -> '{model}Response':" in out["am_sdk"]
+    assert "x_op" not in out["am_sdk"]
+
+
+def test_am_sdk_functions_call_the_bridge_with_dict_and_keyword_arguments():
+    calls = []
+    bridge = types.ModuleType("_bridge")
+    bridge.invoke_op = lambda op_id, args: calls.append((op_id, args)) or {"ok": True}
+    namespace: dict = {}
+    with mock.patch.dict(sys.modules, {"_bridge": bridge}):
+        exec(openapi_sdk.build_artifacts(_app().openapi())["am_sdk"], namespace)
+    assert namespace["query_facts"]({"metric_ids": ["m"]}, as_of="2025") == {"ok": True}
+    assert namespace["resolve_entities"](names=["x"]) == {"ok": True}
+    assert calls == [("query_facts", {"metric_ids": ["m"], "as_of": "2025"}), ("resolve_entities", {"names": ["x"]})]
+
+
+def test_py_type_names_refs_literals_and_optionals():
+    refs: list[str] = []
+    assert openapi_sdk.py_type({"$ref": "#/components/schemas/Foo"}, refs) == "Foo"
+    assert refs == ["Foo"]
+    assert openapi_sdk.py_type({"enum": ["a", "b"]}) == "Literal['a', 'b']"
+    assert openapi_sdk.py_type({"anyOf": [{"type": "array", "items": {"type": "integer"}}, {"type": "null"}]}) == "list[int] | None"
+    assert openapi_sdk.py_type({"type": "object", "additionalProperties": {"type": "number"}}) == "dict[str, float]"
 
 
 def _start_api(env: dict) -> subprocess.CompletedProcess:
