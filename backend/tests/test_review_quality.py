@@ -37,7 +37,15 @@ BANNED = ("known", "gold", "case_", "perturb")
 
 
 @pytest.fixture
-def qenv(tmp_path, pg):
+def qenv(tmp_path, pg, monkeypatch):
+    # parser_version() reads "docling=unknown" when the optional `parsing` extra is not installed, and "unknown"
+    # contains the banned word "known". Pin it so the no-tells checks give the same result with or without the extra.
+    from arp.ingestion import local_files
+
+    monkeypatch.setattr(
+        local_files, "_docling_parser_version",
+        lambda: "logic=3|docling=2.140.0|docling-core=2.101.1|trafilatura=2.3.1|openpyxl=3.1.5",
+    )
     settings = Settings(
         anthropic_api_key="unused", runs_dir=tmp_path / "runs", schema_registry_dir=tmp_path / "reg",
         document_store_dir=tmp_path / "docstore", review_quality_dir=tmp_path / "rq", hybrid_retrieval_enabled=False,
