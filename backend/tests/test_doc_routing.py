@@ -159,7 +159,7 @@ async def test_shrunk_document_set_reextracts(tmp_path, fake_llm):
 
 
 async def test_prior_human_rejection_reextracts(tmp_path, fake_llm, pg):
-    from arp.orchestration.review_queue import record_review_decision
+    from arp.job_runtime.review_queue import record_review_decision
 
     run1, _, _ = await _run(tmp_path, _field(), _doc(), fake_llm, _script())
     store = RunStore(pg, tmp_path / "r")
@@ -173,7 +173,7 @@ async def test_prior_human_rejection_reextracts(tmp_path, fake_llm, pg):
 
 async def test_rejection_in_a_stale_run_still_reviews_the_reused_value(tmp_path, fake_llm, pg):
     """Run 1 queues X, run 2 reuses X, a human then rejects X in run 1: run 3 reviews X."""
-    from arp.orchestration.review_queue import record_review_decision
+    from arp.job_runtime.review_queue import record_review_decision
 
     run1, _, _ = await _run(tmp_path, _field(), _doc(), fake_llm, _script())
     run2, row2, _ = await _run(tmp_path, _field(), _doc(), fake_llm, {})

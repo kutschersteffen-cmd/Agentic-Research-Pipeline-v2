@@ -1,3 +1,0 @@
-canonical: arp.extraction.plan_extraction
-tests.test_quick_wins_unchanged
-tests.test_transition_alignment_plan_extraction

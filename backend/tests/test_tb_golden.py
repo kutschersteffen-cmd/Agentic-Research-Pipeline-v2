@@ -15,7 +15,7 @@ from arp.config import Settings, get_settings
 from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType
 from arp.transition_barrier import dataset, golden
-from arp.transition_barrier.rule_book import load_rule_book
+from arp.transition_data.rule_book import load_rule_book
 from tests.transition_barrier_helpers import FIXTURES, QUOTES, FactStub, fixture_pdf
 
 # D1-floor.pdf is D1 again: the stub answers one value per (fact, document), and price is asked twice

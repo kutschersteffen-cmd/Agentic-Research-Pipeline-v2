@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import get_portfolio_store, get_stream_store  # noqa: E402
 from arp.api.main import app  # noqa: E402
 from arp.config import get_settings  # noqa: E402
-from arp.portfolio.loads import LoadRecord, record_load  # noqa: E402
+from arp.db.source_loads import LoadRecord, record_load  # noqa: E402
 from arp.schemas.common import CompanyRef  # noqa: E402
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef, SecurityResolution  # noqa: E402
 from arp.stewardship.config_store import StreamStore  # noqa: E402
