@@ -16,13 +16,13 @@ from arp.discovery import downloader
 from arp.discovery.crawler import CandidateDocumentLink, classify_link
 from arp.extraction.pipeline import _extract_company
 from arp.ingestion.esef import EsefDocumentSource, EsefFactSource, parse_ixbrl, parse_package
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import CompanyFactsSource, XbrlFactSource
+from arp.platform.storage.document_blob_store import LocalBlobStore
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldQuality, FieldStatus
-from arp.storage.document_blob_store import LocalBlobStore
 from arp.storage.document_store import DocumentContentStore
 from tests.postgres_helpers import pg_dsn
 
