@@ -236,12 +236,12 @@ function LibraryView({
                   <td>{METHOD_LABELS[t.derivation_method]}</td>
                   <td>v{t.version}</td>
                   <td>
-                    <span className={t.status === "ratified" ? "badge badge-high" : "badge badge-neutral"}>
+                    <span className="status-dot" data-state={t.status}>
                       {t.status === "ratified" && t.ratified_by ? `ratified by ${t.ratified_by}` : t.status}
                     </span>
                   </td>
                   <td>{t.theme.activities.length}</td>
-                  <td>{openId === t.taxonomy_id ? "▲" : "▼"}</td>
+                  <td className="row-chevron" aria-hidden="true">{openId === t.taxonomy_id ? "▲" : "▼"}</td>
                 </tr>
                 {openId === t.taxonomy_id && (
                   <tr>

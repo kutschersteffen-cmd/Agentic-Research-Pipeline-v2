@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
+import { titleWithoutCategory } from "../../../lib/triageTitle";
 import { CATEGORY_LABELS, errorDetail, ratifyBlock, shortcut, triageApi, triageKey, visibleItems, type TriageItem, type TriageQueue, type TriageTab } from "./triage";
 
 /** `#/triage` (spec stewardiq-triage-inbox-design): every four-eyes checkpoint someone else proposed, ratified in one step. */
@@ -95,14 +96,14 @@ export function TriageInbox() {
                   <li key={item.id} className={idx === selected ? "card triage-row selected" : "card triage-row"} aria-current={idx === selected ? "true" : undefined} onClick={() => setSelected(idx)}>
                     <div className="triage-main">
                       <span className="chip">{item.category_label}</span>
-                      <strong>{item.title}</strong>
+                      <strong title={item.title}>{titleWithoutCategory(item.title, item.category_label)}</strong>
                       <span className="muted">
                         {item.issuer_name} · Proposed by {item.proposed_by ?? "unknown"}
                         {tab === "ratified" && <> · Ratified by {item.ratified_by ?? "unknown"}</>}
                       </span>
                     </div>
                     {tab === "pending" && (
-                      <button type="button" disabled={block !== null} title={block ?? undefined} onClick={() => void ratify(item)}>
+                      <button type="button" className={idx === selected ? undefined : "secondary"} disabled={block !== null} title={block ?? undefined} onClick={() => void ratify(item)}>
                         Ratify
                       </button>
                     )}

@@ -58,11 +58,26 @@ export function ArgusFlow({ flowId, step: urlStep }: { flowId: string; step: num
   // while the form is open. `opened` is the id it was opened under, the form's key, so what was typed stays.
   const [editing, setEditing] = useState<{ row: number; name: string; opened: string } | null>(null);
   const [companiesTable, focusRow] = useRowFocus();
+  const [schemaName, setSchemaName] = useState<string | null>(null);
   // a step the URL names that is not 1 to 5 (/7, /2.5): shown as, and sent to, the flow's furthest step
   const step = urlStep ?? flow?.step ?? 1;
   useEffect(() => {
     if (urlStep === null && flow) window.location.replace(flowHref(flowId, flow.step));
   }, [urlStep, flow, flowId]);
+
+  // the chosen schema's name is the page's title; until it is read (or when none is chosen) the title stays "New extraction"
+  const choice = flow?.schema_choice;
+  const choiceId = choice?.schema_id ?? null;
+  const choiceVersion = choice?.version ?? null;
+  useEffect(() => {
+    setSchemaName(null);
+    if (!choiceId || !choiceVersion) return;
+    let live = true;
+    api.getSchema(choiceId, choiceVersion).then((s) => live && setSchemaName(s.name), () => {});
+    return () => {
+      live = false;
+    };
+  }, [choiceId, choiceVersion]);
 
   // bumped at the start and end of every change, so a background read that began before it is dropped
   const changes = useRef(0);
@@ -122,7 +137,7 @@ export function ArgusFlow({ flowId, step: urlStep }: { flowId: string; step: num
 
   return (
     <div className="page argus-flow">
-      <h1>{flow.schema_choice?.schema_id === PRESETS.transition_plan ? "Transition plan assessment" : "New extraction"}</h1>
+      <h1>{flow.schema_choice?.schema_id === PRESETS.transition_plan ? "Transition plan assessment" : (schemaName ?? "New extraction")}</h1>
       <StepBar flowId={flow.flow_id} current={step} reached={flow.step} />
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === 2 ? (

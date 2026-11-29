@@ -68,8 +68,19 @@ export const RUN_TYPE_LABEL: Record<string, string> = {
 };
 
 /** A run's timestamp as tables show it: date and minute, no seconds. */
+// Fixed, not toLocaleDateString: en-GB writes "Sept" in current ICU, and the default locale writes 11/29/2026.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The one date format on screen, in local time: "29 Nov 2026". An unreadable value comes back as given. */
+export function dateText(iso: string | number | Date): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** A date and a 24-hour time, in local time: "29 Nov 2026, 21:59". */
 export function when(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : `${dateText(d)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 /** An extraction run started on draft schema fields (manifest params.trial): its results are not final. */

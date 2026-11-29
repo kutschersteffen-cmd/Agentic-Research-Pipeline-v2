@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { ConfidenceBadge } from "../components/ConfidenceBadge";
 import { ExtractionResultsTable, FieldDetail } from "../components/ExtractionResults";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
-import { isTrialRun } from "../lib/runs";
+import { isTrialRun, when } from "../lib/runs";
 import type {
   CachedDocumentDetail,
   CachedDocumentRow,
@@ -22,6 +22,7 @@ import { useMe } from "../lib/reviewer";
 import { SignedInAs } from "../components/SignedInAs";
 import { rowWalkthroughHref } from "../lib/walkthrough";
 import { passageLabel, passageSummary } from "../lib/passages";
+import { docTypeLabel } from "../lib/argusFlow";
 
 const SUB_TABS = [
   { id: "results", label: "Run results" },
@@ -104,7 +105,7 @@ function RunResultsView() {
             <option value="">Select a run...</option>
             {runs.map((r) => (
               <option key={r.run_id} value={r.run_id}>
-                {r.run_id} — {new Date(r.created_at).toLocaleString()} ({r.completed_count}/{r.company_count} companies){isTrialRun(r) ? " · trial" : ""}
+                {r.run_id} — {when(r.created_at)} ({r.completed_count}/{r.company_count} companies){isTrialRun(r) ? " · trial" : ""}
               </option>
             ))}
           </select>
@@ -221,7 +222,7 @@ function CompanyResultsView() {
               <tbody>
                 {documents.map((d, i) => (
                   <tr key={i}>
-                    <td>{d.doc_type}</td>
+                    <td>{docTypeLabel(d.doc_type)}</td>
                     <td>
                       <FileLink open url={api.documentRawUrl(companyId, d.doc_type, d.filename)} name={d.filename}>
                         {d.filename}
@@ -246,7 +247,7 @@ function CompanyResultsView() {
               const names = recordFieldNames(r);
               return (
               <section className="card" key={r.run_id}>
-                <h2>Run {r.run_id} — {new Date(r.generated_at).toLocaleString()}</h2>
+                <h2>Run {r.run_id} — {when(r.generated_at)}</h2>
                 <p>
                   <ConfidenceBadge value={r.overall_confidence} /> {r.needs_review && <span className="badge badge-low">needs review</span>}
                 </p>
@@ -375,7 +376,7 @@ function ParsedDocumentsView() {
                     <td>{row.title ?? "—"}</td>
                     <td>{row.char_len.toLocaleString()} chars</td>
                     <td>{row.parser_version}</td>
-                    <td>{new Date(row.created_at).toLocaleString()}</td>
+                    <td>{when(row.created_at)}</td>
                   </tr>
                   {expandedId === row.id && (
                     <tr>

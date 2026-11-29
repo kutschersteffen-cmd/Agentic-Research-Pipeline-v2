@@ -52,6 +52,9 @@ function HouseUniverse({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+/** The page's title is the screen's name from the StewardIQ menu, not the workspace's. */
+const TITLES = { workbench: "Priority worklist", drafting: "Drafting", mandates: "Client overlay", reporting: "Reporting" } as const;
+
 /** StewardIQ workspace: Selection Workbench, Outreach Drafting, Client overlay and FIR VOICE Reporting. */
 export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string; mandateId?: string }) {
   const tab = initialTab === "drafting" || initialTab === "mandates" || initialTab === "reporting" ? initialTab : "workbench";
@@ -61,7 +64,7 @@ export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string
   return (
     <div className="steward-page">
       <header className="page-header">
-        <h1>StewardIQ</h1>
+        <h1>{TITLES[tab]}</h1>
         <p className="help-text">
           Prioritise companies for engagement, manage programmes and notes, and review outreach drafts with four-eyes approval.
         </p>

@@ -57,7 +57,7 @@
   --bg: #000000;
   --panel: #141615;
   --panel-2: #1b1d1c; /* the top of a card's gradient */
-  --panel-border: #2B2D2C;
+  --panel-border: #3A3E3D;
   --panel-border-strong: #4a4c4b; /* hover edge */
   /* Form-field edge: >=3:1 on the field and page (WCAG 1.4.11); --panel-border stays faint for cards and rules. */
   --field-border: #939494;
@@ -360,6 +360,10 @@ button {
   margin-top: var(--s-3);
 }
 button:hover:not(:disabled) { background: var(--accent-ink); }
+/* A press answers at once: the control dips a little. `scale`, not `transform`, so a button that positions itself with a transform keeps it. */
+button, a.button-link { transition-property: background, border-color, color, scale; transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), 160ms; transition-timing-function: var(--ease), var(--ease), var(--ease), var(--ease-out); }
+button:active:not(:disabled), a.button-link:active { scale: 0.97; }
+@media (prefers-reduced-motion: reduce) { button, a.button-link { transition-property: background, border-color, color; } button:active:not(:disabled), a.button-link:active { scale: none; } }
 /* Disabled reads as quiet, not as a grey slab louder than the live controls;
    text stays at the muted contrast (>=4.5:1) so the label is still legible. */
 button:disabled { background: var(--well); color: var(--muted); cursor: not-allowed; }
@@ -453,10 +457,9 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
   .data-table.stack-on-phone td { display: flex; justify-content: space-between; gap: var(--s-3); border: none; padding: var(--s-0_5) 0; white-space: normal !important; }
   .data-table.stack-on-phone td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: var(--text-sm); overflow-wrap: normal; }
   .data-table.stack-on-phone td:empty { display: none; }
-  /* A selected or waiting row tints its whole card, not the cells inside it. */
+  /* A selected row tints its whole card, not the cells inside it. A waiting row has no tint: its badge carries a dot. */
   .data-table.stack-on-phone tr:is([aria-current], .selected-row) { background: var(--accent-tint); }
-  .data-table.stack-on-phone tr.argus-row-await { background: color-mix(in srgb, var(--await) 60%, transparent); }
-  .data-table.stack-on-phone tr:is([aria-current], .selected-row, .argus-row-await) > :is(td, th) { background: transparent; }
+  .data-table.stack-on-phone tr:is([aria-current], .selected-row) > :is(td, th) { background: transparent; }
   /* Argus runs: a compact card. Name and status pill on top, "N companies · step" under it, actions last; no labels. */
   .argus-start .data-table.stack-on-phone tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-1); align-items: center; }
   .argus-start .data-table.stack-on-phone td { display: block; padding: 0; }
@@ -594,6 +597,10 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .badge-mid { background: var(--mid); }
 .badge-low { background: var(--low); }
 .badge-neutral { background: var(--neutral); color: var(--on-accent); }
+/* A status as plain text with a small square marker: green when ratified, neutral otherwise. */
+.status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-1_5); background: var(--neutral); }
+.status-dot[data-state="ratified"]::before { background: var(--high); }
+.data-table td.row-chevron { vertical-align: middle; width: 1%; color: var(--muted); font-size: 12px; text-align: right; }
 
 /* Run status: an 8px square in the status colour, then the word (the Pixel mark language). */
 .status-pill {
@@ -652,6 +659,8 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
   font-size: var(--text-xs);
   font-weight: 600;
 }
+/* A small square (markers are square in this system) says "waiting on a person"; it takes the tag's own border colour, so the signal amber stays on the tag. */
+.proposed-tag::before { content: ""; display: inline-block; margin-right: var(--s-1_5); vertical-align: middle; border: 3px solid; border-color: inherit; }
 .proposed > .proposed-tag { display: table; }
 .wb-new-trigger.proposed-tag { margin: 0 var(--s-1_5) 0 0; white-space: nowrap; }
 /* Phone: the cell shows only ~130px beside the pinned Name, so the tag sits above the counts, not beside them. */
@@ -1535,19 +1544,19 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
    what waits on a person. */
 /* The start page hero (expressive-ui-orb): the Orb's stage. The greeting on the left in pixel type, the Orb on
    the right; at 860px and below the Orb sits above the text. */
-.hub-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s-6); min-height: 660px; margin: calc(-1 * var(--s-6)) 0 var(--s-6); }
-.hub-hero-copy { align-self: center; display: flex; flex-direction: column; gap: 22px; padding: 56px 0 40px; min-width: 0; }
+.hub-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s-6); min-height: 440px; margin: calc(-1 * var(--s-6)) 0 var(--s-6); }
+.hub-hero-copy { align-self: center; display: flex; flex-direction: column; gap: 22px; padding: 28px 0 20px; min-width: 0; }
 .hub-hero-cap { margin: 0; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--muted); }
 .hub-start .hub-hero h1 { margin: 0; font-family: var(--font-pixel); font-weight: 400; font-size: clamp(52px, 7.2vw, 104px); line-height: 0.92; letter-spacing: 0; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
 .hub-hero-lead { margin: 0; max-width: 36ch; font-size: 19px; line-height: 1.45; text-wrap: balance; }
 .hub-hero-lead:empty { display: none; }
 .hub-hero-lead a { color: var(--hi-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-/* The Orb's box: the largest square that fits the stage, at most 410px (radius 205px). */
-.hub-hero-stage { position: relative; container-type: size; min-height: 540px; display: grid; place-items: center; }
-.hub-hero-stage .orb { width: min(100cqw, 100cqh, 410px); height: min(100cqw, 100cqh, 410px); }
+/* The Orb's box: the largest square that fits the stage, at most 320px (radius 160px), so the five workspace cards show whole at 1920x1080. */
+.hub-hero-stage { position: relative; container-type: size; min-height: 340px; display: grid; place-items: center; }
+.hub-hero-stage .orb { width: min(100cqw, 100cqh, 320px); height: min(100cqw, 100cqh, 320px); }
 @media (max-width: 860px) {
   .hub-hero { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; margin-top: 0; }
-  .hub-hero-stage { order: -1; min-height: 0; height: min(calc(100vw - 2 * var(--s-4)), 410px); }
+  .hub-hero-stage { order: -1; min-height: 0; height: min(calc(100vw - 2 * var(--s-4)), 320px); }
   .hub-hero-copy { padding: var(--s-6) 0 var(--s-8); }
 }
 
@@ -1561,9 +1570,9 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
   border-radius: var(--r-lg);
   display: flex; flex-direction: column;
   border: 1px solid var(--panel-border); background: linear-gradient(180deg, var(--panel-2), var(--panel)); color: inherit; text-decoration: none;
-  transition: border-color var(--dur) var(--ease), transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease-out);
 }
-.hub-card:hover { transform: translateY(-3px); }
+@media (hover: hover) and (pointer: fine) { .hub-card:hover { transform: translateY(-3px); } }
 .hub-card:not(.hub-card-await):hover { border-color: var(--accent); }
 .hub-card:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .hub-card, .hub-card:hover { transition: none; transform: none; } }
@@ -1647,7 +1656,8 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 /* The cockpit's way in under the cards: built from the card's parts, drawn sideways so it reads as one screen,
    not a sixth workspace. */
 .hub-entry { display: grid; grid-template-columns: 260px minmax(0, 1fr); margin-top: 20px; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--panel-border); background: var(--panel); color: inherit; text-decoration: none; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.hub-entry:hover { border-color: var(--accent); transform: translateY(-2px); }
+.hub-entry:hover { border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .hub-entry:hover { transform: translateY(-2px); } }
 .hub-entry:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .hub-entry, .hub-entry:hover { transition: none; transform: none; } }
 .hub-entry-fig { display: grid; place-items: center; padding: var(--s-4); border-right: 1px solid var(--panel-border); background: var(--bg); }
@@ -1669,6 +1679,10 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
    a grid, not flex, so a flow taller than the window keeps its cards' full height and scrolls up and down. */
 .hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); scrollbar-width: thin; scrollbar-color: var(--panel-border-strong) transparent; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
 .hub-flow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Where the flow runs on past the window, that edge fades out, so a cut card reads as "more this way". */
+.hub-flow[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.hub-flow[data-more-start] { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.hub-flow[data-more-start][data-more-end] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
 .hub-flow[data-dragging], .hub-flow[data-dragging] * { cursor: grabbing; user-select: none; }
 .hub-flow-item { min-width: 0; position: relative; display: flex; zoom: var(--fz, 1); }
 /* The arrow into each step after the first, as on the extraction pipeline. */
@@ -2059,7 +2073,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--accent); color: var(--on-accent); }
 .argus-companies .link-button[aria-disabled="true"] { color: var(--muted); }
 .argus-companies button[aria-disabled="true"] { cursor: not-allowed; }
-.argus-row-await > * { background: color-mix(in srgb, var(--await) 60%, transparent); }
 .argus-flow-actions { margin-top: var(--s-4); flex-wrap: wrap; white-space: normal; }
 .argus-progress-head, .argus-results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3) var(--s-6); margin-bottom: var(--s-4); }
 .argus-progress-line { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
@@ -2073,6 +2086,13 @@ a.vc-box:hover { border-color: var(--accent); }
   .argus-results td[data-label="Decision"] > .walkthrough-link { flex-basis: 100%; margin: 0; }
 }
 .argus-results .review-controls { min-width: 16rem; }
+/* The decision buttons share one height; Reject is red text, not a red box. Review, History, Add a comment and "How was this found?" are one quiet row. */
+.review-controls .decision-bar button.danger-outline { border-color: transparent; }
+.data-table .review-controls .decision-bar button.danger-outline { padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); }
+.review-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--text-sm); }
+.review-quiet > :is(button, p) { margin: 0; }
+.review-quiet button.link-button { font-size: var(--text-sm); }
+.review-quiet .field-label { flex-basis: 100%; }
 .argus-docs-open { display: flex; gap: var(--s-6); align-items: flex-start; }
 .argus-docs-main { flex: 1 1 auto; min-width: 0; }
 .argus-docs-setup { display: grid; gap: var(--s-4); margin-bottom: var(--s-6); }
@@ -2203,6 +2223,9 @@ a.vc-box:hover { border-color: var(--accent); }
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
 .agent-side h2 { font-size: var(--text-md); margin: 0; }
 .agent-side .sub-nav { margin-bottom: 0; }
+/* The stage's five tabs stay on one line: tighter padding, and the bar scrolls sideways before it would wrap. */
+.agent-side-head .step-tabs { flex-wrap: nowrap; }
+.agent-side-head .step-tabs .nav-tab { padding-inline: var(--s-2); white-space: nowrap; }
 .agent-thread-list { list-style: none; padding: 0; margin: 0; }
 .agent-thread-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-0_5) var(--s-2); padding: var(--s-1_5) var(--s-2); border-radius: var(--r-md); }
 .agent-thread-list li.selected { background: var(--accent-tint); }
@@ -2228,6 +2251,9 @@ a.vc-box:hover { border-color: var(--accent); }
 .agent-call { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding: var(--s-2) var(--s-3); }
 .agent-failure { border-color: var(--low); }
 .agent-empty { margin: 0 0 var(--s-4); max-width: 62ch; }
+/* Example questions: quiet outlined rows, each one a click that fills the composer. */
+.agent-examples { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
+.agent-examples button { text-align: left; color: var(--text); font-size: var(--text-sm); }
 .agent-composer { flex: none; padding: var(--s-2) 0 0; border-top: 1px solid var(--panel-border); }
 /* Grows with its text (Agent.tsx sets the height) up to about 8 lines, then scrolls inside itself. */
 .agent-composer textarea { width: 100%; box-sizing: border-box; resize: none; max-height: calc(8lh + 2 * var(--s-2) + 2px); overflow-y: auto; }
@@ -2419,10 +2445,10 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .landing-copy h1 { margin: 0; max-width: 13ch; font-family: var(--font-pixel); font-weight: 400; font-size: clamp(40px, 5.4vw, 80px); line-height: 0.96; letter-spacing: 0; }
 .landing-copy h1 + p { margin: 0; max-width: 34ch; font-size: 1.1875rem; line-height: 1.45; color: var(--muted); }
 .landing-open { display: inline-flex; align-items: center; gap: var(--s-3); height: 48px; padding: 0 22px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: var(--text-md); text-decoration: none; transition: transform var(--dur-slow) var(--ease-out); }
-.landing-open:hover { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) { .landing-open:hover { transform: translateY(-2px); } }
 .landing-open:focus-visible { outline: 2px solid var(--run); outline-offset: 3px; }
 .landing-open span { font-family: var(--font-mono); transition: transform var(--dur-slow) var(--ease-out); }
-.landing-open:hover span { transform: translateX(4px); }
+@media (hover: hover) and (pointer: fine) { .landing-open:hover span { transform: translateX(4px); } }
 /* The Orb's box is the largest square that fits the stage, at most 600px (radius 300px). */
 .landing-stage { position: relative; container-type: size; min-height: 480px; display: grid; place-items: center; }
 .landing-stage .orb { width: min(100cqw, 100cqh, 600px); height: min(100cqw, 100cqh, 600px); }
@@ -3192,7 +3218,7 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .triage-row.selected { outline: 2px solid var(--accent); outline-offset: -2px; }
 .triage-main { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; flex: 1 1 20rem; }
 .triage-main .chip { align-self: flex-start; }
-.triage-main strong { overflow-wrap: anywhere; }
+.triage-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .triage-zero { text-align: center; }
 /* --- Transition Intel workbench, slice 6: Scorecard, Assessments & Rankings, Extraction Schemas --- */
 .ti-sc-bar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }

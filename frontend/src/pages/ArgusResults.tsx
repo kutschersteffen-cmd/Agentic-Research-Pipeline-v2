@@ -13,6 +13,8 @@ const VALUE_LABELS = { approve: "Approve", correct: "Edit", reject: "Reject" } a
 const NOT_FOUND_LABELS = { approve: "Confirm not disclosed", correct: "Enter value" } as const;
 const CONFLICT_LABELS = { reject: "Keep accepted", approve: "Accept new" } as const;
 const PAGE = 500;
+/** The row a "How was this found?" link belongs to, named for a screen reader. */
+const walkRow = (r: { field: string; period?: string | null; company: string }) => [r.field, r.period, r.company].filter(Boolean).join(", ");
 
 /** A result row and the run it is reviewed in; `kept` is the date of the earlier run a skipped company's values come from. */
 type Row = ResultRow & { runId: string; kept?: string };
@@ -187,12 +189,13 @@ export function ArgusResults({ flow }: { flow: Flow }) {
                       item={r.item}
                       onDone={() => void load()}
                       onOpenSource={setSource}
+                      extra={r.walkthrough ? <WalkthroughLink href={r.walkthrough} row={walkRow(r)} /> : undefined}
                       labels={r.companyLevel ? undefined : r.accepted !== undefined ? CONFLICT_LABELS : r.notFound ? NOT_FOUND_LABELS : VALUE_LABELS}
                       choices={r.companyLevel ? undefined : r.accepted !== undefined ? ["reject", "approve"]
                         : r.notFound ? ["approve", "correct"] : ["approve", "correct", "reject"]}
                     />
                   ) : decisions[r.runId]?.[r.key] ? decisionLabel(decisions[r.runId][r.key]) : "No review needed"}
-                  {r.walkthrough && <WalkthroughLink href={r.walkthrough} row={[r.field, r.period, r.company].filter(Boolean).join(", ")} />}
+                  {r.walkthrough && !r.item && <WalkthroughLink href={r.walkthrough} row={walkRow(r)} />}
                 </td>
               </tr>
             ))}

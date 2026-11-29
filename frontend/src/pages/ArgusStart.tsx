@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import { flowHref } from "../lib/argusFlow";
 import { errorDetail } from "../lib/barrier";
 import { STEPS, argusRows, filterLine, filterRows, tiles, waiting } from "../lib/argusStart";
-import { ACTIVE_STATUSES } from "../lib/runs";
+import { ACTIVE_STATUSES, dateText } from "../lib/runs";
 import { WORKSPACES } from "../lib/processes";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { listAllRuns, usePoll } from "../lib/poll";
@@ -218,7 +218,7 @@ export function ArgusStart() {
                       <div>
                         {r.label}
                         <div className="muted">
-                          {r.starterName ?? "—"} · {new Date(r.createdAt).toLocaleDateString()}
+                          {r.starterName ?? "—"} · {dateText(r.createdAt)}
                           {r.status === "Draft" && ` ${new Date(r.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`}
                           {r.names && ` · ${r.names}`}
                         </div>

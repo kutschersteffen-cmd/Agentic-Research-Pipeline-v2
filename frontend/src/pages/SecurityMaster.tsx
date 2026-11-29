@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { announce } from "../lib/announce";
 import { parseIntakeError, rowErrorText, unmatchedEmptyText } from "../lib/holdings";
 import type { RowError, SecurityMasterStatus, UnmatchedSecurity } from "../types";
+import { when } from "../lib/runs";
 
 /** Data Hub's golden source: the security master maps every security (and issuer identifier) to one internal issuer
  * id, and every screen reads that map. Matching is exact; a security the master doesn't know stays unmatched and is
@@ -76,7 +77,7 @@ export function SecurityMaster() {
         )}
         {status?.last_load && (
           <p className="muted">
-            Last load {new Date(status.last_load.at).toLocaleString()}: {status.last_load.status === "ok" ? "loaded" : "rejected"}, {status.last_load.detail}
+            Last load {when(status.last_load.at)}: {status.last_load.status === "ok" ? "loaded" : "rejected"}, {status.last_load.detail}
           </p>
         )}
       </section>

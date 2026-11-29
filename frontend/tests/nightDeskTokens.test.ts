@@ -29,7 +29,7 @@ const root = vars(blockAfter(css, css.indexOf(":root {")));
 
 // expressive-ui-orb, The black look, recoloured to the Petrol palette (owner, 2026-11-29): the token table.
 const BLACK: Record<string, string> = {
-  "--bg": "#000000", "--panel": "#141615", "--panel-2": "#1b1d1c", "--panel-border": "#2b2d2c",
+  "--bg": "#000000", "--panel": "#141615", "--panel-2": "#1b1d1c", "--panel-border": "#3a3e3d",
   "--panel-border-strong": "#4a4c4b", "--field-border": "#939494", "--well": "#1b1d1c",
   "--text": "#f0f0f0", "--muted": "#c7c7c5", "--accent": "#56aeb1", "--accent-tint": "rgb(86 174 177 / 0.14)",
   "--sidebar-bg": "#0a0b0b", "--on-accent": "#000000", "--await": "rgb(236 132 74 / 0.14)",
