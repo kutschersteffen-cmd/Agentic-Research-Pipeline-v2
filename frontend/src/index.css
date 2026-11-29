@@ -2943,6 +2943,14 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .desk-table-wrap { overflow-x: auto; }
 .desk-answer > p > a, .desk-how > p > a { text-decoration: underline; text-underline-offset: 3px; }
 
+/* Company page Risk factors: one ruled item per 10-K risk; headings and quotes wrap at phone width. */
+.risk-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; border-top: 1px solid var(--panel-border); }
+.risk-list > li { padding: var(--s-3) 0; border-bottom: 1px solid var(--panel-border); overflow-wrap: anywhere; }
+.risk-list p { margin: 0 0 var(--s-1); }
+.risk-heading { font-weight: 600; }
+.risk-theme { font-size: var(--text-sm); }
+.risk-mitigation { font-size: var(--text-sm); }
+
 /* --- Transition Intel workbench (spec transition-intel-workbench, slice 4) ---
    Flat panels, 1px hairlines, square status dots and segmented 8px bars (DESIGN.md "Pixel mark language").
    Amber appears only on what awaits a person: ✎ Proposed values (the One Signal Rule). */
