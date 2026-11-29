@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel
 
 from arp.discovery.site_finder import SearchReport, WebSearchClient
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.research.authority_taxonomy.library import LibraryEntry, SourceType, load_library, save_library
 from arp.research.taxonomy_sources.discovery import _AUTHORITY_QUERY_TEMPLATES, _run_queries
 from arp.research.taxonomy_sources.fetch import fetch_source_text

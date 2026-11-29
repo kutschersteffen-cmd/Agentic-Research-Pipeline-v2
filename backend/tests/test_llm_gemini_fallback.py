@@ -15,11 +15,11 @@ from arp.api.auth import current_user
 from arp.api.main import runtime_error_handler
 from arp.api.routers import authority_taxonomy
 from arp.config import Settings
-from arp.llm.base import LLMUsage
 from arp.llm.batching_client import BatchingLLMClient
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.llm.gemini_client import GeminiClient
 from arp.llm.langchain_client import LangChainAnthropicClient
+from arp.platform.llm.base import LLMUsage
 from tests.conftest import PRINCIPAL
 from tests.test_langchain_client_retry import _message
 

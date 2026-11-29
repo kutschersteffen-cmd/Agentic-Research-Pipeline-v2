@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.engagement import (
     EngagementIssue,
     MeetingSummaryDraft,

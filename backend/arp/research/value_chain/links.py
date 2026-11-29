@@ -9,7 +9,7 @@ from typing import Literal
 import numpy as np
 
 from arp.core.errors import ClientInputError
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.portfolio.climate.schemas import FIELD_EVIC, FIELD_REVENUE
 from arp.portfolio.datapoint_mapping import resolve_field_values_for_universe
 from arp.research.indirect_exposure.company_mapper import (

@@ -177,7 +177,7 @@ class _AlwaysInclude:
         self.calls = 0
 
     async def complete_structured(self, *, system, prompt, output_model, **kwargs):
-        from arp.llm.base import LLMUsage
+        from arp.platform.llm.base import LLMUsage
         from arp.research.matcher_agents import AdjudicatorOutput
         from arp.schemas.thematic import AgentOpinion, ExposureEstimate, MatchVerdict
 
