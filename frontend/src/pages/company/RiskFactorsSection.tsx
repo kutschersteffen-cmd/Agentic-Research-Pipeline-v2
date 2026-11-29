@@ -22,15 +22,10 @@ export function RiskFactorsSection({ companyRef, onOpenTrail }: { companyRef: st
       {!data && !error && <p className="muted" role="status">Loading…</p>}
       {data && (
         <>
-          <p className="muted company-meta">
-            {riskMeta(data)}
-            {data.filing?.source_url && (
-              <>
-                {" · "}
-                <a href={data.filing.source_url} target="_blank" rel="noopener">Open 10-K on sec.gov</a>
-              </>
-            )}
-          </p>
+          <p className="muted company-meta">{riskMeta(data)}</p>
+          {data.filing?.source_url && (
+            <p><a href={data.filing.source_url} target="_blank" rel="noopener">Open 10-K on sec.gov</a></p>
+          )}
           <form className="inline-fields company-filters" onSubmit={(e) => e.preventDefault()}>
             <label className="field-label inline-label">
               Theme
