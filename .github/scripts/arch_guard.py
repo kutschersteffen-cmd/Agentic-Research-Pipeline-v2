@@ -270,6 +270,9 @@ def check_cross_domain_edge(src: str, dst: str, legacy_domains: dict[str, str]) 
     dst_domain = domain_of(dst, legacy_domains)
     if src_domain is None or dst_domain is None or src_domain == dst_domain:
         return False
+    if layer_of(dst)[0] == "domain":
+        parts = dst.split(".")
+        return len(parts) > 3 and parts[3] != "public"
     return layer_of(dst)[0] == "legacy"
 
 
@@ -756,7 +759,13 @@ def selftest() -> None:
         # The shared kernel may not import a domain's legacy package either.
         (root / "db" / "__init__.py").write_text("from arp.research import run\n", encoding="utf-8")
         shared_edges = analyze(root, mapping).cross_domain_edges
-        assert "arp.db -> arp.research.run" in shared_edges, shared_edges
+        assert set(shared_edges) - set(res.cross_domain_edges) == {"arp.db -> arp.research", "arp.db -> arp.research.run"}, shared_edges
+        # ... nor a domain's internals, while its public facade stays allowed.
+        (root / "db" / "__init__.py").write_text("from arp.domains.argus import secret\nfrom arp.domains.argus.public import ok\n", encoding="utf-8")
+        (root / "domains" / "argus" / "secret.py").write_text("", encoding="utf-8")
+        internal = set(analyze(root, mapping).cross_domain_edges) - set(res.cross_domain_edges)
+        assert internal == {"arp.db -> arp.domains.argus.secret"}, internal
+        (root / "domains" / "argus" / "secret.py").unlink()
         (root / "db" / "__init__.py").write_text("", encoding="utf-8")
 
         # On the real map (LEGACY_DOMAINS), --strict passes on the baseline and fails on a new edge.
