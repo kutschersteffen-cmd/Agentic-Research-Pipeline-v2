@@ -1,0 +1,354 @@
+{
+  "company_id": "MSFT",
+  "fiscal_year": 2026,
+  "source": "MSFT_2026.htm",
+  "status": "ok",
+  "risks": [
+    {
+      "id": "r1",
+      "heading": "We face intense competition across all markets for our products and services, which could adversely affect our results of operations.",
+      "category": "K FACTORS",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r2",
+      "heading": "Competition among platform-based ecosystems",
+      "category": "Competition in the technology sector",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "To compete successfully, we must enlist developers to write applications for our platform and ensure that these applications have high quality, security, customer appeal, and value.",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "heading": "Our cloud and AI strategy requires substantial investments and depends on evolving customer demand, technological developments, competitive dynamics, and regulatory conditions, any of which could adversely affect our business, financial condition, and results of operations.",
+      "category": "Business model competition",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r4",
+      "heading": "Our success depends on our ability to develop, deliver, and maintain competitive cloud-based and AI products and services that achieve broad customer adoption and sustainable revenue growth.",
+      "category": "Business model competition",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r5",
+      "heading": "We make significant investments in products and services that may not achieve expected returns.",
+      "category": "Business model competition",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r6",
+      "heading": "Acquisitions, joint ventures, and strategic alliances could have an adverse effect on our business.",
+      "category": "Business model competition",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r7",
+      "heading": "Cyberattacks and security vulnerabilities could lead to reduced revenue, increased costs, liability claims, or harm to our reputation or competitive position.",
+      "category": "Business model competition",
+      "theme": "cyber",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r8",
+      "heading": "Security of our products, services, devices, and customers’ data",
+      "category": "Security of our information technology",
+      "theme": "cyber",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "We are committed to notifying our customers whose systems have been impacted as we become aware and have actionable information for customers to help protect themselves.",
+          "section": "Item 1A"
+        },
+        {
+          "quote": "We are also committed to providing guidance and support on detection, tracking, and remediation.",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r9",
+      "heading": "Development and deployment of defensive measures",
+      "category": "Security of our information technology",
+      "theme": "cyber",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "continuously engineering more secure products and services, and enhancing security, threat detection, and reliability features, including through the deployment of AI-based and automated defenses",
+          "section": "Item 1A"
+        },
+        {
+          "quote": "We must also escalate and improve our development processes and the deployment of software updates to address security vulnerabilities in our own products as well as those provided by others in a timely manner.",
+          "section": "Item 1A"
+        },
+        {
+          "quote": "we must develop mitigation technologies that help to secure customers from attacks even\n \n\n\n19\n\n\n\n\nPART I\nItem 1A\n \n\n\nwhen software updates are not deployed",
+          "section": "Item 1A"
+        },
+        {
+          "quote": "maintain the digital security infrastructure that protects the integrity of our network, products, and services",
+          "section": "Item 1A"
+        },
+        {
+          "quote": "we must provide security tools such as firewalls, anti-virus software, and advanced security and information about the need to deploy security measures and the impact of doing so",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r10",
+      "heading": "Disclosure and misuse of personal data could result in liability and harm our reputation.",
+      "category": "Security of our information technology",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "In the U.S. and elsewhere, we advocate for transparency concerning these requests and appropriate limitations on government authority to compel disclosure.",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r11",
+      "heading": "We may not be able to protect information in our products and services from use by others",
+      "category": "Security of our information technology",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r12",
+      "heading": "Abuse of our platforms may harm our reputation or user engagement.",
+      "category": "Security of our information technology",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r13",
+      "heading": "Advertising, professional, marketplace, and gaming platform abuses",
+      "category": "Security of our information technology",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r14",
+      "heading": "Our products and services, how they are used by customers, and how third-party products and services interact with them, may present security, privacy, and execution risks.",
+      "category": "Other digital safety abuses",
+      "theme": "cyber",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r15",
+      "heading": "Issues in the development, deployment, and use of AI may result in reputational or competitive harm or liability",
+      "category": "Other digital safety abuses",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r16",
+      "heading": "We may be unable to develop and expand adequate infrastructure.",
+      "category": "Other digital safety abuses",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "We have spent and will continue to spend substantial amounts to build, purchase, or lease datacenters and equipment and to upgrade our technology and network infrastructure.",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r17",
+      "heading": "We may experience outages, disruptions, or capacity constraints if we fail to maintain and operate adequate infrastructure or secure the resources necessary to support it.",
+      "category": "We may experience supply problems.",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r18",
+      "heading": "We may experience other quality problems.",
+      "category": "We may experience supply problems.",
+      "theme": "other",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r19",
+      "heading": "We are subject to a variety of new, existing, and evolving legal and regulatory requirements that could adversely affect our results of operations.",
+      "category": "We may experience supply problems.",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r20",
+      "heading": "Competition laws and new market regulation:",
+      "category": "We may experience supply problems.",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r21",
+      "heading": "We have claims and lawsuits against us that may result in adverse outcomes.",
+      "category": "Environmental, Social, and Governance:",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r22",
+      "heading": "Our business with government customers may present additional uncertainties.",
+      "category": "Environmental, Social, and Governance:",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r23",
+      "heading": "We face risks related to the protection and utilization of our intellectual property that may result in our business and operating results being harmed.",
+      "category": "We may have additional tax liabilities.",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r24",
+      "heading": "Third parties may claim that we infringe their intellectual property.",
+      "category": "We may have additional tax liabilities.",
+      "theme": "regulation",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "We have paid significant amounts to settle claims related to the use of technology and intellectual property rights and to procure intellectual property rights as part of our strategy to manage this risk, and may continue to do so",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r25",
+      "heading": "If our reputation or our brands are damaged, our business and results of operations may be harmed",
+      "category": "We may have additional tax liabilities.",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r26",
+      "heading": "Adverse economic or market conditions could harm our business.",
+      "category": "We may have additional tax liabilities.",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r27",
+      "heading": "Catastrophic events or geopolitical conditions could disrupt our business.",
+      "category": "We may have additional tax liabilities.",
+      "theme": "geopolitical",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    },
+    {
+      "id": "r28",
+      "heading": "Our global business exposes us to operational and economic risks.",
+      "category": "We may have additional tax liabilities.",
+      "theme": "market",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": [
+        {
+          "quote": "Although we hedge a portion of our international currency exposure, significant fluctuations in foreign exchange rates between the U.S. dollar and foreign currencies could adversely affect our results of operations.",
+          "section": "Item 1A"
+        }
+      ]
+    },
+    {
+      "id": "r29",
+      "heading": "Our business depends on our ability to attract and retain talented employees.",
+      "category": "We may have additional tax liabilities.",
+      "theme": "people",
+      "section": "Item 1A",
+      "change": null,
+      "prior_id": null,
+      "mitigations": []
+    }
+  ],
+  "dropped_quotes": 0
+}
