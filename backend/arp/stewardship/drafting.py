@@ -17,6 +17,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arp.core.atomic_io import atomic_write_text
 from arp.schemas.common import new_id
 from arp.schemas.engagement import (
     ESCALATION_ORDER,
@@ -28,7 +29,6 @@ from arp.schemas.engagement import (
     MilestoneStage,
 )
 from arp.stewardship.style import check
-from arp.storage.atomic_io import atomic_write_text
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 # Wording that asks for something under a consequence, or names an escalation lever.
