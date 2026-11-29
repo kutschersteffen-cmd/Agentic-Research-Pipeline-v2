@@ -105,5 +105,11 @@ describe("workbench helpers", () => {
     expect(companyTab("nope")).toBe("walk-talk");
     expect([statusLabel("bundled"), statusLabel("proposed"), statusLabel("ratified"), statusLabel("ratified", false)]).toEqual(["Bundled", "✎ Proposed", "Ratified", "Custom"]);
     expect(citationsOf(["S1", { doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }, { doc_id: "doc_2" }])).toEqual([{ doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }]);
+    // Slice 2's approved_sources entries: one per kept field; URL sources carry doc_id and page null.
+    const slice2 = [
+      { source_id: "doc_9", doc_id: "doc_9", page: 3, quote: "LCOE of EUR 45/MWh", field: "rating", title: "IEA WEI 2023.pdf", url: null },
+      { source_id: "src_eurlex", doc_id: null, page: null, quote: "Directive 2023/2413", field: "evidence", title: "EUR-Lex", url: "https://eur-lex.europa.eu/x" },
+    ];
+    expect(citationsOf(slice2)).toEqual([{ doc_id: "doc_9", page: 3, quote: "LCOE of EUR 45/MWh", title: "IEA WEI 2023.pdf" }]);
   });
 });
