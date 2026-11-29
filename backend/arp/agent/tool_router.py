@@ -37,7 +37,7 @@ async def call_tool(capability_id: str, request: Request) -> Any:
     except sandbox.TokenGone:
         raise unauthorized from None
     if call_id is None:
-        raise HTTPException(429, sandbox.CALL_LIMIT_ERROR)
+        raise HTTPException(429, execution.breach or sandbox.CALL_LIMIT_ERROR)
     try:
         args = capability.input_model.model_validate(raw if raw is not None else {})
     except ValidationError as exc:

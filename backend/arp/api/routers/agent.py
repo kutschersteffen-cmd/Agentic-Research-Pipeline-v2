@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
+from arp.agent import quant_loop
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, settings_dep
@@ -144,6 +145,8 @@ def list_ask_threads(asks: AskStore = Depends(ask_store)) -> list[dict]:
 class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
+    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
+    tier: Literal["js", "python"] = "js"  # with max_turns >= 2: turn 1's tier, later turns follow the model
 
 
 class SourceAsk(BaseModel):
@@ -157,11 +160,23 @@ class ToolCall(BaseModel):
     result_bytes: int
 
 
+class Turn(BaseModel):
+    turn_index: int
+    tier: Literal["js", "python"]
+    code: str
+    status: Literal["done", "failed", "timeout", "stopped"]
+    artifact_id: str | None
+    summary: Any
+    error: str | None
+    tool_calls: list[ToolCall]
+    cost_usd: float
+
+
 class Exploration(BaseModel):
     id: str
     question: str
     code: str
-    status: Literal["done", "failed", "timeout"]
+    status: Literal["done", "failed", "timeout", "stopped"]
     result: Any
     error: str | None
     tool_calls: list[ToolCall]
@@ -175,7 +190,12 @@ class Exploration(BaseModel):
     source_ask: SourceAsk | None
     miniapp_html: str | None
     miniapp_asks: list[str] | None
-    final_artifact_id: str | None = None  # spec hardened-execution-sandbox: multi-turn artifacts (Slice 3); null until then
+    final_artifact_id: str | None = None  # spec hardened-execution-sandbox Slice 3: the multi-turn loop
+    breach: str | None = None
+    warnings: list[str] = []
+    turns: list[Turn] = []
+    narrative: str | None = None
+    narrative_unverified: list[float] = []
 
 
 @router.post("/explorations", response_model=Exploration)
@@ -184,9 +204,14 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
                              principal: Principal = Depends(current_user)) -> dict:
     """Runs the question's code in the sandbox; answers 200 with the stored exploration whether it ran or failed.
     A `source_ask_id` that names no ask answers 404 and runs nothing."""
+    if not 1 <= req.max_turns <= quant_loop.MAX_TURNS:
+        raise HTTPException(422, f"max_turns must be between 1 and {quant_loop.MAX_TURNS}")
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
+        if req.max_turns > 1:
+            return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
+                                            tier=req.tier, source_ask_id=req.source_ask_id)
         return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id)
     except NotConfigured:
         raise

@@ -23,7 +23,8 @@ from arp.storage.postgres_models import Base, SignalItemModel, SignalScanModel
 BASELINE_REV = "0001_baseline"
 M2_REV = "0002_signal_store_desk_uploads"
 S1_REV = "0003_semantic_layer_slice1"
-HEAD_REV = "0004_sandbox_executions"
+SANDBOX_REV = "0004_sandbox_executions"
+HEAD_REV = "0006_quant_loop_artifacts"
 SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
@@ -44,7 +45,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == S1_REV
+    assert head_script.down_revision == SANDBOX_REV
+    assert script.get_revision(SANDBOX_REV).down_revision == S1_REV
     assert script.get_revision(S1_REV).down_revision == M2_REV
     assert script.get_revision(M2_REV).down_revision == BASELINE_REV
 
@@ -522,6 +524,37 @@ def test_0004_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         command.downgrade(alembic_config(pg), S1_REV)
         with engine.connect() as conn:
             assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
+        upgrade_head(pg)
+        assert current_revision(pg) == HEAD_REV
+    finally:
+        engine.dispose()
+        ensure_schema(pg)
+
+
+def test_0006_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
+    """0006 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
+    and sandbox_executions.exploration_id / call_limit."""
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    new_exploration_cols = {"final_artifact_id", "turns_json", "narrative", "narrative_unverified", "breach"}
+    try:
+        for _ in range(2):  # the second pass re-runs 0006 over its own output
+            command.stamp(alembic_config(pg), SANDBOX_REV)
+            upgrade_head(pg)
+            assert current_revision(pg) == HEAD_REV
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            assert "agent_artifacts" in insp.get_table_names()
+            assert new_exploration_cols <= {c["name"] for c in insp.get_columns("agent_explorations")}
+            assert {"exploration_id", "call_limit"} <= {c["name"] for c in insp.get_columns("sandbox_executions")}
+            fks = {fk["referred_table"] for fk in insp.get_foreign_keys("agent_explorations")}
+            assert "agent_artifacts" in fks
+        assert schema_report(pg)["drift"] == []
+        command.downgrade(alembic_config(pg), SANDBOX_REV)
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            assert "agent_artifacts" not in insp.get_table_names()
+            assert not new_exploration_cols & {c["name"] for c in insp.get_columns("agent_explorations")}
+            assert "call_limit" not in {c["name"] for c in insp.get_columns("sandbox_executions")}
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
     finally:

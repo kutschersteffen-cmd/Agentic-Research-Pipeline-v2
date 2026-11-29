@@ -61,7 +61,7 @@ async function takeWorker() {
   return worker;
 }
 
-async function runJs({ code, token, capabilities }) {
+async function runJs({ code, token, capabilities, max_result_bytes }) {
   const checked = checkCode(code);
   if (!checked.ok) return { status: "failed", result: null, error: checked.error };
   const run = openRun({ token, capabilities }, API_URL);
@@ -84,7 +84,8 @@ async function runJs({ code, token, capabilities }) {
   const exec = (async () => {
     const res = await fetch(`http://127.0.0.1:${await port}/`, {
       method: "POST",
-      body: JSON.stringify({ code, capabilities: Array.isArray(capabilities) ? capabilities : [], timeout_ms: WALL_MS + 5000 }),
+      body: JSON.stringify({ code, capabilities: Array.isArray(capabilities) ? capabilities : [], timeout_ms: WALL_MS + 5000,
+        max_result_bytes }),
     });
     const out = await res.json();
     if (out.error !== undefined) return { status: "failed", result: null, error: String(out.error) };

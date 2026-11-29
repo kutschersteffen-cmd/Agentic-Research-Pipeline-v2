@@ -36,6 +36,9 @@ def _out(row: AgentExploration) -> dict[str, Any]:
     out["id"] = str(row.id)
     out["cost_usd"] = float(row.cost_usd or 0)
     out["label"] = "accepted" if row.accepted_at else "exploratory"
+    out["turns"] = row.turns_json or []  # multi-turn only (hardened-execution-sandbox Slice 3)
+    out["narrative_unverified"] = row.narrative_unverified or []
+    out["warnings"] = out["turns"][-1].get("warnings", []) if out["turns"] else []
     return out
 
 
