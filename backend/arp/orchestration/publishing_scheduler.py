@@ -69,9 +69,9 @@ class PublishingScheduler(IntervalScheduler):
         return lambda a: facts_as_of(store, a)
 
     def _reground(self, today: date) -> tuple[str, str]:
+        from arp.platform.storage.document_blob_store import blob_store_for
         from arp.platform.storage.indexing_config import IndexingConfig
         from arp.retrieval.content_store_factory import content_store_for
-        from arp.storage.document_blob_store import blob_store_for
 
         s = self.settings
         facts = self._facts()(ts_now())

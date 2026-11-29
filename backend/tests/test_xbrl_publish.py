@@ -12,14 +12,14 @@ import pytest
 import arp.orchestration.reground as R
 from arp.config import Settings
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.ingestion.indexing_config import IndexingConfig
 from arp.ingestion.xbrl import XbrlFactSource, freeze_company_facts
+from arp.platform.storage.document_blob_store import LocalBlobStore
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.publish.candidates import run_candidates
 from arp.publish.gate import lineage_error, reground_match
 from arp.publish.release import split_by_gate
 from arp.schemas.common import Citation, RunManifest
 from arp.schemas.datapoints import ExtractedField, FieldQuality
-from arp.storage.document_blob_store import LocalBlobStore
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
 from tests.postgres_helpers import pg_dsn

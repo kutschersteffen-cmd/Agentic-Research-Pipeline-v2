@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from arp.config import Settings
 from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.revenue_exposure.catalogue import CatalogueDataPoint, total_value
 from arp.research.taxonomy_schema import field_id_for

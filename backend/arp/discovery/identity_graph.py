@@ -18,8 +18,8 @@ from arp.discovery.site_check import check_homepage
 from arp.discovery.site_finder import WebSearchClient, homepage_from_ids
 from arp.holdings.validate import isin_is_valid
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.llm.base import LLMClient, LLMUsage
 from arp.net_safety import ssrf_guard_request_hook
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import CompanyRef
 from arp.schemas.discovery import (
     IdentityAdjudication,

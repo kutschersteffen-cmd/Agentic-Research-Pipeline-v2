@@ -10,7 +10,7 @@ from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_portfolio_store, get_taxonomy_store
 from arp.api.main import app
 from arp.cli import app as cli_app
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.research.indirect_exposure.factory import load_model, sectors
 from arp.research.indirect_exposure.migrate import icio_sectors as S
 from arp.research.value_chain.links import classify_unlinked

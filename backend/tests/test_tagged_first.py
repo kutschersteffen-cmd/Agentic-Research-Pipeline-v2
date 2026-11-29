@@ -184,10 +184,10 @@ async def test_tagged_value_is_refused_by_publish_not_dropped(tmp_path, fake_llm
     value passes the gate (tests/test_xbrl_publish.py); without one (no blob store) it is still
     refused, never dropped."""
     from arp.ingestion.xbrl import freeze_company_facts
+    from arp.platform.storage.document_blob_store import LocalBlobStore
     from arp.publish.candidates import run_candidates
     from arp.publish.release import split_by_gate
     from arp.schemas.common import RunManifest
-    from arp.storage.document_blob_store import LocalBlobStore
     from arp.storage.document_store import DocumentContentStore
     from arp.storage.run_store import RunStore
 

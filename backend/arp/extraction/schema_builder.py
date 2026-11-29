@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field, ValidationError
 
-from arp.llm.base import LLMClient, LLMUsage
 from arp.normalise.units import lookup_unit, split_unit
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocType, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.rules import ComputedRule, FieldRule, RequiresRule, ThresholdRule, rule_inputs

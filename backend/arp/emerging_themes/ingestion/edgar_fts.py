@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 
 import httpx
 
-from arp.emerging_themes.ingestion.base import MentionSource
+from arp.emerging_themes.ingestion.base import MentionSource, get_with_retries
 from arp.schemas.emerging_themes import MentionSourceType, RawMention
 
 logger = logging.getLogger(__name__)
@@ -38,28 +38,39 @@ class EdgarFullTextSearchSource(MentionSource):
 
     name = "edgar_fts"
 
-    def __init__(self, user_agent: str, query_terms: list[str] | None = None, forms: str | None = None) -> None:
+    def __init__(
+        self,
+        user_agent: str,
+        query_terms: list[str] | None = None,
+        forms: str | None = None,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self._user_agent = user_agent
         self._query_terms = query_terms or _DEFAULT_QUERY_TERMS
         self._forms = forms
+        self._transport = transport
 
     async def fetch(self, since: datetime) -> list[RawMention]:
+        self.failed_requests = 0
         mentions: list[RawMention] = []
-        async with httpx.AsyncClient(headers={"User-Agent": self._user_agent}, timeout=30.0) as client:
+        async with httpx.AsyncClient(
+            headers={"User-Agent": self._user_agent}, timeout=30.0, transport=self._transport
+        ) as client:
             for term in self._query_terms:
                 params = {
                     "q": f'"{term}"',
                     "dateRange": "custom",
                     "startdt": since.date().isoformat(),
-                    "enddt": datetime.utcnow().date().isoformat(),
+                    "enddt": datetime.now(UTC).date().isoformat(),
                 }
                 if self._forms:
                     params["forms"] = self._forms
                 try:
-                    resp = await client.get(_SEARCH_URL, params=params)
-                    resp.raise_for_status()
+                    resp = await get_with_retries(client, _SEARCH_URL, params=params)
                     payload = resp.json()
                 except (httpx.HTTPError, ValueError) as exc:
+                    self.failed_requests += 1
                     logger.warning("EDGAR full-text search failed for %r: %s", term, exc)
                     continue
                 mentions.extend(self._parse_hits(payload, term))

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from arp.discovery.site_finder import SearchReport, WebSearchClient
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.taxonomy_sources import SourceCandidate, SourceCandidateType
 
 # Query templates for each candidate type. Deliberately varied phrasing per
