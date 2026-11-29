@@ -152,7 +152,7 @@ jobs:
     name: ${{ matrix.part == 'own' && 'Holdout own rows' || format('Holdout shard {0}', matrix.part) }}
     needs: setup
     if: needs.setup.outputs.enabled == 'true' && needs.setup.outputs.parts != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     timeout-minutes: ${{ matrix.part == 'own' && 45 || 60 }}
     permissions:
       contents: read
