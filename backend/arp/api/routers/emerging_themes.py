@@ -30,7 +30,7 @@ from arp.emerging_themes.pipeline import (
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler, default_sources
 from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
     EmergingThemesScheduleConfig,

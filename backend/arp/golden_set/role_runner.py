@@ -5,7 +5,7 @@ from pathlib import Path
 
 from arp.emerging_themes.company_role import classify_company_role
 from arp.golden_set.role_schema import RoleGoldenSetCase, RoleGoldenSetCaseResult, RoleGoldenSetReport
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.emerging_themes import ExtractedTag
 
