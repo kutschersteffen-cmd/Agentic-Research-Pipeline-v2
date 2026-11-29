@@ -95,7 +95,7 @@ def test_a_missing_token_fails_clearly_and_never_falls_back_to_the_environment_k
         client._sdk()
 
 
-def _fake_provider_module(monkeypatch, name="bank_auth_fake"):
+def _fake_provider_module(monkeypatch, name="corp_auth_fake"):
     module = pytypes.ModuleType(name)
 
     class GoogleOAuthTokenProvider:
@@ -112,9 +112,9 @@ def _fake_provider_module(monkeypatch, name="bank_auth_fake"):
 
 
 def test_the_provider_is_built_once_per_process(tmp_path, monkeypatch):
-    cls = _fake_provider_module(monkeypatch, "bank_auth_once")
+    cls = _fake_provider_module(monkeypatch, "corp_auth_once")
     s = Settings(anthropic_api_key=None, gemini_api_key=None, cache_dir=tmp_path,
-                 gemini_token_provider="bank_auth_once:GoogleOAuthTokenProvider")
+                 gemini_token_provider="corp_auth_once:GoogleOAuthTokenProvider")
     for _ in range(3):
         build_llm_client(s, model="gemini-3.5-flash-eu-xb")
     assert cls.built == 1
@@ -130,7 +130,7 @@ def test_a_broken_provider_setting_leaves_claude_runs_alone(tmp_path):
 def test_the_factory_wires_base_url_and_provider_from_settings(tmp_path, monkeypatch):
     _fake_provider_module(monkeypatch)
     s = Settings(anthropic_api_key=None, gemini_api_key=None, cache_dir=tmp_path, gemini_base_url="https://gw.example",
-                 gemini_token_provider="bank_auth_fake:GoogleOAuthTokenProvider")
+                 gemini_token_provider="corp_auth_fake:GoogleOAuthTokenProvider")
     assert s.gemini_available
     client = build_llm_client(s, model="gemini-3.5-flash-eu-xb")
     assert isinstance(client, GeminiClient)

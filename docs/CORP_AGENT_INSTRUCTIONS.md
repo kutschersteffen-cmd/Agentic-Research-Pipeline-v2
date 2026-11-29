@@ -54,7 +54,7 @@ API keys or a disabled TLS check.
 ## 3. Token provider: ARP's own
 
 ARP brings its own token provider: `arp.platform.llm.gcloud_token:GcloudTokenProvider`. It runs
-`gcloud auth print-access-token`, reuses a token for 45 minutes (`ARP_GEMINI_TOKEN_TTL_SECONDS`, default 2700) and,
+`gcloud auth print-access-token`, reuses a token for 5 minutes (`ARP_GEMINI_TOKEN_TTL_SECONDS`, default 300) and,
 on a 401/403 from the gateway, reads a fresh token and resends the call once.
 
 Hint: ARP loads no external code for this. Do not point `ARP_GEMINI_TOKEN_PROVIDER` at any other module, and do not
