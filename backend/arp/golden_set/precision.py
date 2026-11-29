@@ -10,7 +10,7 @@ from arp.golden_set.runner import _values_match
 from arp.golden_set.schema import ExpectedValue, PrecisionReport, RecordGoldenCase
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldQuality, FieldStatus, RouteKind

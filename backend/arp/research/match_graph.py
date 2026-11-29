@@ -8,7 +8,7 @@ from langgraph.graph import END, StateGraph
 from arp.config import Settings
 from arp.grounding import ground_citations
 from arp.ingestion.parsing import chunk_document
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.arbitration import compute_arbitration
 from arp.research.company_role import derive_company_role
 from arp.research.funnel import FunnelQuery, score_pair

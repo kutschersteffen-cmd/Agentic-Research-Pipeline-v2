@@ -411,7 +411,7 @@ def test_passage_text_cannot_close_its_delimiter():  # security review on #556
     import asyncio
     from datetime import date
 
-    from arp.llm.base import LLMUsage
+    from arp.platform.llm.base import LLMUsage
     from arp.rfp.documents import RefDoc
     from arp.rfp.draft import draft_answer
     from arp.schemas.common import DocType, SourceDocument

@@ -25,8 +25,8 @@ from arp.agent.miniapp_html import (
 from arp.agent.models import AgentExploration
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.llm.base import LLMClient
 from arp.orchestration.plan_models import AgentAsk
+from arp.platform.llm.base import LLMClient
 from arp.platform.semantic import openapi_sdk
 from arp.platform.semantic.ontology import compact_skeleton
 
