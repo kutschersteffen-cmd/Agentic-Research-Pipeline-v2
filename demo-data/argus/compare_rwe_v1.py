@@ -2,7 +2,7 @@
 
     python demo-data/argus/compare_rwe_v1.py --run <run_id> [--out demo-data/argus/RWE_v1_comparison.md]
 
-Reads the run's RWE result from ARP_POSTGRES_DSN; the reference is RWE-transition-plan-answers-2025-v1.csv here
+Reads the run's RWE result from --dsn (plain postgresql:// URL); the reference is RWE-transition-plan-answers-2025-v1.csv here
 (ARPv1 docs/RWE-transition-plan-answers-2025.csv, 64 indicators). v1 `A_headline_1` is v2 field `tp_a_headline_1`
 (spaces become underscores); "not found" and no value both show as —.
 """

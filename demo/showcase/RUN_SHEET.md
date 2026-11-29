@@ -54,6 +54,13 @@ package holds Nucor's parsed text, so the run skips parsing and goes straight to
 in the reserve slot.
 Fallback A3: show the run's progress (step 4) and the prepared Dow results as "what it will look like".
 
+A4 (prepared, Green CapEx). Argus → the extraction "Transition capex, R&D and redline facts"
+(`sch_transition_capex`), all 10 companies, 2025: total and low-carbon capex with the share, planned capex, R&D
+and the redline facts (new unabated coal, new blast furnace, new oil and gas). Step 5 Results → CSV export: the
+reviewed values. The same export as a workbook, with a company-by-field sheet, is
+`demo-data/argus/green_capex_2025.xlsx` (CSV beside it).
+Fallback A4: open the xlsx.
+
 ## 40 to 48 · R&D Lab
 
 R1 (prepared). Thematic Universe (`#/theme`) → the run "Electrolyser makers" on 29 companies of the
@@ -96,7 +103,9 @@ Fallback F1: the prepared project.
 ## 56 to 58 · Agents and StewardIQ
 
 Agent panel: two prepared questions on the demo data (WP6 holds them with checked answers). StewardIQ: per
-the plan, WP2 decides what is shown.
+the plan, WP2 decides what is shown. Data in the package: the Issuer War-Room for RWE and BASF (real N-PX
+votes of iShares MSCI World, invented engagement, commitments with target dates) and the Triage Inbox with 4
+items to ratify (sign in as approver1; analyst1 proposed them) and 1 ratified.
 
 ## 58 to 60 · Reserve
 

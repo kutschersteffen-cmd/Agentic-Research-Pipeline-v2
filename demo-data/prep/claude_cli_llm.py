@@ -69,7 +69,11 @@ class ClaudeCliClient:
                 out, errb = await p.communicate(text.encode())
             try:
                 d = json.loads(out)
-                value = output_model.model_validate_json(_strip(d["result"]))
+                obj = json.loads(_strip(d["result"]))
+                for name, f in output_model.model_fields.items():  # Sonnet often drops a required free-text field
+                    if isinstance(obj, dict) and name not in obj and f.is_required() and f.annotation is str:
+                        obj[name] = ""
+                value = output_model.model_validate(obj)
                 _CACHE.mkdir(parents=True, exist_ok=True)
                 hit.write_text(value.model_dump_json())
                 u = d.get("usage") or {}
