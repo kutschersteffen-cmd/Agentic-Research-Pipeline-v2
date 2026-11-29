@@ -165,7 +165,7 @@ Rules for the model lines:
 - If two models are approved, use the stronger one (e.g. a Pro model) for the two verifier lines; if only one is,
   all four lines name it and `check` prints a `warn gemini fallback` line, which is expected.
 - The embedding lines name `gemini-embedding-001-eu` exactly: the bank offers the embedding model only with the `-eu`
-  suffix. If step 5 prints `FAIL` for it, delete both embedding lines (ARP then embeds locally with MiniLM) and report it.
+  suffix.
 - All four lines are required: the Extraction screen's Normal mode asks for a Claude model, and these decide which
   Gemini model it gets instead. The defaults name models the gateway does not offer.
 
@@ -195,16 +195,23 @@ for model in dict.fromkeys([s.llm_model, s.llm_verifier_model, s.gemini_fallback
     except Exception as exc:
         print("FAIL", model, type(exc).__name__, getattr(exc, "code", ""))
 if s.embed_model == "gemini":
-    try:
-        cfg = types.EmbedContentConfig(task_type="RETRIEVAL_QUERY", output_dimensionality=s.gemini_embed_dim)
-        out = client.models.embed_content(model=s.gemini_embed_model, contents=["capex"], config=cfg)
-        print("ok", s.gemini_embed_model, len(out.embeddings[0].values))
-    except Exception as exc:
-        print("FAIL", s.gemini_embed_model, type(exc).__name__, getattr(exc, "code", ""))
+    cfg = types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=s.gemini_embed_dim)
+    for texts in (["capex", "opex"], ["capex"]):  # a batch of 2 first, then 1 text alone
+        try:
+            out = client.models.embed_content(model=s.gemini_embed_model, contents=texts, config=cfg)
+            print("ok", s.gemini_embed_model, len(texts), "texts", len(out.embeddings[0].values), "dims")
+            break
+        except Exception as exc:
+            print("FAIL", s.gemini_embed_model, len(texts), "texts", type(exc).__name__, getattr(exc, "code", ""))
 PY
 ```
 
-Every line must start with `ok`. A `FAIL` line: check the model name against the approved list (a typo in `.env` is
+Embedding lines (only with `ARP_EMBED_MODEL=gemini`): `ok ... 2 texts` is the good case. `FAIL ... 2 texts` followed
+by `ok ... 1 texts` means the gateway takes one text per call: add `ARP_GEMINI_EMBED_BATCH=1` to `backend/.env` (that
+line is allowed). If both embedding lines say `FAIL`, delete the two embedding lines from `backend/.env` (ARP then
+embeds locally with MiniLM) and report it.
+
+Every other line must start with `ok`. A `FAIL` line: check the model name against the approved list (a typo in `.env` is
 the one thing you may correct), run again; if it still fails, stop and report.
 
 ## 6. Start and verify
