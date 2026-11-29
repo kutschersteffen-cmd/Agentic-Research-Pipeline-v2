@@ -37,6 +37,9 @@ in that body (`dropped_quotes` counts the rejected ones).
 - One mitigation call (of 684 in the second run) returned malformed JSON three times; that risk has no mitigations.
 - The section finder fix in PR #128 (non-breaking spaces, contents entries, cross-references) was applied
   before this run. Without it Broadcom, SLB and Marathon Petroleum give 0 risks and Chevron gives MD&A text.
+  The run used the PR's first commit, which still labelled six `Item\xa01A.` filings (AMZN, AVGO, COP, CSCO, MPC,
+  OXY) `Item 3.D`; the section label was corrected to `Item 1A` afterwards, as the PR's final code writes it
+  (the section spans are identical for all 20 filings).
 
 ## Reproduce in the bank workspace
 

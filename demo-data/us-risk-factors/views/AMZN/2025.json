@@ -9,7 +9,7 @@
       "heading": "Our Expansion into New Products, Services, Technologies, and Geographic Regions Subjects Us to Additional Risks",
       "category": "We Face Intense Competition",
       "theme": "market",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -19,13 +19,13 @@
       "heading": "Our International Operations Expose Us to a Number of Risks",
       "category": "We Face Intense Competition",
       "theme": "geopolitical",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "For www.amazon.in, we provide certain marketing tools and logistics services to third-party sellers to enable them to sell online and deliver to customers, and we hold an indirect minority interest in an entity that is a third-party seller on the www.amazon.in marketplace.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -34,7 +34,7 @@
       "heading": "The Variability in Our Retail Business Places Increased Strain on Our Operations",
       "category": "We Face Intense Competition",
       "theme": "market",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -44,17 +44,17 @@
       "heading": "We Are Impacted by Fraudulent or Unlawful Activities of Sellers",
       "category": "We Face Intense Competition",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "Under our seller programs, we maintain policies and processes designed to prevent sellers from collecting payments, fraudulently or otherwise, when buyers never receive the products they ordered or when the products received are materially different from the sellers’ descriptions, and to prevent sellers in our stores or through other stores from selling unlawful, counterfeit, pirated, or stolen goods, selling goods in an unlawful or unethical manner, violating the proprietary rights of others, or otherwise violating our policies.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         },
         {
           "quote": "Under our A-to-z Guarantee, we may reimburse customers for payments up to certain limits in these situations",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -63,13 +63,13 @@
       "heading": "We Face Risks Related to Adequately Protecting Our Intellectual Property Rights and Being Accused of Infringing Intellectual Property Rights of Third Parties",
       "category": "We Face Intense Competition",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "we rely on trademark, copyright, and patent law, trade secret protection, and confidentiality and/or license agreements with our employees, customers, and others to protect our proprietary rights",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -78,7 +78,7 @@
       "heading": "Our Expansion Places a Significant Strain on our Management, Operational, Financial, and Other Resources",
       "category": "Operating Risks",
       "theme": "other",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -88,7 +88,7 @@
       "heading": "We Experience Significant Fluctuations in Our Operating Results and Growth Rate",
       "category": "Operating Risks",
       "theme": "market",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -98,7 +98,7 @@
       "heading": "We Face Risks Related to Successfully Optimizing and Operating Our Fulfillment Network and Data Centers",
       "category": "Operating Risks",
       "theme": "supply_chain",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -108,13 +108,13 @@
       "heading": "We Could Be Harmed by Data Loss or Other Security Incidents",
       "category": "Operating Risks",
       "theme": "cyber",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "Although we have developed systems and processes that are designed to protect customer data and prevent, detect, or mitigate such incidents, including systems and processes designed to reduce the impact of a security incident at a third-party vendor or customer",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -123,13 +123,13 @@
       "heading": "We Face Risks Related to System Interruption and Lack of Redundancy",
       "category": "Operating Risks",
       "theme": "cyber",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "Steps we take to add software and hardware, upgrade our systems and network infrastructure, and improve the stability and efficiency of our systems may not be sufficient to avoid system interruptions or delays that could adversely affect our operating results.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -138,7 +138,7 @@
       "heading": "The Loss of Key Senior Management Personnel or the Failure to Hire and Retain Highly Skilled and Other Personnel Could Negatively Affect Our Business",
       "category": "Operating Risks",
       "theme": "people",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -148,7 +148,7 @@
       "heading": "Our Supplier Relationships Subject Us to a Number of Risks",
       "category": "Operating Risks",
       "theme": "supply_chain",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -158,7 +158,7 @@
       "heading": "Our Commercial Agreements, Strategic Alliances, and Other Business Relationships Expose Us to Risks",
       "category": "Operating Risks",
       "theme": "other",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -168,7 +168,7 @@
       "heading": "Our Business Suffers When We Are Unsuccessful in Making, Integrating, and Maintaining Acquisitions and Investments",
       "category": "Operating Risks",
       "theme": "other",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -178,7 +178,7 @@
       "heading": "We Have a Rapidly Evolving Business Model and Our Stock Price Is Highly Volatile",
       "category": "We Are Subject to Payments-Related Risks",
       "theme": "market",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -188,13 +188,13 @@
       "heading": "Government Regulation Is Evolving and Unfavorable Changes Could Harm Our Business",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "We strongly dispute these claims and intend to defend ourselves vigorously in these investigations.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -203,7 +203,7 @@
       "heading": "Claims, Litigation, Government Investigations, and Other Proceedings May Adversely Affect Our Business and Results of Operations",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
@@ -213,17 +213,17 @@
       "heading": "We Are Subject to Product Liability Claims When People or Property Are Harmed by the Products We Sell or Manufacture",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "Although we maintain liability insurance, we cannot be certain that our coverage will be adequate for liabilities actually incurred or that insurance will continue to be available to us on economically reasonable terms, or at all.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         },
         {
           "quote": "Although we impose contractual terms on sellers that are intended to prohibit sales of certain type of products, we may not be able to detect, enforce, or collect sufficient damages for breaches of such agreements.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -232,17 +232,17 @@
       "heading": "We Face Additional Tax Liabilities and Collection Obligations",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": [
         {
           "quote": "We are contesting this position; however, if this matter is adversely resolved, we may be required to pay additional amounts with respect to current and prior periods and our taxes in the future could increase.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         },
         {
           "quote": "We regularly assess the likelihood of an adverse outcome resulting from these proceedings to determine the adequacy of our tax accruals.",
-          "section": "Item 3.D"
+          "section": "Item 1A"
         }
       ]
     },
@@ -251,7 +251,7 @@
       "heading": "We Are Subject to Risks Related to Government Contracts and Related Procurement Regulations",
       "category": "Legal and Regulatory Risks",
       "theme": "regulation",
-      "section": "Item 3.D",
+      "section": "Item 1A",
       "change": null,
       "prior_id": null,
       "mitigations": []
