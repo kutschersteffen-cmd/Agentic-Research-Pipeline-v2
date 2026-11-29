@@ -174,7 +174,7 @@ async def test_large_document_gives_eight_chunks_and_no_text_in_profile(pg, tmp_
 
 
 def test_ref_gives_sources_a_safe_id():  # F1
-    from arp.storage.safe_path import safe_id
+    from arp.core.safe_path import safe_id
 
     ref = profile_mod._ref(InferStock(company_id="NEL NO", name="Nel ASA"))
     assert safe_id(ref.company_id) == "NEL_NO"

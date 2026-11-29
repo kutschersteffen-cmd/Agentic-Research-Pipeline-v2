@@ -410,6 +410,13 @@ def _plan_planner_cost(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE research_plans ALTER COLUMN planner_cost_usd SET NOT NULL"))
 
 
+def _companies_is_restricted(conn: Connection) -> None:
+    """companies.is_restricted (MNPI flag), added nullable by reconciliation: no company was restricted before it."""
+    from arp.db.semantic_seed import tighten_is_restricted
+
+    tighten_is_restricted(conn)
+
+
 def _plan_source_ask_fk(conn: Connection) -> None:
     """research_plans.source_ask_id, added by reconciliation without its foreign key: add it, named as create_all
     names it, so a fresh database (which already has it) and an existing one end the same."""
@@ -558,6 +565,11 @@ SCHEMA_STEPS: tuple[SchemaStep, ...] = (
         description="research_plans.source_exploration_id -> agent_explorations.id foreign key, which reconciliation does not add",
         apply=_plan_source_exploration_fk,
     ),
+    SchemaStep(
+        name="companies_is_restricted_not_null",
+        description="companies.is_restricted, added nullable by reconciliation: backfill false, default false, NOT NULL",
+        apply=_companies_is_restricted,
+    ),
 )
 
 
@@ -660,6 +672,9 @@ def ensure_schema_on_connection(conn: Connection) -> dict:
     after = set(inspect(conn).get_table_names())
     columns_added = _add_missing_columns(conn)
     _run_steps(conn, SCHEMA_STEPS, _applied_step_names(conn), steps_applied)
+    from arp.db.semantic_seed import seed_capex_schema
+
+    seed_capex_schema(conn)  # same rows as Alembic 0003, so `arp db init-postgres` databases have them too
 
     return {
         "tables_created": sorted(after - before),

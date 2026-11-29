@@ -5,12 +5,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from arp.core.atomic_io import atomic_write_text, read_text_utf8
+from arp.core.jsonl_io import append_jsonl, read_jsonl
+from arp.core.safe_path import safe_id
 from arp.db.run_files import done_keys_from_rows  # noqa: F401
 from arp.schemas.common import CompanyRef, RunManifest, now_iso
-from arp.storage.atomic_io import atomic_write_text, read_text_utf8
-from arp.storage.jsonl_io import append_jsonl, read_jsonl
 from arp.storage.locks import KeyedLock
-from arp.storage.safe_path import safe_id
 
 
 def __getattr__(name: str):
@@ -136,7 +136,7 @@ class LegacyRunStore:
 
     def save_manifest(self, manifest: RunManifest) -> None:
         manifest.updated_at = now_iso()
-        # Write-then-rename (see arp/storage/atomic_io.py): a concurrent
+        # Write-then-rename (see arp/core/atomic_io.py): a concurrent
         # reader either sees the old manifest or the new one in full,
         # never a half-written file from a write still in progress.
         atomic_write_text(self.manifest_path(manifest.run_id), manifest.model_dump_json(indent=2), prefix=".manifest_")
