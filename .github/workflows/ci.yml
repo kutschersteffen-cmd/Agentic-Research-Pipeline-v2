@@ -45,7 +45,7 @@ jobs:
     name: Backend (lint + tests)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     defaults:
       run:
         working-directory: backend
@@ -172,7 +172,7 @@ jobs:
     name: E2E (browser)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     services:
       postgres:
         image: pgvector/pgvector:pg16
