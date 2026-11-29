@@ -13,13 +13,13 @@ from starlette.concurrency import run_in_threadpool
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_identifier_map, get_portfolio_store, settings_dep
 from arp.config import Settings
+from arp.core.safe_path import safe_id
 from arp.holdings.file_source import file_ref, load_mapping, read_rows, template
 from arp.holdings.intake import IntakeError, holder_status, ingest, previous_month_end
 from arp.holdings.validate import validate
 from arp.schemas.common import now_iso
 from arp.schemas.portfolio import HolderConfig
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.safe_path import safe_id
 
 router = APIRouter(prefix="/api/holdings", tags=["holdings"])
 Kind = Literal["index", "portfolio"]
