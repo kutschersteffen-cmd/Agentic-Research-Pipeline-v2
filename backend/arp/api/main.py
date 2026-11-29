@@ -14,7 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from arp.api.auth import Principal, authorize, current_user, load_users
+from arp.api.auth import Principal, authorize, current_user, load_users, require_role
 from arp.api.deps import settings_dep
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
@@ -147,6 +147,7 @@ app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
+app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(sandbox_tools.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
