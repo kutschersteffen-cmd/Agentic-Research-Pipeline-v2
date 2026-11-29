@@ -29,6 +29,7 @@ from arp.domains.transition.scorecards import (
     ratify_version,
     update_version,
 )
+from arp.domains.transition.semantic import RunTransitionSource
 from arp.domains.transition.store import WorkbenchError
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
 from arp.transition_barrier.dataset import check_rule_book
@@ -42,6 +43,7 @@ __all__ = [
     "DOMAIN_NAME",
     "CompanyInputs",
     "Ratings",
+    "RunTransitionSource",
     "ScorecardDefinition",
     "Theme",
     "WorkbenchError",

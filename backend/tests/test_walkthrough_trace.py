@@ -1,9 +1,9 @@
 import pytest
 
 from arp.extraction.verifier_agent import VerifierOutput
+from arp.job_runtime.trace import call, field_entry, passage, read_trace, trace_path, write_trace
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocType, DocumentChunk
-from arp.walkthrough.trace import call, field_entry, passage, read_trace, trace_path, write_trace
 
 RUN = "r1"
 

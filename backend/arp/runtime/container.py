@@ -33,6 +33,13 @@ def wire() -> None:
     """Register cross-domain runtime hooks via domain public facades (idempotent)."""
     from arp.domains.argus import public as argus
     from arp.domains.data_hub import public as data_hub
+    from arp.domains.stewardiq import public as stewardiq
+    from arp.domains.transition import public as transition
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
-    register_semantic_adapters(MetricSource=data_hub.PostgresMetricSource())
+    register_semantic_adapters(
+        MetricSource=data_hub.PostgresMetricSource(), EntityResolver=data_hub.PostgresEntityResolver(),
+        FactSource=data_hub.PostgresFactSource(), HoldingsSource=data_hub.PortfolioHoldingsSource(),
+        OperationsSource=data_hub.DataHubOperationsSource(), TransitionSource=transition.RunTransitionSource(),
+        StewardshipSource=stewardiq.PostgresStewardshipSource(),
+    )

@@ -27,15 +27,15 @@ from arp.schemas.transition_alignment import (
     TransitionOut,
 )
 from arp.transition_alignment.actions import Cell, CellLookup, _first, score_plan
-from arp.transition_alignment.benchmarks import citation, kpi_prefixes, load_benchmarks, range_text, sector_for_isic
 from arp.transition_alignment.capex import Fact, score_capex
 from arp.transition_alignment.delivery import scenario_entries, score_coverage, score_phaseouts, score_targets
 from arp.transition_alignment.delivery_kpis import score_delivery_kpis
 from arp.transition_alignment.flags import score_flags
 from arp.transition_barrier import dataset
 from arp.transition_barrier.ratings import Ratings
-from arp.transition_barrier.render import fmt_number
-from arp.transition_barrier.rule_book import load_rule_book
+from arp.transition_data.benchmarks import citation, kpi_prefixes, load_benchmarks, range_text, sector_for_isic
+from arp.transition_data.render import fmt_number
+from arp.transition_data.rule_book import load_rule_book
 
 router = APIRouter(prefix="/api", tags=["transition-alignment"])
 

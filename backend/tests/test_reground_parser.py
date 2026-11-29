@@ -170,7 +170,7 @@ def test_trial_run_skipped(world):
 
 
 def test_auto_accepted_item_with_moved_span_is_escalated_and_not_published(world):
-    from arp.orchestration.review_queue import item_states
+    from arp.job_runtime.review_queue import item_states
     from arp.publish.candidates import run_candidates
 
     run_store, run, new_parser, *_ = world
@@ -193,7 +193,7 @@ def test_edgar_citation_skipped(world):
 
 def test_decided_item_reopened_for_review(world):
     from arp.api.auth import Principal
-    from arp.orchestration.review_queue import append_decision, effective_decisions
+    from arp.job_runtime.review_queue import append_decision, effective_decisions
     from arp.review.items import list_open_items
     from arp.schemas.review import DecisionReason, ReviewDecision
 
