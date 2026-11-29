@@ -829,6 +829,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/risk-factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Risk Factors
+         * @description The company's 10-K risk factors (`arp risk-view import`): newest period, current facts only.
+         */
+        get: operations["get_company_risk_factors_api_companies__ref__risk_factors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/simulated-esg": {
         parameters: {
             query?: never;
@@ -9512,6 +9532,12 @@ export interface components {
              */
             website?: string | null;
         };
+        /** CompanyRiskFactors */
+        CompanyRiskFactors: {
+            filing: components["schemas"]["RiskFilingOut"] | null;
+            /** Risks */
+            risks: components["schemas"]["RiskFactorOut"][];
+        };
         /** CompanySearchHit */
         CompanySearchHit: {
             /** Country */
@@ -13969,6 +13995,42 @@ export interface components {
              */
             where: "risk_section" | "document";
         };
+        /** RiskFactorOut */
+        RiskFactorOut: {
+            /** Category */
+            category: string | null;
+            /** Fact Id */
+            fact_id: number;
+            /** Heading */
+            heading: string;
+            /** Mitigations */
+            mitigations: components["schemas"]["RiskMitigationOut"][];
+            /** Risk Id */
+            risk_id: string;
+            /** Theme */
+            theme: string;
+        };
+        /** RiskFilingOut */
+        RiskFilingOut: {
+            /** Doc Id */
+            doc_id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+        };
+        /** RiskMitigationOut */
+        RiskMitigationOut: {
+            /** Fact Id */
+            fact_id: number;
+            /** Quote */
+            quote: string;
+        };
         /** RiskResults */
         RiskResults: {
             counts: components["schemas"]["RiskCounts"];
@@ -18030,6 +18092,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyFactRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_risk_factors_api_companies__ref__risk_factors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRiskFactors"];
                 };
             };
             /** @description Validation Error */

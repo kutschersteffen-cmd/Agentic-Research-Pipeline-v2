@@ -1960,6 +1960,9 @@ a.vc-box:hover { border-color: var(--text); }
 .filter-chip:hover:not(:disabled, [aria-pressed="true"]) { color: var(--text); background: var(--well); }
 .filter-chip[aria-pressed="true"], .filter-chip[aria-pressed="true"]:hover { background: var(--accent-tint); border-color: color-mix(in srgb, var(--text) 28%, transparent); color: var(--text); }
 .filter-chip:disabled { cursor: not-allowed; }
+/* Theme risk region: the active exposure filter must read clearly on a projector. */
+.risk-filter .filter-chip[aria-pressed="true"], .risk-filter .filter-chip[aria-pressed="true"]:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.risk-exposure .badge { white-space: nowrap; }
 @media (max-width: 1024px) { .filter-chip { height: 44px; } }
 .argus-waiting h2 { margin-top: 0; }
 .argus-waiting-total { font-size: 2.5rem; font-weight: 500; line-height: 1; margin: 0 0 var(--s-3); font-variant-numeric: tabular-nums; }
@@ -2940,6 +2943,14 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .desk-table-wrap { overflow-x: auto; }
 .desk-answer > p > a, .desk-how > p > a { text-decoration: underline; text-underline-offset: 3px; }
 
+/* Company page Risk factors: one ruled item per 10-K risk; headings and quotes wrap at phone width. */
+.risk-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; border-top: 1px solid var(--panel-border); }
+.risk-list > li { padding: var(--s-3) 0; border-bottom: 1px solid var(--panel-border); overflow-wrap: anywhere; }
+.risk-list p { margin: 0 0 var(--s-1); }
+.risk-heading { font-weight: 600; }
+.risk-theme { font-size: var(--text-sm); }
+.risk-mitigation { font-size: var(--text-sm); }
+
 /* --- Transition Intel workbench (spec transition-intel-workbench, slice 4) ---
    Flat panels, 1px hairlines, square status dots and segmented 8px bars (DESIGN.md "Pixel mark language").
    Amber appears only on what awaits a person: ✎ Proposed values (the One Signal Rule). */
@@ -3009,6 +3020,9 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-verdict-tech_barrier_dependent { color: var(--mid); }
 .ti-verdict-unfunded_delayed { color: var(--low); }
 .ti-verdict-no_barrier_match { color: var(--muted); }
+.ti-barrier-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--text-xs); }
+.ti-barrier-list li { display: flex; gap: var(--s-1); align-items: center; white-space: nowrap; }
+.ti-lever-table .ti-verdict { white-space: normal; }
 
 .ti-tabs { flex-wrap: wrap; margin-bottom: var(--s-3); }
 .ti-tabs button.nav-tab { border: 0; cursor: pointer; }
@@ -3046,7 +3060,7 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-viewer-nav { margin: 0; }
 .ti-viewer-frame { flex: 1; min-height: 320px; border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: white; }
 @media (max-width: 980px) {
-  .ti-focus-grid { grid-template-columns: 1fr; }
+  .ti-focus-grid { grid-template-columns: minmax(0, 1fr); }
   .ti-viewer { position: static; height: 70vh; }
 }
 

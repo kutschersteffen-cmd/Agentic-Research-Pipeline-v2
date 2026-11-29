@@ -29,7 +29,7 @@ function setup(params: Record<string, string>, risk: () => Promise<RiskResults>)
   vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
   vi.spyOn(api, "getThemeLayers").mockRejectedValue(new Error("500 no layers"));
   vi.spyOn(api, "getThemeQuality").mockRejectedValue(new Error("404 none"));
-  vi.spyOn(api, "getThemeResults").mockResolvedValue({ results: [] } as never);
+  vi.spyOn(api, "getThemeResults").mockImplementation(() => Promise.resolve({ results: [] } as never));
   vi.spyOn(api, "getRun").mockResolvedValue({
     run_id: "run_k", run_type: "theme", status: "completed", params, company_count: 4, completed_count: 4, failed_count: 0,
     review_count: 0, estimated_cost_usd: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0,
@@ -93,6 +93,17 @@ describe("Risk exposure region", () => {
     expect(detail).not.toContain("page");
     fireEvent.click(within(r).getByText("Ostra Gases"));
     expect(r.querySelector(".detail-cell")!.textContent).toBe("Not named as a risk in the documents checked.");
+  });
+
+  it("says when no company has been assessed yet, and fetches again on Refresh results", async () => {
+    const getRisk = setup({ mode: "risk" }, () => Promise.resolve({ ...K, results: [] }));
+    const r = await region();
+    expect(await within(r).findByText("No companies assessed yet.")).toBeTruthy();
+    await vi.waitFor(() => expect(api.getThemeResults).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const before = getRisk.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh results" }));
+    await vi.waitFor(() => expect(getRisk).toHaveBeenCalledTimes(before + 1));
   });
 
   it("says when the risk results fail to load", async () => {

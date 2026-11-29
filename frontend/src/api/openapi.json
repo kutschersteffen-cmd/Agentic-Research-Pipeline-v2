@@ -5376,6 +5376,33 @@
     "title": "CompanyRef",
     "type": "object"
    },
+   "CompanyRiskFactors": {
+    "properties": {
+     "filing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskFilingOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/RiskFactorOut"
+      },
+      "title": "Risks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "filing",
+     "risks"
+    ],
+    "title": "CompanyRiskFactors",
+    "type": "object"
+   },
    "CompanySearchHit": {
     "properties": {
      "country": {
@@ -17653,6 +17680,108 @@
     "title": "RiskDisclosure",
     "type": "object"
    },
+   "RiskFactorOut": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "mitigations": {
+      "items": {
+       "$ref": "#/components/schemas/RiskMitigationOut"
+      },
+      "title": "Mitigations",
+      "type": "array"
+     },
+     "risk_id": {
+      "title": "Risk Id",
+      "type": "string"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_id",
+     "risk_id",
+     "heading",
+     "theme",
+     "category",
+     "mitigations"
+    ],
+    "title": "RiskFactorOut",
+    "type": "object"
+   },
+   "RiskFilingOut": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "period_end": {
+      "format": "date",
+      "title": "Period End",
+      "type": "string"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "source_url",
+     "period_end"
+    ],
+    "title": "RiskFilingOut",
+    "type": "object"
+   },
+   "RiskMitigationOut": {
+    "properties": {
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_id",
+     "quote"
+    ],
+    "title": "RiskMitigationOut",
+    "type": "object"
+   },
    "RiskResults": {
     "properties": {
      "counts": {
@@ -26683,6 +26812,49 @@
      }
     },
     "summary": "Get Company Facts",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/risk-factors": {
+   "get": {
+    "description": "The company's 10-K risk factors (`arp risk-view import`): newest period, current facts only.",
+    "operationId": "get_company_risk_factors_api_companies__ref__risk_factors_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyRiskFactors"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Risk Factors",
     "tags": [
      "companies"
     ]

@@ -16,16 +16,20 @@ const LABEL_TEXT = Object.fromEntries(LABELS) as Record<Label, string>;
 const MITIGATION_TEXT = { stated: "stated", none_stated: "none" } as const;
 
 /** The Risk exposure region of a risk theme run (the caller renders it only for those). */
-export function ThemeRiskRegion({ runId }: { runId: string }) {
+/** `results` is the run's results as last loaded: when they change (run finished, Refresh results), risk is fetched again. */
+export function ThemeRiskRegion({ runId, results }: { runId: string; results: unknown }) {
   const [risk, setRisk] = useState<RiskResults | "error" | null>(null);
   const [only, setOnly] = useState<Label | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   useEffect(() => {
-    let current = true;
     setRisk(null);
     setOnly(null);
     setExpanded(null);
+  }, [runId]);
+
+  useEffect(() => {
+    let current = true;
     api.getThemeRisk(runId).then(
       (r) => current && setRisk(r),
       () => current && setRisk("error"),
@@ -33,19 +37,24 @@ export function ThemeRiskRegion({ runId }: { runId: string }) {
     return () => {
       current = false;
     };
-  }, [runId]);
+  }, [runId, results]);
 
-  const rows = risk && risk !== "error" ? risk.results.filter((r) => !only || r.label === only) : [];
+  const data = risk && risk !== "error" ? risk : null;
+  // A refresh can drop the chosen label's count to 0, which removes its chip: then show all rows.
+  const active = data && only && data.counts[only] > 0 ? only : null;
+  const rows = data ? data.results.filter((r) => !active || r.label === active) : [];
 
   return (
-    <section className="card" aria-labelledby="risk-exposure-heading">
+    <section className="card risk-exposure" aria-labelledby="risk-exposure-heading">
       <h2 id="risk-exposure-heading">Risk exposure</h2>
+      {risk === null && <p className="muted">Loading…</p>}
       {risk === "error" && <p className="error-text">Risk results could not be loaded.</p>}
-      {risk && risk !== "error" && (
+      {risk && risk !== "error" && risk.results.length === 0 && <p className="muted">No companies assessed yet.</p>}
+      {risk && risk !== "error" && risk.results.length > 0 && (
         <>
-          <div role="group" aria-label="Filter by exposure" className="filter-chips">
+          <div role="group" aria-label="Filter by exposure" className="filter-chips risk-filter">
             {LABELS.filter(([k]) => risk.counts[k] > 0).map(([k, text]) => (
-              <button key={k} type="button" className="filter-chip" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)}>
+              <button key={k} type="button" className="filter-chip" aria-pressed={active === k} onClick={() => setOnly(active === k ? null : k)}>
                 {`${text} ${risk.counts[k]}`}
               </button>
             ))}
@@ -69,7 +78,7 @@ export function ThemeRiskRegion({ runId }: { runId: string }) {
                     <Fragment key={r.company_id}>
                       <tr {...activatable(() => setExpanded(open ? null : r.company_id), open)} className="clickable-row">
                         <td>{r.name}</td>
-                        <td>{LABEL_TEXT[r.label]}</td>
+                        <td>{r.label === "exposed_undisclosed" ? <span className="badge badge-mid">{LABEL_TEXT[r.label]}</span> : LABEL_TEXT[r.label]}</td>
                         <td>{r.channels.length ? r.channels.join(", ") : "–"}</td>
                         <td>{r.mitigation ? MITIGATION_TEXT[r.mitigation] : "–"}</td>
                       </tr>
