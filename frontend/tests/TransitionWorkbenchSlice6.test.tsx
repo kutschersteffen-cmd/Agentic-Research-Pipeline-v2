@@ -126,6 +126,7 @@ beforeEach(() => {
         { field_id: "tc_capex", name: "Capex", description: "Low-carbon capex", data_type: "percentage", required: false, extraction_instructions: "", seed_keywords: [], source_doc_types: [], xbrl_tags: [], auto_accept_min: 0.9, high_risk: false, rules: [] },
       ] });
     }
+    if (u.endsWith("/api/extraction/schemas") && method === "POST") { bodies.registry = body; return json({ ...body, version: 2 }); }
     if (u.endsWith("/schemas/publish-preset")) { bodies.publish = body; return json({ preset_id: body.schema_id, registry_version: 3, schema: body }, 201); }
     if (u.endsWith("/api/argus/flows") && method === "POST") return json({ flow_id: "flw_9" }, 201);
     if (u.endsWith("/api/argus/flows/flw_9") && method === "PATCH") { bodies.flow = body; return json({ flow_id: "flw_9" }); }
@@ -301,5 +302,135 @@ describe("helpers", () => {
     expect(schemaErrors(s([f({ derived_rule: { all_of: [], any_of: [], min_true: null } })])).a).toEqual(["derived_rule: list the boolean field_ids it is derived from"]);
     expect(schemaErrors(s([f({ data_type: "number" }), f({ field_id: "b", derived_rule: { all_of: ["a"], any_of: [], min_true: null } })])).b).toEqual(["derived_rule input a is not a boolean field"]);
     expect(schemaErrors(s([f({ data_type: "enum" }), f({})])).a).toEqual(["a: field_id repeats", "an enum field needs allowed_values"]);
+  });
+});
+
+describe("editing every part", () => {
+  it("edits a schema field's whole specification and saves it to the registry", async () => {
+    renderAt("/transition/schemas");
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "My schema" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "For the demo" } });
+    fireEvent.change(screen.getByLabelText("Version"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Find a field"), { target: { value: "capex" } });
+    expect(screen.queryByRole("button", { name: "tp_a_ambition_4" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Find a field"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "tc_capex" }));
+    const text = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const list = (label: string | RegExp, value: string) => { const el = screen.getByLabelText(label); fireEvent.focus(el); fireEvent.change(el, { target: { value } }); fireEvent.blur(el); };
+    text("name", "Capex share");
+    text("unit", "%");
+    fireEvent.click(screen.getByLabelText("required"));
+    text("description", "Low-carbon capex share");
+    text("extraction_instructions", "Use the capex table");
+    list("seed_keywords", "capex, green");
+    fireEvent.click(screen.getByLabelText("10-K"));
+    list("document_routing.sections", "Capital expenditure");
+    fireEvent.click(screen.getByLabelText("document_routing.fallback"));
+    list("xbrl_tags", "us-gaap:Capex");
+    list("sector_codes (ISIC Rev.4 prefixes)", "35");
+    list("countries (ISO-2)", "DE");
+    list("regimes (CSRD, SEC, ISSB)", "CSRD");
+    text("min_value", "0");
+    text("max_value", "100");
+    text("prior_change_max", "0.3");
+    text("cross_source_tolerance", "0.02");
+    fireEvent.click(screen.getByLabelText("non_negative"));
+    text("part_of", "tc_total");
+    list("sum_of", "a, b");
+    list("ratio_of (numerator, denominator)", "a, b");
+    text("auto_accept_min", "0.8");
+    fireEvent.click(screen.getByLabelText("high_risk"));
+    text("status", "released");
+    text("effective_from", "2026-01-01");
+    text("planned_field_id", "tc_capex_planned");
+    text(/^rules/, "not json");
+    expect(screen.getByText("Rules must be a JSON list; the last valid list is kept.")).toBeTruthy();
+    text(/^rules/, "[]");
+    text("data_type", "enum");
+    list("allowed_values (comma-separated)", "low, high");
+    fireEvent.click(screen.getByLabelText(/Register as Argus preset/));
+    fireEvent.click(screen.getByRole("button", { name: "Save to Schema Registry" }));
+    expect(await screen.findByText(/Saved sch_ti_climate_transition v2 to the schema registry/)).toBeTruthy();
+    const saved = (bodies.registry as StudioSchema);
+    expect([saved.name, saved.description, saved.version]).toEqual(["My schema", "For the demo", 2]);
+    const f = saved.fields[1];
+    expect(f).toMatchObject({
+      name: "Capex share", unit: "%", required: true, data_type: "enum", allowed_values: ["low", "high"], seed_keywords: ["capex", "green"],
+      source_doc_types: ["10-K"], document_routing: { sections: ["Capital expenditure"], fallback: false }, xbrl_tags: ["us-gaap:Capex"],
+      applicability_rules: { sector_codes: ["35"], countries: ["DE"], regimes: ["CSRD"] }, auto_accept_min: 0.8, high_risk: true, status: "released",
+      effective_from: "2026-01-01", planned_field_id: "tc_capex_planned", rules: [],
+    });
+    expect(f.check_config).toMatchObject({ min_value: 0, max_value: 100, prior_change_max: 0.3, cross_source_tolerance: 0.02, non_negative: true, part_of: "tc_total", sum_of: ["a", "b"], ratio_of: ["a", "b"] });
+    fireEvent.click(screen.getByRole("button", { name: "Publish as Argus Preset" }));
+    expect(await screen.findByText(/as an Argus preset/)).toBeTruthy();
+  });
+
+  it("adds, derives with min_true and removes fields", async () => {
+    renderAt("/transition/schemas");
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add Custom Field" }));
+    expect(screen.getByLabelText("field_id")).toHaveProperty("value", "ti_custom_3");
+    fireEvent.change(screen.getByLabelText("name"), { target: { value: "Derived" } });
+    fireEvent.change(screen.getByLabelText("derived_rule"), { target: { value: "min_true" } });
+    const from = screen.getByLabelText("derived from (boolean field_ids)");
+    fireEvent.focus(from); fireEvent.change(from, { target: { value: "tp_a_ambition_4" } }); fireEvent.blur(from);
+    fireEvent.change(screen.getByLabelText("min_true"), { target: { value: "2" } });
+    expect(screen.getAllByText("min_true must be between 1 and 1").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("derived_rule"), { target: { value: "any_of" } });
+    expect(screen.queryAllByText("min_true must be between 1 and 1")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Remove field" }));
+    expect(screen.getByLabelText("field_id")).toHaveProperty("value", "tc_capex");
+  });
+
+  it("edits groups, rules, scale and gates of a scorecard", async () => {
+    scorecards = [{ scorecard_id: "sc_1", name: "House", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: DEF, created_by: "analyst1", ratified_by: null }] },
+      { scorecard_id: "sc_2", name: "Other", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: DEF, created_by: "analyst1", ratified_by: null }] }];
+    renderAt("/transition/scorecard");
+    fireEvent.change(await screen.findByLabelText("Scorecard"), { target: { value: "sc_1" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "House v" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add group" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "+ Add indicator" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove tp_a_ambition_4" }));
+    const ids = screen.getAllByLabelText("Group id");
+    fireEvent.change(ids[2], { target: { value: "G9" } });
+    fireEvent.change(screen.getAllByLabelText("Normalisation")[0], { target: { value: "peer_min_max" } });
+    fireEvent.click(screen.getAllByLabelText("Conditional cap")[0]);
+    fireEvent.change(screen.getByLabelText("THEN cap at"), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("Condition (JSON AST)"), { target: { value: "{bad" } });
+    expect(screen.getByText("Not valid JSON yet; the last valid condition is kept.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Condition (JSON AST)"), { target: { value: '{"op":"gt","args":[{"ref":"coverage_pct"},{"const":1}]}' } });
+    fireEvent.change(screen.getAllByLabelText("Indicator weight")[0], { target: { value: "2" } });
+    fireEvent.change(screen.getAllByLabelText("Missing-data policy")[0], { target: { value: "exclude" } });
+    const types = () => screen.getAllByLabelText("Rule type");
+    fireEvent.change(types()[0], { target: { value: "scale" } });
+    fireEvent.change(types()[1], { target: { value: "enum" } });
+    fireEvent.change(types()[2], { target: { value: "conditional" } });
+    fireEvent.change(screen.getByLabelText(/Category scores/), { target: { value: "Done = 1" } });
+    fireEvent.change(screen.getAllByLabelText("Indicator id")[1], { target: { value: "tp_g_1" } });
+    fireEvent.change(screen.getByLabelText("Rating scale"), { target: { value: "custom" } });
+    fireEvent.change(screen.getAllByLabelText("Band letter")[0], { target: { value: "TOP" } });
+    fireEvent.change(screen.getAllByLabelText("Band lower bound")[6], { target: { value: "" } });
+    fireEvent.change(screen.getAllByLabelText("StewardIQ grade")[0], { target: { value: "B" } });
+    fireEvent.click(screen.getByLabelText(/consistency flag/));
+    fireEvent.change(screen.getAllByLabelText("Weight %")[2], { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset to template" }));
+    expect(screen.getAllByLabelText("Group id").map((i) => (i as HTMLInputElement).value)).toEqual(["G1", "G2"]);
+    fireEvent.change(await screen.findByLabelText("Company"), { target: { value: "iss_a" } });
+    await waitFor(() => expect(screen.getByTestId("trace-letter").textContent).toBe("AA"));
+    fireEvent.click(screen.getByRole("button", { name: /G1 · Targets/ }));
+    expect(screen.getAllByText("tp_a_ambition_4").length).toBeGreaterThan(0);
+  });
+
+  it("switches assessment runs and downloads the CSV", async () => {
+    assessments = [{ assessment_id: "asm_1", scorecard_id: "sc_1", scorecard_version: 1, created_at: "2026-11-29T10:00:00" }, { assessment_id: "asm_0", scorecard_id: "sc_1", scorecard_version: 1, created_at: null }];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
+    renderAt("/transition/assessments");
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByLabelText("Run"), { target: { value: "asm_1" } });
+    fireEvent.click(screen.getByRole("link", { name: "Export CSV" }));
+    await waitFor(() => expect(calls).toContain("GET /api/transition-projects/climate_transition/assessments/asm_1/export.csv"));
+    fireEvent.click(screen.getByRole("button", { name: "Gamma" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Evidence link"), { target: { value: "https://x.example" } });
+    fireEvent.click(within(dialog).getByText(/G1 · Targets/));
   });
 });
