@@ -72,7 +72,7 @@ def test_report_step_starts_and_finishes(monkeypatch):
         def __init__(self, _store):
             pass
 
-        async def create_and_plan(self, req, _llm):
+        async def create_and_plan(self, req, _llm, **_kw):
             assert [r.ref_id for r in req.run_refs] == ["r1"]
             return NS(report_id="rep_42")
 
