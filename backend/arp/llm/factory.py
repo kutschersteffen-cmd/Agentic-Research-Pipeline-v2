@@ -6,7 +6,7 @@ from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.llm.batching_client import BatchingLLMClient
 from arp.llm.fallback_client import FallbackLLMClient
-from arp.llm.gemini_client import GeminiClient
+from arp.llm.gemini_client import GeminiClient, load_token_provider
 from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.platform.llm.base import LLMClient
 
@@ -30,13 +30,18 @@ def build_llm_client(
     model = model or settings.llm_model
     refresh = settings.llm_cache_refresh if cache_refresh is None else cache_refresh
     vertex = dict(vertex_project=settings.gcp_project, vertex_location=settings.gcp_location) if settings.gemini_use_vertex else {}
+    if settings.gemini_base_url or settings.gemini_token_provider:
+        vertex["base_url"] = settings.gemini_base_url
+
+    def provider() -> dict:  # loaded only when a Gemini client is built, so a broken setting leaves Claude runs alone
+        return {"token_provider": load_token_provider(settings.gemini_token_provider)} if settings.gemini_token_provider else {}
     if model.startswith("gemini-"):
         if not settings.gemini_available:
             raise NotConfigured(f"ARP_GEMINI_API_KEY is not set, and the run uses the Gemini model {model}.")
         # shortcut: no Gemini batch client, so a batch run sends Gemini calls one by one; add one if volume needs it
         return GeminiClient(
             api_key=settings.gemini_api_key, model=model, cache_dir=settings.cache_dir,
-            cache_enabled=settings.llm_cache_enabled, cache_refresh=refresh, **vertex,
+            cache_enabled=settings.llm_cache_enabled, cache_refresh=refresh, **vertex, **provider(),
             thinking_level=None if verifier else "low",
         )
     gemini_model = settings.gemini_fallback_verifier_model if verifier else settings.gemini_fallback_model
@@ -48,7 +53,7 @@ def build_llm_client(
     def gemini() -> GeminiClient:
         return GeminiClient(
             api_key=settings.gemini_api_key, model=gemini_model, cache_dir=settings.cache_dir,
-            cache_enabled=settings.llm_cache_enabled, cache_refresh=refresh, fallback_from=model, **vertex,
+            cache_enabled=settings.llm_cache_enabled, cache_refresh=refresh, fallback_from=model, **vertex, **provider(),
             thinking_level=None if verifier else "low",
         )
 

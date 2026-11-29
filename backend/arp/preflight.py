@@ -56,7 +56,7 @@ async def run_preflight(
 
     def model(model_id: str) -> Callable[[], Awaitable[None]]:
         gemini = model_id.startswith("gemini-")
-        only = settings.model_copy(update={"anthropic_api_key": None} if gemini else {"gemini_api_key": None, "gemini_use_vertex": False})
+        only = settings.model_copy(update={"anthropic_api_key": None} if gemini else {"gemini_api_key": None, "gemini_use_vertex": False, "gemini_token_provider": None})
 
         async def check() -> None:
             llm = llm_factory(only, model=model_id, cache_refresh=True)

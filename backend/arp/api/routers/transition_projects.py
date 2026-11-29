@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Form, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
+from arp.api.deps import read_capped, settings_dep
 from arp.domains.transition import public as transition
 
 router = APIRouter(prefix="/api/transition-projects", tags=["transition-projects"])
@@ -71,6 +73,16 @@ def create_project(body: NewProject, user: Principal = Depends(current_user)) ->
 @router.get(P)
 def get_project(project_id: str) -> dict:
     return transition.get_project(project_id)
+
+
+@router.get(P + "/analysis")
+def plan_analysis(project_id: str) -> dict:
+    return transition.plan_analysis(project_id)
+
+
+@router.get(P + "/companies/{ref}/detail")
+def company_detail(project_id: str, ref: str) -> dict:
+    return transition.company_detail(project_id, ref)
 
 
 @router.get(P + "/barriers/matrix")
@@ -185,3 +197,78 @@ def update_version(project_id: str, scorecard_id: str, version: int, body: dict 
 @router.post(P + "/scorecards/{scorecard_id}/versions/{version}/ratify")
 def ratify_version(project_id: str, scorecard_id: str, version: int, user: Principal = Depends(approver)) -> dict:
     return transition.ratify_version(project_id, scorecard_id, version, user.user_id)
+
+
+# --- research agents and the document stream (slice 2, D27–D30) -------------------------------------------
+
+
+class SearchBody(BaseModel):
+    session_id: str
+    query: str = Field(min_length=1)
+
+
+class ExtractBody(BaseModel):
+    session_id: str
+    source_ids: list[str] = []
+    quote: str = Field(min_length=1)
+
+
+class DraftBody(BaseModel):
+    session_id: str
+    source_ids: list[str] = []
+    target: dict
+
+
+@router.post(P + "/research/sessions", status_code=201)
+def create_research_session(project_id: str, user: Principal = Depends(current_user)) -> dict:
+    return transition.create_session(project_id, user.user_id)
+
+
+@router.post(P + "/research/sessions/{session_id}/sources/{source_id}/approve")
+async def approve_source(project_id: str, session_id: str, source_id: str,
+                         user: Principal = Depends(current_user)) -> dict:
+    return await transition.approve_source(project_id, session_id, source_id, user.user_id)
+
+
+@router.post(P + "/research/search")
+async def research_search(project_id: str, body: SearchBody) -> dict:
+    return await transition.search(project_id, body.session_id, body.query)
+
+
+@router.post(P + "/research/upload", status_code=201)
+async def research_upload(project_id: str, file: UploadFile, session_id: str | None = Form(None),
+                          user: Principal = Depends(current_user), settings=Depends(settings_dep)) -> dict:
+    data = await read_capped(file, settings)
+    return await run_in_threadpool(transition.upload, project_id, file.filename or "", data, user.user_id, session_id)
+
+
+@router.get(P + "/research/documents/{doc_id}")
+def research_document(project_id: str, doc_id: str) -> Response:
+    data, content_type, _ = transition.document(project_id, doc_id)
+    return Response(content=data, media_type=content_type,
+                    headers={"Content-Disposition": f'inline; filename="{doc_id}.pdf"'})
+
+
+@router.post(P + "/research/extract")
+def research_extract(project_id: str, body: ExtractBody) -> dict:
+    return transition.extract(project_id, body.session_id, body.source_ids, body.quote)
+
+
+async def _draft(kind: str, project_id: str, body: DraftBody, user: Principal) -> dict:
+    return await transition.draft_for_session(project_id, kind, body.session_id, body.source_ids, body.target,
+                                              user.user_id)
+
+
+@router.post(P + "/research/draft-barrier")
+async def draft_barrier(project_id: str, body: DraftBody, user: Principal = Depends(current_user)) -> dict:
+    return await _draft("barrier", project_id, body, user)
+
+
+@router.post(P + "/research/draft-benchmark")
+async def draft_benchmark(project_id: str, body: DraftBody, user: Principal = Depends(current_user)) -> dict:
+    return await _draft("benchmark", project_id, body, user)
+
+
+@router.post(P + "/research/draft-indicator")
+async def draft_indicator(project_id: str, body: DraftBody, user: Principal = Depends(current_user)) -> dict:
+    return await _draft("indicator", project_id, body, user)

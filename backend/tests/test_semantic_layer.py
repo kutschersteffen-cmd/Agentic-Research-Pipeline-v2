@@ -31,6 +31,7 @@ from arp.platform.semantic.trust import (
     is_entitled,
     pick_fact,
 )
+from tests.postgres_helpers import leave_stewardiq_voice
 
 BACKEND = Path(__file__).resolve().parents[1]
 TIERS = ["published", "approved", "auto_accepted", "xbrl", "provider", "pending_review", "held",
@@ -372,8 +373,12 @@ def test_alembic_0003_tightens_a_nullable_is_restricted(pg):
         conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))
         conn.execute(text("ALTER TABLE companies ADD COLUMN is_restricted BOOLEAN"))
         conn.execute(text("INSERT INTO companies (name) VALUES ('Old Co')"))
+    leave_stewardiq_voice(pg)  # 0004 is not idempotent (stewardiq-voice-schema-design D2)
     command.stamp(alembic_config(pg), "0002_signal_store_desk_uploads")
-    upgrade_head(pg)
+    try:
+        upgrade_head(pg)
+    finally:
+        leave_stewardiq_voice(pg)
     with get_engine(pg).begin() as conn:
         col = _company_is_restricted_column(conn)
         assert col["is_nullable"] == "NO" and col["column_default"] == "false"

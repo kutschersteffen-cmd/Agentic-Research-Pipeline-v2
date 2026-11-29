@@ -257,9 +257,14 @@ def test_postgres_column_takes_any_dimension(pg):  # AC-8
         conn.execute(text("INSERT INTO chunk_embeddings VALUES ('c1', :m, :v)"),
                      {"m": embeddings.EMBED_MODEL_NAME, "v": str([0.25] * 384)})
         conn.execute(text(f"DELETE FROM {_MIGRATIONS_TABLE} WHERE name = 'chunk_embeddings_any_dim'"))
-    for _ in range(2):
-        result = CliRunner().invoke(app, ["db", "init-postgres"])
-        assert result.exit_code == 0, result.output
+    from tests.postgres_helpers import leave_stewardiq_voice
+
+    try:
+        for _ in range(2):
+            result = CliRunner().invoke(app, ["db", "init-postgres"])
+            assert result.exit_code == 0, result.output
+    finally:
+        leave_stewardiq_voice(pg)
     from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
 
     store = PgVectorEmbeddingsStore(pg)

@@ -31,6 +31,17 @@ class Settings(BaseSettings):
         description="Call Gemini through Vertex AI with Google application default credentials instead of "
         "ARP_GEMINI_API_KEY (which is then ignored). Needs ARP_GCP_PROJECT.",
     )
+    gemini_base_url: str | None = Field(
+        default=None,
+        description="Base URL of a Gemini-compatible gateway (e.g. a company AI access layer) instead of Google's "
+        "endpoint. Keep the real address in .env only.",
+    )
+    gemini_token_provider: str | None = Field(
+        default=None,
+        description="Short-lived token instead of ARP_GEMINI_API_KEY, as `module:Name`: a class (built once with no "
+        "arguments) or an object whose `token` attribute is read before every call, so an expiring OAuth token is "
+        "renewed. The module must be importable, e.g. on PYTHONPATH.",
+    )
     gcp_project: str | None = Field(default=None, description="Google Cloud project for Vertex AI calls.")
     gcp_location: str = Field(default="global", description="Vertex AI location.")
     standins_dir: Path | None = Field(
@@ -612,7 +623,7 @@ class Settings(BaseSettings):
 
     @property
     def gemini_available(self) -> bool:
-        return self.gemini_use_vertex or bool(self.gemini_api_key)
+        return self.gemini_use_vertex or bool(self.gemini_api_key) or bool(self.gemini_token_provider)
 
     @model_validator(mode="after")
     def _vertex_needs_project(self) -> "Settings":
