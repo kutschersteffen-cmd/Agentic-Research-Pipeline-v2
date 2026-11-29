@@ -1,5 +1,5 @@
 import { WORKSPACES } from "../lib/processes";
-import { HandoffLegend, ProcessFlow, useActivity, useHouseFlow, useRuns } from "./ProcessHub";
+import { ProcessFlow, useActivity, useHouseFlow, useRuns } from "./ProcessHub";
 
 const DESIGN = WORKSPACES.find((w) => w.id === "rdLab")!.processes.find((p) => p.id === "thematic")!;
 
@@ -16,7 +16,6 @@ export function DesignStrategy() {
         <a className="button-link" href="#/themes">Start from a theme</a>
       </div>
       <ProcessFlow p={DESIGN} runs={runs} flow={flow} activity={activity} foldable={false} />
-      <HandoffLegend />
     </div>
   );
 }

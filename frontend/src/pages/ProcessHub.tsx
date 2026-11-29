@@ -133,7 +133,8 @@ export function StartPage() {
   const [opened] = useState(() => new Date());
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const name = reviewer.trim();
+  // The loopback dev sign-in is called "dev"; a greeting without a name reads better than "Good morning, dev."
+  const name = reviewer.trim() === "dev" ? "" : reviewer.trim();
   const known = runs !== null;
   const waiting = useWaitingTotal();
   // Unknown counts are left out, never shown as zero.
