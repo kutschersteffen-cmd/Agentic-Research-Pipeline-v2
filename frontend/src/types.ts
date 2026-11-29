@@ -220,6 +220,25 @@ export interface CompanyMatch {
   generated_at: string;
 }
 
+// GET /api/themes/runs/{run_id}/risk (theme-risk-mode): one assessment per company of a risk theme run.
+type RiskLabel = "exposed_disclosed" | "exposed_undisclosed" | "not_exposed" | "not_assessed";
+
+interface RiskAssessment {
+  company_id: string;
+  name: string;
+  label: RiskLabel;
+  channels: string[];
+  disclosure: { term: string; quote: string; doc_id: string; page?: number | null; where: "risk_section" | "document" } | null;
+  mitigation: "stated" | "none_stated" | null;
+  mitigation_quotes?: string[];
+}
+
+export interface RiskResults {
+  topic: string;
+  counts: Record<RiskLabel, number>;
+  results: RiskAssessment[];
+}
+
 // --- Revenue/CapEx exposure resolution ---
 
 export type RevenueCapexMetric = "revenue" | "capex";

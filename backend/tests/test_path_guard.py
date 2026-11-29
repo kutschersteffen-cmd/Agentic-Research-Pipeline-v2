@@ -22,6 +22,7 @@ LISTED = {
     ("POST /api/extraction/start", "universe_path"): UNIVERSES,
     ("POST /api/identity/runs", "universe_path"): UNIVERSES,
     ("POST /api/taxonomies", "universe_path"): UNIVERSES,
+    ("POST /api/themes/risk-runs", "universe_path"): UNIVERSES,
     ("POST /api/themes/runs", "universe_path"): UNIVERSES,
     ("POST /api/universe/workbench", "universe_path"): UNIVERSES,
     ("POST /api/universe/from-companies", "base_path"): UNIVERSES,
