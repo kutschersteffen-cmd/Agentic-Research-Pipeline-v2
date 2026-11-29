@@ -13,38 +13,38 @@
      tiles that link to a decision. Once someone decides, the amber goes. Nothing automated ever
      uses it. */
   --bg: #000000;
-  --panel: #0b0c0f;
-  --panel-2: #101217; /* the top of a card's gradient */
-  --panel-border: rgb(255 255 255 / 0.10);
-  --panel-border-strong: rgb(255 255 255 / 0.18); /* hover edge */
+  --panel: #141615;
+  --panel-2: #1b1d1c; /* the top of a card's gradient */
+  --panel-border: #2B2D2C;
+  --panel-border-strong: #4a4c4b; /* hover edge */
   /* Form-field edge: >=3:1 on the field and page (WCAG 1.4.11); --panel-border stays faint for cards and rules. */
-  --field-border: #6d7889;
-  --well: #101217;
-  --text: #eceef2;
-  --muted: #9aa3b2;
-  --accent: #eceef2;
-  --accent-ink: #ffffff;
-  --accent-tint: rgb(236 238 242 / 0.08);
-  --sidebar-bg: #050506;
+  --field-border: #939494;
+  --well: #1b1d1c;
+  --text: #F0F0F0;
+  --muted: #C7C7C5;
+  --accent: #56AEB1;
+  --accent-ink: #7cc5c7;
+  --accent-tint: rgb(86 174 177 / 0.14);
+  --sidebar-bg: #0a0b0b;
   --on-accent: #000000; /* text on accent and status fills */
   /* Awaiting a person: an amber wash with the signal amber as its edge and its text. */
-  --await: rgb(224 178 90 / 0.14);
-  --await-edge: #e0b25a;
-  --hi: #e0b25a;
-  --hi-ink: #e0b25a;
+  --await: rgb(236 132 74 / 0.14);
+  --await-edge: #EC844A;
+  --hi: #EC844A;
+  --hi-ink: #EC844A;
   --on-hi: #000000; /* text on a --hi fill */
   /* high/mid/low/neutral are status semantics (run status, escalation
      stage, badges) rendered as small text/borders, not chart marks. */
-  --high: #4fd69c;
-  --mid: #f2c94c;
-  --low: #ff6b7a;
-  --run: #5fb0ff; /* running work */
+  --high: #83C460;
+  --mid: #E8C64D;
+  --low: #EB4B61; /* Steffen's #E84057 nudged lighter: 4.6:1 as text on --well (hover rows) */
+  --run: #9a85d6; /* running work */
   --paper: #f5f2ea; /* source excerpt card: light paper on the black page */
   --ink: #1b1a17;
   --ink-muted: #5f5b52; /* context lines on the paper card */
   --paper-mark: #f6ecd6; /* the paper card's highlight */
   --paper-mark-edge: #85601a;
-  --neutral: #9a9ba0;
+  --neutral: #939494;
 
   /* Type scale. Replaces fifteen ad-hoc sizes, nine of which sat between
      0.68 and 0.95rem and read as noise rather than hierarchy. */
@@ -106,10 +106,10 @@
   accent-color: var(--accent);
 
   /* Chart categorical slots (lib/palette.ts explains the validation). */
-  --cat-1: #3987e5;
-  --cat-2: #d55181;
-  --cat-3: #c98500;
-  --cat-4: #9085e9;
+  --cat-1: #56AEB1;
+  --cat-2: #D34F8E;
+  --cat-3: #C7C7C5; /* not amber: amber is the signal */
+  --cat-4: #755BBA;
   /* Brand orange (DESIGN.md, The Brand Colour Rule): the logo apex and the landing caption's square only. */
   --brand-apex: #ff6a2b;
   --orb: #ff6a2b;
@@ -1536,14 +1536,14 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 .ws-drawing .ws-top { stroke: color-mix(in srgb, var(--text) 55%, transparent); }
 .ws-drawing .ws-shadow { fill: rgb(255 255 255 / 0.04); stroke: none; }
 .ws-drawing .ws-detail { fill: none; stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-dasharray: 2 4; }
-.ws-g-face-0 { stop-color: #15181f; }
-.ws-g-face-1 { stop-color: #07080a; }
-.ws-g-top-0 { stop-color: #262a33; }
-.ws-g-top-1 { stop-color: #12141a; }
-.ws-g-now-0 { stop-color: #1d4a7a; }
-.ws-g-now-1 { stop-color: #0a1a2e; }
-.ws-g-wait-0 { stop-color: #5a4519; }
-.ws-g-wait-1 { stop-color: #241b08; }
+.ws-g-face-0 { stop-color: #161817; }
+.ws-g-face-1 { stop-color: #070808; }
+.ws-g-top-0 { stop-color: #2a2c2b; }
+.ws-g-top-1 { stop-color: #141615; }
+.ws-g-now-0 { stop-color: #3a3060; }
+.ws-g-now-1 { stop-color: #15112a; }
+.ws-g-wait-0 { stop-color: #5c3018; }
+.ws-g-wait-1 { stop-color: #24130a; }
 .ws-drawing .ws-accent-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
 .ws-drawing .ws-lit-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
 .ws-drawing .ws-accent-now { stroke: var(--run); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--run) 90%, transparent)); }

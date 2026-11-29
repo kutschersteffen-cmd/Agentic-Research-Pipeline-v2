@@ -27,14 +27,15 @@ function vars(body: string): Map<string, string> {
 }
 const root = vars(blockAfter(css, css.indexOf(":root {")));
 
-// expressive-ui-orb, The black look: the token table (all other tokens keep the old dark value).
+// expressive-ui-orb, The black look, recoloured to the Petrol palette (owner, 2026-11-29): the token table.
 const BLACK: Record<string, string> = {
-  "--bg": "#000000", "--panel": "#0b0c0f", "--panel-2": "#101217", "--panel-border": "rgb(255 255 255 / 0.10)",
-  "--panel-border-strong": "rgb(255 255 255 / 0.18)", "--field-border": "#6d7889", "--well": "#101217",
-  "--text": "#eceef2", "--muted": "#9aa3b2", "--accent": "#eceef2", "--accent-tint": "rgb(236 238 242 / 0.08)",
-  "--sidebar-bg": "#050506", "--on-accent": "#000000", "--await": "rgb(224 178 90 / 0.14)",
-  "--await-edge": "#e0b25a", "--hi": "#e0b25a", "--hi-ink": "#e0b25a", "--on-hi": "#000000",
-  "--high": "#4fd69c", "--low": "#ff6b7a", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
+  "--bg": "#000000", "--panel": "#141615", "--panel-2": "#1b1d1c", "--panel-border": "#2b2d2c",
+  "--panel-border-strong": "#4a4c4b", "--field-border": "#939494", "--well": "#1b1d1c",
+  "--text": "#f0f0f0", "--muted": "#c7c7c5", "--accent": "#56aeb1", "--accent-tint": "rgb(86 174 177 / 0.14)",
+  "--sidebar-bg": "#0a0b0b", "--on-accent": "#000000", "--await": "rgb(236 132 74 / 0.14)",
+  "--await-edge": "#ec844a", "--hi": "#ec844a", "--hi-ink": "#ec844a", "--on-hi": "#000000",
+  "--high": "#83c460", "--low": "#eb4b61", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
+  "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "#7cc5c7",
   "--font-pixel": '"geist pixel square", "geist mono", ui-monospace, monospace',
 };
 const eqAll = (got: Map<string, string>, want: Record<string, string>) =>
@@ -107,7 +108,7 @@ test("ac9_mid_vs_hi_delta", () => {
 
 test("ac12a_chart_slots", () => {
   const cats = (t: Map<string, string>) => [1, 2, 3, 4].map((i) => t.get(`--cat-${i}`));
-  assert.deepEqual(cats(root), ["#3987e5", "#d55181", "#c98500", "#9085e9"]);
+  assert.deepEqual(cats(root), ["#56aeb1", "#d34f8e", "#c7c7c5", "#755bba"]);
 });
 
 test("ac14_untouched_tokens", (t) => {
@@ -119,7 +120,7 @@ test("ac14_untouched_tokens", (t) => {
   const darkAt = main.indexOf(':root[data-theme="dark"]');
   const before = new Map([...mainRoot, ...(darkAt >= 0 ? vars(blockAfter(main, darkAt)) : [])]);
   const keep = (m: Map<string, string>) => [...m].filter(([k]) =>
-    /^--(mid|neutral|accent-ink|text-(xs|sm|base|md|lg|xl)|s-[\w]+|shadow-(md|lg)|ease|dur)$/.test(k)).sort();
+    /^--(text-(xs|sm|base|md|lg|xl)|s-[\w]+|shadow-(md|lg)|ease|dur)$/.test(k)).sort();
   assert.deepEqual(keep(root), keep(before));
 });
 
@@ -165,7 +166,7 @@ const rule = (sel: string) => {
   return bodies.join("\n");
 };
 test("r2_ac1_run_token", () => {
-  assert.equal(root.get("--run"), "#5fb0ff");
+  assert.equal(root.get("--run"), "#9a85d6");
 });
 test("r2_ac2_run_contrast", () => both.forEach((t) => pairs(t, [["--run", "--panel"]], 4.5)));
 test("r2_ac14_hub_card_radius", () => assert.match(rule(".hub-card"), /border-radius:\s*var\(--r-lg\)/));

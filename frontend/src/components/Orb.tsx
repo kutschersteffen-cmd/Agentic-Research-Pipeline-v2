@@ -256,7 +256,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
         aria-label="ARP Orb"
         data-orb-mode={mode ?? undefined}
         data-orb-phase={isLive ? live.phase : undefined}
-        data-orb-colour={mode === "still" ? "gold" : isLive ? live.colour : undefined}
+        data-orb-colour={mode === "still" ? "petrol" : isLive ? live.colour : undefined}
         data-orb-quality={isLive ? live.quality : undefined}
         data-orb-state={working ? "working" : "idle"}
         data-orb-paused={isLive && live.paused ? "true" : undefined}
