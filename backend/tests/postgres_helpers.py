@@ -78,11 +78,11 @@ def forget_companies(store, run_id: str) -> None:
 
 def leave_stewardiq_voice(dsn: str) -> None:
     """stewardiq-voice-schema-design D2: `0004_stewardiq_voice` is not idempotent, so a test that upgraded the
-    shared database to it steps back to `0006_semantic_sandbox_executions` before it stamps an earlier revision and
+    shared database to it steps back to `0007_quant_loop_artifacts` before it stamps an earlier revision and
     before it ends. A no-op at any other revision."""
     from alembic import command
 
     from arp.db.migrations import alembic_config, current_revision
 
     if current_revision(dsn) == "0004_stewardiq_voice":
-        command.downgrade(alembic_config(dsn), "0006_semantic_sandbox_executions")
+        command.downgrade(alembic_config(dsn), "0007_quant_loop_artifacts")

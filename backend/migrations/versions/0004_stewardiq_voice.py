@@ -4,7 +4,7 @@ Spec: docs/superpowers/specs/2026-11-28-stewardiq-voice-schema-design.md. Not id
 nothing from `arp` (D1: none of this is declared on the shared ORM `Base`). No inspector calls, so `--sql` works.
 
 Revision ID: 0004_stewardiq_voice
-Revises: 0006_semantic_sandbox_executions
+Revises: 0007_quant_loop_artifacts
 Create Date: 2026-11-28
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 revision: str = "0004_stewardiq_voice"
-down_revision: str | Sequence[str] | None = "0006_semantic_sandbox_executions"
+down_revision: str | Sequence[str] | None = "0007_quant_loop_artifacts"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

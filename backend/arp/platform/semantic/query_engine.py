@@ -2,14 +2,12 @@
 
 Every primitive checks the metric policy, the caller's `Principal` (holdings grant, vendor entitlements) and the
 trust floor here, in the platform, then reaches stores only through the ports registered at `wire()`. The routes in
-`arp.api.routers.semantic` and, from Slice 4, the Code Mode sandbox call these same functions.
-Slice 3 adds `traverse_relations` and `query_themes` over the R&D Lab adapters."""
+`arp.api.routers.semantic` and, from Slice 4, the Code Mode sandbox call these same functions."""
 
 from __future__ import annotations
 
 import json
 import re
-import uuid
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
@@ -45,10 +43,6 @@ from arp.platform.semantic.trust import (
 P = AggregationPolicy
 UNRESOLVED_REFERENCE = "Pass a canonical company UUID or typed ID (e.g. ISIN:...); call resolve_entities first."
 _TYPED_ID = re.compile(r"^(ISIN|LEI|CIK|UNIVERSE|PERMID):\S+$")
-TYPED_ID_SCHEMES = ("ISIN", "LEI", "CIK", "UNIVERSE", "PERMID")
-UNRESOLVED_MESSAGE = UNRESOLVED_REFERENCE
-MAX_DEPTH = 3
-MAX_EDGES_PER_RELATION = 500
 SIMULATED_NOTE = "Simulated: {n} of the {total} values in scope are simulated ESG data (arp showcase load), not real data."
 HOLDINGS_GRANT = "holdings_reader"
 GROUP_DIMENSIONS = ("portfolio_id", "company_id", "sector", "country", "currency", "asset_class")
@@ -59,9 +53,6 @@ _HOLDINGS_METRICS = ("market_value_eur", "portfolio_weight_pct", "holding_count"
 
 class UnresolvedEntityReference(ValueError):
     """A bare company name (or other non-canonical key) passed to an analytical primitive; HTTP 422."""
-
-    def __init__(self, message: str = UNRESOLVED_REFERENCE) -> None:
-        super().__init__(message)
 
 
 class UnknownMetricError(ValueError):
@@ -740,33 +731,34 @@ def query_operations(req: QueryOperationsRequest) -> QueryOperationsResponse:
     return QueryOperationsResponse(target=req.target, total=len(rows), rows=rows[: req.limit], provenance=envelope)
 
 
-# --- Slice 3: relation traversal and R&D Lab themes ------------------------------------------------------------
+# --- Slice 3: traverse_relations and query_themes (R&D Lab and optional graph stores) --------------------------
 
-
-class InvalidQueryError(ValueError):
-    """A request the primitive cannot answer as asked (a relation no adapter traverses, no selector)."""
+MAX_DEPTH = 3
+MAX_EDGES_PER_RELATION = 500
 
 
 class UnknownEntityError(LookupError):
-    """A dossier or taxonomy id that names nothing."""
+    """A dossier or taxonomy id that names nothing; HTTP 404."""
 
 
 def check_company_ids(ids: list[str]) -> None:
-    """Each id is a UUID or `SCHEME:value` with a scheme of `TYPED_ID_SCHEMES`; else UnresolvedEntityReference."""
+    """Each id is a canonical UUID or a typed id (`ISIN:...`, ...); else UnresolvedEntityReference (D8)."""
     for raw in ids:
-        scheme, sep, value = raw.partition(":")
-        if sep and scheme in TYPED_ID_SCHEMES and value.strip():
+        if _TYPED_ID.match(raw.strip()):
             continue
         try:
-            uuid.UUID(raw)
+            UUID(raw)
         except ValueError:
-            raise UnresolvedEntityReference() from None
+            raise UnresolvedEntityReference(UNRESOLVED_REFERENCE) from None
 
 
 def split_company_id(raw: str) -> tuple[str | None, str]:
     """(scheme, value) for a typed id, (None, uuid) for a canonical UUID; call `check_company_ids` first."""
-    scheme, sep, value = raw.partition(":")
-    return (scheme, value.strip()) if sep and scheme in TYPED_ID_SCHEMES else (None, raw)
+    raw = raw.strip()
+    if _TYPED_ID.match(raw):
+        scheme, _, value = raw.partition(":")
+        return scheme, value
+    return None, raw
 
 
 # --- traverse_relations ----------------------------------------------------------------------------------------
@@ -809,7 +801,7 @@ def traverse_relations(req: TraverseRelationsRequest, source: Any) -> TraverseRe
         check_company_ids(req.start_ids)
     unsupported = [r for r in dict.fromkeys(req.relations) if r not in source.traversable]
     if unsupported:
-        raise InvalidQueryError(
+        raise SemanticQueryError(
             f"relation '{unsupported[0]}' is not traversable; traversable: {', '.join(sorted(source.traversable))}")
     return source.traverse(req)
 
@@ -916,7 +908,7 @@ class QueryThemesResponse(BaseModel):
 def query_themes(req: QueryThemesRequest, source: Any) -> QueryThemesResponse:
     """R&D Lab read through the registered `ThemeSource`; needs a dossier, a taxonomy or company ids."""
     if not (req.dossier_id or req.taxonomy_id or req.company_ids):
-        raise InvalidQueryError("pass dossier_id, taxonomy_id or company_ids")
+        raise SemanticQueryError("pass dossier_id, taxonomy_id or company_ids")
     if req.company_ids:
         check_company_ids(req.company_ids)
     return source.query_themes(req)

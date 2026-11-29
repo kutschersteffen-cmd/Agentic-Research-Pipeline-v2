@@ -147,6 +147,32 @@ def exploration_code(folder: Path, question: str, attempt: int = 1) -> str:
     return entry["code"]
 
 
+def quant_turn_action(folder: Path, prompt: str, output_model: type[T]) -> tuple[T, float]:
+    """The next entry of model/QuantTurnAction.json's list (one per turn) as (action, cost): an entry is
+    `{"output": {...}, "usage": {"cost_usd": 0.3}}` or the action itself; `usage.cost_usd` defaults to 0."""
+    name = output_model.__name__
+    _record(folder, {"kind": "model", "name": name, "prompt": prompt})
+    path = folder / "model" / f"{name}.json"
+    try:
+        entry = _read(path)
+    except ValueError:
+        raise RuntimeError(f"stand-in model/{name}.json is not valid JSON") from None
+    if isinstance(entry, list):
+        entry = _list_entry(path, entry)
+    if not isinstance(entry, dict):
+        raise RuntimeError(f"no stand-in for {name}")
+    if "error" in entry:
+        raise RuntimeError(str(entry["error"]))
+    usage = entry.get("usage") if isinstance(entry.get("usage"), dict) else {}
+    output = entry["output"] if "output" in entry else {k: v for k, v in entry.items() if k != "usage"}
+    try:
+        return output_model.model_validate(output), float(usage.get("cost_usd") or 0)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(p) for p in first["loc"]) or "(root)"
+        raise RuntimeError(f"stand-in model/{name}.json does not match {name}: {where}: {first['msg']}") from None
+
+
 def miniapp(folder: Path, question: str) -> tuple[str, list[str]]:
     """The miniapp.json entry for the exploration's question, `{"<question>": {"html": "<html>", "asks": [...]}}`,
     as (html, asks)."""

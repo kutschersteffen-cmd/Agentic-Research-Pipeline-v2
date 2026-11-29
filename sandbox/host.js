@@ -6,6 +6,7 @@ import { DynamicWorkerExecutor, normalizeCode } from "@cloudflare/codemode";
 import { RpcTarget } from "cloudflare:workers";
 
 const RESULT_LIMIT = 262144;
+const TURN_RESULT_LIMIT = 2097152; // a multi-turn turn's output (hardened-execution-sandbox Phase 1.1), asked per job
 
 class Capabilities extends RpcTarget {
   constructor(job, env) {
@@ -77,7 +78,10 @@ export default {
     } catch (err) {
       return Response.json({ error: `result is not JSON: ${err.message}` });
     }
-    if (new TextEncoder().encode(json).length > RESULT_LIMIT) return Response.json({ error: "result exceeds 256 KB" });
+    const turn = job.max_result_bytes === TURN_RESULT_LIMIT;
+    if (new TextEncoder().encode(json).length > (turn ? TURN_RESULT_LIMIT : RESULT_LIMIT)) {
+      return Response.json({ error: turn ? "output exceeds 2 MB" : "result exceeds 256 KB" });
+    }
     return Response.json({ result_json: json });
   },
 };

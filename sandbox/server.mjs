@@ -46,9 +46,9 @@ export function secretMatches(header, secret = SECRET) {
   return typeof header === "string" && timingSafeEqual(digest(header), digest(secret));
 }
 
-export function check({ code, tier = "js" } = {}) {
+export async function check({ code, tier = "js" } = {}) {
   if (tier === "js") return checkCode(code);
-  if (tier === "python") return { ok: false, error: "tier python is not built yet" };
+  if (tier === "python") return backend.checkPython(code);
   return { ok: false, error: 'tier must be "js" or "python"' };
 }
 
@@ -81,7 +81,7 @@ export function createSandboxServer() {
         for await (const _ of req); // read and discard the body
         return send(res, 401, { detail: "missing or wrong X-Sandbox-Secret" });
       }
-      if (req.url === "/check") return send(res, 200, check((await readJson(req)) ?? {}));
+      if (req.url === "/check") return send(res, 200, await check((await readJson(req)) ?? {}));
       if (running >= Number(MAX_PARALLEL)) {
         for await (const _ of req); // read and discard the body
         return send(res, 429, { detail: `sandbox busy: ${MAX_PARALLEL} of ${MAX_PARALLEL} executions running` });
@@ -97,6 +97,12 @@ export function createSandboxServer() {
     }
   });
 }
+
+if (isMain && backend.pythonProblem?.fatal) {  // before /health answers
+  console.error(backend.pythonProblem.message);
+  process.exit(1);
+}
+if (isMain && backend.pythonProblem) console.error(backend.pythonProblem.message);
 
 if (isMain) {
   const port = Number(process.env.ARP_SANDBOX_PORT ?? 8790);
