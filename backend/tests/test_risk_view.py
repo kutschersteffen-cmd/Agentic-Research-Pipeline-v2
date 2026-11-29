@@ -113,6 +113,13 @@ def test_section_finder_prefers_the_longest_span():
     assert find_risk_section("## Risk report\nbody\n**Outlook**\nlater") == (0, len("## Risk report\nbody\n"))
 
 
+def test_section_finder_skips_contents_and_cross_references():  # real 10-K layouts: AVGO, MPC, CVX, SLB
+    body = "Item\xa01A. Risk Factors\nOur business is risky.\nSee the \nConsolidated Financial Statements\n and notes.\nItem\xa01B. x\n"
+    text = ("Risk Factors\n21\n1B.\nUnresolved\n" + body
+            + "Refer to \nItem 1A. Risk Factors\n for further discussion.\nmuch more text\nlater\n")
+    assert find_risk_section(text) == (text.index("Item\xa01A."), text.index("Item\xa01B."))
+
+
 def test_no_section_makes_no_call(env):  # AC-1, AC-2
     v = run_doc(env, env.pdf("p0.pdf", P0), "Z")
     assert v["status"] == "no_section" and v["risks"] == []
