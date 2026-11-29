@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from arp.extraction.field_graph import extract_one_field
 from arp.golden_set.schema import GoldenSetCase, GoldenSetCaseResult, GoldenSetReport
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.schemas.common import SourceDocument, new_id, now_iso
 from arp.schemas.golden_set import _BUNDLED_CASES_PATH, _LONG_CASES_PATH, load_cases  # noqa: E402, F401
 

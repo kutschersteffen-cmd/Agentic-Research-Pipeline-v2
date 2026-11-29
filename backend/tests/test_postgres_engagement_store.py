@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from arp.core.errors import ClientInputError
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
@@ -28,7 +29,6 @@ from arp.schemas.engagement import (
 )
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.postgres_models import StwActivityModel, StwEventModel
-from arp.storage.safe_path import UnsafeIdentifierError
 
 
 def _count(dsn, model):
@@ -240,7 +240,7 @@ def _store_with_issue(dsn):
 
 
 def test_commitment_verified_with_evidence(pg):
-    from arp.engagement.tracking_agent import log_commitment_verified
+    from arp.domains.stewardiq.agents.tracking_agent import log_commitment_verified
 
     store, iid = _store_with_issue(pg)
     store.add_commitment("C1", iid, Commitment(commitment_id="cmt1", text="t"))

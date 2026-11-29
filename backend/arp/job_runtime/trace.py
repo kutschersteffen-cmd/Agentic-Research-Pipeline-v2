@@ -8,9 +8,9 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from arp.core.safe_path import safe_id
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocumentChunk
-from arp.storage.safe_path import safe_id
 
 logger = logging.getLogger(__name__)
 

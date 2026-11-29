@@ -8,8 +8,8 @@ import threading
 
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.schemas.common import now_iso
-from arp.storage.jsonl_io import append_jsonl, read_jsonl
 
 logger = logging.getLogger(__name__)
 _lock = threading.Lock()  # ponytail: one process-wide lock, enough for a single API process

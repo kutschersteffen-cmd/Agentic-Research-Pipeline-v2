@@ -9,9 +9,9 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arp.core.jsonl_io import read_jsonl
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import new_id
-from arp.storage.jsonl_io import read_jsonl
 from arp.storage.locks import KeyedLock
 
 MAX = 2000

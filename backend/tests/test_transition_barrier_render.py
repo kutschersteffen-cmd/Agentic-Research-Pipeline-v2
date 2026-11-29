@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from arp.transition_barrier.render import fmt_number, render_group, render_rule_book_md, rubric
-from arp.transition_barrier.rule_book import CriterionRules, load_rule_book
+from arp.transition_data.render import fmt_number, render_group, render_rule_book_md, rubric
+from arp.transition_data.rule_book import CriterionRules, load_rule_book
 from tests.test_transition_barrier_rule_book import _rb2, _rb6, _src, _stl, fixture_dir  # noqa: F401
 
 

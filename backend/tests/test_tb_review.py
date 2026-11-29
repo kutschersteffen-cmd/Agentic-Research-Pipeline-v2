@@ -9,8 +9,8 @@ from arp.api.auth import current_user
 from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings
-from arp.orchestration.job_manager import JobManager
-from arp.orchestration.review_queue import queue_for_review
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.review_queue import queue_for_review
 from arp.review.context import _state
 from arp.schemas.common import RunManifest
 from arp.storage.document_store import DocumentContentStore

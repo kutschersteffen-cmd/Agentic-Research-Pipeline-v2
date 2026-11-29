@@ -3,7 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from arp.discovery.site_finder import SearchResult
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.thematic import ActivityDefinition
 
 _SYSTEM_PROMPT = """\

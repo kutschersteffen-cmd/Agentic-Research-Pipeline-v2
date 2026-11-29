@@ -6,7 +6,7 @@ from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.resume import resume_run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.indirect_exposure.migrate import icio_sectors
@@ -550,7 +550,7 @@ async def test_resume_theme_run_unknown_universe_path_raises(tmp_path, fake_llm,
 
 
 def test_model_chosen_isic_queues_sector_code_item():
-    from arp.llm.base import LLMUsage
+    from arp.platform.llm.base import LLMUsage
     from arp.research.pipeline import CompanyMatchesResult, theme_review_items
 
     c = CompanyRef(company_id="C1", name="Acme")

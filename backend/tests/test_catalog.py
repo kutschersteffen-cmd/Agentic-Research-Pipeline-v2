@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from arp import catalog
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition

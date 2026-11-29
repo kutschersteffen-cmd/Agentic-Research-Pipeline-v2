@@ -20,9 +20,9 @@ from arp.ingestion.parsing import chunk_document, piece_parents, small_pieces
 from arp.ingestion.xbrl import FactSource, XbrlFact
 from arp.job_runtime import trace
 from arp.job_runtime.step_tally import run_graph
-from arp.llm.base import LLMClient, LLMUsage
 from arp.normalise.value import typed_value
 from arp.planning.doc_routing import route_documents, section_filter
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.retrieval.index_text import index_texts as index_texts_for
 from arp.retrieval.keywords_de import with_german
 from arp.retrieval.select_evidence import select_relevant_chunks
@@ -167,7 +167,12 @@ def field_evidence(
             "rerank_candidates": settings.rerank_candidates if settings.rerank_enabled else None,
             "embed_model": settings.embed_model,
             "rerank_model": settings.rerank_model,
+            "rerank_pieces": settings.small_chunk_chars if settings.rerank_small_pieces_enabled else None,
+            "drop_overlaps": settings.evidence_overlap_removal_enabled,
         }
+        if settings.retrieval_field_query_enabled:
+            parts = (field.name, field.description, field.extraction_instructions)
+            limits["dense_query"] = "\n".join(s.strip() for s in parts if s.strip()) or None
 
     def select(candidates: list[DocumentChunk], unit_parents: dict[str, DocumentChunk] | None) -> list[DocumentChunk]:
         return select_relevant_chunks(

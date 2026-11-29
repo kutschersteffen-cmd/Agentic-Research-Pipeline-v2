@@ -7,7 +7,7 @@ from pathlib import Path
 
 from arp.config import Settings
 from arp.core.nace import nace2_to_isic4, sector_nace2_codes
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.core_sectors import classify_theme_core_sectors
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.standards_mapping.crosswalk import CrosswalkTable, load_crosswalk

@@ -1,0 +1,45 @@
+"""The sandbox proxy in the running stack (spec hardened-execution-sandbox, Slice 1): `e2e_stack.sh up` leaves the proxy
+with a workerd child and no Docker (AC-53), and after `restart-api` the API still sends the secret the proxy holds
+(AC-58)."""
+
+import os
+import subprocess
+from pathlib import Path
+
+import httpx
+import pytest
+
+URL = os.environ.get("ARP_E2E_URL")
+STATE = Path(os.environ.get("TMPDIR", "/tmp")) / "arp-e2e"  # e2e_stack.sh's
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "e2e_stack.sh"
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
+]
+
+
+def _children(pid: int) -> list[str]:
+    out = subprocess.run(["ps", "-o", "comm=", "--ppid", str(pid)], capture_output=True, text=True).stdout
+    return out.split()
+
+
+def _environ(pid: int) -> dict[str, str]:
+    raw = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+    return dict(item.decode().split("=", 1) for item in raw if b"=" in item)
+
+
+def test_the_proxy_runs_with_a_workerd_child_and_no_docker():
+    assert "docker" not in SCRIPT.read_text()
+    proxy = int((STATE / "sandbox.pid").read_text())
+    assert any(name.startswith("workerd") for name in _children(proxy))
+    assert httpx.get("http://127.0.0.1:8790/health").json() == {"ok": True}
+
+
+def test_after_restart_api_the_api_sends_the_secret_the_proxy_holds():
+    subprocess.run(["bash", str(SCRIPT), "restart-api"], check=True, timeout=180)
+    api = int((STATE / "api.pid").read_text())
+    secret = _environ(api)["ARP_SANDBOX_SHARED_SECRET"]
+    assert secret == (STATE / "sandbox_secret").read_text()
+    res = httpx.post("http://127.0.0.1:8790/execute", headers={"X-Sandbox-Secret": secret},
+                     json={"code": "return 1", "token": "t", "capabilities": []}, timeout=60)
+    assert res.json() == {"status": "done", "result": 1, "error": None}
