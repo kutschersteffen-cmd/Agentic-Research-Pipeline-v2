@@ -8,9 +8,9 @@ from collections.abc import Callable
 import httpx
 
 from arp.config import Settings
+from arp.db.source_loads import LoadRecord, record_load
 from arp.holdings.file_source import file_ref
 from arp.portfolio.climate.esg_intake import MONTH, EsgIntakeResult, ingest_esg_bytes, load_esg_mapping
-from arp.portfolio.loads import LoadRecord, record_load
 
 Fetcher = Callable[[str, dict], bytes]
 

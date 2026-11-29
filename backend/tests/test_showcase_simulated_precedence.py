@@ -3,9 +3,9 @@ readers that do not go through `datapoint_mapping.resolve_field_value`, nor be i
 
 from __future__ import annotations
 
+from arp.db.source_loads import LoadRecord, record_load
 from arp.portfolio.climate.esg_intake import FIELD_IDS
 from arp.portfolio.climate.schemas import FIELD_SCOPE1
-from arp.portfolio.loads import LoadRecord, record_load
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef, SecurityResolution
 from arp.showcase.load import _esg

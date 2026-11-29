@@ -30,11 +30,11 @@ from pathlib import Path
 
 import openpyxl
 
-from arp.portfolio.loads import LoadRecord, record_load_once
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.db.source_loads import LoadRecord, record_load_once
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.portfolio_store import PortfolioStore
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 NOTIONAL_EUR = 100_000_000  # assumed fund size when none is given

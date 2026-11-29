@@ -1,5 +1,0 @@
-canonical: arp.job_runtime.step_tally
-tests.test_batching_client
-tests.test_extraction_pipeline
-tests.test_extraction_pre_steps
-tests.test_extraction_steps

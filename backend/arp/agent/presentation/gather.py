@@ -25,7 +25,7 @@ from arp.schemas.reporting import (
     RunRef,
 )
 
-READS = ("portfolio_exposure", "transition_plan", "smart_search")
+READS = ("aggregate_holdings", "query_facts", "query_operations")  # the semantic layer's reads (spec D3, after #68 slice 4)
 MAX_READS = 4
 TITLE_CHARS = 80
 _SCALAR = (str, int, float, bool, type(None))
@@ -64,9 +64,9 @@ class GatherPlan(BaseModel):
 _SYSTEM = f"""You help draft a presentation from ARP's own data. Given a deck brief and the data already gathered for
 it, name the read calls that would add figures the deck needs, or none. You may only use these capabilities, at most
 {MAX_READS} calls in all:
-- portfolio_exposure, args {{"question": "<question about portfolio exposures, weights or counts>"}}
-- transition_plan, args {{"company": "<company name>"}}
-- smart_search, args {{"question": "<question about open data issues, stored outputs or input feeds>"}}
+- aggregate_holdings, args {{"metric_id": "<metric id>", "group_by": null | "sector" | "country" | "company_id" | ...}}
+- query_facts, args {{"field_ids": ["<field id>", ...], "company_ids": ["<company id>", ...] | null}}
+- query_operations, args {{"target": "issues" | "outputs" | "feeds", "contains": "<text>" | null}}
 Answer {{"reads": []}} when the gathered data already covers the brief."""
 
 

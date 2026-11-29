@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from arp.api.routers.stewardship import monitoring_triggers
+from arp.api.routers.stewardship_monitoring import monitoring_triggers
 from arp.db.session import transaction
 from arp.stewardship import house, sample, vote_ledger_feed
 from arp.stewardship.config_store import StreamStore

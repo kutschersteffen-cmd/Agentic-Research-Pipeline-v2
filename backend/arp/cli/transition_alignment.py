@@ -5,10 +5,10 @@ from pathlib import Path
 
 import typer
 
-from arp.transition_alignment import benchmarks
-from arp.transition_alignment.benchmarks import STALE, BenchmarksError, count_redlines, read_and_validate, sign_benchmarks
 from arp.transition_barrier import dataset
-from arp.transition_barrier.rule_book import RuleBookError, RuleBookNotFound
+from arp.transition_data import benchmarks
+from arp.transition_data.benchmarks import STALE, BenchmarksError, count_redlines, read_and_validate, sign_benchmarks
+from arp.transition_data.rule_book import RuleBookError, RuleBookNotFound
 
 transition_alignment_app = typer.Typer(help="Transition plan alignment: capex benchmarks, R&D tests and redlines per sector.")
 

@@ -41,6 +41,7 @@ def explore_golden(
 ) -> None:
     """Explore each case once with the real model in the real sandbox; a case passes when its code runs to done and
     calls each expected capability. Starts sandbox/ itself when ARP_SANDBOX_URL does not answer."""
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the codemode declarations come from)
     from arp.agent import golden
     from arp.llm.factory import build_llm_client
 

@@ -33,6 +33,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+from arp.core.jsonl_io import complete_rows
 from arp.schemas.engagement import FIR_THEME_LABELS, EngagementRecord, EscalationStage
 from arp.schemas.showcase import FIELD_IDS as SIMULATED_FIELDS
 from arp.stewardship.config_store import PolicyStore, component_ids, validate_weights
@@ -41,7 +42,6 @@ from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
 from arp.stewardship.trigger_store import TriggerStore
 from arp.stewardship.universe import company_by_security
-from arp.storage.jsonl_io import complete_rows
 from arp.storage.locks import KeyedLock
 
 POLICY = "priority_weights"

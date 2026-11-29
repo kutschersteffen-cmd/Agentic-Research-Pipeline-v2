@@ -17,9 +17,9 @@ from arp.api.auth import load_users
 from arp.api.main import app
 from arp.config import Settings
 from arp.core.errors import ClientInputError, NotConfigured
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.llm.factory import build_llm_client
 from arp.net_safety import UnsafeURLError
-from arp.storage.safe_path import UnsafeIdentifierError
 from arp.universe import UniverseRejected
 
 LOGGER = "arp.api.main"
@@ -171,7 +171,7 @@ def test_ac48_http_exception_unchanged(client, caplog):
 
 # AC-55: every class that answers 400/503 today keeps that status. (module, class)
 _400 = [
-    ("arp.universe", "UniverseRejected"), ("arp.storage.safe_path", "UnsafeIdentifierError"),
+    ("arp.universe", "UniverseRejected"), ("arp.core.safe_path", "UnsafeIdentifierError"),
     ("arp.net_safety", "UnsafeURLError"),
     ("arp.research.value_chain.model", "ShockError"), ("arp.research.value_chain.model", "UnknownMaterial"),
     ("arp.research.value_chain.links", "LinkError"), ("arp.research.value_chain.revenue", "RecipeError"),
@@ -179,13 +179,13 @@ _400 = [
     ("arp.orchestration.resume", "NotResumable"), ("arp.orchestration.plan_interp", "PlanScriptError"),
     ("arp.orchestration.plan_planner", "PlanRejected"),
     ("arp.publish.release", "WithdrawalError"),
-    ("arp.publish.facts", "LicenceRefused"), ("arp.transition_alignment.benchmarks", "BenchmarksError"),
+    ("arp.publish.facts", "LicenceRefused"), ("arp.transition_data.benchmarks", "BenchmarksError"),
     ("arp.holdings.intake", "IntakeError"), ("arp.holdings.security_master", "MasterRejected"),
-    ("arp.transition_barrier.rule_book", "RuleBookError"), ("arp.reporting.chart_data", "ChartDataError"),
+    ("arp.transition_data.rule_book", "RuleBookError"), ("arp.reporting.chart_data", "ChartDataError"),
 ]
 _503 = [
     ("arp.transition_barrier.refresh.pipeline", "RefreshDisabledError"),
-    ("arp.reporting.browser", "BrowserUnavailable"), ("arp.orchestration.jobs", "RunBusy"),
+    ("arp.reporting.browser", "BrowserUnavailable"), ("arp.job_runtime.jobs", "RunBusy"),
     ("arp.orchestration.plan_store", "PlanNotReplannable"), ("arp.orchestration.plan_executor", "PlanNotRunnable"),
     ("arp.orchestration.plan_interp", "StepLimitExceeded"),
     ("arp.publish.facts", "ConcurrentPublish"),
@@ -194,7 +194,7 @@ _503 = [
 # Not in the spec's table; the owner chose to keep today's status.
 _EXTRA = [
     ("arp.storage.taxonomy_store", "TaxonomyVersionConflict", 503),
-    ("arp.storage.postgres", "PostgresExtraNotInstalled", 503),
+    ("arp.db.postgres", "PostgresExtraNotInstalled", 503),
     ("arp.platform.storage.document_blob_store", "CaptureStoreError", 503),
     ("arp.argus.start", "StartError", 400),
     ("arp.rfp.fill", "FillRefused", 400),

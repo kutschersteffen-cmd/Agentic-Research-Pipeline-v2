@@ -168,6 +168,7 @@ class Company(Base):
     isic_code: Mapped[str | None] = mapped_column(Text)
     fiscal_year_end: Mapped[str | None] = mapped_column(String(5))
     regimes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default=text("'{}'"))
+    is_restricted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # MNPI list (D15)
     created_at: Mapped[datetime] = _ts()
 
 
@@ -836,6 +837,29 @@ class AppDocument(Base):
     payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
     created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
+
+
+OVERLAY_POLICY_CHECK = (
+    "aggregation_policy IS NULL OR aggregation_policy IN ('sum', 'mv_weighted_avg', 'evic_weighted', "
+    "'ratio_of_sums', 'latest', 'count', 'count_distinct', 'non_additive')"
+)
+
+
+class SemanticMetricOverlay(Base):
+    """Optional synonyms and aggregation annotations per metric id, without touching immutable field_definitions
+    (spec agent-semantic-layer-ontology, Phase 1.3). Not a foreign key: built-in metric ids may be overlaid too."""
+
+    __tablename__ = "semantic_metric_overlays"
+    __table_args__ = (CheckConstraint(OVERLAY_POLICY_CHECK, name="ck_semantic_metric_overlays_policy"),)
+
+    field_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    aggregation_policy: Mapped[str | None] = mapped_column(Text)
+    numerator_field_id: Mapped[str | None] = mapped_column(Text)
+    denominator_field_id: Mapped[str | None] = mapped_column(Text)
+    synonyms: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default=text("'{}'"))
+    domain: Mapped[str | None] = mapped_column(Text)
+    description_override: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
 
 

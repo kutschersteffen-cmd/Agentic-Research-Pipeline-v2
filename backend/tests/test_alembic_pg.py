@@ -21,7 +21,10 @@ from arp.db.postgres_schema import ensure_schema, ensure_schema_on_connection, s
 from arp.storage.postgres_models import Base, SignalItemModel, SignalScanModel
 
 BASELINE_REV = "0001_baseline"
-HEAD_REV = "0002_signal_store_desk_uploads"
+M2_REV = "0002_signal_store_desk_uploads"
+S1_REV = "0003_semantic_layer_slice1"
+HEAD_REV = "0006_semantic_sandbox_executions"
+SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
 
@@ -41,7 +44,9 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == BASELINE_REV
+    assert head_script.down_revision == S1_REV
+    assert script.get_revision(S1_REV).down_revision == M2_REV
+    assert script.get_revision(M2_REV).down_revision == BASELINE_REV
 
     baseline_script = script.get_revision(BASELINE_REV)
     assert baseline_script is not None
@@ -67,7 +72,7 @@ def test_alembic_config_and_baseline_script_metadata():
     sql = buf.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
     assert "CREATE TABLE" in sql and BASELINE_REV in sql
-    assert HEAD_REV in sql
+    assert HEAD_REV in sql and M2_REV in sql
     for marker in (
         "signal_items",
         "signal_scans",
@@ -77,6 +82,9 @@ def test_alembic_config_and_baseline_script_metadata():
         "ix_desk_uploads_chat_id",
         "ix_desk_uploads_created_at",
         "ADD COLUMN IF NOT EXISTS fetch_failures",
+        "semantic_metric_overlays",
+        "ADD COLUMN IF NOT EXISTS is_restricted",
+        "sch_transition_capex_v1",
     ):
         assert marker in sql
 
@@ -119,6 +127,7 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
                         "alembic_version",
                     } <= created
                     assert created >= M2_TABLES
+                    assert created >= SANDBOX_TABLES
                     assert {ix["name"] for ix in insp.get_indexes("signal_items")} >= {"ix_signal_items_item_at"}
                     assert {ix["name"] for ix in insp.get_indexes("signal_scans")} >= {"ix_signal_scans_finished_at"}
                     assert {ix["name"] for ix in insp.get_indexes("desk_uploads")} >= {
@@ -274,6 +283,37 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
     finally:
         engine.dispose()
         ensure_schema(pg)
+
+
+def test_0003_semantic_layer_seed_is_idempotent(pg):
+    """0003: companies.is_restricted, semantic_metric_overlays and the released schema sch_transition_capex_v1."""
+    from arp.db.fields import SchemaRegistry
+
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        for _ in range(2):  # the second pass re-runs 0003 over its own output
+            command.stamp(alembic_config(pg), M2_REV)
+            upgrade_head(pg)
+            assert current_revision(pg) == HEAD_REV
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            assert "semantic_metric_overlays" in insp.get_table_names()
+            cols = {c["name"]: c for c in insp.get_columns("companies")}
+            assert cols["is_restricted"]["nullable"] is False
+            n = conn.execute(text(
+                "SELECT count(*) FROM data_schema_fields WHERE schema_id = 'sch_transition_capex_v1'")).scalar()
+            assert n == 2
+            released = conn.execute(text(
+                "SELECT count(*) FROM field_definitions WHERE field_id IN ('tp_aligned_capex_eur', 'tp_total_capex_eur') "
+                "AND released_at IS NOT NULL AND data_type = 'currency_amount' AND unit = 'EUR'")).scalar()
+            assert released == 2
+        schema = SchemaRegistry(pg).get("sch_transition_capex_v1")
+        assert schema.release_flag is True
+        assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
+        report = schema_report(pg)
+        assert report["current"] is True and report["drift"] == []
+    finally:
+        engine.dispose()
 
 
 def test_signal_scans_legacy_column_addition_ac41(pg):
@@ -462,3 +502,28 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
                 session.commit()
     finally:
         engine.dispose()
+
+
+def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+    """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        for _ in range(2):  # the second pass re-runs 0006 over its own output
+            command.stamp(alembic_config(pg), S1_REV)
+            upgrade_head(pg)
+            assert current_revision(pg) == HEAD_REV
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            assert set(insp.get_table_names()) >= SANDBOX_TABLES
+            assert insp.get_pk_constraint("sandbox_executions")["constrained_columns"] == ["token_sha256"]
+            [fk] = insp.get_foreign_keys("sandbox_execution_calls")
+            assert (fk["referred_table"], fk["constrained_columns"]) == ("sandbox_executions", ["token_sha256"])
+        assert schema_report(pg)["drift"] == []
+        command.downgrade(alembic_config(pg), S1_REV)
+        with engine.connect() as conn:
+            assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
+        upgrade_head(pg)
+        assert current_revision(pg) == HEAD_REV
+    finally:
+        engine.dispose()
+        ensure_schema(pg)

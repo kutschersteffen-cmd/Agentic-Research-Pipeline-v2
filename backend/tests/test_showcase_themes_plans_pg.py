@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.config import get_settings
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.plan_executor import run_plan
 from arp.orchestration.plan_planner import PlanScript, planner_context
 from arp.orchestration.plan_steps import build_steps

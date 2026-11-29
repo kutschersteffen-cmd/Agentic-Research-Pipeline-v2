@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from arp.api.auth import Principal
-from arp.orchestration.review_queue import append_decision, record_cosign, record_review_decision
+from arp.job_runtime.review_queue import append_decision, record_cosign, record_review_decision
 from arp.publish.candidates import Skip, run_candidates
 from arp.schemas.common import RunManifest
 from arp.schemas.review import ReviewDecision
