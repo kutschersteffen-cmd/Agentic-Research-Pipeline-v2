@@ -1517,7 +1517,8 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
   border: 1px solid var(--panel-border); background: linear-gradient(180deg, var(--panel-2), var(--panel)); color: inherit; text-decoration: none;
   transition: border-color var(--dur) var(--ease), transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.hub-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+.hub-card:hover { transform: translateY(-3px); }
+.hub-card:not(.hub-card-await):hover { border-color: var(--accent); }
 .hub-card:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .hub-card, .hub-card:hover { transition: none; transform: none; } }
 /* Glows are status light: blue while a workspace runs, amber (with the waiting edge) while it waits on you. */
@@ -1945,7 +1946,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-tile:is(.argus-tile-await, .argus-tile-failed, :hover, [aria-pressed="true"]) { z-index: 1; }
 .argus-tile:focus-visible { z-index: 2; }
 .argus-tile { display: flex; flex-direction: column; gap: var(--s-2); padding: 18px 20px; border: 1px solid var(--panel-border); background: var(--panel); color: inherit; text-decoration: none; }
-.argus-tile:hover { border-color: var(--accent); }
+.argus-tile:not(.argus-tile-await, .argus-tile-failed, [aria-pressed="true"]):hover { border-color: var(--accent); }
 .argus-tile[aria-pressed="true"] { border-color: var(--text); }
 .argus-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--text); }
 .argus-tile:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
@@ -2979,7 +2980,7 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-company-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-4); flex-wrap: wrap; }
 .ti-crumbs { margin-bottom: var(--s-2); font-size: var(--text-sm); }
 .ti-crumbs a { color: var(--muted); text-decoration: none; }
-.ti-crumbs a:hover { color: var(--text); }
+.ti-crumbs a:hover { color: var(--accent-ink); }
 .ti-sub { font-size: var(--text-xs); }
 .ti-cap { text-transform: capitalize; }
 .ti-grow { flex: 1 1 16rem; }
