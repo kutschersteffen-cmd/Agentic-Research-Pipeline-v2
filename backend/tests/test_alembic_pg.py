@@ -24,7 +24,8 @@ BASELINE_REV = "0001_baseline"
 M2_REV = "0002_signal_store_desk_uploads"
 S1_REV = "0003_semantic_layer_slice1"
 SANDBOX_REV = "0006_semantic_sandbox_executions"
-HEAD_REV = "0007_quant_loop_artifacts"
+QUANT_REV = "0007_quant_loop_artifacts"
+HEAD_REV = "0005_transition_workbench"
 SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 
@@ -45,7 +46,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == SANDBOX_REV
+    assert head_script.down_revision == QUANT_REV
+    assert script.get_revision(QUANT_REV).down_revision == SANDBOX_REV
     assert script.get_revision(SANDBOX_REV).down_revision == S1_REV
     assert script.get_revision(S1_REV).down_revision == M2_REV
     assert script.get_revision(M2_REV).down_revision == BASELINE_REV
@@ -74,7 +76,7 @@ def test_alembic_config_and_baseline_script_metadata():
     sql = buf.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
     assert "CREATE TABLE" in sql and BASELINE_REV in sql
-    assert HEAD_REV in sql and M2_REV in sql
+    assert HEAD_REV in sql and QUANT_REV in sql and SANDBOX_REV in sql and S1_REV in sql and M2_REV in sql
     for marker in (
         "signal_items",
         "signal_scans",
@@ -87,6 +89,8 @@ def test_alembic_config_and_baseline_script_metadata():
         "semantic_metric_overlays",
         "ADD COLUMN IF NOT EXISTS is_restricted",
         "sch_transition_capex_v1",
+        "assessment_projects",
+        "barrier_cell_assessments",
     ):
         assert marker in sql
 
@@ -180,7 +184,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002_signal_store_desk_uploads.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005_transition_workbench.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
