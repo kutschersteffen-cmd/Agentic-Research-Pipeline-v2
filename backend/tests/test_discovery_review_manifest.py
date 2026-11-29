@@ -15,10 +15,10 @@ from arp.discovery import crawler, downloader
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.downloader import download_documents
-from arp.ingestion.indexing_config import IndexingConfig
+from arp.platform.storage.document_blob_store import blob_store_for
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveredDocument
-from arp.storage.document_blob_store import blob_store_for
 
 C2 = CompanyRef(company_id="C2", name="Second Co", country="DE")
 C4 = CompanyRef(company_id="C4", name="Fourth Co", country="DE")
@@ -134,7 +134,7 @@ async def test_rejected_sha_at_new_url_not_written(tmp_path):
 
 
 async def test_304_for_rejected_bytes_at_a_new_url_is_not_kept(tmp_path):
-    from arp.storage.document_blob_store import upload_or_fail
+    from arp.platform.storage.document_blob_store import upload_or_fail
 
     body = _pdf_bytes(tmp_path, "b1.pdf", "Some other company")
     settings = _settings(tmp_path)
