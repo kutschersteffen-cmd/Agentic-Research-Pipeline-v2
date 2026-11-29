@@ -55,13 +55,13 @@ export const WORKSPACES: Workspace[] = [
     screens: [
       ["#/triage", "Triage Inbox"],
       ["#/issuerWarRoom", "Issuer War-Room"],
+      ["#/stewardship/reporting", "Reporting"],
       ["#/stewardship/workbench", "Priority worklist"],
       ["#/stewardship/drafting", "Drafting"],
-      ["#/stewardship/reporting", "Reporting"],
       ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
     ],
-    row: ["#/triage", "#/issuerWarRoom", "#/stewardship/workbench"],
+    row: ["#/triage", "#/issuerWarRoom", "#/stewardship/reporting", "#/stewardship/workbench"],
     more: ["#/stewardship/drafting", "#/engagement", "#/rfp"],
     processes: [
       {

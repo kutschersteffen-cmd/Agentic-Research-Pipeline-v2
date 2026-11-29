@@ -22,6 +22,7 @@ const RETIRED: [string, string][] = [
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
   ["stewardiq/triage", "#/triage"],
+  ["stewardiq/reporting", "#/stewardship/reporting"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
