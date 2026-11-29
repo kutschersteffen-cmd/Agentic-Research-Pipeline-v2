@@ -219,3 +219,10 @@ def test_unverified_numbers():
     assert unverified_numbers("Total 1,234.50 in 2025, outlier 99999", {"rows": [[1234.5]]}) == [99999.0]
     assert unverified_numbers("12% of -3.456 and 1900", [12, -3.46]) == []
     assert unverified_numbers("true is not 1", [True]) == [1.0]
+
+
+def test_a_single_turn_breach_is_reported(pg, client, standins, sent):  # AC-41 on the single-turn path
+    (standins / "explore.json").write_text(json.dumps({"q": [{"code": "breach"}]}))
+    body = client.post("/api/agent/explorations", json={"question": "q", "tier": "python"}).json()
+    assert (body["status"], body["breach"]) == ("failed", "unlisted_operation:universe_build")
+    assert client.get(f"/api/agent/explorations/{body['id']}").json()["breach"] == "unlisted_operation:universe_build"
