@@ -17,3 +17,5 @@ Edges at baseline, by direction:
 | stewardiq → argus | 1 | `engagement.research_agent` uses `extraction` |
 
 The map is a judgement call. Putting `discovery` and `ingestion` in argus instead of the shared kernel would raise rd_lab → argus to 39 edges and the total to 81; we keep them shared because research, extraction and XBRL all fetch documents through them. Moving a package to another domain is a one-line change in `LEGACY_DOMAINS` plus a regenerated baseline. Shared-kernel packages importing domain packages (for example `orchestration` → `extraction`) are not checked yet.
+
+`risk_view` (v1 port P2) is mapped to `rd_lab`.

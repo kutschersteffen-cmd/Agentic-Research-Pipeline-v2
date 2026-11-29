@@ -22,6 +22,7 @@ from arp.cli.publish import publish_app
 from arp.cli.reporting import reporting_app
 from arp.cli.retention import retention_app
 from arp.cli.rfp import rfp_app
+from arp.cli.risk_view import risk_view_app
 from arp.cli.runs import runs_app
 from arp.cli.scale import scale_app
 from arp.cli.showcase import showcase_app
@@ -68,7 +69,7 @@ def _require_postgres(ctx: typer.Context) -> None:
     from arp.config import get_settings
     from arp.db.session import require_cutover, require_postgres
 
-    if "--help" in sys.argv[1:] or ctx.invoked_subcommand == "io":
+    if "--help" in sys.argv[1:] or ctx.invoked_subcommand in ("io", "risk-view"):  # risk-view: local files only
         return
     if sys.argv[1:3] == ["showcase", "simulate"]:  # holdings files in, a CSV out
         return
@@ -136,3 +137,4 @@ app.add_typer(retention_app, name="retention")
 app.add_typer(showcase_app, name="showcase")
 app.add_typer(agent_app, name="agent")
 app.add_typer(worker_app, name="worker")
+app.add_typer(risk_view_app, name="risk-view")
