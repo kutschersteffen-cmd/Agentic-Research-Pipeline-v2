@@ -44,7 +44,7 @@ function FeasibilityMatrix() {
   const proposed = Object.values(q.data.cells).flatMap((r) => Object.values(r)).filter((c) => c?.proposed).length;
   return (
     <>
-      <p className="muted">{q.data.criteria.length} criteria × {q.data.regions.length} regions{proposed > 0 && <> · <span className="ti-await">{proposed} ✎ Proposed awaiting ratification</span></>}</p>
+      <p className="muted">{q.data.criteria.length} criteria × {q.data.regions.length} regions{proposed > 0 && <> · <span className="proposed-tag ti-proposed-mark">{proposed} ✎ Proposed awaiting ratification</span></>}</p>
       <div className="table-wrap">
         <table className="data-table ti-feas">
           <thead><tr><th>Criterion</th><th>Type</th>{REGIONS.map((r) => <th key={r} title={r}>{REGION_SHORT[r]}</th>)}</tr></thead>
@@ -69,10 +69,10 @@ function FeasibilityMatrix() {
 function MatrixCellLink({ cell, code, region }: { cell: MatrixCell | undefined; code: string; region: string }) {
   if (!cell) return <td className="muted">—</td>;
   return (
-    <td className={cell.proposed ? "ti-cell-await" : undefined} data-testid={`cell-${code}-${region}`}>
+    <td data-testid={`cell-${code}-${region}`}>
       <a href={cellHref(code, region)} className="ti-cell-link" aria-label={`${code} ${region}: ${cell.rating}${cell.proposed ? `, proposed ${cell.proposed.rating}` : ""}`}>
         <RatingMark rating={cell.rating} />
-        {cell.proposed && <span className="ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>}
+        {cell.proposed && <span className="proposed-tag ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>}
         {!cell.proposed && cell.status === "ratified" && <span className="ti-prov">Ratified</span>}
       </a>
     </td>
@@ -89,9 +89,9 @@ function PathwayTable() {
         <thead><tr><th>Sector</th><th>Low-carbon capex benchmark</th><th>R&amp;D tests</th><th>Redlines</th><th>Delivery KPIs</th><th>Status</th></tr></thead>
         <tbody>
           {q.data.map((p) => (
-            <tr key={p.sector} className={p.proposed ? "ti-row-await" : undefined}>
+            <tr key={p.sector}>
               <td><a href={sectorHref(p.sector)}>{p.sector}</a></td>
-              <td className="mono">{fmtPct(p.low_carbon_capex_pct)}{p.proposed?.low_carbon_capex_pct != null && <span className="ti-proposed-mark">✎ {fmtPct(p.proposed.low_carbon_capex_pct)}</span>}</td>
+              <td className="mono">{fmtPct(p.low_carbon_capex_pct)}{p.proposed?.low_carbon_capex_pct != null && <span className="proposed-tag ti-proposed-mark">✎ {fmtPct(p.proposed.low_carbon_capex_pct)}</span>}</td>
               <td className="mono">{p.rd_tests.length}</td>
               <td className="mono">{p.redlines.length}</td>
               <td className="mono">{p.delivery_kpis.length}</td>
@@ -152,7 +152,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
             {!cell.proposed && <div><StatusMark status={cell.status} /></div>}
             {cell.proposed && (
               <div className="ti-await-box">
-                <span className="ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>
+                <span className="proposed-tag ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>
                 <span className="muted ti-sub">by {cell.proposed.by} · {cell.proposed.origin === "agent_draft" ? "agent draft" : "analyst"}</span>
               </div>
             )}
@@ -262,7 +262,7 @@ function SectorWorkbench({ sector }: { sector: string }) {
           <div className="card ti-card ti-live">
             <div><p className="ti-sub muted">Live low-carbon capex benchmark</p><p className="ti-figure">{fmtPct(p.low_carbon_capex_pct)}</p></div>
             {!p.proposed && <div><StatusMark status={p.status} /></div>}
-            {p.proposed && <div className="ti-await-box"><span className="ti-proposed-mark">✎ Proposed {fmtPct(p.proposed.low_carbon_capex_pct)}</span><span className="muted ti-sub">by {p.proposed.by}</span></div>}
+            {p.proposed && <div className="ti-await-box"><span className="proposed-tag ti-proposed-mark">✎ Proposed {fmtPct(p.proposed.low_carbon_capex_pct)}</span><span className="muted ti-sub">by {p.proposed.by}</span></div>}
           </div>
           {cited.length > 0 && (
             <div className="card ti-card">

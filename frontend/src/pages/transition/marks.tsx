@@ -15,7 +15,7 @@ export function RatingMark({ rating }: { rating: Rating }) {
 
 /** D20 status label; amber only for ✎ Proposed (the One Signal Rule). */
 export function StatusMark({ status, hasBundled = true }: { status: OverlayStatus; hasBundled?: boolean }) {
-  return <span className={`ti-status ti-status-${status}`}>{statusLabel(status, hasBundled)}</span>;
+  return <span className={`ti-status ti-status-${status}${status === "proposed" ? " proposed-tag" : ""}`}>{statusLabel(status, hasBundled)}</span>;
 }
 
 /** A segmented 8px bar of ten segments with 2px gaps. */

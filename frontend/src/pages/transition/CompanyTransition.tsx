@@ -117,7 +117,7 @@ function Capex({ d }: { d: CompanyDetail }) {
           <p className="ti-figure">{fmtPct(bench)}</p>
           <p className="muted">ACT / IEA low-carbon capex benchmark, {d.sector}</p>
           {d.capex.gap_pp != null && <p className={`mono ti-gap${d.capex.gap_pp < 0 ? " ti-gap-neg" : ""}`}>Gap {d.capex.gap_pp > 0 ? "+" : ""}{d.capex.gap_pp} pp</p>}
-          {c.benchmark.proposed && <p className="ti-await">✎ Proposed {fmtPct(c.benchmark.proposed.low_carbon_capex_pct as number)} awaiting ratification</p>}
+          {c.benchmark.proposed && <p className="proposed-tag">✎ Proposed {fmtPct(c.benchmark.proposed.low_carbon_capex_pct as number)} awaiting ratification</p>}
         </div>
       </div>
       <div className="card ti-card">

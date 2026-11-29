@@ -2979,11 +2979,9 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-rating-L { color: var(--low); }
 .ti-status { font-size: var(--text-xs); font-family: var(--font-mono); padding: 1px var(--s-1_5); border: 1px solid var(--panel-border); color: var(--muted); white-space: nowrap; }
 .ti-status-ratified { color: var(--text); border-color: var(--field-border); }
-.ti-status-proposed, .ti-proposed-mark { color: var(--hi-ink); border: 1px dashed var(--await-edge); background: var(--await); }
-.ti-proposed-mark { display: inline-block; margin-left: var(--s-1_5); padding: 0 var(--s-1_5); font-size: var(--text-xs); font-family: var(--font-mono); white-space: nowrap; }
-.ti-await { color: var(--hi-ink); }
-.ti-cell-await { background: var(--await); }
-.ti-row-await td:first-child { box-shadow: inset 2px 0 var(--await-edge); }
+/* ✎ Proposed reuses .proposed-tag, the one amber treatment for unratified values; these only place it. */
+.ti-proposed-mark.proposed-tag { margin: 0 0 0 var(--s-1_5); white-space: nowrap; }
+.ti-status.proposed-tag { margin: 0; }
 .ti-cell-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s-1); text-decoration: none; }
 .ti-feas .ti-group th { padding-top: var(--s-3); font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: transparent; }
 .ti-verdict { font-size: var(--text-xs); font-family: var(--font-mono); white-space: nowrap; }
@@ -3019,7 +3017,6 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-history { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
 .ti-history li { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; padding-left: var(--s-3); border-left: 1px solid var(--panel-border); }
 .ti-origin { font-family: var(--font-mono); font-size: var(--text-xs); min-width: 8.5rem; }
-.ti-origin-agent_draft, .ti-origin-analyst_assessment { color: var(--hi-ink); }
 .ti-origin-ratified { color: var(--text); font-weight: 600; }
 
 .ti-viewer { position: sticky; top: calc(var(--topbar-h) + 12px); display: flex; flex-direction: column; gap: var(--s-2); height: calc(100vh - 24px - var(--topbar-h)); max-height: 960px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-3); }
