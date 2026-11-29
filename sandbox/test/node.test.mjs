@@ -222,10 +222,11 @@ describe("no_net.py and fetch_pyodide.mjs", { skip }, () => {
     const res = spawnSync(PYTHON, ["-I", "-S", join(PY, "no_net.py"), process.execPath, "-e", `
       const out = { env: Object.keys(process.env) };
       try { process.kill(process.ppid, 0); out.kill = "ok"; } catch (e) { out.kill = e.code; }
+      try { require("os").setPriority(process.ppid, 19); out.renice = "ok"; } catch (e) { out.renice = e.info?.code; }
       require("net").connect(9, "127.0.0.1").on("error", (e) => { out.net = e.code; console.log(JSON.stringify(out)); });`],
     { encoding: "utf8", env: { SECRET: "x" } });
     assert.equal(res.status, 0, res.stderr);
-    assert.deepEqual(JSON.parse(res.stdout), { env: [], kill: "EPERM", net: "EPERM" });
+    assert.deepEqual(JSON.parse(res.stdout), { env: [], kill: "EPERM", renice: "EPERM", net: "EPERM" });
   });
 
   test("AC-89: fetch_pyodide.mjs vendors from a local tarball with sockets refused", () => {
