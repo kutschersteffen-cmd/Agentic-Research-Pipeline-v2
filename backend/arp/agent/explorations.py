@@ -22,10 +22,10 @@ from arp.agent.miniapp_html import (
     clean_miniapp_html,
     trim_asks,
 )
-from arp.agent.models import AgentExploration
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.orchestration.plan_models import AgentAsk
+from arp.db.agent_models import AgentExploration
+from arp.db.plan_models import AgentAsk
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic import openapi_sdk
 from arp.platform.semantic.ontology import compact_skeleton
@@ -72,7 +72,7 @@ def plan_context(exploration: dict[str, Any]) -> str:
 
 class ExplorationStore:
     def __init__(self, dsn: str):
-        from arp.storage.postgres import get_engine
+        from arp.db.postgres import get_engine
 
         self.dsn = dsn  # AskStore checks a source_ask_id on it
         self.engine = get_engine(dsn)

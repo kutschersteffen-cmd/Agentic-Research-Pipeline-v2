@@ -179,13 +179,13 @@ _400 = [
     ("arp.orchestration.resume", "NotResumable"), ("arp.orchestration.plan_interp", "PlanScriptError"),
     ("arp.orchestration.plan_planner", "PlanRejected"),
     ("arp.publish.release", "WithdrawalError"),
-    ("arp.publish.facts", "LicenceRefused"), ("arp.transition_alignment.benchmarks", "BenchmarksError"),
+    ("arp.publish.facts", "LicenceRefused"), ("arp.transition_data.benchmarks", "BenchmarksError"),
     ("arp.holdings.intake", "IntakeError"), ("arp.holdings.security_master", "MasterRejected"),
-    ("arp.transition_barrier.rule_book", "RuleBookError"), ("arp.reporting.chart_data", "ChartDataError"),
+    ("arp.transition_data.rule_book", "RuleBookError"), ("arp.reporting.chart_data", "ChartDataError"),
 ]
 _503 = [
     ("arp.transition_barrier.refresh.pipeline", "RefreshDisabledError"),
-    ("arp.reporting.browser", "BrowserUnavailable"), ("arp.orchestration.jobs", "RunBusy"),
+    ("arp.reporting.browser", "BrowserUnavailable"), ("arp.job_runtime.jobs", "RunBusy"),
     ("arp.orchestration.plan_store", "PlanNotReplannable"), ("arp.orchestration.plan_executor", "PlanNotRunnable"),
     ("arp.orchestration.plan_interp", "StepLimitExceeded"),
     ("arp.publish.facts", "ConcurrentPublish"),
@@ -194,7 +194,7 @@ _503 = [
 # Not in the spec's table; the owner chose to keep today's status.
 _EXTRA = [
     ("arp.storage.taxonomy_store", "TaxonomyVersionConflict", 503),
-    ("arp.storage.postgres", "PostgresExtraNotInstalled", 503),
+    ("arp.db.postgres", "PostgresExtraNotInstalled", 503),
     ("arp.platform.storage.document_blob_store", "CaptureStoreError", 503),
     ("arp.argus.start", "StartError", 400),
     ("arp.rfp.fill", "FillRefused", 400),

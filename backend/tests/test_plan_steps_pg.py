@@ -4,9 +4,9 @@ from __future__ import annotations
 import pytest
 
 from arp.config import get_settings
-from arp.orchestration.job_manager import JobManager
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.review_queue import queue_for_review, record_review_decision
 from arp.orchestration.plan_steps import _companies, _result, build_reviewed, build_steps
-from arp.orchestration.review_queue import queue_for_review, record_review_decision
 from arp.schemas.common import CompanyRef
 
 ACME = CompanyRef(company_id="acme", name="Acme")

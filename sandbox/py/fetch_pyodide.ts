@@ -54,7 +54,10 @@ if (import.meta.main) {
   const res = await fetch(url);
   if (!res.ok || !res.body) throw new Error(`${url} answered HTTP ${res.status}`);
   await res.body.pipeTo((await Deno.open(`${TMP}/pyodide.tar.bz2`, { write: true, create: true })).writable);
-  const tar = await new Deno.Command("tar", { args: ["-xjf", "pyodide.tar.bz2"], cwd: TMP }).output();
+  // A clean env: Deno refuses to pass an inherited LD_LIBRARY_PATH (setup-python sets one) under a scoped --allow-run.
+  const tar = await new Deno.Command("tar", {
+    args: ["-xjf", "pyodide.tar.bz2"], cwd: TMP, clearEnv: true, env: { PATH: "/usr/bin:/bin" },
+  }).output();
   if (!tar.success) throw new Error(`tar failed: ${new TextDecoder().decode(tar.stderr)}`);
   const lock: Lock = JSON.parse(await Deno.readTextFile(`${TMP}/pyodide/pyodide-lock.json`));
   await Deno.remove(OUT, { recursive: true }).catch(() => {});

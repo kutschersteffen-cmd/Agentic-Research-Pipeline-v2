@@ -2,6 +2,7 @@ import pytest
 from openpyxl import Workbook
 
 from arp.core.safe_path import safe_id
+from arp.db.source_loads import latest_load
 from arp.portfolio.constituent_import import (
     ASSET_CLASS,
     COUNTRY,
@@ -10,7 +11,6 @@ from arp.portfolio.constituent_import import (
     import_holdings_file,
     import_holdings_files,
 )
-from arp.portfolio.loads import latest_load
 from arp.storage.portfolio_store import PortfolioStore
 
 HEADER = [
