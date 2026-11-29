@@ -88,7 +88,9 @@ async def _match_company(
         usages.append(u_sector)
     company_sectors = company_nace_sectors(company) or ({company_sector} if company_sector else set())
 
-    funnel_thresholds = thresholds_for(theme.theme_id) if settings.models_universe_funnel_enabled else None
+    funnel_on = settings.models_universe_funnel_enabled
+    funnel_thresholds = None if funnel_on is False else thresholds_for(
+        theme.theme_id, settings.funnel_thresholds_path, tuned_only=funnel_on is None)
     for activity in theme.activities:
         match, activity_usages = await match_company_activity(
             company,
