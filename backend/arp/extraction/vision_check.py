@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from arp.checks.numeric import candidates
 from arp.ingestion.pdf_page import render_page
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition
 from arp.schemas.review import ReasonCode

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from arp.core.safe_path import safe_id
 from arp.extraction.pipeline import _moved_from
 from arp.ingestion.local_files import parser_version
 from arp.presets import transition_plan_actions as plan_preset
 from arp.review.context import _text, run_field_names
-from arp.storage.safe_path import safe_id
 from arp.walkthrough.trace import read_trace
 
 SECTIONS = {

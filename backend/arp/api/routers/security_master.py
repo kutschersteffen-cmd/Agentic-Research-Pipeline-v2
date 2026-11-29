@@ -25,7 +25,7 @@ from arp.api.deps import (
 from arp.config import Settings
 from arp.holdings import security_master
 from arp.holdings.intake import IntakeError, previous_month_end
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.portfolio import feeds, issues, qa_audit
 from arp.portfolio.climate.esg_api_source import pull_esg
 from arp.portfolio.news.api_source import pull_news

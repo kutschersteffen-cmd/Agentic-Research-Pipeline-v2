@@ -167,7 +167,7 @@ def test_bad_file_is_400_and_unknown_flow_is_404(client, fid):
 
 
 def test_a_name_only_company_gets_a_safe_key(client, fid):
-    from arp.storage.safe_path import safe_id
+    from arp.core.safe_path import safe_id
     flow = client.post(f"/api/argus/flows/{fid}/companies", json={"company": {"name": "Siemens AG"}}).json()
     c = flow["companies"][0]
     assert c["name"] == "Siemens AG" and re.fullmatch(r"siemens-ag-[0-9a-f]{8}", c["company_id"])

@@ -9,9 +9,9 @@ from pydantic import BaseModel
 
 from arp.api.deps import read_capped, settings_dep
 from arp.config import Settings
+from arp.core.safe_path import UnsafeIdentifierError, safe_filename
 from arp.research.taxonomy_sources.etf_holdings import load_universe_from_holdings
 from arp.schemas.common import CompanyRef
-from arp.storage.safe_path import UnsafeIdentifierError, safe_filename
 from arp.universe import UniverseRejected, load_company_universe
 
 router = APIRouter(prefix="/api/universe", tags=["universe"])
