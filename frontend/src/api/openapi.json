@@ -1907,6 +1907,106 @@
     "title": "ArgusFlowView",
     "type": "object"
    },
+   "AskAnswer": {
+    "description": "The ask's answer plus the chart of its figures (spec stewardiq-portfolio-monitor-design D10).",
+    "properties": {
+     "answer_text": {
+      "default": "",
+      "title": "Answer Text",
+      "type": "string"
+     },
+     "chart_spec": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PortfolioChartSpec"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "clarification_needed": {
+      "default": "",
+      "title": "Clarification Needed",
+      "type": "string"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "resolvable": {
+      "title": "Resolvable",
+      "type": "boolean"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AggregationResult"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scale": {
+      "default": "units",
+      "enum": [
+       "units",
+       "millions"
+      ],
+      "title": "Scale",
+      "type": "string"
+     },
+     "snapshot_dates": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Snapshot Dates",
+      "type": "array"
+     },
+     "spec": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AnalyticSpec"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "trend": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/TrendPoint"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "vintage": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Vintage",
+      "type": "object"
+     }
+    },
+    "required": [
+     "question",
+     "resolvable"
+    ],
+    "title": "AskAnswer",
+    "type": "object"
+   },
    "AskExplorationLink": {
     "properties": {
      "exploration_id": {
@@ -3131,6 +3231,39 @@
     "title": "BreachType",
     "type": "string"
    },
+   "Breakdown": {
+    "properties": {
+     "exposure_eur": {
+      "title": "Exposure Eur",
+      "type": "number"
+     },
+     "financed_emissions_ktco2e": {
+      "title": "Financed Emissions Ktco2E",
+      "type": "number"
+     },
+     "issuer_count": {
+      "title": "Issuer Count",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "label",
+     "exposure_eur",
+     "weight_pct",
+     "financed_emissions_ktco2e",
+     "issuer_count"
+    ],
+    "title": "Breakdown",
+    "type": "object"
+   },
    "BriefActivities": {
     "properties": {
      "by_company": {
@@ -3832,6 +3965,35 @@
     "title": "CellRef",
     "type": "object"
    },
+   "ChartRow": {
+    "properties": {
+     "cumulative_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cumulative Pct"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "ChartRow",
+    "type": "object"
+   },
    "ChartSpec": {
     "properties": {
      "category_column": {
@@ -4442,6 +4604,189 @@
      "status"
     ],
     "title": "ClearAlertsRequest",
+    "type": "object"
+   },
+   "ClientException": {
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision": {
+      "title": "Decision",
+      "type": "string"
+     },
+     "exception_id": {
+      "title": "Exception Id",
+      "type": "string"
+     },
+     "exception_type": {
+      "title": "Exception Type",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "exception_id",
+     "client_id",
+     "company_id",
+     "exception_type",
+     "theme",
+     "note",
+     "status",
+     "decision",
+     "created_by",
+     "decided_by",
+     "decided_at",
+     "created_at"
+    ],
+    "title": "ClientException",
+    "type": "object"
+   },
+   "ClientExceptionCreate": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exception_type": {
+      "enum": [
+       "exclusion_list",
+       "programme_override",
+       "threshold_override",
+       "reporting_overlay"
+      ],
+      "title": "Exception Type",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "company_id",
+     "exception_type",
+     "note"
+    ],
+    "title": "ClientExceptionCreate",
+    "type": "object"
+   },
+   "ClientExceptionDecision": {
+    "properties": {
+     "decision": {
+      "enum": [
+       "adopt",
+       "decline"
+      ],
+      "title": "Decision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "title": "ClientExceptionDecision",
+    "type": "object"
+   },
+   "ClientExceptionList": {
+    "properties": {
+     "exceptions": {
+      "items": {
+       "$ref": "#/components/schemas/ClientException"
+      },
+      "title": "Exceptions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "exceptions"
+    ],
+    "title": "ClientExceptionList",
     "type": "object"
    },
    "CloseRequest": {
@@ -10655,6 +11000,139 @@
     "title": "IssueSeverity",
     "type": "string"
    },
+   "Issuer": {
+    "properties": {
+     "active_engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Active Engagement Id"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "composite_risk_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Composite Risk Score"
+     },
+     "equity_eur": {
+      "title": "Equity Eur",
+      "type": "number"
+     },
+     "exposure_eur": {
+      "title": "Exposure Eur",
+      "type": "number"
+     },
+     "financed_emissions_ktco2e": {
+      "title": "Financed Emissions Ktco2E",
+      "type": "number"
+     },
+     "fixed_income_eur": {
+      "title": "Fixed Income Eur",
+      "type": "number"
+     },
+     "is_hotspot": {
+      "title": "Is Hotspot",
+      "type": "boolean"
+     },
+     "issuer_name": {
+      "title": "Issuer Name",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     },
+     "portfolios_holding": {
+      "title": "Portfolios Holding",
+      "type": "integer"
+     },
+     "programme_gaps": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Programme Gaps",
+      "type": "object"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "waci_tco2e_per_eur_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waci Tco2E Per Eur M"
+     },
+     "walk_talk_gap": {
+      "title": "Walk Talk Gap",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "issuer_name",
+     "sector",
+     "region",
+     "exposure_eur",
+     "equity_eur",
+     "fixed_income_eur",
+     "portfolios_holding",
+     "portfolio_ids",
+     "waci_tco2e_per_eur_m",
+     "financed_emissions_ktco2e",
+     "walk_talk_gap",
+     "composite_risk_score",
+     "active_engagement_id",
+     "is_hotspot",
+     "programme_gaps"
+    ],
+    "title": "Issuer",
+    "type": "object"
+   },
    "ItemDecisionRequest": {
     "properties": {
      "comment": {
@@ -10873,6 +11351,66 @@
      "action_keys"
     ],
     "title": "KpiOut",
+    "type": "object"
+   },
+   "Kpis": {
+    "properties": {
+     "engaged_exposure_pct": {
+      "title": "Engaged Exposure Pct",
+      "type": "number"
+     },
+     "equity_eur": {
+      "title": "Equity Eur",
+      "type": "number"
+     },
+     "exposure_eur": {
+      "title": "Exposure Eur",
+      "type": "number"
+     },
+     "financed_emissions_ktco2e": {
+      "title": "Financed Emissions Ktco2E",
+      "type": "number"
+     },
+     "fixed_income_eur": {
+      "title": "Fixed Income Eur",
+      "type": "number"
+     },
+     "hotspot_count": {
+      "title": "Hotspot Count",
+      "type": "integer"
+     },
+     "issuer_count": {
+      "title": "Issuer Count",
+      "type": "integer"
+     },
+     "waci_coverage_pct": {
+      "title": "Waci Coverage Pct",
+      "type": "number"
+     },
+     "waci_tco2e_per_eur_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waci Tco2E Per Eur M"
+     }
+    },
+    "required": [
+     "exposure_eur",
+     "equity_eur",
+     "fixed_income_eur",
+     "financed_emissions_ktco2e",
+     "waci_tco2e_per_eur_m",
+     "waci_coverage_pct",
+     "issuer_count",
+     "hotspot_count",
+     "engaged_exposure_pct"
+    ],
+    "title": "Kpis",
     "type": "object"
    },
    "LabelRule": {
@@ -11465,6 +12003,67 @@
     "title": "LogOutreachSentRequest",
     "type": "object"
    },
+   "Mandate": {
+    "properties": {
+     "aum_eur": {
+      "title": "Aum Eur",
+      "type": "number"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "house",
+       "client"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label",
+     "kind",
+     "portfolio_ids",
+     "aum_eur",
+     "company_count"
+    ],
+    "title": "Mandate",
+    "type": "object"
+   },
+   "MandateList": {
+    "properties": {
+     "mandates": {
+      "items": {
+       "$ref": "#/components/schemas/Mandate"
+      },
+      "title": "Mandates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandates"
+    ],
+    "title": "MandateList",
+    "type": "object"
+   },
    "MapStandardsRequest": {
     "properties": {
      "use_sample_io": {
@@ -11771,6 +12370,153 @@
      "mentions"
     ],
     "title": "MomentumSignals",
+    "type": "object"
+   },
+   "MonitorEcho": {
+    "properties": {
+     "asset_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asset Class"
+     },
+     "hotspots_only": {
+      "title": "Hotspots Only",
+      "type": "boolean"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "top_n": {
+      "title": "Top N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "asset_class",
+     "sector",
+     "region",
+     "hotspots_only",
+     "top_n"
+    ],
+    "title": "MonitorEcho",
+    "type": "object"
+   },
+   "MonitorResponse": {
+    "properties": {
+     "as_of_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of Date"
+     },
+     "by_region": {
+      "items": {
+       "$ref": "#/components/schemas/Breakdown"
+      },
+      "title": "By Region",
+      "type": "array"
+     },
+     "by_sector": {
+      "items": {
+       "$ref": "#/components/schemas/Breakdown"
+      },
+      "title": "By Sector",
+      "type": "array"
+     },
+     "charts": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioChartSpec"
+      },
+      "title": "Charts",
+      "type": "array"
+     },
+     "currency": {
+      "default": "EUR",
+      "title": "Currency",
+      "type": "string"
+     },
+     "filters": {
+      "$ref": "#/components/schemas/MonitorEcho"
+     },
+     "issuers": {
+      "items": {
+       "$ref": "#/components/schemas/Issuer"
+      },
+      "title": "Issuers",
+      "type": "array"
+     },
+     "kpis": {
+      "$ref": "#/components/schemas/Kpis"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioRef"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "programme_gaps": {
+      "items": {
+       "$ref": "#/components/schemas/ProgrammeGap"
+      },
+      "title": "Programme Gaps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "as_of_date",
+     "filters",
+     "portfolios",
+     "kpis",
+     "issuers",
+     "by_sector",
+     "by_region",
+     "programme_gaps",
+     "charts"
+    ],
+    "title": "MonitorResponse",
     "type": "object"
    },
    "MonthlyRunRequest": {
@@ -12660,6 +13406,125 @@
     "title": "OverlapRequest",
     "type": "object"
    },
+   "Overlay": {
+    "properties": {
+     "aum_eur": {
+      "title": "Aum Eur",
+      "type": "number"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "engaged_count": {
+      "title": "Engaged Count",
+      "type": "integer"
+     },
+     "exceptions": {
+      "items": {
+       "$ref": "#/components/schemas/ClientException"
+      },
+      "title": "Exceptions",
+      "type": "array"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/OverlayHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "house_view_pct": {
+      "title": "House View Pct",
+      "type": "number"
+     },
+     "kind": {
+      "enum": [
+       "house",
+       "client"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "live_exception_count": {
+      "title": "Live Exception Count",
+      "type": "integer"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label",
+     "kind",
+     "portfolio_ids",
+     "aum_eur",
+     "company_count",
+     "engaged_count",
+     "live_exception_count",
+     "house_view_pct",
+     "holdings",
+     "exceptions"
+    ],
+    "title": "Overlay",
+    "type": "object"
+   },
+   "OverlayHolding": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "engaged": {
+      "title": "Engaged",
+      "type": "boolean"
+     },
+     "exposure_eur": {
+      "title": "Exposure Eur",
+      "type": "number"
+     },
+     "live_exceptions": {
+      "title": "Live Exceptions",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "open_issues": {
+      "title": "Open Issues",
+      "type": "integer"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "exposure_eur",
+     "weight_pct",
+     "engaged",
+     "open_issues",
+     "live_exceptions"
+    ],
+    "title": "OverlayHolding",
+    "type": "object"
+   },
    "OverrideBody": {
     "properties": {
      "evidence_url": {
@@ -13103,6 +13968,105 @@
     "title": "PortfolioActivity",
     "type": "object"
    },
+   "PortfolioChartSpec": {
+    "properties": {
+     "as_of_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of Date"
+     },
+     "chart_id": {
+      "title": "Chart Id",
+      "type": "string"
+     },
+     "chart_type": {
+      "enum": [
+       "bar",
+       "pareto",
+       "donut",
+       "trend"
+      ],
+      "title": "Chart Type",
+      "type": "string"
+     },
+     "cli_command": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cli Command"
+     },
+     "coverage_pct": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage Pct"
+     },
+     "currency": {
+      "const": "EUR",
+      "default": "EUR",
+      "title": "Currency",
+      "type": "string"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ChartRow"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "group_by": {
+      "title": "Group By",
+      "type": "string"
+     },
+     "metric": {
+      "title": "Metric",
+      "type": "string"
+     },
+     "subtitle": {
+      "default": "",
+      "title": "Subtitle",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 240,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chart_id",
+     "chart_type",
+     "title",
+     "metric",
+     "group_by",
+     "unit"
+    ],
+    "title": "PortfolioChartSpec",
+    "type": "object"
+   },
    "PortfolioFootprint": {
     "properties": {
      "by_region": {
@@ -13345,6 +14309,24 @@
      "change_pct"
     ],
     "title": "PortfolioQuantityLens",
+    "type": "object"
+   },
+   "PortfolioRef": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name"
+    ],
+    "title": "PortfolioRef",
     "type": "object"
    },
    "PresentationIn": {
@@ -14098,6 +15080,46 @@
      "members"
     ],
     "title": "ProgrammeDetail",
+    "type": "object"
+   },
+   "ProgrammeGap": {
+    "properties": {
+     "assessed_issuers": {
+      "title": "Assessed Issuers",
+      "type": "integer"
+     },
+     "avg_gap_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Gap Score"
+     },
+     "flagged_issuers": {
+      "title": "Flagged Issuers",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "assessed_issuers",
+     "flagged_issuers",
+     "avg_gap_score"
+    ],
+    "title": "ProgrammeGap",
     "type": "object"
    },
    "ProgrammeHandoff": {
@@ -34655,7 +35677,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/QAAnswer"
+         "$ref": "#/components/schemas/AskAnswer"
         }
        }
       },
@@ -34916,6 +35938,126 @@
      }
     },
     "summary": "Get Group",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
+  "/api/portfolio/monitor": {
+   "get": {
+    "description": "StewardIQ Portfolio Monitor: EUR exposure, financed emissions, hotspots and programme gaps across the latest\nholdings snapshots (spec stewardiq-portfolio-monitor-design).",
+    "operationId": "portfolio_monitor_api_portfolio_monitor_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "asset_class",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Asset Class"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "region",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Region"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hotspots_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Hotspots Only",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "top_n",
+      "required": false,
+      "schema": {
+       "default": 10,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Top N",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonitorResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Monitor",
     "tags": [
      "portfolio"
     ]
@@ -40582,6 +41724,225 @@
      }
     },
     "summary": "Put Stage",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates": {
+   "get": {
+    "description": "The house first, then every client mandate (portfolios tagged `client:<id>`), in EUR.",
+    "operationId": "get_mandates_api_stewardship_mandates_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MandateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Mandates",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/{mandate_id}/exceptions": {
+   "get": {
+    "operationId": "get_exceptions_api_stewardship_mandates__mandate_id__exceptions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientExceptionList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Exceptions",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "description": "Record where a client departs from the house view for a company it holds.",
+    "operationId": "post_exception_api_stewardship_mandates__mandate_id__exceptions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClientExceptionCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientException"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Exception",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision": {
+   "post": {
+    "description": "Adopt or decline a pending exception: an approver who did not record it (four-eyes).",
+    "operationId": "post_exception_decision_api_stewardship_mandates__mandate_id__exceptions__exception_id__decision_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "exception_id",
+      "required": true,
+      "schema": {
+       "title": "Exception Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClientExceptionDecision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientException"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Exception Decision",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/{mandate_id}/overlay": {
+   "get": {
+    "operationId": "get_overlay_api_stewardship_mandates__mandate_id__overlay_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mandate_id",
+      "required": true,
+      "schema": {
+       "title": "Mandate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Overlay"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Overlay",
     "tags": [
      "stewardship"
     ]

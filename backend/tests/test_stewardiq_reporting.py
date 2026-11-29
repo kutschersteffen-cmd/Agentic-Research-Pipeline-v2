@@ -87,7 +87,7 @@ def db():
 
 @pytest.fixture
 def api(db, monkeypatch, tmp_path):
-    from arp.api.deps import settings_dep
+    from arp.api.deps import get_engagement_store, settings_dep
     from arp.api.main import app
     from arp.config import Settings, get_settings
 
@@ -108,6 +108,7 @@ def api(db, monkeypatch, tmp_path):
     yield call
     app.dependency_overrides.clear()
     get_settings.cache_clear()
+    get_engagement_store.cache_clear()  # it cached a store on this module's database, which is dropped next
 
 
 # --- demo seed (AC-44 to AC-46) ---
@@ -140,10 +141,14 @@ def test_seed_reruns_after_activities_were_logged(db, monkeypatch):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO stw_activities (activity_id, source, engagement_id, objective_id) "
                           "VALUES ('act_demo', 'manual', 'voice_demo_1', 'voice_demo_1_o1')"))
+        conn.execute(text("INSERT INTO stw_evidence_suggestions (suggestion_id, source, kind, company_id, engagement_id, "
+                          "quote, activity_id) VALUES ('sug_demo', 'manual', 'outcome', 'voice_demo_1', 'voice_demo_1', "
+                          "'q', 'act_demo')"))
     engine.dispose()
     res = _seed(monkeypatch, db)
     assert res.exit_code == 0, res.output
     assert _rows(db, "SELECT count(*) FROM stw_activities WHERE activity_id = 'act_demo'") == [(0,)]
+    assert _rows(db, "SELECT count(*) FROM stw_evidence_suggestions WHERE suggestion_id = 'sug_demo'") == [(0,)]
 
 
 # --- Layer A (AC-1 to AC-12, AC-58) ---

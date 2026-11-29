@@ -425,7 +425,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       )}
 
       <section className="card">
-        <h2>3. Choose the company universe</h2>
+        <h2>{2 + Number(Boolean(theme))}. Choose the company universe</h2>
         <UniversePicker
           onResolved={(path, count) => {
             setUniversePath(path);
@@ -495,7 +495,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
       {runId && (
         <section className="card">
-          <h2>4. Run progress</h2>
+          <h2>{3 + Number(Boolean(theme))}. Run progress</h2>
           <RunProgress
             runId={runId}
             onFinish={() => refreshResults().catch((e) => setError(errorDetail(e)))}

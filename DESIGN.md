@@ -1,35 +1,35 @@
 ---
 name: Agentic Research Platform
-description: A black instrument panel with a gold holographic Orb for the agents, where amber lights up only when a person must act.
+description: A black instrument panel with a petrol holographic Orb for the agents, where amber lights up only when a person must act.
 colors:
-  ink: "#eceef2"
-  accent: "#eceef2"
-  accent-ink: "#ffffff"
-  accent-tint: "rgb(236 238 242 / 0.08)"
+  ink: "#F0F0F0"
+  accent: "#56AEB1"
+  accent-ink: "#7cc5c7"
+  accent-tint: "rgb(86 174 177 / 0.14)"
   ground: "#000000"
-  panel: "#0b0c0f"
-  panel-2: "#101217"
-  hairline: "rgb(255 255 255 / 0.10)"
-  hairline-strong: "rgb(255 255 255 / 0.18)"
-  field-border: "#6d7889"
-  well: "#101217"
-  muted: "#9aa3b2"
-  text-2: "color-mix(in oklch, #eceef2 80%, #9aa3b2)"
-  signal-amber: "#e0b25a"
-  signal-amber-wash: "rgb(224 178 90 / 0.14)"
-  status-high: "#4fd69c"
-  status-mid: "#f2c94c"
-  status-low: "#ff6b7a"
-  status-run: "#5fb0ff"
-  status-neutral: "#9a9ba0"
-  sidebar: "#050506"
+  panel: "#141615"
+  panel-2: "#1b1d1c"
+  hairline: "#2B2D2C"
+  hairline-strong: "#4a4c4b"
+  field-border: "#939494"
+  well: "#1b1d1c"
+  muted: "#C7C7C5"
+  text-2: "color-mix(in oklch, #F0F0F0 80%, #C7C7C5)"
+  signal-amber: "#EC844A"
+  signal-amber-wash: "rgb(236 132 74 / 0.14)"
+  status-high: "#83C460"
+  status-mid: "#E8C64D"
+  status-low: "#EB4B61"
+  status-run: "#9a85d6"
+  status-neutral: "#939494"
+  sidebar: "#0a0b0b"
   paper: "#f5f2ea"
   paper-mark: "#f6ecd6"
   brand-orange: "#ff6a2b"
-  orb-gold: "#ff8f1f"
-  orb-ice: "#249eff"
-  orb-ember: "#ff451a"
-  orb-mint: "#1aeb9e"
+  orb-petrol: "#56AEB1"
+  orb-pink: "#D34F8E"
+  orb-purple: "#755BBA"
+  orb-green: "#83C460"
 typography:
   display:
     fontFamily: "Geist Pixel Square, Geist Mono, ui-monospace, monospace"
@@ -147,12 +147,12 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 
 **Key Characteristics:**
 - Black ground, ink accent for controls, amber reserved for 'waiting on a person'.
-- Status colours (green / yellow / red / blue) describe runs and ratings, never the person-must-act state.
+- Status colours (green / yellow / red / purple) describe runs and ratings, never the person-must-act state.
 - Cards are flat: a panel fill and a hairline, no shadow.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels and state; a serif only for quoted source text.
 - Five signature elements carry the identity: the Pixel mark language, the needs-you shape, evidence paper, the Orb and the status rail.
 - The start page leads with the five workspaces; everything else is reached from them.
-- The Orb, a gold hologram, stands for the agents; it is the only place where colour is spectacle.
+- The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.
 
 ## Users and principles
 
@@ -173,37 +173,37 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 
 ## Colors
 
-An ink-on-black palette with one reserved signal and a small set of status colours.
+A petrol-on-black palette with one reserved signal and a small set of status colours.
 
 ### Primary
-- **Accent** (`--accent`: ink, #eceef2): primary buttons, links, done-step dots and lineage steps that are complete. Hover goes to **Accent Ink** (#ffffff); a faint **Accent Tint** (`--accent-tint`) backs secondary-button hover and a pressed filter chip.
-- **Ink** (`--text`: #eceef2): all text and structural lines.
-- **Signal Amber** (#e0b25a): the one colour for "a person must act": the "Needs you" count in the top bar, waiting step dots and borders, proposed-not-ratified items. It is text-safe on the ground, the panel and the well; its wash (amber at 14%) backs waiting tiles and pending banners.
+- **Accent** (`--accent`: Fiduciary Petrol, #56AEB1): primary buttons (black label, 8:1), links, done-step dots and lineage steps that are complete. Hover goes to **Accent Ink** (#7cc5c7); a faint **Accent Tint** (`--accent-tint`) backs secondary-button hover and a pressed filter chip.
+- **Ink** (`--text`: #F0F0F0): all text and structural lines.
+- **Signal Amber** (#EC844A): the one colour for "a person must act": the "Needs you" count in the top bar, waiting step dots and borders, proposed-not-ratified items. It is text-safe on the ground, the panel and the well; its wash (amber at 14%) backs waiting tiles and pending banners.
 
 ### Secondary
-- **Status High / Mid / Low / Run / Neutral** (green, yellow, red, blue, grey; see frontmatter): run status pills, escalation stage, H/M/L ratings. Rating badges are pastel: a 16% tint of the status colour with a label mixed 62% status / 38% ink and a 32% tint border. Labels sit at text contrast (≥4.5:1) on every ground they appear on.
+- **Status High / Mid / Low / Run / Neutral** (green, yellow, red, purple, grey; see frontmatter): run status pills, escalation stage, H/M/L ratings. Rating badges are pastel: a 16% tint of the status colour with a label mixed 62% status / 38% ink and a 32% tint border. Labels sit at text contrast (≥4.5:1) on every ground they appear on.
 
 ### Neutral
 - **Ground** (`--bg`: #000000): the page.
-- **Panel** (`--panel`: #0b0c0f; `--panel-2`: #101217): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#050506) is kept for dark workbench panel headers; there is no app sidebar.
-- **Hairline** (`--panel-border`: white at 10%): every border and divider; white at 18% (`--panel-border-strong`) is the hover edge.
-- **Field Border** (#6d7889): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
-- **Well** (#101217): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
-- **Muted** (#9aa3b2): secondary text and labels; ≥4.5:1 on ground, panel and well.
+- **Panel** (`--panel`: #141615; `--panel-2`: #1b1d1c): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#0a0b0b) is kept for dark workbench panel headers; there is no app sidebar.
+- **Hairline** (`--panel-border`: Dark Gray #2B2D2C): every border and divider; #4a4c4b (`--panel-border-strong`) is the hover edge.
+- **Field Border** (#939494): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
+- **Well** (#1b1d1c): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
+- **Muted** (#C7C7C5): secondary text and labels; ≥4.5:1 on ground, panel and well.
 - **Secondary text** (`--text-2`: 80% ink, 20% muted): page intros, process descriptions and start-card purposes. Meta lines and captions stay muted.
 
 ### Named Rules
-**The One Signal Rule.** Amber means one thing only: a person must act. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits, no amber appears anywhere on the screen. The Orb's gold is not amber and is exempt (see The Orb Colour Rule). Keyboard focus is an accent outline. A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber. The flagged vote that needs a second person takes the signal border.
+**The One Signal Rule.** Amber means one thing only: a person must act. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). Keyboard focus is an accent outline. A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber. The flagged vote that needs a second person takes the signal border.
 
 **The Brand Colour Rule.** Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.
 
-**The Orb Colour Rule.** The Orb is gold and morphs through ice, ember and mint. These four colours live only inside the Orb's canvas and its phase label. They carry no meaning: they are not status and not the signal. Nothing outside the Orb may use them, and the Orb never uses `--hi`.
+**The Orb Colour Rule.** The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.
 
 **Provenance Is Not Status.** Where a number came from (live, synthetic sample, portfolio holdings, not built) is shown with neutral marks: filled, half, ring, dashed ring. Metric numbers are ink. Green, yellow and red stay for status.
 
 **The Status Is Not The Signal Rule.** Status colours describe runs and ratings. Red marks a failed run and also a Low (L) rating on Transition Barriers; that second use is a deliberate, confirmed exception, because the matrix reads as a traffic light. It never marks something waiting on a person.
 
-**Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (blue, magenta, gold, violet; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never gold or amber, because amber means a person must act.
+**Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (petrol, pink, light grey, purple; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
 **The Arcade Exception.** The hidden arcade games draw in their own neon palette. They sit outside the product and are the only place where neon is decoration.
 
@@ -280,13 +280,13 @@ Source excerpts are shown as a sheet of paper.
 - The cited span gets the paper's amber highlighter mark (`--paper-mark`).
 
 ### Lineage Trail *(Pixel Mark provenance pattern)*
-Where a value's history matters, a four-step trail built from the Pixel Mark Language shows source → extracted → reviewed → published: accent squares for done steps, amber for waiting on a person, red for a conflict, blue for running, hollow for not reached.
+Where a value's history matters, a four-step trail built from the Pixel Mark Language shows source → extracted → reviewed → published: accent squares for done steps, amber for waiting on a person, red for a conflict, purple for running, hollow for not reached.
 
 ### The Orb
-The visual for ARP's agents: a gold holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
+The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
 
 ### Status Rail
-Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
+Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
 
 ## Components
 
@@ -301,7 +301,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 
 ### Chips and Badges
 - **Rating badge:** pastel (see Secondary colours), 2px corners.
-- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` blue).
+- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` purple).
 - **"Needs you" count:** amber fill with black text, square (2px), on the top bar's Review Queue link. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`); the label names each part. Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of pill buttons with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
