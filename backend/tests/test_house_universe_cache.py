@@ -249,11 +249,32 @@ def test_a_change_during_a_running_check_is_seen(store_s, monkeypatch):
     assert _ghg(results["b"]) == 333.0
 
 
-def test_parallel_calls_share_the_check(store_s, logs):
-    # AC-24
+def test_parallel_calls_share_the_check(store_s, logs, monkeypatch):
+    # AC-24: the first check is held until the other five callers wait for the next one, so the burst is really parallel
     house.house_universe()
     before = len(logs(CHECKED))
-    _in_threads(6, house.house_universe)
+    real, started, release = universe.input_version, threading.Event(), threading.Event()
+
+    def held(settings):
+        started.set()
+        assert release.wait(10), "the other callers never queued behind the check"
+        return real(settings)
+
+    monkeypatch.setattr(universe, "input_version", held)
+    out: list = []
+    threads = [threading.Thread(target=lambda: out.append(house.house_universe())) for _ in range(6)]
+    threads[0].start()
+    assert started.wait(10)
+    for t in threads[1:]:
+        t.start()
+    end = time.monotonic() + 10
+    while len(universe._check._cv._waiters) < 5 and time.monotonic() < end:  # the five sit in `_SharedCheck`'s wait
+        time.sleep(0.005)
+    queued = len(universe._check._cv._waiters)
+    release.set()
+    for t in threads:
+        t.join(10)
+    assert queued == 5 and len(out) == 6
     assert len(logs(CHECKED)) - before <= 2
 
 
