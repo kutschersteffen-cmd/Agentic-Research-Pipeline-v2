@@ -303,7 +303,7 @@ async def test_company_batch_retries_pool_timeouts_and_disconnects(run_store, mo
 
 def test_engine_pool_size_comes_from_settings(monkeypatch):
     from arp.config import Settings, get_settings
-    from arp.storage.postgres import get_engine
+    from arp.db.postgres import get_engine
 
     assert Settings().postgres_pool_size >= Settings().max_concurrent_llm_calls
     monkeypatch.setenv("ARP_POSTGRES_POOL_SIZE", "3")

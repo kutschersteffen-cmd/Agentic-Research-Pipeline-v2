@@ -194,7 +194,7 @@ _503 = [
 # Not in the spec's table; the owner chose to keep today's status.
 _EXTRA = [
     ("arp.storage.taxonomy_store", "TaxonomyVersionConflict", 503),
-    ("arp.storage.postgres", "PostgresExtraNotInstalled", 503),
+    ("arp.db.postgres", "PostgresExtraNotInstalled", 503),
     ("arp.platform.storage.document_blob_store", "CaptureStoreError", 503),
     ("arp.argus.start", "StartError", 400),
     ("arp.rfp.fill", "FillRefused", 400),

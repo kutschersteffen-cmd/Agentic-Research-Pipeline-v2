@@ -5,9 +5,9 @@ from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date
 
+from arp.db.source_loads import LoadRecord, record_load
 from arp.portfolio.climate import mock_esg_source
 from arp.portfolio.entity_resolution import SecurityMaster, resolve_all
-from arp.portfolio.loads import LoadRecord, record_load
 from arp.portfolio.news.mock_source import MockNewsSource
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
