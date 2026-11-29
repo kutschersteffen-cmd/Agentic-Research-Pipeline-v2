@@ -237,7 +237,7 @@ def test_inbox_lists_explorations_not_yet_accepted(pg, client, standins, sandbox
     client.post(f"/api/agent/explorations/{done['id']}/accept")
     rows = client.get("/api/agent/inbox").json()
     assert rows == [{"kind": "exploration", "plan_id": None, "seq": None, "exploration_id": waiting["id"],
-                     "title": waiting["question"][:60], "href": f"#/agent/exploration/{waiting['id']}"}]
+                     "report_id": None, "title": waiting["question"][:60], "href": f"#/agent/exploration/{waiting['id']}"}]
 
 
 def test_golden_case_passes_on_done_with_every_expected_capability(monkeypatch):  # AC-51's pass rule
