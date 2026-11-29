@@ -465,6 +465,7 @@ ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<model-name-with-location>
 The provider class is built once per process with no arguments; its `token` attribute is read before every call and the client
 is rebuilt when it changes, so a token that expires during a long run is renewed. `scripts/launch_jupyter.sh check`
 sends one test call to the extractor model and one to the verifier model.
+A coding agent doing this setup in the bank follows `docs/CORP_AGENT_INSTRUCTIONS.md`: it edits only `backend/.env`.
 
 **Theme funnel.** Without `ARP_COMPUTE_MODELS_URL` the theme funnel's models run
 inside the backend process, with no container or service. NLI needs the `models`

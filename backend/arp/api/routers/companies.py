@@ -70,6 +70,13 @@ def get_company_facts(
                           limit=limit, offset=offset)
 
 
+@router.get("/companies/{ref}/risk-factors")
+def get_company_risk_factors(ref: str) -> view.CompanyRiskFactors:
+    """The company's 10-K risk factors (`arp risk-view import`): newest period, current facts only."""
+    with transaction() as s:
+        return view.risk_factors(s, _resolve(s, ref))
+
+
 @router.get("/facts/{fact_id}/trail")
 def get_fact_trail(fact_id: int) -> view.FactTrail:
     with transaction() as s:

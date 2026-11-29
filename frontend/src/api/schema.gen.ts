@@ -829,6 +829,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/risk-factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Risk Factors
+         * @description The company's 10-K risk factors (`arp risk-view import`): newest period, current facts only.
+         */
+        get: operations["get_company_risk_factors_api_companies__ref__risk_factors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/simulated-esg": {
         parameters: {
             query?: never;
@@ -1480,6 +1500,26 @@ export interface paths {
         get: operations["get_light_scan_schedule_api_emerging_themes_light_scan_schedule_get"];
         /** Update Light Scan Schedule */
         put: operations["update_light_scan_schedule_api_emerging_themes_light_scan_schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emerging-themes/radar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Radar
+         * @description Theme Radar: every theme of the last six scans with its flag, history, status and source mix.
+         */
+        get: operations["radar_api_emerging_themes_radar_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9632,6 +9672,12 @@ export interface components {
              */
             website?: string | null;
         };
+        /** CompanyRiskFactors */
+        CompanyRiskFactors: {
+            filing: components["schemas"]["RiskFilingOut"] | null;
+            /** Risks */
+            risks: components["schemas"]["RiskFactorOut"][];
+        };
         /** CompanySearchHit */
         CompanySearchHit: {
             /** Country */
@@ -13053,6 +13099,76 @@ export interface components {
             provenance: components["schemas"]["ProvenanceEnvelope"];
             taxonomy?: components["schemas"]["TaxonomySummary"] | null;
         };
+        /** RadarCandidateRef */
+        RadarCandidateRef: {
+            /** Run Id */
+            run_id: string;
+            /** Theme Id */
+            theme_id: string;
+        };
+        /** RadarHistoryEntry */
+        RadarHistoryEntry: {
+            /** Burst */
+            burst: number;
+            /** Mention Count */
+            mention_count: number;
+            /** Period */
+            period: string;
+            /** Share */
+            share: number;
+        };
+        /** RadarResponse */
+        RadarResponse: {
+            /** Companies */
+            companies?: {
+                [key: string]: unknown;
+            }[];
+            /** Periods */
+            periods: string[];
+            /** Themes */
+            themes: components["schemas"]["RadarTheme"][];
+        };
+        /**
+         * RadarTheme
+         * @description One theme on the Theme Radar (spec theme-radar-screen); built by emerging_themes/radar.py::build_radar.
+         */
+        RadarTheme: {
+            /** Baseline Share */
+            baseline_share: number;
+            /** Burst */
+            burst: number;
+            candidate: components["schemas"]["RadarCandidateRef"] | null;
+            /** Company Count */
+            company_count: number;
+            /** First Period */
+            first_period: string;
+            /**
+             * Flag
+             * @enum {string}
+             */
+            flag: "accelerating" | "rising" | "new" | "steady" | "cooling";
+            /** History */
+            history: components["schemas"]["RadarHistoryEntry"][];
+            /** Label */
+            label: string;
+            /** Labels */
+            labels: string[];
+            /** Last Period */
+            last_period: string;
+            /** Radar Id */
+            radar_id: string;
+            /** Share */
+            share: number;
+            /** Source Mix */
+            source_mix: {
+                [key: string]: number;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "candidate" | "under_review" | "promoted" | "rejected" | "disconfirmed";
+        };
         /** RankMove */
         RankMove: {
             /** Company */
@@ -14088,6 +14204,42 @@ export interface components {
              * @enum {string}
              */
             where: "risk_section" | "document";
+        };
+        /** RiskFactorOut */
+        RiskFactorOut: {
+            /** Category */
+            category: string | null;
+            /** Fact Id */
+            fact_id: number;
+            /** Heading */
+            heading: string;
+            /** Mitigations */
+            mitigations: components["schemas"]["RiskMitigationOut"][];
+            /** Risk Id */
+            risk_id: string;
+            /** Theme */
+            theme: string;
+        };
+        /** RiskFilingOut */
+        RiskFilingOut: {
+            /** Doc Id */
+            doc_id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+        };
+        /** RiskMitigationOut */
+        RiskMitigationOut: {
+            /** Fact Id */
+            fact_id: number;
+            /** Quote */
+            quote: string;
         };
         /** RiskResults */
         RiskResults: {
@@ -18431,6 +18583,37 @@ export interface operations {
             };
         };
     };
+    get_company_risk_factors_api_companies__ref__risk_factors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRiskFactors"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_simulated_esg_api_companies__ref__simulated_esg_get: {
         parameters: {
             query?: never;
@@ -19697,6 +19880,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    radar_api_emerging_themes_radar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadarResponse"];
                 };
             };
         };

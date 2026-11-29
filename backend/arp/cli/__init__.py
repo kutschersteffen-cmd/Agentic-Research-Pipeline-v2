@@ -70,7 +70,9 @@ def _require_postgres(ctx: typer.Context) -> None:
     from arp.config import get_settings
     from arp.db.session import require_cutover, require_postgres
 
-    if "--help" in sys.argv[1:] or ctx.invoked_subcommand in ("io", "risk-view"):  # risk-view: local files only
+    if "--help" in sys.argv[1:] or ctx.invoked_subcommand == "io":
+        return
+    if ctx.invoked_subcommand == "risk-view" and sys.argv[1:3] != ["risk-view", "import"]:  # run|batch|golden: local files only
         return
     if sys.argv[1:3] == ["showcase", "simulate"]:  # holdings files in, a CSV out
         return

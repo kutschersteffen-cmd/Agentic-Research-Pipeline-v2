@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arp.domains.transition.analysis import company_detail, lever_audit, plan_analysis
+from arp.domains.transition.analysis import company_detail, plan_analysis
 from arp.domains.transition.assessments import (
     export_csv,
     get_assessment,
@@ -12,6 +12,7 @@ from arp.domains.transition.assessments import (
     run_assessment,
 )
 from arp.domains.transition.audit import evidence_audit
+from arp.domains.transition.audit import lever_rows as lever_audit
 from arp.domains.transition.handoffs import (
     compose_schema,
     get_handoff,

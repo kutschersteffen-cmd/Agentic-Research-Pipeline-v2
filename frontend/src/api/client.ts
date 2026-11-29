@@ -52,7 +52,7 @@ import type {
   WorklistScopes,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
-import type { CompanyFactRow, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
+import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
 import type {
   RunScoringKind,
   DataIssue,
@@ -107,7 +107,7 @@ import type {
   BarrierStalenessReport,
 } from "../types";
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
+export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
 
 function buildQuery(params: Record<string, string | string[] | undefined | null>): string {
   const usp = new URLSearchParams();
@@ -523,6 +523,7 @@ export const api = {
   getCompanyFacts: (ref: string, filters: FactFilters) => request<CompanyFactRow[]>(factsUrl(ref, filters)),
   getFactTrail: (factId: number) => request<FactTrail>(`/api/facts/${factId}/trail`),
   getCompanyTransition: (ref: string) => request<CompanyTransition>(`/api/companies/${encodeRef(ref)}/transition`),
+  getCompanyRiskFactors: (ref: string) => request<CompanyRiskFactors>(`/api/companies/${encodeRef(ref)}/risk-factors`),
   getSimulatedEsg: (ref: string) => request<SimulatedObservation[]>(`/api/companies/${encodeRef(ref)}/simulated-esg`),
 
   // Documents
@@ -1056,5 +1057,8 @@ export const api = {
     draftBenchmark: (projectId: string, sessionId: string, sourceIds: string[], sector: string) =>
       request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
         `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-benchmark`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { sector } })),
+    draftIndicator: (projectId: string, sessionId: string, sourceIds: string[], fieldId: string) =>
+      request<{ value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }>(
+        `/api/transition-projects/${encodeURIComponent(projectId)}/research/draft-indicator`, jsonBody("POST", { session_id: sessionId, source_ids: sourceIds, target: { field_id: fieldId } })),
   },
 };
