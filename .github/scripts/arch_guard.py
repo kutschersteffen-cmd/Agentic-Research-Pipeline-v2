@@ -14,7 +14,7 @@ that reaches zero by PR 5 of the modular-monolith refactoring:
 2. Domain isolation for legacy packages (LEGACY_DOMAINS below):
    - Every top-level legacy package is mapped to one bounded context or to the
      shared kernel; an unmapped package fails the guard.
-   - A package of domain A importing a package of domain B is a cross-domain
+   - A package of domain A (or of the shared kernel) importing a package of domain B is a cross-domain
      edge. It must go through arp.domains.<B>.public. The edges that already
      existed are listed in .github/arch_domain_baseline.json, a ratchet that
      only shrinks: a new edge fails, and so does a fixed edge still listed
@@ -259,11 +259,20 @@ def domain_of(mod: str, legacy_domains: dict[str, str]) -> str | None:
 
 
 def check_cross_domain_edge(src: str, dst: str, legacy_domains: dict[str, str]) -> bool:
-    """True if `src -> dst` reaches into another domain's legacy package (not via domains.<B>.public)."""
+    """True if `src -> dst` reaches into a domain's legacy package from another domain or the shared kernel.
+
+    Not via domains.<B>.public. The shared kernel (legacy packages mapped to SHARED) is the base layer,
+    so it must not import any domain's legacy package either.
+    """
     src_domain = domain_of(src, legacy_domains)
+    if src_domain is None and layer_of(src)[0] == "legacy" and legacy_domains.get(src.split(".")[1]) == SHARED:
+        src_domain = SHARED
     dst_domain = domain_of(dst, legacy_domains)
     if src_domain is None or dst_domain is None or src_domain == dst_domain:
         return False
+    if layer_of(dst)[0] == "domain":
+        parts = dst.split(".")
+        return len(parts) > 3 and parts[3] != "public"
     return layer_of(dst)[0] == "legacy"
 
 
@@ -746,6 +755,18 @@ def selftest() -> None:
         assert new2 == [] and stale2 == res.cross_domain_edges[4:], (new2, stale2)
         assert main(["--root", str(root), "--domain-baseline", str(baseline_path), "--prune-domain-baseline"]) == 0
         assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:4]
+
+        # The shared kernel may not import a domain's legacy package either.
+        (root / "db" / "__init__.py").write_text("from arp.research import run\n", encoding="utf-8")
+        shared_edges = analyze(root, mapping).cross_domain_edges
+        assert set(shared_edges) - set(res.cross_domain_edges) == {"arp.db -> arp.research", "arp.db -> arp.research.run"}, shared_edges
+        # ... nor a domain's internals, while its public facade stays allowed.
+        (root / "db" / "__init__.py").write_text("from arp.domains.argus import secret\nfrom arp.domains.argus.public import ok\n", encoding="utf-8")
+        (root / "domains" / "argus" / "secret.py").write_text("", encoding="utf-8")
+        internal = set(analyze(root, mapping).cross_domain_edges) - set(res.cross_domain_edges)
+        assert internal == {"arp.db -> arp.domains.argus.secret"}, internal
+        (root / "domains" / "argus" / "secret.py").unlink()
+        (root / "db" / "__init__.py").write_text("", encoding="utf-8")
 
         # On the real map (LEGACY_DOMAINS), --strict passes on the baseline and fails on a new edge.
         (root / "reader" / "__init__.py").unlink()
