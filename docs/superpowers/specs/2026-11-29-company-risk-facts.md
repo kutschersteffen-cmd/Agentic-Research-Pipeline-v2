@@ -1,7 +1,7 @@
 # Risk factors as facts on the company page
 
 Status: Approved by owner (29 Nov 2026, 09:10 Berlin, on PR #133 at 467f3ff). Revised for slice 2 (cleaner headings,
-new counts, `Show all` button), awaiting owner approval.
+new counts, `Show all` button) approved by owner (29 Nov 2026, 13:06 Berlin, on PR #164 at 3e7db9d).
 Slug: `company-risk-facts`
 Risk: this spec PR is `risk:low`. The build is one PR, `risk:normal` (a CLI import, one read endpoint, one company-page
 section; no migration, no auth, no money path).
