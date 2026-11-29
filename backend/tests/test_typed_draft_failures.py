@@ -10,7 +10,7 @@ from arp.extraction.field_graph import extract_one_field
 from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
 from arp.extraction.routing import route
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldQuality
 from arp.storage.run_store import RunStore

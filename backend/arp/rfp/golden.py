@@ -8,7 +8,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.rfp.detect import detect_questions
 from arp.rfp.documents import RefDoc
 from arp.rfp.draft import (  # noqa: F401  (FactCheck: tests read golden.FactCheck)

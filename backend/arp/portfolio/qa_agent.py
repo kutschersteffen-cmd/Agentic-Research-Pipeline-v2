@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.portfolio import analytics, datapoint_mapping
 from arp.portfolio.aggregation import DIMENSIONS, _passes_filter
 from arp.portfolio.climate.schemas import build_climate_schema

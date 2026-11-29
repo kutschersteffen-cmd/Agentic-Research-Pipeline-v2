@@ -21,7 +21,7 @@ import { listAllRuns } from "./lib/poll";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
   PortfolioRiskMonitoringTool,
@@ -290,7 +290,8 @@ function App() {
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
         {active === "home" && <StartPage />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
-        {active === "argus" && route.params[0] !== "new" && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} /> : <ArgusStart />)}
+        {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
+        {active === "argus" && route.params[0] !== "new" && route.params[0] !== "desk" && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} /> : <ArgusStart />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

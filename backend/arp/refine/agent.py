@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.db.session import transaction
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.refine.deck_ops import NO_DECK, apply_deck_ops
 from arp.refine.rfp_ops import apply_rfp_ops
 from arp.refine.turns import (

@@ -19,10 +19,10 @@ from arp.api.routers import (
     taxonomies,
 )
 from arp.config import Settings
+from arp.core.safe_path import file_inside
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.emerging_themes.scheduler import EmergingThemesScheduler
 from arp.storage.run_store import RunStore
-from arp.storage.safe_path import file_inside
 from tests.conftest import PRINCIPAL
 
 SAVED_ONLY = {"detail": "Universe file must be a saved universe."}
