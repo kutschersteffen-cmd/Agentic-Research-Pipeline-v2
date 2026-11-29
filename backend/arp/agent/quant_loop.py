@@ -179,10 +179,12 @@ def _fit(summary: dict) -> dict:
 
 
 def _shrink(summary: dict, size) -> None:
-    """Still too big after the drops (a long preview, non-ASCII text, long column names): halve the preview, then cut
-    column names shorter and shorter, then drop columns, until the sorted JSON's encoded bytes fit."""
-    while size() > SUMMARY_BYTES and summary.get("preview"):
-        summary["preview"] = summary["preview"][: len(summary["preview"]) // 2]
+    """Still too big after the drops (a long preview or error, non-ASCII text, long column names): halve the preview
+    and the error, then cut column names shorter and shorter, then drop columns, until the sorted JSON's encoded
+    bytes fit."""
+    for key in ("preview", "error"):
+        while size() > SUMMARY_BYTES and summary.get(key):
+            summary[key] = summary[key][: len(summary[key]) // 2]
     columns = summary.get("columns", [])
     limit = SAMPLE_CHARS
     while size() > SUMMARY_BYTES and limit:
@@ -207,7 +209,7 @@ def summarize(artifact_id: str, kind: str, payload: Any, provenance: dict) -> di
 
 
 def failure_summary(status: str, error: str | None) -> dict:
-    return {"status": status, "error": (error or "")[:2000]}
+    return _fit({"status": status, "error": (error or "")[:2000]})
 
 
 def _provenance(tool_calls: list[dict]) -> dict:

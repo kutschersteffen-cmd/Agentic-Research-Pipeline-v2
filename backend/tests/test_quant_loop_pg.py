@@ -251,3 +251,10 @@ def test_a_model_failure_after_turn_1_stores_what_ran(pg, client, standins, sent
 
 def test_a_model_failure_on_turn_1_is_502(client, standins, sent):
     assert _run(client, standins, [{"error": "model overloaded"}], max_turns=3).status_code == 502
+
+
+def test_a_failed_turn_summary_never_passes_16384_bytes():
+    summary = quant_loop.failure_summary("failed", "\U0001F600" * 5000)
+    assert len(json.dumps(summary, sort_keys=True).encode()) <= 16384
+    assert summary["status"] == "failed" and summary["error"] and summary["truncated"] is True
+    assert quant_loop.failure_summary("failed", "boom") == {"status": "failed", "error": "boom"}
