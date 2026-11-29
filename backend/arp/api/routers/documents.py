@@ -11,11 +11,11 @@ from pydantic import BaseModel
 from arp.api.deps import get_document_content_store, settings_dep
 from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
+from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
 from arp.ingestion.pdf_page import find_boxes, render_page
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore, files_on_disk
-from arp.storage.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.universe import load_company_universe
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])

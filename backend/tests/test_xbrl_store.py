@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.storage.safe_path import UnsafeIdentifierError
 from arp.storage.xbrl_models import CatalogEntry, FactRow, ReportMeta, RequiredRow
 from arp.storage.xbrl_store import XbrlStore
 
