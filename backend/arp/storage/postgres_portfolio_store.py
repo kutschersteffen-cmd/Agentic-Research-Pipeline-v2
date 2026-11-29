@@ -22,7 +22,7 @@ from arp.schemas.portfolio import (
 )
 from arp.schemas.portfolio_monitoring import AlertRule
 from arp.schemas.value_chain import LinkRule
-from arp.storage.issuer_sectors import IssuerSectorStore, apply_master
+from arp.storage.issuer_sectors import IssuerSectorStore, apply_master, apply_master_all
 from arp.storage.portfolio_store import PortfolioStore
 
 
@@ -237,7 +237,7 @@ class PostgresPortfolioStore:
 
         with self._session() as session:
             rows = session.scalars(select(CompanyModel).order_by(CompanyModel.company_id)).all()
-            return [self._with_master(_company_from_row(r)) for r in rows]
+            return apply_master_all([_company_from_row(r) for r in rows], self._sectors)
 
     def _with_master(self, company: CompanyRef) -> CompanyRef:
         return apply_master(company, self._sectors) if self._sectors else company
