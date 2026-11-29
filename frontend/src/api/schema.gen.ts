@@ -5501,6 +5501,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Triage */
+        get: operations["get_triage_api_stewardship_triage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/triage/{item_id}/ratify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Triage Ratify */
+        post: operations["post_triage_ratify_api_stewardship_triage__item_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/triggers": {
         parameters: {
             query?: never;
@@ -10295,6 +10329,12 @@ export interface components {
             name: string;
             /** Reports */
             reports: number;
+            /** Reviewed Values */
+            reviewed_values: number;
+            /** Xbrl First Year */
+            xbrl_first_year: number | null;
+            /** Xbrl Last Year */
+            xbrl_last_year: number | null;
         };
         /** DeskScopeIn */
         DeskScopeIn: {
@@ -16174,6 +16214,57 @@ export interface components {
             /** As Of */
             as_of: string;
             result: components["schemas"]["AggregationResult"];
+        };
+        /** TriageItem */
+        TriageItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "voice_l3_validation" | "e6_outreach_advocacy" | "zero_form_capture" | "broken_commitment";
+            /** Category Label */
+            category_label: string;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Id */
+            id: string;
+            /** Issuer Name */
+            issuer_name: string;
+            /** Proposed By */
+            proposed_by: string | null;
+            /** Ratified By */
+            ratified_by: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ratified";
+            /** Title */
+            title: string;
+        };
+        /** TriageQueue */
+        TriageQueue: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["TriageItem"][];
+            /** Pending Count */
+            pending_count: number;
+            /** Ratified Count */
+            ratified_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ratified" | "all";
+        };
+        /** TriageRatifyRequest */
+        TriageRatifyRequest: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
         };
         /** TriggerCounts */
         TriggerCounts: {
@@ -27490,6 +27581,93 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_triage_api_stewardship_triage_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "ratified" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_triage_ratify_api_stewardship_triage__item_id__ratify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TriageRatifyRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageItem"];
+                };
+            };
+            /** @description Not allowed to ratify */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown item */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already ratified */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
