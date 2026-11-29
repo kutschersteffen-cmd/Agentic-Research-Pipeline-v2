@@ -87,9 +87,14 @@ def db():
 
 @pytest.fixture
 def api(db, monkeypatch, tmp_path):
-    from arp.api.deps import get_engagement_store, settings_dep
+    from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
     from arp.api.main import app
     from arp.config import Settings, get_settings
+
+    def clear_caches():  # the routes cache stores built on this module's throwaway database and tmp streams dir
+        get_settings.cache_clear()
+        get_engagement_store.cache_clear()
+        get_stream_store.cache_clear()
 
     res = _seed(monkeypatch, db)
     assert res.exit_code == 0, res.output
@@ -97,7 +102,7 @@ def api(db, monkeypatch, tmp_path):
     users.write_text(json.dumps({"users": USERS}))
     monkeypatch.setenv("ARP_POSTGRES_DSN", db)
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(tmp_path / "streams"))
-    get_settings.cache_clear()
+    clear_caches()
     app.dependency_overrides.clear()
     app.dependency_overrides[settings_dep] = lambda: Settings(users_file=users, auth_mode="local", postgres_dsn=db)
     client = TestClient(app)
@@ -107,8 +112,7 @@ def api(db, monkeypatch, tmp_path):
 
     yield call
     app.dependency_overrides.clear()
-    get_settings.cache_clear()
-    get_engagement_store.cache_clear()  # it cached a store on this module's database, which is dropped next
+    clear_caches()
 
 
 # --- demo seed (AC-44 to AC-46) ---
