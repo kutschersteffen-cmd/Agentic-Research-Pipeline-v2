@@ -7,7 +7,9 @@
 #   scripts/launch_jupyter.sh check   # readiness: 8 lines, each should start with "ok" (arp preflight)
 #   scripts/launch_jupyter.sh users   # two named approvers for real sign-in (a second review needs a second person)
 #
-# Settings come from the environment or backend/.env.
+# Settings come from the environment or backend/.env. Local auth needs ARP_SANDBOX_SHARED_SECRET; when it is unset,
+# `up` writes a random one to $TMPDIR/arp-jupyter/sandbox_secret (kept across restarts) and passes it to the API.
+# Start sandbox/ with the same value so explorations reach it.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 state=${TMPDIR:-/tmp}/arp-jupyter
@@ -85,8 +87,14 @@ case "${1:-}" in
       fi
       VITE_API_BASE=. npm run build >"$state/build.log" 2>&1 || { echo "frontend build failed, see $state/build.log" >&2; exit 1; }
     fi
+    secret=$(setting ARP_SANDBOX_SHARED_SECRET)
+    if [ -z "$secret" ]; then  # local auth refuses to start without one (spec agent-semantic-layer-ontology D16)
+      [ -s "$state/sandbox_secret" ] ||
+        (umask 077 && python3 -c "import secrets; print(secrets.token_hex(24), end='')" >"$state/sandbox_secret")
+      secret=$(cat "$state/sandbox_secret")
+    fi
     cd "$root/backend"
-    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" >"$log" 2>&1 &
+    ARP_SANDBOX_SHARED_SECRET="$secret" ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" >"$log" 2>&1 &
     echo $! >"$pidfile"
     for _ in $(seq 1 120); do
       if curl -sf --noproxy '*' "http://127.0.0.1:$port/api/health" >/dev/null; then
