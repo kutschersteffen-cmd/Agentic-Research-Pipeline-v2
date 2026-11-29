@@ -22,23 +22,23 @@ def fake_reads(monkeypatch):
 
     async def fake(capability_id, args, principal):
         calls.append(capability_id)
-        return {"rows": [{"a": 1}]} if capability_id == "portfolio_exposure" else {"answer": "ok"}
+        return {"rows": [{"a": 1}]} if capability_id == "query_operations" else {"value": 1.0}
 
     monkeypatch.setattr(sandbox, "call_capability", fake)
     return calls
 
 
 async def test_only_the_first_four_allowed_reads_run(fake_llm, fake_reads):  # AC-4b
-    q = {"question": "q"}
-    plan = _plan(*[("portfolio_exposure", q)] * 3, *[("smart_search", q)] * 3)
+    ops, agg = {"target": "issues"}, {"metric_id": "m"}
+    plan = _plan(*[("query_operations", ops)] * 3, *[("aggregate_holdings", agg)] * 3)
     request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
-    assert fake_reads == ["portfolio_exposure"] * 3 + ["smart_search"]
-    assert [(d.dataset_id, len(d.rows)) for d in request.datasets] == [(f"portfolio_exposure_{n}", 1) for n in (1, 2, 3)]
-    assert "Source: smart_search 1" in request.qualitative_notes.splitlines()
+    assert fake_reads == ["query_operations"] * 3 + ["aggregate_holdings"]
+    assert [(d.dataset_id, len(d.rows)) for d in request.datasets] == [(f"query_operations_{n}", 1) for n in (1, 2, 3)]
+    assert "Source: aggregate_holdings 1" in request.qualitative_notes.splitlines()
 
 
 async def test_heavy_capabilities_are_never_run(fake_llm, fake_reads):  # AC-5
-    plan = _plan(("universe_build", {}), ("extraction", {}))
+    plan = _plan(("universe_build", {}), ("extraction", {}), ("portfolio_exposure", {"question": "q"}))
     request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
     assert fake_reads == [] and request.datasets == [] and request.qualitative_notes == ""
 
