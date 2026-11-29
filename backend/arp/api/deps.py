@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, HTTPException, Request
@@ -13,7 +14,8 @@ from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.discovery.site_finder import WebSearchClient, build_web_search_client
-from arp.emerging_themes.scheduler import EmergingThemesScheduler
+from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler
+from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.llm.base import LLMClient
@@ -135,10 +137,63 @@ def get_topic_store() -> TopicStateStore:
 
 
 @lru_cache
-def get_emerging_themes_scheduler() -> EmergingThemesScheduler:
-    settings = batch_settings(get_settings(), "emerging_themes" in get_settings().batch_scheduled_run_types)
+def _signal_store_for(dsn: str) -> SignalStore:
+    return SignalStore(dsn)
+
+
+def get_signal_store() -> SignalStore:
+    return _signal_store_for(require_dsn(get_settings()))
+
+
+get_signal_store.cache_clear = _signal_store_for.cache_clear  # type: ignore[attr-defined]
+
+
+@lru_cache
+def _emerging_themes_scheduler_for(state_dir: Path, dsn: str | None, batch_enabled: bool) -> EmergingThemesScheduler:
+    settings = batch_settings(
+        get_settings().model_copy(update={"emerging_themes_state_dir": state_dir}),
+        batch_enabled,
+    )
     # The factory builds a fresh client per run: a batching client must never be shared across runs.
-    return EmergingThemesScheduler(settings, get_run_store(), get_topic_store(), llm_factory=lambda: build_llm_client(settings))
+    return EmergingThemesScheduler(
+        settings,
+        get_run_store(),
+        get_topic_store(),
+        llm_factory=lambda: build_llm_client(settings),
+        signal_store=_signal_store_for(dsn) if dsn else None,
+    )
+
+
+def get_emerging_themes_scheduler() -> EmergingThemesScheduler:
+    settings = get_settings()
+    return _emerging_themes_scheduler_for(
+        settings.emerging_themes_state_dir,
+        settings.postgres_dsn,
+        "emerging_themes" in settings.batch_scheduled_run_types,
+    )
+
+
+get_emerging_themes_scheduler.cache_clear = _emerging_themes_scheduler_for.cache_clear  # type: ignore[attr-defined]
+
+
+@lru_cache
+def _light_scan_scheduler_for(state_dir: Path, enabled: bool, dsn: str) -> LightScanScheduler:
+    settings = get_settings().model_copy(
+        update={"emerging_themes_state_dir": state_dir, "emerging_themes_light_scan_enabled": enabled}
+    )
+    return LightScanScheduler(settings, _signal_store_for(dsn))
+
+
+def get_light_scan_scheduler() -> LightScanScheduler:
+    settings = get_settings()
+    return _light_scan_scheduler_for(
+        settings.emerging_themes_state_dir,
+        settings.emerging_themes_light_scan_enabled,
+        require_dsn(settings),
+    )
+
+
+get_light_scan_scheduler.cache_clear = _light_scan_scheduler_for.cache_clear  # type: ignore[attr-defined]
 
 
 @lru_cache
