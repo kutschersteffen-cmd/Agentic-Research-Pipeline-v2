@@ -555,8 +555,13 @@ backend (`ARP_SANDBOX_BACKEND`, docs/SANDBOX_DEPLOYMENT.md "Backend node"): Pyth
 runs in Pyodide inside Node 22, behind a seccomp network filter, no Deno needed.
 Pyodide comes from its release tarball `pyodide-0.29.3.tar.bz2` (about 390 MB,
 GitHub release `pyodide/pyodide`; the npm package lacks numpy and pandas): set
-`ARP_PYODIDE_SOURCE` in `backend/.env` to a local copy or an Artifactory URL, and
-`up` vendors it into `sandbox/py/pyodide` once. Without it JavaScript still runs.
+`ARP_PYODIDE_SOURCE` in `backend/.env` to a local copy, and `up` vendors it into
+`sandbox/py/pyodide` once (and restarts a sandbox that started without it).
+An `https://` URL works only for a mirror that needs no sign-in and no proxy
+(Node's `fetch` uses neither); otherwise download it first, e.g.
+`curl -fL -u <user> -o ~/pyodide-0.29.3.tar.bz2 <artifactory-url>`, and give that
+path. `up` refuses a URL with `user:token@` in it. Without Pyodide, JavaScript
+still runs.
 `check` adds `sandbox node`, `sandbox network filter` and `sandbox python`.
 `ARP_LAUNCH_SANDBOX=off` starts none. The worker runs the schedulers and
 queued plans; the API does not.
