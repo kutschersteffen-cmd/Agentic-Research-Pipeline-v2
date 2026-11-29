@@ -47,6 +47,8 @@ def jobs(files):
 CASES = [  # (name, changed files, jobs that run)
     ("frontend only", ["frontend/src/pages/Home.tsx", "frontend/tests/landing.test.ts"], "frontend app"),
     ("backend only", ["backend/arp/api/main.py", "backend/tests/test_api.py"], "backend app"),
+    ("transition research agents", ["backend/arp/domains/transition/research.py",
+                                    "backend/tests/golden/transition_intel/cases.jsonl"], "backend app"),
     ("docs only", ["docs/superpowers/specs/2026-11-16-x-design.md", "README.md"], ""),
     (".claude only", [".claude/skills/steward/SKILL.md", ".claude/hooks/check.sh"], ""),
     ("mixed", ["backend/arp/api/main.py", "frontend/src/App.tsx", "docs/x.md"], "backend frontend app"),
