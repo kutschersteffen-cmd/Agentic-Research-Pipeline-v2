@@ -3,6 +3,25 @@
 from __future__ import annotations
 
 from arp.domains.transition.analysis import company_detail, lever_audit, plan_analysis
+from arp.domains.transition.assessments import (
+    export_csv,
+    get_assessment,
+    list_assessments,
+    propose_override,
+    ratify_override,
+    run_assessment,
+)
+from arp.domains.transition.audit import evidence_audit
+from arp.domains.transition.handoffs import (
+    compose_schema,
+    get_handoff,
+    handoff_grades,
+    handoff_programme,
+    live_grades,
+    publish_preset,
+    published_presets,
+    ratified_grades,
+)
 from arp.domains.transition.inputs import CompanyInputs, save_inputs
 from arp.domains.transition.overlays import (
     barrier_matrix,
@@ -54,8 +73,8 @@ DOMAIN_NAME = "transition"
 
 __all__ = [
     "BARRIER_RUN_TYPE",
-    "DOMAIN_NAME",
     "CompanyInputs",
+    "DOMAIN_NAME",
     "Ratings",
     "RunTransitionSource",
     "ScorecardDefinition",
@@ -67,6 +86,7 @@ __all__ = [
     "cell_history",
     "check_benchmarks",
     "check_rule_book",
+    "compose_schema",
     "company_detail",
     "create_project",
     "create_scorecard",
@@ -76,13 +96,21 @@ __all__ = [
     "document",
     "draft_for_session",
     "evaluate_scorecard",
+    "evidence_audit",
+    "export_csv",
     "extract",
+    "get_assessment",
+    "get_handoff",
     "get_project",
     "get_scorecard",
+    "handoff_grades",
+    "handoff_programme",
     "indicators",
+    "list_assessments",
     "lever_audit",
     "list_projects",
     "list_scorecards",
+    "live_grades",
     "load_benchmarks",
     "load_draft_golden_cases",
     "new_version",
@@ -92,12 +120,18 @@ __all__ = [
     "propose_cell",
     "propose_criterion",
     "propose_indicator",
+    "propose_override",
     "propose_pathway",
+    "publish_preset",
+    "published_presets",
+    "ratified_grades",
     "ratify_cell",
     "ratify_criterion",
     "ratify_indicator",
+    "ratify_override",
     "ratify_pathway",
     "ratify_version",
+    "run_assessment",
     "save_inputs",
     "score_draft_golden",
     "search",

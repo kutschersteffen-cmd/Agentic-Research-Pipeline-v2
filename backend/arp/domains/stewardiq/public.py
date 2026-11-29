@@ -7,6 +7,7 @@ from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from arp.rfp.store import project_out, project_summaries, questions_of
 from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
+from arp.stewardship.sample import load_sample
 from arp.stewardship.trigger_store import TriggerStore
 from arp.stewardship.universe import HouseBuild, from_portfolio, start_fill, wait_for_fill
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
@@ -24,6 +25,7 @@ __all__ = [
     "TriggerStore",
     "check_approval",
     "from_portfolio",
+    "load_sample",
     "normalize_actor_id",
     "project_out",
     "project_summaries",
