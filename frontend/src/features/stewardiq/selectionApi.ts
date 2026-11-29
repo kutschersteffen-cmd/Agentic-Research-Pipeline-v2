@@ -6,7 +6,6 @@ type S = components["schemas"];
 export type Candidate = S["SelCandidate"];
 export type Dossier = S["SelDossier"];
 export type DossierProgramme = S["SelDossierProgramme"];
-export type Review = S["SelReview"];
 export type LifecycleEvent = S["SelEvent"];
 export type Action = S["SelAction"];
 export type ActionKind = Action["action"];
