@@ -411,8 +411,9 @@ the unit test suite).
 ## Bank Jupyter (Vertex)
 
 ARP on one port inside a JupyterLab, reached through Jupyter Server Proxy, with
-Gemini on Vertex AI and Postgres as a separate service. No Docker, no Vite dev
-server, no API key.
+Gemini on Vertex AI. One command starts Postgres (optional), the database
+migrations, the exploration sandbox, the API with the built frontend, and the
+background worker. No Docker, no Vite dev server, no API key.
 
 `backend/.env`:
 
@@ -427,7 +428,11 @@ ARP_LLM_VERIFIER_MODEL=gemini-3.6-flash
 ARP_GEMINI_FALLBACK_MODEL=gemini-3.6-flash
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-3.6-flash
 
+# Postgres: either your own server ...
 ARP_POSTGRES_DSN=postgresql+psycopg://<user>:<password>@<host>:5432/arp
+# ... or one `up` runs itself, data in ~/.arp (ARP_LAUNCH_HOME), Unix socket only, sets ARP_POSTGRES_DSN:
+# ARP_LAUNCH_POSTGRES=conda     # postgresql + pgvector from conda-forge (environment.jupyter.yml)
+# ARP_LAUNCH_POSTGRES=pgserver  # fallback: `pip install pgserver`, needs Python 3.12 or older
 
 # Real sign-in: the two lines `scripts/launch_jupyter.sh users` prints. `up` refuses to start without them.
 ARP_AUTH_MODE=local
@@ -444,19 +449,47 @@ inside the backend process, with no container or service. NLI needs the `models`
 extra (`pip install -e "backend[models]"`); without it each company × activity
 pair goes to the debate as if the funnel were off.
 
-Packages come from your Artifactory: point pip and npm at it once
-(`pip config set global.index-url <artifactory-pypi-url>`,
-`npm config set registry <artifactory-npm-url>`), then
-`pip install -e backend` and `npm ci` in `frontend/`.
+Packages come from your Artifactory: point conda, pip and npm at it once
+(`conda config --add channels <artifactory-conda-forge-url>`,
+`pip config set global.index-url <artifactory-pypi-url>`,
+`npm config set registry <artifactory-npm-url>`), then:
+
+```bash
+conda env create -f environment.jupyter.yml   # Python 3.14, Node 22, Postgres 16 + pgvector, pystemmer
+conda activate arp-jupyter
+pip install -e "backend[all,postgres]"
+```
+
+`up` runs `npm ci` in `sandbox/` the first time. The frontend needs no build
+there: download `arp-frontend-<tag>.tar.gz` from the GitHub release of the tag
+you run and unpack it with `tar -xzf arp-frontend-<tag>.tar.gz -C frontend`.
+A `frontend/dist` with its `RELEASE` file is served as it is (`up` says so when
+it is from another commit than the checkout); without one, `up` builds the
+frontend with `npm ci` in `frontend/`.
+
+**Python version.** 3.14 and 3.12 both run the full backend test suite in CI.
+On 3.14 take `pystemmer` from conda-forge (the environment file does): PyPI has
+no 3.14 wheel of the version ARP needs, so pip would need a C compiler.
+`pgserver` exists only up to 3.12, so the `pgserver` fallback needs
+`python=3.12` in the environment file.
+
+**Models offline.** The backend loads its embedding, rerank and NLI models
+itself. Where the workspace reaches huggingface.co (or a mirror in
+`HF_ENDPOINT`), run `scripts/launch_jupyter.sh models` once: it downloads them
+to `~/.arp/models` (about 2 GB). Otherwise run it on a machine that can, and
+copy `~/.arp/models` across. `up` starts everything with `HF_HUB_OFFLINE=1`,
+so nothing tries huggingface.co during the demo; `check` lists each model.
+`ARP_LAUNCH_MODELS` names other registry keys (`backend/arp/models/registry.json`).
 
 Create the sign-in tokens once, add the two lines the command prints to
 `backend/.env` (as in the block above), then start, check, stop:
 
 ```bash
 scripts/launch_jupyter.sh users   # writes config/users.json: two approvers, prints their tokens
-scripts/launch_jupyter.sh up      # migrates the database, builds the frontend if it is stale, prints the URL
-scripts/launch_jupyter.sh check   # 8 lines; each should start with "ok" (or "skip" for an unset GPU service)
-scripts/launch_jupyter.sh down
+scripts/launch_jupyter.sh models  # once: the offline model cache
+scripts/launch_jupyter.sh up      # Postgres, migrations, sandbox, API (builds the frontend if stale), worker; prints the URL
+scripts/launch_jupyter.sh check   # one line per check; each should start with "ok" (or "skip" for an unset GPU service)
+scripts/launch_jupyter.sh down    # stops them all, Postgres too when `up` started it
 ```
 
 `up` prints the path to open, `/user/<id>/proxy/8000/`, after your Jupyter
@@ -481,7 +514,15 @@ visible, else CPU), `cpu`, or `cuda` (fails with a clear error when there is no 
 `ARP_LLM_VERIFIER_MODEL` with no other provider available, so a model your
 project cannot reach shows as `FAIL` instead of being replaced quietly. It also
 downloads `ARP_PREFLIGHT_FETCH_URL` to prove the machine can fetch company
-documents. Logs: `${TMPDIR:-/tmp}/arp-jupyter/api.log`.
+documents. After the eight app checks come `worker`, `sandbox` and one
+`model cache` line per model. Logs: `${TMPDIR:-/tmp}/arp-jupyter/` (`api.log`,
+`worker.log`, `sandbox.log`, `postgres.log`).
+
+**Sandbox and worker.** The sandbox runs model-written code for explorations
+on port 8790, and only the API reaches it. Without Deno it runs JavaScript
+only (Tier A) and says `tier python off` in `sandbox.log`.
+`ARP_LAUNCH_SANDBOX=off` starts none. The worker runs the schedulers and
+queued plans; the API does not.
 
 **Run modes.** On the Extraction screen, use **Normal** mode: it asks for
 Claude models, which the two fallback settings above turn into your Gemini
