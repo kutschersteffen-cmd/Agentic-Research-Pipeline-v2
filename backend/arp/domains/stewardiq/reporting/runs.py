@@ -130,13 +130,15 @@ def ratify(dsn: str, run_id: str, *, approver_id: str, approver_role: str, block
             raise StyleGateBlocked(
                 f"E8 style gate: {len(flags)} flagged phrase(s); edit the text and save a new draft before ratifying"
             )
-        s.execute(
+        done = s.execute(
             text(
                 "UPDATE stw_report_runs SET status = 'ratified', ratified_by = :a, approved_by = :a, ratified_at = :t, "
-                "e8_style_status = 'clean', e8_style_flags = '[]'::jsonb WHERE report_run_id = :id"
+                "e8_style_status = 'clean', e8_style_flags = '[]'::jsonb WHERE report_run_id = :id AND status = 'draft'"
             ),
             {"a": approver, "t": datetime.now(UTC), "id": run_id},
         )
+        if done.rowcount == 0:  # a concurrent ratify won the race
+            raise RunConflict(f"Report run {run_id} is already ratified")
         return _run(_get(s, run_id), full=False)
 
 

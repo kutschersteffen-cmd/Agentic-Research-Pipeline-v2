@@ -84,7 +84,7 @@ describe("Layer A ledger", () => {
     stub("analyst");
     mount();
     expect(await screen.findByText("Alpha Steel")).toBeTruthy();
-    expect(screen.getByText(/50 columns · 2 rows · 1 held/)).toBeTruthy();
+    expect(screen.getByText("50 columns · 2 rows · 1 held · 1 dialogue excluded")).toBeTruthy();
     expect(screen.getByText("withheld")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download CSV" })).toBeTruthy();
   });

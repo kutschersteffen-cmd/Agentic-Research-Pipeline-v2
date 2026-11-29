@@ -50,7 +50,7 @@ function LayerA({ role }: { role: string }) {
         )}
         {d && (
           <span className="muted" role="status">
-            {d.column_count} columns · {d.row_count} rows · {d.masked_l3_count} held · {d.excluded_dialogues_count} dialogues excluded
+            {d.column_count} columns · {d.row_count} rows · {d.masked_l3_count} held · {d.excluded_dialogues_count} {d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} excluded
           </span>
         )}
         <button className="secondary" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}>

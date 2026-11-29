@@ -133,6 +133,19 @@ def test_ac46_seed_needs_six_companies(monkeypatch):
         assert _rows(dsn, "SELECT count(*) FROM stw_engagements WHERE source = 'voice_demo'") == [(0,)]
 
 
+@needs_pg
+def test_seed_reruns_after_activities_were_logged(db, monkeypatch):
+    assert _seed(monkeypatch, db).exit_code == 0
+    engine = create_engine(db, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO stw_activities (activity_id, source, engagement_id, objective_id) "
+                          "VALUES ('act_demo', 'manual', 'voice_demo_1', 'voice_demo_1_o1')"))
+    engine.dispose()
+    res = _seed(monkeypatch, db)
+    assert res.exit_code == 0, res.output
+    assert _rows(db, "SELECT count(*) FROM stw_activities WHERE activity_id = 'act_demo'") == [(0,)]
+
+
 # --- Layer A (AC-1 to AC-12, AC-58) ---
 
 
@@ -298,6 +311,27 @@ def test_ac24_ac25_flagged_and_blank(api):
     before = len(api("GET", "/layer-b/runs", "tv").json()["runs"])
     assert _save(api, "ta", "   ").status_code == 422
     assert len(api("GET", "/layer-b/runs", "tv").json()["runs"]) == before
+
+
+@needs_pg
+def test_ratify_loses_a_race_with_409(api, db, monkeypatch):
+    from arp.domains.stewardiq.reporting import runs
+
+    rid = _save(api, "ta").json()["report_run_id"]
+    real = runs.check_approval
+
+    def other_approver_first(**kw):
+        engine = create_engine(db, poolclass=pool.NullPool)
+        with engine.begin() as conn:  # a second request ratifies between our read and our update
+            conn.execute(text("UPDATE stw_report_runs SET status = 'ratified', ratified_by = 'approver2', "
+                              "approved_by = 'approver2', ratified_at = now() WHERE report_run_id = :i"), {"i": rid})
+        engine.dispose()
+        return real(**kw)
+
+    monkeypatch.setattr(runs, "check_approval", other_approver_first)
+    r = api("POST", f"/layer-b/runs/{rid}/ratify", "tp1")
+    assert r.status_code == 409 and r.json()["detail"] == f"Report run {rid} is already ratified"
+    assert _rows(db, "SELECT ratified_by FROM stw_report_runs WHERE report_run_id = :i", i=rid) == [("approver2",)]
 
 
 @needs_pg

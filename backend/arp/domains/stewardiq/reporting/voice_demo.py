@@ -20,12 +20,27 @@ ROWS: tuple[tuple[str, str, str, int | None, str | None], ...] = (
     ("Dialogue", "Transparency", "Explain the approach to supply-chain human rights audits.", 1, "Not Required"),
 )
 _DEMO_ENG = "SELECT engagement_id FROM stw_engagements WHERE source = :src"
+_DEMO_OBJ = f"SELECT objective_id FROM stw_objectives WHERE engagement_id IN ({_DEMO_ENG})"
+_DEMO_CO = "SELECT company_id FROM stw_companies WHERE source = :src"
+# Rows users added to the demo engagements since the last seed (activities, commitments, ...), in FK order.
+_CHILDREN = (
+    ("stw_objective_vote_links", "objective_id", _DEMO_OBJ),
+    ("stw_activities", "objective_id", _DEMO_OBJ),
+    ("stw_commitments", "objective_id", _DEMO_OBJ),
+    *((t, "engagement_id", _DEMO_ENG) for t in (
+        "stw_evidence_assessments", "stw_activities", "stw_commitments", "stw_transitions",
+        "stw_watch_topics", "stw_evidence_suggestions", "stw_client_exceptions",
+    )),
+    ("stw_objectives", "engagement_id", _DEMO_ENG),
+    ("stw_contacts", "company_id", _DEMO_CO),
+    ("stw_evidence_suggestions", "company_id", _DEMO_CO),
+)
 
 
 def _purge(s) -> None:
     p = {"src": SOURCE}
-    s.execute(text(f"DELETE FROM stw_evidence_assessments WHERE engagement_id IN ({_DEMO_ENG})"), p)
-    s.execute(text(f"DELETE FROM stw_objectives WHERE engagement_id IN ({_DEMO_ENG})"), p)
+    for table, col, sub in _CHILDREN:
+        s.execute(text(f"DELETE FROM {table} WHERE {col} IN ({sub})"), p)
     s.execute(text("DELETE FROM stw_engagements WHERE source = :src"), p)
     s.execute(text("DELETE FROM stw_companies WHERE source = :src"), p)
 
