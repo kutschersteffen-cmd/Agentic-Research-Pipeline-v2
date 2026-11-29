@@ -4258,6 +4258,250 @@
     "title": "CompanyError",
     "type": "object"
    },
+   "CompanyExposure": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyExposureRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "thresholds": {
+      "$ref": "#/components/schemas/ExposureThresholds"
+     }
+    },
+    "required": [
+     "run_id",
+     "thresholds",
+     "rows"
+    ],
+    "title": "CompanyExposure",
+    "type": "object"
+   },
+   "CompanyExposureActivity": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "activity_name": {
+      "title": "Activity Name",
+      "type": "string"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "relation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Relation"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "verdict": {
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_id",
+     "activity_name",
+     "verdict",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "relation",
+     "role"
+    ],
+    "title": "CompanyExposureActivity",
+    "type": "object"
+   },
+   "CompanyExposureRow": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyExposureActivity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "momentum": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Momentum"
+     },
+     "momentum_band": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Momentum Band"
+     },
+     "momentum_signals": {
+      "$ref": "#/components/schemas/MomentumSignals"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needs_check": {
+      "title": "Needs Check",
+      "type": "boolean"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Basis"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "tier": {
+      "title": "Tier",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "tier",
+     "share",
+     "share_low",
+     "share_high",
+     "share_basis",
+     "momentum",
+     "momentum_band",
+     "momentum_signals",
+     "role",
+     "needs_check",
+     "activities"
+    ],
+    "title": "CompanyExposureRow",
+    "type": "object"
+   },
    "CompanyFactRow": {
     "properties": {
      "basis": {
@@ -7052,6 +7296,11 @@
       ],
       "title": "Companies"
      },
+     "fetch": {
+      "default": true,
+      "title": "Fetch",
+      "type": "boolean"
+     },
      "universe_path": {
       "anyOf": [
        {
@@ -7523,6 +7772,29 @@
      "revenue_meur"
     ],
     "title": "ExposureItem",
+    "type": "object"
+   },
+   "ExposureThresholds": {
+    "properties": {
+     "majority": {
+      "title": "Majority",
+      "type": "number"
+     },
+     "partial": {
+      "title": "Partial",
+      "type": "number"
+     },
+     "pure_play": {
+      "title": "Pure Play",
+      "type": "number"
+     }
+    },
+    "required": [
+     "pure_play",
+     "majority",
+     "partial"
+    ],
+    "title": "ExposureThresholds",
     "type": "object"
    },
    "FactStatus": {
@@ -9577,6 +9849,44 @@
     "title": "LifecycleStage",
     "type": "string"
    },
+   "LightScanScheduleConfig": {
+    "properties": {
+     "enabled": {
+      "default": false,
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "interval_hours": {
+      "default": 24.0,
+      "title": "Interval Hours",
+      "type": "number"
+     },
+     "last_scan_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Scan Id"
+     },
+     "next_run_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Run At"
+     }
+    },
+    "title": "LightScanScheduleConfig",
+    "type": "object"
+   },
    "LinkRule": {
     "description": "An analyst's (or Scope 6's LLM) link of a company or taxonomy activity to value-chain nodes, stored as\nEXIOBASE sector names or region + sector names, never node ids. docs/superpowers/specs/2026-10-27-value-chain-links-overlays-design.md",
     "properties": {
@@ -9793,6 +10103,50 @@
      "source_notes"
     ],
     "title": "MergeResponse",
+    "type": "object"
+   },
+   "MomentumSignals": {
+    "properties": {
+     "capex": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex"
+     },
+     "mentions": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mentions"
+     },
+     "rd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rd"
+     }
+    },
+    "required": [
+     "rd",
+     "capex",
+     "mentions"
+    ],
+    "title": "MomentumSignals",
     "type": "object"
    },
    "MonthlyRunRequest": {
@@ -16013,6 +16367,112 @@
      "shock_meur"
     ],
     "title": "ShockedNode",
+    "type": "object"
+   },
+   "SignalHealthResponse": {
+    "properties": {
+     "scans": {
+      "items": {
+       "$ref": "#/components/schemas/SignalScan"
+      },
+      "title": "Scans",
+      "type": "array"
+     }
+    },
+    "required": [
+     "scans"
+    ],
+    "title": "SignalHealthResponse",
+    "type": "object"
+   },
+   "SignalScan": {
+    "properties": {
+     "fetch_failures": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Fetch Failures",
+      "type": "object"
+     },
+     "finished_at": {
+      "title": "Finished At",
+      "type": "string"
+     },
+     "items_fetched": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Items Fetched",
+      "type": "object"
+     },
+     "items_new": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Items New",
+      "type": "object"
+     },
+     "kind": {
+      "enum": [
+       "light",
+       "full"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "lag_hours": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Lag Hours",
+      "type": "object"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "scan_id": {
+      "title": "Scan Id",
+      "type": "string"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "unclustered_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unclustered Share"
+     }
+    },
+    "required": [
+     "kind",
+     "started_at",
+     "finished_at",
+     "items_fetched",
+     "items_new"
+    ],
+    "title": "SignalScan",
     "type": "object"
    },
    "SkippedUpload": {
@@ -24462,6 +24922,111 @@
     ]
    }
   },
+  "/api/emerging-themes/health": {
+   "get": {
+    "operationId": "get_signal_health_api_emerging_themes_health_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 10,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignalHealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Signal Health",
+    "tags": [
+     "emerging-themes"
+    ]
+   }
+  },
+  "/api/emerging-themes/light-scan-schedule": {
+   "get": {
+    "operationId": "get_light_scan_schedule_api_emerging_themes_light_scan_schedule_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LightScanScheduleConfig"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Light Scan Schedule",
+    "tags": [
+     "emerging-themes"
+    ]
+   },
+   "put": {
+    "operationId": "update_light_scan_schedule_api_emerging_themes_light_scan_schedule_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LightScanScheduleConfig"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LightScanScheduleConfig"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Light Scan Schedule",
+    "tags": [
+     "emerging-themes"
+    ]
+   }
+  },
   "/api/emerging-themes/runs": {
    "post": {
     "description": "Manual trigger: scan public news/filings/regulatory flow across the\ngiven (or referenced) universe for emerging themes. Uses the exact\nsame pipeline the automatic schedule uses.",
@@ -32636,6 +33201,9 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "description": "Not allowed to approve"
+     },
      "422": {
       "content": {
        "application/json": {
@@ -34969,6 +35537,49 @@
      }
     },
     "summary": "Start Theme Run",
+    "tags": [
+     "themes"
+    ]
+   }
+  },
+  "/api/themes/runs/{run_id}/exposure": {
+   "get": {
+    "description": "One row per company of a theme run: revenue share, momentum, tier and role; computed on read.",
+    "operationId": "get_company_exposure_api_themes_runs__run_id__exposure_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyExposure"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Exposure",
     "tags": [
      "themes"
     ]
