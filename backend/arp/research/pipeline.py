@@ -108,6 +108,7 @@ async def _match_company(
             company_sectors=company_sectors,
             funnel_thresholds=funnel_thresholds,
             funnel_query=funnel_query(theme, activity) if funnel_thresholds is not None else None,
+            phrase_hits=theme.kind == "risk",
         )
         matches.append(match)
         usages.extend(activity_usages)
