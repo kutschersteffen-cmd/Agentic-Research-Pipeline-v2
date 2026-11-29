@@ -104,10 +104,11 @@ function parsePath(pathname: string): { tab: TabId; params: string[] } {
 }
 
 /** `#/agent/<plan_id>` selects a plan, `#/agent/ask/<thread_id>` an ask thread, `#/agent/exploration/<id>` an
- * exploration, `#/agent/refine/<kind>/<doc_id>` a Refine thread and `#/agent/refine` the Refine picker. */
+ * exploration, `#/agent/presentation/<report_id>` a Present thread, `#/agent/refine/<kind>/<doc_id>` a Refine thread and
+ * `#/agent/refine` the Refine picker. */
 function agentSelection(params: string[]): Selection {
   if (params[0] === "refine") return { kind: "refine", id: params[1] && params[2] ? `${params[1]}/${params[2]}` : "" };
-  if (params[0] === "ask" || params[0] === "exploration") return params[1] ? { kind: params[0], id: params[1] } : null;
+  if (params[0] === "ask" || params[0] === "exploration" || params[0] === "presentation") return params[1] ? { kind: params[0], id: params[1] } : null;
   return params[0] ? { kind: "plan", id: params[0] } : null;
 }
 
@@ -317,7 +318,7 @@ function App() {
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagement" && <EngagementDashboard />}
-        {active === "reporting" && <ReportBuilder />}
+        {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
