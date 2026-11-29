@@ -21,7 +21,9 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
+  ["stewardiq/monitor", "#/portfolioMonitor"],
   ["stewardiq/triage", "#/triage"],
+  ["stewardiq/selection", "#/selection"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
 ];
 
@@ -29,6 +31,7 @@ const RETIRED: [string, string][] = [
 const MOVED: [string, string][] = [
   ["plans", "agent"],
   ["stewardiq/war-room", "issuerWarRoom"],
+  ["stewardiq/overlay", "stewardship/mandates"],
 ];
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. */

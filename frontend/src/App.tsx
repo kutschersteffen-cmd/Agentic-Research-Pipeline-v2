@@ -28,6 +28,7 @@ import {
   PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
+  SelectionWorkbench,
   StewardWorkflow,
   TriageInbox,
 } from "./features/stewardiq";
@@ -71,6 +72,7 @@ const TABS = [
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
+  { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
   { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
@@ -326,6 +328,7 @@ function App() {
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
+        {active === "selection" && <SelectionWorkbench />}
         {active === "engagement" && <EngagementDashboard />}
         {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}

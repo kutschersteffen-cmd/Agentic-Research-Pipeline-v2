@@ -20764,6 +20764,844 @@
     "title": "SectorCode",
     "type": "object"
    },
+   "SelAction": {
+    "properties": {
+     "action": {
+      "enum": [
+       "INCLUDE",
+       "CONTINUE",
+       "TERMINATE",
+       "DECLINE_MONITOR"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "exit_reason_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exit Reason Code"
+     },
+     "non_selection_rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Non Selection Rationale"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "promoted_expectation_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Promoted Expectation Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "programme_id",
+     "action"
+    ],
+    "title": "SelAction",
+    "type": "object"
+   },
+   "SelAssessment": {
+    "properties": {
+     "assessed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessed At"
+     },
+     "assessed_by": {
+      "title": "Assessed By",
+      "type": "string"
+     },
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "assessment_summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessment Summary"
+     },
+     "expectation_id": {
+      "title": "Expectation Id",
+      "type": "string"
+     },
+     "observed_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observed Value"
+     },
+     "source_kind": {
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "expectation_id",
+     "status",
+     "source_kind",
+     "observed_value",
+     "assessment_summary",
+     "assessed_by",
+     "assessed_at"
+    ],
+    "title": "SelAssessment",
+    "type": "object"
+   },
+   "SelAssessmentRequest": {
+    "properties": {
+     "assessment_summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessment Summary"
+     },
+     "expectation_id": {
+      "title": "Expectation Id",
+      "type": "string"
+     },
+     "observed_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observed Value"
+     },
+     "status": {
+      "enum": [
+       "Met",
+       "Partial",
+       "Gap",
+       "Broken",
+       "No Data"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "expectation_id",
+     "status"
+    ],
+    "title": "SelAssessmentRequest",
+    "type": "object"
+   },
+   "SelCandidate": {
+    "properties": {
+     "active_programmes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Active Programmes",
+      "type": "array"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "exposure_eur": {
+      "title": "Exposure Eur",
+      "type": "number"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "open_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SelReviewSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "country",
+     "exposure_eur",
+     "active_programmes",
+     "open_review"
+    ],
+    "title": "SelCandidate",
+    "type": "object"
+   },
+   "SelCandidatesResponse": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/SelCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "queue": {
+      "title": "Queue",
+      "type": "string"
+     }
+    },
+    "required": [
+     "queue",
+     "count",
+     "candidates"
+    ],
+    "title": "SelCandidatesResponse",
+    "type": "object"
+   },
+   "SelDossier": {
+    "properties": {
+     "company": {
+      "$ref": "#/components/schemas/SelCandidate"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/SelEvent"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "open_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SelReview"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "programmes": {
+      "items": {
+       "$ref": "#/components/schemas/SelDossierProgramme"
+      },
+      "title": "Programmes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company",
+     "programmes",
+     "history",
+     "open_review"
+    ],
+    "title": "SelDossier",
+    "type": "object"
+   },
+   "SelDossierExpectation": {
+    "properties": {
+     "ambition_level": {
+      "title": "Ambition Level",
+      "type": "string"
+     },
+     "assessed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessed At"
+     },
+     "assessed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessed By"
+     },
+     "assessment_summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessment Summary"
+     },
+     "display_order": {
+      "title": "Display Order",
+      "type": "integer"
+     },
+     "expectation_id": {
+      "title": "Expectation Id",
+      "type": "string"
+     },
+     "expectation_rule": {
+      "title": "Expectation Rule",
+      "type": "string"
+     },
+     "observed_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observed Value"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "expectation_id",
+     "programme_id",
+     "title",
+     "expectation_rule",
+     "ambition_level",
+     "display_order",
+     "status",
+     "observed_value",
+     "assessment_summary",
+     "assessed_by",
+     "assessed_at"
+    ],
+    "title": "SelDossierExpectation",
+    "type": "object"
+   },
+   "SelDossierProgramme": {
+    "properties": {
+     "active": {
+      "title": "Active",
+      "type": "boolean"
+     },
+     "expectations": {
+      "items": {
+       "$ref": "#/components/schemas/SelDossierExpectation"
+      },
+      "title": "Expectations",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "active",
+     "expectations"
+    ],
+    "title": "SelDossierProgramme",
+    "type": "object"
+   },
+   "SelEvent": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "actor_id": {
+      "title": "Actor Id",
+      "type": "string"
+     },
+     "effective_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective At"
+     },
+     "exit_reason_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exit Reason Code"
+     },
+     "lifecycle_event_id": {
+      "title": "Lifecycle Event Id",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "review_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Id"
+     },
+     "validator_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Validator Id"
+     }
+    },
+    "required": [
+     "lifecycle_event_id",
+     "programme_id",
+     "action",
+     "exit_reason_code",
+     "actor_id",
+     "validator_id",
+     "review_id",
+     "effective_at"
+    ],
+    "title": "SelEvent",
+    "type": "object"
+   },
+   "SelExpectation": {
+    "properties": {
+     "ambition_level": {
+      "title": "Ambition Level",
+      "type": "string"
+     },
+     "display_order": {
+      "title": "Display Order",
+      "type": "integer"
+     },
+     "expectation_id": {
+      "title": "Expectation Id",
+      "type": "string"
+     },
+     "expectation_rule": {
+      "title": "Expectation Rule",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "expectation_id",
+     "programme_id",
+     "title",
+     "expectation_rule",
+     "ambition_level",
+     "display_order"
+    ],
+    "title": "SelExpectation",
+    "type": "object"
+   },
+   "SelNewExpectationRequest": {
+    "properties": {
+     "ambition_level": {
+      "default": "Operational",
+      "enum": [
+       "Transparency",
+       "Operational",
+       "Strategic"
+      ],
+      "title": "Ambition Level",
+      "type": "string"
+     },
+     "expectation_rule": {
+      "title": "Expectation Rule",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "expectation_rule"
+    ],
+    "title": "SelNewExpectationRequest",
+    "type": "object"
+   },
+   "SelProgramme": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "expectations": {
+      "items": {
+       "$ref": "#/components/schemas/SelExpectation"
+      },
+      "title": "Expectations",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "description",
+     "expectations"
+    ],
+    "title": "SelProgramme",
+    "type": "object"
+   },
+   "SelProgrammesResponse": {
+    "properties": {
+     "programmes": {
+      "items": {
+       "$ref": "#/components/schemas/SelProgramme"
+      },
+      "title": "Programmes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "programmes"
+    ],
+    "title": "SelProgrammesResponse",
+    "type": "object"
+   },
+   "SelRatifyResponse": {
+    "properties": {
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/SelEvent"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "ratified_by": {
+      "title": "Ratified By",
+      "type": "string"
+     },
+     "review_id": {
+      "title": "Review Id",
+      "type": "string"
+     },
+     "review_status": {
+      "title": "Review Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "review_id",
+     "review_status",
+     "ratified_by",
+     "events"
+    ],
+    "title": "SelRatifyResponse",
+    "type": "object"
+   },
+   "SelReview": {
+    "properties": {
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/SelAction"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "analyst_id": {
+      "title": "Analyst Id",
+      "type": "string"
+     },
+     "coalition_role": {
+      "title": "Coalition Role",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "exposure_eur_snapshot": {
+      "title": "Exposure Eur Snapshot",
+      "type": "number"
+     },
+     "four_eyes_required": {
+      "title": "Four Eyes Required",
+      "type": "boolean"
+     },
+     "interaction_class": {
+      "title": "Interaction Class",
+      "type": "string"
+     },
+     "rationale_memo": {
+      "title": "Rationale Memo",
+      "type": "string"
+     },
+     "review_id": {
+      "title": "Review Id",
+      "type": "string"
+     },
+     "review_status": {
+      "title": "Review Status",
+      "type": "string"
+     },
+     "review_type": {
+      "title": "Review Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "review_id",
+     "company_uuid",
+     "review_type",
+     "review_status",
+     "analyst_id",
+     "four_eyes_required",
+     "interaction_class",
+     "coalition_role",
+     "rationale_memo",
+     "exposure_eur_snapshot",
+     "actions",
+     "created_at"
+    ],
+    "title": "SelReview",
+    "type": "object"
+   },
+   "SelReviewSummary": {
+    "properties": {
+     "action_count": {
+      "title": "Action Count",
+      "type": "integer"
+     },
+     "analyst_id": {
+      "title": "Analyst Id",
+      "type": "string"
+     },
+     "four_eyes_required": {
+      "title": "Four Eyes Required",
+      "type": "boolean"
+     },
+     "review_id": {
+      "title": "Review Id",
+      "type": "string"
+     },
+     "review_status": {
+      "title": "Review Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "review_id",
+     "review_status",
+     "analyst_id",
+     "four_eyes_required",
+     "action_count"
+    ],
+    "title": "SelReviewSummary",
+    "type": "object"
+   },
+   "SelStageRequest": {
+    "properties": {
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/SelAction"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "coalition_role": {
+      "default": "N/A (Individual)",
+      "enum": [
+       "N/A (Individual)",
+       "Lead Engager",
+       "Co-Lead",
+       "Active Participant",
+       "Passive Signatory"
+      ],
+      "title": "Coalition Role",
+      "type": "string"
+     },
+     "interaction_class": {
+      "default": "Engagement",
+      "enum": [
+       "Engagement",
+       "Dialogue"
+      ],
+      "title": "Interaction Class",
+      "type": "string"
+     },
+     "rationale_memo": {
+      "default": "",
+      "title": "Rationale Memo",
+      "type": "string"
+     },
+     "review_type": {
+      "default": "initial_inclusion",
+      "enum": [
+       "initial_inclusion",
+       "periodic_continuation",
+       "ad_hoc_trigger",
+       "termination_review"
+      ],
+      "title": "Review Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "actions"
+    ],
+    "title": "SelStageRequest",
+    "type": "object"
+   },
+   "SelWithdrawResponse": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "withdrawn": {
+      "title": "Withdrawn",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "withdrawn"
+    ],
+    "title": "SelWithdrawResponse",
+    "type": "object"
+   },
    "SelectedElsewhere": {
     "properties": {
      "label": {
@@ -40520,6 +41358,372 @@
      }
     },
     "summary": "Get War Room",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/candidates": {
+   "get": {
+    "operationId": "get_candidates_api_stewardship_lifecycle_candidates_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "queue",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "title": "Queue",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Search",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "maximum": 1000,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelCandidatesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Candidates",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/programmes": {
+   "get": {
+    "operationId": "get_programmes_api_stewardship_lifecycle_programmes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelProgrammesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Programmes",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/programmes/{programme_id}/expectations": {
+   "post": {
+    "operationId": "post_expectation_api_stewardship_lifecycle_programmes__programme_id__expectations_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "programme_id",
+      "required": true,
+      "schema": {
+       "title": "Programme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SelNewExpectationRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelExpectation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Expectation",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/{company_uuid}/assessments": {
+   "post": {
+    "operationId": "post_assessment_api_stewardship_lifecycle__company_uuid__assessments_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SelAssessmentRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelAssessment"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Assessment",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/{company_uuid}/dossier": {
+   "get": {
+    "operationId": "get_dossier_api_stewardship_lifecycle__company_uuid__dossier_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelDossier"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dossier",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/{company_uuid}/ratify": {
+   "post": {
+    "operationId": "post_ratify_api_stewardship_lifecycle__company_uuid__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelRatifyResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Ratify",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/lifecycle/{company_uuid}/stage": {
+   "delete": {
+    "operationId": "delete_stage_api_stewardship_lifecycle__company_uuid__stage_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelWithdrawResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Stage",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_stage_api_stewardship_lifecycle__company_uuid__stage_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SelStageRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelReview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Stage",
     "tags": [
      "stewardship"
     ]
