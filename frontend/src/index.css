@@ -1960,6 +1960,9 @@ a.vc-box:hover { border-color: var(--text); }
 .filter-chip:hover:not(:disabled, [aria-pressed="true"]) { color: var(--text); background: var(--well); }
 .filter-chip[aria-pressed="true"], .filter-chip[aria-pressed="true"]:hover { background: var(--accent-tint); border-color: color-mix(in srgb, var(--text) 28%, transparent); color: var(--text); }
 .filter-chip:disabled { cursor: not-allowed; }
+/* Theme risk region: the active exposure filter must read clearly on a projector. */
+.risk-filter .filter-chip[aria-pressed="true"], .risk-filter .filter-chip[aria-pressed="true"]:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.risk-exposure .badge { white-space: nowrap; }
 @media (max-width: 1024px) { .filter-chip { height: 44px; } }
 .argus-waiting h2 { margin-top: 0; }
 .argus-waiting-total { font-size: 2.5rem; font-weight: 500; line-height: 1; margin: 0 0 var(--s-3); font-variant-numeric: tabular-nums; }

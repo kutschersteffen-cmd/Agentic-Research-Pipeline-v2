@@ -491,7 +491,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
       {error && <p className="error-text" role="alert">{error}</p>}
 
-      {runId && riskRunId === runId && <ThemeRiskRegion runId={runId} />}
+      {runId && riskRunId === runId && <ThemeRiskRegion runId={runId} results={results} />}
 
       {runId && (
         <section className="card">
