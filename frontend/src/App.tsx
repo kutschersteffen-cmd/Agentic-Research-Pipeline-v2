@@ -26,6 +26,7 @@ import {
   EngagementDashboard,
   ReportBuilder,
   RfpAnswers,
+  SelectionWorkbench,
   StewardWorkflow,
 } from "./features/stewardiq";
 import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
@@ -68,6 +69,7 @@ const TABS = [
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
+  { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
@@ -319,6 +321,7 @@ function App() {
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
+        {active === "selection" && <SelectionWorkbench />}
         {active === "engagement" && <EngagementDashboard />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
