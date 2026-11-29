@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.rfp.compare import compare
 from arp.rfp.detect import detect_questions
 from arp.rfp.documents import active as active_documents

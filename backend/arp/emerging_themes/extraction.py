@@ -3,7 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from arp.grounding import is_grounded
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.emerging_themes import ActionType, ContradictionType, ExtractedTag, MaterialityCategory, RawMention
 
 _SYSTEM_PROMPT = """\

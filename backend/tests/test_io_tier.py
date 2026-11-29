@@ -10,7 +10,7 @@ from typer.testing import CliRunner
 
 from arp.cli import app
 from arp.config import Settings
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.research.indirect_exposure.company_mapper import resolve_company_sector
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model

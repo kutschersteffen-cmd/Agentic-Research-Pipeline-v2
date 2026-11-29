@@ -6,11 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
+from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.documents import DocumentRegistry, StoredDocumentRef, derive_doc_id
 from arp.storage import parsed_content_cache
 from arp.storage.parsed_content_cache import ParsedContent, ParsedContentCache
 from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
-from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
 # Re-exported so every existing `from arp.storage.document_store import
 # derive_doc_id / ParsedContent / StoredDocumentRef` call site (local_files.py,

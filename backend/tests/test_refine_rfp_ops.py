@@ -9,7 +9,7 @@ import pytest
 
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.refine import turns
 from arp.refine.rfp_ops import apply_rfp_ops
 from arp.rfp.draft import Cited, DraftOut, FactCheck

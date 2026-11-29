@@ -15,6 +15,7 @@ from sqlalchemy import DateTime, func, inspect, select, text, true
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
+from arp.core.safe_path import safe_id
 from arp.db.postgres_models import (
     StwActivityModel,
     StwCommitmentModel,
@@ -50,7 +51,6 @@ from arp.schemas.engagement import (
     evidence_text,
     log_commitment_verified,
 )
-from arp.storage.safe_path import safe_id
 
 _LOCK = text("SELECT pg_advisory_xact_lock(hashtext('engagement:' || :id))")  # own keyspace, apart from publish/facts.py
 _FIELD_NAMES = {"occurred_at": "date"}  # column -> pydantic field, where they differ for client input

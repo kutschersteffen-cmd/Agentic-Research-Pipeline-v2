@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from arp.grounding import ground_citations
 from arp.ingestion.parsing import chunk_document
-from arp.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.authority_taxonomy.checklist import AUTHORITY_CHECKLIST, INDEX_RULES_CHECKLIST, ChecklistItem
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.authority_taxonomy import (
