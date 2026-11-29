@@ -5,12 +5,12 @@ import pytest
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import func, select
 
+from arp.db.postgres_models import StwEventModel
 from arp.db.session import transaction
 from arp.schemas.engagement import FirTheme
 from arp.stewardship.intake import ENGAGEMENT_COLUMNS, VOTE_COLUMNS, intake_engagements
 from arp.stewardship.intake_excel import read_workbook, template
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.postgres_models import StwEventModel
 
 
 def _data(typed=False):

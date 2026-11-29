@@ -16,6 +16,18 @@ from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
 from arp.core.safe_path import safe_id
+from arp.db.postgres_models import (
+    StwActivityModel,
+    StwCommitmentModel,
+    StwCompanyModel,
+    StwContactModel,
+    StwEngagementModel,
+    StwEventModel,
+    StwEvidenceSuggestionModel,
+    StwObjectiveModel,
+    StwTransitionModel,
+    StwWatchTopicModel,
+)
 from arp.db.session import transaction
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.engagement import (
@@ -38,18 +50,6 @@ from arp.schemas.engagement import (
     WatchTopic,
     evidence_text,
     log_commitment_verified,
-)
-from arp.storage.postgres_models import (
-    StwActivityModel,
-    StwCommitmentModel,
-    StwCompanyModel,
-    StwContactModel,
-    StwEngagementModel,
-    StwEventModel,
-    StwEvidenceSuggestionModel,
-    StwObjectiveModel,
-    StwTransitionModel,
-    StwWatchTopicModel,
 )
 
 _LOCK = text("SELECT pg_advisory_xact_lock(hashtext('engagement:' || :id))")  # own keyspace, apart from publish/facts.py

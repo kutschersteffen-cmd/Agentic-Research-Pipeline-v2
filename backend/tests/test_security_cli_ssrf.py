@@ -22,7 +22,7 @@ def _report(current: bool) -> dict:
 
 def _check(monkeypatch, dsn: str, current: bool):
     monkeypatch.setattr(db_cli, "get_settings", lambda: SimpleNamespace(postgres_dsn=dsn))
-    monkeypatch.setattr("arp.storage.postgres_schema.schema_report", lambda _dsn: _report(current))
+    monkeypatch.setattr("arp.db.postgres_schema.schema_report", lambda _dsn: _report(current))
     return runner.invoke(db_cli.db_app, ["check-postgres"])
 
 
@@ -49,7 +49,7 @@ def test_ac5_no_password_unchanged(monkeypatch):
 def test_check_postgres_unmatched_company_rows_hint(monkeypatch):
     report = {**_report(True), "unmatched_company_rows": {"published_facts": 2}}
     monkeypatch.setattr(db_cli, "get_settings", lambda: SimpleNamespace(postgres_dsn=DSN))
-    monkeypatch.setattr("arp.storage.postgres_schema.schema_report", lambda _dsn: report)
+    monkeypatch.setattr("arp.db.postgres_schema.schema_report", lambda _dsn: report)
     res = runner.invoke(db_cli.db_app, ["check-postgres"])
     assert res.exit_code == 0
     assert "published_facts=2 (matched by `arp db init-postgres` once the company exists)" in res.output

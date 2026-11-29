@@ -5,8 +5,8 @@ import numpy as np
 
 import arp.compute_client as client
 import arp.models.local as local
+from arp.core.model_registry import entry, model_header, provenance
 from arp.models.cache import cached
-from arp.models.registry import entry, model_header, provenance
 
 
 def classify(texts: list[str], labels: list[str],

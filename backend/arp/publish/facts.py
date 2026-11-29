@@ -1,6 +1,6 @@
 """Published facts, releases and outbox events, plus the pure versioning
 rule (E72), and the Postgres store. sqlalchemy is imported lazily; the tables live in
-arp/storage/postgres_models.py."""
+arp/db/postgres_models.py."""
 
 from __future__ import annotations
 
@@ -203,7 +203,7 @@ def _key_company(s, issuer_key: str, scheme: str | None):
     from sqlalchemy import select
 
     from arp.db.companies import company_for
-    from arp.storage.postgres_models import PublishedFactModel as M
+    from arp.db.postgres_models import PublishedFactModel as M
 
     known = s.scalar(select(M.company_id).where(M.issuer_key == issuer_key, M.company_id.is_not(None)).limit(1))
     return known or company_for(s, issuer_key=issuer_key, issuer_scheme=scheme or "INTERNAL")
@@ -236,8 +236,8 @@ class PublishStore:
         EDGAR originals are stored under sha256(raw bytes): retention never deletes these."""
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import PublishedFactModel as M
-        from arp.storage.postgres_models import ReleaseModel as R
+        from arp.db.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import ReleaseModel as R
 
         with self.session() as s:
             runs = set(s.scalars(select(M.source_run_id).distinct()))
@@ -256,7 +256,7 @@ class PublishStore:
         fact from before the cut-over is the current version of the UUID-keyed key after it."""
         from sqlalchemy import select, tuple_
 
-        from arp.storage.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import PublishedFactModel as M
 
         keys = list(keys)
         if not keys:
@@ -281,7 +281,7 @@ class PublishStore:
         """Every version of the key, including versions published under another issuer key of its company."""
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import PublishedFactModel as M
 
         issuer_key, field_id, period_end, basis = key
         with self.session() as s:
@@ -291,7 +291,7 @@ class PublishStore:
             return [_fact(r) for r in s.scalars(q.order_by(M.version, M.valid_from))]
 
     def get_fact(self, fact_id: str) -> Fact | None:
-        from arp.storage.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import PublishedFactModel as M
 
         with self.session() as s:
             row = s.get(M, fact_id)
@@ -300,7 +300,7 @@ class PublishStore:
     def previous_version(self, fact_id: str) -> Fact | None:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import PublishedFactModel as M
 
         with self.session() as s:
             row = s.scalars(select(M).where(M.superseded_by == fact_id)).first()
@@ -309,7 +309,7 @@ class PublishStore:
     def _close(self, s, fact: Fact) -> None:
         from sqlalchemy import update
 
-        from arp.storage.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import PublishedFactModel as M
 
         res = s.execute(
             update(M)
@@ -323,7 +323,7 @@ class PublishStore:
         from sqlalchemy import func, select
         from sqlalchemy.exc import IntegrityError
 
-        from arp.storage.postgres_models import FactEventModel
+        from arp.db.postgres_models import FactEventModel
 
         # One global lock held to commit: event ids are then assigned in commit order, so a
         # consumer's `event_id` cursor can never skip an event that commits late.
@@ -340,8 +340,8 @@ class PublishStore:
         from sqlalchemy import update
         from sqlalchemy.exc import IntegrityError
 
-        from arp.storage.postgres_models import PublishedFactModel as M
-        from arp.storage.postgres_models import ReleaseModel
+        from arp.db.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import ReleaseModel
 
         # Rows in key order, so two publishes over overlapping keys lock them in the same order.
         plans = sorted(plans, key=lambda p: fact_key(p.fact) if p.fact is not None else ("",) * 4)
@@ -374,7 +374,7 @@ class PublishStore:
             self._commit(s, events, company_of)
 
     def get_release(self, release_id: str) -> Release | None:
-        from arp.storage.postgres_models import ReleaseModel
+        from arp.db.postgres_models import ReleaseModel
 
         with self.session() as s:
             row = s.get(ReleaseModel, release_id)
@@ -383,7 +383,7 @@ class PublishStore:
     def list_releases(self, *, doc_id: str | None = None, run_id: str | None = None) -> list[Release]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import ReleaseModel as R
+        from arp.db.postgres_models import ReleaseModel as R
 
         q = select(R).order_by(R.published_at)
         if doc_id is not None:
@@ -396,7 +396,7 @@ class PublishStore:
     def release_facts(self, release_id: str) -> list[Fact]:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import PublishedFactModel as M
 
         with self.session() as s:
             return [_fact(r) for r in s.scalars(select(M).where(M.release_id == release_id).order_by(M.valid_from))]
@@ -407,8 +407,8 @@ class PublishStore:
         from sqlalchemy import func, select, update
         from sqlalchemy.exc import IntegrityError
 
-        from arp.storage.postgres_models import PublishedFactModel as M
-        from arp.storage.postgres_models import ReleaseModel as R
+        from arp.db.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import ReleaseModel as R
 
         closes, restores = sorted(closes, key=fact_key), sorted(restores, key=fact_key)
         with _concurrent_on_serialization_failure(), self.session() as s:
@@ -446,8 +446,8 @@ class PublishStore:
     def lineage(self, fact_id: str) -> dict | None:
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import PublishedFactModel as M
-        from arp.storage.postgres_models import ReleaseModel as R
+        from arp.db.postgres_models import PublishedFactModel as M
+        from arp.db.postgres_models import ReleaseModel as R
 
         q = (
             select(M, R.doc_id, R.content_key, R.storage_uri)

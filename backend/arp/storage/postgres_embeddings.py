@@ -22,7 +22,7 @@ class PgVectorEmbeddingsStore:
             return {}
         from sqlalchemy import select
 
-        from arp.storage.postgres_models import ChunkEmbeddingModel
+        from arp.db.postgres_models import ChunkEmbeddingModel
 
         with self._Session(self._engine) as session:
             rows = session.execute(
@@ -37,7 +37,7 @@ class PgVectorEmbeddingsStore:
             return
         from sqlalchemy.dialects.postgresql import insert
 
-        from arp.storage.postgres_models import ChunkEmbeddingModel
+        from arp.db.postgres_models import ChunkEmbeddingModel
 
         rows = [
             {"chunk_id": chunk_id, "embed_model": embed_model, "embedding": vector.tolist()}

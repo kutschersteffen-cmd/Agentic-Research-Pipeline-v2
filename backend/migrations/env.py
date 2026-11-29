@@ -9,8 +9,8 @@ from sqlalchemy import create_engine, pool
 
 import arp.db.models  # noqa: F401 - register every SQLAlchemy ORM model on Base.metadata
 from arp.config import get_settings
+from arp.db.postgres_models import Base
 from arp.db.session import require_dsn
-from arp.storage.postgres_models import Base
 
 config = context.config
 

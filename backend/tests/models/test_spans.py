@@ -3,7 +3,8 @@ import pytest
 
 from arp import compute_client as client
 from arp import models
-from arp.models import cache, local, registry
+from arp.core import model_registry as registry
+from arp.models import cache, local
 
 TEXT = "We reduce the credit risk"
 GOOD = {"label": "risk", "text": "credit risk", "start": 14, "end": 25, "score": 0.9}
