@@ -161,7 +161,7 @@ vendor_pyodide() {  # Tier B's Pyodide, from the pinned release tarball; does no
 start_sandbox() {  # sandbox/server.mjs with an empty environment apart from what it needs (as backend/scripts/e2e_stack.sh)
   [ "$(setting ARP_LAUNCH_SANDBOX)" = off ] && return 0
   local off="or set ARP_LAUNCH_SANDBOX=off to start without it" version
-  version=$(node_version) || fail "the sandbox needs the pinned Node: $version, $off"
+  version=$(node_version) || fail "the sandbox needs Node 22 as sandbox/py/versions.json pins it (${version:-node failed}), $off"
   # Tier B (Python): Pyodide in Node under the seccomp launcher (docs/SANDBOX_DEPLOYMENT.md "Backend node"). Vendored
   # before the running check, so `up` after fixing ARP_PYODIDE_SOURCE restarts a sandbox that started without it.
   if [ "$sandbox_backend" = node ] && vendor_pyodide && grep -q "vendored into" "$state/pyodide.log"; then

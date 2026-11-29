@@ -179,7 +179,7 @@ def launcher(tmp_path):
     """A repo copy whose `up` runs stubs instead of uvicorn, the worker, npm and the sandbox; `me` holds the API stub's
     /api/me status, `npm_calls` every npm command line."""
     copy = tmp_path / "repo"
-    for d in ("scripts", "backend", "frontend/dist", "sandbox/node_modules", "bin"):
+    for d in ("scripts", "backend", "frontend/dist", "sandbox/node_modules", "sandbox/py", "bin"):
         (copy / d).mkdir(parents=True)
     shutil.copy(REPO / "scripts" / "launch_jupyter.sh", copy / "scripts")
     (copy / "frontend" / "dist" / "index.html").write_text('<script src="./assets/x.js"></script>')
@@ -193,7 +193,7 @@ def launcher(tmp_path):
                     f'  "-m arp worker run") exec {sys.executable} -c "import time; time.sleep(600)" "$@" ;;\nesac\n'
                     f'exec {sys.executable} "$@"\n')
     node = copy / "bin" / "node"  # the version check passes; server.mjs is a stub answering /health
-    node.write_text(f'#!/bin/bash\ncase "$1" in\n  -e) exit 0 ;;\n'
+    node.write_text(f'#!/bin/bash\ncase "$1" in\n  -e) echo 22.99.0; exit 0 ;;\n'
                     f'  server.mjs) exec {sys.executable} {tmp_path / "sandbox_stub.py"} server.mjs ;;\nesac\nexit 1\n')
     npm_calls = tmp_path / "npm_calls"
     npm = copy / "bin" / "npm"
