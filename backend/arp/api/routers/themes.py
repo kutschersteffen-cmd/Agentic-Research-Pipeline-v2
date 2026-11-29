@@ -27,11 +27,12 @@ from arp.research.rd_exposure.resolver import RDResolverContext
 from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_company
 from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
+from arp.research.risk_mode import build_risk_theme, create_risk_theme_run
 from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, released_run_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.exposure import upgrade_stored_exposure
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, MetricExposure
-from arp.schemas.thematic import ThemeDefinition
+from arp.schemas.thematic import RiskAssessment, ThemeDefinition
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
@@ -183,6 +184,66 @@ async def start_theme_run(
     }
 
 
+class RiskRunRequest(BaseModel):
+    """The stable entry point for Theme Radar 21c: keys change only through a spec that names it."""
+
+    topic: str
+    search_terms: list[str]
+    companies: list[CompanyRef] | None = None
+    universe_path: str | None = None
+    batch: bool = False
+
+
+class RiskRunStarted(BaseModel):
+    run_id: str
+    theme_id: str
+    company_count: int
+
+
+@router.post("/risk-runs", response_model=RiskRunStarted)
+async def start_risk_run(
+    req: RiskRunRequest,
+    settings: Settings = Depends(settings_dep),
+    run_store: RunStore = Depends(get_run_store),
+    registry: DocumentSourceRegistry = Depends(get_registry),
+) -> RiskRunStarted:
+    settings = batch_settings(settings, req.batch)
+    try:
+        build_risk_theme(req.topic, req.search_terms)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
+    if not companies:
+        raise HTTPException(400, "Provide either `companies` or `universe_path`.")
+
+    async def _run(run_id: str, llm, verifier_llm) -> None:
+        theme = ThemeDefinition.model_validate_json((run_store.run_dir(run_id) / "theme.json").read_text())
+        await execute_theme_run(
+            run_id, theme, companies, llm=llm, verifier_llm=verifier_llm, registry=registry, settings=settings,
+            run_store=run_store,
+        )
+
+    run_id = schedule_llm_run(
+        create_fn=lambda: create_risk_theme_run(req.topic, req.search_terms, companies, settings, run_store),
+        run=_run, settings=settings if req.batch else None, run_store=run_store,
+    )
+    manifest = run_store.load_manifest(run_id)
+    return RiskRunStarted(run_id=run_id, theme_id=manifest.params["theme_id"], company_count=len(companies))
+
+
+class RiskCounts(BaseModel):
+    exposed_disclosed: int = 0
+    exposed_undisclosed: int = 0
+    not_exposed: int = 0
+    not_assessed: int = 0
+
+
+class RiskResults(BaseModel):
+    topic: str
+    counts: RiskCounts
+    results: list[RiskAssessment]
+
+
 
 
 @router.get("/runs/{run_id}/results")
@@ -196,6 +257,19 @@ def get_theme_results(
             rev["opex"] = MetricExposure().model_dump(mode="json")
         upgrade_stored_exposure(m)
     return {"total": len(matches), "results": matches[offset : offset + limit]}
+
+
+@router.get("/runs/{run_id}/risk", response_model=RiskResults)
+def get_theme_risk(run_id: str, run_store: RunStore = Depends(get_run_store)) -> RiskResults:
+    """The risk assessments of a risk theme run (`POST /api/themes/risk-runs`), with a count per label."""
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None or manifest.run_type != "theme" or manifest.params.get("mode") != "risk":
+        raise HTTPException(404, "Not a risk run.")
+    results = [RiskAssessment.model_validate(row["risk"]) for row in run_store.read_results(run_id) if row.get("risk")]
+    counts = RiskCounts()
+    for r in results:
+        setattr(counts, r.label, getattr(counts, r.label) + 1)
+    return RiskResults(topic=manifest.params.get("topic", ""), counts=counts, results=results)
 
 
 class RunQuality(BaseModel):
