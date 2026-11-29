@@ -3075,3 +3075,6 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .sw-review { margin: 12px 0; }
 .sw-history { padding-left: 18px; }
 @media (max-width: 800px) { .sw-page { grid-template-columns: 1fr; } }
+.sw-expectations .sw-assess { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.sw-expectations .sw-assess select { width: auto; }
+.sw-status { font-size: 0.85em; padding: 1px 6px; border: 1px solid var(--panel-border); border-radius: 4px; }

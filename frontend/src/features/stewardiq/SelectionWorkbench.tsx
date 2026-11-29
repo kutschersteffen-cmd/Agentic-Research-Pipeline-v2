@@ -170,8 +170,8 @@ function ProgrammeCard({ p, draft, onDraft, onAssess, busy }: {
         {p.expectations.map((e) => (
           <li key={e.expectation_id}>
             <span>{e.title}</span>
-            <span className="mono">{e.status}</span>
-            <span className="inline-fields">
+            <span className="mono sw-status">{e.status}</span>
+            <span className="sw-assess">
               <select aria-label={`Record assessment for ${e.title}`} value={pick[e.expectation_id] ?? e.status}
                 onChange={(ev) => setPick((prev) => ({ ...prev, [e.expectation_id]: ev.target.value as AssessmentStatus }))}>
                 {ASSESSMENT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
