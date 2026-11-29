@@ -56,6 +56,13 @@ export function errorDetail(err: unknown): string {
   return msg.replace(/^\d{3}: /, "");
 }
 
+/** The review type the decisions describe: all terminations, all continuations, else an inclusion review. */
+export function reviewType(actions: Action[]) {
+  if (actions.every((a) => a.action === "TERMINATE")) return "termination_review" as const;
+  if (actions.every((a) => a.action === "CONTINUE")) return "periodic_continuation" as const;
+  return "initial_inclusion" as const;
+}
+
 const path = (company_uuid: string) => ({ params: { path: { company_uuid } } });
 
 export const selection = {
@@ -63,7 +70,7 @@ export const selection = {
     typedApi.GET("/api/stewardship/lifecycle/candidates", { params: { query: { queue, search } } }).then(unwrap),
   dossier: (id: string) => typedApi.GET("/api/stewardship/lifecycle/{company_uuid}/dossier", path(id)).then(unwrap),
   stage: (id: string, actions: Action[], rationale_memo: string) =>
-    typedApi.PUT("/api/stewardship/lifecycle/{company_uuid}/stage", { ...path(id), body: { actions, rationale_memo, review_type: "initial_inclusion", interaction_class: "Engagement", coalition_role: "N/A (Individual)" } }).then(unwrap),
+    typedApi.PUT("/api/stewardship/lifecycle/{company_uuid}/stage", { ...path(id), body: { actions, rationale_memo, review_type: reviewType(actions), interaction_class: "Engagement", coalition_role: "N/A (Individual)" } }).then(unwrap),
   withdraw: (id: string) => typedApi.DELETE("/api/stewardship/lifecycle/{company_uuid}/stage", path(id)).then(unwrap),
   ratify: (id: string) => typedApi.POST("/api/stewardship/lifecycle/{company_uuid}/ratify", path(id)).then(unwrap),
   assess: (id: string, expectation_id: string, status: AssessmentStatus) =>

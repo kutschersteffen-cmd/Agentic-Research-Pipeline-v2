@@ -3054,12 +3054,13 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 }
 
 /* Selection Workbench (StewardIQ slice 6) */
-.sw-page { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 24px; align-items: start; }
+.sw-page { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 24px; align-items: start; }
 .sw-list, .sw-dossier, .sw-detail { min-width: 0; }
 .sw-queues { flex-wrap: wrap; }
 .sw-search, .sw-memo { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
 .sw-candidates { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .sw-candidate { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; background: var(--panel); color: var(--text); border: 1px solid var(--panel-border); }
+.sw-candidate:hover:not(:disabled) { background: var(--accent-tint); color: var(--text); }
 .sw-candidate.active { border-color: var(--panel-border-strong); background: var(--accent-tint); }
 .sw-candidate .sw-progs { grid-column: 1 / -1; font-size: 0.85em; }
 .sw-candidate .proposed-tag { justify-self: start; }

@@ -375,6 +375,7 @@ def validate_actions(s: Session, company_uuid: uuid.UUID, actions: list[dict]) -
 
 def stage_review(s: Session, company_uuid: uuid.UUID, *, actions: list[dict], analyst_id: str, review_type: str,
                  interaction_class: str, coalition_role: str, rationale_memo: str) -> dict:
+    s.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"stw_selection:{company_uuid}"})
     validate_actions(s, company_uuid, actions)
     four_eyes = any(a["action"] in FOUR_EYES_ACTIONS for a in actions)
     exposure = _candidates(s, company_uuid)[0]["exposure_eur"]
@@ -407,6 +408,13 @@ def withdraw_review(s: Session, company_uuid: uuid.UUID) -> int:
 
 def ratify_review(s: Session, company_uuid: uuid.UUID, review: dict, ratifier: str) -> dict:
     """Write the review's lifecycle events and mark it ratified (D8). The caller ran the four-eyes check."""
+    still_open = s.execute(  # row lock: a second ratify waits, then finds the review no longer open
+        text("SELECT 1 FROM stw_selection_reviews WHERE review_id = :r AND review_status IN "
+             "('Staged', 'Pending_Four_Eyes') FOR UPDATE"),
+        {"r": review["review_id"]},
+    ).first()
+    if not still_open:
+        raise LifecycleError(f"No open review for company {company_uuid}")
     active = set(active_programmes(s, company_uuid).get(str(company_uuid), []))
     for a in review["actions"]:
         _check_known(s, a)

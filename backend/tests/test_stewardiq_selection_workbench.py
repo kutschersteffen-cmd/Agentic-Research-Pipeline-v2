@@ -377,3 +377,17 @@ def test_ac46_worklist_programmes_route_untouched():
 
     committed = json.loads((Path(__file__).resolve().parents[2] / "frontend/src/api/openapi.json").read_text())
     assert app.openapi()["paths"]["/api/stewardship/programmes"] == committed["paths"]["/api/stewardship/programmes"]
+
+
+def test_ratify_twice_writes_events_once(seeded, client):
+    stage(client, A, [I("climate")])
+    from arp.config import get_settings
+    from arp.db.session import transaction
+    from arp.domains.stewardiq import lifecycle
+
+    with transaction(get_settings().postgres_dsn) as s:
+        review = lifecycle.open_reviews(s, uuid.UUID(A))[A]
+    assert ratify(client, A, "bo").status_code == 200
+    with transaction(get_settings().postgres_dsn) as s, pytest.raises(lifecycle.LifecycleError):
+        lifecycle.ratify_review(s, uuid.UUID(A), review, "cy")  # a stale second click
+    assert _exec(seeded, "SELECT count(*) FROM stw_programme_lifecycle_events") == [(1,)]

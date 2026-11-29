@@ -112,7 +112,7 @@ function DossierPanel({ companyUuid }: { companyUuid: string }) {
         <div className="card sw-review" aria-label="Open review">
           <h3>Open review</h3>
           <p>
-            {d.open_review.review_status} · staged by {d.open_review.analyst_id}
+            {d.open_review.four_eyes_required ? "Awaiting four-eyes" : "Staged"} · staged by {d.open_review.analyst_id}
           </p>
           {d.open_review.four_eyes_required && <p className="ti-await-box">Needs a second person to ratify</p>}
           <ul>

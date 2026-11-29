@@ -147,3 +147,13 @@ describe("Selection Workbench", () => {
     await waitFor(() => expect(calls.find((c) => c.url.endsWith("/assessments"))?.body).toEqual({ expectation_id: "exp_ai_policy", status: "Gap" }));
   });
 });
+
+describe("reviewType", () => {
+  it("names the review after its decisions", async () => {
+    const { reviewType } = await import("../src/features/stewardiq/selectionApi");
+    const a = (action: "INCLUDE" | "CONTINUE" | "TERMINATE") => ({ programme_id: "x", action });
+    expect(reviewType([a("TERMINATE")])).toBe("termination_review");
+    expect(reviewType([a("CONTINUE"), a("CONTINUE")])).toBe("periodic_continuation");
+    expect(reviewType([a("CONTINUE"), a("INCLUDE")])).toBe("initial_inclusion");
+  });
+});
