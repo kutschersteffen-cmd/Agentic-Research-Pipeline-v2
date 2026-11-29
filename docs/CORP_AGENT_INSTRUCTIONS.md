@@ -29,7 +29,7 @@ Each must hold before you start. If one does not, stop and report which one.
 2. The conda environment exists and is active: `conda env create -f environment.jupyter.yml` then
    `conda activate arp-jupyter` (conda, pip and npm already point at Artifactory; see `docs/INSTALLATION.md`,
    section "Bank Jupyter (Vertex)").
-3. The backend is installed: `pip install -e "backend[all,postgres,models]"` finished without error.
+3. The backend is installed: `pip install -c backend/constraints.txt -e "backend[all,postgres,models]"` finished without error.
 4. `frontend/dist/RELEASE` exists (the release tarball `arp-frontend-<tag>.tar.gz` unpacked with
    `tar -xzf arp-frontend-<tag>.tar.gz -C frontend`).
 5. `~/.arp/models` exists (from `scripts/launch_jupyter.sh models`, or copied in).
@@ -143,6 +143,10 @@ ARP_LLM_VERIFIER_MODEL=<a second approved model if there is one, else the same a
 ARP_GEMINI_FALLBACK_MODEL=<same as ARP_LLM_MODEL>
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<same as ARP_LLM_VERIFIER_MODEL>
 
+# Retrieval embeddings through the same gateway (EU endpoint only; the model returns 768 numbers per text)
+ARP_EMBED_MODEL=gemini
+ARP_GEMINI_EMBED_MODEL=gemini-embedding-001-eu
+
 # Postgres started by the launcher (data in ~/.arp, Unix socket only)
 ARP_LAUNCH_POSTGRES=conda
 
@@ -160,6 +164,8 @@ Rules for the model lines:
 - Use only model names from the bank's approved list. Every name must start with `gemini-` (ARP routes on that prefix).
 - If two models are approved, use the stronger one (e.g. a Pro model) for the two verifier lines; if only one is,
   all four lines name it and `check` prints a `warn gemini fallback` line, which is expected.
+- The embedding lines name `gemini-embedding-001-eu` exactly: the bank offers the embedding model only with the `-eu`
+  suffix.
 - All four lines are required: the Extraction screen's Normal mode asks for a Claude model, and these decide which
   Gemini model it gets instead. The defaults name models the gateway does not offer.
 
@@ -188,10 +194,24 @@ for model in dict.fromkeys([s.llm_model, s.llm_verifier_model, s.gemini_fallback
         print("ok", model, (reply.text or "").strip()[:10])
     except Exception as exc:
         print("FAIL", model, type(exc).__name__, getattr(exc, "code", ""))
+if s.embed_model == "gemini":
+    cfg = types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=s.gemini_embed_dim)
+    for texts in (["capex", "opex"], ["capex"]):  # a batch of 2 first, then 1 text alone
+        try:
+            out = client.models.embed_content(model=s.gemini_embed_model, contents=texts, config=cfg)
+            print("ok", s.gemini_embed_model, len(texts), "texts", len(out.embeddings[0].values), "dims")
+            break
+        except Exception as exc:
+            print("FAIL", s.gemini_embed_model, len(texts), "texts", type(exc).__name__, getattr(exc, "code", ""))
 PY
 ```
 
-Every line must start with `ok`. A `FAIL` line: check the model name against the approved list (a typo in `.env` is
+Embedding lines (only with `ARP_EMBED_MODEL=gemini`): `ok ... 2 texts` is the good case. `FAIL ... 2 texts` followed
+by `ok ... 1 texts` means the gateway takes one text per call: add `ARP_GEMINI_EMBED_BATCH=1` to `backend/.env` (that
+line is allowed). If both embedding lines say `FAIL`, delete the two embedding lines from `backend/.env` (ARP then
+embeds locally with MiniLM) and report it.
+
+Every other line must start with `ok`. A `FAIL` line: check the model name against the approved list (a typo in `.env` is
 the one thing you may correct), run again; if it still fails, stop and report.
 
 ## 6. Start and verify

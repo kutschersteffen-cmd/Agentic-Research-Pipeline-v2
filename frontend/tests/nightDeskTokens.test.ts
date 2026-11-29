@@ -210,8 +210,9 @@ test("r3_ac11b_paper_tokens", () => {
   const r = rule(".source-excerpt-page");
   assert.ok(r.includes("var(--paper)") && r.includes("var(--ink)"));
 });
+// The font used to load from Google Fonts via index.html; it is self-hosted now (no external request).
 test("r3_ac12_font_loaded", () =>
-  assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /Source\+Serif\+4/));
+  assert.match(css, /@font-face\s*\{\s*font-family:\s*"Source Serif 4";\s*src:\s*url\("\.\/assets\/fonts\/source-serif-4-latin-wght-normal\.woff2"\)/));
 // The card is light paper on the black page, so its mark uses the paper's own amber.
 test("r3_paper_mark_visible_in_dark", () => {
   const r = rule(".source-excerpt-page");

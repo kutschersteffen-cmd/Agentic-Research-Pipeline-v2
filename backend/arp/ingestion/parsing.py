@@ -3,6 +3,7 @@ from __future__ import annotations
 import bisect
 import re
 
+import nltk
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.core.schema import Document as LlamaDocument
 
@@ -14,6 +15,15 @@ from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 _SPEAKER_LINE = re.compile(r"^\s*([A-Z][A-Za-z.'\-]+(?:\s[A-Z][A-Za-z.'\-]+){0,3})\s*[:\-]\s*$")
 _SECTION_HEADER = re.compile(r"^[ \t]*(ITEM[ \t]+\d+[A-Z]?\.?.{0,80}|PART[ \t]+[IVX]+.{0,80}?)[ \t]*$", re.IGNORECASE | re.MULTILINE)
 _MD_HEADING = re.compile(r"^#{1,6}[ \t]+(.{1,120}?)[ \t#]*$", re.MULTILINE)  # Docling renders PDF/DOCX headings as markdown
+
+# nltk >= 3.10 runs every regex, Punkt's own fixed sentence patterns included, under a 5 s ReDoS timeout
+# (nltk.redos.DEFAULT_TIMEOUT); SentenceSplitter on a long one-paragraph 10-K exceeds it and raises
+# TimeoutError. The patterns are nltk's, not caller-supplied, so keep the backstop but size it for filings.
+# Pinning nltk < 3.10 instead would bring back the CVEs 3.10.4 fixes.
+_NLTK_REGEX_TIMEOUT_S = 120.0
+_redos = getattr(nltk, "redos", None)
+if _redos is not None and _redos.DEFAULT_TIMEOUT is not None and _redos.DEFAULT_TIMEOUT < _NLTK_REGEX_TIMEOUT_S:
+    _redos.DEFAULT_TIMEOUT = _NLTK_REGEX_TIMEOUT_S
 
 DEFAULT_CHUNK_CHARS = 3500
 DEFAULT_OVERLAP_CHARS = 300
