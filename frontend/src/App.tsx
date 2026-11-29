@@ -28,6 +28,7 @@ import {
   ReportBuilder,
   RfpAnswers,
   StewardWorkflow,
+  TriageInbox,
 } from "./features/stewardiq";
 import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
@@ -73,6 +74,7 @@ const TABS = [
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
+  { id: "triage", label: "Triage Inbox" },
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
@@ -327,6 +329,7 @@ function App() {
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
+        {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && <Company companyRef={route.params[0]} />}
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
