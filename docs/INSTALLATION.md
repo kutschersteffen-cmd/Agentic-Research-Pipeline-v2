@@ -558,6 +558,9 @@ Pyodide comes from its release tarball `pyodide-0.29.3.tar.bz2` (about 390 MB,
 GitHub release `pyodide/pyodide`; the npm package lacks numpy and pandas): set
 `ARP_PYODIDE_SOURCE` in `backend/.env` to a local copy, and `up` vendors it into
 `sandbox/py/pyodide` once (and restarts a sandbox that started without it).
+With `ARP_PYODIDE_SOURCE` unset, `up` takes `pyodide-*.tar.bz2` from `~/.arp/pyodide/` (`ARP_LAUNCH_HOME`):
+the demo package's `demo_pack.py import` puts its lean copy (39 MB: the runtime and the five packages the
+sandbox loads) there, so with the package no download or setting is needed.
 An `https://` URL works only for a mirror that needs no sign-in and no proxy
 (Node's `fetch` uses neither); otherwise download it first, e.g.
 `curl -fL -u <user> -o ~/pyodide-0.29.3.tar.bz2 <artifactory-url>`, and give that

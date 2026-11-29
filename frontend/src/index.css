@@ -139,8 +139,9 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Browser surfaces follow the palette: bare links, file pickers. :where keeps
    these at zero specificity so any component rule still wins. */
 :where(a) { color: var(--accent); text-decoration: none; }
-::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
-::file-selector-button:hover { background: var(--well); }
+::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--accent); border-radius: var(--r-sm); background: transparent; color: var(--accent-ink); font: inherit; font-weight: 500; cursor: pointer; }
+::file-selector-button:hover { background: var(--hover-fill); }
+input[type="file"] { color: var(--muted); font-size: var(--text-sm); }
 td, .stat-value, .nav-count { font-variant-numeric: tabular-nums; }
 
 .app-shell {
@@ -382,7 +383,7 @@ details.start-run[open] > summary { margin-bottom: var(--s-3); }
 .confirm-list { margin: var(--s-2) 0 var(--s-4); padding-left: 1.2em; line-height: 1.6; }
 .toolbar a, .data-table a { color: var(--accent); text-decoration: none; }
 
-.help-text { color: var(--muted); font-size: var(--text-sm); max-width: 75ch; }
+.help-text { color: var(--muted); font-size: var(--text-sm); max-width: 70ch; }
 details.help-text { margin: 0 0 var(--s-3); }
 details.help-text > summary { cursor: pointer; width: fit-content; }
 details.help-text[open] > summary { margin-bottom: var(--s-1); }
@@ -453,6 +454,9 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .inline-fields + .inline-fields { margin-top: var(--s-2); }
 .inline-fields > :is(input:not([type="checkbox"]), select) { flex: 1 1 12rem; width: auto; min-width: 0; }
 .inline-fields > button, .inline-fields > label:has(> input[type="checkbox"]) { flex: none; white-space: nowrap; }
+/* Labelled fields in a row: the label sits above its control and the row aligns on the controls' bottom edge. */
+.inline-fields > label.field-label { flex: 1 1 12rem; margin: 0; }
+.inline-fields:has(> label.field-label) { align-items: end; }
 .inline-fields > label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: var(--s-1_5); }
 
 .checkbox-label { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-base); margin: var(--s-2) 0; }

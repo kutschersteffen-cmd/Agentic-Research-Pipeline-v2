@@ -140,10 +140,14 @@ def test_seed_reruns_after_activities_were_logged(db, monkeypatch):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO stw_activities (activity_id, source, engagement_id, objective_id) "
                           "VALUES ('act_demo', 'manual', 'voice_demo_1', 'voice_demo_1_o1')"))
+        conn.execute(text("INSERT INTO stw_evidence_suggestions (suggestion_id, source, kind, company_id, engagement_id, "
+                          "quote, activity_id) VALUES ('sug_demo', 'manual', 'outcome', 'voice_demo_1', 'voice_demo_1', "
+                          "'q', 'act_demo')"))
     engine.dispose()
     res = _seed(monkeypatch, db)
     assert res.exit_code == 0, res.output
     assert _rows(db, "SELECT count(*) FROM stw_activities WHERE activity_id = 'act_demo'") == [(0,)]
+    assert _rows(db, "SELECT count(*) FROM stw_evidence_suggestions WHERE suggestion_id = 'sug_demo'") == [(0,)]
 
 
 # --- Layer A (AC-1 to AC-12, AC-58) ---
