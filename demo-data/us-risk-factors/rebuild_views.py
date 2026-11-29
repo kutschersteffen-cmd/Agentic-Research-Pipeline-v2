@@ -60,23 +60,28 @@ def rebuild(view_path: Path, filing: Path) -> list[str]:
     old = view["risks"]
     _, new = _new_risks(filing)
     quotes = [(o["id"], m) for o in old for m in o["mitigations"]]
+    matches = [_old_match(r["heading"], old) for r in new]
     placed: set[int] = set()
+    held: list[list[int]] = [[] for _ in new]
+    # two passes: each risk keeps its matched earlier risk's own quotes first, so a quote the 10-K repeats under
+    # another risk does not move there; then every leftover quote goes to the first risk whose body holds it
+    for own in (True, False):
+        for n, r in enumerate(new):
+            for i, (old_id, m) in enumerate(quotes):
+                if i in placed or own != (matches[n] is not None and old_id == matches[n]["id"]):
+                    continue
+                if grounding.is_grounded(m["quote"], r["body"]):
+                    placed.add(i)
+                    held[n].append(i)
     risks, unlabelled = [], []
-    for n, r in enumerate(new, 1):
-        match = _old_match(r["heading"], old)
+    for n, (r, match) in enumerate(zip(new, matches, strict=True), 1):
         theme = THEMES.get(r["heading"]) or (match["theme"] if match else None)
         if theme is None:
             unlabelled.append(r["heading"])
             theme = "other"
-        # the matched risk's own quotes first, then any earlier quote this body holds
-        order = sorted(range(len(quotes)), key=lambda i: quotes[i][0] != (match or {}).get("id"))
-        mitigations = []
-        for i in order:
-            if i not in placed and grounding.is_grounded(quotes[i][1]["quote"], r["body"]):
-                placed.add(i)
-                mitigations.append(quotes[i][1])
         risks.append({"id": f"r{n}", "heading": r["heading"], "category": r["category"], "theme": theme,
-                      "section": "Item 1A", "change": None, "prior_id": None, "mitigations": mitigations})
+                      "section": "Item 1A", "change": None, "prior_id": None,
+                      "mitigations": [quotes[i][1] for i in sorted(held[n - 1])]})
     lost = len(quotes) - len(placed)
     view["risks"] = risks
     view_path.write_text(json.dumps(view, indent=2, ensure_ascii=False) + "\n")
