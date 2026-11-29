@@ -18,13 +18,15 @@ from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.refine.agent import run_turn
 from arp.refine.deck_ops import NO_DECK
+from arp.refine.storyline_ops import NO_STORYLINE
 from arp.refine.turns import TurnBusy, finish_turn, list_turns, reap_stale_turns, start_turn, turn_out
 from arp.refine.undo import UndoRefused, undo_last
 from arp.rfp import store as rfp_store
+from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
 router = APIRouter(prefix="/api/refine", tags=["refine"])
-KINDS = ("rfp", "deck")
+KINDS = ("rfp", "deck", "storyline")
 TITLE_CHARS = 60
 BUSY = "A change is already running on this document."
 
@@ -104,7 +106,7 @@ class RefineDocument(BaseModel):
 
 def _doc(doc_id: str, kind: str = Depends(_kind)) -> str:
     """An RFP id in one spelling (`07` is `7`), so the turn lock and the thread are per project; else 404."""
-    if kind == "deck":
+    if kind != "rfp":
         return doc_id
     if not (doc_id.isascii() and doc_id.isdigit()):
         raise HTTPException(404, "RFP project not found")
@@ -112,14 +114,18 @@ def _doc(doc_id: str, kind: str = Depends(_kind)) -> str:
 
 
 def _check_doc(kind: str, doc_id: str, store: ReportingStore) -> None:
-    if kind == "deck":
+    if kind != "rfp":
         try:
             folder = store.reports_dir / safe_id(doc_id, label="report_id")
         except UnsafeIdentifierError:
             raise HTTPException(404, "Report not found") from None
         if not (folder / "manifest.json").exists():  # first: load_deck goes through report_dir(), which creates the folder
             raise HTTPException(404, "Report not found")
-        if store.load_deck(doc_id) is None:
+        if kind == "storyline":
+            storyline = store.load_storyline(doc_id)
+            if storyline is None or storyline.approved or store.load_manifest(doc_id).status != ReportStatus.STORYLINE_READY:
+                raise HTTPException(409, NO_STORYLINE)
+        elif store.load_deck(doc_id) is None:
             raise HTTPException(409, NO_DECK)
         return
     with transaction() as s:
@@ -216,7 +222,7 @@ def get_turns(kind: str = Depends(_kind), doc_id: str = Depends(_doc)) -> list[d
 @router.post("/{kind}/{doc_id}/undo", response_model=RefineTurnOut)
 def undo(kind: str = Depends(_kind), user: Principal = Depends(_editor), doc_id: str = Depends(_doc),
          store: ReportingStore = Depends(get_reporting_store)) -> dict:
-    if kind == "deck":
+    if kind != "rfp":
         _check_doc(kind, doc_id, store)  # a deleted report is a 404, and its folder is not re-created
     reap_stale_turns(now=datetime.now(UTC))
     try:
