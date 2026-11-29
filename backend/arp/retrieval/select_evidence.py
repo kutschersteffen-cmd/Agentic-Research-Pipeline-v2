@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import hashlib
 import logging
 import threading
@@ -21,6 +22,11 @@ _EMBED_LOCK = threading.Lock()
 _FALLBACK_WARNING = "arp-models unavailable; embedding with MiniLM"
 
 logger = logging.getLogger(__name__)
+
+
+@functools.cache
+def _warn_no_embeddings(reason: str) -> None:
+    logger.warning("Hybrid search is on but embeddings are not usable (%s); evidence is ranked by BM25 only", reason)
 
 
 def _rrf_fuse(rankings: list[list[str]], k: int = _RRF_K, scores_out: dict[str, float] | None = None) -> list[str]:
@@ -452,12 +458,17 @@ def select_relevant_chunks(
         scores.setdefault(chunk_id, {})["bm25"] = float(score)
     rankings["bm25"] = [chunk_id for chunk_id, _ in scored]
 
+    fused = None
     if hybrid_retrieval_enabled and content_store is not None:
-        fused, ran["embed_model"] = _hybrid_fuse(
-            candidates, dense_text, content_store, texts, [chunk_id for chunk_id, _ in scored],
-            embed_model=embed_model, has_index_texts=bool(index_texts), parents=parents, scores=scores,
-            rankings=rankings, piece_rankings=piece_rankings, piece_scores=piece_scores,
-        )
+        try:
+            fused, ran["embed_model"] = _hybrid_fuse(
+                candidates, dense_text, content_store, texts, [chunk_id for chunk_id, _ in scored],
+                embed_model=embed_model, has_index_texts=bool(index_texts), parents=parents, scores=scores,
+                rankings=rankings, piece_rankings=piece_rankings, piece_scores=piece_scores,
+            )
+        except (ImportError, OSError) as exc:  # no [embeddings] extra, or its model can't be downloaded (offline)
+            _warn_no_embeddings(f"{type(exc).__name__}: {exc}")
+    if fused is not None:
         if not fused and fallback_to_all:
             ranked, method = candidates, "unranked"
         else:
