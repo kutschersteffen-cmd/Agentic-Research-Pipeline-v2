@@ -1,0 +1,22 @@
+canonical: arp.core.atomic_io
+arp.argus.documents
+arp.argus.flows
+arp.cli.golden_set
+arp.research.theme_trend
+arp.review.analytics
+arp.review.quality
+arp.stewardship.config_store
+arp.stewardship.drafting
+arp.stewardship.universe
+arp.storage.identifier_map
+arp.storage.issuer_sectors
+arp.storage.portfolio_store
+arp.storage.reporting_store
+arp.storage.run_store
+arp.storage.taxonomy_store
+arp.storage.topic_store
+arp.storage.xbrl_store
+arp.themes.dossiers
+arp.themes.research
+arp.xbrl_pipeline.fetch
+tests.test_file_store_encoding

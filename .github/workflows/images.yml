@@ -83,7 +83,7 @@ jobs:
 
       - name: Build, push by digest (a fork PR builds only)
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -104,7 +104,7 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: env.PUSH == 'true'
         with:
           name: digests-${{ matrix.key }}__${{ matrix.arch }}

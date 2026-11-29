@@ -6,8 +6,8 @@ from typing import Literal
 import typer
 
 from arp.config import get_settings
+from arp.core.errors import ClientInputError
 from arp.db.session import require_dsn
-from arp.errors import ClientInputError
 from arp.stewardship.intake import IntakeReport, intake_engagements, intake_votes
 from arp.stewardship.intake_excel import read_workbook
 

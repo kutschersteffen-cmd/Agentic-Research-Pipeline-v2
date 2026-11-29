@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store
 from arp.config import get_settings
+from arp.domains.stewardiq.public import ApprovalRefused, check_approval
 from arp.schemas.engagement import (
     CorrespondenceType,
     InteractionType,
@@ -324,7 +325,7 @@ class ApproveDraftRequest(BaseModel):
     note: str = ""
 
 
-@router.post("/drafts/{draft_id}/approve")
+@router.post("/drafts/{draft_id}/approve", responses={403: {"description": "Not allowed to approve"}})
 def approve_draft(
     draft_id: str,
     body: ApproveDraftRequest,
@@ -332,6 +333,15 @@ def approve_draft(
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Four-eyes checkpoint for outreach: nothing is sent before a second person approves it."""
+    try:
+        draft = _drafts(streams).get(draft_id)
+    except KeyError as exc:
+        raise HTTPException(404, "Unknown draft") from exc
+    authors = [h.get("by", "") for h in draft.get("history", []) if h.get("action") in ("created", "edited")]
+    try:
+        check_approval(authors=authors, approver_id=principal.user_id, approver_role=principal.role, action="outreach approval")
+    except ApprovalRefused as exc:
+        raise HTTPException(403, str(exc)) from exc
     try:
         return drafting.approve(_drafts(streams), draft_id, principal.user_id, body.note)
     except KeyError as exc:

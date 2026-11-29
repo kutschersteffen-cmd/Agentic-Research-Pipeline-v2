@@ -5,7 +5,7 @@ from __future__ import annotations
 from arp.argus.documents import FlowFile
 from arp.argus.flows import ArgusFlow
 from arp.argus.repeat import RepeatRow, kept_content
-from arp.errors import ClientInputError
+from arp.core.errors import ClientInputError
 from arp.extraction.steps import StepSettings
 from arp.schemas.datapoints import DataPointSchema
 

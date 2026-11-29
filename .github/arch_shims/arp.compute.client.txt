@@ -1,0 +1,6 @@
+canonical: arp.compute_client
+arp.compute.server
+arp.compute_client
+tests.test_compute_client
+tests.test_compute_device
+tests.test_compute_server
