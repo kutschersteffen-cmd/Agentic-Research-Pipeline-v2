@@ -87,7 +87,7 @@ def db():
 
 @pytest.fixture
 def api(db, monkeypatch, tmp_path):
-    from arp.api.deps import settings_dep
+    from arp.api.deps import get_engagement_store, settings_dep
     from arp.api.main import app
     from arp.config import Settings, get_settings
 
@@ -108,6 +108,7 @@ def api(db, monkeypatch, tmp_path):
     yield call
     app.dependency_overrides.clear()
     get_settings.cache_clear()
+    get_engagement_store.cache_clear()  # it cached a store on this module's database, which is dropped next
 
 
 # --- demo seed (AC-44 to AC-46) ---
