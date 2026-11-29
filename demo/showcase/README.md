@@ -1,11 +1,19 @@
 # Showcase demo pack
 
-Data and a run sheet for the 60-minute ARP showcase on 17 Nov 2026 (Argus, Transition Intelligence,
-R&D Lab, StewardIQ). The spec is `docs/superpowers/specs/2026-11-12-showcase-demo-pack-design.md`;
-the presenter reads `RUN_SHEET.md`.
+Data and a run sheet for the ARPv2 presentation on 1 Dec 2026; the presenter reads `RUN_SHEET.md`. (The first
+version was for the v1 showcase on 17 Nov, spec `docs/superpowers/specs/2026-11-12-showcase-demo-pack-design.md`.)
 
-Load it the day before. First `scripts/launch_jupyter.sh users` once (it prints two tokens and two lines to
-add to `backend/.env`), then `scripts/launch_jupyter.sh up`, then from `backend/`, with the first token:
+**For the demo, import the prepared package** instead of loading and running everything again. From `backend/`,
+into an empty database (`create extension vector` done, `backend/.env` pointing at it):
+
+    python scripts/demo_pack.py import arpv2-demo-pack.tar.gz
+
+It restores the database and the data folders, runs `arp db upgrade` and checks the row counts. What the package
+holds and how it was built: `demo-data/prep/README.md`.
+
+To load only this folder's base data without the prepared runs, `scripts/launch_jupyter.sh users` once (it prints
+two tokens and two lines to add to `backend/.env`), then `scripts/launch_jupyter.sh up`, then from `backend/`, with
+the first token:
 
     ARP_SHOWCASE_TOKEN=<first token> python scripts/load_showcase_pack.py
 
