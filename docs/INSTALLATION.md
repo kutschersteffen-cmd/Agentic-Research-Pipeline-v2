@@ -427,6 +427,12 @@ ARP_LLM_VERIFIER_MODEL=gemini-3.6-flash
 # The defaults name a model your Vertex project may not offer, so set both.
 ARP_GEMINI_FALLBACK_MODEL=gemini-3.6-flash
 ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-3.6-flash
+# Behind the bank's Gemini gateway instead of Vertex (the model names carry the location, e.g. -eu-xb):
+# ARP_GEMINI_BASE_URL=<gateway URL, only in this file>
+# ARP_GEMINI_TOKEN_PROVIDER=<module:ClassName of your token provider>
+# ARP_LLM_MODEL=gemini-3.5-flash-eu-xb
+# ARP_GEMINI_FALLBACK_MODEL=gemini-3.5-flash-eu-xb
+# ARP_GEMINI_FALLBACK_VERIFIER_MODEL=<a second approved model, e.g. a Pro model>
 
 # Postgres: either your own server ...
 ARP_POSTGRES_DSN=postgresql+psycopg://<user>:<password>@<host>:5432/arp
@@ -457,8 +463,14 @@ Packages come from your Artifactory: point conda, pip and npm at it once
 ```bash
 conda env create -f environment.jupyter.yml   # Python 3.14, Node 22, Postgres 16 + pgvector, pystemmer
 conda activate arp-jupyter
-pip install -e "backend[all,postgres]"
+pip install -e "backend[all,postgres,models]"
 ```
+
+`models` brings torch for NLI and the taggers; `all` includes `parsing`
+(docling), which Argus needs. torch and torchvision must come from the same
+build: if `check` shows `operator torchvision::nms does not exist` in the
+`model cache docling` line, reinstall both from one index, e.g.
+`pip install --force-reinstall torch torchvision --index-url <artifactory mirror of https://download.pytorch.org/whl/cpu>`.
 
 `up` runs `npm ci` in `sandbox/` the first time. The frontend needs no build
 there: download `arp-frontend-<tag>.tar.gz` from the GitHub release of the tag
@@ -474,9 +486,11 @@ no 3.14 wheel of the version ARP needs, so pip would need a C compiler.
 `python=3.12` in the environment file.
 
 **Models offline.** The backend loads its embedding, rerank and NLI models
-itself. Where the workspace reaches huggingface.co (or a mirror in
-`HF_ENDPOINT`), run `scripts/launch_jupyter.sh models` once: it downloads them
-to `~/.arp/models` (about 2 GB). Otherwise run it on a machine that can, and
+itself, and docling its PDF layout, table and OCR models. Where the workspace
+reaches huggingface.co (or a mirror in `HF_ENDPOINT`), run
+`scripts/launch_jupyter.sh models` once: it downloads them to `~/.arp/models`
+(about 2.5 GB; docling's go to `~/.arp/models/docling`, read through
+`DOCLING_ARTIFACTS_PATH`). Otherwise run it on a machine that can, and
 copy `~/.arp/models` across. `up` starts everything with `HF_HUB_OFFLINE=1`,
 so nothing tries huggingface.co during the demo; `check` lists each model.
 `ARP_LAUNCH_MODELS` names other registry keys (`backend/arp/models/registry.json`).
@@ -514,8 +528,9 @@ visible, else CPU), `cpu`, or `cuda` (fails with a clear error when there is no 
 `ARP_LLM_VERIFIER_MODEL` with no other provider available, so a model your
 project cannot reach shows as `FAIL` instead of being replaced quietly. It also
 downloads `ARP_PREFLIGHT_FETCH_URL` to prove the machine can fetch company
-documents. After the eight app checks come `worker`, `sandbox` and one
-`model cache` line per model. Logs: `${TMPDIR:-/tmp}/arp-jupyter/` (`api.log`,
+documents. After the eight app checks come `worker`, `sandbox`, one
+`model cache` line per model, and a `warn gemini fallback` line when the two
+fallback models are unset or the same. Logs: `${TMPDIR:-/tmp}/arp-jupyter/` (`api.log`,
 `worker.log`, `sandbox.log`, `postgres.log`).
 
 **Sandbox and worker.** The sandbox runs model-written code for explorations

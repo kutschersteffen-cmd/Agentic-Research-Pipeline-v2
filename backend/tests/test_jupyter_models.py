@@ -20,8 +20,9 @@ def test_check_prints_one_line_per_model_and_fails_on_a_missing_one(monkeypatch,
     monkeypatch.delenv("ARP_LAUNCH_MODELS", raising=False)
     assert jupyter_models.main("check") == 1
     assert capsys.readouterr().out.splitlines() == [
-        "ok model cache embed", "ok model cache rerank", "FAIL model cache nli: not in the cache"]
-    assert calls == [("embed", True), ("rerank", True), ("nli", True)]
+        "ok model cache embed", "ok model cache rerank", "FAIL model cache nli: not in the cache",
+        "ok model cache docling"]
+    assert calls == [("embed", True), ("rerank", True), ("nli", True), ("docling", True)]
 
 
 def test_fetch_downloads_the_models_named_in_the_setting(monkeypatch, capsys):

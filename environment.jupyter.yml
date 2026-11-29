@@ -3,7 +3,7 @@
 #
 #   conda env create -f environment.jupyter.yml
 #   conda activate arp-jupyter
-#   pip install -e "backend[all,postgres]"
+#   pip install -e "backend[all,postgres,models]"
 #
 # postgresql + pgvector: the database `launch_jupyter.sh up` runs itself with ARP_LAUNCH_POSTGRES=conda.
 # nodejs 22: the exploration sandbox (sandbox/). pystemmer: PyPI has no Python 3.14 wheel of the 2.x line that

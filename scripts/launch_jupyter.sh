@@ -41,12 +41,13 @@ case "$pg_mode" in
   *) echo "ARP_LAUNCH_POSTGRES must be conda, pgserver or unset, not $pg_mode" >&2; exit 2 ;;
 esac
 # The offline model cache: `models` fills it, everything else only reads it (HF_HUB_OFFLINE=1 unless you set it).
-export HF_HOME=${HF_HOME:-$home/models/hf} FASTEMBED_CACHE_PATH=${FASTEMBED_CACHE_PATH:-$home/models/fastembed}
+export HF_HOME=${HF_HOME:-$home/models/hf} FASTEMBED_CACHE_PATH=${FASTEMBED_CACHE_PATH:-$home/models/fastembed} \
+  DOCLING_ARTIFACTS_PATH=${DOCLING_ARTIFACTS_PATH:-$home/models/docling}
 export ARP_SANDBOX_URL=http://127.0.0.1:$sandbox_port
 [ -f "$state/postgres_dsn" ] && [ -n "$pg_mode" ] && ARP_POSTGRES_DSN=$(cat "$state/postgres_dsn") && export ARP_POSTGRES_DSN
 
 alive() {  # alive NAME PATTERN: NAME's pid file names a live process whose command line has PATTERN (a reused pid is not)
-  [ -f "$state/$1.pid" ] && tr '\0' ' ' <"/proc/$(cat "$state/$1.pid")/cmdline" 2>/dev/null | grep -q -- "$2"
+  [ -f "$state/$1.pid" ] && tr '\0' ' ' 2>/dev/null <"/proc/$(cat "$state/$1.pid")/cmdline" | grep -q -- "$2"
 }
 
 running() { alive api arp.api.main; }
@@ -267,6 +268,16 @@ case "${1:-}" in
       rc=1
     fi
     HF_HUB_OFFLINE=1 python3 scripts/jupyter_models.py check || rc=1
+    # Argus quality modes ask for Claude models; without an Anthropic key these two are what they get.
+    if [ -z "$(setting ARP_ANTHROPIC_API_KEY)" ]; then
+      fallback=$(setting ARP_GEMINI_FALLBACK_MODEL)
+      fallback_verifier=$(setting ARP_GEMINI_FALLBACK_VERIFIER_MODEL)
+      if [ -z "$fallback" ] || [ -z "$fallback_verifier" ]; then
+        echo "warn gemini fallback: set ARP_GEMINI_FALLBACK_MODEL and ARP_GEMINI_FALLBACK_VERIFIER_MODEL, else Claude-model runs use a default model your gateway may not offer"
+      elif [ "$fallback" = "$fallback_verifier" ]; then
+        echo "warn gemini fallback: extractor and verifier are both $fallback; a different verifier model checks more"
+      fi
+    fi
     exit $rc
     ;;
   models)

@@ -1,12 +1,14 @@
 """The offline model cache of `scripts/launch_jupyter.sh models` and `check`.
 
-`fetch` downloads the models the backend loads itself into HF_HOME and FASTEMBED_CACHE_PATH (the launcher points both
-at ~/.arp/models), honouring HF_ENDPOINT for an internal Hugging Face mirror. `check` reads only that cache and prints
+`fetch` downloads the models the backend loads itself into HF_HOME, FASTEMBED_CACHE_PATH and DOCLING_ARTIFACTS_PATH
+(the launcher points them at ~/.arp/models), honouring HF_ENDPOINT for an internal Hugging Face mirror. `check` reads only that cache and prints
 one line per model: `ok model cache <key>` or `FAIL model cache <key>: <reason>`. `up` sets HF_HUB_OFFLINE=1, so a
 model missing from the cache fails at once instead of waiting on huggingface.co.
 
 Which models: ARP_LAUNCH_MODELS, registry keys (backend/arp/models/registry.json) separated by spaces; default
-`embed rerank nli` (hybrid search, rerank and the theme funnel's NLI).
+`embed rerank nli docling` (hybrid search, rerank, the theme funnel's NLI, and docling's PDF layout, table and OCR
+models for parsing). The docling check builds the converter Argus uses and loads its models, so a torchvision that does
+not match torch (`operator torchvision::nms does not exist`) fails here and not in the first run.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from __future__ import annotations
 import os
 import sys
 
-DEFAULT_KEYS = "embed rerank nli"
+DEFAULT_KEYS = "embed rerank nli docling"
 
 
 def load(key: str, *, offline: bool) -> None:
@@ -30,6 +32,21 @@ def load(key: str, *, offline: bool) -> None:
         from arp.retrieval.rerank import RERANK_MODEL_NAME
 
         TextCrossEncoder(RERANK_MODEL_NAME, lazy_load=True, local_files_only=offline)
+    elif key == "docling":
+        if offline:
+            from docling.datamodel.base_models import InputFormat
+
+            from arp.ingestion.local_files import _docling_converter
+
+            _docling_converter().initialize_pipeline(InputFormat.PDF)
+        else:
+            from pathlib import Path
+
+            from docling.utils.model_downloader import download_models
+
+            # what PdfPipelineOptions() uses: layout, TableFormer, RapidOCR; not the code/formula or picture models
+            download_models(output_dir=Path(os.environ["DOCLING_ARTIFACTS_PATH"]), with_code_formula=False,
+                            with_picture_classifier=False)
     else:  # transformers models (arp.models.local), pinned to the registry's revision
         from huggingface_hub import snapshot_download
 
