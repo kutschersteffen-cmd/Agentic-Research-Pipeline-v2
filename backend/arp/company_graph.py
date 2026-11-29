@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from arp.config import Settings
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 
 if TYPE_CHECKING:
     from neo4j import Driver

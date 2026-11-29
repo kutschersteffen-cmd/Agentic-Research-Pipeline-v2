@@ -16,7 +16,7 @@ from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.cli import transition_barrier as cli
 from arp.config import Settings, get_settings
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 from arp.llm import factory
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore

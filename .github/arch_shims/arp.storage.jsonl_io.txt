@@ -1,0 +1,20 @@
+canonical: arp.core.jsonl_io
+arp.discovery.change_detector
+arp.discovery.downloader
+arp.discovery.refresh
+arp.ingestion.intake
+arp.orchestration.publishing_scheduler
+arp.portfolio.qa_audit
+arp.review.quality
+arp.stewardship.notes
+arp.stewardship.programmes
+arp.stewardship.worklist
+arp.storage.identifier_map
+arp.storage.portfolio_store
+arp.storage.run_store
+arp.storage.topic_store
+arp.storage.xbrl_store
+tests.test_capture
+tests.test_file_store_encoding
+tests.test_known_reports
+tests.test_qa_audit

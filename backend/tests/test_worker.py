@@ -104,6 +104,7 @@ def test_build_schedulers_returns_all_seven(monkeypatch):
         "get_taxonomy_researcher_scheduler",
         "get_calibration_scheduler",
         "get_emerging_themes_scheduler",
+        "get_light_scan_scheduler",
         "get_portfolio_monitoring_scheduler",
         "get_publishing_scheduler",
         "get_review_analytics_scheduler",

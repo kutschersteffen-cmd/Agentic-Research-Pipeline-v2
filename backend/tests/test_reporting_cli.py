@@ -78,3 +78,12 @@ def test_plan_rejects_max_slides_outside_3_to_25(tmp_path, monkeypatch, fake_llm
             "plan", "--title", "T", "--notes", str(notes), "--out", str(tmp_path / "s.json"), "--format", "house_deck", "--max-slides", n,
         ])
         assert result.exit_code == 2
+
+
+def test_plan_rejects_a_theme_outside_its_choices_before_any_llm_call(tmp_path, monkeypatch, fake_llm):
+    llm = fake_llm({})
+    store, notes = _setup(tmp_path, monkeypatch, llm)
+    result = CliRunner().invoke(cli.reporting_app, [
+        "plan", "--title", "T", "--notes", str(notes), "--out", str(tmp_path / "s.json"), "--format", "house_deck", "--theme", "blue",
+    ])
+    assert result.exit_code == 2 and llm.calls == [] and store.list_reports() == []

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 from arp.config import Settings
-from arp.errors import NotConfigured
+from arp.core.errors import NotConfigured
 from arp.llm.base import LLMClient
 from arp.llm.batching_client import BatchingLLMClient
 from arp.llm.fallback_client import FallbackLLMClient

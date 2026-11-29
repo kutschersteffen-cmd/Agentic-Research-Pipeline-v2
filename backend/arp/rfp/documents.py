@@ -10,8 +10,8 @@ from pathlib import Path, PurePath
 
 from sqlalchemy import select
 
+from arp.core.errors import ClientInputError
 from arp.db import models as m
-from arp.errors import ClientInputError
 from arp.ingestion import local_files
 from arp.rfp.text import DRAFTED, EDITED, STALE_SOURCE
 from arp.schemas.common import DocType, SourceDocument
