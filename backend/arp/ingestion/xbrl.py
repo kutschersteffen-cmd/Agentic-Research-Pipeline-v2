@@ -13,8 +13,8 @@ from pydantic import BaseModel, Field
 
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl_models import FrozenFacts, XbrlFact, _full_year  # noqa: F401
+from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.schemas.common import DocType, now_iso
-from arp.storage.document_blob_store import upload_or_fail
 
 logger = logging.getLogger(__name__)
 
@@ -193,7 +193,7 @@ class XbrlFactSource:
         return CompanyFactsSource(data, cik, frozen=await asyncio.to_thread(self._freeze, raw, cik) if raw else None)
 
     def _freeze(self, raw: bytes, cik: str) -> FrozenFacts | None:
-        from arp.storage.document_blob_store import blob_store_for
+        from arp.platform.storage.document_blob_store import blob_store_for
 
         store, config = self._edgar._content_store, self._edgar._indexing_config
         if store is None or config is None:

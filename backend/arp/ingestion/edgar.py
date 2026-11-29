@@ -16,10 +16,10 @@ from pydantic import BaseModel
 
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
-from arp.ingestion.indexing_config import IndexingConfig
+from arp.platform.storage.document_blob_store import CaptureStoreError
+from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.discovery import EdgarNameMatch
-from arp.storage.document_blob_store import CaptureStoreError
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from arp.storage.safe_path import UnsafeIdentifierError, safe_id
 
@@ -180,7 +180,7 @@ class EdgarDocumentSource(DocumentSource):
 
     def _has_stored_blob(self, content_key: str) -> bool:
         """The registry names a stored copy AND the blob store still has it (a lost blob is re-archived)."""
-        from arp.storage.document_blob_store import blob_store_for
+        from arp.platform.storage.document_blob_store import blob_store_for
 
         ref = self._content_store.list_documents_by_content_keys([content_key]).get(content_key)
         if not (ref and ref.storage_uri):
@@ -205,7 +205,7 @@ class EdgarDocumentSource(DocumentSource):
         there's nothing new to archive since the original bytes were already
         archived (or attempted) the first time this filing was registered."""
         if raw_bytes is not None:
-            from arp.storage.document_blob_store import blob_store_for, upload_or_fail
+            from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 
             # Blob key is the sha256 of the bytes; this source's content_key hashes the accession instead.
             storage_uri = upload_or_fail(blob_store_for(self._indexing_config), hashlib.sha256(raw_bytes).hexdigest(), raw_bytes)
