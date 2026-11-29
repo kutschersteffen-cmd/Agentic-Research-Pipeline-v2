@@ -53,8 +53,9 @@ creating `stw_engagements` or `stw_objectives` rows, any Alembic revision or ORM
 ## Decisions
 
 **D1. Placement.** SQL lives in `backend/arp/domains/stewardiq/lifecycle.py` (functions taking a SQLAlchemy
-`Session`, using `sqlalchemy.text()`; no ORM classes for 0004 tables) and is exported through
-`arp.domains.stewardiq.public`. Routes live in a new area router `backend/arp/api/routers/stewardship_lifecycle.py`
+`Session`, using `sqlalchemy.text()`; no ORM classes for 0004 tables) and is imported
+directly by the router and the CLI (entrypoints); `public.py` does not re-export it, because `public` importing the
+`arp.domains.stewardiq` package is a package cycle for `arch_guard`. Routes live in a new area router `backend/arp/api/routers/stewardship_lifecycle.py`
 (prefix `/api/stewardship`), included by `backend/arp/api/routers/stewardship.py`. The default expectations file is
 `backend/arp/domains/stewardiq/data/default_expectations.json`. The page is
 `frontend/src/features/stewardiq/SelectionWorkbench.tsx`, exported lazily from `features/stewardiq/index.ts`.
