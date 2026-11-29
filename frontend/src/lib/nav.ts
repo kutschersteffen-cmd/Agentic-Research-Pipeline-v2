@@ -20,10 +20,15 @@ const RETIRED: [string, string][] = [
   ["identity", "#/argus/new"],
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
+  // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
+  ["stewardiq/triage", "#/triage"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
-const MOVED: [string, string][] = [["plans", "agent"]];
+const MOVED: [string, string][] = [
+  ["plans", "agent"],
+  ["stewardiq/war-room", "issuerWarRoom"],
+];
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. */
 export function redirectHash(hash: string): string | null {

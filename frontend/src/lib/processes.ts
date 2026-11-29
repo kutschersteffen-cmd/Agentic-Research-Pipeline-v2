@@ -53,12 +53,15 @@ export const WORKSPACES: Workspace[] = [
     purpose: "Engage companies, vote, and track what they commit to.",
     runTypes: [],
     screens: [
-      ["#/stewardship/workbench", "Workbench"],
+      ["#/triage", "Triage Inbox"],
+      ["#/issuerWarRoom", "Issuer War-Room"],
+      ["#/stewardship/workbench", "Priority worklist"],
       ["#/stewardship/drafting", "Drafting"],
       ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
-      ["#/triage", "Triage Inbox"],
     ],
+    row: ["#/triage", "#/issuerWarRoom", "#/stewardship/workbench"],
+    more: ["#/stewardship/drafting", "#/engagement", "#/rfp"],
     processes: [
       {
         id: "engage",
