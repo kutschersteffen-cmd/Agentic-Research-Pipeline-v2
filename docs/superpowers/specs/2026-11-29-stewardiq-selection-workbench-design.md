@@ -5,7 +5,8 @@ Slug: stewardiq-selection-workbench-design
 Parent: [`2026-11-28-stewardiq-slicing-design.md`](2026-11-28-stewardiq-slicing-design.md) (slice 6 of 13)
 Risk: this spec PR is `risk:low` (one docs file). The slice 6 PR it describes is `risk:high` (permissions).
 
-Status: draft, waiting for approval.
+Status: **approved** (Owner-Regel 2026-11-29, Selbstfreigabe nach spec-critic: Steffen chose "Ja, selbst freigeben" on
+2026-11-29 11:40 UTC). spec-critic: round 1 14 findings, round 2 4 findings, all fixed.
 
 ## Summary
 
@@ -153,7 +154,8 @@ regenerated (parent rule 8). Field order below is the JSON key order.
 | `DELETE /lifecycle/{company_uuid}/stage` | analyst | – | `{"company_uuid", "withdrawn"}` |
 | `POST /lifecycle/{company_uuid}/ratify` | analyst | – | `{"review_id", "review_status", "ratified_by", "events": [Event]}` |
 
-Shapes:
+Shapes (the names are labels, not class names: every new pydantic class is prefixed `Sel`, e.g. `SelCandidate`,
+`SelProgramme`, `SelReview`, so no name already in `main`'s `components.schemas` is reused):
 
 - `Programme` = `{programme_id, label, description, expectations: [Expectation]}`; active programmes only, ordered by
   `programme_id`; expectations active only, ordered by `display_order`, then `expectation_id`.
@@ -192,8 +194,11 @@ Shapes:
 
 ## Page
 
-Route `#/selection`, sidebar entry `Selection Workbench` placed right after `Steward Workflow`. Data through the
-typed client and TanStack Query.
+Route `#/selection`. `TABS` in `frontend/src/App.tsx` gets `{ id: "selection", label: "Selection Workbench" }` right
+after `stewardship` (page title and command palette), and `WORKSPACES` `stewardiq.screens` in
+`frontend/src/lib/processes.ts` gets `["#/selection", "Selection Workbench"]` right after
+`["#/stewardship/workbench", "Workbench"]` (the StewardIQ workspace row). Data through the typed client and TanStack
+Query.
 
 - **Left:** heading `Selection Workbench`; four queue buttons `All`, `Inclusion`, `Continuation`, `Staged` (the
   pressed one has `aria-pressed="true"`); a search box labelled `Search companies`; a list of candidates, each showing
@@ -223,7 +228,8 @@ over Head DB, `ARP_AUTH_MODE` unset, with the users file of the slice 2 spec (`a
 approver, `vi` viewer, tokens `tok-<id>`); a request "as X" sends `Origin: http://holdout.invalid` and
 `Authorization: Bearer tok-<x>`. "Stage S" is `PUT /api/stewardship/lifecycle/<uuid>/stage` with
 `{"actions": S}`; `I(p)` is `{"programme_id": p, "action": "INCLUDE"}`, `K(p)` the same with `CONTINUE`.
-"Stack" is the app after `bash backend/scripts/e2e_stack.sh up`, then `cd backend && arp stewardship seed-expectations` with the stack's `ARP_POSTGRES_DSN`, driven by a browser signed in as the
+"Stack" is the app after `bash backend/scripts/e2e_stack.sh up`, then `cd backend && arp stewardship seed-expectations` with the stack's `ARP_POSTGRES_DSN`, plus Head DB's three `companies` rows and holdings inserted with the same SQL
+(the stack's own demo seed writes `legacy_companies`, not `companies`), driven by a browser signed in as the
 dev user unless the row says otherwise.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
@@ -262,10 +268,10 @@ dev user unless the row says otherwise.
 | AC-32 | AC-30's state | as ana: assessment with `"status":"Excellent"`; with `"expectation_id":"exp_nope"` | First `422`; second `404` `Unknown expectation exp_nope` | holdout |
 | AC-33 | AC-30's state | as vi: the AC-31 request | `403` `Requires role 'analyst' or higher` | holdout |
 | AC-34 | AC-21 done | `GET …/A/dossier` | `history` has 2 entries, newest first: `TERMINATE` then `INCLUDE`; `programmes` entry `climate` has `active false` | holdout |
-| AC-35 | Stack | open `#/selection` | Sidebar has `Selection Workbench` right after `Steward Workflow`; heading `Selection Workbench`; queue buttons `All` (pressed), `Inclusion`, `Continuation`, `Staged`; a list of companies with `EUR … m` amounts | evaluator |
+| AC-35 | Stack | open `#/selection` | The StewardIQ workspace row shows `Selection Workbench` right after `Workbench`, and the command palette lists `Selection Workbench`; heading `Selection Workbench`; queue buttons `All` (pressed), `Inclusion`, `Continuation`, `Staged`; a list of companies with `EUR … m` amounts | evaluator |
 | AC-36 | Stack, a company with no open review and no active programme | choose it, set `Climate` to `Include`, type a memo, press `Stage review` | The open review panel appears with `Needs a second person to ratify`; the company shows `Awaiting four-eyes` in the list and under `Staged` | evaluator |
 | AC-37 | AC-36 done, signed in as the dev user (who staged it) | press `Ratify` | An alert shows `Four-eyes rule: selection ratification needs an approver who is not an author`; the review stays open | evaluator |
-| AC-38 | Stack, a programme set to `Terminate` | look at the form | An `Exit reason` select with the five codes is shown and `Stage review` refuses to send without one (button disabled or alert from the API) | evaluator |
+| AC-38 | Stack; as the dev user stage `Climate` → `Include` for Alpha AG, then from the same machine `POST /api/stewardship/lifecycle/<A>/ratify` with `Authorization: Bearer t_approver1` (`config/users.e2e.json`); reload, choose Alpha AG, set `Climate` to `Terminate` | look at the form | An `Exit reason` select with the five codes is shown and `Stage review` refuses to send without one (button disabled or alert from the API) | evaluator |
 | AC-39 | Stack, a company with no active programme and no open review; `AI` set to `Decline (monitor only)` with a rationale and staged by the dev user | press `Ratify` | The review panel disappears; the first history line is `<today> · AI · DECLINE_MONITOR · dev`; the AI card shows `Not active` | evaluator |
 | AC-40 | Stack, a company chosen | pick `Gap` for one expectation and press `Save` | That expectation shows `Gap` after the page refreshes the dossier | evaluator |
 | AC-41 | Stack, browser width 390 px | open `#/selection`, choose a company | No horizontal page scroll; list and dossier stack vertically; every button reachable | evaluator |
@@ -273,10 +279,10 @@ dev user unless the row says otherwise.
 | AC-43 | Slice 6 PR head | `git diff --name-only origin/main -- backend/migrations backend/arp/db/postgres_models.py` | Empty | unit |
 | AC-44 | Slice 6 PR head | `git grep -n -i -w -E '<pattern>' -- backend/arp/domains/stewardiq/lifecycle.py backend/arp/api/routers/stewardship_lifecycle.py frontend/src/features/stewardiq/SelectionWorkbench.tsx` | Exit 1. `<pattern>` is `coverage_tier`, `escalation_step`, `gorules`, `zen`, `stw_policy_versions`, `stw_case_programmes` joined by a plain pipe | unit |
 | AC-46 | Head DB, the app | `GET /api/stewardship/programmes` as vi | Same status and body shape as on `main` (the worklist's `ProgrammeList`) | unit |
-| AC-47 | Slice 6 PR head | the `TABS` ids in `frontend/src/App.tsx` with `selection` removed | Same list, same order, as on `main` | unit |
+| AC-47 | Slice 6 PR head | the `TABS` ids in `frontend/src/App.tsx` with `selection` removed, and `WORKSPACES` screens in `frontend/src/lib/processes.ts` with `#/selection` removed | Both equal `main`'s, same order | unit |
 | AC-45 | Slice 6 PR head | the parent spec's guard test `backend/tests/test_stewardiq_slicing_guards.py` and `python3 .github/scripts/arch_guard.py --strict` | Both pass | unit |
 
-Must not change: every existing route and schema (AC-42, AC-46); the other sidebar entries (AC-47); migrations and the ORM (AC-43); the removed features stay
+Must not change: every existing route and schema (AC-42, AC-46); the other navigation entries (AC-47); migrations and the ORM (AC-43); the removed features stay
 removed (AC-44, parent AC-1 to AC-10 via AC-45).
 
 ## Non-goals
