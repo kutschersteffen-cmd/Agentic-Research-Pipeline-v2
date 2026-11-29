@@ -1,4 +1,4 @@
-"""The compute service behind arp/compute/client.py (image: backend/Dockerfile.compute): /parse,
+"""The compute service behind arp/compute_client.py (image: backend/Dockerfile.compute): /parse,
 /rerank and /embed (every registry rerank and embed model, each loaded on first use), /classify,
 /spans and /tag. It runs the same functions the backend runs locally, on the device
 ARP_COMPUTE_DEVICE picks (see _device). There is no auth in here: keep it on a private network.
@@ -16,7 +16,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
-from arp.compute.client import CLOUD_RERANK_MODEL
+from arp.compute_client import CLOUD_RERANK_MODEL
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.models import local
 from arp.models.registry import entries, entry, model_header

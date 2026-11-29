@@ -21,9 +21,9 @@ from arp.schemas.review import results_field_key
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
+from arp.storage.xbrl_store import XbrlStore
 from arp.universe_workbench.availability import availability
 from arp.universe_workbench.mapping import MasterIndex, map_company
-from arp.xbrl_pipeline.store import XbrlStore
 
 SHOWN_SCHEMES = ("LEI", "ISIN", "CIK", "USER", "TICKER")
 # The import folder's type names (spec data rule 3), in that order; any other type reads `other`.

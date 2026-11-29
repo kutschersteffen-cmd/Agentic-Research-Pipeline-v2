@@ -6,7 +6,7 @@ import json
 
 import httpx
 
-from arp.xbrl_pipeline.store import XbrlStore
+from arp.storage.xbrl_store import XbrlStore
 from tests.segment_fixture import FY25, REV, fixture_s, ixbrl, seg
 from tests.test_edgar_annual_original import CIK, _client, _source
 from tests.test_xbrl_fetch import FakeSource, _company, _fetch

@@ -4,7 +4,7 @@ from fastapi import APIRouter
 
 from arp.portfolio.climate.schemas import build_climate_schema
 from arp.schemas.datapoints import DataPointSchema
-from arp.showcase.schema import build_simulated_schema
+from arp.schemas.showcase import build_simulated_schema
 
 router = APIRouter(prefix="/api/climate", tags=["climate"])
 

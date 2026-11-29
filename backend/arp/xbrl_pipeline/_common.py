@@ -8,7 +8,7 @@ from typing import TypeVar
 
 import httpx
 
-from arp.xbrl_pipeline.models import CompanyStatus
+from arp.storage.xbrl_models import CompanyStatus
 
 T = TypeVar("T")
 FETCH_DELAY_SECONDS = 0.15

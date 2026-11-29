@@ -7,13 +7,13 @@ from arp.config import Settings
 from arp.extraction.pipeline import _extract_company
 from arp.extraction.pre_steps import prepare_company
 from arp.golden_set.runner import _values_match
-from arp.golden_set.schema import ExpectedValue, PrecisionReport, RecordGoldenCase
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMClient
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldQuality, FieldStatus, RouteKind
+from arp.schemas.golden_set import ExpectedValue, PrecisionReport, RecordGoldenCase
 from arp.storage.identifier_map import IdentifierMapStore
 
 _NUMBER_TOLERANCE = 0.005  # relative

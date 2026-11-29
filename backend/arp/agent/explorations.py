@@ -36,6 +36,9 @@ def _out(row: AgentExploration) -> dict[str, Any]:
     out["id"] = str(row.id)
     out["cost_usd"] = float(row.cost_usd or 0)
     out["label"] = "accepted" if row.accepted_at else "exploratory"
+    out["turns"] = row.turns_json or []  # multi-turn only (hardened-execution-sandbox Slice 3)
+    out["narrative_unverified"] = row.narrative_unverified or []
+    out["warnings"] = out["turns"][-1].get("warnings", []) if out["turns"] else []
     return out
 
 
@@ -79,7 +82,7 @@ class ExplorationStore:
         """Stores the exploration; `source_ask_id` is the ask whose `Explore` sent the question."""
         row = AgentExploration(
             id=uuid.uuid4(), question=question, code=code, status=run["status"], result=run["result"],
-            error=run["error"], tool_calls=run["tool_calls"], model=model, cost_usd=Decimal(repr(cost_usd)),
+            error=run["error"], tool_calls=run["tool_calls"], breach=run.get("breach"), model=model, cost_usd=Decimal(repr(cost_usd)),
             created_at=datetime.now(UTC), source_ask_id=source_ask_id)
         with Session(self.engine, expire_on_commit=False) as s, s.begin():
             s.add(row)

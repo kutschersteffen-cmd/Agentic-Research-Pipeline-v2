@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 
 from arp.ingestion.esef import DimFact
+from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline.segments import build_segments
-from arp.xbrl_pipeline.store import XbrlStore
 from tests.segment_fixture import AXIS, FY25, PROD, REV, fixture_p, ixbrl
 from tests.test_xbrl_fetch import CIK10, FakeSource, _annual, _company, _fetch
 

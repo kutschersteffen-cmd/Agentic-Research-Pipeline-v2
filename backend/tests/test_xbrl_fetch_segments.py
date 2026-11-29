@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from arp.xbrl_pipeline.store import XbrlStore
+from arp.storage.xbrl_store import XbrlStore
 from tests.segment_fixture import FY25, NOTE, REV, fixture_s, ixbrl, seg
 from tests.test_xbrl_fetch import CIK10, FakeSource, _annual, _company, _fetch
 

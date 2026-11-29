@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from arp.xbrl_pipeline.store import XbrlStore
+from arp.storage.xbrl_store import XbrlStore
 from tests.segment_fixture import FY25, GEO, REV, fixture_s, ixbrl
 from tests.test_cli_xbrl import _invoke, env  # noqa: F401 -- env is a pytest fixture
 from tests.test_edgar_annual_original import CIK as EDGAR_CIK
