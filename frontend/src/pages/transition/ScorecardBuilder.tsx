@@ -151,7 +151,7 @@ export function ScorecardBuilder() {
             <GroupCard key={i} g={g} total={def.groups.reduce((n, x) => n + x.weight, 0)} onChange={(x) => setGroup(i, x)}
               onRemove={def.groups.length > 1 ? () => set({ groups: def.groups.filter((_, j) => j !== i) }) : undefined} />
           ))}
-          <button type="button" className="secondary" onClick={() => set({ groups: [...def.groups, { id: `G${def.groups.length + 1}`, weight: 0, normalisation: "pct_of_max", cap: null, indicators: [{ id: "", weight: 1, missing_policy: "score_0", rule: { type: "yes_no" } }] }] })}>
+          <button type="button" className="secondary ti-add-group" onClick={() => set({ groups: [...def.groups, { id: `G${def.groups.length + 1}`, weight: 0, normalisation: "pct_of_max", cap: null, indicators: [{ id: "", weight: 1, missing_policy: "score_0", rule: { type: "yes_no" } }] }] })}>
             + Add group
           </button>
 
@@ -206,7 +206,7 @@ function GroupCard({ g, total, onChange, onRemove }: { g: GroupSpec; total: numb
           <input type="checkbox" checked={!!g.cap} onChange={(e) => onChange({ ...g, cap: e.target.checked ? { when: { op: "gt", args: [{ ref: "abatement_on_l_or_m_tech_pct" }, { const: 50 }] }, cap: 45 } : null })} /> Conditional cap
         </label>
         <span className="muted ti-sub">{total ? `${Math.round((g.weight / total) * 1000) / 10}% of composite` : ""}</span>
-        {onRemove && <button type="button" className="link-button" onClick={onRemove}>Remove group</button>}
+        {onRemove && <button type="button" className="link-button ti-remove" onClick={onRemove}>Remove group</button>}
       </div>
       {g.cap && (
         <div className="ti-cap-row">
@@ -249,22 +249,33 @@ function RuleEditor({ rule, onChange }: { rule: Rule; onChange: (r: Rule) => voi
         {RULE_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       {rule.type === "yes_no" && <span className="muted ti-sub">YES → 1 · NO → 0 · N/A is missing</span>}
-      {rule.type === "scale" && <TextLines aria="Scale bands, one per line: op value → score" value={bandsText(rule.bands)} onText={(t) => { const bands = parseBands(t); if (bands.length) onChange({ ...rule, bands }); }} />}
-      {rule.type === "enum" && <TextLines aria="Category scores, one per line: value = score" value={mapText(rule.map)} onText={(t) => { const map = parseMap(t); if (Object.keys(map).length) onChange({ ...rule, map }); }} />}
+      {rule.type === "scale" && <TextLines aria="Scale bands, one per line: op value → score" value={bandsText(rule.bands)} canon={(t) => bandsText(parseBands(t))} onText={(t) => { const bands = parseBands(t); if (bands.length) onChange({ ...rule, bands }); }} />}
+      {rule.type === "enum" && <TextLines aria="Category scores, one per line: value = score" value={mapText(rule.map)} canon={(t) => mapText(parseMap(t))} onText={(t) => { const map = parseMap(t); if (Object.keys(map).length) onChange({ ...rule, map }); }} />}
       {rule.type === "conditional" && <JsonInput value={rule.ast} onChange={(ast) => onChange({ ...rule, ast })} />}
     </div>
   );
 }
 
 /** A textarea that keeps what is typed and hands on each parse. */
-function TextLines({ value, onText, aria }: { value: string; onText: (t: string) => void; aria: string }) {
+/** Text the person is typing stays as typed; a value changed from outside (another row after a removal, another
+ * version, the template) replaces it. `canon` turns typed text into the value it stands for. */
+function useOwnText(value: string, canon: (t: string) => string) {
   const [text, setText] = useState(value);
+  useEffect(() => {
+    setText((t) => (canon(t) === value ? t : value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only an outside change of value resets the text
+  }, [value]);
+  return [text, setText] as const;
+}
+
+function TextLines({ value, onText, aria, canon }: { value: string; onText: (t: string) => void; aria: string; canon: (t: string) => string }) {
+  const [text, setText] = useOwnText(value, canon);
   return <textarea aria-label={aria} title={aria} className="mono ti-lines" rows={Math.max(2, text.split("\n").length)} value={text} onChange={(e) => { setText(e.target.value); onText(e.target.value); }} />;
 }
 
 /** A D5 AST as JSON text; it is handed on only while it parses. */
 function JsonInput({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
-  const [text, setText] = useState(() => JSON.stringify(value));
+  const [text, setText] = useOwnText(JSON.stringify(value), (t) => { try { return JSON.stringify(JSON.parse(t)); } catch { return t; } });
   const [bad, setBad] = useState(false);
   return (
     <>
@@ -310,7 +321,12 @@ async function companyValues(): Promise<{ refs: { ref: string; company: string }
 }
 
 /** Live bottom-up calculation trace (Screen 5, step 4): the unsaved definition previewed over every company. */
-function Trace({ def }: { def: Definition }) {
+function Trace({ def: live }: { def: Definition }) {
+  const [def, setDef] = useState(live);
+  useEffect(() => {
+    const t = setTimeout(() => setDef(live), 400); // one preview per pause in typing, not per keystroke
+    return () => clearTimeout(t);
+  }, [live]);
   const data = useQuery({ queryKey: ["transition", "trace-values"], queryFn: companyValues });
   const preview = useQuery({
     queryKey: ["transition", "preview", JSON.stringify(def), data.dataUpdatedAt],

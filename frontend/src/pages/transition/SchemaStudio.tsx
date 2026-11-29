@@ -21,7 +21,7 @@ function block(f: StudioField): string {
 export function SchemaStudio() {
   const composed = useQuery({ queryKey: ["transition", "compose"], queryFn: slice6.compose });
   const [schema, setSchema] = useState<StudioSchema | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [index, setIndex] = useState(0); // by position, so renaming a field_id keeps it open
   const [asPreset, setAsPreset] = useState(true);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,31 +31,26 @@ export function SchemaStudio() {
   useEffect(() => {
     if (composed.data && !schema) {
       setSchema({ ...composed.data, schema_id: "sch_ti_climate_transition", release_flag: false });
-      setSelected(composed.data.fields[0]?.field_id ?? null);
     }
   }, [composed.data, schema]);
 
   const errors = useMemo(() => (schema ? schemaErrors(schema) : {}), [schema]);
   const errorCount = Object.values(errors).reduce((n, e) => n + e.length, 0);
   const blocks = useMemo(() => {
-    const out = new Map<string, StudioField[]>();
+    const out = new Map<string, { f: StudioField; i: number }[]>();
     const needle = filter.trim().toLowerCase();
-    for (const f of schema?.fields ?? []) {
-      if (needle && !`${f.field_id} ${f.name}`.toLowerCase().includes(needle)) continue;
-      out.set(block(f), [...(out.get(block(f)) ?? []), f]);
-    }
+    (schema?.fields ?? []).forEach((f, i) => {
+      if (needle && !`${f.field_id} ${f.name}`.toLowerCase().includes(needle)) return;
+      out.set(block(f), [...(out.get(block(f)) ?? []), { f, i }]);
+    });
     return [...out.entries()];
   }, [schema, filter]);
 
   if (composed.isError) return <div className="page ti-page"><p className="error-text" role="alert">{(composed.error as Error).message}</p></div>;
   if (!schema) return <div className="page ti-page"><p className="muted" role="status">Loading…</p></div>;
 
-  const index = schema.fields.findIndex((f) => f.field_id === selected);
-  const field = index >= 0 ? schema.fields[index] : null;
-  const setField = (f: StudioField) => {
-    setSchema({ ...schema, fields: schema.fields.map((x, i) => (i === index ? f : x)) });
-    if (f.field_id !== selected) setSelected(f.field_id);
-  };
+  const field = schema.fields[index] ?? null;
+  const setField = (f: StudioField) => setSchema({ ...schema, fields: schema.fields.map((x, i) => (i === index ? f : x)) });
   const act = async (fn: () => Promise<ReactNode>) => {
     setBusy(true);
     setError(null);
@@ -123,9 +118,9 @@ export function SchemaStudio() {
             <div key={name}>
               <h3 className="ti-sub-h">{name} <span className="muted">{fields.length}</span></h3>
               <ul className="ti-field-list">
-                {fields.map((f) => (
-                  <li key={f.field_id}>
-                    <button type="button" className={`ti-field-pick${f.field_id === selected ? " on" : ""}`} aria-current={f.field_id === selected} onClick={() => setSelected(f.field_id)}>
+                {fields.map(({ f, i }) => (
+                  <li key={i}>
+                    <button type="button" className={`ti-field-pick${i === index ? " on" : ""}`} aria-current={i === index} onClick={() => setIndex(i)}>
                       <span className="mono">{f.field_id}</span>
                       {errors[f.field_id] && <span className="ti-err-dot" title={errors[f.field_id].join("; ")} aria-label="has errors" />}
                     </button>
@@ -137,12 +132,12 @@ export function SchemaStudio() {
           <button type="button" className="link-button" onClick={() => {
             const f = blankField(schema.fields.length + 1);
             setSchema({ ...schema, fields: [...schema.fields, f] });
-            setSelected(f.field_id);
+            setIndex(schema.fields.length);
           }}>+ Add Custom Field</button>
         </nav>
         {field ? (
-          <FieldEditor key={index} f={field} errors={errors[field.field_id] ?? []} onChange={setField}
-            onRemove={() => { setSchema({ ...schema, fields: schema.fields.filter((_, i) => i !== index) }); setSelected(schema.fields[0]?.field_id ?? null); }} />
+          <FieldEditor key={`${index}-${schema.fields.length}`} f={field} errors={errors[field.field_id] ?? []} onChange={setField}
+            onRemove={() => { setSchema({ ...schema, fields: schema.fields.filter((_, i) => i !== index) }); setIndex(Math.max(0, index - 1)); }} />
         ) : <div className="card ti-empty"><p className="muted">Pick a field to edit.</p></div>}
       </div>
     </div>
@@ -262,6 +257,7 @@ function FieldEditor({ f, errors, onChange, onRemove }: { f: StudioField; errors
           {derivedKind && <ListInput label="derived from (boolean field_ids)" value={derivedInputs} onChange={(v) => setDerived(derivedKind, v, f.derived_rule?.min_true ?? null)} />}
           {derivedKind === "min_true" && <NumberInput label="min_true" value={f.derived_rule?.min_true} onChange={(v) => setDerived("min_true", derivedInputs, v)} />}
         </div>
+        {errors.filter((m) => m.includes("derived")).map((m) => <p key={m} className="error-text ti-sub">{m}</p>)}
         <label className="ti-field">
           rules (RequiresRule, ThresholdRule, SeriesRule as JSON)
           <textarea className="mono ti-lines" rows={3} value={rulesText} onChange={(e) => {

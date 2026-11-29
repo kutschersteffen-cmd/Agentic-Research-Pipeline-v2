@@ -204,7 +204,7 @@ export function schemaErrors(s: StudioSchema): Record<string, string[]> {
     if (!d) continue;
     if (f.data_type !== "boolean") add(f.field_id, "derived_rule needs a boolean field");
     const inputs = [...new Set([...d.all_of, ...d.any_of])];
-    if (!inputs.length) add(f.field_id, "a derived rule needs all_of or any_of");
+    if (!inputs.length) add(f.field_id, "derived_rule: list the boolean field_ids it is derived from");
     if (d.min_true != null && (d.min_true < 1 || d.min_true > inputs.length)) add(f.field_id, `min_true must be between 1 and ${inputs.length}`);
     for (const i of inputs) {
       const src = byId.get(i);

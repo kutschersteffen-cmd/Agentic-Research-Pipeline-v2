@@ -172,6 +172,21 @@ describe("Scorecard Builder", () => {
     expect(await screen.findByText("Version 1 is ratified, so the change is saved as version 2 (✎ draft).")).toBeTruthy();
     expect((bodies.newVersion as { scorecard: Definition }).scorecard.groups.map((g) => g.weight)).toEqual([50, 50]);
   });
+  it("keeps each rule's text with its row when a group is removed, and keeps typed text as typed", async () => {
+    const two: Definition = { ...DEF, groups: [
+      { ...DEF.groups[0], indicators: [{ id: "x1", weight: 1, missing_policy: "score_0", rule: { type: "scale", bands: [{ op: ">=", value: 10, score: 1 }] } }] },
+      { ...DEF.groups[1], indicators: [{ id: "x2", weight: 1, missing_policy: "score_0", rule: { type: "enum", map: { Pilot: 0.4 } } }] },
+    ] };
+    scorecards = [{ scorecard_id: "sc_1", name: "House", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: two, created_by: "analyst1", ratified_by: null }] }];
+    renderAt("/transition/scorecard");
+    const scale = await screen.findByLabelText(/Scale bands/);
+    fireEvent.change(scale, { target: { value: ">= 10 -> 2" } });
+    expect((screen.getByLabelText(/Scale bands/) as HTMLTextAreaElement).value).toBe(">= 10 -> 2"); // not rewritten to →
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove group" })[0]);
+    expect(screen.queryByLabelText(/Scale bands/)).toBeNull();
+    expect((screen.getByLabelText(/Category scores/) as HTMLTextAreaElement).value).toBe("Pilot = 0.4");
+    expect(screen.getAllByLabelText("Indicator id").map((i) => (i as HTMLInputElement).value)).toEqual(["x2"]);
+  });
 });
 
 describe("Assessments & Rankings", () => {
@@ -212,6 +227,22 @@ describe("Assessments & Rankings", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Propose override" }));
     await waitFor(() => expect(bodies.override).toEqual({ issuer_ref: "iss_b", letter_rating: "BBB", rationale: "Delivery lags", evidence_url: null }));
   });
+  it("shows the proposer no Ratify button and blocks an override that keeps the letter", async () => {
+    role = "analyst";
+    assessments = [{ assessment_id: "asm_1", scorecard_id: "sc_1", scorecard_version: 1, created_at: null }];
+    renderAt("/transition/assessments");
+    fireEvent.click(await screen.findByRole("button", { name: "Beta AG" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Ratify" })).toBeNull();
+    expect(within(dialog).getByText("Waiting for a second approver")).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText("Rationale (required)"), { target: { value: "x" } });
+    const propose = within(dialog).getByRole("button", { name: "Propose override" });
+    expect(propose).toHaveProperty("disabled", true); // no letter chosen yet
+    const current = within(dialog).getByRole("option", { name: "AA" }) as HTMLOptionElement;
+    expect(current.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Letter rating"), { target: { value: "A" } });
+    expect(propose).toHaveProperty("disabled", false);
+  });
 });
 
 describe("Extraction Schemas", () => {
@@ -222,7 +253,7 @@ describe("Extraction Schemas", () => {
     fireEvent.change(screen.getByLabelText("derived_rule"), { target: { value: "all_of" } });
     fireEvent.change(screen.getByLabelText("derived from (boolean field_ids)"), { target: { value: "tp_a_ambition_4" } });
     fireEvent.blur(screen.getByLabelText("derived from (boolean field_ids)"));
-    expect(await screen.findByText("derived_rule needs a boolean field")).toBeTruthy();
+    expect(await screen.findAllByText("derived_rule needs a boolean field")).toHaveLength(2); // atop the field and under the derived_rule select
     for (const name of ["Publish as Argus Preset", "Save & Launch Argus Extraction Flow", "Save to Schema Registry"]) {
       expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     }
@@ -236,6 +267,14 @@ describe("Extraction Schemas", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/argus/flw_9/1"));
     expect((bodies.publish as StudioSchema).schema_id).toBe("sch_ti_custom_1");
     expect(bodies.flow).toEqual({ schema_choice: { kind: "schema", schema_id: "sch_ti_custom_1", version: 3, profile: null } });
+  });
+  it("keeps the edited field open while its field_id is renamed onto another id's prefix", async () => {
+    renderAt("/transition/schemas");
+    fireEvent.click(await screen.findByRole("button", { name: "tc_capex" }));
+    const id = screen.getByLabelText("field_id");
+    fireEvent.change(id, { target: { value: "tp_a_ambition_4" } });
+    expect(screen.getByLabelText("name")).toHaveProperty("value", "Capex");
+    expect(screen.getAllByText("tp_a_ambition_4: field_id repeats").length).toBeGreaterThan(0);
   });
 });
 
@@ -259,6 +298,7 @@ describe("helpers", () => {
     expect(schemaErrors(s([f({})], "sch_green_lowcarbon"))[""]).toEqual(["preset id sch_green_lowcarbon is bundled"]);
     expect(schemaErrors(s([f({}), f({ field_id: "b", derived_rule: { all_of: ["a", "c"], any_of: [], min_true: 3 } })])).b).toEqual([
       "min_true must be between 1 and 2", "derived_rule names unknown or self field_id c"]);
+    expect(schemaErrors(s([f({ derived_rule: { all_of: [], any_of: [], min_true: null } })])).a).toEqual(["derived_rule: list the boolean field_ids it is derived from"]);
     expect(schemaErrors(s([f({ data_type: "number" }), f({ field_id: "b", derived_rule: { all_of: ["a"], any_of: [], min_true: null } })])).b).toEqual(["derived_rule input a is not a boolean field"]);
     expect(schemaErrors(s([f({ data_type: "enum" }), f({})])).a).toEqual(["a: field_id repeats", "an enum field needs allowed_values"]);
   });

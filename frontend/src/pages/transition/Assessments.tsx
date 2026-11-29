@@ -182,7 +182,7 @@ function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; on
   const qc = useQueryClient();
   const me = useMe();
   const letters = scaleOf(a.definition.rating_scale).bands.map((b) => b.letter);
-  const [letter, setLetter] = useState(c.letter_rating ?? letters[0]);
+  const [letter, setLetter] = useState("");
   const [rationale, setRationale] = useState("");
   const [evidence, setEvidence] = useState("");
   const [busy, setBusy] = useState(false);
@@ -206,17 +206,6 @@ function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; on
       <p className="muted ti-sub">
         Composite {c.composite ?? "—"} · letter {c.letter_rating ?? "—"} · StewardIQ grade {c.stewardiq_grade ?? "—"} · <a href={companyHref(c.issuer_ref)}>Company page →</a>
       </p>
-      <table className="data-table ti-trace">
-        <thead><tr><th>Indicator</th><th>Rule output</th></tr></thead>
-        {a.definition.groups.map((g) => (
-          <tbody key={g.id}>
-            <tr className="ti-trace-group"><th>{g.id}{GROUP_NAMES[g.id] ? ` · ${GROUP_NAMES[g.id]}` : ""}</th><th className="mono">score {c.groups[g.id]?.score ?? "—"} → {parts[g.id] ?? "—"}</th></tr>
-            {g.indicators.map((x) => <tr key={x.id}><td className="mono">{x.id}</td><td className="mono">{c.groups[g.id]?.indicators[x.id]?.output ?? "missing"}</td></tr>)}
-          </tbody>
-        ))}
-      </table>
-      {c.levers.length > 0 && <p className="ti-sub">Levers: {c.levers.map((l) => `${l.name ?? "—"} (${l.verdict.replace(/_/g, " ")})`).join("; ")}</p>}
-
       <h3 className="ti-sub-h">Rating overrides (four eyes)</h3>
       <ul className="ti-history">
         {c.overrides.map((o) => (
@@ -224,20 +213,42 @@ function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; on
             <span className={`ti-origin${o.status === "ratified" ? " ti-origin-ratified" : ""}`}>{o.status === "proposed" ? <span className="proposed-tag">✎ Proposed</span> : o.status}</span>
             <span className="mono">{o.letter_rating}</span>
             <span className="muted ti-sub">{o.proposed_by}{o.ratified_by ? ` · ratified by ${o.ratified_by}` : ""} · {o.rationale}{o.evidence_url ? <> · <a href={o.evidence_url} target="_blank" rel="noreferrer">evidence</a></> : null}</span>
-            {o.status === "proposed" && me?.role === "approver" && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => act(() => slice6.ratifyOverride(a.assessment_id, o.override_id))}>Ratify</button>
-            )}
+            {o.status === "proposed" && (o.proposed_by === me?.user_id
+              ? <span className="muted ti-sub">Waiting for a second approver</span>
+              : me?.role === "approver" && <button type="button" className="secondary" disabled={busy} onClick={() => act(() => slice6.ratifyOverride(a.assessment_id, o.override_id))}>Ratify</button>)}
           </li>
         ))}
         {c.overrides.length === 0 && <li className="muted">No override proposed.</li>}
       </ul>
       <form className="ti-override" onSubmit={(e) => { e.preventDefault(); void act(() => slice6.proposeOverride(a.assessment_id, { issuer_ref: c.issuer_ref, letter_rating: letter, rationale: rationale.trim(), evidence_url: evidence.trim() || null })); }}>
-        <label className="ti-field">Letter rating<select value={letter} onChange={(e) => setLetter(e.target.value)}>{letters.map((l) => <option key={l}>{l}</option>)}</select></label>
-        <label className="ti-field ti-grow">Rationale (required)<textarea rows={2} value={rationale} onChange={(e) => setRationale(e.target.value)} /></label>
+        <label className="ti-field">
+          Letter rating
+          <select value={letter} onChange={(e) => setLetter(e.target.value)}>
+            <option value="" disabled>Choose…</option>
+            {letters.map((l) => <option key={l} disabled={l === c.letter_rating}>{l}</option>)}
+          </select>
+        </label>
+        <label className="ti-field ti-grow">Rationale (required)<input value={rationale} onChange={(e) => setRationale(e.target.value)} /></label>
         <label className="ti-field ti-grow">Evidence link<input type="url" value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="https://…" /></label>
-        <button type="submit" disabled={busy || !rationale.trim()}>Propose override</button>
+        <button type="submit" disabled={busy || !rationale.trim() || !letter || letter === c.letter_rating}>Propose override</button>
       </form>
-      <p className="muted ti-sub">The person who proposes an override cannot ratify it.</p>
+      <p className="muted ti-sub">The current letter is {c.letter_rating ?? "—"}; an override must change it. The person who proposes an override cannot ratify it.</p>
+
+      <h3 className="ti-sub-h">Scorecard trace</h3>
+      {a.definition.groups.map((g) => (
+        <details key={g.id} className="ti-trace-details">
+          <summary>
+            <span>{g.id}{GROUP_NAMES[g.id] ? ` · ${GROUP_NAMES[g.id]}` : ""} ({g.indicators.length})</span>
+            <span className="mono">score {c.groups[g.id]?.score ?? "—"} → {parts[g.id] ?? "—"}</span>
+          </summary>
+          <table className="data-table ti-trace">
+            <tbody>
+              {g.indicators.map((x) => <tr key={x.id}><td className="mono">{x.id}</td><td className="mono">{c.groups[g.id]?.indicators[x.id]?.output ?? "missing"}</td></tr>)}
+            </tbody>
+          </table>
+        </details>
+      ))}
+      {c.levers.length > 0 && <p className="ti-sub">Levers: {c.levers.map((l) => `${l.name ?? "—"} (${l.verdict.replace(/_/g, " ")})`).join("; ")}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
     </Modal>
   );
