@@ -6269,6 +6269,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transition-projects/{project_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan Analysis */
+        get: operations["plan_analysis_api_transition_projects__project_id__analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}": {
         parameters: {
             query?: never;
@@ -6363,6 +6380,23 @@ export interface paths {
         };
         /** Barrier Matrix */
         get: operations["barrier_matrix_api_transition_projects__project_id__barriers_matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/companies/{ref}/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Detail */
+        get: operations["company_detail_api_transition_projects__project_id__companies__ref__detail_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -27582,6 +27616,39 @@ export interface operations {
             };
         };
     };
+    plan_analysis_api_transition_projects__project_id__analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_cell_api_transition_projects__project_id__barriers_cells__code___region__put: {
         parameters: {
             query?: never;
@@ -27768,6 +27835,40 @@ export interface operations {
             header?: never;
             path: {
                 project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_detail_api_transition_projects__project_id__companies__ref__detail_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                ref: string;
             };
             cookie?: never;
         };
