@@ -14,10 +14,11 @@ for the bank workspace. None of this runs in the product.
 | R&D Lab R3 | Taxonomy "Electrification value chain" (authority run, reviewed: duplicates removed, accepted, ratified, schema released) and a second identical run left in review | `electrification` |
 | Transition Intel T1 | One custom indicator ratified (coal exit date), one proposed (executive pay tied to a GHG target); Nucor's inputs so Plan Analysis lists it | `indicators`, `inputs` |
 | StewardIQ | Issuer War-Room for RWE and BASF (`seed_war_room_demo.py` from PR #160), the real N-PX votes of iShares MSCI World (`data/voting/npx_urth/`, `arp stewardship load-npx`) with one vote linked per engagement objective, commitment target dates; Triage Inbox (PR #167): 4 items to ratify (one per category, proposed by analyst1), 1 ratified. Engagement content is invented | `war_room`, `triage` |
+| Risks on the company page | US risk factors of 20 SEC 10-Ks (`demo-data/us-risk-factors/`, PR #129/#164) as company facts: 563 risks, 272 mitigations, 1398 facts, each cited to its 10-K | `risk_facts` |
+| Clean-up | Duplicate report registrations merged, the two Xtrackers fund positions in MSCI EM removed | `dedupe_documents`, `drop_fund_positions` |
 | Showcase base | The 10 companies, the "Showcase companies" universe, the reports, public ETF portfolios with simulated ESG history (`arp showcase load`) | `showcase` |
 
-Not in it yet: the US risk factors (`demo-data/us-risk-factors/`) as company facts, which need WP9's importer;
-agent questions (WP6). The other exposure golden sets (AI data centre operators, water scarcity) are not run.
+Not in it yet: agent questions (WP6). The other exposure golden sets (AI data centre operators, water scarcity) are not run.
 
 ## How it differs from a run in the bank
 

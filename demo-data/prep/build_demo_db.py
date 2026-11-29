@@ -443,10 +443,20 @@ def drop_fund_positions() -> str:
     return f"{held} holdings rows, {secs} securities and {legacy} legacy company rows of Xtrackers funds removed"
 
 
+def risk_facts() -> str:
+    """US risk factors (20 SEC 10-Ks, demo-data/us-risk-factors) as company facts. Run it once on a database without
+    them: a second import of changed views leaves the earlier risks in place."""
+    out = arp("risk-view", "import", "--dir", str(PREP.parent / "us-risk-factors"))
+    if out.returncode:
+        raise RuntimeError(f"risk-view import: {(out.stdout + out.stderr)[-800:]}")
+    return out.stdout.strip().splitlines()[-1]
+
+
 STEPS = {"showcase": showcase, "argus": argus, "approve": approve, "capex": capex, "electrolyser": electrolyser,
          "electrification": electrification, "indicators": indicators, "inputs": inputs, "link_holdings": link_holdings, "nucor": nucor,
          "war_room": war_room, "triage": triage, "dedupe_documents": dedupe_documents,
-         "drop_fund_positions": drop_fund_positions}
+         "drop_fund_positions": drop_fund_positions,
+         "risk_facts": risk_facts}
 
 
 def main() -> int:
