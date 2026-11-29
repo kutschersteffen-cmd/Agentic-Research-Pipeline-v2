@@ -1,6 +1,6 @@
 // Demo polish (design review, 2026-11-29): labelled engagement fields and Thematic Universe step numbers.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { EngagementDashboard } from "../src/pages/EngagementDashboard";
 import { ThemeBuilder } from "../src/pages/ThemeBuilder";
@@ -17,9 +17,15 @@ describe("demo polish", () => {
     render(<EngagementDashboard />);
     const form = within(screen.getByRole("heading", { name: "Open a new issue" }).closest("section")!);
     for (const name of ["Company ID", "Company name", "Sector (optional)", "Issue theme"]) {
-      expect(form.getByRole("textbox", { name }).closest("label")?.className).toBe("field-label");
+      const field = form.getByRole("textbox", { name }) as HTMLInputElement;
+      expect(field.closest("label")?.className).toBe("field-label");
+      fireEvent.change(field, { target: { value: "x" } });
+      expect(field.value).toBe("x");
     }
-    expect(form.getByRole("combobox", { name: "Severity" }).closest("label")?.className).toBe("field-label");
+    const severity = form.getByRole("combobox", { name: "Severity" }) as HTMLSelectElement;
+    expect(severity.closest("label")?.className).toBe("field-label");
+    fireEvent.change(severity, { target: { value: "high" } });
+    expect(severity.value).toBe("high");
   });
 
   it("numbers the Thematic Universe steps without a gap before activities exist", async () => {
