@@ -2,30 +2,35 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import httpx
+
 from arp.config import Settings
 from arp.emerging_themes.ingestion.base import MentionSource
 from arp.emerging_themes.ingestion.edgar_fts import EdgarFullTextSearchSource
 from arp.emerging_themes.ingestion.gdelt import GdeltSource
 from arp.emerging_themes.ingestion.regulatory_rss import RegulatoryRssSource
-from arp.emerging_themes.pipeline import run_emerging_themes
+from arp.emerging_themes.pipeline import run_emerging_themes, run_light_scan
+from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.base import LLMClient
 from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.llm.base import LLMClient
 from arp.retrieval.content_store_factory import content_store_for
-from arp.schemas.emerging_themes import EmergingThemesScheduleConfig
+from arp.schemas.emerging_themes import EmergingThemesScheduleConfig, LightScanScheduleConfig
 from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from arp.universe import load_company_universe
 
 
-def default_sources(settings: Settings) -> list[MentionSource]:
+def default_sources(
+    settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
+) -> list[MentionSource]:
     """Phase 1's three no-API-key sources -- see docs for why UK NSM/EU
     ESAP connectors aren't included here yet (Phase 2)."""
     return [
-        EdgarFullTextSearchSource(settings.edgar_user_agent),
-        GdeltSource(max_records=settings.emerging_themes_gdelt_max_records),
-        RegulatoryRssSource(),
+        EdgarFullTextSearchSource(settings.edgar_user_agent, transport=transport),
+        GdeltSource(max_records=settings.emerging_themes_gdelt_max_records, transport=transport),
+        RegulatoryRssSource(settings.edgar_user_agent, transport=transport),
     ]
 
 
@@ -39,13 +44,19 @@ class EmergingThemesScheduler(IntervalScheduler):
     job_id = "emerging-themes-schedule"
 
     def __init__(
-        self, settings: Settings, run_store: RunStore, topic_store: TopicStateStore, llm_factory: Callable[[], LLMClient]
+        self,
+        settings: Settings,
+        run_store: RunStore,
+        topic_store: TopicStateStore,
+        llm_factory: Callable[[], LLMClient],
+        signal_store: SignalStore | None = None,
     ) -> None:
         super().__init__(settings.emerging_themes_state_dir)
         self.settings = settings
         self.run_store = run_store
         self.topic_store = topic_store
         self._llm_factory = llm_factory  # zero-arg callable -- deferred so a missing API key only errors when a run actually fires
+        self.signal_store = signal_store
 
     def _default_config(self) -> EmergingThemesScheduleConfig:
         s = self.settings
@@ -82,4 +93,25 @@ class EmergingThemesScheduler(IntervalScheduler):
             topic_store=self.topic_store,
             triggered_by="schedule",
             xbrl_source=self._xbrl_source() if self.settings.xbrl_facts_enabled else None,
+            signal_store=self.signal_store,
         )
+
+
+class LightScanScheduler(IntervalScheduler):
+    """Scheduled daily light scan; config in `<emerging_themes_state_dir>/light_scan/schedule.json`."""
+
+    config_cls = LightScanScheduleConfig
+    job_id = "emerging-themes-light-scan"
+
+    def __init__(self, settings: Settings, signal_store: SignalStore) -> None:
+        super().__init__(settings.emerging_themes_state_dir / "light_scan")
+        self.settings = settings
+        self.signal_store = signal_store
+
+    def _default_config(self) -> LightScanScheduleConfig:
+        return LightScanScheduleConfig(enabled=self.settings.emerging_themes_light_scan_enabled)
+
+    async def _run(self, config: LightScanScheduleConfig) -> None:
+        scan = await run_light_scan(default_sources(self.settings), self.signal_store, self.settings)
+        config.last_scan_id = scan.scan_id
+

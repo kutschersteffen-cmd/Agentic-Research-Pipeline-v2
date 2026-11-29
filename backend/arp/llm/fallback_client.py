@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 import anthropic
 
-from arp.llm.base import LLMClient, LLMUsage, T
+from arp.platform.llm.base import LLMClient, LLMUsage, T
 
 log = logging.getLogger(__name__)
 

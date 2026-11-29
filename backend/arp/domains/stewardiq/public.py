@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.rfp.store import project_out, project_summaries, questions_of
 from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
@@ -12,13 +13,16 @@ from arp.storage.postgres_engagement_store import PostgresEngagementStore
 DOMAIN_NAME = "stewardiq"
 
 __all__ = [
+    "ApprovalRefused",
     "DOMAIN_NAME",
     "HouseBuild",
     "NoteLog",
     "PostgresEngagementStore",
     "ProgrammeLog",
     "TriggerStore",
+    "check_approval",
     "from_portfolio",
+    "normalize_actor_id",
     "project_out",
     "project_summaries",
     "questions_of",

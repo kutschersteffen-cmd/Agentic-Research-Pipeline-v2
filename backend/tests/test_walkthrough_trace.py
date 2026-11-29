@@ -1,7 +1,7 @@
 import pytest
 
 from arp.extraction.verifier_agent import VerifierOutput
-from arp.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocType, DocumentChunk
 from arp.walkthrough.trace import call, field_entry, passage, read_trace, trace_path, write_trace
 

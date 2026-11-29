@@ -1,6 +1,6 @@
 # Transition Intelligence Platform — Research Workbench & Scorecard Specification
 
-Status: Approved 2026-11-28; amended and approved 2026-11-28 (StewardIQ dependency now PR #71, not #63)
+Status: Approved 2026-11-28; amended and approved 2026-11-28 (StewardIQ dependency now PR #71, not #63); amendment 2 (D27–D30, D1/D10 readings, AC-94) approved 2026-11-28 under the owner's spec-critic release
 Slug: `transition-intel-workbench`
 Base commit: `7ea6293`
 Risk: this spec PR is docs only. Slices 1 and 2 are `risk:high` (migration and auth; CI rule); slices 3–6 are `risk:normal` (see `## Slices`).
@@ -249,6 +249,7 @@ edits, uploads and drafts need role `analyst`; every `.../ratify` needs role `ap
 
 - **Projects & Plan Analysis**: `GET/POST /api/transition-projects`, `GET .../analysis`, `GET .../companies/{ref}/detail`
 - **Research Agents & Doc Viewer**:
+  - `POST .../research/sessions`, `POST .../research/sessions/{session_id}/sources/{source_id}/approve` (D29)
   - `POST .../research/search`, `POST .../research/upload`, `GET .../research/documents/{doc_id}` (PDF/document stream for side-panel viewer)
   - `POST .../research/extract`, `POST .../research/draft-barrier`, `POST .../research/draft-benchmark`, `POST .../research/draft-indicator`
 - **Interactive Barriers, Pathways & Indicators**:
@@ -334,7 +335,8 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   `arp/transition_plan/indicators.py` as `status = "bundled"`. Repeating the GET never creates a second one.
   The indicator id in every URL and body is the preset `field_id` (`tp_a_ambition_4`); the bundled
   `identifier` (`A_ambition_4`) is returned as a separate field. `theme` is one of `climate_transition`,
-  `nature_tnfd`, `custom`; a `nature_tnfd` or `custom` project starts with zero indicators (N4).
+  `nature_tnfd`, `custom`; a project POSTed with `theme = "climate_transition"` gets the same bundled matrix, pathways and 64 indicators;
+  a `nature_tnfd` or `custom` project starts with zero indicators (N4).
 - **D2 Overlay status.** An overlay (barrier cell, criterion, pathway, indicator) is `bundled`, `proposed` or
   `ratified`. `PUT` creates or replaces the one open proposal; it never changes the live value. Ratify makes
   the proposal live. `GET .../barriers/matrix` returns, per cell, the live `rating` (ratified overlay, else
@@ -366,7 +368,8 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   detail `group weights sum to <n>, must be 100`.
 - **D10 Versions.** A scorecard version is `draft` until ratified; a ratified version cannot change (409
   `scorecard version <v> is ratified`); saving a change to it creates version `v + 1` as `draft`.
-  `POST .../assessments` uses the highest ratified version and returns 409 `no ratified scorecard` if none.
+  `POST .../assessments` takes an empty body `{}` and uses the highest ratified version of the project's
+  most recently ratified scorecard and returns 409 `no ratified scorecard` if none.
 - **D11 Ranking.** Composite descending, ties by company name ascending; `rank` is the 1-based position.
 - **D12 Four-eyes** applies to rating overrides only: the ratifier must differ from the proposer, else 403
   `four-eyes: the proposer cannot ratify their own override`. Overlays and scorecards need role `approver`
@@ -448,6 +451,32 @@ These close what the screens above leave open. Each is pinned by a row in `## Ac
   grade, it stays `null`. Across projects, the most recent handoff wins. Slice 3 regenerates the OpenAPI
   file and the frontend API types for the new `provenance` field (`scripts/export_openapi.py`,
   `npm run gen:api`).
+- **D27 Drafting agents' model call.** Slice 2 adds a Pydantic model named exactly `TransitionResearchDraft`
+  = `{"values": {<field>: value}, "quotes": {<field>: "<verbatim quote>"}}`. Each of the three drafting
+  agents makes exactly one model call with that output model. Per agent:
+  barrier: `target` = `{"criterion_code", "region"}`, `values` keys = the D23 cell fields (`rating` in
+  `H`/`M`/`L`, `confidence`, `evidence`, `rationale`); benchmark: `target` = `{"sector"}`, `values` keys = the
+  D23 pathway fields; indicator: `target` = `{"field_id"}`, `values` keys = the D23 indicator fields. Every
+  key in `values` needs a quote in `quotes`; a key without one counts as ungrounded. In tests the stand-in
+  model (`arp/standins.py`) answers it: the test writes `model/TransitionResearchDraft.json` into
+  `ARP_STANDINS_DIR` itself, in the stand-in format `{"output": {"values": {...}, "quotes": {...}}}` (or a
+  list of such entries, answered in call order). Slice 2 commits no fixture for it.
+- **D28 Grounding.** A quote is grounded when `arp.grounding.is_grounded(quote, source_text)` is true with
+  `settings.grounding_fuzzy_threshold`, against the text of any approved source of the session. AC-38's
+  stand-in quote shares no sentence with the source.
+- **D29 Research sessions and sources.** `POST .../research/sessions` → 201 `{"session_id"}`.
+  `POST .../research/sessions/{session_id}/sources/{source_id}/approve` (role `analyst`) → 200. A `source_id`
+  is a search result's `source_id` or an upload's `doc_id`. Search: `POST .../research/search`
+  `{"session_id", "query"}` → 200 `{"results": [{"source_id", "title", "url", "snippet", "authority_score"}]}`.
+  Upload: `POST .../research/upload`, multipart, field `file`, optional form field `session_id` → 201
+  `{"doc_id"}`. Source text is the extracted text for a PDF. A URL source's text is fetched once, on approve,
+  through `arp/standins.py` `fetch_text` in tests (a `fetch.json` entry for the result's `url`); a fetch that
+  returns nothing makes approve return 422 `source text unavailable: <source_id>`.
+- **D30 Draft response.** 200 `{"value": {<grounded fields>}, "ungrounded": [<field>], "proposal": <overlay or
+  null>}`. With at least one grounded field, `proposal` is the new `proposed` overlay with `origin`
+  `agent_draft`; with none, `proposal` is `null` and nothing is stored. For draft-barrier, `proposal` is
+  `null` unless `rating` is grounded; for the other agents any grounded field is enough. Ungrounded fields
+  are left out of the stored overlay.
 
 ## 7. Slices
 
@@ -457,7 +486,7 @@ Slices 1 and 2 are `risk:high` (slice 1: migration and auth; slice 2: CI rule fo
 1. **Domain store, overlays, inputs and scorecard engine** (`risk:high`: Alembic migration and the D25
    auth change). Tables, project registry, overlay propose/ratify/history for criteria, cells, pathways and
    indicators, company inputs, scorecard store, versions and pure evaluator, `POST .../scorecards/preview`,
-   the e2e users file. Rows: AC-1 to AC-36, AC-80 to AC-82, AC-90 to AC-93.
+   the e2e users file. Rows: AC-1 to AC-36, AC-80 to AC-82, AC-90 to AC-94.
 2. **Research agents and document stream** (`risk:high`). Search, upload, document stream, grounded
    extraction, the three drafting agents, the drafting golden set: CLI `arp transition-intel draft-golden --min-precision <x>`, cases as JSONL in
   `tests/golden/transition_intel/` (one line per case: target, approved source text, expected values), and a
@@ -497,6 +526,7 @@ inputs. Preview rows send the D22 body.
 | AC-3 | As analyst1 | `POST /api/transition-projects` `{"name": "Nature pilot", "theme": "nature_tnfd"}` | 201 with a new `project_id` | holdout |
 | AC-4 | AC-3 done | `GET .../indicators` of that project | `[]` | holdout |
 | AC-5 | As analyst1 | `POST /api/transition-projects` with `theme` `water` | 422 | holdout |
+| AC-94 | As analyst1 | `POST /api/transition-projects` `{"name": "CT2", "theme": "climate_transition"}`, then `GET .../indicators` of it | 64 items, every `status` `bundled` | holdout |
 | AC-6 | As analyst1 | `PUT .../barriers/cells/PWR-T1/European%20Union` `{"rating": "L", "rationale": "x"}`, then `GET .../barriers/matrix` | that cell: `rating` `H`, `proposed.rating` `L` | holdout |
 | AC-7 | AC-6 done, as analyst1 | `POST .../barriers/cells/PWR-T1/European%20Union/ratify` | 403 `Requires role 'approver' or higher` | holdout |
 | AC-8 | AC-6 done, as approver1 | ratify the cell, then `GET .../barriers/matrix` | that cell: `rating` `L`, `proposed` `null` | holdout |

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from arp.extraction.field_graph import extract_one_field
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 from arp.schemas.common import SourceDocument, new_id, now_iso
 from arp.schemas.golden_set import (  # noqa: E402, F401
     _BUNDLED_CASES_PATH,

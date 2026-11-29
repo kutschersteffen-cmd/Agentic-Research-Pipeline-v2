@@ -11,7 +11,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from arp.agent_board.checks import BlockInvalid, checked_view, storable
-from arp.llm.base import LLMClient
+from arp.platform.llm.base import LLMClient
 
 MAX_THREAD_BYTES = 20000
 
