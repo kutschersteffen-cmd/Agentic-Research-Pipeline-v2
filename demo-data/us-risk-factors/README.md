@@ -26,7 +26,7 @@ in that body (`dropped_quotes` counts the rejected ones).
 
 - **Model.** The cloud prep session had no Gemini key, so the mitigation quotes were chosen by Claude
   (Sonnet, through the `claude` CLI). The grounding check is the product's own, so every quote is still verbatim
-  from the filing. In the bank workspace, rerun with Gemini to reproduce it with the configured model.
+  from the filing. In the corporate workspace, rerun with Gemini to reproduce it with the configured model.
 - **Themes.** The product labels themes with a local NLI model from huggingface.co, which the cloud could not
   reach. Here each heading was labelled by Claude with the same theme keys. The product run will label
   differently in places.
@@ -50,7 +50,7 @@ in that body (`dropped_quotes` counts the rejected ones).
   Themes carry over by heading; 7 headings the first run had split or merged were labelled by hand (listed in
   the script).
 
-## Reproduce in the bank workspace
+## Reproduce in the corporate workspace
 
 From `backend/` with the backend installed and `ARP_GEMINI_API_KEY` set:
 

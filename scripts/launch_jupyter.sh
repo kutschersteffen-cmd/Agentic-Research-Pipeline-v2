@@ -36,7 +36,7 @@ setting() {  # setting NAME: its value from the environment, else from backend/.
 }
 
 sandbox_backend=$(setting ARP_SANDBOX_BACKEND)
-sandbox_backend=${sandbox_backend:-node}  # node: Node 22 and no Deno, as in the bank workspace; deno where Deno is
+sandbox_backend=${sandbox_backend:-node}  # node: Node 22 and no Deno, as in the corporate workspace; deno where Deno is
 home=$(setting ARP_LAUNCH_HOME)
 home=${home:-$HOME/.arp}
 pg_mode=$(setting ARP_LAUNCH_POSTGRES)
