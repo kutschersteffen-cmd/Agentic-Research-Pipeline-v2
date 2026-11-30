@@ -188,6 +188,8 @@ export interface ResultRow {
   companyLevel?: boolean;
   /** A conflict: the accepted value the new one (`value`) would replace. */
   accepted?: string;
+  /** The extraction's own confidence in this value, 0 to 1; a company-level row has none. */
+  confidence?: number;
 }
 
 /** Step 5: one row per extracted value, the ones with an open review item first (in their order), then the rest.
@@ -203,7 +205,7 @@ export function resultRows(results: ExtractionRecord[], items: ReviewItem[]): Re
         key, companyId: r.company_id, company: r.name, field: r.field_names?.[f.field_id] ?? f.field_name, period: f.period_end ?? null,
         value: valueLabel(f), walkthrough: rowWalkthroughHref(r.run_id, r, f),
         citation: f.citations.find((c) => c.grounded) ?? f.citations[0] ?? null, notFound: f.value_state === "not_found",
-        item, ...(accepted ? { accepted: acceptedLabel(accepted.value, f.unit) } : {}),
+        item, confidence: f.confidence, ...(accepted ? { accepted: acceptedLabel(accepted.value, f.unit) } : {}),
       };
     }),
   );

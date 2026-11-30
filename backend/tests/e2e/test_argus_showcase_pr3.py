@@ -162,7 +162,8 @@ def test_the_review_detail_shows_no_reason_codes(page, store):  # AC-117
     run_id = _run(store, {a: "Apple"})
     _result(store, run_id, a, "Apple", [_field("capex", 12, "review", reasons=CODES)], items=("capex",))
     page.goto(f"{URL}/#/argus/{_flow(run_id, 5)}/5")
-    _rows(page, "Extracted values").first.get_by_role("button", name="Review").click()
+    _rows(page, "Extracted values").first.get_by_role("button", name="More").click()
+    page.get_by_role("button", name="Review", exact=True).click()
     detail = page.locator(".decision-view")
     detail.wait_for()
     text = detail.inner_text()
@@ -211,10 +212,11 @@ def test_a_kept_value_is_reviewed_and_walked_through_in_its_own_run(page, kept):
     fid, old, m = kept
     page.goto(f"{URL}/#/argus/{fid}/5")
     row = _rows(page, "Extracted values").filter(has_text="Microsoft").filter(has=page.get_by_role("button", name="Approve")).first
-    assert row.locator("a", has_text="How was this found?").get_attribute("href").startswith(f"#/argusWalkthrough/{old}/{m}/")
-    row.get_by_role("button", name="Approve").click()
+    row.get_by_role("button", name="More").click()  # the walkthrough link sits in the full controls under the row
+    walk = page.locator("tr.argus-row-more a", has_text="How was this found?")
+    assert walk.get_attribute("href").startswith(f"#/argusWalkthrough/{old}/{m}/")
     with page.expect_response(lambda r: f"/api/review/runs/{old}/items/" in r.url and r.request.method == "POST") as info:
-        row.get_by_role("button", name="Submit").click()
+        row.get_by_role("button", name="Approve").click()  # the list's primary action decides in one click
     assert info.value.ok, info.value.text()
     # recorded on the earlier run (a sampled second review may still be due, so it need not be final)
     states = page.request.get(f"{API}/api/extraction/runs/{old}/review-decisions").json()["states"]
@@ -301,13 +303,14 @@ def test_how_was_this_found_names_its_row_and_fits_a_phone(page, store):  # UI r
     _result(store, run_id, a, "Apple", [_field("revenue", 12, "review", period="2026-06-30")], items=("revenue",))
     fid = _flow(run_id, 5)
     page.goto(f"{URL}/#/argus/{fid}/5")
+    page.get_by_role("button", name="More").first.click()  # the link sits in the full controls under the row
     name = "How was this found? (Revenue, 2026-06-30, Apple)"
     named = page.get_by_role("link", name=name, exact=True)
     named.wait_for()
     shown = named.evaluate("a => a.firstChild.textContent")  # the visible words, before the hidden row name
     assert shown == "How was this found?" and name.startswith(shown)  # WCAG 2.5.3: the name starts with what is shown
     page.set_viewport_size({"width": 390, "height": 844})
-    link = _rows(page, "Extracted values").first.get_by_role("link", name=name, exact=True)
+    link = page.locator("tr.argus-row-more").get_by_role("link", name=name, exact=True)
     box, controls = link.bounding_box(), page.locator(".review-controls .decision-bar").first.bounding_box()
     assert box["x"] + box["width"] <= 390 - 8, box  # not clipped at the card's edge
     assert box["height"] < 30, box  # one line, not a word per line
