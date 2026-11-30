@@ -158,8 +158,9 @@ describe("Step 3 profile select", () => {
   it("a flow that chose a quality before profiles keeps it as an override", async () => {
     step3(flow({ mode: "cheap", evidence_passages: 4 }));
     await screen.findByLabelText("PROFILE");
+    // the three fields are filled one render after the other: wait for each, not only the first
     await waitFor(() => expect((document.querySelector("#argus-mode") as HTMLSelectElement).value).toBe("cheap"));
-    expect((document.querySelector("#argus-evidence") as HTMLInputElement).value).toBe("4");
-    expect((document.querySelector("#argus-score") as HTMLInputElement).value).toBe("0.5");
+    await waitFor(() => expect((document.querySelector("#argus-evidence") as HTMLInputElement).value).toBe("4"));
+    await waitFor(() => expect((document.querySelector("#argus-score") as HTMLInputElement).value).toBe("0.5"));
   });
 });
