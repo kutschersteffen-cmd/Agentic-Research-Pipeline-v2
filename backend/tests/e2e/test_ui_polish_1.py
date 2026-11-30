@@ -166,8 +166,8 @@ def test_ac11b_failed_line_links_to_run_history(page):
     page.route("**/api/runs", runs)
     _open(page, "/#/rdLab")
     line = page.locator(".hub-failed-line")
-    assert line.count() == 1  # only "Build a thematic portfolio" (was "Launch a thematic product") watches emerging_themes
-    assert line.inner_text().startswith("Last run failed: Build a thematic portfolio.")
+    assert line.count() == 1  # only "Build a thematic universe" (was "Launch a thematic product") watches emerging_themes
+    assert line.inner_text().startswith("Last run failed: Build a thematic universe.")
     assert line.get_by_role("link", name="Open Run history →").get_attribute("href") == "#/history"
     low = page.evaluate("() => { const d = document.createElement('span'); d.style.color = 'var(--low)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }")
     assert line.evaluate("e => getComputedStyle(e).color") == low

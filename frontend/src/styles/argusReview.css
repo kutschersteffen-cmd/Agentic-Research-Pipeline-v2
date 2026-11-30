@@ -125,3 +125,27 @@
   .field-flow-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .field-flow-link { display: none; }
 }
+
+/* Argus detail, final layout: a compact bar instead of the flow title and step bar, a one-line review dock, a paged source panel. */
+.argus-flow-detail { padding-top: 0; }
+.app-main:has(> .argus-flow-detail) { padding-top: var(--s-3); }
+.argus-detail-bar { gap: var(--s-3); min-height: 44px; padding: 0 var(--s-1); }
+.argus-detail-sep { color: var(--panel-border-strong); }
+.review-controls-compact { margin: 0; padding: 0; background: transparent; }
+.review-controls-compact .decision-bar { display: flex; flex-wrap: nowrap; gap: var(--s-2); }
+.review-controls-compact .decision-bar button { height: 34px; margin: 0; white-space: nowrap; }
+.review-controls-compact .decision-bar button[data-key]::after { content: attr(data-key); margin-left: var(--s-2); font: var(--text-xs) var(--font-mono); opacity: 0.7; }
+.review-quiet[hidden] { display: none; }
+.review-dock-why strong { margin-right: var(--s-2); font: 500 var(--text-xs) var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.review-dock-question { overflow-wrap: anywhere; }
+.review-dock-bar { flex-wrap: nowrap; }
+@media (max-width: 900px) { .review-dock-bar { flex-wrap: wrap; } .review-dock-question { white-space: normal; } }
+/* a decision opened in the dock: its reason, value field and hint get their own row under the bar instead of squeezing the question */
+.review-dock-bar:has(.inline-fields) { flex-wrap: wrap; }
+.review-dock-actions:has(.inline-fields) { flex-basis: 100%; }
+.review-controls-compact .inline-fields, .review-controls-compact > p { flex-basis: 100%; }
+@media (max-width: 900px) { .argus-detail-bar { flex-wrap: wrap; } .argus-detail-crumb { flex-basis: 100%; order: 3; } }
+.source-pagebar { display: flex; align-items: center; gap: var(--s-2); }
+.source-pagebar > button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; }
+.source-pagebar-page { padding: 0 var(--s-2); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); font: var(--text-sm) var(--font-mono); line-height: 28px; }
+.source-pagebar-open { margin-left: auto; }

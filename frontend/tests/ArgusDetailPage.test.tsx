@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
+import { SourcePanel } from "../src/components/SourcePanel";
 import { ArgusDetail } from "../src/pages/ArgusDetail";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
 
@@ -36,7 +37,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const setup = (key = "kc1:capex:2025-12-31") => render(<ArgusDetail flow={flow} itemKey={key} />);
+const setup = (key = "kc1:capex:2025-12-31") => render(<ArgusDetail flow={flow} itemKey={key} title="Capex facts" />);
 
 describe("Argus result detail", () => {
   it("shows the company's values and their passages, the dock's question and the open count", async () => {
@@ -67,6 +68,7 @@ describe("Argus result detail", () => {
   it("goes to the next open value with J and back with K, and closes the panel with Escape", async () => {
     setup();
     await screen.findByRole("list", { name: "Values of Alpha AG" });
+    await waitFor(() => expect(document.querySelector(".source-panel h3")?.textContent).toBe("ar.pdf — p. 7"));
     fireEvent.keyDown(document, { key: "j" });
     expect(window.location.hash).toBe("#/argus/f1/5/kc2%3Acapex%3A2025-12-31");
     fireEvent.keyDown(document, { key: "Escape" });
@@ -97,6 +99,69 @@ describe("Argus result detail", () => {
     await waitFor(() => expect(pressed("approve")).toBe("true"));
     fireEvent.keyDown(document, { key: "r" });
     await waitFor(() => expect(pressed("reject")).toBe("true"));
+  });
+
+  it("names the flow, company and field in the compact bar, and says in the open drawer why the value needs a person", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    expect(document.querySelector(".argus-detail-crumb")?.textContent).toBe("Capex facts / Alpha AG / capex · 2025-12-31");
+    // closed, the dock is only the bar; the reason sits at the top of the open drawer, above the checks
+    expect(document.querySelector(".review-dock-why")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show the checks" }));
+    const why = await waitFor(() => {
+      const el = document.querySelector(".review-dock-body .review-dock-why");
+      if (!el) throw new Error("no why line yet");
+      return el;
+    });
+    expect(why.textContent).toContain("Why it needs you");
+    // the dock carries only the decision buttons, with their keys: no status tag and no Review/History row
+    expect(document.querySelector(".review-dock .proposed-tag")).toBeNull();
+    expect(document.querySelector('.review-dock [data-decision="approve"]')?.getAttribute("data-key")).toBe("A");
+    expect((document.querySelector(".review-dock .review-quiet") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("lets Edit in the compact dock open a source to quote, so the correction can be submitted", async () => {
+    vi.spyOn(api, "getItemContext").mockImplementation((async (_r: string, key: string) => ({
+      item: item(key), value: RECORDS[0].fields[0], failed_checks: [], route_reasons: [], corrections: [], conflict: null, confidence: null,
+      state: "pending", decisions: [], etag: "e", field_definition: null, prior_period: null, published: null, blind: false,
+      evidence: [{ doc_id: "d", doc_type: "10-K", title: "Evidence doc", quote: "Capex was 12 EUR m", page: 7, company_id: "c1", source_filename: "ar.pdf", page_text: null, page_start: null }],
+      documents: [{ doc_id: "d", doc_type: "10-K", title: "ar.pdf", pages: 90 }],
+    })) as never);
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    const edit = await waitFor(() => {
+      const el = document.querySelector('.review-dock [data-decision="correct"]') as HTMLButtonElement | null;
+      if (!el) throw new Error("no Edit button");
+      return el;
+    });
+    fireEvent.click(edit);
+    fireEvent.click(await screen.findByRole("button", { name: "Select the source text" }));
+    await waitFor(() => expect(document.querySelector(".source-panel h3")?.textContent).toBe("Evidence doc — p. 7"));
+  });
+
+  it("pages the source document from the panel and links to the whole document", async () => {
+    vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] } as never);
+    render(<SourcePanel source={{ title: "ar.pdf — p. 7", src: "/api/companies/c1/10-K/ar.pdf/raw", page: 7, quote: "Capex" }} onClose={() => undefined} />);
+    expect(screen.getByText("p. 7")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("p. 8")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(screen.getByText("p. 6")).toBeTruthy();
+    expect(screen.getByText("Open full document ↗")).toBeTruthy();
+  });
+
+  it("pages the stored text of a PDF, shows the page count, and offers the page image next to the text", async () => {
+    vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] } as never);
+    const getSource = vi.spyOn(api, "getItemSource").mockResolvedValue({ page: 8, pages: 90, page_start: 0, page_text: "Next page text" } as never);
+    const src = { title: "ar.pdf", src: "/api/companies/c1/10-K/ar.pdf/raw", quote: "Capex", text: { run_id: "run1", item_key: "k", doc_id: "d", doc_type: "10-K", page: 7, pages: 90, page_start: 0, page_text: "Capex was 12 EUR m" } };
+    render(<SourcePanel source={src} onClose={() => undefined} />);
+    expect(screen.getByTitle("Page 7 of 90").textContent).toBe("p. 7");
+    fireEvent.click(screen.getByRole("button", { name: "Show text" }));
+    expect(screen.getByRole("button", { name: "Show page" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(getSource).toHaveBeenCalledWith("run1", "k", "d", 8));
+    expect(await screen.findByText("Next page text")).toBeTruthy();
   });
 
   it("keeps the company rail collapsed until opened, and remembers the choice", async () => {
