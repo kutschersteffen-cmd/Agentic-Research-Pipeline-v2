@@ -1,0 +1,101 @@
+// Argus company ledger (spec argus-target-state, slice 7): values by year, the runs that hold them, CSV, company switch.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { api } from "../src/api/client";
+import * as reviewer from "../src/lib/reviewer";
+import { ArgusLedger } from "../src/pages/ArgusLedger";
+import { ArgusResults } from "../src/pages/ArgusResults";
+import { cellText, ledgerCsv } from "../src/lib/argusLedger";
+import type { ArgusFlow, Ledger } from "../src/types";
+
+const LEDGER: Ledger = {
+  company_id: "rwe", name: "RWE",
+  rows: [
+    { field: "Total capex", values: { "2023": 8690, "2024": 11320, "2025": 11887 }, change: "+5 %", last_run: "29 Nov" },
+    { field: "Total R&D spend", values: { "2023": 33, "2024": 41, "2025": null }, change: null, last_run: "12 Oct" },
+  ],
+  runs: [{ run_id: "r2", label: "Capex v2", date: "29 Nov" }, { run_id: "r1", label: "Capex v1", date: "12 Oct" }],
+};
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("Argus company ledger", () => {
+  it("shows the company, the table by year with open cells, and the runs with RWE", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    render(<ArgusLedger companyId="rwe" />);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("RWE");
+    const table = screen.getByRole("table", { name: "Approved values over time" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["FIELD", "2023", "2024", "2025", "CHANGE", "LAST RUN"]);
+    const rows = within(table).getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent));
+    expect(rows).toEqual([
+      ["Total capex", "8,690", "11,320", "11,887", "+5 %", "29 Nov"],
+      ["Total R&D spend", "33", "41", "open", "–", "12 Oct"],
+    ]);
+    const box = screen.getByRole("region", { name: /Runs with RWE/ });
+    expect(box.textContent).toContain("2");
+    expect(within(box).getAllByRole("link", { name: "Open" }).map((a) => a.getAttribute("href"))).toEqual(["#/review/extraction/r2", "#/review/extraction/r1"]);
+  });
+
+  it("downloads the table as CSV with field, the years, change and last_run in the first line", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    let blob: Blob | undefined;
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn((b: Blob) => ((blob = b), "blob:x")), revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<ArgusLedger companyId="rwe" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Download CSV" }));
+    expect((await blob!.text()).split("\n")[0]).toBe("field,2023,2024,2025,change,last_run");
+  });
+
+  it("lists matching companies after three letters and links each to its ledger", async () => {
+    const search = vi.spyOn(api, "searchArgusLedger").mockResolvedValue([{ company_id: "rwe", name: "RWE", ticker: "RWEG" }]);
+    render(<ArgusLedger companyId={null} />);
+    expect(screen.queryByRole("list", { name: "Matching companies" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Switch company: name, ticker, LEI"), { target: { value: "rwe" } });
+    const list = await screen.findByRole("list", { name: "Matching companies" });
+    expect(search).toHaveBeenCalledWith("rwe");
+    expect(within(list).getByRole("link", { name: "RWE" }).getAttribute("href")).toBe("#/argus/ledger/rwe");
+  });
+
+  it("says a company without approved values has none, and shows a missing company's error", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValueOnce({ ...LEDGER, rows: [], runs: [] }).mockRejectedValueOnce(new Error("Company not found"));
+    const { rerender } = render(<ArgusLedger companyId="rwe" />);
+    expect(await screen.findByText("No value of this company has been approved yet.")).toBeTruthy();
+    rerender(<ArgusLedger companyId="nope" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Company not found");
+  });
+});
+
+describe("Argus Results header", () => {
+  const flow = (companies: { company_id: string; name: string }[]) =>
+    ({ run_id: "run1", companies, repeat: {}, repeat_rows: [], schema_choice: null }) as unknown as ArgusFlow;
+  const mount = (f: ArgusFlow) => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
+    vi.spyOn(api, "getExtractionResults").mockResolvedValue({ total: 0, results: [] } as never);
+    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [] } as never);
+    vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions: {} } as never);
+    render(<ArgusResults flow={f} />);
+  };
+
+  it("offers Open in Company ledger for a single-company run only", async () => {
+    mount(flow([{ company_id: "rwe", name: "RWE" }]));
+    expect((await screen.findByRole("link", { name: "Open in Company ledger" })).getAttribute("href")).toBe("#/argus/ledger/rwe");
+    cleanup();
+    mount(flow([{ company_id: "rwe", name: "RWE" }, { company_id: "eon", name: "E.ON" }]));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Download CSV" })).toBeTruthy());
+    expect(screen.queryByRole("link", { name: "Open in Company ledger" })).toBeNull();
+  });
+});
+
+describe("ledger formatting", () => {
+  it("separates thousands, leaves a year as it is and reads a gap as open", () => {
+    expect([cellText(8690), cellText(2030), cellText(87.5), cellText(false), cellText(null)]).toEqual(["8,690", "2030", "87.5", "false", "open"]);
+  });
+
+  it("writes the CSV with every year of every field and an empty cell for a gap", () => {
+    expect(ledgerCsv(LEDGER)).toBe("field,2023,2024,2025,change,last_run\nTotal capex,8690,11320,11887,+5 %,29 Nov\nTotal R&D spend,33,41,,,12 Oct");
+  });
+});
