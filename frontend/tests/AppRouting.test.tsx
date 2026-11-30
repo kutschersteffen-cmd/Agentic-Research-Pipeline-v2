@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import Root, { AppEntry } from "../src/App";
+import { api } from "../src/api/client";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { setLeaveGuard } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -124,6 +125,25 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
     renderEntry(["/processes/extract"]);
     await waitFor(() => expect(document.title).toContain("Argus"));
+  });
+
+  it("R&D Lab pages carry Ask ARP for a user who may ask; node and sub views do not (rd-lab-target-state AC-11, AC-13)", async () => {
+    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
+    for (const [path, label] of [["/taxonomy", "Ask about Taxonomies"], ["/designStrategy", "Ask about Build a thematic universe"], ["/valueChain", "Ask about Value Chain Explorer"]]) {
+      renderEntry([path]);
+      const input = (await screen.findByLabelText(label)) as HTMLInputElement;
+      await waitFor(() => expect(input.disabled).toBe(false));
+      expect(document.querySelectorAll("aside[aria-label=\"Ask ARP\"]")).toHaveLength(1);
+      cleanup();
+    }
+    renderEntry(["/valueChain/some-node"]);
+    await screen.findByRole("heading", { level: 1 });
+    expect(document.querySelector("aside[aria-label=\"Ask ARP\"]")).toBeNull();
+    cleanup();
+    renderEntry(["/valueChain/portfolio"]);
+    await screen.findByRole("heading", { name: "Portfolio" });
+    expect(document.querySelector("aside[aria-label=\"Ask ARP\"]")).toBeNull();
+    vi.restoreAllMocks();
   });
 
   it("blocks navigation when canLeave() returns false without scrolling to top", async () => {
