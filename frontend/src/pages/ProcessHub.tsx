@@ -9,6 +9,7 @@ import { triageApi } from "../features/stewardiq/triage/triage";
 import { STATE_LABEL, askBox, cardView, heroCaption, needsYouText, runningDetail, stewardActivityWord, workingSentence, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { Orb } from "../components/Orb";
+import { PinnedAsk } from "../components/PinnedAsk";
 import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
@@ -759,8 +760,11 @@ export const HandoffLegend = () => (
   </p>
 );
 
-/** A workspace: a header (caption, pixel title, purpose, status line, the drawing in its figure box), an Ask ARP card
- * with the Orb for those who may ask, then its processes as panels, each drawn step by step. */
+/** Questions Ask ARP's tools can answer today (issues, outputs and portfolio data); it cannot see review state or steps. */
+const ASK_SUGGESTIONS = ["Which runs failed?", "Which outputs has nothing used yet?", "Which issues are open?"];
+
+/** A workspace: a header (the workspace's drawing left of caption, pixel title, purpose and status line), then its
+ * processes as panels, each drawn step by step, with Ask ARP pinned beside them for those who may ask. */
 export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (question: string) => void }) {
   const w = WORKSPACES.find((x) => x.id === id)!;
   const { runs, error } = useRuns();
@@ -777,7 +781,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
   const ask = askBox(w, onAsk !== undefined);
 
   return (
-    <div className={`page hub hub-ws${ask ? " hub-ws-ask" : ""}`}>
+    <div className="page hub hub-ws">
       <p className="hub-ws-cap">{workspaceCaption(w)}</p>
       <h1>{w.name}</h1>
       <p className="help-text">{w.purpose}</p>
@@ -786,48 +790,26 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
         <span className={`hub-status-${tone}`}>{word}</span> {shown && <span className="hub-status-detail">{shown}</span>}
       </p>
       <div className="hub-ws-fig" data-tone={lit ?? "none"}>
-        <WorkspaceDrawing id={w.id} accent={lit} known={runs !== null && (flow !== null || flowError !== null)} />
+        <WorkspaceDrawing id={w.id} accent={lit} known={runs !== null && (flow !== null || flowError !== null)} fit />
       </div>
-      {ask && <WorkspaceAsk label={ask.label} onAsk={onAsk!} />}
-      <div className="hub-ws-body">
-        {id === "rdLab" && <RdLabOverview runs={runs} />}
-        {error && <p className="error-text" role="alert">Runs could not be loaded: {error}. Step states are unknown until the backend responds.</p>}
-        {usesFlow && flowError && <p className="error-text" role="alert">The stewardship flow could not be loaded: {flowError}. Stage numbers are unknown.</p>}
-        {failedProcesses(w, runs, flow, activity).map((title) => (
-          <p key={title} className="hub-failed-line">
-            Last run failed: {title}. <a href="#/history">Open Run history →</a>
-          </p>
-        ))}
-        {w.processes.map((p) => (
-          <ProcessFlow key={p.id} p={p} runs={runs} flow={flow} activity={activity} flowSettled={flow !== null || flowError !== null} runsSettled={runs !== null || error !== null} />
-        ))}
-        <HandoffLegend />
+      <div className={`hub-ws-main${ask ? " argus-layout" : ""}`}>
+        <div className="hub-ws-body">
+          {id === "rdLab" && <RdLabOverview runs={runs} />}
+          {error && <p className="error-text" role="alert">Runs could not be loaded: {error}. Step states are unknown until the backend responds.</p>}
+          {usesFlow && flowError && <p className="error-text" role="alert">The stewardship flow could not be loaded: {flowError}. Stage numbers are unknown.</p>}
+          {failedProcesses(w, runs, flow, activity).map((title) => (
+            <p key={title} className="hub-failed-line">
+              Last run failed: {title}. <a href="#/history">Open Run history →</a>
+            </p>
+          ))}
+          {w.processes.map((p) => (
+            <ProcessFlow key={p.id} p={p} runs={runs} flow={flow} activity={activity} flowSettled={flow !== null || flowError !== null} runsSettled={runs !== null || error !== null} />
+          ))}
+          <HandoffLegend />
+        </div>
+        {ask && <PinnedAsk about={w.short ?? w.name} canAsk suggestions={ASK_SUGGESTIONS} />}
       </div>
     </div>
-  );
-}
-
-/** Ask ARP inside a workspace: the Orb and one question box. Enter sends the trimmed question, as typed, as a new ask
- * thread on the Agent screen; an empty box sends nothing. */
-function WorkspaceAsk({ label, onAsk }: { label: string; onAsk: (question: string) => void }) {
-  const [text, setText] = useState("");
-  return (
-    <aside className="hub-ask" aria-label="Ask ARP">
-      <div className="hub-ask-stage">
-        <span className="hub-ask-cap" aria-hidden="true">Ask ARP</span>
-        <Orb place="workspace" label />
-      </div>
-      <form
-        className="hub-ask-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = text.trim();
-          if (q) onAsk(q);
-        }}
-      >
-        <input type="text" aria-label={label} placeholder={label} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
-      </form>
-    </aside>
   );
 }
 

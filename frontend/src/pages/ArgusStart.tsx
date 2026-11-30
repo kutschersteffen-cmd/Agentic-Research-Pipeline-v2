@@ -141,10 +141,10 @@ export function ArgusStart() {
   return (
     <div className="page hub argus-start">
       <div className="argus-head">
-        <h1>Argus</h1>
         <span className="argus-head-icon">
-          <WorkspaceDrawing id="argus" accent={wait.total ? "wait" : null} known={runs !== null} />
+          <WorkspaceDrawing id="argus" accent={wait.total ? "wait" : null} known={runs !== null} fit />
         </span>
+        <h1>Argus</h1>
         <span className="argus-head-actions">
           <a className="button-link secondary" href="#/argus/desk">Open Research Desk</a>
           <button disabled={starting} onClick={() => void start()}>
