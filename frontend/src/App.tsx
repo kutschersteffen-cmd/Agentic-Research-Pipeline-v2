@@ -60,7 +60,7 @@ const TABS = [
   { id: "smartSearch", label: "Smart Search" },
   { id: "outputs", label: "Outputs" },
   { id: "theme", label: "Theme Builder" },
-  { id: "taxonomy", label: "Taxonomy Library" },
+  { id: "taxonomy", label: "Taxonomies" },
   { id: "emergingThemes", label: "Emerging Themes" },
   { id: "themes", label: "Theme dossiers" },
   { id: "designStrategy", label: "Build a thematic portfolio" },

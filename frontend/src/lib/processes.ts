@@ -119,7 +119,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "Every company resolved and documented, every figure cited to a verified source, every flagged one reviewed, and tiers from a ratified template.",
         // The Argus flow's steps: Companies opens a new flow; the others are steps of a flow, so they open the Argus start page.
         steps: [
-          { tab: "argus", sub: "new", label: "Companies", does: "Upload, pick a saved universe or add companies one by one, or take one handed over from Data Hub, Risk Monitoring or Thematic Universe; see what is already stored.", handsOn: "Companies", carried: true },
+          { tab: "argus", sub: "new", label: "Companies", does: "Upload, pick a saved universe or add companies one by one, or take one handed over from Data Hub, Risk Monitoring or Theme Builder; see what is already stored.", handsOn: "Companies", carried: true },
           { tab: "argus", label: "Identify", does: "Resolve each company to one issuer; ambiguous matches wait for review.", handsOn: "Resolved companies", carried: true, runTypes: ["identity"] },
           { tab: "argus", label: "Documents", does: "Discover and download annual, sustainability and proxy reports, or upload your own by type.", handsOn: "Documents", carried: true, runTypes: ["discovery"] },
           { tab: "argus", label: "Schema", optional: true, does: "Custom profile only: the data points to extract and their types.", handsOn: "Schema", carried: true },

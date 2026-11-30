@@ -1,4 +1,4 @@
-// Thematic Universe quick fixes (spec thematic-universe-quick-fixes): the mapping button wording.
+// Theme Builder quick fixes (spec thematic-universe-quick-fixes): the mapping button wording.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

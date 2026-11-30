@@ -45,7 +45,7 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
           onConfirm={() => act(() => api.releaseSchema(schema.schema_id, schema.version ?? 1))}
           onCancel={() => setConfirming(false)}
         >
-          <p>Releasing lets Thematic Universe runs and extraction jobs use this schema for final results.</p>
+          <p>Releasing lets Theme Builder runs and extraction jobs use this schema for final results.</p>
         </ConfirmSignedIn>
       )}
       <span>

@@ -69,7 +69,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     api.listTaxonomies().then((res) => setTaxonomies((res as { taxonomies: Taxonomy[] }).taxonomies)).catch(() => {}).finally(() => setTaxonomiesLoaded(true));
   }, []);
 
-  // A taxonomy sent over from the Taxonomy Library's "Use in Thematic
+  // A taxonomy sent over from Taxonomies' "Use in Theme
   // Universe" button arrives here as an id -- load it as soon as the
   // taxonomy list itself has loaded, same as picking it from the dropdown
   // by hand.
@@ -148,7 +148,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     : loadedTaxonomy.status !== "ratified"
       ? "Ratify this version and release its schema first."
       : schemaReleased === false
-        ? "Release this version's schema in the Taxonomy Library first."
+        ? "Release this version's schema in Taxonomies first."
         : theme && JSON.stringify(theme) !== JSON.stringify(loadedTaxonomy.theme)
           ? "Save the edits as a new taxonomy version, ratify it and release its schema to run."
           : null;
@@ -347,12 +347,12 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
         )}
         {savedDraft && loadedTaxonomy?.taxonomy_id === savedDraft.taxonomy_id && (
           <p className="status-text" role="status">
-            {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open the Taxonomy Library</a>
+            {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open Taxonomies</a>
           </p>
         )}
 
         <p className="help-text" style={{ marginTop: 16 }}>
-          Or load an existing, versioned taxonomy from the Taxonomy Library instead of drafting a new one:
+          Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
         </p>
         <div className="inline-fields">
           <InputPicker kind="taxonomy" label="Saved taxonomy" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
@@ -382,7 +382,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           <p className="status-text">
             Loaded {loadedTaxonomy.name} v{loadedTaxonomy.version} ({loadedTaxonomy.derivation_method},{" "}
             {loadedTaxonomy.status}) — {loadedTaxonomy.theme.activities.length} activities. Edits below are local to
-            this run and aren't saved back to the taxonomy; use the Taxonomy Library to save changes permanently.
+            this run and aren't saved back to the taxonomy; use Taxonomies to save changes permanently.
           </p>
         )}
       </section>

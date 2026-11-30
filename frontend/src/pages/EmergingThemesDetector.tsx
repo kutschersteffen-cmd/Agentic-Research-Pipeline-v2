@@ -208,7 +208,7 @@ export function EmergingThemesDetector({ onNavigate }: Props = {}) {
   return (
     <div className="page">
       <h1>Emerging Themes</h1>
-      <p className="help-text">Spot topics nobody has named yet in news, filings and regulatory flow. A candidate needs two independent sources, and nothing reaches the Taxonomy Library until you promote it.</p>
+      <p className="help-text">Spot topics nobody has named yet in news, filings and regulatory flow. A candidate needs two independent sources, and nothing reaches Taxonomies until you promote it.</p>
 
       <section className="card">
         <h2>Run a scan now</h2>
@@ -409,7 +409,7 @@ export function EmergingThemesDetector({ onNavigate }: Props = {}) {
                               {c.decision_reason && <> — "{c.decision_reason}"</>}.{" "}
                               {onNavigate && (
                                 <button className="link-button" onClick={() => onNavigate("taxonomy")}>
-                                  View in Taxonomy Library
+                                  View in Taxonomies
                                 </button>
                               )}{" "}
                               <button onClick={() => runCompanyExposure(c)} disabled={busy} title="Runs the full Revenue/Capex/Demand/Enablement exposure pipeline (Tool 1) against this taxonomy.">
@@ -419,7 +419,7 @@ export function EmergingThemesDetector({ onNavigate }: Props = {}) {
                                 <span className="muted" role="status">
                                   {gated.reason}{" "}
                                   <button className="secondary" onClick={() => onNavigate?.("taxonomy")}>
-                                    Open the Taxonomy Library
+                                    Open Taxonomies
                                   </button>
                                 </span>
                               )}
