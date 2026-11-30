@@ -75,7 +75,8 @@ def test_reviewer_field_returns_after_sign_out(page):
 def test_ac3_row_aligns_with_content(page, width):
     _open(page, "/#/argus", width, 900)
     row = page.get_by_role("navigation", name="Argus screens").get_by_role("link").first.bounding_box()
-    h1 = page.locator("main h1").first.bounding_box()
+    # Argus Start's page head begins with the workspace drawing, left of the title (owner, 2026-11-30): the head is the content edge
+    h1 = page.locator(".argus-head").first.bounding_box()
     assert abs(row["x"] - h1["x"]) <= 1, (row, h1)
 
 
