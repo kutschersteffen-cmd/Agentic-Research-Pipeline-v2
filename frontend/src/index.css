@@ -2187,6 +2187,18 @@ a.vc-box:hover { border-color: var(--accent); }
 /* Waiting is on a person: the one place the signal colour appears. */
 .dossier-waiting { color: var(--hi-ink); border-color: var(--hi); font-weight: 600; }
 .dossier-not-built { border-style: dashed; }
+/* Themes list: four segments per theme (done, waiting on someone, not yet), and the Ask banner above the list. */
+.step-bar { display: inline-flex; gap: 3px; vertical-align: middle; }
+.universe-card { margin-top: var(--s-4); }
+.step-current { margin-left: var(--s-2); }
+.step-seg { width: 22px; height: 8px; border-radius: 2px; background: var(--panel-border); }
+.step-seg[data-state="done"] { background: var(--accent); }
+.step-seg[data-state="active"] { background: var(--hi); }
+.themes-ask { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
+.themes-ask p { margin: 0; flex: none; }
+.themes-ask input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; }
+.themes-ask input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 560px) { .themes-ask { flex-wrap: wrap; } .themes-ask input { flex: 1 1 100%; } }
 
 /* Data Library → Parsed documents → Passages (passage-view spec) */
 .passage-summary { margin: var(--s-2) 0; font-size: var(--text-sm); }
