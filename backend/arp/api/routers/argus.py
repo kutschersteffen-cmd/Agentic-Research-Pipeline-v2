@@ -531,7 +531,7 @@ def kept_names(files: list[FlowFile]) -> dict[str, str]:
 
 
 def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store: FlowStore, settings: Settings,
-         view: Viewer) -> ArgusFlowView:
+         view: Viewer, started_from: Literal["Saved universe", "Upload", "Typed"] = "Typed") -> ArgusFlowView:
     if store.get(flow_id) is None:
         raise HTTPException(404, "Extraction not found")
     if len(rows) > MAX_COMPANIES:
@@ -541,6 +541,8 @@ def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store:
     companies = [c for c, _ in registered if c is not None]
 
     def apply(f: ArgusFlow) -> None:
+        if not f.companies:
+            f.started_from = started_from
         add_companies(f, companies)
         f.problems.update({c.company_id: why for c, why in registered if c is not None and why and not c.entity_id})
 
@@ -615,7 +617,7 @@ async def upload_companies(
         rows = parse_rows(file.filename or "", data)
     except (ValueError, UnicodeDecodeError) as exc:  # JSONDecodeError is a ValueError
         raise HTTPException(400, f"Could not read the list: {exc}") from exc
-    return _add(flow_id, rows, await ticker_ciks(rows, edgar), store, settings, view)
+    return _add(flow_id, rows, await ticker_ciks(rows, edgar), store, settings, view, "Upload")
 
 
 @router.post("/flows/{flow_id}/companies", dependencies=[Depends(require_role("analyst"))])
@@ -639,4 +641,5 @@ def add_flow_companies(
             raise HTTPException(400, f"Could not read the universe file: {exc}") from exc
     if not rows:
         raise HTTPException(400, "Provide a company or a saved universe.")
-    return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view)  # as edit_company
+    return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view,  # as edit_company
+                "Saved universe" if req.universe_path else "Typed")

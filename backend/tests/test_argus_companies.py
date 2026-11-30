@@ -234,3 +234,21 @@ def test_the_same_company_has_one_key_in_every_flow(client, fid, pg):
     other = client.post("/api/argus/flows").json()["flow_id"]
     again = upload(client, other, "name,isin,company_id\nApple,US0378331005,\nMicrosoft,US5949181045,MSFT\n")["companies"]
     assert [c["company_id"] for c in again] == [first[0]["company_id"], first[1]["company_id"]]
+
+
+def test_flow_remembers_how_it_got_its_first_companies(client, fid, settings):
+    assert client.get(f"/api/argus/flows/{fid}").json()["started_from"] == "Typed"
+    upload(client, fid, CSV)
+    assert client.get(f"/api/argus/flows/{fid}").json()["started_from"] == "Upload"
+    # a later typed row does not change where the flow started
+    r = client.post(f"/api/argus/flows/{fid}/companies", json={"company": {"name": "Beta Corp"}})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/argus/flows/{fid}").json()["started_from"] == "Upload"
+
+    universes = settings.runs_dir / "_universes"
+    universes.mkdir(parents=True)
+    (universes / "u.csv").write_text("name\nGamma plc\n")
+    other = client.post("/api/argus/flows").json()["flow_id"]
+    r = client.post(f"/api/argus/flows/{other}/companies", json={"universe_path": str(universes / "u.csv")})
+    assert r.status_code == 200, r.text
+    assert [f["started_from"] for f in client.get("/api/argus/flows").json()["flows"] if f["flow_id"] == other] == ["Saved universe"]

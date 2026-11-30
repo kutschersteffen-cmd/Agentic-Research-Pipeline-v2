@@ -8619,6 +8619,12 @@ export interface components {
             /** Started By Name */
             started_by_name: string;
             /**
+             * Started From
+             * @default Typed
+             * @enum {string}
+             */
+            started_from: "Saved universe" | "Upload" | "Research Desk" | "Typed";
+            /**
              * Starting
              * @default false
              */
@@ -8711,6 +8717,12 @@ export interface components {
             started_by: string;
             /** Started By Name */
             started_by_name: string;
+            /**
+             * Started From
+             * @default Typed
+             * @enum {string}
+             */
+            started_from: "Saved universe" | "Upload" | "Research Desk" | "Typed";
             /**
              * Starting
              * @default false

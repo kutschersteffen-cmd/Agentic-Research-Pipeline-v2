@@ -1636,6 +1636,17 @@
       "title": "Started By Name",
       "type": "string"
      },
+     "started_from": {
+      "default": "Typed",
+      "enum": [
+       "Saved universe",
+       "Upload",
+       "Research Desk",
+       "Typed"
+      ],
+      "title": "Started From",
+      "type": "string"
+     },
      "starting": {
       "default": false,
       "title": "Starting",
@@ -1869,6 +1880,17 @@
      },
      "started_by_name": {
       "title": "Started By Name",
+      "type": "string"
+     },
+     "started_from": {
+      "default": "Typed",
+      "enum": [
+       "Saved universe",
+       "Upload",
+       "Research Desk",
+       "Typed"
+      ],
+      "title": "Started From",
       "type": "string"
      },
      "starting": {

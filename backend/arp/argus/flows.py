@@ -76,6 +76,8 @@ class ArgusFlow(BaseModel):
     settings: FlowSettings = FlowSettings()
     repeat: dict[str, Literal["skip", "run"]] = {}
     run_id: str | None = None
+    # how the flow got its first companies; flows stored before this field read "Typed"
+    started_from: Literal["Saved universe", "Upload", "Research Desk", "Typed"] = "Typed"
     starting: bool = False  # set while a Start is being dispatched
     starting_at: str | None = None  # when that Start began
     problems: dict[str, str] = {}  # company key -> why its ticker gave no identifier (step 1 shows it)
