@@ -28,6 +28,7 @@ from arp.api.run_scheduling import keep_task
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
+from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
@@ -647,3 +648,19 @@ def add_flow_companies(
     if not rows:
         raise HTTPException(400, "Provide a company or a saved universe.")
     return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view)  # as edit_company
+
+
+@router.get("/ledger", dependencies=[Depends(current_user)])
+def search_ledger_companies(q: str = "", run_store: RunStore = Depends(get_run_store)) -> list[LedgerCompany]:
+    # shortcut: reads every extraction run's companies per call; index by company if runs pile up
+    return search_companies(run_store, q)
+
+
+@router.get("/ledger/{company_id}", dependencies=[Depends(current_user)])
+def get_ledger(company_id: str, run_store: RunStore = Depends(get_run_store)) -> Ledger:
+    """One company's approved values by year across all extraction runs (a value counts once a person approved or
+    corrected it, or when it never needed review); the newer run wins a year."""
+    ledger = build_ledger(run_store, company_id)
+    if ledger is None:
+        raise HTTPException(404, "Company not found")
+    return ledger

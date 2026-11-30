@@ -7,6 +7,7 @@ import type { ActiveSource } from "../components/SourcePanel";
 import { SourceSplit } from "../components/SourceSplit";
 import { WalkthroughLink } from "../components/WalkthroughLink";
 import { decisionOptions, detailHref } from "../lib/argusDetail";
+import { ledgerHref } from "../lib/argusLedger";
 import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, periodText, walkTalkLine } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, DataPointSchema, ReviewDecision, TransitionPlanIndicatorDef } from "../types";
 import { citationSource } from "../lib/citationSource";
@@ -215,7 +216,10 @@ export function ArgusResults({ flow }: { flow: Flow }) {
             <kbd aria-hidden="true">/</kbd>
           </label>
         </div>
-        <FileLink className="button-link" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Download CSV</FileLink>
+        <span className="argus-results-links">
+          {flow.companies.length === 1 && <a href={ledgerHref(flow.companies[0].company_id)}>Open in Company ledger</a>}
+          <FileLink className="button-link" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Download CSV</FileLink>
+        </span>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {earlierFailed.map((id) => <p key={id} className="error-text" role="alert">{earlierFailedLine(id)}</p>)}
