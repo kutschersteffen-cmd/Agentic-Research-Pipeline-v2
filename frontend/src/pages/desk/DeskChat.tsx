@@ -6,6 +6,9 @@ import { ScopeChips } from "../../components/argus/ScopeChips";
 import { STAGE_LABEL, StageList, seconds } from "../../components/argus/StageList";
 import { FigureCheck } from "../../components/argus/FigureCheck";
 import { CitationPanel, SOURCE_KIND_LABEL } from "../../components/argus/CitationPanel";
+import { UniverseSelect } from "../../components/UniverseSelect";
+import { answerTableRows, copyText, cut, STATUS_WORD } from "../../lib/deskAnswer";
+import { DeskChatNav } from "./DeskChatNav";
 import { ModeToggle, type DeskMode } from "./DeskStart";
 import type { DeskChat as Chat, DeskScopeItem, DeskStage, DeskTurn } from "../../types";
 
@@ -22,6 +25,9 @@ export function DeskChat({ chatId }: { chatId: string }) {
   const [mode, setMode] = useState<DeskMode>("quick");
   const [view, setView] = useState<"answer" | "how">("answer");
   const [cited, setCited] = useState<number | null>(null);
+  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
   const load = useCallback(async () => {
     let c: Chat;
@@ -102,9 +108,23 @@ export function DeskChat({ chatId }: { chatId: string }) {
 
   const href = `#/argus/desk/${chatId}`;
 
+  const copy = async () => {
+    window.clearTimeout(copyTimer.current);
+    try {
+      await navigator.clipboard.writeText(copyText(answer!, turn!.sources));
+      setCopied("copied");
+    } catch {
+      setCopied("failed");
+    }
+    copyTimer.current = window.setTimeout(() => setCopied("idle"), 2000);
+  };
+
   return (
     <div className="page desk-page">
       <h1>Research Desk</h1>
+      <div className="desk-shell">
+      <DeskChatNav current={chatId} />
+      <div className="desk-content">
       <div className={cited !== null ? "desk-layout desk-layout-panel" : "desk-layout"}>
         <div className="desk-main">
           <OrbChat
@@ -122,7 +142,10 @@ export function DeskChat({ chatId }: { chatId: string }) {
           >
             {running ? <StageList stages={stages} /> : (
               <div className="desk-controls">
-                <ScopeChips scope={scope} onChange={setScope} />
+                <div className="desk-scope-row">
+                  <ScopeChips scope={scope} onChange={setScope} />
+                  <UniverseSelect scope={scope} onChange={setScope} />
+                </div>
                 <ModeToggle mode={mode} onChange={setMode} />
               </div>
             )}
@@ -133,6 +156,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
           {answer && view === "answer" && (
             <article className="desk-answer">
               {answer.sentences[0] && <h2 className="desk-lead">{answer.sentences[0].text}</h2>}
+              <AnswerTable rows={answerTableRows(answer, turn!.sources)} />
               <FigureCheck check={answer.check} />
               {answer.sentences.map((s) => (
                 <p key={s.n} className="desk-sentence" data-status={s.status}>
@@ -151,6 +175,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
                   <code>{c.formula}</code>
                 </details>
               ))}
+              <p><button type="button" className="secondary desk-copy" onClick={copy}>{copied === "copied" ? "Copied" : copied === "failed" ? "Copy failed" : "Copy answer with sources"}</button></p>
               <p><a href={href} ref={howLink} onClick={(e) => { e.preventDefault(); switched.current = true; setCited(null); setView("how"); }}>How was this found?</a></p>
             </article>
           )}
@@ -166,6 +191,11 @@ export function DeskChat({ chatId }: { chatId: string }) {
                   <li key={s.name}><span>{STAGE_LABEL[s.name] ?? s.name}</span> <span className="desk-stage-ms">{s.ms !== null ? seconds(s.ms) : "–"}</span></li>
                 ))}
               </ul>
+              <h3>Every figure, checked</h3>
+              <ul className="desk-checked">
+                {answer.sentences.map((s) => <li key={s.n}><span className="desk-pill" data-kind={s.status}>{STATUS_WORD[s.status]}</span> {cut(s.text)}</li>)}
+              </ul>
+              <p className="muted">{turn.sources.length} passages found · {used.length} cited</p>
               <h3>The {used.length} passages the answer used</h3>
               <div className="desk-table-wrap">
                 <table className="desk-passages">
@@ -197,6 +227,23 @@ export function DeskChat({ chatId }: { chatId: string }) {
           <CitationPanel key={cited} citations={citations} at={cited} sources={turn!.sources} onMove={(at) => { opener.current = document.querySelector<HTMLButtonElement>(`[data-cite="${at}"]`); setCited(at); }} onClose={closeCitation} />
         )}
       </div>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+/** One row per cited sentence: who, what, where from and how it was checked. */
+function AnswerTable({ rows }: { rows: ReturnType<typeof answerTableRows> }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="desk-table-wrap">
+      <table className="desk-figures" aria-label="Answer figures">
+        <thead><tr><th>Company</th><th>Statement</th><th>Source</th><th>Check</th></tr></thead>
+        <tbody>
+          {rows.map((r, i) => <tr key={i}><td>{r.company}</td><td>{r.statement}</td><td>{r.source}</td><td>{r.check}</td></tr>)}
+        </tbody>
+      </table>
     </div>
   );
 }
