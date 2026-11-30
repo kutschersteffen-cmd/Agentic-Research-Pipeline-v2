@@ -6,7 +6,6 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -18,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from arp.api.auth import Principal, require_role
 from arp.api.deps import get_llm_client, get_run_store
 from arp.api.run_scheduling import keep_task
+from arp.catalog import universe_label
 from arp.config import get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
@@ -193,7 +193,7 @@ def put_scope(chat_id: int, body: DeskScopeIn, user: Principal = Depends(_analys
                 raise HTTPException(422, f"Unknown company: {ref}")
             label = names.get(ref.upper(), ref)
         elif kind == "universe":
-            label = Path(ref).name
+            label = universe_label(ref)
         else:
             if get_run_store().load_manifest(ref) is None:
                 raise HTTPException(422, f"Unknown run: {ref}")

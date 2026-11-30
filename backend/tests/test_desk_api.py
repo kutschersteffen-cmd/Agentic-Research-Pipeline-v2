@@ -243,3 +243,12 @@ def test_slice3_saved_rows_capped_at_20(env):  # AC-55
     out = env.wait(env.ask(env.chat(), "reviewed value"))
     assert len(_saved(out)) <= 20
     assert out["stages"][0]["detail"]["saved_rows"] == len(_saved(out))
+
+
+def test_universe_scope_is_labelled_by_its_name(env, monkeypatch):  # the chip shows the universe, not its file name
+    monkeypatch.setattr("arp.api.routers.desk.scope_companies", lambda kind, ref: ["beta"])
+    cid = env.client.post("/api/desk/chats", json={}).json()["id"]
+    ref = "/runs/_universes/Showcase_companies_1795950919.json"
+    r = env.client.put(f"/api/desk/chats/{cid}/scope", json={"items": [{"kind": "universe", "ref": ref}]})
+    assert r.status_code == 200, r.text
+    assert r.json()["scope"] == [{"kind": "universe", "ref": ref, "label": "Showcase companies"}]

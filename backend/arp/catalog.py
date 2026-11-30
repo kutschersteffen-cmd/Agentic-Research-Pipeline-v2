@@ -24,16 +24,22 @@ def _path_key(p: str) -> str:
     return str(Path(p).resolve())
 
 
+def universe_label(path: str | Path) -> str:
+    """A saved universe's name without its save time: `Showcase_companies_1795950919.json` -> `Showcase companies`."""
+    stem, _, epoch = Path(path).stem.rpartition("_")
+    return (stem if epoch.isdigit() else Path(path).stem).replace("_", " ")
+
+
 def universes(runs_dir: Path) -> list[dict]:
     out = []
     for f in sorted((runs_dir / "_universes").glob("*.json")):
-        stem, _, epoch = f.stem.rpartition("_")
+        epoch = f.stem.rpartition("_")[2]
         try:
             count = len(json.loads(f.read_text()))
         except (ValueError, OSError):
             continue  # not a universe file
         when = datetime.fromtimestamp(int(epoch), UTC).isoformat() if epoch.isdigit() else None
-        out.append({"kind": "universe", "id": _path_key(str(f)), "name": f"{(stem if epoch.isdigit() else f.stem).replace('_', ' ')} ({count} companies)",
+        out.append({"kind": "universe", "id": _path_key(str(f)), "name": f"{universe_label(f)} ({count} companies)",
                     "version": None, "as_of": when, "status": "saved", "by": None, "count": count})
     return out
 
