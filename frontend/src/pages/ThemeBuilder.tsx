@@ -8,6 +8,7 @@ import { UniversePicker } from "../components/UniversePicker";
 import { InputPicker } from "../components/InputPicker";
 import { ConfidenceBadge, VerdictBadge } from "../components/ConfidenceBadge";
 import { CompanyDetail, type DetailTab } from "../components/CompanyDetail";
+import { RdLabHead } from "../components/RdLabHead";
 import { ThemeStepBar } from "../components/ThemeStepBar";
 import { chipCount, chipRows, resultCounts, stepStates } from "../lib/themeSteps";
 import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
@@ -509,9 +510,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
   return (
     <div className="page">
-      <h1>Theme Builder</h1>
-
-      <p className="help-text">Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations.</p>
+      <RdLabHead title="Theme Builder" purpose="Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations." />
       {runId && <ThemeStepBar states={states} />}
       {runId && results.length > 0 && (
         <p className="theme-counts">{`${counts.screened} screened · ${counts.exposed} exposed · ${counts.excluded} excluded · ${counts.uncertain} uncertain`}</p>

@@ -153,3 +153,18 @@ describe("Theme Builder result first", () => {
     expect(screen.queryByText("Theme definition and run settings")).toBeNull();
   });
 });
+
+describe("Theme Builder head", () => {
+  it("AC-65, AC-66: the R&D Lab drawing sits before the title, with and without a run", async () => {
+    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
+    render(<ThemeBuilder />);
+    const drawing = document.querySelector('[data-workspace-drawing="rdLab"]')!;
+    const h1 = screen.getByRole("heading", { level: 1, name: "Theme Builder" });
+    expect(document.querySelectorAll('[data-workspace-drawing="rdLab"]')).toHaveLength(1);
+    expect(drawing.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    setup([match("A", "include")]);
+    await screen.findByRole("cell", { name: "A" });
+    expect(document.querySelectorAll('[data-workspace-drawing="rdLab"]')).toHaveLength(1);
+  });
+});
