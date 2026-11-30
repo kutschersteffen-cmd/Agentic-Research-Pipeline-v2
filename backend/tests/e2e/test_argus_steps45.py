@@ -207,3 +207,22 @@ def test_leaving_results_with_the_source_text_open_keeps_the_app_alive(page, see
     page.evaluate("location.hash = '#/history'")
     page.get_by_role("heading", name="Run History").wait_for()
     assert errors == []
+
+
+def test_a_value_is_reviewed_in_its_detail_and_approving_moves_on(page, seeded):
+    page.goto(f"{URL}/#/argus/{seeded}/5")
+    table = page.get_by_role("table", name="Extracted values")
+    table.locator("tbody tr:not(.argus-group-head)").first.get_by_role("link", name="Review →").click()
+    dock = page.get_by_role("region", name="Review")
+    dock.wait_for()
+    assert "Is 12 the green capex for 2025-12-31?" in dock.inner_text()
+    page.locator(".source-panel .source-page-img").wait_for()  # the value's own page, opened with it
+    dock.get_by_role("button", name="Approve").click()
+    with page.expect_response(lambda r: "/api/review/runs/" in r.url and r.request.method == "POST") as info:
+        dock.get_by_role("button", name="Submit").click()
+    assert info.value.ok, info.value.text()
+    page.wait_for_url(re.compile(r"#/argus/.+/5/.+target"))  # on to the next value that needs a person
+    page.get_by_role("region", name="Review").get_by_role("button", name="Confirm not disclosed").wait_for()
+    page.get_by_role("link", name="← Results").click()
+    page.get_by_role("table", name="Extracted values").wait_for()
+    assert page.console_errors == []
