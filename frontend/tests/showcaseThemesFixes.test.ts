@@ -31,13 +31,13 @@ test("the fund list's empty text tells search down from nothing found", () => { 
 
 test("a built universe is named by its file, not its server path", () => {  // AC-93
   const line = builtUniverseLine({ path: "/srv/runs/_universes/_raw_holdings_x_universe.json", company_count: 3 });
-  assert.equal(line, 'Built 3 companies and saved them as the universe "_raw_holdings_x_universe.json". Pick it under "Or pick a saved universe" on the Thematic Universe page.');
+  assert.equal(line, 'Built 3 companies and saved them as the universe "_raw_holdings_x_universe.json". Pick it under "Or pick a saved universe" on the Theme Builder page.');
   assert.ok(!line.includes("_universes"));
 });
 
 test("saved draft line", () => {  // AC-37
   assert.equal(savedDraftLine("Grid"),
-    'Saved as draft "Grid". Ratify it and release its schema in the Taxonomy Library, then come back and run it.');
+    'Saved as draft "Grid". Ratify it and release its schema in Taxonomies, then come back and run it.');
 });
 
 test("a citation links to its web source only for http(s) and only without a stored file", () => {  // AC-40, AC-41, AC-113

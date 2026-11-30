@@ -28,7 +28,7 @@ export const dossierHref = (id: string) => `#/themes/${encodeURIComponent(id)}`;
 export function stepLinkText(number: number, href: string): string {
   if (number === 4) return href === "#/theme" ? "Find companies" : href.startsWith("#/review/") ? "Review the open items" : "Open the run";
   if (number === 3) return "Open research";
-  return number === 1 ? "Open Emerging Themes" : "Open the Taxonomy Library";
+  return number === 1 ? "Open Emerging Themes" : "Open Taxonomies";
 }
 
 export function shelvedBanner(d: Pick<Dossier, "status" | "shelved_by" | "shelved_at" | "shelve_reason">): string | null {

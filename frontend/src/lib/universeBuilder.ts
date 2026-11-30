@@ -1,4 +1,4 @@
-// Taxonomy Library → Universe builder wording (spec showcase-themes-fixes, sections 3 and 11).
+// Taxonomies → Universe builder wording (spec showcase-themes-fixes, sections 3 and 11).
 
 /** What the fund list says when it is empty: before a search, after a search with search down, after an empty search. */
 export function fundSearchEmptyText(searched: { search_unreachable: boolean } | null): string | undefined {
@@ -11,5 +11,5 @@ export function fundSearchEmptyText(searched: { search_unreachable: boolean } | 
 /** The success line after building a universe from holdings: its file name, never the server path. */
 export function builtUniverseLine(result: { path: string; company_count: number }): string {
   const name = result.path.split(/[\\/]/).pop();
-  return `Built ${result.company_count} companies and saved them as the universe "${name}". Pick it under "Or pick a saved universe" on the Thematic Universe page.`;
+  return `Built ${result.company_count} companies and saved them as the universe "${name}". Pick it under "Or pick a saved universe" on the Theme Builder page.`;
 }

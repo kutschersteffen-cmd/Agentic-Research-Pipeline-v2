@@ -80,7 +80,7 @@ describe("StewardIQ page titles (F8)", () => {
   });
 });
 
-describe("Taxonomy Library (F13)", () => {
+describe("Taxonomies (F13)", () => {
   it("shows the status as text with a marker", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({
       taxonomies: [{ taxonomy_id: "t1", name: "Electrolyser makers", derivation_method: "manual", version: 1, status: "ratified", ratified_by: "approver1", theme: { activities: [] } }],

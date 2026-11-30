@@ -1,4 +1,4 @@
-// Thematic Universe quick fixes (spec thematic-universe-quick-fixes): the page as rendered.
+// Theme Builder quick fixes (spec thematic-universe-quick-fixes): the page as rendered.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { api } from "../src/api/client";

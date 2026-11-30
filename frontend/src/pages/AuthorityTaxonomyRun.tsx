@@ -167,7 +167,7 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
   const view = missing ? "not_found" : run ? viewFor(run) : null;
   return (
     <div className="page authority-run">
-      <p><a href="#/taxonomy">Taxonomy Library</a></p>
+      <p><a href="#/taxonomy">Taxonomies</a></p>
       {error && <p className="error-text" role="alert">{error}</p>}
       {view === null && !error && <p className="muted">Loading…</p>}
       {view === "not_found" && <p>Run not found. <a href={BASE}>Start a new run</a></p>}
@@ -183,7 +183,7 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
       {run && view === "sources" && <Sources key={`${run.run_id}-${run.error ?? ""}-${run.candidates.length}`} run={run} onRun={onRun} />}
       {run && view === "review" && run.draft && <AuthorityDraftReview key={run.run_id} run={run} onRun={onRun} />}
       {run && view === "accepted" && (
-        <p>Accepted as taxonomy {run.taxonomy_id}. <a href="#/taxonomy">Open the Taxonomy Library</a></p>
+        <p>Accepted as taxonomy {run.taxonomy_id}. <a href="#/taxonomy">Open Taxonomies</a></p>
       )}
       {run && view === "ended" && <Ended run={run} />}
     </div>
