@@ -117,8 +117,8 @@ test("speaking_stops_the_timer_and_restarts_it_from_zero", () => {
 const flat = (s: string) => s.replace(/\*/g, "").replace(/\s+/g, " ");
 const design = flat(readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8"));
 const SENTENCES = [
-  "There is one theme: black. Every component reads its colours from the same tokens.",
-  "Black ground, ink accent for controls, amber reserved for 'waiting on a person'.",
+  "There is one theme: graphite. Every component reads its colours from the same tokens.",
+  "Graphite ground, petrol accent for controls, amber reserved for 'a person must act' and warnings.",
   "The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.",
   "Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.",
   "The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.",
