@@ -16,14 +16,14 @@ function match(name: string, verdict: CompanyMatch["verdict"], extra: Partial<Co
 const opinion = (stance: string) => ({ stance, rationale: `${stance} because`, citations: [], exposure_estimate: "minor" as const });
 const manifest = { run_id: "r1", run_type: "theme", status: "completed", params: {}, company_count: 3, completed_count: 3, failed_count: 0, review_count: 1, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 };
 
-function setup(results: CompanyMatch[]) {
+function setup(results: CompanyMatch[], onSendToArgus?: (path: string) => Promise<void>) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
   vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
   vi.spyOn(api, "getThemeLayers").mockRejectedValue(new Error("500 no layers"));
   vi.spyOn(api, "getThemeQuality").mockRejectedValue(new Error("404 none"));
   vi.spyOn(api, "getRun").mockResolvedValue(manifest as never);
   vi.spyOn(api, "getThemeResults").mockResolvedValue({ results } as never);
-  render(<ThemeBuilder initialRunId="r1" />);
+  render(<ThemeBuilder initialRunId="r1" onSendToArgus={onSendToArgus} />);
 }
 
 afterEach(() => {
@@ -110,6 +110,39 @@ describe("Theme Builder result first", () => {
     expect(details.open).toBe(false);
     expect(details.querySelector("summary")!.textContent).toBe("Theme definition and run settings");
     expect(within(details).getByRole("heading", { name: "1. Define the theme" })).toBeTruthy();
+  });
+
+  it("Checks shows revenue, CapEx and structural exposure; Debate and Checks say when nothing is recorded", async () => {
+    const metric = (value_pct: number | null, source: "catalogue" | "unresolved", labels: string[]) => ({ value_pct, source, confidence: 1, matched_catalogue_labels: labels, notes: "" });
+    const io = { company_id: "A", isic_code: "2710", isic_label: "Electrical equipment", upstream_exposure: 0.25, downstream_exposure: 0.5, core_sector: true, io_edition: "WIOD 2016", generated_at: "" };
+    setup([
+      match("A", "include", {
+        ticker: "AAA", indirect_exposure: io,
+        revenue_exposure: { activity_id: "a1", revenue: metric(0.42, "catalogue", ["Grid sales"]), capex: metric(null, "unresolved", []), sector_relevant: true },
+      }),
+      match("B", "exclude", { adjudicator_rationale: "" }),
+    ]);
+    fireEvent.click(await screen.findByRole("cell", { name: /^A/ }));
+    const panel = screen.getByRole("complementary", { name: "Company detail" });
+    expect(within(panel).getByRole("heading", { name: /A.*\(AAA\)/ })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("tab", { name: "Checks" }));
+    for (const text of [/Revenue: 42\.0% \(catalogue\) — Grid sales/, /CapEx: unresolved \(unresolved\)/, /Sector-relevant to this company: yes/, /Upstream exposure: 25\.0%/, /Downstream exposure: 50\.0%/, /Computed from WIOD 2016/, "core sector"]) {
+      expect(within(panel).getByText(text)).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("cell", { name: "B" }));
+    expect(within(screen.getByRole("complementary", { name: "Company detail" })).getByText("Nothing recorded for this company.")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("complementary", { name: "Company detail" })).getByRole("tab", { name: "Debate" }));
+    expect(within(screen.getByRole("complementary", { name: "Company detail" })).getByText("Nothing recorded for this company.")).toBeTruthy();
+  });
+
+  it("saves the shown companies as a universe and hands it to Argus", async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(api, "universeFromCompanies").mockResolvedValue({ path: "u.json", company_count: 1, sample: [] } as never);
+    setup([match("A", "include")], send);
+    fireEvent.click(await screen.findByRole("button", { name: "Save 1 company as a universe" }));
+    expect(await screen.findByText("Saved 1 company as a universe.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Argus/ }));
+    expect(send).toHaveBeenCalledWith("u.json");
   });
 
   it("AC-34: with no run the page is the form, with no step bar and no details", () => {
