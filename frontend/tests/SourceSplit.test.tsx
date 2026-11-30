@@ -50,3 +50,22 @@ describe("useSourcePanel", () => {
     expect(result.current.source).toBeNull();
   });
 });
+
+describe("SourcePanel excerpt", () => {
+  it("reads HTML entities as characters, in the quote and in the stored page", () => {
+    const quoteOnly: ActiveSource = { title: "ar.pdf — p. 3", src: "", quote: "Qualification &amp;amp; Referral" };
+    const { unmount } = render(<SourceSplit source={quoteOnly} onClose={() => undefined}><p>list</p></SourceSplit>);
+    expect(document.querySelector(".source-excerpt-page")?.textContent).toBe("Qualification & Referral");
+    unmount();
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    Element.prototype.scrollIntoView = () => {}; // jsdom has none; the stored-text view scrolls the cited span into view
+    const page_text = "Skills in the Qualification &amp; Referral department are listed here.";
+    const start = page_text.indexOf("Referral");
+    const text = { run_id: "r", item_key: "k", doc_id: "d", doc_type: "annual_report", page: 1, page_start: 0, page_text, char_start: start, char_end: start + 8 };
+    render(<SourceSplit source={{ title: "ar.pdf — p. 1", src: "", text }} onClose={() => undefined}><p>list</p></SourceSplit>);
+    const page = document.querySelector(".source-excerpt-page");
+    expect(page?.textContent).toContain("Qualification & Referral department");
+    expect(page?.textContent).not.toContain("&amp;");
+    expect(page?.querySelector("mark")?.textContent).toBe("Referral");
+  });
+});
