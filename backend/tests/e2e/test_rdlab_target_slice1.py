@@ -47,7 +47,7 @@ def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
     assert panel.count() == 1
     assert panel.get_by_label(label).count() == 1
     assert panel.evaluate("e => getComputedStyle(e).position") == "sticky"
-    assert panel.locator("li button").all_inner_texts() == suggestions
+    expect(panel.locator("li button")).to_have_text(suggestions)  # the suggestions appear once /api/me has answered
     assert panel.get_by_label(label).bounding_box()["y"] + 38 <= 900  # the question box is on the first screen
 
 
@@ -72,8 +72,8 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     panel = page.get_by_role("complementary", name="Ask ARP")
     expect(panel.get_by_label("Ask about Argus")).to_have_count(1)
     assert panel.count() == 1 and panel.get_by_label("Ask about Argus").count() == 1
-    assert panel.locator("li button").all_inner_texts() == [
-        "Which extracted values are blocked by a data check?", "Which Argus runs failed?", "Which outputs have not been used yet?"]
+    expect(panel.locator("li button")).to_have_text(  # Argus Start enables asking once /api/me has answered
+        ["Which extracted values are blocked by a data check?", "Which Argus runs failed?", "Which outputs have not been used yet?"])
 
 
 @pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])
