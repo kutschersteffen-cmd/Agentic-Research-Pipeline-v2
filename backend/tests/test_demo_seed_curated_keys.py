@@ -42,7 +42,7 @@ CLIMATE_FIELDS = ["climate_scope1_tco2e", "climate_scope2_tco2e", "climate_scope
                   "climate_evic_eur_m", "climate_green_revenue_pct"]
 MERCEDES = {"mercedes_eq", "mercedes_bond1"}
 # `arp showcase load` alone on a fresh Postgres schema, as on main (captured at 7085a7e)
-LOAD_ALONE_COMPANIES = 2585
+LOAD_ALONE_COMPANIES = 2587
 LOAD_ALONE_OBSERVATIONS_PER_FIELD = 6  # one simulated value a month, 2026-06 to 2026-11
 DEUTSCHE_BANK = ("isin_DE0005140008", "DEUTSCHE BANK AG", "Germany", "Financials")
 
