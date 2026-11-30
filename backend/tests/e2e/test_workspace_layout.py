@@ -51,7 +51,14 @@ def test_no_empty_ask_column_for_a_viewer(page):  # noqa: F811
     _open(page, "/#/rdLab")
     assert page.get_by_role("complementary", name="Ask ARP").count() == 0
     page_box = page.locator(".page.hub-ws").bounding_box()
-    fig = page.locator(".hub-ws-fig").bounding_box()
     panel = page.locator("section.hub-process").first.bounding_box()
-    assert abs((fig["x"] + fig["width"]) - (page_box["x"] + page_box["width"])) <= 1, (fig, page_box)
-    assert panel["width"] >= page_box["width"] - 1, (panel, page_box)
+    assert panel["width"] >= page_box["width"] - 1, (panel, page_box)  # the process panels take the whole width
+
+
+def test_ask_panel_starts_beside_the_first_panel_not_beside_the_title(page):  # noqa: F811
+    _open(page, "/#/rdLab", 1440, 900)
+    ask = page.get_by_role("complementary", name="Ask ARP").bounding_box()
+    h1 = page.locator(".page > h1").bounding_box()
+    body = page.locator(".hub-ws-body").bounding_box()
+    assert ask["y"] >= h1["y"] + h1["height"] - 0.5, (ask, h1)
+    assert abs(ask["y"] - body["y"]) <= 1, (ask, body)

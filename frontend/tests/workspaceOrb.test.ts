@@ -55,15 +55,15 @@ test("eo_ac54_55_ask_box", () => {
   assert.deepEqual(askBox(ws("rdLab"), true), { label: "Ask about R&D Lab" });
   assert.deepEqual(askBox(ws("transitionIntel"), true), { label: "Ask about Transition Intel" });
   assert.equal(askBox(ws("rdLab"), false), null);
-  // Without the ask handler (canAsk false) the overview renders neither the region nor its Orb.
+  // Without the ask handler (canAsk false) the overview renders no Ask ARP panel. Final layouts (owner, 2026-11-30): the
+  // panel is the pinned chat of Argus Start, beside the process panels, not an Orb card beside the title.
   assert.match(hub, /const ask = askBox\(w, onAsk !== undefined\);/);
-  assert.match(hub, /\{ask && <WorkspaceAsk /);
-  assert.equal(hub.match(/<Orb place="workspace"/g)?.length, 1);
-  assert.match(hub, /<aside className="hub-ask" aria-label="Ask ARP">[\s\S]*<Orb place="workspace" label \/>/);
+  assert.match(hub, /\{ask && <PinnedAsk about=\{w\.short \?\? w\.name\} canAsk suggestions=\{ASK_SUGGESTIONS\} \/>\}/);
+  assert.equal(hub.match(/<Orb place="workspace"/g), null);
 });
 
 test("eo_ac56_sends_trimmed", () => {
-  assert.match(hub, /const q = text\.trim\(\);\s*if \(q\) onAsk\(q\);/);
+  assert.match(src("components/PinnedAsk.tsx"), /const q = question\.trim\(\);\s*if \(!q \|\| asking !== null \|\| !canAsk\) return;/);
   assert.match(src("App.tsx"), /<WorkspaceOverview key=\{active\} id=\{active\} onAsk=\{canAsk \? askAgent : undefined\} \/>/);
 });
 
@@ -81,7 +81,8 @@ test("eo_panels_and_figure", () => {
   assert.match(hub, /<section className="hub-process" data-state=\{state \?\? "unknown"\}/);
   assert.match(css, /\.hub-process\[data-state="now"\] \{ box-shadow: 0 0 44px -18px var\(--run\); \}/);
   assert.match(css, /\.hub-process\[data-state="wait"\] \{ border-color: var\(--await-edge\);/);
-  assert.match(css, /\.hub-ws-fig \{[^}]*height: 240px;/);
-  assert.match(css, /@media \(max-width: 760px\) \{[^@]*\.hub-ws-fig \{[^}]*height: 200px;/);
+  // final layouts: the drawing is a small mark left of the title, not a 300 x 240 figure box
+  assert.match(css, /\.hub-ws-fig \{[^}]*width: 112px; height: 96px;/);
+  assert.match(css, /\.page\.hub-ws \{ display: grid; grid-template-columns: 112px minmax\(0, 1fr\);/);
   assert.match(css, /\.hub-rail \[data-seg="planned"\] \{[^}]*dashed/);
 });

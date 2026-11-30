@@ -57,6 +57,25 @@ describe("StewardIQ workspace status (F9) and process boards (F3)", () => {
   });
 });
 
+describe("Ask ARP in a workspace (final layouts)", () => {
+  it("is the pinned chat beside the process panels, and absent without the right to ask", async () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
+    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
+    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
+    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
+    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
+    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
+    const { container, unmount } = render(<WorkspaceOverview id="stewardiq" onAsk={() => undefined} />);
+    const panel = await screen.findByRole("complementary", { name: "Ask ARP" });
+    expect(container.querySelector(".hub-ws-main > .hub-ws-body + .ask-panel")).toBe(panel);
+    expect(screen.getByLabelText("Ask about StewardIQ")).toBeTruthy();
+    unmount();
+    render(<WorkspaceOverview id="stewardiq" />);
+    await screen.findByRole("heading", { name: "StewardIQ" });
+    expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
+  });
+});
+
 describe("StewardIQ card on the start page (F9)", () => {
   it("counts triage items and engagements instead of No runs yet", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
