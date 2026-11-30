@@ -147,6 +147,19 @@ describe("Argus result detail", () => {
     expect(screen.getByText("Open full document ↗")).toBeTruthy();
   });
 
+  it("pages the stored text of a PDF, shows the page count, and offers the page image next to the text", async () => {
+    vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] } as never);
+    const getSource = vi.spyOn(api, "getItemSource").mockResolvedValue({ page: 8, pages: 90, page_start: 0, page_text: "Next page text" } as never);
+    const src = { title: "ar.pdf", src: "/api/companies/c1/10-K/ar.pdf/raw", quote: "Capex", text: { run_id: "run1", item_key: "k", doc_id: "d", doc_type: "10-K", page: 7, pages: 90, page_start: 0, page_text: "Capex was 12 EUR m" } };
+    render(<SourcePanel source={src} onClose={() => undefined} />);
+    expect(screen.getByTitle("Page 7 of 90").textContent).toBe("p. 7");
+    fireEvent.click(screen.getByRole("button", { name: "Show text" }));
+    expect(screen.getByRole("button", { name: "Show page" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(getSource).toHaveBeenCalledWith("run1", "k", "d", 8));
+    expect(await screen.findByText("Next page text")).toBeTruthy();
+  });
+
   it("keeps the company rail collapsed until opened, and remembers the choice", async () => {
     setup();
     await screen.findByRole("list", { name: "Values of Alpha AG" });
