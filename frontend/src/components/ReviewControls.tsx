@@ -17,6 +17,7 @@ import { WalkthroughLink } from "./WalkthroughLink";
 import { rowWalkthroughHref } from "../lib/walkthrough";
 import { when } from "../lib/runs";
 import { docTypeLabel } from "../lib/argusFlow";
+import { decodeEntities } from "../lib/entities";
 
 export function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -520,7 +521,7 @@ function ItemDecision({
             <ul className="citation-list">
               {ctx.evidence.map((s, i) => (
                 <li key={i}>
-                  [{docTypeLabel(s.doc_type)}] "{s.quote}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
+                  [{docTypeLabel(s.doc_type)}] "{decodeEntities(s.quote)}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
                   {onOpenSource && (s.page_text !== null || (s.company_id && s.source_filename)) && (
                     <>
                       {" "}

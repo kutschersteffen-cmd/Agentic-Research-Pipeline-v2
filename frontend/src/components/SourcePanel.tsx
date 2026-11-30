@@ -1,3 +1,4 @@
+import { decodeEntities } from "../lib/entities";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { safeDecode } from "../lib/nav";
@@ -247,14 +248,14 @@ function Excerpt({ source }: { source: ActiveSource }) {
       <blockquote className="source-excerpt-page">
         {p ? (
           <>
-            {p.lead && <span className="source-excerpt-ctx">{p.lead}</span>}
-            {p.before}
-            <mark>{p.mark}</mark>
-            {p.after}
-            {p.trail && <span className="source-excerpt-ctx">{p.trail}</span>}
+            {p.lead && <span className="source-excerpt-ctx">{decodeEntities(p.lead)}</span>}
+            {decodeEntities(p.before)}
+            <mark>{decodeEntities(p.mark)}</mark>
+            {decodeEntities(p.after)}
+            {p.trail && <span className="source-excerpt-ctx">{decodeEntities(p.trail)}</span>}
           </>
         ) : (
-          "quote" in ex && ex.quote
+          "quote" in ex && ex.quote && decodeEntities(ex.quote)
         )}
       </blockquote>
     </figure>
