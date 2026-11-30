@@ -91,7 +91,8 @@ describe("DeskStart", () => {
       "POST /api/desk/chats/9/turns": () => ({ turn_id: 1, chat_id: 9 }),
     });
     render(<DeskStart />);
-    expect(await screen.findByRole("link", { name: "Older chat" })).toHaveProperty("hash", "#/argus/desk/3");
+    const nav = await screen.findByRole("navigation", { name: "Chats" });
+    expect(await within(nav).findByRole("link", { name: /^Older chat/ })).toHaveProperty("hash", "#/argus/desk/3");
 
     const ask = screen.getByRole("button", { name: "Ask" }) as HTMLButtonElement;
     fireEvent.change(screen.getByRole("textbox", { name: "Ask anything about the companies you pick" }), { target: { value: " margins? " } });
@@ -133,15 +134,18 @@ describe("DeskStart", () => {
     expect(screen.queryByText("Acme", { selector: ".desk-chip" })).toBeNull();
   });
 
-  it("shows a chat list that cannot load, and a company search that fails", async () => {
+  it("shows a chat list that cannot load without an error, and a company search that fails", async () => {
     routeFetch({
       "GET /api/desk/chats": () => json({ detail: "no desk" }, 500),
       "GET /api/desk/companies*": () => json({ detail: "search down" }, 500),
     });
     render(<DeskStart />);
-    expect((await screen.findByRole("alert")).textContent).toContain("no desk");
+    const nav = screen.getByRole("navigation", { name: "Chats" });
     fireEvent.click(screen.getByRole("button", { name: "+ Saved company" }));
     expect(await screen.findByText(/search down/)).toBeTruthy();
+    expect(within(nav).getByRole("heading").textContent).toBe("Chats"); // the list failed: no count, no error, no chat link
+    expect(screen.queryByText("No chats yet.")).toBeNull();
+    expect(screen.queryByText(/no desk/)).toBeNull();
   });
 });
 

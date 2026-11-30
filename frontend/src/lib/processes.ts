@@ -31,6 +31,8 @@ export type Workspace = {
   name: string;
   /** Fits the sidebar and a start-page card title; `name` stays the page title. */
   short?: string;
+  /** The label of the workspace row's first link (default: `short`, else `name`). */
+  rowLabel?: string;
   purpose: string;
   /** Runs this workspace produces: its card's waiting/failed/running counts. */
   runTypes: string[];
@@ -181,21 +183,21 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "rdLab",
     name: "R&D Lab",
+    rowLabel: "Overview",
     purpose: "Research themes and find the companies exposed to them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
     screens: [
       ["#/designStrategy", "Build a thematic universe"],
       ["#/themes", "Themes"],
-      ["#/emergingThemes", "Emerging Themes"],
+      ["#/emergingThemes", "Theme Radar"],
       ["#/theme", "Theme Builder"],
       ["#/argus/desk", "Research Desk"],
       ["#/taxonomy", "Taxonomies"],
       ["#/valueChain", "Value Chain Explorer"],
     ],
-    // The R&D Lab tab bar: Overview (the workspace itself), Themes, Theme Builder, Research Desk, Taxonomies.
-    // Emerging Themes is the second tab of Themes (the Themes hub).
-    row: ["#/themes", "#/theme", "#/argus/desk", "#/taxonomy"],
-    more: ["#/designStrategy", "#/valueChain"],
+    // The R&D Lab tab bar: Overview (the workspace itself), Theme Radar, Theme Builder, Research Desk, Taxonomies; Themes is under More.
+    row: ["#/emergingThemes", "#/theme", "#/argus/desk", "#/taxonomy"],
+    more: ["#/themes", "#/designStrategy", "#/valueChain"],
     processes: [
       {
         id: "thematic",
@@ -282,7 +284,7 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
 const pick = (w: Workspace, hrefs: string[]) => hrefs.map((h) => w.screens.find(([href]) => href === h)!);
 
 /** The workspace row's links: the workspace itself, then its row screens. */
-export const rowLinks = (w: Workspace): [href: string, label: string][] => [[`#/${w.id}`, w.short ?? w.name], ...(w.row ? pick(w, w.row) : w.screens)];
+export const rowLinks = (w: Workspace): [href: string, label: string][] => [[`#/${w.id}`, w.rowLabel ?? w.short ?? w.name], ...(w.row ? pick(w, w.row) : w.screens)];
 
 /** The row's "More" menu, empty when the workspace has none. */
 export const moreLinks = (w: Workspace): [href: string, label: string][] => (w.more ? pick(w, w.more) : []);

@@ -13,6 +13,6 @@ test("AC-6: the palette offers Ask ARP only when the user can ask", () => {
 
 test("R&D Lab row and its More menu", () => {
   const s = WORKSPACES.find((w) => w.id === "rdLab")!;
-  assert.deepEqual(rowLinks(s).map(([, l]) => l), ["R&D Lab", "Themes", "Theme Builder", "Research Desk", "Taxonomies"]);
-  assert.deepEqual(moreLinks(s).map(([, l]) => l), ["Build a thematic universe", "Value Chain Explorer"]);
+  assert.deepEqual(rowLinks(s).map(([, l]) => l), ["Overview", "Theme Radar", "Theme Builder", "Research Desk", "Taxonomies"]);
+  assert.deepEqual(moreLinks(s).map(([, l]) => l), ["Themes", "Build a thematic universe", "Value Chain Explorer"]);
 });

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { FileLink } from "../components/FileLink";
+import { RdLabHead, WithAsk } from "../components/RdLabHead";
 import { api } from "../api/client";
 import { ActivityEditorTable } from "../components/ActivityEditorTable";
 import { SourceDiscoveryPanel } from "../components/SourceDiscoveryPanel";
@@ -50,9 +51,12 @@ const SUB_TABS = [
 
 interface Props {
   onUseInTheme?: (taxonomyId: string) => void;
+  canAsk?: boolean;
 }
 
-export function TaxonomyLibrary({ onUseInTheme }: Props = {}) {
+const ASK = ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"];
+
+export function TaxonomyLibrary({ onUseInTheme, canAsk = false }: Props = {}) {
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [listError, setListError] = useState<string | null>(null);
@@ -74,8 +78,8 @@ export function TaxonomyLibrary({ onUseInTheme }: Props = {}) {
 
   return (
     <div className="page">
-      <h1>Taxonomies</h1>
-      <p className="help-text">Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge.</p>
+      <RdLabHead title="Taxonomies" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
+      <WithAsk about="Taxonomies" canAsk={canAsk} suggestions={ASK}>
       <div className="inline-block">
         <button onClick={() => { window.location.hash = "#/taxonomy/authority"; }}>Build from authority sources</button>
       </div>
@@ -92,6 +96,7 @@ export function TaxonomyLibrary({ onUseInTheme }: Props = {}) {
       {sub === "compare" && <CompareMergeView taxonomies={taxonomies} onSaved={refreshLibrary} />}
       {sub === "universe" && <UniverseBuilderView />}
       {sub === "overlap" && <OverlapView />}
+      </WithAsk>
     </div>
   );
 }

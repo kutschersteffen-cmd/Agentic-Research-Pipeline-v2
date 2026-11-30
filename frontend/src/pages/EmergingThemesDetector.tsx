@@ -1,6 +1,7 @@
 import "../components/radar.css";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { RdLabHead } from "../components/RdLabHead";
 import { RadarChart } from "../components/RadarChart";
 import { RunProgress } from "../components/RunProgress";
 import { ThemePanel } from "../components/ThemePanel";
@@ -88,8 +89,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
 
   return (
     <div className="page">
-      <h1>Theme Radar</h1>
-      <p className="help-text">Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans.</p>
+      <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans." />
 
       <div className="radar-layout" data-open={selected ? "" : undefined}>
         <section className="card radar-card">

@@ -173,8 +173,8 @@ def test_ac11b_failed_line_links_to_run_history(page):
     assert line.evaluate("e => getComputedStyle(e).color") == low
 
 
-# ui-trim-workspaces removed the Library hub; Themes is the other hub now.
-@pytest.mark.parametrize("path,title", [("/#/history", "Run History"), ("/#/themes", "Theme dossiers")])
+# ui-trim-workspaces removed the Library hub; rd-lab-target-state removed the Themes hub: Run history is the only hub.
+@pytest.mark.parametrize("path,title", [("/#/history", "Run History")])
 def test_ac6_hub_title_shows_and_links_are_tabs(page, path, title):
     _open(page, path)
     h1 = page.locator("main h1").first
