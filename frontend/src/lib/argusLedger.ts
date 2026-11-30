@@ -20,3 +20,18 @@ export function ledgerCsv(l: Ledger): string {
   const years = ledgerYears(l);
   return toCsv(["field", ...years, "change", "last_run"], l.rows.map((r) => [r.field, ...years.map((y) => { const v = r.values[y]; return v === null || v === undefined ? null : typeof v === "number" ? v : String(v); }), r.change, r.last_run]));
 }
+
+/** The CHANGE cell: the server's signed percent, `same` for none, a dash when it cannot say. */
+export const changeText = (change: string | null): string => (change === null ? "–" : /^[+-]0 %$/.test(change) ? "same" : change);
+
+/** `RWEG · LEI 5299…C940 · DE · Utilities · 3 runs`: what is known of the company, then how many runs hold its values. */
+export function metaLine(l: Ledger): string {
+  const lei = l.lei && l.lei.length > 8 ? `${l.lei.slice(0, 4)}…${l.lei.slice(-4)}` : l.lei;
+  return [l.ticker, lei && `LEI ${lei}`, l.country, l.sector, `${l.runs.length} ${l.runs.length === 1 ? "run" : "runs"}`].filter(Boolean).join(" · ");
+}
+
+/** The points of a row that has numbers in at least two years, else null (nothing to draw). */
+export function series(r: Ledger["rows"][number], years: string[]): { year: string; value: number }[] | null {
+  const pts = years.flatMap((year) => { const v = r.values[year]; return typeof v === "number" ? [{ year, value: v }] : []; });
+  return pts.length >= 2 ? pts : null;
+}

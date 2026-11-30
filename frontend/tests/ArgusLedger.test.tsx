@@ -5,11 +5,11 @@ import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
 import { ArgusLedger } from "../src/pages/ArgusLedger";
 import { ArgusResults } from "../src/pages/ArgusResults";
-import { cellText, ledgerCsv } from "../src/lib/argusLedger";
+import { cellText, changeText, ledgerCsv, metaLine, series } from "../src/lib/argusLedger";
 import type { ArgusFlow, Ledger } from "../src/types";
 
 const LEDGER: Ledger = {
-  company_id: "rwe", name: "RWE",
+  company_id: "rwe", name: "RWE", ticker: null, lei: null, isin: null, cik: null, country: null, sector: null,
   rows: [
     { field: "Total capex", values: { "2023": 8690, "2024": 11320, "2025": 11887 }, change: "+5 %", last_run: "29 Nov" },
     { field: "Total R&D spend", values: { "2023": 33, "2024": 41, "2025": null }, change: null, last_run: "12 Oct" },
@@ -36,6 +36,7 @@ describe("Argus company ledger", () => {
     ]);
     const box = screen.getByRole("region", { name: /Runs with RWE/ });
     expect(box.textContent).toContain("2");
+    expect(screen.getByRole("img", { name: "2023: 8,690, 2024: 11,320, 2025: 11,887" })).toBeTruthy();
     expect(within(box).getAllByRole("link", { name: "Open" }).map((a) => a.getAttribute("href"))).toEqual(["#/review/extraction/r2", "#/review/extraction/r1"]);
   });
 
@@ -106,6 +107,16 @@ describe("Argus Results header", () => {
 describe("ledger formatting", () => {
   it("separates thousands, leaves a year as it is and reads a gap as open", () => {
     expect([cellText(8690), cellText(2030), cellText(87.5), cellText(false), cellText(null)]).toEqual(["8,690", "2030", "87.5", "false", "open"]);
+  });
+
+  it("reads no change as same, and no figure as a dash", () => {
+    expect([changeText("+5 %"), changeText("+0 %"), changeText("-0 %"), changeText("-30 %"), changeText(null)]).toEqual(["+5 %", "same", "same", "-30 %", "–"]);
+  });
+
+  it("writes the company line and keeps a chart for rows with two numbers", () => {
+    expect(metaLine({ ...LEDGER, ticker: "RWEG", lei: "529900ABCDEFGHIJC940", country: "DE", sector: "Utilities" })).toBe("RWEG · LEI 5299…C940 · DE · Utilities · 2 runs");
+    expect(series(LEDGER.rows[0], ["2023", "2024", "2025"])).toHaveLength(3);
+    expect(series({ ...LEDGER.rows[0], values: { "2023": 1, "2024": null, "2025": "x" } }, ["2023", "2024", "2025"])).toBeNull();
   });
 
   it("writes the CSV with every year of every field and an empty cell for a gap", () => {

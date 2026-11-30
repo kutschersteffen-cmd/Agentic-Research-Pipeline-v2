@@ -224,3 +224,12 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 @media (max-width: 899px) { .argus-ledger-grid { grid-template-columns: minmax(0, 1fr); } .argus-ledger-actions { flex-wrap: wrap; width: 100%; } .argus-ledger-switch { width: 100%; } }
 .argus-results-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .argus-results-links > a:not(.button-link) { color: var(--accent); text-decoration: none; }
+.argus-ledger-meta { margin: var(--s-2) 0 0; }
+.argus-ledger-side { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.argus-ledger-chart svg { display: block; width: 100%; height: auto; margin-top: var(--s-2); }
+.argus-ledger-chart .grid path { stroke: var(--panel-border); fill: none; }
+.argus-ledger-chart .line { stroke: var(--accent); stroke-width: 2; fill: none; }
+.argus-ledger-chart circle { fill: var(--accent); }
+.argus-ledger-chart text { fill: var(--muted); font: 11px var(--font-mono); }
+.argus-ledger td.argus-ledger-field .link-button { text-align: left; font-weight: 600; color: inherit; }
+.argus-ledger tr[aria-selected="true"] td { background: var(--accent-tint); }

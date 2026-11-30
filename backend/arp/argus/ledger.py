@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from arp.argus.rows import run_label
 from arp.checks.numeric import parse_number
 from arp.job_runtime.review_queue import effective_decisions
-from arp.schemas.common import RunManifest
+from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.review import results_field_key
 from arp.storage.run_store import RunStore
 
@@ -33,6 +33,12 @@ class LedgerRun(BaseModel):
 class Ledger(BaseModel):
     company_id: str
     name: str
+    ticker: str | None = None
+    lei: str | None = None
+    isin: str | None = None
+    cik: str | None = None
+    country: str | None = None
+    sector: str | None = None
     rows: list[LedgerRow]
     runs: list[LedgerRun]
 
@@ -70,7 +76,7 @@ def _accepted_field(record: dict, f: dict, decided: dict[str, dict], queued: set
     merged = {**f, **{k: v for k, v in edit.items() if k in ("value", "unit", "period_end")}}
     if "value" in edit:  # the old conversion belonged to the replaced value
         merged["canonical_value"] = merged["canonical_unit"] = None
-        if isinstance(edit["value"], str) and _is_number(f.get("value")) and (n := parse_number(edit["value"])) is not None:
+        if isinstance(edit["value"], str) and (f.get("value") is None or _is_number(f["value"])) and (n := parse_number(edit["value"])) is not None:
             merged["value"] = int(n) if n.is_integer() else n  # the review form sends numbers as text
     return merged
 
@@ -121,21 +127,25 @@ def _is_number(v) -> bool:
     return isinstance(v, int | float) and not isinstance(v, bool)
 
 
-def company_known(run_store: RunStore, company_id: str) -> str | None:
-    """The company's name when any non-trial extraction run holds it, else None."""
-    for m in run_store.extraction_runs():
+def company_known(run_store: RunStore, company_id: str) -> CompanyRef | None:
+    """The company as the newest non-trial extraction run holding it names it (a run with only results rows
+    gives its name alone), else None."""
+    found: CompanyRef | None = None
+    for m in run_store.extraction_runs():  # newest first
         for c in run_store.load_companies(m.run_id) or []:
             if c.company_id.lower() == company_id.lower():
-                return c.name
-        for record in run_store.read_results(m.run_id):
-            if str(record.get("company_id", "")).lower() == company_id.lower():
-                return record.get("name") or company_id
-    return None
+                return c
+        if found is None:
+            for record in run_store.read_results(m.run_id):
+                if str(record.get("company_id", "")).lower() == company_id.lower():
+                    found = CompanyRef(company_id=record["company_id"], name=record.get("name") or company_id)
+                    break
+    return found
 
 
 def build_ledger(run_store: RunStore, company_id: str) -> Ledger | None:
-    name = company_known(run_store, company_id)
-    if name is None:
+    company = company_known(run_store, company_id)
+    if company is None:
         return None
     runs: list[RunManifest] = run_store.extraction_runs()  # newest first
     cells: dict[str, dict[str, _Cell]] = {}  # field_id -> year -> cell
@@ -162,7 +172,8 @@ def build_ledger(run_store: RunStore, company_id: str) -> Ledger | None:
         ))
     rows.sort(key=lambda r: r.field.lower())
     return Ledger(
-        company_id=company_id, name=name, rows=rows,
+        company_id=company_id, name=company.name, ticker=company.ticker, lei=company.lei, isin=company.isin,
+        cik=company.cik, country=company.country, sector=company.sector, rows=rows,
         runs=[LedgerRun(run_id=m.run_id, label=run_label(m), date=short_date(m.created_at)) for m in reversed(contributing)],
     )
 

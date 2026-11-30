@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
-import { cellText, ledgerCsv, ledgerHref, ledgerYears } from "../lib/argusLedger";
+import { PinnedAsk } from "../components/PinnedAsk";
+import { cellText, changeText, ledgerCsv, ledgerHref, ledgerYears, metaLine, series } from "../lib/argusLedger";
 import { flowReviewHref } from "../lib/argusFlow";
+import { useMe } from "../lib/reviewer";
+import { openNewFlow } from "./ArgusStart";
 import type { Ledger, LedgerCompany } from "../types";
 
 const MIN_LETTERS = 2;
@@ -51,7 +54,7 @@ function download(l: Ledger) {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-function LedgerTable({ ledger }: { ledger: Ledger }) {
+function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: string | null; onPick: (field: string) => void }) {
   const years = ledgerYears(ledger);
   const [questions, setQuestions] = useState<Map<string, string>>(new Map());
   // a transition-plan indicator's field name is its id: Results shows its question, and so does the ledger
@@ -80,13 +83,17 @@ function LedgerTable({ ledger }: { ledger: Ledger }) {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.field}>
-                  <td className="argus-ledger-field">{questions.get(r.field) ? <>{questions.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}</td>
+                <tr key={r.field} aria-selected={r.field === picked}>
+                  <td className="argus-ledger-field">
+                    <button type="button" className="link-button" onClick={() => onPick(r.field)}>
+                      {questions.get(r.field) ? <>{questions.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
+                    </button>
+                  </td>
                   {years.map((y) => {
                     const open = r.values[y] === null || r.values[y] === undefined;
                     return <td key={y} className={open ? "num await-text" : "num mono"}>{cellText(r.values[y])}</td>;
                   })}
-                  <td className="mono">{r.change ?? "–"}</td>
+                  <td className="mono">{changeText(r.change)}</td>
                   <td className="muted">{r.last_run}</td>
                 </tr>
               ))}
@@ -94,6 +101,30 @@ function LedgerTable({ ledger }: { ledger: Ledger }) {
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+/** One field over the years, as the layout draws it: a line with a dot per year that has a number. */
+function LedgerChart({ ledger, picked }: { ledger: Ledger; picked: string | null }) {
+  const years = ledgerYears(ledger);
+  const row = ledger.rows.find((r) => r.field === picked) ?? ledger.rows.find((r) => series(r, years));
+  const pts = row ? series(row, years) : null;
+  if (!row || !pts) return null;
+  const [W, H, PAD] = [366, 110, 20];
+  const lo = Math.min(...pts.map((p) => p.value));
+  const hi = Math.max(...pts.map((p) => p.value));
+  const x = (y: string) => PAD + (years.length === 1 ? 0 : (years.indexOf(y) / (years.length - 1)) * (W - 2 * PAD));
+  const y = (v: number) => 20 + (hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo)) * 55;
+  return (
+    <section className="card argus-ledger-chart" aria-label={`${row.field} over the years`}>
+      <h2>{row.field}</h2>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={pts.map((p) => `${p.year}: ${cellText(p.value)}`).join(", ")}>
+        <g className="grid">{[20, 55, 90].map((v) => <path key={v} d={`M0 ${v}H${W}`} />)}</g>
+        <path className="line" d={pts.map((p, i) => `${i ? "L" : "M"}${x(p.year)} ${y(p.value)}`).join(" ")} />
+        {pts.map((p) => <circle key={p.year} cx={x(p.year)} cy={y(p.value)} r="4" />)}
+        {years.map((yr) => <text key={yr} x={Math.min(x(yr) - 14, W - 30)} y={H - 4}>{yr}</text>)}
+      </svg>
     </section>
   );
 }
@@ -121,8 +152,12 @@ function LedgerRuns({ ledger }: { ledger: Ledger }) {
 export function ArgusLedger({ companyId }: { companyId: string | null }) {
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const me = useMe();
 
   useEffect(() => {
+    setPicked(null);
     setLedger(null);
     setError(null);
     if (!companyId) return;
@@ -140,19 +175,31 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
         <div>
           <p className="argus-kicker">COMPANY LEDGER</p>
           <h1>{ledger ? ledger.name : companyId ? "Company ledger" : "Choose a company"}</h1>
+          {ledger && <p className="mono muted argus-ledger-meta">{metaLine(ledger)}</p>}
         </div>
         <div className="argus-ledger-actions">
           <CompanySwitch />
           {ledger && <button type="button" className="secondary" onClick={() => download(ledger)}>Download CSV</button>}
+          {ledger && me && me.role !== "viewer" && (
+            <button type="button" onClick={() => openNewFlow({ company: { name: ledger.name, ticker: ledger.ticker ?? undefined, isin: ledger.isin ?? undefined, lei: ledger.lei ?? undefined, cik: ledger.cik ?? undefined } })
+              .catch((err) => setStartError(errorDetail(err as Error)))}>
+              New extraction for {ledger.name}
+            </button>
+          )}
         </div>
       </div>
       {!companyId && <p className="help-text">Pick a company to see the values people approved for it, year by year, across all Argus runs.</p>}
       {error && <p className="error-text" role="alert">The ledger could not be loaded: {error}.</p>}
+      {startError && <p className="error-text" role="alert">The extraction could not be started: {startError}.</p>}
       {companyId && !ledger && !error && <p className="muted" role="status">Loading…</p>}
       {ledger && (
         <div className="argus-ledger-grid">
-          <LedgerTable ledger={ledger} />
-          <LedgerRuns ledger={ledger} />
+          <LedgerTable ledger={ledger} picked={picked} onPick={setPicked} />
+          <div className="argus-ledger-side">
+            <LedgerChart ledger={ledger} picked={picked} />
+            <LedgerRuns ledger={ledger} />
+            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[`Why did ${ledger.rows[0]?.field ?? "capex"} change for ${ledger.name}?`, `Which documents back ${ledger.name}'s latest values?`]} />
+          </div>
         </div>
       )}
     </div>

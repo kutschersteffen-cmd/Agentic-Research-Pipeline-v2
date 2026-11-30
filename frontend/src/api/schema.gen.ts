@@ -12360,14 +12360,26 @@ export interface components {
         };
         /** Ledger */
         Ledger: {
+            /** Cik */
+            cik?: string | null;
             /** Company Id */
             company_id: string;
+            /** Country */
+            country?: string | null;
+            /** Isin */
+            isin?: string | null;
+            /** Lei */
+            lei?: string | null;
             /** Name */
             name: string;
             /** Rows */
             rows: components["schemas"]["LedgerRow"][];
             /** Runs */
             runs: components["schemas"]["LedgerRun"][];
+            /** Sector */
+            sector?: string | null;
+            /** Ticker */
+            ticker?: string | null;
         };
         /** LedgerCompany */
         LedgerCompany: {

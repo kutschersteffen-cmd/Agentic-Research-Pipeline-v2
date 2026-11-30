@@ -54,7 +54,7 @@ def test_values_by_year_change_and_last_run(env):
     r = client.get("/api/argus/ledger/rwe")
     assert r.status_code == 200
     body = r.json()
-    assert body["name"] == "RWE"
+    assert (body["name"], body["ticker"]) == ("RWE", "RWEG")
     assert body["rows"] == [{"field": "Total capex", "values": {"2023": 8690, "2024": 11320, "2025": 11887},
                              "change": "+5 %", "last_run": "29 Nov"}]
     assert [(x["run_id"], x["label"], x["date"]) for x in body["runs"]] == [("c", "Capex v2", "29 Nov"), ("b", "Capex v2", "1 Nov"),
@@ -145,5 +145,9 @@ def test_a_correction_as_the_review_form_sends_it(env):
     _run(store, "r", "2026-11-01T00:00:00+00:00", [wrong_year, _field(11887, 2025)])
     # the form sends text: the value as "11,320", the period of the value it was read from corrected to 2023
     _review(store, "r", wrong_year, "correct", {"value": "11,320", "unit": "EUR million", "period_end": "2023-12-31"})
-    [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
-    assert row["values"] == {"2023": 11320, "2025": 11887}
+    missing = _field(None, 2024, "m", "Missed") | {"route": "review", "value_state": "not_found"}
+    store.append_result("r", {"company_id": "rwe", "name": "RWE", "issuer_key": IK, "fields": [missing]})
+    _review(store, "r", missing, "correct", {"value": "7"})
+    rows = {r["field"]: r for r in client.get("/api/argus/ledger/rwe").json()["rows"]}
+    assert rows["Total capex"]["values"] == {"2023": 11320, "2024": None, "2025": 11887}
+    assert rows["Missed"]["values"] == {"2023": None, "2024": 7, "2025": None}  # a value supplied for a missing one

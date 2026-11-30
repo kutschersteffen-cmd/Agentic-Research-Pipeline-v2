@@ -10,7 +10,7 @@ pytestmark = [
 ]
 
 LEDGER = {
-    "company_id": "rwe", "name": "RWE",
+    "company_id": "rwe", "name": "RWE", "ticker": "RWEG", "lei": "529900ABCDEFGHIJC940", "isin": None, "cik": None, "country": "DE", "sector": "Utilities",
     "rows": [
         {"field": "Total capex", "values": {"2023": 8690, "2024": 11320, "2025": 11887}, "change": "+5 %", "last_run": "29 Nov"},
         {"field": "Total R&D spend", "values": {"2023": 33, "2024": 41, "2025": None}, "change": None, "last_run": "12 Oct"},
