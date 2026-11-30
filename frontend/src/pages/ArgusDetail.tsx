@@ -43,11 +43,16 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemKey, runId, hasItem, companyLevel, !!row]);
 
+  // moving on must not leave the selected card scrolled out of view
+  useEffect(() => {
+    document.querySelector(".field-card[aria-current]")?.scrollIntoView({ block: "nearest" });
+  }, [itemKey, !!row]);
+
   const next = rows ? neighbourKey(rows, itemKey, 1) : null;
   const prev = rows ? neighbourKey(rows, itemKey, -1) : null;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, dialog, [contenteditable]")) return;
       const decide = { a: "approve", e: "correct", r: "reject" }[e.key.toLowerCase()];
       if (e.key.toLowerCase() === "j" && next) go(detailHref(flow.flow_id, next));
       else if (e.key.toLowerCase() === "k" && prev) go(detailHref(flow.flow_id, prev));
@@ -122,7 +127,7 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
           />
           <ReviewDock
             waiting={!!row.item}
-            kicker={row.item ? "NEEDS YOU" : "DECIDED"}
+            kicker={row.item ? "NEEDS YOU" : decision ? "DECIDED" : "NO REVIEW NEEDED"}
             question={questionFor(row)}
             steps={steps}
             why={why}
@@ -139,8 +144,8 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
                 choices={choices}
                 onOpenSource={setSource}
                 onDone={() => {
-                  void load();
-                  go(next ? detailHref(flow.flow_id, next) : flowHref(flow.flow_id, 5));
+                  // the list is reloaded first, so the value just decided is no longer shown as open when the page moves on
+                  void load().then(() => go(next ? detailHref(flow.flow_id, next) : flowHref(flow.flow_id, 5)));
                 }}
               />
             ) : (

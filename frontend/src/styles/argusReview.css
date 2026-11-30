@@ -63,7 +63,7 @@
 .argus-detail-link { font-size: var(--text-sm); }
 .argus-detail-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; }
 .argus-detail-grid-source { grid-template-columns: auto minmax(0, 1fr) minmax(20rem, 30rem); }
-.argus-detail-grid .source-panel { flex-basis: auto; }
+.argus-detail-grid .source-panel { flex-basis: auto; position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow: auto; }
 .argus-detail-main { min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
 .argus-detail-summary { margin: 0; font: var(--text-xs) var(--font-mono); color: var(--muted); }
 
@@ -98,7 +98,7 @@
 .field-card-line { font: var(--text-xs) var(--font-mono); color: var(--muted); }
 .passage-card-bad .field-card-line { color: var(--low); }
 
-.review-dock { border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
+.review-dock { position: sticky; bottom: 0; z-index: 5; border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 .review-dock:not(.argus-tile-await) { background: var(--panel); }
 .review-dock-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: 52px; padding: var(--s-1_5) var(--s-3); }
 .review-dock-toggle { width: 28px; height: 28px; min-height: 0; padding: 0; }

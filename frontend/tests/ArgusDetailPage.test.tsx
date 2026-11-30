@@ -76,6 +76,29 @@ describe("Argus result detail", () => {
     expect(window.location.hash).toBe("#/argus/f1/5/kc2%3Acapex%3A2025-12-31");
   });
 
+  it("selects a decision with A and R, but not while typing in a field or inside a dialog", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    const pressed = (d: string) => document.querySelector(`.review-dock [data-decision="${d}"]`)?.getAttribute("aria-pressed");
+    await waitFor(() => expect(document.querySelector('.review-dock [data-decision="approve"]')).not.toBeNull());
+    const box = document.createElement("textarea");
+    document.body.append(box);
+    fireEvent.keyDown(box, { key: "a" });
+    expect(pressed("approve")).toBe("false");
+    box.remove();
+    const dlg = document.createElement("dialog");
+    const inner = document.createElement("button");
+    dlg.append(inner);
+    document.body.append(dlg);
+    fireEvent.keyDown(inner, { key: "a" });
+    expect(pressed("approve")).toBe("false");
+    dlg.remove();
+    fireEvent.keyDown(document, { key: "a" });
+    await waitFor(() => expect(pressed("approve")).toBe("true"));
+    fireEvent.keyDown(document, { key: "r" });
+    await waitFor(() => expect(pressed("reject")).toBe("true"));
+  });
+
   it("keeps the company rail collapsed until opened, and remembers the choice", async () => {
     setup();
     await screen.findByRole("list", { name: "Values of Alpha AG" });
@@ -98,6 +121,6 @@ describe("Argus result detail", () => {
     setup();
     expect(await screen.findByText("No review needed")).toBeTruthy();
     expect(api.getItemContext).not.toHaveBeenCalled();
-    expect(screen.getByText("DECIDED")).toBeTruthy();
+    expect(screen.getByText("NO REVIEW NEEDED")).toBeTruthy();
   });
 });
