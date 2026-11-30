@@ -35,7 +35,7 @@ test("AC-9: awaits only where a dot waits", () => {
   assert.deepEqual(got, { StewardIQ: true, Argus: true, "Transition Intelligence Platform": false, "R&D Lab": false, "Data Hub": false });
 });
 
-test("AC-10: busy R&D Lab now line names the failed process", () => assert.equal(view("R&D Lab", busy).now, "Build a thematic portfolio"));
+test("AC-10: busy R&D Lab now line names the failed process", () => assert.equal(view("R&D Lab", busy).now, "Build a thematic universe"));
 test("AC-11: busy Data Hub now line", () => assert.equal(view("Data Hub", busy).now, "No runs yet"));
 test("AC-12: calm Argus now line gives the last run's age", () => assert.equal(view("Argus", calm).now, "Last run 2 h ago"));
 
@@ -158,7 +158,7 @@ test("pol_ac11_failed_processes", () => {
   const watching = lab.processes.filter((p) => p.steps.some((s) => s.runTypes?.includes("taxonomy_research"))).map((p) => p.title);
   assert.ok(watching.length >= 1);
   assert.deepEqual(failedProcesses(lab, [run("taxonomy_research", "failed")], null, null), watching);
-  assert.deepEqual(failedProcesses(lab, [run("emerging_themes", "failed")], null, null), ["Build a thematic portfolio"]);
+  assert.deepEqual(failedProcesses(lab, [run("emerging_themes", "failed")], null, null), ["Build a thematic universe"]);
   assert.deepEqual(failedProcesses(lab, [], null, null), []);
   assert.deepEqual(failedProcesses(lab, null, null, null), []);
 });
@@ -166,5 +166,5 @@ test("pol_failed_with_wait", () => {
   // R&D Lab waits on theme review while an emerging_themes run failed: the failed line still names it.
   const lab = ws("R&D Lab");
   const out = failedProcesses(lab, [run("emerging_themes", "failed"), run("theme", "completed", 2)], null, null);
-  assert.deepEqual(out, ["Build a thematic portfolio"]);
+  assert.deepEqual(out, ["Build a thematic universe"]);
 });

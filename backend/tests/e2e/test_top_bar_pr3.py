@@ -185,7 +185,7 @@ def test_ac42_lede(page):  # noqa: F811
 
 
 def _thematic(pg):
-    return pg.locator("section.hub-process", has=pg.get_by_role("heading", name="Build a thematic portfolio"))
+    return pg.locator("section.hub-process", has=pg.get_by_role("heading", name="Build a thematic universe"))
 
 
 def test_running_step_blue(page):  # noqa: F811

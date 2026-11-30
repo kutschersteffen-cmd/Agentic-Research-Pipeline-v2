@@ -46,7 +46,7 @@ def test_overview_radar_failure_leaves_the_rest(page):  # AC-84
     page.goto(f"{URL}/#/rdLab")
     page.get_by_role("alert").filter(has_text="The radar could not be loaded: boom").wait_for()
     assert page.get_by_role("heading", name="R&D Lab", level=1).count() == 1
-    assert page.get_by_text("Build a thematic portfolio").count() >= 1
+    assert page.get_by_text("Build a thematic universe").count() >= 1
 
 
 def test_other_workspaces_do_not_load_the_radar(page):  # AC-86
