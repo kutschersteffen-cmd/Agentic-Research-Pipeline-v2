@@ -27,12 +27,12 @@ function vars(body: string): Map<string, string> {
 }
 const root = vars(blockAfter(css, css.indexOf(":root {")));
 
-// expressive-ui-orb, The black look, recoloured to the Petrol palette (owner, 2026-11-29): the token table.
+// expressive-ui-orb, the look recoloured to the Petrol palette (owner, 2026-11-29), then to graphite (owner, 2026-11-30): the token table.
 const BLACK: Record<string, string> = {
-  "--bg": "#000000", "--panel": "#141615", "--panel-2": "#1b1d1c", "--panel-border": "#3a3e3d",
-  "--panel-border-strong": "#4a4c4b", "--field-border": "#939494", "--well": "#1b1d1c",
+  "--bg": "#090d12", "--panel": "#0c1218", "--panel-2": "#0f151c", "--panel-border": "#243446",
+  "--panel-border-strong": "#3a5068", "--field-border": "#8a9bb0", "--well": "#0f151c",
   "--text": "#f0f0f0", "--muted": "#c7c7c5", "--accent": "#56aeb1", "--accent-tint": "rgb(86 174 177 / 0.14)",
-  "--sidebar-bg": "#0a0b0b", "--on-accent": "#000000", "--await": "rgb(236 132 74 / 0.14)",
+  "--sidebar-bg": "#070a0e", "--on-accent": "#000000", "--await": "rgb(236 132 74 / 0.14)",
   "--await-edge": "#ec844a", "--hi": "#ec844a", "--hi-ink": "#ec844a", "--on-hi": "#000000",
   "--high": "#83c460", "--low": "#eb4b61", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
   "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "#7cc5c7",
@@ -87,7 +87,7 @@ test("ac6b_fill_contrast", () => both.forEach((t) =>
 test("ac6c_status_contrast", () => both.forEach((t) => pairs(t, [["--high", "--panel"], ["--low", "--panel"]], 3)));
 
 test("ac7_radii", () =>
-  assert.deepEqual(["--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["6px", "8px", "12px", "999px"]));
+  assert.deepEqual(["--r-xs", "--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["2px", "4px", "4px", "6px", "4px"]));
 
 test("ac8_nav_count_uses_signal_token", () => {
   const rule = blockAfter(css, css.indexOf("\n.nav-count {"));
@@ -146,7 +146,8 @@ test("ac13_amber_usage_unchanged", (t) => {
   // Expressive UI Orb, slice 2: the rail's wait segment, the waiting glow of a start card and its figure area, the
   // drawing's status part, and the hero's "n items need you" link, which the spec sets in the signal colour.
   // Slice 3: the waiting glow of a workspace's figure area and of a process panel.
-  const allowed = /\.hub-ws-fig\[data-tone="wait"\] \{|\.hub-process\[data-state="wait"\] \{|\.hub-rail \[data-seg="wait"\] \{|@keyframes rail-breathe \{|\.hub-card-await \.hub-card-fig \{|\.ws-drawing \.ws-lit-wait \{|\.hub-hero-lead a \{|\.source-excerpt-page mark|\.hub-status-wait|\.hub-mark-wait|\.ws-accent-wait|\.hub-card-await \{|td\[data-status="needs-you"\]::before|tr\.argus-row-await \{|<rect x="26" y="2" width="10" height="10" fill="var\(--hi\)" \/>/;
+  // Final layouts (owner, 2026-11-30): warnings are amber; --warn is the one alias, the warning rules read --warn.
+  const allowed = /--warn: var\(--hi\);|\.hub-ws-fig\[data-tone="wait"\] \{|\.hub-process\[data-state="wait"\] \{|\.hub-rail \[data-seg="wait"\] \{|@keyframes rail-breathe \{|\.hub-card-await \.hub-card-fig \{|\.ws-drawing \.ws-lit-wait \{|\.hub-hero-lead a \{|\.source-excerpt-page mark|\.hub-status-wait|\.hub-mark-wait|\.ws-accent-wait|\.hub-card-await \{|td\[data-status="needs-you"\]::before|tr\.argus-row-await \{|<rect x="26" y="2" width="10" height="10" fill="var\(--hi\)" \/>/;
   const cmd = (ref: string) => `git grep -h -E "var\\(--(hi|hi-ink|await|await-edge)\\)" ${ref} -- src`;
   const main = onMain(t, cmd("origin/main"));
   const head = onMain(t, cmd("HEAD"));
