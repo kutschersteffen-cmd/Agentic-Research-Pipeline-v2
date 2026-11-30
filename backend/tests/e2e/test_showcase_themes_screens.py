@@ -84,21 +84,26 @@ def test_stored_file_still_opens_the_panel(page):  # AC-114
     assert page.locator(".split-review .source-panel").count() == 1
 
 
+FIT = "el => ({ fits: el.scrollWidth <= el.clientWidth, scroll: el.scrollWidth, client: el.clientWidth, box: el.getBoundingClientRect().width })"
+
+
 def _fits(page):
     page.get_by_role("tab", name="Debate").click()
     paragraph = page.get_by_role("tabpanel").get_by_text("x" * 600)
     paragraph.wait_for()
     # The panel's scrollbar can appear a frame after the text, which reflows the paragraph: give the layout a moment to settle.
     for _ in range(20):
-        if paragraph.evaluate("el => el.scrollWidth <= el.clientWidth"):
-            return True
+        measured = paragraph.evaluate(FIT)
+        if measured["fits"]:
+            break
         page.wait_for_timeout(250)
-    return False
+    return measured
 
 
 def test_long_rationale_wraps(page):  # AC-115; rd-lab-target-state AC-68: the adjudicator paragraph on the Debate tab
     theme_results(page, citation(), rationale=LONG)
-    assert _fits(page)
+    measured = _fits(page)
+    assert measured["fits"], measured
 
 
 def test_long_candidate_detail_wraps(page):  # theme-radar-screen AC-49 (was showcase-themes-fixes AC-44, the detail cell)
