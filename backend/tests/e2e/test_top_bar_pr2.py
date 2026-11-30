@@ -71,7 +71,8 @@ def test_ac28_running_status_is_run_blue(page):  # noqa: F811
 
 
 # Final layouts (owner, 2026-11-30) supersede the 300 x 240 px figure box of expressive-ui-orb slice 3: the drawing is a
-# small mark (112 x 96 px, no box) left of the title; on phones it sits above the caption.
+# small mark (no box) left of the title, in a fixed 96 px column and as tall as the title's capitals (page-head fixes, same
+# day); on phones it sits above the caption.
 HEAD_DRAWING = ".hub-ws-fig > svg.ws-drawing"
 FIG = ".hub-ws-fig"
 
@@ -80,7 +81,7 @@ def test_ac30_drawing_left_of_title(page):  # noqa: F811
     _open(page, "/#/stewardiq")
     assert page.locator(".page svg.ws-drawing").count() == 1
     d, h1 = _box(page.locator(FIG)), _box(page.locator(".page > h1"))
-    assert abs(d["width"] - 112) <= 1, d
+    assert abs(d["width"] - 96) <= 1, d  # the fixed drawing column
     assert d["x"] + d["width"] <= h1["x"] + 0.5, (d, h1)
 
 
@@ -118,6 +119,6 @@ def test_drawing_clears_intro(page, width):  # noqa: F811
 def test_drawing_clears_head_tablet(page, width):  # noqa: F811
     _open(page, "/#/stewardiq", width, 900)
     d = _box(page.locator(FIG))
-    assert d and abs(d["width"] - 112) <= 1
+    assert d and abs(d["width"] - 96) <= 1
     for sel in (".page > h1", ".page > h1 + p"):
         assert not _overlap(_box(page.locator(sel)), d), sel

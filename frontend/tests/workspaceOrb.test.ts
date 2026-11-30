@@ -75,7 +75,9 @@ test("eo_ac57_58_agent_orb", () => {
 });
 
 test("eo_ac47_pixel_titles", () => {
-  assert.match(css, /\.page\.hub-ws > h1 \{[^}]*font-family: var\(--font-pixel\); font-weight: 400; font-size: clamp\(48px, min\(6\.4vw, var\(--ws-title-col\) \/ 5\.6\), 92px\); line-height: 0\.94;/);
+  assert.match(css, /\.page\.hub-ws > h1 \{[^}]*font-family: var\(--font-pixel\); font-weight: 400; font-size: var\(--head-fs\); line-height: 0\.94;/);
+  // the title's size is one variable, so the drawing beside it can be sized to the title's capitals
+  assert.match(css, /--head-fs: clamp\(48px, min\(6\.4vw, var\(--ws-title-col\) \/ 5\.6\), 92px\); --cap: calc\(var\(--head-fs\) \* 0\.72\); --cap-top: calc\(var\(--head-fs\) \* 0\.1\);/);
   assert.match(css, /\.argus-head h1 \{ padding-bottom: 6px; font-family: var\(--font-pixel\); font-weight: 400;/);
 });
 
@@ -84,7 +86,8 @@ test("eo_panels_and_figure", () => {
   assert.match(css, /\.hub-process\[data-state="now"\] \{ box-shadow: 0 0 44px -18px var\(--run\); \}/);
   assert.match(css, /\.hub-process\[data-state="wait"\] \{ border-color: var\(--await-edge\);/);
   // final layouts: the drawing is a small mark left of the title, not a 300 x 240 figure box
-  assert.match(css, /\.hub-ws-fig \{[^}]*width: 112px; height: 96px;/);
-  assert.match(css, /\.page\.hub-ws \{ display: grid; grid-template-columns: 112px minmax\(0, 1fr\);/);
+  assert.match(css, /\.hub-ws-fig \{[^}]*width: 96px; height: var\(--cap\); margin-top: calc\(14px \+ var\(--cap-top\)\);/);
+  assert.match(css, /\.page\.hub-ws \{ display: grid; grid-template-columns: 96px minmax\(0, 1fr\); grid-template-areas: "\. cap" "fig title"/);
+  assert.match(hub, /<WorkspaceDrawing id=\{w\.id\} accent=\{lit\} known=\{[^}]*\} fit \/>/);
   assert.match(css, /\.hub-rail \[data-seg="planned"\] \{[^}]*dashed/);
 });

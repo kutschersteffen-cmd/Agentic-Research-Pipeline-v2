@@ -142,7 +142,7 @@ export function ArgusStart() {
     <div className="page hub argus-start">
       <div className="argus-head">
         <span className="argus-head-icon">
-          <WorkspaceDrawing id="argus" accent={wait.total ? "wait" : null} known={runs !== null} />
+          <WorkspaceDrawing id="argus" accent={wait.total ? "wait" : null} known={runs !== null} fit />
         </span>
         <h1>Argus</h1>
         <span className="argus-head-actions">

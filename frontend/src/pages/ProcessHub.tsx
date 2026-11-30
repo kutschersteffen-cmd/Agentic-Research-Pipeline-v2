@@ -790,7 +790,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
         <span className={`hub-status-${tone}`}>{word}</span> {shown && <span className="hub-status-detail">{shown}</span>}
       </p>
       <div className="hub-ws-fig" data-tone={lit ?? "none"}>
-        <WorkspaceDrawing id={w.id} accent={lit} known={runs !== null && (flow !== null || flowError !== null)} />
+        <WorkspaceDrawing id={w.id} accent={lit} known={runs !== null && (flow !== null || flowError !== null)} fit />
       </div>
       <div className={`hub-ws-main${ask ? " argus-layout" : ""}`}>
         <div className="hub-ws-body">

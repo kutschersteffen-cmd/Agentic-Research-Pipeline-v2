@@ -3,6 +3,7 @@ import { clamp01, drawing, samePart, type Accent, type Shape } from "../lib/work
 import type { WorkspaceId } from "../lib/processes";
 
 type Status = Accent | "none";
+const DEFAULT_BOX = "-6 -30 212 190";
 /** Milliseconds of the status part's move and of the figure area's flash. */
 const MOVE_MS = 850;
 const FLASH_MS = 950;
@@ -18,7 +19,7 @@ const rest = (s: Status): Pose => ({ acc: s === "none" ? null : s, out: s === "n
  * the running colour when it runs) and out of place while lit. `known` is false until the runs have loaded: the
  * status is then `none`, and the first known status is drawn in place. Every later change moves the part once, in
  * 850 ms, and flashes the figure area (DESIGN.md, The Icon Accent Rule). */
-export function WorkspaceDrawing({ id, accent, known = true }: { id: WorkspaceId; accent: Accent | null; known?: boolean }) {
+export function WorkspaceDrawing({ id, accent, known = true, fit = false }: { id: WorkspaceId; accent: Accent | null; known?: boolean; fit?: boolean }) {
   const status: Status = known && accent ? accent : "none";
   const [pose, setPose] = useState<Pose>(() => rest(status));
   // Where the part is now, so a move starts from there, also when the status changes during a move.
@@ -62,13 +63,22 @@ export function WorkspaceDrawing({ id, accent, known = true }: { id: WorkspaceId
     };
   }, [id, known, status]);
 
-  return <Drawing shapes={drawing(id, pose.acc, pose.out)} accent={pose.acc} status={status} moving={pose.moving} flash={pose.flash} />;
+  return <Drawing shapes={drawing(id, pose.acc, pose.out)} accent={pose.acc} status={status} moving={pose.moving} flash={pose.flash} fit={fit} />;
 }
 
 /** Any drawing (a workspace's or the cockpit's), in the same isometric style. Faces take the drawing's dark
  * gradients; the status part takes the gradient of its colour. */
-export function Drawing({ shapes, accent = null, status, moving = false, flash = false }: { shapes: Shape[]; accent?: Accent | null; status?: Status; moving?: boolean; flash?: boolean }) {
+export function Drawing({ shapes, accent = null, status, moving = false, flash = false, fit = false }: { shapes: Shape[]; accent?: Accent | null; status?: Status; moving?: boolean; flash?: boolean; fit?: boolean }) {
   const g = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  // `fit`: the viewBox hugs the art (measured once, at its first drawing), so a page head can size the visible part
+  // to the title's capital letters. The default box leaves a different margin around each drawing.
+  const svg = useRef<SVGSVGElement>(null);
+  const [box, setBox] = useState(DEFAULT_BOX);
+  useLayoutEffect(() => {
+    if (!fit || !svg.current || typeof svg.current.getBBox !== "function") return;
+    const b = svg.current.getBBox();
+    if (b.width > 0 && b.height > 0) setBox(`${b.x - 1} ${b.y - 1} ${b.width + 2} ${b.height + 2}`);
+  }, [fit]);
   const fill = (s: Shape) => {
     if (s.part === "shadow" || s.part === "extra" || s.part === "detail") return undefined;
     if (accent && (s.accent || s.lit)) return `url(#${g}-${accent})`;
@@ -84,8 +94,9 @@ export function Drawing({ shapes, accent = null, status, moving = false, flash =
   };
   return (
     <svg
+      ref={svg}
       className="ws-drawing"
-      viewBox="-6 -30 212 190"
+      viewBox={fit ? box : DEFAULT_BOX}
       aria-hidden="true"
       focusable="false"
       data-status={status}
