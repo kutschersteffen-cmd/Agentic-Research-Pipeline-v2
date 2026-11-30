@@ -385,7 +385,7 @@ quality <n>%)" and its intro "(role + Risk/Action strength/Evidence-quality — 
 | `theme-context-brief` | AC-25 (evaluator) | "view the candidate" is now the side panel | AC-40 |
 | `failed-run-recovery` | AC-28 (evaluator) | "Thematic universe run" becomes "Theme Builder run" | AC-52 |
 | `showcase-themes-fixes` | AC-44 (unit) | the detail cell moves into the side panel | AC-49 |
-| `showcase-themes-fixes` | AC-53, AC-54, AC-55 (unit) | the per-scan candidates table, "Recent scans" and "Scanning…" go | retired |
+| `showcase-themes-fixes` | AC-53, AC-54, AC-55, AC-56 (unit) | the per-scan candidates table, "Recent scans", "Scanning…", the Novelty column and its "None in your universe" cell go | retired |
 
 `app-robustness` AC-41 (schedule load error) still holds unchanged.
 
