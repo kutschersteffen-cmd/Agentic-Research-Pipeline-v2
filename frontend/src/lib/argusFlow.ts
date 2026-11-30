@@ -229,6 +229,25 @@ export const periodText = (periodEnd: string | null | undefined) => periodEnd ||
 
 export const onlyNeedsYou = <R extends ResultRow>(rows: R[]) => rows.filter((r) => r.item);
 
+/** Step 5's rows of one company, with how many are decided and how many wait on a person. */
+export interface ResultGroup<R extends ResultRow> { key: string; companyId: string; company: string; rows: R[]; open: number; approved: number }
+
+/** Step 5's rows grouped per company (a kept company's rows are its own group, from its own run), the companies with something
+ * waiting on a person first; each group keeps its rows' order. `approved` counts the rows no person still has to decide, `rejected` aside. */
+export function groupByCompany<R extends ResultRow & { runId?: string }>(rows: R[], rejected: (r: R) => boolean): ResultGroup<R>[] {
+  const groups = new Map<string, ResultGroup<R>>();
+  for (const r of rows) {
+    const key = `${r.runId ?? ""}/${r.companyId}`;
+    const g = groups.get(key) ?? { key, companyId: r.companyId, company: r.company, rows: [], open: 0, approved: 0 };
+    g.rows.push(r);
+    if (r.item) g.open++;
+    else if (!rejected(r)) g.approved++;
+    groups.set(key, g);
+  }
+  const all = [...groups.values()];
+  return [...all.filter((g) => g.open > 0), ...all.filter((g) => g.open === 0)];
+}
+
 const LIFECYCLE = new Set(["status", "version", "effective_from"]);
 const content = (f: object) =>
   JSON.stringify(Object.keys(f).filter((k) => !LIFECYCLE.has(k)).sort().map((k) => [k, (f as Record<string, unknown>)[k]]));

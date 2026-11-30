@@ -164,7 +164,7 @@ def step_5(page, schema_id, fields):
     page.route(f"**/api/runs/{run_id}", lambda r: r.fulfill(json={**RUN, "run_id": run_id, "run_type": "extraction", "status": "completed"}))
     page.goto(f"{URL}/#/argus/{fid}/5")
     table = page.get_by_role("table", name="Extracted values")
-    table.locator("tbody tr").first.wait_for()
+    table.locator("tbody tr:not(.argus-group-head)").first.wait_for()
     return table
 
 
@@ -173,7 +173,7 @@ TP_FIELDS = [field("A_headline_1", True), field("W2", True), field("W3", False),
 
 
 def test_step_5_field_cell_holds_the_question_then_the_id(page):  # AC-57
-    cell = step_5(page, TP, TP_FIELDS).locator("tbody tr", has_text="A_headline_1").locator("td").nth(1)
+    cell = step_5(page, TP, TP_FIELDS).locator("tbody tr:not(.argus-group-head)", has_text="A_headline_1").locator("td").nth(1)
     assert cell.inner_text().split("A_headline_1")[0].strip() == "Has the company set a net-zero target?"
     assert cell.locator("span.mono", has_text="A_headline_1").count() == 1
 
@@ -184,7 +184,7 @@ def test_step_5_walk_and_talk_line(page):  # AC-58
 
 
 def test_step_5_other_template_field_cell_unchanged(page):  # AC-61 (must not change)
-    cell = step_5(page, "sch_other", [field("revenue", 5)]).locator("tbody tr").first.locator("td").nth(1)
+    cell = step_5(page, "sch_other", [field("revenue", 5)]).locator("tbody tr:not(.argus-group-head)").first.locator("td").nth(1)
     assert cell.inner_text() == "revenue"
 
 
