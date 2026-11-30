@@ -2189,6 +2189,82 @@
     "title": "AskThread",
     "type": "object"
    },
+   "AssistAction": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "edit_company",
+       "find_documents"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "label",
+     "company_id"
+    ],
+    "title": "AssistAction",
+    "type": "object"
+   },
+   "AssistIn": {
+    "properties": {
+     "step": {
+      "enum": [
+       1,
+       2,
+       5
+      ],
+      "title": "Step",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "step"
+    ],
+    "title": "AssistIn",
+    "type": "object"
+   },
+   "AssistOut": {
+    "properties": {
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/AssistAction"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "issues": {
+      "title": "Issues",
+      "type": "integer"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "template": {
+      "title": "Template",
+      "type": "string"
+     }
+    },
+    "required": [
+     "message",
+     "template",
+     "issues",
+     "actions"
+    ],
+    "title": "AssistOut",
+    "type": "object"
+   },
    "AssumptionOut": {
     "properties": {
      "citation": {
@@ -9698,6 +9774,23 @@
     "title": "FileDecision",
     "type": "object"
    },
+   "FindDocuments": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     }
+    },
+    "title": "FindDocuments",
+    "type": "object"
+   },
    "FlagOut": {
     "properties": {
      "cite": {
@@ -9803,6 +9896,17 @@
       ],
       "title": "Page Url"
      },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
      "passes": {
       "title": "Passes",
       "type": "boolean"
@@ -9817,6 +9921,17 @@
        }
       ],
       "title": "Raw Url"
+     },
+     "scanned_pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scanned Pages"
      },
      "source": {
       "enum": [
@@ -29458,6 +29573,59 @@
     ]
    }
   },
+  "/api/argus/flows/{flow_id}/assist": {
+   "post": {
+    "description": "The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's\n(steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer.",
+    "operationId": "flow_assist_api_argus_flows__flow_id__assist_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssistIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssistOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Flow Assist",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows/{flow_id}/companies": {
    "post": {
     "operationId": "add_flow_companies_api_argus_flows__flow_id__companies_post",
@@ -29764,7 +29932,7 @@
   },
   "/api/argus/flows/{flow_id}/documents/find": {
    "post": {
-    "description": "One discovery run for the flow's companies: filings only, or filings plus the companies' websites.",
+    "description": "One discovery run for the flow's companies (or the one in `company_id`): filings only, or filings plus the\ncompanies' websites.",
     "operationId": "find_documents_api_argus_flows__flow_id__documents_find_post",
     "parameters": [
      {
@@ -29777,6 +29945,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/FindDocuments"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Req"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {

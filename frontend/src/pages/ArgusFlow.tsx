@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
+import { AskArpCard } from "../components/argus/AskArpCard";
 import { StepBar } from "../components/StepBar";
-import { companiesLocked, continueLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, typedCompany } from "../lib/argusFlow";
+import { companiesLocked, continueLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, typedCompany } from "../lib/argusFlow";
 import { STEPS } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
@@ -26,7 +27,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
   useEffect(() => ref.current?.querySelector("input")?.focus(), []); // Edit was just removed from under the keyboard's focus
   return (
     <tr>
-      <td colSpan={7}>
+      <td colSpan={8}>
         <form
           ref={ref}
           className="argus-one"
@@ -177,11 +178,22 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
             onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
             onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
           />
+          <AskArpCard
+            flowId={flow.flow_id}
+            step={1}
+            watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
+            disabled={busy || locked}
+            onAction={(a) => {
+              const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
+              if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id });
+            }}
+          />
           <div className="table-wrap">
             <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
               <thead>
                 <tr>
                   <th scope="col">Company</th>
+                  <th scope="col">Matched</th>
                   <th scope="col">Identifiers</th>
                   <th scope="col">Sector</th>
                   <th scope="col">Country</th>
@@ -204,14 +216,14 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
                     }}
                   />
                 ) : (
-                  <tr key={r.company_id} data-row={r.company_id} className={r.problem ? "argus-row-await" : undefined}>
+                  <tr key={r.company_id} data-row={r.company_id} className={r.problem ? "argus-row-await argus-row-issue" : undefined}>
                     <td data-label="Company">
                       <div>
                         <span className="xbrl-name">{r.name}</span>
                         {r.central_id && <span className="xbrl-sub mono">Central ID {r.central_id}</span>}
-                        {r.problem && <span className="xbrl-sub await-text">{r.problem}</span>}
                       </div>
                     </td>
+                    <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>
                     <td data-label="Identifiers" className="mono">
                       {/* one block, so the identifiers stack inside a phone's label/value row */}
                       {identifierList(r).length > 0 && <div>{identifierList(r).map((x) => <span key={x} className="xbrl-sub">{x}</span>)}</div>}

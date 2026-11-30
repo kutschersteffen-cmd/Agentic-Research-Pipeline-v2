@@ -40,6 +40,7 @@ export type ArgusProfileSettings = ArgusProfile["settings"];
 export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every key, null where nothing is overridden
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
+export type FlowAssist = Served<S["AssistOut"]>;
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type FlowProgress = Served<S["FlowProgress"]>;
 export type Ledger = Served<S["Ledger"]>;

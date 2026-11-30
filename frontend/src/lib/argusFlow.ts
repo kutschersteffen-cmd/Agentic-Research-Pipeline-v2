@@ -31,6 +31,19 @@ export const extractedBeforeText = (p: PriorRun | null) =>
 
 export const documentsText = (count: number, types: string[]) => (count ? `${count} (${types.join(", ")})` : "None");
 
+/** Step 1's MATCHED cell: the server's problem for the row, or that one issuer matched. */
+export const matchedText = (problem: string | null) => (problem ? `● ${problem}` : "✓ one issuer");
+
+/** Step 2's HOW IT WILL BE READ cell: pages with almost no text need OCR; `—` when the file has no parsed pages. */
+export const readingText = (f: { pages?: number | null; scanned_pages?: number | null }) =>
+  f.pages == null ? "—" : f.scanned_pages ? `scanned, ${f.scanned_pages} ${f.scanned_pages === 1 ? "page needs" : "pages need"} OCR` : "born-digital";
+
+/** The line of step 2's "Ask these documents first" box. */
+export const askFirstLine = (files: { company_id: string; duplicate_of?: string | null }[]) => {
+  const real = files.filter((f) => !f.duplicate_of);
+  return `${real.length} ${real.length === 1 ? "document" : "documents"} · ${new Set(real.map((f) => f.company_id)).size} ${new Set(real.map((f) => f.company_id)).size === 1 ? "company" : "companies"}`;
+};
+
 export const continueLabel = (n: number) => `Continue with ${n} ${n === 1 ? "company" : "companies"}`;
 
 /** What was typed into a company form, without the fields left empty. */
