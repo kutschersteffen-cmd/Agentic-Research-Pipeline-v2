@@ -1,5 +1,5 @@
 // Theme Radar helpers (spec theme-radar-screen): the words, the filters and the chart geometry. Pure, so tests can reach them.
-import type { RadarFlag, RadarStatus, RadarTheme } from "../types";
+import type { RadarCompany, RadarFlag, RadarStatus, RadarTheme } from "../types";
 
 export const FLAGS: { id: RadarFlag; label: string }[] = [
   { id: "accelerating", label: "Accelerating" },
@@ -141,4 +141,24 @@ export function layoutRadar(themes: RadarTheme[], height: number): Layout {
     yTicks: ticks(ys).map((v) => ({ v, y: py(v) })),
     lines: THRESHOLDS.filter((t) => t.at <= ys.max).map((t) => ({ id: t.id, y: py(t.at) })),
   };
+}
+
+// --- R&D Lab Overview ---
+
+const ACTION_LABELS = { capex: "Capex", orders: "Orders", capacity: "Capacity", hiring: "Hiring", partnership: "Partnership", other: "Mention" } as const;
+/** "Capex · New 8 GWh cell line": what the company did, then its strongest claim. */
+export const whatTheyDid = (c: Pick<RadarCompany, "strongest_action" | "strongest_claim">): string =>
+  [c.strongest_action ? ACTION_LABELS[c.strongest_action] : null, c.strongest_claim].filter(Boolean).join(" · ");
+
+export const COMPANY_ROWS = 10;
+
+/** The newest finished company-matching ("theme") run, for the Overview's screened and exposed counts. */
+export function latestThemeRun<R extends { run_type: string; status: string; created_at: string; params?: Record<string, unknown> }>(runs: R[] | null): R | null {
+  const done = (runs ?? []).filter((r) => r.run_type === "theme" && (r.status === "completed" || r.status === "partially_completed") && r.params?.trial !== true);
+  return done.sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+}
+
+/** Companies screened, exposed (any tier but "out") and still to check, from a theme run's exposure rows. */
+export function exposureCounts(rows: { tier: string; needs_check: boolean }[]): { screened: number; exposed: number; needsCheck: number } {
+  return { screened: rows.length, exposed: rows.filter((r) => r.tier !== "out").length, needsCheck: rows.filter((r) => r.needs_check).length };
 }

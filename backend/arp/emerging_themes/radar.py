@@ -182,4 +182,26 @@ def build_radar(topic_store: TopicStateStore, run_store: RunStore) -> dict:
             "history": t["history"],
         })
     rows.sort(key=lambda r: (_FLAG_ORDER.index(r["flag"]), -r["burst"], r["radar_id"]))
-    return {"periods": shown, "themes": rows, "companies": []}
+    return {"periods": shown, "themes": rows, "companies": _companies(rows, latest)}
+
+
+_ACTING_FLAGS = ("accelerating", "rising", "new")
+
+
+def _companies(rows: list[dict], latest: dict[str, EmergingThemeCandidate]) -> list[dict]:
+    """Companies acting on a rising theme, ranked by their own action strength (spec theme-radar-screen, slice 3)."""
+    out = []
+    for row in rows:
+        cand = latest.get(row["radar_id"])
+        if cand is None or row["flag"] not in _ACTING_FLAGS or row["status"] in ("rejected", "disconfirmed"):
+            continue
+        names = {c.company_id: c.name for c in cand.context_brief.companies} if cand.context_brief else {}
+        out.extend(
+            {
+                "company_id": x.company_id, "name": names.get(x.company_id, x.company_id), "radar_id": row["radar_id"], "theme": row["label"],
+                "action_strength": x.action_strength, "strongest_action": x.strongest_action.value if x.strongest_action else None,
+                "strongest_claim": x.strongest_claim, "source_count": x.source_count,
+            }
+            for x in cand.company_exposure if x.action_strength is not None
+        )
+    return sorted(out, key=lambda c: (-c["action_strength"], -c["source_count"], c["company_id"], c["radar_id"]))

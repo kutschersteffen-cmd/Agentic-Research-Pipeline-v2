@@ -329,7 +329,14 @@ class CompanyExposure(BaseModel):
     role: CompanyRole
     role_rationale: str = Field(description="Grounded one-sentence explanation referencing this company's own evidence.")
     risk: float = Field(default=0.0, ge=0.0, le=1.0, description="Share of this company's own tags whose materiality_category is RISK. See company_exposure.py::compute_company_risk.")
-    momentum: float = Field(default=1.0, description="This candidate's cluster velocity, attributed to every member company alike -- see scoring.py::compute_velocity.")
+    action_strength: int | None = Field(
+        default=None, ge=0, le=100,
+        description="0-100 from this company's own grounded claims and its SEC capex move -- see company_exposure.py::compute_action_strength. "
+        "None on candidates written before this field existed.",
+    )
+    strongest_action: ActionType | None = Field(default=None, description="The action type of this company's strongest grounded claim.")
+    strongest_claim: str | None = Field(default=None, description="That claim's text.")
+    source_count: int = Field(default=0, ge=0, description="This company's independent sources (distinct URLs of its grounded claims).")
     evidence_quality: float = Field(
         default=0.0, ge=0.0, le=1.0,
         description="This company's own independent-source count normalized against emerging_themes_min_independent_sources -- "
@@ -527,10 +534,23 @@ class RadarTheme(BaseModel):
     history: list[RadarHistoryEntry]
 
 
+class RadarCompany(BaseModel):
+    """One company acting on a rising theme (R&D Lab Overview list), from its candidate's company_exposure."""
+
+    company_id: str
+    name: str
+    radar_id: str
+    theme: str
+    action_strength: int
+    strongest_action: ActionType | None
+    strongest_claim: str | None
+    source_count: int
+
+
 class RadarResponse(BaseModel):
     periods: list[str]
     themes: list[RadarTheme]
-    companies: list[dict] = Field(default_factory=list)
+    companies: list[RadarCompany] = Field(default_factory=list)
 
 
 class EmergingThemesScheduleConfig(BaseModel):

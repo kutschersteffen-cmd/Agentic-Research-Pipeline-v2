@@ -124,7 +124,10 @@ async def test_execute_run_produces_one_candidate_from_five_corroborating_mentio
     assert exposure.company_id == "acme"
     assert exposure.role == CompanyRole.BENEFICIARY
     assert exposure.role_rationale == "Directly commercializing the theme's underlying technology."
-    assert exposure.momentum == 1.0  # this fixture's cluster is a BIRTH with no baseline periods -- see compute_velocity
+    # five grounded capex tags from five mentions: base 60 + 6 per source up to 5, no SEC capex move (theme-radar-screen AC-78)
+    assert (exposure.action_strength, exposure.strongest_action, exposure.source_count) == (90, ActionType.CAPEX, 5)
+    assert exposure.strongest_claim == "Acme Battery Co unveiled a new solid-state cell chemistry."
+    assert "momentum" not in exposure.model_dump()
 
 
 async def test_promote_candidate_creates_draft_taxonomy_and_folds_status(tmp_path, fake_llm, pg):

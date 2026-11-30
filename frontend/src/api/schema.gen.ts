@@ -13879,6 +13879,27 @@ export interface components {
             /** Theme Id */
             theme_id: string;
         };
+        /**
+         * RadarCompany
+         * @description One company acting on a rising theme (R&D Lab Overview list), from its candidate's company_exposure.
+         */
+        RadarCompany: {
+            /** Action Strength */
+            action_strength: number;
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Radar Id */
+            radar_id: string;
+            /** Source Count */
+            source_count: number;
+            strongest_action: components["schemas"]["ActionType"] | null;
+            /** Strongest Claim */
+            strongest_claim: string | null;
+            /** Theme */
+            theme: string;
+        };
         /** RadarHistoryEntry */
         RadarHistoryEntry: {
             /** Burst */
@@ -13893,9 +13914,7 @@ export interface components {
         /** RadarResponse */
         RadarResponse: {
             /** Companies */
-            companies?: {
-                [key: string]: unknown;
-            }[];
+            companies?: components["schemas"]["RadarCompany"][];
             /** Periods */
             periods: string[];
             /** Themes */

@@ -835,7 +835,10 @@ export interface CompanyExposure {
   role: CompanyRole;
   role_rationale: string;
   risk: number;
-  momentum: number;
+  action_strength: number | null;
+  strongest_action: "capex" | "hiring" | "orders" | "capacity" | "partnership" | "other" | null;
+  strongest_claim: string | null;
+  source_count: number;
   evidence_quality: number;
   as_of: string;
 }
@@ -899,10 +902,21 @@ export interface RadarTheme {
   history: { period: string; mention_count: number; share: number; burst: number }[];
 }
 
+export interface RadarCompany {
+  company_id: string;
+  name: string;
+  radar_id: string;
+  theme: string;
+  action_strength: number;
+  strongest_action: CompanyExposure["strongest_action"];
+  strongest_claim: string | null;
+  source_count: number;
+}
+
 export interface RadarResponse {
   periods: string[];
   themes: RadarTheme[];
-  companies: Record<string, unknown>[];
+  companies: RadarCompany[];
 }
 
 // --- Engagement (stewardship) ---

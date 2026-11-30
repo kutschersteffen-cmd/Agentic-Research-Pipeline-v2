@@ -6,7 +6,13 @@ from typing import Literal
 
 from arp.config import Settings
 from arp.emerging_themes.action_evidence import check_company_action_evidence
-from arp.emerging_themes.company_exposure import compute_company_evidence_quality, compute_company_risk, tags_by_company
+from arp.emerging_themes.company_exposure import (
+    compute_action_strength,
+    compute_company_evidence_quality,
+    compute_company_risk,
+    strongest_action_tag,
+    tags_by_company,
+)
 from arp.emerging_themes.company_role import classify_company_role
 from arp.emerging_themes.context_brief import build_context_brief
 from arp.emerging_themes.entity_resolution import resolve_mention_companies
@@ -16,7 +22,7 @@ from arp.emerging_themes.lineage import classify_lineage
 from arp.emerging_themes.radar import eligible_cluster_ids
 from arp.emerging_themes.scoring import score_clusters
 from arp.emerging_themes.signal_store import SignalStore
-from arp.emerging_themes.synthesis import build_candidate
+from arp.emerging_themes.synthesis import build_candidate, independent_source_count
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.batch_runner import BatchSinks, run_batch
 from arp.job_runtime.job_manager import JobManager
@@ -215,7 +221,6 @@ async def _corroborate_xbrl(
 
 async def _classify_exposures(
     candidate: EmergingThemeCandidate,
-    cluster,
     member_tags: list[ExtractedTag],
     mentions_by_id: dict[str, RawMention],
     company_ids_by_mention: dict[str, list[str]],
@@ -225,6 +230,7 @@ async def _classify_exposures(
     progress,
 ) -> EmergingThemeCandidate:
     company_tags_by_id = tags_by_company(member_tags, company_ids_by_mention)
+    capex_by_company = {x.company_id: x.capex_pct_change for x in candidate.xbrl_corroboration}
     exposures: list[CompanyExposure] = []
     for company_id in candidate.candidate_sectors_companies:
         company = companies_by_id.get(company_id)
@@ -240,12 +246,16 @@ async def _classify_exposures(
             continue
         role_assessment, role_usage = role_result
         progress(usage=role_usage)
+        strongest = strongest_action_tag(company_tags)
         exposures.append(CompanyExposure(
             company_id=company_id,
             role=role_assessment.role,
             role_rationale=role_assessment.rationale,
             risk=compute_company_risk(company_tags),
-            momentum=cluster.velocity,
+            action_strength=compute_action_strength(company_tags, mentions_by_id, capex_by_company.get(company_id)),
+            strongest_action=strongest.action_type if strongest else None,
+            strongest_claim=strongest.claim if strongest else None,
+            source_count=independent_source_count(company_tags, mentions_by_id),
             evidence_quality=compute_company_evidence_quality(company_tags, mentions_by_id, min_independent_sources),
         ))
     if exposures:
@@ -289,7 +299,7 @@ async def _process_birth_cluster(
 
     if settings.emerging_themes_company_exposure_enabled:
         candidate = await _classify_exposures(
-            candidate, cluster, member_tags, mentions_by_id, company_ids_by_mention,
+            candidate, member_tags, mentions_by_id, company_ids_by_mention,
             companies_by_id, llm, settings.emerging_themes_min_independent_sources, progress,
         )
 

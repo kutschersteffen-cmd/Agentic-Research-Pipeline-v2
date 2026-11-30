@@ -64,3 +64,13 @@ test("a tail needs two scans with mentions and ends at its dot", () => {
   const last = two.dots[0].tail!.split(" ").pop()!.split(",").map(Number);
   assert.deepEqual([Math.round(last[0]), Math.round(last[1])], [Math.round(two.dots[0].x), Math.round(two.dots[0].y)]);
 });
+
+test("the Overview names what a company did and picks the newest finished theme run", async () => {
+  const { whatTheyDid, latestThemeRun, exposureCounts } = await import("../src/lib/radar.ts");
+  assert.equal(whatTheyDid({ strongest_action: "other", strongest_claim: "Mentioned a pilot." }), "Mention · Mentioned a pilot.");
+  assert.equal(whatTheyDid({ strongest_action: null, strongest_claim: null }), "");
+  const r = (run_id: string, over: object = {}) => ({ run_id, run_type: "theme", status: "completed", created_at: `2026-11-0${run_id}T00:00:00Z`, params: {}, ...over });
+  assert.equal(latestThemeRun([r("1"), r("3", { status: "running" }), r("2"), r("4", { params: { trial: true } }), r("5", { run_type: "extraction" })])!.run_id, "2");
+  assert.equal(latestThemeRun(null), null);
+  assert.deepEqual(exposureCounts([{ tier: "out", needs_check: true }, { tier: "pure_play", needs_check: false }]), { screened: 2, exposed: 1, needsCheck: 1 });
+});

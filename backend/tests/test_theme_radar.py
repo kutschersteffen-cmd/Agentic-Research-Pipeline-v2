@@ -247,3 +247,44 @@ def test_split_and_merge_onto_one_theme_keep_one_candidate(tmp_path):
     assert (radar_of["s45"], radar_of["m45"]) == ("p40", "m45")
     assert themes["p40"]["history"][-1]["mention_count"] == 20
     assert radar.eligible_cluster_ids(store, "2026-W45") == {"s45"}  # m45 is a new theme, but not a BIRTH
+
+
+def _exposed(store, theme_id, name, cluster_id, run_id, created_at, exposures, brief_companies=()) -> None:
+    from arp.schemas.emerging_themes import BriefActivities, BriefCompany, BriefFacts, CompanyExposure, CompanyRole, ContextBrief
+
+    rows = [CompanyExposure(company_id=c, role=CompanyRole.ADOPTER, role_rationale="r", action_strength=strength, strongest_action=action,
+                            strongest_claim=claim, source_count=sources) for c, strength, action, claim, sources in exposures]
+    brief = ContextBrief(
+        status="written", facts=BriefFacts(independent_sources=2, company_count=1, velocity=1.0, breadth=0.1, persistence=0, novelty=1.0, materiality=0.0, contradiction=0.0, action_counts={}),
+        evidence=[], sectors=[], activities=BriefActivities(), companies=[BriefCompany(company_id=c, name=n) for c, n in brief_companies],
+    ) if brief_companies else None
+    store.append_candidate(EmergingThemeCandidate(theme_id=theme_id, theme_name=name, cluster_id=cluster_id, run_id=run_id, created_at=created_at,
+                                                  first_detected_date="2026-11-01", signal_velocity=1.0, company_exposure=rows, context_brief=brief))
+
+
+def test_radar_ranks_companies_acting_on_rising_themes(env):  # AC-79
+    client, store, run_store = env
+    _fixture_h(store)
+    _exposed(store, "et_b2", "Bravo again", "b45", "rh2", "2026-11-03T00:00:00Z", [("delta", 72, "orders", "Delta ordered 40 units.", 3)])
+    _exposed(store, "et_c", "Charlie theme", "c41", "rh0", "2026-10-07T00:00:00Z", [("zeta", 90, "capex", "z", 4)])  # steady: left out
+    _exposed(store, "et_d", "Delta theme", "d43", "rh1", "2026-10-21T00:00:00Z", [("eta", 95, "capex", "e", 4)])  # cooling and disconfirmed: left out
+    _decide(run_store, "rh1", "et_d", "disconfirm")
+    _exposed(store, "et_e", "Echo theme", "e45", "rh2", "2026-11-03T00:00:01Z", [
+        ("acme", 72, "capex", "Acme will build a cell plant.", 2), ("beta", None, None, None, 0), ("gamma", 41, "partnership", "Gamma signed a pilot.", 1),
+    ], brief_companies=[("acme", "Acme Corp")])
+
+    assert client.get("/api/emerging-themes/radar").json()["companies"] == [
+        {"company_id": "delta", "name": "delta", "radar_id": "b41", "theme": "Bravo again", "action_strength": 72, "strongest_action": "orders",
+         "strongest_claim": "Delta ordered 40 units.", "source_count": 3},
+        {"company_id": "acme", "name": "Acme Corp", "radar_id": "e45", "theme": "Echo theme", "action_strength": 72, "strongest_action": "capex",
+         "strongest_claim": "Acme will build a cell plant.", "source_count": 2},
+        {"company_id": "gamma", "name": "gamma", "radar_id": "e45", "theme": "Echo theme", "action_strength": 41, "strongest_action": "partnership",
+         "strongest_claim": "Gamma signed a pilot.", "source_count": 1},
+    ]
+
+
+def test_old_candidate_without_action_strength_loads(env):  # AC-80
+    from arp.schemas.emerging_themes import CompanyExposure
+
+    old = CompanyExposure.model_validate({"company_id": "x", "role": "adopter", "role_rationale": "r", "momentum": 1.4})
+    assert (old.action_strength, old.source_count) == (None, 0)
