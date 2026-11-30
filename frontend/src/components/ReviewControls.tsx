@@ -49,6 +49,7 @@ export function ReviewControls({
   labels,
   choices,
   extra,
+  compact,
 }: {
   runId: string;
   itemKey: string;
@@ -68,6 +69,8 @@ export function ReviewControls({
   choices?: Decision[];
   /** With `item`: one more quiet link for the row under the decision buttons (Review, History, Add a comment). */
   extra?: ReactNode;
+  /** With `item`: only the decision buttons and what a chosen decision needs; no status tag, no Review/History row (the review dock shows the checks). */
+  compact?: boolean;
 }) {
   const me = useMe();
   const signedIn = me?.name ?? "";
@@ -79,7 +82,7 @@ export function ReviewControls({
   const [error, setError] = useState<string | null>(null);
 
   if (item)
-    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} />;
+    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} compact={compact} />;
 
   async function submit(decision: "approve" | "edit" | "reject") {
     if (!submitFn) return;
@@ -181,6 +184,7 @@ export function ReviewControls({
 
 type Decision = ItemDecisionBody["decision"];
 const DECISION_BUTTON: Record<Decision, string> = { approve: "Accept", correct: "Correct…", reject: "Reject", escalate: "Escalate" };
+const DECISION_KEY: Record<Decision, string> = { approve: "A", correct: "E", reject: "R", escalate: "" };
 const DECIDED: Record<Decision, string> = { approve: "Accepted", correct: "Corrected", reject: "Rejected", escalate: "Escalated" };
 const shown = (v: unknown): string => (v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const dated = (iso: string) => when(iso);
@@ -218,6 +222,7 @@ function ItemDecision({
   labels,
   choices,
   extra,
+  compact,
 }: {
   runId: string;
   itemKey: string;
@@ -228,6 +233,7 @@ function ItemDecision({
   labels?: Partial<Record<Decision, string>>;
   choices?: Decision[];
   extra?: ReactNode;
+  compact?: boolean;
 }) {
   const [ctx, setCtx] = useState<ItemContext | null>(null);
   const [open, setOpen] = useState(false);
@@ -394,8 +400,8 @@ function ItemDecision({
   );
 
   return (
-    <div className="review-controls">
-      <ItemStatus item={item} first={first} />
+    <div className={`review-controls${compact ? " review-controls-compact" : ""}`}>
+      {!compact && <ItemStatus item={item} first={first} />}
       <div className="toolbar decision-bar">
         {agree && (
           <button onClick={() => void submit(agree)} disabled={busy}>
@@ -409,6 +415,7 @@ function ItemDecision({
             key={d}
             className={d === "approve" ? undefined : d === "reject" ? "danger-outline" : "secondary"}
             data-decision={d}
+            data-key={compact ? DECISION_KEY[d] : undefined}
             onClick={() => choose(d)}
             disabled={!!block || busy}
             aria-pressed={decision === d}
@@ -417,7 +424,7 @@ function ItemDecision({
           </button>
         ))}
       </div>
-      <div className="review-quiet">
+      <div className="review-quiet" hidden={compact}>
         <button
           className="link-button"
           aria-expanded={open}
@@ -578,7 +585,21 @@ function ItemDecision({
         </div>
       )}
       {decision === "correct" && needsCitation(kind) && (
-        <p className="muted" aria-live="polite">{quote ? `Source: "${quote.quote}"` : "Open a source and select the text that shows the corrected value."}</p>
+        <p className="muted" aria-live="polite">
+          {quote ? `Source: "${quote.quote}"` : "Open a source and select the text that shows the corrected value."}
+          {compact && onOpenSource && !quote && ctx && (ctx.evidence.length > 0 || ctx.documents.length > 0) && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => (ctx.evidence.length > 0 ? openSpan(ctx.evidence[0]) : void openDocument(ctx.documents[0].doc_id))}
+              >
+                Select the source text
+              </button>
+            </>
+          )}
+        </p>
       )}
       {decision === "correct" && (kind === "identity" || kind === "sector_code" || kind === "security") && (
         <p className="muted">A correction needs a comment naming its source.</p>

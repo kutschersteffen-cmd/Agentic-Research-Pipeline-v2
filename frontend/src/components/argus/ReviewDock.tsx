@@ -33,7 +33,7 @@ export function ReviewDock({ waiting, kicker, question, steps, why, selectedStep
       </div>
       {expanded && (
         <div className="review-dock-body">
-          {why && <p className="review-dock-why">{why}</p>}
+          {why && <p className="review-dock-why"><strong className="await-text">Why it needs you</strong> {why}</p>}
           <CheckList head={false} steps={steps} onSelect={onSelectStep} selectedId={selectedStep} />
         </div>
       )}
