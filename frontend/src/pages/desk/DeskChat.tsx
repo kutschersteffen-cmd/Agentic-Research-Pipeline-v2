@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
+import { RdLabHead } from "../../components/RdLabHead";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
 import { STAGE_LABEL, StageList, seconds } from "../../components/argus/StageList";
@@ -121,7 +122,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
 
   return (
     <div className="page desk-page">
-      <h1>Research Desk</h1>
+      <RdLabHead title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
       <div className="desk-shell">
       <DeskChatNav current={chatId} />
       <div className="desk-content">
