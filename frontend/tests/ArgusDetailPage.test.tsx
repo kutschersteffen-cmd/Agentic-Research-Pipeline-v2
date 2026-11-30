@@ -67,6 +67,7 @@ describe("Argus result detail", () => {
   it("goes to the next open value with J and back with K, and closes the panel with Escape", async () => {
     setup();
     await screen.findByRole("list", { name: "Values of Alpha AG" });
+    await waitFor(() => expect(document.querySelector(".source-panel h3")?.textContent).toBe("ar.pdf — p. 7"));
     fireEvent.keyDown(document, { key: "j" });
     expect(window.location.hash).toBe("#/argus/f1/5/kc2%3Acapex%3A2025-12-31");
     fireEvent.keyDown(document, { key: "Escape" });
