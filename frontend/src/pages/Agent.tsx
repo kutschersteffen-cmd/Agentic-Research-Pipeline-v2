@@ -29,8 +29,8 @@ const STAGE_TABS: { id: StageTab; label: string }[] = [
 /** Three questions the empty Agent screen offers; a click puts one in the composer, to read and send. */
 const EXAMPLE_QUESTIONS = [
   "What is our portfolio exposure to Germany?",
-  "Which companies have not disclosed their scope 3 emissions?",
-  "Which holdings have a transition plan that is rated weak?",
+  "What is our total equity exposure by sector?",
+  "How many holdings do we have in each country?",
 ];
 
 const Chip = ({ status }: { status: string }) => <span className={`status-pill status-${status}`}>{chipLabel(status)}</span>;

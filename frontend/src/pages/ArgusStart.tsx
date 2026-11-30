@@ -60,7 +60,7 @@ export function ArgusNew({ preset }: { preset: string | null }) {
 const ASK_SUGGESTIONS = [
   "Which extracted values are blocked by a data check?",
   "Which Argus runs failed?",
-  "Which outputs has nothing used yet?",
+  "Which outputs have not been used yet?",
 ];
 
 /** #/argus: the five-step process, the team's Argus runs and what waits on a person. */

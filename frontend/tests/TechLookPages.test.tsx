@@ -140,9 +140,9 @@ describe("Agent empty state (F10)", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
     render(<Agent selected={null} onSelect={() => {}} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />);
-    const q = await screen.findByRole("button", { name: "Which companies have not disclosed their scope 3 emissions?" });
+    const q = await screen.findByRole("button", { name: "What is our total equity exposure by sector?" });
     fireEvent.click(q);
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Which companies have not disclosed their scope 3 emissions?");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("What is our total equity exposure by sector?");
   });
 });
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markQuotes, notRecordedNote, passageFor, parseWalkthroughParams, recordWalkthroughHref, rowWalkthroughHref, steps, walkthroughHref } from "../src/lib/walkthrough.ts";
+import { markQuotes, notRecordedNote, passageFor, parseWalkthroughParams, recordWalkthroughHref, rowWalkthroughHref, steps, unitOf, walkthroughHref } from "../src/lib/walkthrough.ts";
 import type { Walkthrough } from "../src/types.ts";
 
 /** What App's parseHash hands the page: the hash after the tab, split on "/", each part decoded. */
@@ -186,4 +186,10 @@ test("passageFor finds the passage holding a quote and never matches an empty qu
   assert.equal(passageFor(ps, "passage 2")?.rank, 2);
   assert.equal(passageFor(ps, "absent"), undefined);
   assert.equal(passageFor(ps, ""), undefined);
+});
+
+test("unitOf keeps a number's unit and drops it from a yes/no answer", () => {
+  assert.equal(unitOf(12.5, "%"), "%");
+  assert.equal(unitOf(true, "%"), undefined);
+  assert.equal(unitOf(false, "€ million"), undefined);
 });
