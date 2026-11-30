@@ -43,15 +43,16 @@
 .ask-panel-form input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .ask-panel-form button { height: 38px; margin: 0; }
 
-/* Argus Start's head, as on the workspaces: the drawing (as tall as the title's capitals, its top on theirs) starts on the content edge, 24px before the title; the subtitle lines up with the title. */
-.argus-start { --head-fs: clamp(48px, 6.4vw, 92px); --cap: calc(var(--head-fs) * 0.72); --cap-top: calc(var(--head-fs) * 0.1); --head-icon-w: calc(var(--cap) * 1.5); }
-.argus-start .argus-head { justify-content: flex-start; align-items: flex-start; gap: var(--s-6); }
-.argus-start .argus-head-icon { width: var(--head-icon-w); height: var(--cap); margin-top: var(--cap-top); }
-.argus-start .argus-head-actions { margin-left: auto; align-self: center; gap: var(--s-3); } /* the actions on the right, centred on the head */
-.argus-start .argus-head-actions > * { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; margin: 0; padding-block: 0; line-height: 1; }
-@media (min-width: 1101px) { .argus-start .argus-head + .help-text, .argus-start .argus-head + .help-text + .help-text { margin-left: calc(var(--head-icon-w) + var(--s-6)); } }
-@media (max-width: 760px) { .argus-start .argus-head { gap: var(--s-4); } } /* the drawing keeps the capitals' height on phones too */
-@media (max-width: 600px) { .argus-start .argus-head-actions { flex: 1 1 100%; margin-left: 0; flex-direction: column; align-items: stretch; } }
+/* A page head with the workspace drawing (Argus Start's, and components/RdLabHead.tsx): the drawing (as tall as the title's capitals, its top on theirs) starts on the content edge, 24px before the title; the subtitle lines up with the title. */
+.argus-start, .ws-head { --head-fs: clamp(48px, 6.4vw, 92px); --cap: calc(var(--head-fs) * 0.72); --cap-top: calc(var(--head-fs) * 0.1); --head-icon-w: calc(var(--cap) * 1.5); }
+:is(.argus-start, .ws-head) .argus-head { justify-content: flex-start; align-items: flex-start; gap: var(--s-6); }
+:is(.argus-start, .ws-head) .argus-head-icon { width: var(--head-icon-w); height: var(--cap); margin-top: var(--cap-top); }
+.ws-head .argus-head h1 { flex: 1 1 0; min-width: 0; }
+:is(.argus-start, .ws-head) .argus-head-actions { margin-left: auto; align-self: center; gap: var(--s-3); } /* the actions on the right, centred on the head */
+:is(.argus-start, .ws-head) .argus-head-actions > * { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; margin: 0; padding-block: 0; line-height: 1; }
+@media (min-width: 1101px) { :is(.argus-start, .ws-head) .argus-head + .help-text, .argus-start .argus-head + .help-text + .help-text { margin-left: calc(var(--head-icon-w) + var(--s-6)); } }
+@media (max-width: 760px) { :is(.argus-start, .ws-head) .argus-head { gap: var(--s-4); } } /* the drawing keeps the capitals' height on phones too */
+@media (max-width: 600px) { :is(.argus-start, .ws-head) .argus-head-actions { flex: 1 1 100%; margin-left: 0; flex-direction: column; align-items: stretch; } }
 /* Ask ARP starts level with the step boxes (below the one-line sentence above them) and is shorter by that much, so its question box stays on the first screen. */
 @media (min-width: 1101px) { .argus-tiles-help { height: var(--s-6); line-height: var(--s-6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 @media (min-width: 1101px) { .argus-start .argus-layout > .ask-panel { margin-top: calc(var(--s-6) + var(--s-6) + var(--s-3)); height: clamp(380px, calc(100vh - 420px), 820px); } }

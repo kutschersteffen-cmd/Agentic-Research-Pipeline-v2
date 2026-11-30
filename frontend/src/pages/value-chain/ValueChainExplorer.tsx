@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
+import { RdLabHead, WithAsk } from "../../components/RdLabHead";
 import { apiMessage } from "../../lib/apiError";
 import { explorerParams, nodeHash, portfolioHash, recipesHash, searchable, shockHash } from "../../lib/valueChain";
 import type { VcNodeRef } from "../../types";
@@ -76,7 +77,7 @@ function Picker({ onError }: { onError: (message: string | null) => void }) {
 
 /** `#/valueChain[/<node id>[/tree|/footprint|/shock[/<portfolio id>]]]`: picker on top, then the chosen view; `#/valueChain/portfolio[/<id>]`: the
  * Portfolio view. App keys this on the route, so a new node or view mounts fresh: no title or data carries over. */
-export function ValueChainExplorer({ params }: { params: string[] }) {
+export function ValueChainExplorer({ params, canAsk = false }: { params: string[]; canAsk?: boolean }) {
   if (params[0] === "portfolio") {
     return (
       <div className="page">
@@ -90,7 +91,7 @@ export function ValueChainExplorer({ params }: { params: string[] }) {
     );
   }
   if (params[0] === "recipes") return <Recipes params={params.slice(1)} />;
-  return <NodeExplorer params={explorerParams(params)} />;
+  return <NodeExplorer params={explorerParams(params)} canAsk={canAsk} />;
 }
 
 /** `#/valueChain/recipes`, `…/recipes/new`, `…/recipes/<rid>` and `…/recipes/<rid>/exposure[/<from id>]`. */
@@ -115,7 +116,19 @@ function Recipes({ params }: { params: string[] }) {
   );
 }
 
-function NodeExplorer({ params }: { params: string[] }) {
+const PURPOSE = "Pick a sector in a region to see who it buys from, who it sells to, and what it takes to make one euro of its\u00a0output.";
+
+/** The picker page (no node open) has Ask ARP pinned beside it; a node's views have none. */
+function Wrap({ on, canAsk, children }: { on: boolean; canAsk: boolean; children: ReactNode }) {
+  return on ? (
+    <WithAsk about="Value Chain Explorer" canAsk={canAsk} suggestions={ASK}>{children}</WithAsk>
+  ) : (
+    <>{children}</>
+  );
+}
+const ASK = ["What does an electrolyser need upstream?", "Which inputs come mostly from outside the EU?"];
+
+function NodeExplorer({ params, canAsk }: { params: string[]; canAsk: boolean }) {
   const [id, sub, from] = params;
   const view = sub === "tree" || sub === "footprint" || sub === "shock" || sub === "exposure" ? sub : undefined;
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -135,11 +148,12 @@ function NodeExplorer({ params }: { params: string[] }) {
             <a href="#/valueChain">Value Chain Explorer</a>
           </nav>
           <h1>{title ?? id}</h1>
+          <p className="help-text">{PURPOSE}</p>
         </>
       ) : (
-        <h1>Value Chain Explorer</h1>
+        <RdLabHead title="Value Chain Explorer" purpose={PURPOSE} />
       )}
-      <p className="help-text">Pick a sector in a region to see who it buys from, who it sells to, and what it takes to make one euro of its&nbsp;output.</p>
+      <Wrap on={!id} canAsk={canAsk}>
       {message && (
         <p className="error-text" role="alert">
           {message}
@@ -183,6 +197,7 @@ function NodeExplorer({ params }: { params: string[] }) {
           )}
         </>
       )}
+      </Wrap>
     </div>
   );
 }
