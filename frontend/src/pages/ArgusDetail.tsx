@@ -12,6 +12,7 @@ import { citationSource } from "../lib/citationSource";
 import { routedSentences } from "../lib/routeReasons";
 import type { ArgusFlow as Flow, ItemContext } from "../types";
 import { useResultRows } from "./argusResultsData";
+import { decodeEntities } from "../lib/entities";
 
 const go = (href: string) => {
   window.location.hash = href;
@@ -88,7 +89,7 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
     return {
       key: r.key, label: r.period ? `${r.field} · ${r.period}` : r.field, value: r.value, open: !!r.item,
       line: f ? cardLine(f, !!r.item, d ? decisionLabel(d) : "no review needed") : r.item ? "needs you" : "no review needed",
-      passage: c?.quote ?? null, passageLabel: c ? `PASSAGE · ${c.grounded ? (c.page ? `p. ${c.page}` : "no page") : "no grounded page"}` : "PASSAGE",
+      passage: c?.quote ? decodeEntities(c.quote) : null, passageLabel: c ? `PASSAGE · ${c.grounded ? (c.page ? `p. ${c.page}` : "no page") : "no grounded page"}` : "PASSAGE",
       passageLine: f ? passageLine(f, c) : "", passageBad: !!c && !c.grounded,
     };
   });
