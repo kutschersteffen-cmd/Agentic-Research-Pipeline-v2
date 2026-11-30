@@ -48,6 +48,7 @@ export function ReviewControls({
   labels,
   choices,
   extra,
+  start,
 }: {
   runId: string;
   itemKey: string;
@@ -67,6 +68,8 @@ export function ReviewControls({
   choices?: Decision[];
   /** With `item`: one more quiet link for the row under the decision buttons (Review, History, Add a comment). */
   extra?: ReactNode;
+  /** With `item`: open with this decision already chosen (the results list's "Enter value" starts a correction). */
+  start?: Decision;
 }) {
   const me = useMe();
   const signedIn = me?.name ?? "";
@@ -78,7 +81,7 @@ export function ReviewControls({
   const [error, setError] = useState<string | null>(null);
 
   if (item)
-    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} />;
+    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} start={start} />;
 
   async function submit(decision: "approve" | "edit" | "reject") {
     if (!submitFn) return;
@@ -217,6 +220,7 @@ function ItemDecision({
   labels,
   choices,
   extra,
+  start,
 }: {
   runId: string;
   itemKey: string;
@@ -227,6 +231,7 @@ function ItemDecision({
   labels?: Partial<Record<Decision, string>>;
   choices?: Decision[];
   extra?: ReactNode;
+  start?: Decision;
 }) {
   const [ctx, setCtx] = useState<ItemContext | null>(null);
   const [open, setOpen] = useState(false);
@@ -243,6 +248,12 @@ function ItemDecision({
   const block = decideBlock(item, me);
   const kind = item.kind;
   const awaitingSecond = item.state === "first_done" && !block;
+
+  useEffect(() => {
+    if (start && !block) choose(start);
+    // only on mount: the list opens the controls with the decision the person asked for
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     // A second reviewer sees the first decision (unless blind) and can agree with a correction.

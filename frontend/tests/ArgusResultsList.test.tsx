@@ -74,6 +74,61 @@ describe("Argus step 5 list", () => {
   });
 });
 
+describe("Argus step 5 list, final layout", () => {
+  it("shows the confidence, and an ungrounded citation as not grounded", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const bad = { ...cite, grounded: false };
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
+    vi.spyOn(api, "getExtractionResults").mockResolvedValue({ total: 1, results: [record("c1", "Alpha AG", "ALP", [field("capex", "2025-12-31", { citations: [bad as never], confidence: 0.6 })])] } as never);
+    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [item("kc1:capex:2025-12-31")] } as never);
+    vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions: {} } as never);
+    render(<ArgusResults flow={{ run_id: "run1", companies: [{ company_id: "c1", name: "Alpha AG" }], repeat: {}, repeat_rows: [], schema_choice: null } as unknown as ArgusFlow} />);
+    await screen.findByText("— not grounded");
+    expect(screen.getByText("0.60")).toBeTruthy();
+    expect(screen.getByText("awaiting review")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "p. 7" })).toBeNull();
+  });
+
+  it("approves a waiting value in one click, as the first review, and reloads the list", async () => {
+    setup();
+    const context = vi.spyOn(api, "getItemContext").mockResolvedValue({ etag: "e1" } as never);
+    const decide = vi.spyOn(api, "decideItem").mockResolvedValue({ state: "final" } as never);
+    fireEvent.click(await screen.findByRole("button", { name: "✓ Approve" }));
+    await waitFor(() => expect(decide).toHaveBeenCalledWith("run1", "kc2:capex:2025-12-31", expect.objectContaining({ decision: "approve", reason_code: "confirmed", context_etag: "e1" })));
+    expect(context).toHaveBeenCalledWith("run1", "kc2:capex:2025-12-31");
+    await waitFor(() => expect(vi.mocked(api.listReviewItems).mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("opens the full controls under the row with ⋯ and starts a correction with the E key", async () => {
+    setup();
+    vi.spyOn(api, "getItemContext").mockResolvedValue({ etag: "e1", documents: [], evidence: [], decisions: [], item: { payload: {} } } as never);
+    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    const more = document.querySelector(".argus-row-more")!;
+    expect(within(more as HTMLElement).getByRole("button", { name: "Reject" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More" })); // closes
+    expect(document.querySelector(".argus-row-more")).toBeNull();
+    fireEvent.keyDown(document, { key: "j" });
+    fireEvent.keyDown(document, { key: "e" });
+    await waitFor(() => expect(within(document.querySelector(".argus-row-more") as HTMLElement).getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("filters by company chip and field text, folds a company and keeps the keyboard hint", async () => {
+    setup();
+    await screen.findByRole("table", { name: "Extracted values" });
+    fireEvent.click(within(screen.getByRole("group", { name: "Company" })).getByRole("button", { name: /^Alpha/ }));
+    expect(document.querySelectorAll(".argus-group")).toHaveLength(1);
+    fireEvent.click(within(screen.getByRole("group", { name: "Company" })).getByRole("button", { name: /^Alpha/ }));
+    fireEvent.change(screen.getByLabelText("Filter fields"), { target: { value: "rev" } });
+    expect(document.querySelectorAll(".argus-group tr:not(.argus-group-head)")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Filter fields"), { target: { value: "zzz" } });
+    expect(screen.getByText("No value matches.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Filter fields"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Beta plc, collapse" }));
+    expect(document.querySelectorAll(".argus-group")[0].querySelectorAll("tr:not(.argus-group-head)")).toHaveLength(0);
+    expect(document.querySelector(".argus-keys")?.textContent).toContain("J/K move");
+  });
+});
+
 describe("CheckList", () => {
   const steps = [
     { id: "extract", category: "EXTRACT", state: "pass", text: "The extractor read 8.7.", citation: { ...cite } },
