@@ -88,7 +88,12 @@ def _fits(page):
     page.get_by_role("tab", name="Debate").click()
     paragraph = page.get_by_role("tabpanel").get_by_text("x" * 600)
     paragraph.wait_for()
-    return paragraph.evaluate("el => el.scrollWidth <= el.clientWidth")
+    # The panel's scrollbar can appear a frame after the text, which reflows the paragraph: give the layout a moment to settle.
+    for _ in range(20):
+        if paragraph.evaluate("el => el.scrollWidth <= el.clientWidth"):
+            return True
+        page.wait_for_timeout(250)
+    return False
 
 
 def test_long_rationale_wraps(page):  # AC-115; rd-lab-target-state AC-68: the adjudicator paragraph on the Debate tab
