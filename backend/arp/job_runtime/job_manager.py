@@ -123,5 +123,14 @@ class JobManager:
 
         return self._update(run_id, fn)
 
+    def stop_for_cost(self, run_id: str) -> RunManifest:
+        """The run spent its profile's cost limit: no new item starts; the ones running finish (as a cancel does)."""
+
+        def fn(manifest: RunManifest) -> None:
+            manifest.cancel_requested = True
+            manifest.params["stop_reason"] = "Cost limit reached"
+
+        return self._update(run_id, fn)
+
     def request_cancel(self, run_id: str) -> RunManifest:
         return self._update(run_id, lambda m: setattr(m, "cancel_requested", True))

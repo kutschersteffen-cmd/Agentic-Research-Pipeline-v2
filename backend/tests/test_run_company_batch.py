@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 
 from arp.job_runtime.batch_runner import run_company_batch
@@ -67,3 +68,40 @@ async def test_cancel_requested_stops_new_items_and_marks_run_cancelled(tmp_path
     await _run(run_store, run_id, companies, worker)
 
     assert run_store.load_manifest(run_id).status == JobStatus.CANCELLED
+
+
+async def test_cost_limit_stops_new_items_and_says_why(tmp_path, pg):
+    # an Argus settings profile's cost limit (argus-target-state AC-62): checked before each new item, running ones finish
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("a", "b", "c", "d", "e", "f")
+    run_id = JobManager(run_store).create_run("test", {"cost_limit_usd": 1.0}, len(companies)).run_id
+    started: list[str] = []
+
+    async def worker(c: CompanyRef) -> _Result:
+        started.append(c.company_id)
+        await asyncio.sleep(0.2)  # a company's cost counts once it is stored, which is after the next one may start
+        return _Result(c.company_id, False, LLMUsage())
+
+    await run_company_batch(
+        run_id, companies, run_store=run_store, worker=worker, result_to_json=lambda r: {"company_id": r.company_id},
+        cost_usd=lambda r: 0.5, concurrency=1,
+    )
+
+    m = run_store.load_manifest(run_id)
+    assert len(started) < len(companies) and m.completed_count == len(started)  # the ones started finished; the rest never began
+    assert (m.status, m.params["stop_reason"], m.estimated_cost_usd) == (JobStatus.CANCELLED, "Cost limit reached", 0.5 * len(started))
+    assert m.estimated_cost_usd >= 1.0
+
+
+async def test_no_cost_limit_runs_every_item(tmp_path, pg):
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("a", "b")
+    run_id = JobManager(run_store).create_run("test", {}, len(companies)).run_id
+
+    async def worker(c: CompanyRef) -> _Result:
+        return _Result(c.company_id, False, LLMUsage())
+
+    await _run(run_store, run_id, companies, worker)
+
+    m = run_store.load_manifest(run_id)
+    assert (m.status, "stop_reason" in m.params) == (JobStatus.COMPLETED, False)
