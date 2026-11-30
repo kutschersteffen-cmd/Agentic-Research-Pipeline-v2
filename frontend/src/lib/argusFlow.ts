@@ -230,18 +230,19 @@ export const periodText = (periodEnd: string | null | undefined) => periodEnd ||
 export const onlyNeedsYou = <R extends ResultRow>(rows: R[]) => rows.filter((r) => r.item);
 
 /** Step 5's rows of one company, with how many are decided and how many wait on a person. */
-export interface ResultGroup<R extends ResultRow> { key: string; companyId: string; company: string; rows: R[]; open: number; approved: number }
+export interface ResultGroup<R extends ResultRow> { key: string; companyId: string; company: string; rows: R[]; open: number; approved: number; rejected: number }
 
 /** Step 5's rows grouped per company (a kept company's rows are its own group, from its own run), the companies with something
- * waiting on a person first; each group keeps its rows' order. `approved` counts the rows no person still has to decide, `rejected` aside. */
+ * waiting on a person first; each group keeps its rows' order. `approved` counts the rows no person still has to decide and nobody rejected. */
 export function groupByCompany<R extends ResultRow & { runId?: string }>(rows: R[], rejected: (r: R) => boolean): ResultGroup<R>[] {
   const groups = new Map<string, ResultGroup<R>>();
   for (const r of rows) {
     const key = `${r.runId ?? ""}/${r.companyId}`;
-    const g = groups.get(key) ?? { key, companyId: r.companyId, company: r.company, rows: [], open: 0, approved: 0 };
+    const g = groups.get(key) ?? { key, companyId: r.companyId, company: r.company, rows: [], open: 0, approved: 0, rejected: 0 };
     g.rows.push(r);
     if (r.item) g.open++;
-    else if (!rejected(r)) g.approved++;
+    else if (rejected(r)) g.rejected++;
+    else g.approved++;
     groups.set(key, g);
   }
   const all = [...groups.values()];

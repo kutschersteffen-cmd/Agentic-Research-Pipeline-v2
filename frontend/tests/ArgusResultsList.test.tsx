@@ -21,12 +21,12 @@ const RECORDS = [
 ];
 const item = (key: string) => ({ item_key: key, kind: "value", run_id: "run1", run_type: "extraction", payload: {}, state: "pending", escalated: false, high_risk: false, decision: null });
 
-function setup() {
+function setup(items = ["kc2:capex:2025-12-31"], decisions: Record<string, unknown> = {}) {
   Element.prototype.scrollIntoView = vi.fn();
   vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
   vi.spyOn(api, "getExtractionResults").mockResolvedValue({ total: 2, results: RECORDS } as never);
-  vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [item("kc2:capex:2025-12-31")] } as never);
-  vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions: {} } as never);
+  vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: items.map(item) } as never);
+  vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions } as never);
   const flow = { run_id: "run1", companies: [{ company_id: "c1", name: "Alpha AG" }, { company_id: "c2", name: "Beta plc" }], repeat: {}, repeat_rows: [], schema_choice: null } as unknown as ArgusFlow;
   render(<ArgusResults flow={flow} />);
 }
@@ -41,7 +41,7 @@ describe("Argus step 5 list", () => {
     await screen.findByRole("table", { name: "Extracted values" });
     const groups = document.querySelectorAll(".argus-group");
     expect([...groups].map((g) => g.querySelector(".argus-group-name")?.textContent)).toEqual(["Beta plc", "Alpha AG"]);
-    expect(groups[0].querySelector(".argus-group-count")?.textContent).toBe("0 approved · 1 open");
+    expect(groups[0].querySelector(".argus-group-count")?.textContent).toBe("1 open · 0 approved");
     expect(groups[1].querySelector(".argus-group-ticker")?.textContent).toBe("ALP");
     expect(groups[1].querySelector(".argus-group-count")?.textContent).toBe("2 approved");
     expect(screen.getAllByText("No review needed")).toHaveLength(2);
@@ -63,6 +63,15 @@ describe("Argus step 5 list", () => {
     fireEvent.click(screen.getByLabelText("Only what needs me"));
     expect(document.querySelectorAll(".argus-group")).toHaveLength(1);
   });
+
+  it("keeps a company's counts with the filter on, and marks a rejected value", async () => {
+    setup(["kc1:capex:2025-12-31"], { "kc1:rev:2025-12-31": { item_key: "kc1:rev:2025-12-31", decision: "reject", decided_at: "" } });
+    await screen.findByRole("table", { name: "Extracted values" });
+    expect(document.querySelectorAll(".argus-mark-rejected")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Only what needs me"));
+    expect(document.querySelector(".argus-group-count")?.textContent).toBe("1 open · 0 approved · 1 rejected");
+    expect(document.querySelectorAll(".argus-group tr:not(.argus-group-head)")).toHaveLength(1);
+  });
 });
 
 describe("CheckList", () => {
@@ -75,7 +84,7 @@ describe("CheckList", () => {
   it("counts the steps and names each state for a screen reader", () => {
     render(<CheckList steps={steps} />);
     expect(screen.getByText("1 ✓")).toBeTruthy();
-    expect(screen.getByText("2 ⚠")).toBeTruthy();
+    expect(screen.getByText("1 ⚠")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Checks applied to this value" }).textContent).toContain("warning: ");
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });

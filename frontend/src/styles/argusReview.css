@@ -5,6 +5,7 @@
 .check-list-head { margin: 0 0 var(--s-1_5); font: var(--text-xs) var(--font-mono); color: var(--muted); }
 .check-count-pass { color: var(--high); }
 .check-count-warn { color: var(--mid); }
+.check-count-block { color: var(--low); }
 .check-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .check-step { margin: 0; }
 .check-step-body, .check-step-button {
@@ -31,7 +32,7 @@
 .argus-results-split .source-panel { flex-basis: min(36%, 30rem); }
 .argus-group + .argus-group { border-top: 1px solid var(--panel-border); }
 .argus-group-head th {
-  padding: var(--s-3) var(--s-3) var(--s-1_5); background: transparent; text-align: left; font-weight: 500; border: 0;
+  padding: var(--s-3) var(--s-3) var(--s-1_5); background: transparent; text-align: left; font-weight: 500; border: 0; text-transform: none;
 }
 .argus-group-name { font-weight: 600; }
 .argus-group-ticker { margin-left: var(--s-2); font: var(--text-xs) var(--font-mono); color: var(--muted); }
@@ -42,6 +43,7 @@
 }
 /* the amber of a waiting row is the existing .await-text colour, set in the markup */
 .argus-mark:not(.await-text) { color: var(--high); }
+.argus-mark-rejected:not(.await-text) { color: var(--low); }
 @media (max-width: 640px) {
   /* the group header names the company; a row names it only to say it is kept from an earlier run */
   .argus-results td[data-label="Company"]:not(:has(.xbrl-sub)) { display: none; }

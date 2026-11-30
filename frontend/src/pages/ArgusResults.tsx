@@ -101,7 +101,9 @@ export function ArgusResults({ flow }: { flow: Flow }) {
 
   if (!rows) return error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>;
   const shown = mineOnly ? onlyNeedsYou(rows) : rows;
-  const groups = groupByCompany(shown, (r) => decisions[r.runId]?.[r.key]?.decision === "reject");
+  const isRejected = (r: Row) => decisions[r.runId]?.[r.key]?.decision === "reject";
+  // the counts in a header are the company's, with the filter on too; the filter only thins the rows under it
+  const groups = groupByCompany(rows, isRejected).filter((g) => !mineOnly || g.open > 0).map((g) => (mineOnly ? { ...g, rows: onlyNeedsYou(g.rows) } : g));
   const tickers = new Map(records.map((r) => [r.company_id, r.ticker]));
   // the transition-plan template's field names are indicator ids: its question says what was asked
   const question = new Map(transitionPlan ? (schema?.fields ?? []).map((f) => [f.name, f.description]) : []);
@@ -178,7 +180,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
                       <span className="argus-group-name">{g.company}</span>
                       {tickers.get(g.companyId) && <span className="argus-group-ticker">{tickers.get(g.companyId)}</span>}
                       <span className="argus-group-count">
-                        {g.approved} approved{g.open > 0 && <> · <span className="await-text">{g.open} open</span></>}
+                        {g.open > 0 && <><span className="await-text">{g.open} open</span> · </>}{g.approved} approved{g.rejected > 0 && ` · ${g.rejected} rejected`}
                       </span>
                     </th>
                   </tr>
@@ -190,7 +192,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
                       </td>
                       <td data-label="Field">
                         <span>
-                          <span className={`argus-mark${r.item ? " await-text" : ""}`} aria-hidden="true" />
+                          <span className={`argus-mark${r.item ? " await-text" : isRejected(r) ? " argus-mark-rejected" : ""}`} aria-hidden="true" />
                           {question.get(r.field) ? <>{question.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
                         </span>
                       </td>

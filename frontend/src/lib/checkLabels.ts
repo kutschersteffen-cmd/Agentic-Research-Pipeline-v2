@@ -13,6 +13,8 @@ export interface CheckStep {
   state: StepState;
   /** One sentence in words. */
   text: string;
+  /** The check's own detail (the numbers behind the sentence), shown on hover. */
+  detail?: string;
   /** The quote this step looked at; clicking the step shows it in the source panel. */
   citation?: Citation;
 }
@@ -46,8 +48,8 @@ const checkWords = (id: string): string => PASSED[id] ?? `Check ${id.replace(/^r
 export function checkCategory(id: string): StepCategory {
   if (id.startsWith("format.") || id === "action_id") return "FORMAT";
   if (id.startsWith("numeric.")) return "EVIDENCE";
-  if (id.startsWith("prior.") || id.startsWith("consistency.")) return "HISTORY";
-  if (id === "cross_source") return "SOURCES";
+  if (id.startsWith("prior.")) return "HISTORY";
+  if (id === "cross_source" || id.startsWith("consistency.")) return "SOURCES";
   return "RULE";
 }
 
@@ -92,7 +94,7 @@ export function appliedChecks(ctx: CheckCtx, omit: StepCategory[] = []): CheckSt
       if (c.outcome === "not_applicable") continue;
       const failed = c.outcome === "fail";
       steps.push({
-        id: c.check_id, category: checkCategory(c.check_id), citation: cite,
+        id: c.check_id, category: checkCategory(c.check_id), citation: cite, detail: failed ? c.detail || undefined : undefined,
         state: !failed ? "pass" : c.severity === "block" ? "block" : "warn",
         text: failed ? failedWords.get(c.check_id) || noteSentence(c.detail) || `Check ${c.check_id.replace(/[._]/g, " ")} failed.` : checkWords(c.check_id),
       });
@@ -112,7 +114,7 @@ export function appliedChecks(ctx: CheckCtx, omit: StepCategory[] = []): CheckSt
     }
   } else {
     for (const c of ctx.failed_checks) {
-      steps.push({ id: c.check_id, category: checkCategory(c.check_id), state: c.severity === "block" ? "block" : "warn", text: noteSentence(c.plain) });
+      steps.push({ id: c.check_id, category: checkCategory(c.check_id), state: c.severity === "block" ? "block" : "warn", text: noteSentence(c.plain), detail: c.detail || undefined });
     }
   }
   const mine = ctx.decisions[ctx.decisions.length - 1];
@@ -123,7 +125,8 @@ export function appliedChecks(ctx: CheckCtx, omit: StepCategory[] = []): CheckSt
   return steps.filter((s) => !omit.includes(s.category));
 }
 
-/** The header line's counts: passed and warning steps over all shown steps. */
-export function stepCounts(steps: CheckStep[]): { pass: number; warn: number; total: number } {
-  return { pass: steps.filter((s) => s.state === "pass").length, warn: steps.filter((s) => s.state !== "pass").length, total: steps.length };
+/** The header line's counts: passed, warning and blocking steps, and all shown steps. */
+export function stepCounts(steps: CheckStep[]): { pass: number; warn: number; block: number; total: number } {
+  const n = (state: StepState) => steps.filter((s) => s.state === state).length;
+  return { pass: n("pass"), warn: n("warn"), block: n("block"), total: steps.length };
 }

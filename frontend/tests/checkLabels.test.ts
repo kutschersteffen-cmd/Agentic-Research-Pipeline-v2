@@ -32,7 +32,7 @@ test("steps follow the pipeline: extract, grounding, verifier, checks, routing, 
   assert.equal(steps.find((s) => s.id === "numeric.row_label")!.text, "The table row the number comes from does not name this field.");
   assert.equal(steps.find((s) => s.id === "numeric.row_label")!.state, "warn");
   assert.equal(steps.at(-1)!.state, "open");
-  assert.deepEqual(stepCounts(steps), { pass: 3, warn: 3, total: 6 });
+  assert.deepEqual(stepCounts(steps), { pass: 3, warn: 2, block: 0, total: 6 });
 });
 
 test("an ungrounded quote blocks, a disagreeing verifier and an unresolved tie-break warn", () => {
@@ -52,7 +52,8 @@ test("a check with no words of its own reads from its id; a failed one falls bac
   const steps = appliedChecks(ctx(value({ checks })));
   assert.equal(steps.find((s) => s.id === "rule.sum_a")!.text, "Check sum a passed.");
   const b = steps.find((s) => s.id === "rule.sum_b")!;
-  assert.deepEqual([b.state, b.text], ["block", "A is not B"]);
+  assert.deepEqual([b.state, b.text, b.detail], ["block", "A is not B", "A is not B"]);
+  assert.deepEqual(stepCounts(steps).block, 1);
 });
 
 test("an auto-accepted value says so; corrections and a conflict get their own steps", () => {
@@ -82,6 +83,6 @@ test("a value from before checks were stored lists only its failed checks; a dec
 test("every check id the backend can emit lands in a layer", () => {
   assert.deepEqual(
     ["format.data_type", "action_id", "numeric.in_span", "plausibility.ratio", "round_trip", "rule.x", "prior.rejected", "consistency.entity", "cross_source"].map(checkCategory),
-    ["FORMAT", "FORMAT", "EVIDENCE", "RULE", "RULE", "RULE", "HISTORY", "HISTORY", "SOURCES"],
+    ["FORMAT", "FORMAT", "EVIDENCE", "RULE", "RULE", "RULE", "HISTORY", "SOURCES", "SOURCES"],
   );
 });

@@ -10,7 +10,7 @@ export function CheckList({ steps, onSelect, selectedId }: { steps: CheckStep[];
   return (
     <div className="check-list">
       <p className="check-list-head">
-        <span className="check-count-pass">{n.pass} ✓</span> · <span className="check-count-warn">{n.warn} ⚠</span> · {n.total} {n.total === 1 ? "check" : "checks"}
+        <span className="check-count-pass">{n.pass} ✓</span> · <span className="check-count-warn">{n.warn} ⚠</span> · {n.block > 0 && <><span className="check-count-block">{n.block} ✕</span> · </>}{n.total} {n.total === 1 ? "check" : "checks"}
       </p>
       <ol aria-label="Checks applied to this value">
         {steps.map((s) => {
@@ -19,7 +19,7 @@ export function CheckList({ steps, onSelect, selectedId }: { steps: CheckStep[];
               <span className={`check-mark${s.state === "open" ? " await-text" : ""}`} aria-hidden="true">{MARK[s.state]}</span>
               <span className="visually-hidden">{WORD[s.state]}: </span>
               <span className="check-category">{s.category}</span>
-              <span className={`check-text${s.state === "open" ? " await-text" : ""}`}>{s.text}</span>
+              <span className={`check-text${s.state === "open" ? " await-text" : ""}`} title={s.detail}>{s.text}</span>
             </>
           );
           return (
