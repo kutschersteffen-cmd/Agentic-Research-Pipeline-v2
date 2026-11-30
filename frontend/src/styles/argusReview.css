@@ -21,7 +21,6 @@
 .check-step-pass .check-mark { color: var(--high); }
 .check-step-warn .check-mark { color: var(--mid); }
 .check-step-block .check-mark { color: var(--low); }
-.check-step-open .check-mark, .check-step-open .check-text { color: var(--hi-ink); }
 @media (max-width: 560px) {
   .check-step-body, .check-step-button { grid-template-columns: 1.25rem minmax(0, 1fr); }
   .check-category { grid-column: 2; }
@@ -39,9 +38,10 @@
 .argus-group-count { float: right; font: var(--text-xs) var(--font-mono); color: var(--muted); }
 .argus-mark {
   display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); vertical-align: baseline;
-  background: var(--high); border-radius: 0;
+  background: currentColor; border-radius: 0;
 }
-.argus-mark-await { background: var(--hi-ink); }
+/* the amber of a waiting row is the existing .await-text colour, set in the markup */
+.argus-mark:not(.await-text) { color: var(--high); }
 @media (max-width: 640px) {
   /* the group header names the company; a row names it only to say it is kept from an earlier run */
   .argus-results td[data-label="Company"]:not(:has(.xbrl-sub)) { display: none; }

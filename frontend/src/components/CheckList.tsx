@@ -16,10 +16,10 @@ export function CheckList({ steps, onSelect, selectedId }: { steps: CheckStep[];
         {steps.map((s) => {
           const body = (
             <>
-              <span className="check-mark" aria-hidden="true">{MARK[s.state]}</span>
+              <span className={`check-mark${s.state === "open" ? " await-text" : ""}`} aria-hidden="true">{MARK[s.state]}</span>
               <span className="visually-hidden">{WORD[s.state]}: </span>
               <span className="check-category">{s.category}</span>
-              <span className="check-text">{s.text}</span>
+              <span className={`check-text${s.state === "open" ? " await-text" : ""}`}>{s.text}</span>
             </>
           );
           return (

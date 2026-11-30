@@ -190,7 +190,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
                       </td>
                       <td data-label="Field">
                         <span>
-                          <span className={`argus-mark${r.item ? " argus-mark-await" : ""}`} aria-hidden="true" />
+                          <span className={`argus-mark${r.item ? " await-text" : ""}`} aria-hidden="true" />
                           {question.get(r.field) ? <>{question.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
                         </span>
                       </td>
