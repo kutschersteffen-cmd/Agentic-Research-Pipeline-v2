@@ -34,7 +34,7 @@ def test_title_wraps_between_words(page, width):  # noqa: F811
 def test_step_text_stays_in_its_card(page, width):  # noqa: F811
     page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": [R1]}))
     _open(page, "/#/rdLab", width, 900)
-    sec = page.locator("section.hub-process", has=page.get_by_role("heading", name="Build a thematic portfolio"))
+    sec = page.locator("section.hub-process", has=page.get_by_role("heading", name="Build a thematic universe"))
     sec.locator("button.hub-step").first.wait_for()
     over = sec.evaluate("""s => [...s.querySelectorAll('button.hub-step')].flatMap((b) => {
         const box = b.getBoundingClientRect();

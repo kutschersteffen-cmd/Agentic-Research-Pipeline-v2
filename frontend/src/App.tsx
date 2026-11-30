@@ -64,7 +64,7 @@ const TABS = [
   { id: "taxonomy", label: "Taxonomies" },
   { id: "emergingThemes", label: "Emerging Themes" },
   { id: "themes", label: "Theme dossiers" },
-  { id: "designStrategy", label: "Build a thematic portfolio" },
+  { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
   { id: "portfolio-monitoring", label: "Risk Monitoring" },

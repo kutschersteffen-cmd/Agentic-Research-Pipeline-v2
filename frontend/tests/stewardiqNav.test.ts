@@ -147,7 +147,7 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
   },
   "rdLab": {
     "screens": [
-      ["#/designStrategy", "Build a thematic portfolio"],
+      ["#/designStrategy", "Build a thematic universe"],
       ["#/themes", "Themes"],
       ["#/emergingThemes", "Emerging Themes"],
       ["#/theme", "Theme Builder"],

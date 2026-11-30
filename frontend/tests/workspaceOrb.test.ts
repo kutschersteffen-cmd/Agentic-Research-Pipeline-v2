@@ -26,7 +26,7 @@ test("eo_ac46_caption", () => {
 test("eo_ac48_status_line", () => {
   const v = cardView(ws("rdLab"), R1, null, new Date(T));
   assert.equal(v.status.word, "Running");
-  assert.equal(runningDetail(ws("rdLab"), R1, null, true), "Build a thematic portfolio · Spot · step 1 of 5");
+  assert.equal(runningDetail(ws("rdLab"), R1, null, true), "Build a thematic universe · Spot · step 1 of 5");
   assert.equal(runningDetail(ws("rdLab"), R1, null), "Spot · step 1 of 5"); // the start card keeps its detail
   assert.match(hub, /data-ws-status/);
 });
