@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
 
 from pydantic import BaseModel
 
@@ -47,6 +48,14 @@ def short_date(iso: str) -> str:
     return f"{int(iso[8:10])} {_MONTHS[int(iso[5:7]) - 1]}"
 
 
+class _Cell(NamedTuple):
+    value: object
+    created: str  # the run's created_at
+    unit: str | None  # as reported
+    canonical: float | None  # the value in the canonical unit; None for a corrected value (it belonged to the replaced one)
+    canonical_unit: str | None
+
+
 def _approved_value(record: dict, f: dict, decided: dict[str, dict], queued: set[str], decided_keys: set[str]):
     """The accepted value of a field, or `_GAP` while no person has accepted it (or it never had a value)."""
     key = results_field_key(record, f)
@@ -61,7 +70,7 @@ def _approved_value(record: dict, f: dict, decided: dict[str, dict], queued: set
 
 
 def _run_values(run_store: RunStore, run_id: str, company_id: str):
-    """`(field_id, field_name, year, value)` of every accepted value of the company in one run."""
+    """`(field_id, field_name, year, value, unit, canonical value, canonical unit)` of every accepted value of the company in one run."""
     decided = effective_decisions(run_store, run_id)
     queued = {r["item_key"] for r in run_store.read_review_queue(run_id) if r.get("item_key")}
     decided_keys = {d["item_key"] for d in run_store.read_decisions(run_id)}
@@ -72,16 +81,39 @@ def _run_values(run_store: RunStore, run_id: str, company_id: str):
             value = _approved_value(record, f, decided, queued, decided_keys)
             if value is _GAP or value is None or not f.get("period_end"):
                 continue
-            yield f["field_id"], f.get("field_name") or f["field_id"], str(f["period_end"])[:4], value
+            replaced = value is not f.get("value")  # a corrected value: the canonical value is the old one's
+            yield (f["field_id"], f.get("field_name") or f["field_id"], str(f["period_end"])[:4], value, f.get("unit"),
+                   None if replaced else f.get("canonical_value"), None if replaced else f.get("canonical_unit"))
 
 
 def _change(last, before) -> str | None:
     """The last year against the year before, a whole percent with sign; null when either is no number or the base is 0."""
-    nums = [v for v in (last, before) if isinstance(v, int | float) and not isinstance(v, bool)]
-    if len(nums) != 2 or before == 0:
+    if not (_is_number(last) and _is_number(before)) or before == 0:
         return None
     pct = (last - before) / abs(before) * 100
     return f"{int(math.copysign(math.floor(abs(pct) + 0.5), pct)):+d} %"
+
+
+def _in_one_unit(by_year: dict[str, _Cell], ref: _Cell) -> tuple[dict[str, object], bool]:
+    """The year values in the unit of `ref` (the newest value), converted through the canonical value when a year
+    was reported in another unit (EUR billion against EUR million); `False` when one cannot be converted, then
+    that value stays as reported and no change is computed."""
+    shown: dict[str, object] = {}
+    comparable = True
+    for year, c in by_year.items():
+        if c.unit == ref.unit:
+            shown[year] = c.value
+        elif (c.canonical is not None and c.canonical_unit and c.canonical_unit == ref.canonical_unit and ref.canonical
+              and _is_number(ref.value) and _is_number(c.canonical)):
+            shown[year] = float(f"{c.canonical * ref.value / ref.canonical:.10g}")
+        else:
+            shown[year] = c.value
+            comparable = False
+    return shown, comparable
+
+
+def _is_number(v) -> bool:
+    return isinstance(v, int | float) and not isinstance(v, bool)
 
 
 def company_known(run_store: RunStore, company_id: str) -> str | None:
@@ -101,13 +133,13 @@ def build_ledger(run_store: RunStore, company_id: str) -> Ledger | None:
     if name is None:
         return None
     runs: list[RunManifest] = run_store.extraction_runs()  # newest first
-    cells: dict[str, dict[str, tuple[object, str]]] = {}  # field_id -> year -> (value, run created_at)
+    cells: dict[str, dict[str, _Cell]] = {}  # field_id -> year -> cell
     names: dict[str, str] = {}
     contributing: list[RunManifest] = []
     for m in reversed(runs):  # oldest first, so a newer run's value replaces an older one
         found = False
-        for field_id, field_name, year, value in _run_values(run_store, m.run_id, company_id):
-            cells.setdefault(field_id, {})[year] = (value, m.created_at)
+        for field_id, field_name, year, value, unit, canonical, canonical_unit in _run_values(run_store, m.run_id, company_id):
+            cells.setdefault(field_id, {})[year] = _Cell(value, m.created_at, unit, canonical, canonical_unit)
             names[field_id] = field_name
             found = True
         if found:
@@ -116,11 +148,12 @@ def build_ledger(run_store: RunStore, company_id: str) -> Ledger | None:
     rows = []
     for field_id, by_year in cells.items():
         last_year = years[-1]
-        before = by_year.get(str(int(last_year) - 1))
+        shown, comparable = _in_one_unit(by_year, by_year.get(last_year) or by_year[max(by_year)])
+        before = shown.get(str(int(last_year) - 1))
         rows.append(LedgerRow(
-            field=names[field_id], values={y: (by_year[y][0] if y in by_year else None) for y in years},
-            change=_change(by_year[last_year][0], before[0]) if last_year in by_year and before else None,
-            last_run=short_date(max(created for _, created in by_year.values())),
+            field=names[field_id], values={y: shown.get(y) for y in years},
+            change=_change(shown[last_year], before) if comparable and last_year in shown and before is not None else None,
+            last_run=short_date(max(c.created for c in by_year.values())),
         ))
     rows.sort(key=lambda r: r.field.lower())
     return Ledger(

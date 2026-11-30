@@ -114,3 +114,25 @@ def test_search_matches_name_id_and_ticker(env):
     assert names("eoan") == ["e1"]
     assert names("") == ["e1", "rwe"]
     assert names("zzz") == []
+
+
+def _unit(value, year, unit, canonical, canonical_unit="EUR"):
+    return _field(value, year) | {"unit": unit, "canonical_value": canonical, "canonical_unit": canonical_unit}
+
+
+def test_a_year_in_another_unit_is_converted_to_the_newest_values_unit(env):
+    client, store = env
+    _run(store, "a", "2026-10-01T00:00:00+00:00", [_unit(11.32, 2024, "EUR billion", 11.32e9)])
+    _run(store, "b", "2026-11-01T00:00:00+00:00", [_unit(11887, 2025, "EUR million", 11.887e9)])
+    [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
+    assert row["values"] == {"2024": 11320, "2025": 11887}
+    assert row["change"] == "+5 %"
+
+
+def test_values_that_cannot_be_put_in_one_unit_keep_their_unit_and_have_no_change(env):
+    client, store = env
+    _run(store, "a", "2026-10-01T00:00:00+00:00", [_unit(72.3, 2024, "Mt", 72.3e6, "t CO2e")])
+    _run(store, "b", "2026-11-01T00:00:00+00:00", [_unit(11887, 2025, "EUR million", 11.887e9)])
+    [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
+    assert row["values"] == {"2024": 72.3, "2025": 11887}
+    assert row["change"] is None
