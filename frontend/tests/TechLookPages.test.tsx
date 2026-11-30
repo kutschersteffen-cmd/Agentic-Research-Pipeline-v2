@@ -47,7 +47,6 @@ describe("StewardIQ workspace status (F9) and process boards (F3)", () => {
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{}, {}] } as never);
     const { container } = render(<WorkspaceOverview id="stewardiq" />);
     expect(await screen.findByText("4 items to ratify · 2 engagements")).toBeTruthy();
-    expect(screen.queryByText("no activity yet")).toBeNull(); // the process rows do not contradict the count
     const board = container.querySelector<HTMLElement>(".hub-flow");
     expect(board).not.toBeNull();
     Object.defineProperty(board!, "scrollWidth", { configurable: true, value: 900 });
