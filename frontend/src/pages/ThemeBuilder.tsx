@@ -7,7 +7,7 @@ import { UniversePicker } from "../components/UniversePicker";
 import { InputPicker } from "../components/InputPicker";
 import { ConfidenceBadge, VerdictBadge } from "../components/ConfidenceBadge";
 import { CitationList } from "../components/CitationList";
-import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
+import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
 import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, RunQuality, Taxonomy, ThemeDefinition } from "../types";
 import { activatable } from "../lib/activatable";
 import { ProposedTag } from "../components/ProposedTag";
@@ -60,7 +60,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [sendBusy, setSendBusy] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
   const [sentUniverse, setSentUniverse] = useState<{ path: string; count: number } | null>(null);
-  const [activeSource, setActiveSource] = useState<ActiveSource | null>(null);
+  const { source: activeSource, open: setActiveSource, close: closeSource } = useSourcePanel();
   const [savedDraft, setSavedDraft] = useState<Taxonomy | null>(null);
   const [riskRunId, setRiskRunId] = useState<string | null>(null);
 
@@ -575,8 +575,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
             </>
           )}
           {filteredResults.length > 0 && (
-            <div className="split-review">
-              <div className="split-review-main">
+            <SourceSplit source={activeSource} onClose={closeSource}>
                 <div className="table-wrap">
                     <table className="data-table">
                     <thead>
@@ -675,9 +674,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                     </tbody>
                   </table>
                 </div>
-              </div>
-              {activeSource && <SourcePanel source={activeSource} onClose={() => setActiveSource(null)} />}
-            </div>
+            </SourceSplit>
           )}
         </section>
       )}
