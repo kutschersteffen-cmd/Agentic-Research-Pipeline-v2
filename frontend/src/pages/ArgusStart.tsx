@@ -5,6 +5,8 @@ import { errorDetail } from "../lib/barrier";
 import { STEPS, argusRows, filterLine, filterRows, tiles, waiting } from "../lib/argusStart";
 import { ACTIVE_STATUSES, dateText } from "../lib/runs";
 import { WORKSPACES } from "../lib/processes";
+import { AskPanel } from "../components/AskPanel";
+import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { listAllRuns, usePoll } from "../lib/poll";
 import type { ArgusDraft, ReviewItem, RunManifest } from "../types";
@@ -53,6 +55,12 @@ export function ArgusNew({ preset }: { preset: string | null }) {
     </div>
   );
 }
+
+const ASK_SUGGESTIONS = [
+  "Which companies still have unreviewed values?",
+  "Why are some values not grounded?",
+  "Which extractions are waiting at the Extract step?",
+];
 
 /** #/argus: the five-step process, the team's Argus runs and what waits on a person. */
 export function ArgusStart() {
@@ -132,8 +140,12 @@ export function ArgusStart() {
   return (
     <div className="page hub argus-start">
       <div className="argus-head">
+        <span className="argus-head-icon">
+          <WorkspaceDrawing id="argus" accent={wait.total ? "wait" : null} known={runs !== null} />
+        </span>
         <h1>Argus</h1>
         <span className="argus-head-actions">
+          <a className="button-link secondary" href="#/argus/desk">Open Research Desk</a>
           <button disabled={starting} onClick={() => void start()}>
             Start new extraction
           </button>
@@ -147,6 +159,8 @@ export function ArgusStart() {
       {deleteError && <p className="error-text" role="alert">The draft could not be deleted: {deleteError}</p>}
       {error && <p className="error-text" role="alert">Runs could not be loaded: {error}.</p>}
       {itemsError && <p className="error-text" role="alert">Review items could not be loaded: {itemsError}. Waiting counts are unknown.</p>}
+      <div className="argus-layout">
+      <div>
       <section className="argus-tiles" aria-label="Process">
         <p className="help-text argus-tiles-help">Extractions at each step. Click a step to list only its extractions.</p>
         {tiles(mine, items).map((t) => (
@@ -259,6 +273,9 @@ export function ArgusStart() {
           </ul>
           <a href="#/review">Open the review list</a>
         </aside>
+      </div>
+      </div>
+      <AskPanel about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} />
       </div>
     </div>
   );
