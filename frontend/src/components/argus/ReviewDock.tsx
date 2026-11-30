@@ -19,6 +19,7 @@ export function ReviewDock({ waiting, kicker, question, steps, why, selectedStep
   const [expanded, setExpanded] = usePref("arp.argus.dock", false);
   const n = stepCounts(steps.filter((s) => s.category !== "YOU"));
   return (
+    <div className="review-dock-sticky">
     <section className={`review-dock${waiting ? " argus-tile-await" : ""}${expanded ? " review-dock-open" : ""}`} aria-label="Review">
       <div className="review-dock-bar">
         <button type="button" className="review-dock-toggle" aria-expanded={expanded} aria-label={expanded ? "Collapse the checks" : "Show the checks"} onClick={() => setExpanded(!expanded)}>
@@ -37,5 +38,6 @@ export function ReviewDock({ waiting, kicker, question, steps, why, selectedStep
         </div>
       )}
     </section>
+    </div>
   );
 }
