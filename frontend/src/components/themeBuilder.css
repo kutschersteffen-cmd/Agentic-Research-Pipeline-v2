@@ -3,7 +3,6 @@
 .theme-steps li { padding: var(--s-0_5) var(--s-2); } /* steps are square: no radius */
 .theme-steps li[data-state="done"] { color: var(--text); }
 .theme-steps li[data-state="done"]::after { content: " ✓"; color: var(--high); }
-.theme-steps li[data-state="active"] { color: var(--await-edge); }
 .theme-steps li[aria-current="step"] { color: var(--text); font-weight: 600; background: var(--accent-tint); }
 
 .theme-counts { margin: 0 0 var(--s-3); font-family: var(--font-mono); font-size: var(--text-sm); color: var(--muted); }
