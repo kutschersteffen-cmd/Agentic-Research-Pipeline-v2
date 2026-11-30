@@ -358,6 +358,7 @@ def test_desk_risk_only_company_gets_an_answer(env, tmp_path):  # AC-10, AC-11
     assert out["stages"][0]["detail"] == {"companies": 1, "documents": 0, "saved_rows": 1}
     out = env.wait(env.ask(cid, "zzzz"))
     assert (out["status"], _sources(out)) == ("done", [])
+    assert _sources(env.wait(env.ask(cid, "What are the risks?"))) == []  # phrasing words only: nothing to rank by
     assert out["answer"]["sentences"][0]["text"] == "I found no reports or saved data in this chat's scope."
 
 

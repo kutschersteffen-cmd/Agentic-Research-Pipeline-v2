@@ -235,6 +235,8 @@ def _risk_sources(keys: list[str], question: str) -> list[dict]:
     seen = [set(re.findall(r"\w+", r["text"].lower())) for r in rows]
     # a word in more than a quarter of the rows (companies, they, how ...) ranks nothing
     terms = [w for w in words if sum(w.lower() in t for t in seen) <= max(3, len(rows) // 4)] or words
+    if not terms:  # a question of phrasing words only: no keyword to rank by
+        return []
     picked = select_relevant_chunks(chunks, terms, max_chunks=len(chunks), require_hit=True, fallback_to_all=False) if chunks else []
     per_company: dict[str, int] = {}
     out = []

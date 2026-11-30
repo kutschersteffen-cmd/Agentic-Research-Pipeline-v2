@@ -9,7 +9,7 @@ import type { DeskCompanies, DeskScopeItem } from "../../types";
 
 export type DeskMode = "quick" | "thorough";
 
-const TRY = ["Which utilities name a coal exit year?", "Compare green capex share 2024 vs 2025", "Who mentions hydrogen DRI?", "Which US companies name tariffs as a risk, and how do they mitigate it?"];
+const TRY = ["Which utilities name a coal exit year?", "Compare green capex share 2024 vs 2025", "Who mentions hydrogen DRI?", "Which companies name cybersecurity as a risk, and how do they mitigate it?"];
 const MAX_SCOPE = 50; // the server's scope limit
 
 /** The two-button Quick / Thorough toggle. */

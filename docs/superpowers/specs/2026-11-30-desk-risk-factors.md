@@ -64,7 +64,7 @@ company (same key rule as `company_names`) and calls `risk_factors`. Each risk b
 followed by ` · Mitigation: <quote>` once per mitigation. The question becomes search terms with `re.findall(r"\w+", question)` minus a short list of phrasing words (`which`, `who`,
 `how`, `they`, `companies`, `name`, `mention`, `us` ...) and of words every row holds (`risk`, `factor`, `mitigate`,
 `mitigation`), minus words that occur in more than a quarter of the rows (at least 3); if nothing is left, all words are
-kept. Without this, the filler words of a natural question rank unrelated risks above the right ones. the rows are ranked with
+kept; a question with no word left gives no risk source. Without this, the filler words of a natural question rank unrelated risks above the right ones. the rows are ranked with
 `select_relevant_chunks(max_chunks=<all rows>, require_hit=True, fallback_to_all=False)` (BM25), then at most `MAX_RISK_PER_COMPANY = 3` per company in rank order, at most
 `MAX_RISK_ROWS = 18` in all. Source numbers `n` run: report passages, then reviewed values and XBRL rows, then risks. So a question with no keyword hit adds none.
 `saved_rows` in the `pick_sources` stage detail counts reviewed values, XBRL rows and risks together (no new key), and a scope that has risks but no reports
@@ -76,7 +76,7 @@ default, max 100.
 
 **Frontend.** `DeskStart`: the count line reads `… · N 10-K risks` when N > 0; a button `Add all N companies with 10-K
 risks` (N = companies with `risk_factors > 0` from one list call with limit 100; shown only when N ≥ 1; at most the first
-50 by name, the scope limit) adds those not yet in the scope as company chips, keeping chips already there; one more "Try" chip: `Which US companies name tariffs as a risk, and how do they mitigate it?`.
+50 by name, the scope limit) adds those not yet in the scope as company chips, keeping chips already there; one more "Try" chip: `Which companies name cybersecurity as a risk, and how do they mitigate it?`.
 `CitationPanel`: kind label `10-K risk factor`; the subtitle reads `10-K <period_end>`; when the source has a
 `source_url`, a link `Open the 10-K` opens it in a new tab (`rel="noreferrer"`).
 
@@ -105,15 +105,15 @@ and a superseded (`valid_to` set) `risk_factor` fact. Filing: title `Chevron Cor
 | AC-8 | Scope of 7 companies, each with 5 risks that match the question | Ask a question every risk matches | Exactly 18 `risk_factor` sources, at most 3 from any one company and exactly 3 from at least one | unit |
 | AC-9 | Scope of 4 companies, each with 5 matching risks | Same | Exactly 12 `risk_factor` sources | unit |
 | AC-10 | Scope `ONLYRISK` | Ask a question that matches one of its risks | Turn `status="done"`; the first sentence is not `I found no reports or saved data in this chat's scope.`; `stages[0].detail` is `{"companies": 1, "documents": 0, "saved_rows": 1}` | unit |
-| AC-11 | Scope `ONLYRISK` | Ask `zzzz` | Turn `done`; sources empty; the first sentence is `I found no reports or saved data in this chat's scope.` | unit |
+| AC-11 | Scope `ONLYRISK` | Ask `zzzz`, and separately `What are the risks?` | Each turn `done`; sources empty; the first sentence is `I found no reports or saved data in this chat's scope.` | unit |
 | AC-12 | Scope `BETA` (report, no risk facts) | Ask `capex` | `sources` is the report passages only, no `risk_factor`; `stages[0].detail` is `{"companies": 1, "documents": 1, "saved_rows": 0}` | unit |
 | AC-13 | Scope `CVX` plus 25 matching reviewed values of CVX | Ask a question matching them and r1 | Exactly 20 `review_value` sources and 1 `risk_factor` source | unit |
 | AC-14 | The stand-in answer quotes `Tariff exposure is cheap.` (not in the source) from risk source 1 | The turn finishes | That sentence has `status="to_check"`; its citation `grounded=false` | unit |
 | AC-15 | Committed `frontend/src/api/openapi.json` | Read the `DeskCompany` schema | `risk_factors` is a required integer property | unit |
 | AC-16 | Citation panel with a `risk_factor` source (`source_url` set, `period_end` 2025-12-31) | Open it | Kind label `10-K risk factor`; subtitle `10-K 2025-12-31`; a link `Open the 10-K` with `href` = the `source_url`, `target="_blank"`, `rel` containing `noreferrer`. With `source_url` null there is no such link | unit |
-| AC-17 | Start page, companies list with CVX `risk_factors=3` and BETA `0` | Render `DeskStart` | CVX's line ends `· 3 10-K risks`, BETA's has no `10-K risks`; the button reads `Add all 1 companies with 10-K risks`; the Try chip `Which US companies name tariffs as a risk, and how do they mitigate it?` is present and fills the question when clicked | unit |
+| AC-17 | Start page, companies list with CVX `risk_factors=3` and BETA `0` | Render `DeskStart` | CVX's line ends `· 3 10-K risks`, BETA's has no `10-K risks`; the button reads `Add all 1 companies with 10-K risks`; the Try chip `Which companies name cybersecurity as a risk, and how do they mitigate it?` is present and fills the question when clicked | unit |
 | AC-18 | Demo package imported on the dev stack (20 US companies) and `ARP_ANTHROPIC_API_KEY` or the gateway set | Open `#/argus/desk`, click the button | Button reads `Add all 20 companies with 10-K risks`; 20 chips appear | evaluator |
-| AC-19 | AC-18 scope, real model | Ask `Which US companies name tariffs as a risk, and how do they mitigate it?` | At least 2 sentences marked "found in source" cite `10-K risk factor` sources of at least 2 companies; opening one shows its quote and `Open the 10-K` | evaluator |
+| AC-19 | AC-18 scope, real model | Ask `Which companies name cybersecurity as a risk, and how do they mitigate it?` | At least 2 sentences marked "found in source" cite `10-K risk factor` sources of at least 2 companies; opening one shows its quote and `Open the 10-K` | evaluator |
 
 Must not change: the sentence check (research-desk-wave1 AC-21 to AC-24; AC-14 above), reviewed-value and XBRL source rows
 (AC-13), reports-only scopes (AC-12), Quick and Thorough stages. The existing `backend/tests/test_desk_api.py` passes

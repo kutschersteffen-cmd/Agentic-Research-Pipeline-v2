@@ -148,7 +148,7 @@ describe("10-K risk factors in the Desk", () => {
     fireEvent.click(await within(panel).findByRole("button", { name: "Add all 1 companies with 10-K risks" }));
     expect(screen.getByText("Chevron Corp.", { selector: ".desk-chip" })).toBeTruthy();
     expect(screen.queryByText("Beta Grid", { selector: ".desk-chip" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Which US companies name tariffs as a risk, and how do they mitigate it?" }));
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement | HTMLInputElement).value).toBe("Which US companies name tariffs as a risk, and how do they mitigate it?");
+    fireEvent.click(screen.getByRole("button", { name: "Which companies name cybersecurity as a risk, and how do they mitigate it?" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement | HTMLInputElement).value).toBe("Which companies name cybersecurity as a risk, and how do they mitigate it?");
   });
 });
