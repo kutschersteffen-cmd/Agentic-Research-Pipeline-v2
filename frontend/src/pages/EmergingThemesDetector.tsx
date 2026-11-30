@@ -1,188 +1,69 @@
-import { when } from "../lib/runs";
-import { Fragment, useEffect, useRef, useState } from "react";
+import "../components/radar.css";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { RadarChart } from "../components/RadarChart";
 import { RunProgress } from "../components/RunProgress";
-import { DecisionBar } from "../components/DecisionBar";
+import { ThemePanel } from "../components/ThemePanel";
 import { UniversePicker } from "../components/UniversePicker";
-import { CandidateStatusBadge, ConfidenceBadge } from "../components/ConfidenceBadge";
-import { MentionCitationList } from "../components/MentionCitationList";
-import { ContextBriefBody } from "../components/ContextBrief";
-import type { DossierItem, EmergingThemeCandidate, EmergingThemesScheduleConfig, RunManifest } from "../types";
-import { dossierHref, dossierOfCandidate } from "../lib/dossiers";
 import { activatable } from "../lib/activatable";
+import { countBy, filterThemes, FLAGS, flagLabel, historyText, one, sourceMixText, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
 import { errorDetail } from "../lib/themeLayers";
-import { intervalError, NO_COMPANIES, NOVELTY_HELP, SCANNING, SCHEDULE_SAVED, scanActive } from "../lib/emergingThemes";
+import { intervalError, SCHEDULE_SAVED } from "../lib/emergingThemes";
+import { useRadar } from "../lib/useRadar";
+import type { EmergingThemesScheduleConfig, RadarFlag } from "../types";
 
 interface Props {
   onNavigate?: (tab: "taxonomy" | "theme") => void;
+  /** `#/emergingThemes/<radar_id>` opens with that theme selected. */
+  radarId?: string | null;
 }
 
-export function EmergingThemesDetector({ onNavigate }: Props = {}) {
+function toggled<T>(set: Set<T>, value: T): Set<T> {
+  const next = new Set(set);
+  if (!next.delete(value)) next.add(value);
+  return next;
+}
+
+/** `#/emergingThemes`, the Theme Radar (spec theme-radar-screen): every theme of the last six scans with its flag. */
+export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {}) {
   const [universePath, setUniversePath] = useState<string | null>(null);
   const [companyCount, setCompanyCount] = useState(0);
   const [runId, setRunId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Which load the page error came from, so the next good load of that list clears it and nothing else.
-  const errorFrom = useRef<"recent" | "candidates" | null>(null);
-  const showError = (message: string | null, from: "recent" | "candidates" | null = null) => {
-    errorFrom.current = message ? from : null;
-    setError(message);
-  };
-  const clearErrorFrom = (from: "recent" | "candidates") => {
-    if (errorFrom.current === from) showError(null);
-  };
   const [scheduleError, setScheduleError] = useState<string | null>(null);
-  const [gated, setGated] = useState<{ taxonomyId: string; reason: string } | null>(null);
-
-  const [recentRuns, setRecentRuns] = useState<RunManifest[]>([]);
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
-  const [candidates, setCandidates] = useState<EmergingThemeCandidate[]>([]);
-  const [dossiers, setDossiers] = useState<DossierItem[]>([]);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [taxonomyIdInputs, setTaxonomyIdInputs] = useState<Record<string, string>>({});
-  const [reasonInputs, setReasonInputs] = useState<Record<string, string>>({});
-
   const [schedule, setSchedule] = useState<EmergingThemesScheduleConfig | null>(null);
   const [scheduleStatus, setScheduleStatus] = useState<{ ok: boolean; text: string } | null>(null);
-  const selectedStatus = recentRuns.find((r) => r.run_id === selectedRunId)?.status;
-  const prevSelectedStatus = useRef(selectedStatus);
+
+  const radar = useRadar();
+  const [selectedId, setSelectedId] = useState<string | null>(radarId);
+  const [flags, setFlags] = useState<Set<RadarFlag>>(new Set());
+  const [statuses, setStatuses] = useState<Set<StatusGroup>>(new Set());
+  const themes = radar.data?.themes ?? [];
+  const shown = filterThemes(themes, flags, statuses);
+  const flagCounts = countBy(themes, (t) => t.flag);
+  const statusCounts = countBy(themes, (t) => statusGroup(t.status));
+  const selected = themes.find((t) => t.radar_id === selectedId) ?? null;
+
+  // `#/emergingThemes/<radar_id>` selects that theme, also when the address changes while the page stays open.
+  useEffect(() => setSelectedId(radarId), [radarId]);
 
   useEffect(() => {
-    loadRecentRuns();
     api.getEmergingThemesSchedule().then(
       (s) => setSchedule(s),
       (e) => setScheduleError(`The schedule could not be loaded: ${errorDetail(e)}`),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  async function refreshRecentRuns() {
-    const res = (await api.listRuns("emerging_themes")) as { runs: RunManifest[] };
-    setRecentRuns(res.runs);
-    clearErrorFrom("recent");
-  }
-
-  /** For the first load and the Refresh button: a failure is shown, not dropped. */
-  function loadRecentRuns() {
-    refreshRecentRuns().catch((e) => showError(`Recent scans could not be loaded: ${errorDetail(e)}`, "recent"));
-  }
-
-  // While a listed scan works, reload the list every 2.5 s; a failed reload schedules the next one too.
-  const [pollRetry, setPollRetry] = useState(0);
-  useEffect(() => {
-    if (!recentRuns.some((r) => scanActive(r.status))) return;
-    const t = setTimeout(() => refreshRecentRuns().catch(() => setPollRetry((n) => n + 1)), 2500);
-    return () => clearTimeout(t);
-  }, [recentRuns, pollRetry]);
-
-  // The selected scan just finished: load its candidates.
-  useEffect(() => {
-    const was = prevSelectedStatus.current;
-    prevSelectedStatus.current = selectedStatus;
-    if (selectedRunId && scanActive(was) && selectedStatus && !scanActive(selectedStatus)) {
-      loadCandidates(selectedRunId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRunId, selectedStatus]);
-
-  async function refreshCandidates(id: string) {
-    const res = await api.getEmergingThemesCandidates(id);
-    setCandidates(res.candidates);
-    clearErrorFrom("candidates");
-    // No dossiers loaded just means no "Open dossier" links.
-    api.listDossiers().then((r) => setDossiers(r.items), () => setDossiers([]));
-  }
-
-  /** For selecting a run and the refresh buttons: a failure is shown, not dropped. */
-  function loadCandidates(id: string) {
-    refreshCandidates(id).catch((e) => showError(`Candidates could not be loaded: ${errorDetail(e)}`, "candidates"));
-  }
 
   async function runNow() {
     if (!universePath) return;
     setBusy(true);
-    showError(null);
+    setError(null);
     try {
       const res = await api.startEmergingThemesRun({ universe_path: universePath });
       setRunId(res.run_id);
-      setSelectedRunId(res.run_id);
-      setCandidates([]);
-      refreshRecentRuns();
     } catch (err) {
-      showError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function selectRun(id: string) {
-    setSelectedRunId(id);
-    setExpanded(null);
-    loadCandidates(id);
-  }
-
-  async function promote(candidate: EmergingThemeCandidate) {
-    if (!selectedRunId) return;
-    const reason = (reasonInputs[candidate.theme_id] ?? "").trim();
-    if (!reason) return;
-    setBusy(true);
-    showError(null);
-    try {
-      await api.promoteEmergingThemeCandidate(selectedRunId, candidate.theme_id, reason, taxonomyIdInputs[candidate.theme_id] || null);
-      await refreshCandidates(selectedRunId);
-    } catch (err) {
-      showError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function reject(candidate: EmergingThemeCandidate) {
-    if (!selectedRunId) return;
-    const reason = (reasonInputs[candidate.theme_id] ?? "").trim();
-    if (!reason) return;
-    setBusy(true);
-    showError(null);
-    try {
-      await api.rejectEmergingThemeCandidate(selectedRunId, candidate.theme_id, reason);
-      await refreshCandidates(selectedRunId);
-    } catch (err) {
-      showError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function disconfirm(candidate: EmergingThemeCandidate) {
-    if (!selectedRunId) return;
-    const reason = (reasonInputs[candidate.theme_id] ?? "").trim();
-    if (!reason) return;
-    setBusy(true);
-    showError(null);
-    try {
-      await api.disconfirmEmergingThemeCandidate(selectedRunId, candidate.theme_id, reason);
-      await refreshCandidates(selectedRunId);
-    } catch (err) {
-      showError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function runCompanyExposure(candidate: EmergingThemeCandidate) {
-    if (!candidate.promoted_to_taxonomy_id) return;
-    if (!universePath) return showError('Choose the company universe under "Run a scan now" first.');
-    setBusy(true);
-    showError(null);
-    try {
-      const started = await api.startThemeRun({ taxonomy_id: candidate.promoted_to_taxonomy_id, universe_path: universePath });
-      window.location.hash = `#/theme/${encodeURIComponent(started.run_id)}`;
-    } catch (err) {
-      const message = (err as Error).message;
-      // A promoted taxonomy is a draft: it runs once ratified and its schema released in the Library.
-      setGated(message.startsWith("409") ? { taxonomyId: candidate.promoted_to_taxonomy_id, reason: message.replace(/^409: /, "") } : null);
-      if (!message.startsWith("409")) showError(message);
+      setError((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -207,8 +88,75 @@ export function EmergingThemesDetector({ onNavigate }: Props = {}) {
 
   return (
     <div className="page">
-      <h1>Emerging Themes</h1>
-      <p className="help-text">Spot topics nobody has named yet in news, filings and regulatory flow. A candidate needs two independent sources, and nothing reaches Taxonomies until you promote it.</p>
+      <h1>Theme Radar</h1>
+      <p className="help-text">Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans.</p>
+
+      <div className="radar-layout" data-open={selected ? "" : undefined}>
+        <section className="card radar-card">
+          <div className="radar-head">
+            <h2>Themes on the radar</h2>
+            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching}>Refresh</button>
+          </div>
+          {radar.isError ? (
+            <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>
+          ) : radar.isPending ? (
+            <p className="muted" role="status">Loading the radar…</p>
+          ) : themes.length === 0 ? (
+            <p className="muted">No themes yet. Run a scan below, or turn on the automatic schedule.</p>
+          ) : (
+            <>
+              <div className="radar-filters">
+                <div role="group" aria-label="Flag">
+                  <span className="radar-group-name" aria-hidden="true">Flag</span>
+                  {FLAGS.map((f) => (
+                    <button key={f.id} data-flag={f.id} aria-pressed={flags.has(f.id)} onClick={() => setFlags(toggled(flags, f.id))}>
+                      {f.label} <span className="radar-count">{flagCounts[f.id] ?? 0}</span>
+                    </button>
+                  ))}
+                </div>
+                <div role="group" aria-label="Status">
+                  <span className="radar-group-name" aria-hidden="true">Status</span>
+                  {STATUSES.map((s) => (
+                    <button key={s.id} data-status={s.id} aria-pressed={statuses.has(s.id)} onClick={() => setStatuses(toggled(statuses, s.id))}>
+                      {s.label} <span className="radar-count">{statusCounts[s.id] ?? 0}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {shown.length === 0 ? (
+                <p className="muted">No theme matches these filters.</p>
+              ) : (
+                <>
+                  <RadarChart themes={shown} selectedId={selectedId} onSelect={setSelectedId} />
+                  <div className="radar-table-wrap">
+                    <table className="data-table radar-table" aria-label="Themes on the radar">
+                      <thead>
+                        <tr><th>Theme</th><th>Flag</th><th>Last 6 scans</th><th>Burst</th><th>Sources</th><th>Companies</th><th>Status</th></tr>
+                      </thead>
+                      <tbody>
+                        {shown.map((t) => (
+                          <tr key={t.radar_id} data-radar-id={t.radar_id} data-selected={t.radar_id === selectedId || undefined} className="clickable-row" {...activatable(() => setSelectedId(t.radar_id))}>
+                            <td>{t.label}</td>
+                            <td><span className="radar-flag" data-tone={t.flag}>{flagLabel(t.flag)}</span></td>
+                            <td className="mono radar-history">{historyText(t)}</td>
+                            <td className="mono">{one(t.burst)}</td>
+                            <td className="mono muted">{sourceMixText(t.source_mix)}</td>
+                            <td className="mono">{t.company_count}</td>
+                            <td className={statusGroup(t.status) === "review" ? "radar-review" : "muted"}>{statusLabel(t.status)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </section>
+        {selected && (
+          <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onClose={() => setSelectedId(null)} onDecided={() => radar.refetch()} onNavigate={onNavigate} />
+        )}
+      </div>
 
       <section className="card">
         <h2>Run a scan now</h2>
@@ -222,226 +170,8 @@ export function EmergingThemesDetector({ onNavigate }: Props = {}) {
           Scan for emerging themes across {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
         </button>
         {error && <p className="error-text" role="alert">{error}</p>}
-        {runId && <RunProgress runId={runId} runType="emerging_themes" />}
+        {runId && <RunProgress runId={runId} runType="emerging_themes" onFinish={() => radar.refetch()} />}
       </section>
-
-      <section className="card">
-        <h2>Recent scans</h2>
-        <button className="secondary" onClick={loadRecentRuns}>Refresh</button>
-        {recentRuns.length === 0 ? (
-          <p className="muted">No scans yet — run one above, or enable the automatic schedule below.</p>
-        ) : (
-          <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Run ID</th>
-                <th>Status</th>
-                <th>Awaiting review</th>
-                <th>Created</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentRuns.map((r) => (
-                <tr key={r.run_id} className="clickable-row" {...activatable(() => selectRun(r.run_id))}>
-                  <td>{r.run_id}</td>
-                  <td><span className={`status-pill status-${r.status}`}>{r.status}</span></td>
-                  <td>{r.review_count}</td>
-                  <td className="mono">{when(r.created_at)}</td>
-                  <td>
-                    <button onClick={(e) => { e.stopPropagation(); selectRun(r.run_id); }}>View candidates</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-      </section>
-
-      {selectedRunId && (
-        <section className="card">
-          <h2>Candidates — {selectedRunId}</h2>
-          <button onClick={() => loadCandidates(selectedRunId)}>Refresh candidates</button>
-          {scanActive(selectedStatus) && candidates.length === 0 ? (
-            <p className="muted" role="status">{SCANNING}</p>
-          ) : candidates.length === 0 ? (
-            <p className="muted">No candidates for this run (nothing survived the independent-source-minimum and lineage-birth filters).</p>
-          ) : (
-            <div className="table-wrap">
-            <p className="help-text">Novelty: {NOVELTY_HELP}</p>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Theme</th>
-                  <th title={NOVELTY_HELP}>Novelty</th>
-                  <th>Status</th>
-                  <th>Companies</th>
-                  <th>Velocity</th>
-                  <th>First detected</th>
-                </tr>
-              </thead>
-              <tbody>
-                {candidates.map((c) => (
-                  <Fragment key={c.theme_id}>
-                    <tr {...activatable(() => setExpanded(expanded === c.theme_id ? null : c.theme_id), expanded === c.theme_id)} className="clickable-row">
-                      <td>
-                        {c.theme_name}
-                        {(() => {
-                          const d = selectedRunId ? dossierOfCandidate(dossiers, selectedRunId, c.theme_id) : undefined;
-                          return d && (
-                            <div>
-                              <a href={dossierHref(d.dossier_id)} onClick={(e) => e.stopPropagation()}>Open dossier</a>
-                            </div>
-                          );
-                        })()}
-                      </td>
-                      <td><ConfidenceBadge value={c.confidence_score} /></td>
-                      <td><CandidateStatusBadge status={c.status} /></td>
-                      <td>
-                        {c.candidate_sectors_companies.length === 0 ? (
-                          <span className="muted">{NO_COMPANIES}</span>
-                        ) : (
-                          <div className="chip-row">
-                            {c.candidate_sectors_companies.map((id) => (
-                              <span className="chip" key={id}>{id}</span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td title="This period's mention count vs. baseline — see the expanded row for what this cluster's baseline was.">{c.signal_velocity.toFixed(2)}&times;</td>
-                      <td>{c.first_detected_date}</td>
-                    </tr>
-                    {expanded === c.theme_id && (
-                      <tr>
-                        <td colSpan={6} className="detail-cell">
-                          <p>{c.description}</p>
-                          <p>
-                            <strong>Discovery signal:</strong> novelty {Math.round(c.novelty * 100)}%, breadth{" "}
-                            {Math.round(c.breadth * 100)}% of the scanned universe, velocity {c.signal_velocity.toFixed(2)}&times; baseline,{" "}
-                            {c.persistence > 0 ? `persisted ${c.persistence} period(s)` : "first period seen"}, action evidence{" "}
-                            {Math.round(c.action_score * 100)}% (share of evidence describing a concrete action, not just a mention),{" "}
-                            materiality {Math.round(c.materiality * 100)}% (share linked to revenue/margin/cash flow/assets/risk),{" "}
-                            contradiction {Math.round(c.contradiction * 100)}% (share describing a delay, cancellation, impairment, or target withdrawal).
-                          </p>
-                          <p><strong>Rationale:</strong> {c.rationale}</p>
-                          <p><strong>Why this would move markets:</strong> {c.economic_rationale}</p>
-                          <p><strong>Corroborating sources:</strong></p>
-                          <MentionCitationList citations={c.corroborating_sources} />
-
-                          {c.xbrl_corroboration.length > 0 && (
-                            <>
-                              <p><strong>SEC XBRL corroboration:</strong></p>
-                              <ul>
-                                {c.xbrl_corroboration.map((x) => (
-                                  <li key={x.company_id}>
-                                    {x.company_id}: CapEx{" "}
-                                    {x.capex_pct_change != null ? `${x.capex_pct_change >= 0 ? "+" : ""}${Math.round(x.capex_pct_change * 100)}%` : "n/a"},{" "}
-                                    R&amp;D {x.rnd_pct_change != null ? `${x.rnd_pct_change >= 0 ? "+" : ""}${Math.round(x.rnd_pct_change * 100)}%` : "n/a"}{" "}
-                                    <span className="muted">(YoY, most recent annual filing)</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-
-                          {c.contradiction_evidence.length > 0 && (
-                            <>
-                              <p><strong>Contradicting evidence</strong> <span className="muted">(retained regardless of status — delays, cancellations, impairments, or target withdrawals):</span></p>
-                              <MentionCitationList citations={c.contradiction_evidence} />
-                            </>
-                          )}
-
-                          {c.company_exposure.length > 0 && (
-                            <>
-                              <p>
-                                <strong>Company exposure</strong>{" "}
-                                <span className="muted">(role + Risk/Momentum/Evidence-quality — Revenue/Capex/Demand/Enablement are resolved separately once promoted, via "Run company exposure" below):</span>
-                              </p>
-                              <ul>
-                                {c.company_exposure.map((x) => (
-                                  <li key={x.company_id}>
-                                    <strong>{x.company_id}</strong> — {x.role.replace(/_/g, " ")}: {x.role_rationale}{" "}
-                                    <span className="muted">
-                                      (risk {Math.round(x.risk * 100)}%, momentum {x.momentum.toFixed(2)}&times;, evidence quality {Math.round(x.evidence_quality * 100)}%)
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-
-                          <details open className="context-brief-section">
-                            <summary><strong>Context brief</strong></summary>
-                            <ContextBriefBody brief={c.context_brief ?? null} />
-                          </details>
-
-                          {(c.status === "candidate" || c.status === "under_review") && (
-                            <div className="toolbar">
-                              <input
-                                aria-label="Reason"
-                                placeholder="Reason (required)"
-                                value={reasonInputs[c.theme_id] ?? ""}
-                                onChange={(e) => setReasonInputs({ ...reasonInputs, [c.theme_id]: e.target.value })}
-                              />
-                              <input
-                                aria-label="Existing ratified taxonomy id"
-                                placeholder="Existing ratified taxonomy_id (optional)"
-                                value={taxonomyIdInputs[c.theme_id] ?? ""}
-                                onChange={(e) => setTaxonomyIdInputs({ ...taxonomyIdInputs, [c.theme_id]: e.target.value })}
-                              />
-                              <DecisionBar
-                                approveLabel="Promote"
-                                onApprove={() => promote(c)}
-                                onReject={() => reject(c)}
-                                disabled={busy || !(reasonInputs[c.theme_id] ?? "").trim()}
-                              >
-                                <button onClick={() => disconfirm(c)} disabled={busy || !(reasonInputs[c.theme_id] ?? "").trim()} className="danger-outline">
-                                  Disconfirm
-                                </button>
-                              </DecisionBar>
-                            </div>
-                          )}
-                          {c.status === "promoted" && (
-                            <p className="status-text">
-                              Promoted &rarr; taxonomy {c.promoted_to_taxonomy_id} v{c.promoted_to_taxonomy_version}
-                              {c.decision_reason && <> — "{c.decision_reason}"</>}.{" "}
-                              {onNavigate && (
-                                <button className="link-button" onClick={() => onNavigate("taxonomy")}>
-                                  View in Taxonomies
-                                </button>
-                              )}{" "}
-                              <button onClick={() => runCompanyExposure(c)} disabled={busy} title="Runs the full Revenue/Capex/Demand/Enablement exposure pipeline (Tool 1) against this taxonomy.">
-                                Run company exposure
-                              </button>
-                              {gated && gated.taxonomyId === c.promoted_to_taxonomy_id && (
-                                <span className="muted" role="status">
-                                  {gated.reason}{" "}
-                                  <button className="secondary" onClick={() => onNavigate?.("taxonomy")}>
-                                    Open Taxonomies
-                                  </button>
-                                </span>
-                              )}
-                            </p>
-                          )}
-                          {c.status === "rejected" && c.decision_reason && (
-                            <p className="muted">Rejected — "{c.decision_reason}"</p>
-                          )}
-                          {c.status === "disconfirmed" && c.decision_reason && (
-                            <p className="muted">Disconfirmed — "{c.decision_reason}"</p>
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-            </div>
-          )}
-        </section>
-      )}
 
       {scheduleError && !schedule && (
         <section className="card">

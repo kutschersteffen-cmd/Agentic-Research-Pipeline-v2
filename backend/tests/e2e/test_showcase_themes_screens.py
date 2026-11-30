@@ -91,20 +91,25 @@ def test_long_rationale_wraps(page):  # AC-115
     assert _fits(page)
 
 
-def test_long_candidate_detail_wraps(page):  # AC-44
+def test_long_candidate_detail_wraps(page):  # theme-radar-screen AC-49 (was showcase-themes-fixes AC-44, the detail cell)
     candidate = {"theme_id": "e1", "theme_name": "Heat pumps", "description": "d", "first_detected_date": "2026-11-11",
                  "signal_velocity": 1.0, "breadth": 0.1, "persistence": 0, "novelty": 1.0, "corroborating_sources": [],
                  "candidate_sectors_companies": [], "rationale": LONG, "economic_rationale": "e", "confidence_score": 1.0,
                  "action_score": 0.0, "xbrl_corroboration": [], "materiality": 0.0, "contradiction": 0.0,
                  "contradiction_evidence": [], "company_exposure": [], "context_brief": None, "status": "candidate",
                  "cluster_id": "k", "run_id": "et1", "created_at": "2026-11-11T09:00:00Z"}
-    page.route("**/api/runs?run_type=emerging_themes",
-               lambda r: r.fulfill(json={"runs": [manifest(run_id="et1", run_type="emerging_themes")]}))
+    history = [{"period": "2026-W45", "mention_count": 6, "share": 0.06, "burst": 3.9}]
+    radar = {"periods": ["2026-W45"], "companies": [], "themes": [{
+        "radar_id": "r2", "label": "Heat pumps", "flag": "rising", "burst": 3.9, "share": 0.06, "baseline_share": 0.04,
+        "first_period": "2026-W45", "last_period": "2026-W45", "status": "candidate", "candidate": {"run_id": "et1", "theme_id": "e1"},
+        "source_mix": {"news": 6}, "company_count": 5, "labels": [], "history": history}]}
+    page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=radar))
     page.route("**/api/emerging-themes/runs/et1/candidates", lambda r: r.fulfill(json={"candidates": [candidate]}))
     page.goto(f"{URL}/#/emergingThemes")
-    page.get_by_role("button", name="View candidates").click()
-    page.get_by_role("cell", name="Heat pumps").click()
-    assert _fits(page)
+    page.locator("tr[data-radar-id=r2]").click()
+    panel = page.get_by_role("complementary", name="Theme details")
+    panel.get_by_text("Rationale:").wait_for()
+    assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
 
 
 class Polls:

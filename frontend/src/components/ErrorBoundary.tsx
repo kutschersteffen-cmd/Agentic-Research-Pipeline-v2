@@ -5,6 +5,8 @@ interface State { error: Error | null }
 interface Props {
   children: ReactNode;
   resetKey?: unknown;
+  /** Called when "Try again" (or a change of address) clears an error, before the screen is rendered again. */
+  onReset?: () => void;
 }
 
 /** Catches a crash in one screen, shows what happened with "Try again", and leaves the rest of the app standing.
@@ -26,6 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidUpdate(prevProps: Props) {
     if (this.state.error && prevProps.resetKey !== this.props.resetKey) {
+      this.props.onReset?.();
       this.setState({ error: null });
     }
   }
@@ -44,7 +47,9 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   reset = () => {
-    if (this.state.error) this.setState({ error: null });
+    if (!this.state.error) return;
+    this.props.onReset?.();
+    this.setState({ error: null });
   };
 
   render() {

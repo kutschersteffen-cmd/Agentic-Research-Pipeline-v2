@@ -272,7 +272,7 @@ lazy export in `frontend/src/features/rd_lab/index.ts`, `typedApi`/TanStack Quer
     Theme (label), Flag (the button label), Last 6 scans (`history` mention counts joined with " · "), Burst
     (`burst` to 1 decimal), Sources (non-zero `source_mix` entries in key order as "<key> <n>", joined with " · "),
     Companies (`company_count`), Status (the button label).
-  - No theme at all: "No themes yet. Run a scan above, or turn on the automatic schedule below." Filters leave
+  - No theme at all: "No themes yet. Run a scan below, or turn on the automatic schedule." Filters leave
     none: "No theme matches these filters." Load failure: one `role="alert"` reading "The radar could not be
     loaded: <detail>".
   - Clicking a row or a dot, or Enter on a focused row, selects the theme.
@@ -280,7 +280,7 @@ lazy export in `frontend/src/features/rd_lab/index.ts`, `typedApi`/TanStack Quer
   - h2 = label. A flag line: for `new`, "New this scan: no growth rate until its second scan."; else
     "<Flag> · burst <burst, 1 decimal> · share <share × 100, 1 decimal>% vs <baseline_share × 100, 1 decimal>%
     baseline".
-  - Table "Scan history": columns Scan, Mentions, Share, Burst, one row per `history` entry (share as a percent to
+  - Table "Scan history": columns Scan, Mentions, Share, Burst, one row per `history` entry, newest first like the owner's chosen layout (share as a percent to
     1 decimal, burst to 1 decimal).
   - With a candidate: loads `GET /api/emerging-themes/runs/{run_id}/candidates`, finds `theme_id`, and shows the
     same detail block the expanded candidate row shows today (description, discovery signal, rationale, sources,
@@ -385,7 +385,7 @@ quality <n>%)" and its intro "(role + Risk/Action strength/Evidence-quality — 
 | `theme-context-brief` | AC-25 (evaluator) | "view the candidate" is now the side panel | AC-40 |
 | `failed-run-recovery` | AC-28 (evaluator) | "Thematic universe run" becomes "Theme Builder run" | AC-52 |
 | `showcase-themes-fixes` | AC-44 (unit) | the detail cell moves into the side panel | AC-49 |
-| `showcase-themes-fixes` | AC-53, AC-54, AC-55 (unit) | the per-scan candidates table, "Recent scans" and "Scanning…" go | retired |
+| `showcase-themes-fixes` | AC-53, AC-54, AC-55, AC-56 (unit) | the per-scan candidates table, "Recent scans", "Scanning…", the Novelty column and its "None in your universe" cell go | retired |
 
 `app-robustness` AC-41 (schedule load error) still holds unchanged.
 
@@ -490,12 +490,12 @@ AC-22 worked: `q` W40 share 5/19, W41 9/20, z 18.6842, H ln 2 / ln 5, burst 61.5
 | AC-35 | AC-34 | press `[data-status=rejected]` | table rows r5 only | holdout |
 | AC-36 | AC-35 | press `[data-status=rejected]` again, then `[data-status=promoted]` | the text `No theme matches these filters.` is shown and no row | holdout |
 | AC-37 | AC-30 | read the chart | 5 `circle[data-radar-id]`; `polyline[data-tail=r1]` has 6 points, `[data-tail=r2]` 5, `[data-tail=r5]` 6; no `polyline[data-tail=r3]` | holdout |
-| AC-38 | AC-30 | click row r1 | `aside` "Theme details" shows h2 `Sodium-ion batteries`, the text `Accelerating · burst 73.6 · share 20.0% vs 5.0% baseline`, a table "Scan history" with 6 rows whose last reads `2026-W45`, `20`, `20.0%`, `73.6`, the list items `cell plant`, `grid storage`, and `No candidate yet: this theme has not passed the source and action checks.` | holdout |
+| AC-38 | AC-30 | click row r1 | `aside` "Theme details" shows h2 `Sodium-ion batteries`, the text `Accelerating · burst 73.6 · share 20.0% vs 5.0% baseline`, a table "Scan history" with 6 rows, newest first, whose first reads `2026-W45`, `20`, `20.0%`, `73.6`, the list items `cell plant`, `grid storage`, and `No candidate yet: this theme has not passed the source and action checks.` | holdout |
 | AC-39 | AC-30 | click `circle[data-radar-id=r3]` | the panel h2 is `Solid-state transformers` and it shows `New this scan: no growth rate until its second scan.` | holdout |
 | AC-40 | AC-30 plus candidate stub e2 | click row r2 | the panel shows `Two utilities placed firm orders.`, an input "Reason" and buttons `Promote`, `Reject`, `Disconfirm` | holdout |
 | AC-41 | AC-40, `POST /api/emerging-themes/runs/et1/candidates/e2/reject` stubbed 200 | type `noise` in "Reason", click `Reject` | that POST was sent with body `{"reason": "noise"}`, then `GET /api/emerging-themes/radar` was requested again | holdout |
 | AC-42 | the radar request fails | open `#/emergingThemes` | exactly one `role="alert"`, reading `The radar could not be loaded: boom`; no page error | holdout |
-| AC-43 | radar stub `{"periods": [], "themes": [], "companies": []}` | open `#/emergingThemes` | the text `No themes yet. Run a scan above, or turn on the automatic schedule below.` | holdout |
+| AC-43 | radar stub `{"periods": [], "themes": [], "companies": []}` | open `#/emergingThemes` | the text `No themes yet. Run a scan below, or turn on the automatic schedule.` | holdout |
 | AC-44 | radar stub R | open `#/emergingThemes/r4` | the panel is open with h2 `Industrial heat pumps` | holdout |
 | AC-45 | AC-30, the e2 candidates request fails | click row r2 | exactly one `role="alert"`, reading `Candidates could not be loaded: boom` | holdout |
 | AC-46 | radar stub R | open `#/emergingThemes` | no button `View candidates` and no heading `Recent scans`; headings `Run a scan now` and `Automatic schedule` present (must not change) | holdout |

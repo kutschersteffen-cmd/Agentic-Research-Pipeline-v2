@@ -83,7 +83,7 @@ import type {
 import type { AuthorityDraft, AuthorityRunRequest, AuthorityRunState } from "../types";
 import type { PresentationIn, PresentationRow, PresentationSources, S } from "../types";
 import type { VcExposure, VcFootprint, VcSector, VcLinkRuleIn, VcLinks, VcMaterialFootprint, VcMaterialTree, VcNode, VcPortfolio, VcPriceShock, VcQuantityShock, VcRecipe, VcRecipeIn, VcRecipeList, VcRoutes, VcSearch, VcStatus, VcTree } from "../types";
-import type { RunFailure } from "../types";
+import type { RadarResponse, RunFailure } from "../types";
 import type {
   Dossier,
   DossierItem,
@@ -601,6 +601,7 @@ export const api = {
       `/api/emerging-themes/runs/${encodeURIComponent(runId)}/candidates/${encodeURIComponent(themeId)}/disconfirm`,
       { method: "POST", body: JSON.stringify({ reason }) },
     ),
+  getEmergingThemesRadar: () => request<RadarResponse>("/api/emerging-themes/radar"),
   getEmergingThemesSchedule: () => request<EmergingThemesScheduleConfig>("/api/emerging-themes/schedule"),
   updateEmergingThemesSchedule: (config: EmergingThemesScheduleConfig) =>
     request<EmergingThemesScheduleConfig>("/api/emerging-themes/schedule", {

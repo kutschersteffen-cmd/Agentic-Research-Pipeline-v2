@@ -10,6 +10,7 @@ import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
 import { runItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { AppTopbar } from "./components/AppTopbar";
@@ -297,7 +298,7 @@ function App() {
             ))}
           </nav>
         )}
-        <ErrorBoundary resetKey={route}>
+        <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
         {active === "home" && <StartPage />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
@@ -313,7 +314,7 @@ function App() {
         {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path) => sendToArgus("argus", path)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
         {active === "taxonomy" && route.params[0] !== "authority" && <TaxonomyLibrary onUseInTheme={sendToTheme} />}
-        {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} />}
+        {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
         {active === "designStrategy" && <DesignStrategy />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
