@@ -43,6 +43,6 @@
 .ask-panel-form input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .ask-panel-form button { height: 38px; margin: 0; }
 
-.argus-head-icon + h1 { margin-right: auto; }
+.argus-start .argus-head h1 { margin-right: auto; } /* the title stays on the content edge; icon and actions sit to its right */
 .argus-head-actions a.button-link.secondary { background: transparent; color: var(--accent); border: 1px solid var(--panel-border-strong); }
 .argus-head-actions a.button-link.secondary:hover { background: var(--accent-tint); }
