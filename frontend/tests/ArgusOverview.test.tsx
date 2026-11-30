@@ -35,13 +35,21 @@ afterEach(() => {
 describe("Argus tab row", () => {
   it("lists the six tabs in order and marks the one the route names", () => {
     render(<WorkspaceRow hash="#/argus/ledger/rwe" />);
-    const nav = screen.getByRole("navigation", { name: "Argus screens" });
+    const nav = screen.getByRole("navigation", { name: "Argus" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Overview", "#/argus"], ["New extraction", "#/argus/new"], ["Research Desk", "#/argus/desk"],
       ["Company ledger", "#/argus/ledger"], ["Walkthrough", "#/argusWalkthrough"], ["Extraction settings", "#/argus/settings"],
     ]);
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Company ledger"]);
+  });
+});
+
+describe("Argus tab row on the Research Desk", () => {
+  it("marks Research Desk when the row is forced onto a desk route", () => {
+    render(<WorkspaceRow argus hash="#/argus/desk/7" />);
+    const links = within(screen.getByRole("navigation", { name: "Argus" })).getAllByRole("link");
+    expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Research Desk"]);
   });
 });
 

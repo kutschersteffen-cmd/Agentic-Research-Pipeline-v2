@@ -74,7 +74,7 @@ def test_reviewer_field_returns_after_sign_out(page):
 @pytest.mark.parametrize("width", [1440, 900])
 def test_ac3_row_aligns_with_content(page, width):
     _open(page, "/#/argus", width, 900)
-    row = page.get_by_role("navigation", name="Argus screens").get_by_role("link").first.bounding_box()
+    row = page.get_by_role("navigation", name="Argus", exact=True).get_by_role("link").first.bounding_box()
     # Argus Start's page head begins with the workspace drawing, left of the title (owner, 2026-11-30): the head is the content edge
     h1 = page.locator(".argus-head").first.bounding_box()
     assert abs(row["x"] - h1["x"]) <= 1, (row, h1)
@@ -82,7 +82,7 @@ def test_ac3_row_aligns_with_content(page, width):
 
 def test_ac3b_row_gutter_phone(page):
     _open(page, "/#/argus", 390, 844)
-    row = page.get_by_role("navigation", name="Argus screens").get_by_role("link").first.bounding_box()
+    row = page.get_by_role("navigation", name="Argus", exact=True).get_by_role("link").first.bounding_box()
     assert abs(row["x"] - 16) <= 1, row
 
 
@@ -128,7 +128,7 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
     assert head.get_by_role("link", name="Walkthrough").count() == 0
     assert head.get_by_role("link", name="XBRL Facts").count() == 0
     assert head.get_by_role("button", name="Start new extraction").count() == 1
-    row = page.get_by_role("navigation", name="Argus screens")
+    row = page.get_by_role("navigation", name="Argus", exact=True)
     assert row.get_by_role("link", name="XBRL Facts").count() == 0
     # Argus target state: Walkthrough is a tab of the Argus row again, next to "How it works" under the intro.
     assert row.get_by_role("link", name="Walkthrough").count() == 1
