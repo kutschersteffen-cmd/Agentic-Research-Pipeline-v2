@@ -97,7 +97,7 @@ def test_ac13_chips_present(page):  # noqa: F811
     _, all_, mine = _chips(page)
     assert all_.get_attribute("aria-pressed") == "true" and mine.get_attribute("aria-pressed") == "false"
     for chip in (all_, mine):
-        assert _box(chip)["height"] == 32 and float(_style(chip, "borderTopLeftRadius")[:-2]) >= 16
+        assert _box(chip)["height"] == 32 and float(_style(chip, "borderTopLeftRadius")[:-2]) == 4  # graphite: no pill shape, 4px chips
     assert page.get_by_role("checkbox", name="Only mine").count() == 0
 
 
