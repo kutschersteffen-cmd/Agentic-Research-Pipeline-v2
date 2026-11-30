@@ -62,7 +62,7 @@ const TABS = [
   { id: "outputs", label: "Outputs" },
   { id: "theme", label: "Theme Builder" },
   { id: "taxonomy", label: "Taxonomies" },
-  { id: "emergingThemes", label: "Emerging Themes" },
+  { id: "emergingThemes", label: "Theme Radar" },
   { id: "themes", label: "Theme dossiers" },
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
@@ -314,9 +314,9 @@ function App() {
         {active === "outputs" && <Outputs />}
         {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path) => sendToArgus("argus", path)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
-        {active === "taxonomy" && route.params[0] !== "authority" && <TaxonomyLibrary onUseInTheme={sendToTheme} />}
+        {active === "taxonomy" && route.params[0] !== "authority" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
-        {active === "designStrategy" && <DesignStrategy />}
+        {active === "designStrategy" && <DesignStrategy canAsk={canAsk} />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
@@ -334,7 +334,7 @@ function App() {
         {active === "engagement" && <EngagementDashboard />}
         {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
-        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
+        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
         {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}

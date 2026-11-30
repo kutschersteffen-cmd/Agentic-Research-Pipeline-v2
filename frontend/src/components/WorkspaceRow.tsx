@@ -24,7 +24,7 @@ export function WorkspaceRow({ hash: at0 }: { hash: string }) {
   return (
     <nav className="ws-row" aria-label={`${w.short ?? w.name} screens`}>
       {links.map(([href, label], i) => (
-        <a key={href} href={href} className={i === 0 ? "ws-row-name" : undefined} aria-current={href === current ? "page" : undefined}>
+        <a key={href} href={href} className={i === 0 && !w.rowLabel ? "ws-row-name" : undefined} aria-current={href === current ? "page" : undefined}>
           {label}
         </a>
       ))}
