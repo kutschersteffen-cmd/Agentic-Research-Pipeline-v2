@@ -189,8 +189,10 @@ export function ArgusResults({ flow }: { flow: Flow }) {
                         {r.kept && <span className="xbrl-sub">kept from the extraction of {r.kept}</span>}
                       </td>
                       <td data-label="Field">
-                        <span className={`argus-mark${r.item ? " argus-mark-await" : ""}`} aria-hidden="true" />
-                        {question.get(r.field) ? <span>{question.get(r.field)} <span className="mono muted">{r.field}</span></span> : r.field}
+                        <span>
+                          <span className={`argus-mark${r.item ? " argus-mark-await" : ""}`} aria-hidden="true" />
+                          {question.get(r.field) ? <>{question.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
+                        </span>
                       </td>
                       <td data-label="Period" className="argus-period">{periodText(r.period)}</td>
                       <td data-label="Value">

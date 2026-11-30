@@ -43,6 +43,8 @@
 }
 .argus-mark-await { background: var(--hi-ink); }
 @media (max-width: 640px) {
+  /* the group header names the company; a row names it only to say it is kept from an earlier run */
+  .argus-results td[data-label="Company"]:not(:has(.xbrl-sub)) { display: none; }
   .data-table.stack-on-phone .argus-group-head { padding: 0; border: 0; background: none; }
   .data-table.stack-on-phone .argus-group-head th { display: flex; justify-content: space-between; padding: var(--s-1_5) 0 0; }
   .argus-group-count { float: none; }
