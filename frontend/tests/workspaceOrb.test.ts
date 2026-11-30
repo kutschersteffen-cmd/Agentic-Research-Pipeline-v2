@@ -60,6 +60,8 @@ test("eo_ac54_55_ask_box", () => {
   assert.match(hub, /const ask = askBox\(w, onAsk !== undefined\);/);
   assert.match(hub, /\{ask && <PinnedAsk about=\{w\.short \?\? w\.name\} canAsk suggestions=\{ASK_SUGGESTIONS\} \/>\}/);
   assert.equal(hub.match(/<Orb place="workspace"/g), null);
+  assert.match(hub, /import \{ PinnedAsk \} from "..\/components\/PinnedAsk";/);
+  assert.doesNotMatch(hub, /hub-ask/);
 });
 
 test("eo_ac56_sends_trimmed", () => {
