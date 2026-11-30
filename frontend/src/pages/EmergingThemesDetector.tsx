@@ -45,6 +45,9 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
   const statusCounts = countBy(themes, (t) => statusGroup(t.status));
   const selected = themes.find((t) => t.radar_id === selectedId) ?? null;
 
+  // `#/emergingThemes/<radar_id>` selects that theme, also when the address changes while the page stays open.
+  useEffect(() => setSelectedId(radarId), [radarId]);
+
   useEffect(() => {
     api.getEmergingThemesSchedule().then(
       (s) => setSchedule(s),
@@ -99,7 +102,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
           ) : radar.isPending ? (
             <p className="muted" role="status">Loading the radar…</p>
           ) : themes.length === 0 ? (
-            <p className="muted">No themes yet. Run a scan above, or turn on the automatic schedule below.</p>
+            <p className="muted">No themes yet. Run a scan below, or turn on the automatic schedule.</p>
           ) : (
             <>
               <div className="radar-filters">

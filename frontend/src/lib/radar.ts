@@ -51,10 +51,10 @@ export function flagLine(t: RadarTheme): string {
 
 // --- chart geometry ---
 
-export const CHART_W = 860;
+const CHART_W = 860;
 const M = { left: 54, right: 28, top: 14, bottom: 38 };
 const PAD = 22; // inside the axes, so a dot at 0 does not sit on a line
-export const THRESHOLDS = [
+const THRESHOLDS = [
   { id: "accelerating", at: 8 },
   { id: "rising", at: 3 },
 ] as const;

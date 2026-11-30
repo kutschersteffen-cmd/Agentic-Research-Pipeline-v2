@@ -5,6 +5,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { dropRadar } from "../src/lib/useRadar";
 import type { RadarResponse, RadarTheme } from "../src/types";
 
 const PERIODS = ["2026-W40", "2026-W41", "2026-W42", "2026-W43", "2026-W44", "2026-W45"];
@@ -148,6 +150,21 @@ describe("Theme Radar page", () => {
 
   it("explains an empty radar", async () => {  // AC-43
     setup({ periods: [], themes: [], companies: [] });
-    expect(await screen.findByText("No themes yet. Run a scan above, or turn on the automatic schedule below.")).toBeTruthy();
+    expect(await screen.findByText("No themes yet. Run a scan below, or turn on the automatic schedule.")).toBeTruthy();
+  });
+
+  it("loads the radar again after a crash and Try again", async () => {  // AC-62
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = { ...R, themes: [{ ...R.themes[0], history: "x" as never }, ...R.themes.slice(1)] };
+    const qc = createQueryClient();
+    vi.spyOn(api, "getEmergingThemesSchedule").mockResolvedValue({ enabled: false, interval_hours: 168, universe_path: null });
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
+    const load = vi.spyOn(api, "getEmergingThemesRadar").mockResolvedValueOnce(broken).mockResolvedValue(R);
+    render(<QueryClientProvider client={qc}><ErrorBoundary onReset={() => dropRadar(qc)}><EmergingThemesDetector /></ErrorBoundary></QueryClientProvider>);
+    await screen.findByText("This screen stopped working");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(rowIds()).toEqual(["r1", "r2", "r3", "r4", "r5"]));
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("This screen stopped working")).toBeNull();
   });
 });
