@@ -1,58 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { FileLink } from "../components/FileLink";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
 import { WalkthroughLink } from "../components/WalkthroughLink";
-import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, keptRuns, notInRun, onlyNeedsYou, periodText, readEach, resultRows, walkTalkLine, type ResultRow } from "../lib/argusFlow";
-import { errorDetail } from "../lib/barrier";
-import type { ArgusFlow as Flow, DataPointSchema, ExtractionRecord, ReviewDecision, ReviewItem, TransitionPlanIndicatorDef } from "../types";
+import { decisionOptions, detailHref } from "../lib/argusDetail";
+import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, onlyNeedsYou, periodText, walkTalkLine } from "../lib/argusFlow";
+import type { ArgusFlow as Flow, DataPointSchema, TransitionPlanIndicatorDef } from "../types";
+import { citationSource } from "../lib/citationSource";
+import { useResultRows, type Row } from "./argusResultsData";
 
-const VALUE_LABELS = { approve: "Approve", correct: "Edit", reject: "Reject" } as const;
-// A not-found value is either right (approve: confirmed not disclosed) or wrong (correct: the value the source gives).
-const NOT_FOUND_LABELS = { approve: "Confirm not disclosed", correct: "Enter value" } as const;
-const CONFLICT_LABELS = { reject: "Keep accepted", approve: "Accept new" } as const;
-const PAGE = 500;
 /** The row a "How was this found?" link belongs to, named for a screen reader. */
 const walkRow = (r: { field: string; period?: string | null; company: string }) => [r.field, r.period, r.company].filter(Boolean).join(", ");
-
-/** A result row and the run it is reviewed in; `kept` is the date of the earlier run a skipped company's values come from. */
-type Row = ResultRow & { runId: string; kept?: string };
-
-/** One run's value rows, its records and its decisions. */
-async function runRows(runId: string): Promise<{ rows: ResultRow[]; records: ExtractionRecord[]; decisions: Record<string, ReviewDecision> }> {
-  const [results, open, review] = await Promise.all([
-    allResults(runId),
-    api.listReviewItems(runId),
-    api.getExtractionReviewDecisions(runId) as Promise<{ decisions: Record<string, ReviewDecision> }>,
-  ]);
-  // shortcut: Financials and TNFD records have no per-field rows here; their values are reviewed in the Review Queue until a later slice
-  return { rows: resultRows(results.filter((r) => Array.isArray(r.fields)), open.items as ReviewItem[]), records: results, decisions: review.decisions };
-}
-
-/** Every result of the run: the endpoint returns at most a page at a time, and a flow may hold thousands of companies. */
-async function allResults(runId: string): Promise<ExtractionRecord[]> {
-  const out: ExtractionRecord[] = [];
-  for (;;) {
-    const page = (await api.getExtractionResults(runId, out.length, PAGE)) as { total: number; results: ExtractionRecord[] };
-    out.push(...page.results);
-    if (page.results.length === 0 || out.length >= page.total) return out;
-  }
-}
 
 /** Step 5: every value of the flow's run with its decision; what needs a person first, decided in place. */
 export function ArgusResults({ flow }: { flow: Flow }) {
   const runId = flow.run_id!;
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [inRun, setInRun] = useState<Set<string>>(new Set());
-  const [decisions, setDecisions] = useState<Record<string, Record<string, ReviewDecision>>>({});
+  const { rows, inRun, decisions, error, earlierFailed, records, load } = useResultRows(flow);
   const [mineOnly, setMineOnly] = useState(false);
   const [source, setSource] = useState<ActiveSource | null>(null);
   /** The row whose source is open: marked in the list by its background. */
   const [selected, setSelected] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [earlierFailed, setEarlierFailed] = useState<string[]>([]);
-  const [records, setRecords] = useState<ExtractionRecord[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const [indicators, setIndicators] = useState<TransitionPlanIndicatorDef[] | null>(null);
   const choice = flow.schema_choice;
@@ -64,36 +32,6 @@ export function ArgusResults({ flow }: { flow: Flow }) {
     if (transitionPlan) api.getTransitionPlanIndicators().then(setIndicators, () => setIndicators(null));
   }, [choice?.kind, choice?.schema_id, choice?.version, transitionPlan]);
 
-  const kept = keptRuns(flow.companies, flow.repeat, flow.repeat_rows);
-  const keptKey = JSON.stringify(kept);
-  const load = useCallback(async () => {
-    try {
-      const earlier = JSON.parse(keptKey) as typeof kept;
-      // a company set to "Skip, keep earlier results" has its values in its earlier run, and is reviewed there;
-      // each earlier run is read once, however many of its companies are kept
-      const runs = [...new Set(earlier.map((k) => k.run_id))];
-      const [current, earlierRead] = await Promise.all([runRows(runId), readEach(runs, runRows)]);
-      const keptRows = earlierRead.loaded.map((l) => ({ ...l.value, runId: l.runId }));
-      setEarlierFailed(earlierRead.failed);
-      const keptFrom = new Map(earlier.map((k) => [`${k.run_id}/${k.company_id}`, k.date]));
-      const all: Row[] = [
-        ...current.rows.map((r) => ({ ...r, runId })),
-        ...keptRows.flatMap((k) => k.rows.flatMap((r) => {
-          const date = keptFrom.get(`${k.runId}/${r.companyId}`);
-          return date ? [{ ...r, runId: k.runId, kept: date }] : [];
-        })),
-      ];
-      setRows([...all.filter((r) => r.item), ...all.filter((r) => !r.item)]);
-      setInRun(new Set(current.records.map((r) => r.company_id)));
-      setRecords(current.records.filter((r) => Array.isArray(r.fields)));
-      setDecisions(Object.fromEntries([[runId, current.decisions], ...keptRows.map((k) => [k.runId, k.decisions])]));
-    } catch (e) {
-      setError(errorDetail(e as Error));
-    }
-  }, [runId, keptKey]);
-  useEffect(() => {
-    void load();
-  }, [load]);
   // the viewer opens below the table: bring it into view, or the click looks like it did nothing
   useEffect(() => {
     if (source) document.querySelector(".argus-results .source-panel")?.scrollIntoView({ block: "nearest" });
@@ -114,13 +52,8 @@ export function ArgusResults({ flow }: { flow: Flow }) {
     setSource(s);
   };
   const open = (r: Row) => {
-    const c = r.citation!;
-    showSource(r, {
-      title: `${c.source_filename}${c.page ? ` — p. ${c.page}` : ""}`,
-      src: `${api.documentRawUrl(c.company_id!, c.doc_type, c.source_filename!)}${c.page ? `#page=${c.page}` : ""}`,
-      quote: c.quote,
-      page: c.page, // the cited page as an image, the quote boxed on it
-    });
+    const src = citationSource(r.citation);
+    if (src) showSource(r, src);
   };
 
   return (
@@ -215,12 +148,11 @@ export function ArgusResults({ flow }: { flow: Flow }) {
                             item={r.item}
                             onDone={() => void load()}
                             onOpenSource={(s) => showSource(r, s)}
-                            extra={r.walkthrough ? <WalkthroughLink href={r.walkthrough} row={walkRow(r)} /> : undefined}
-                            labels={r.companyLevel ? undefined : r.accepted !== undefined ? CONFLICT_LABELS : r.notFound ? NOT_FOUND_LABELS : VALUE_LABELS}
-                            choices={r.companyLevel ? undefined : r.accepted !== undefined ? ["reject", "approve"]
-                              : r.notFound ? ["approve", "correct"] : ["approve", "correct", "reject"]}
+                            extra={<>{!r.companyLevel && <a className="argus-detail-link" href={detailHref(flow.flow_id, r.key)}>Review →</a>}{r.walkthrough && <WalkthroughLink href={r.walkthrough} row={walkRow(r)} />}</>}
+                            {...decisionOptions(r)}
                           />
                         ) : decisions[r.runId]?.[r.key] ? decisionLabel(decisions[r.runId][r.key]) : "No review needed"}
+                        {!r.item && !r.companyLevel && <a className="argus-detail-link" href={detailHref(flow.flow_id, r.key)}>Details →</a>}
                         {r.walkthrough && !r.item && <WalkthroughLink href={r.walkthrough} row={walkRow(r)} />}
                       </td>
                     </tr>

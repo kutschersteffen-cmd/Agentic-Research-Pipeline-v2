@@ -120,7 +120,7 @@ export function appliedChecks(ctx: CheckCtx, omit: StepCategory[] = []): CheckSt
   const mine = ctx.decisions[ctx.decisions.length - 1];
   steps.push({
     id: "you", category: "YOU", state: ctx.state === "final" || ctx.state === "second_done" ? "pass" : "open",
-    text: mine ? `${DECIDED[mine.decision]}${mine.role ? ` by ${mine.role}` : ""}.` : "Waiting for your decision.",
+    text: mine ? `${DECIDED[mine.decision]}${mine.role ? ` by ${mine.role}` : ""}.` : ctx.state === "final" ? "No review needed." : "Waiting for your decision.",
   });
   return steps.filter((s) => !omit.includes(s.category));
 }

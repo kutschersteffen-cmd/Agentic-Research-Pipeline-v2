@@ -37,6 +37,21 @@ interface Props {
   onClose: () => void;
 }
 
+/**
+ * Brings the cited text to the middle of the panel. On the Argus detail page the panel is sticky and scrolls inside itself,
+ * so only the panel scrolls there; scrollIntoView would also move the whole page away from the value being reviewed.
+ */
+function centreMark(el: HTMLElement | null | undefined) {
+  if (!el) return;
+  const panel = el.closest<HTMLElement>(".argus-detail .source-panel");
+  if (!panel) {
+    void el.scrollIntoView({ block: "center" });
+    return;
+  }
+  const shift = el.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientHeight / 2;
+  panel.scrollTop += shift;
+}
+
 /** The right-hand pane of the review split-screen: the original source
  * document (PDF/xlsx/HTML, streamed through the same backend endpoint
  * InspectorModal uses), scrolled to the citation's page via the URL's
@@ -99,7 +114,7 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
 
   // A block body: scrollIntoView() returns a promise in current Chrome, and whatever an effect returns is called as its clean-up.
   useEffect(() => {
-    void markRef.current?.scrollIntoView({ block: "center" });
+    centreMark(markRef.current);
   }, [text]);
 
   function goTo(page: number) {
@@ -202,7 +217,7 @@ function PageView({ rawUrl, page, mark }: { rawUrl: string; page: number; mark?:
           <div
             key={i}
             aria-hidden="true"
-            ref={i === 0 ? (el) => void el?.scrollIntoView({ block: "center" }) : undefined}
+            ref={i === 0 ? centreMark : undefined}
             className="source-page-box"
             style={{ left: `${b.l * 100}%`, top: `${b.t * 100}%`, width: `${(b.r - b.l) * 100}%`, height: `${(b.b - b.t) * 100}%` }}
           />

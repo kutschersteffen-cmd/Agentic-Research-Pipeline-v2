@@ -1,0 +1,161 @@
+import { useEffect, useState } from "react";
+import { api } from "../api/client";
+import { CompanyRail } from "../components/argus/CompanyRail";
+import { FieldFlow, type FlowCard } from "../components/argus/FieldFlow";
+import { ReviewDock } from "../components/argus/ReviewDock";
+import { ReviewControls, decisionLabel } from "../components/ReviewControls";
+import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
+import { cardLine, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies } from "../lib/argusDetail";
+import { flowHref } from "../lib/argusFlow";
+import { appliedChecks, type CheckStep } from "../lib/checkLabels";
+import { citationSource } from "../lib/citationSource";
+import { routedSentences } from "../lib/routeReasons";
+import type { ArgusFlow as Flow, ItemContext } from "../types";
+import { useResultRows } from "./argusResultsData";
+
+const go = (href: string) => {
+  window.location.hash = href;
+};
+
+/** #/argus/<flow>/5/<item key>: one value with its company's whole flow, the checks applied to it and its source document. */
+export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) {
+  const { rows, decisions, error, allRecords, load } = useResultRows(flow);
+  const [source, setSource] = useState<ActiveSource | null>(null);
+  const [ctx, setCtx] = useState<ItemContext | null>(null);
+  const [step, setStep] = useState<string | null>(null);
+  const row = rows?.find((r) => r.key === itemKey) ?? null;
+  const found = row ? fieldOf(allRecords, row.runId, row.companyId, itemKey) : null;
+  const { runId, hasItem, companyLevel } = { runId: row?.runId, hasItem: !!row?.item, companyLevel: !!row?.companyLevel };
+  const firstSource = citationSource(row?.citation);
+
+  // a new value: its own source in the panel, its own context for the checks
+  useEffect(() => {
+    setStep(null);
+    setCtx(null);
+    setSource(firstSource);
+    if (!runId || !hasItem || companyLevel) return;
+    let live = true;
+    api.getItemContext(runId, itemKey).then((c) => live && setCtx(c), () => undefined);
+    return () => {
+      live = false;
+    };
+    // firstSource is rebuilt on every render; the row it comes from is named by these three
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemKey, runId, hasItem, companyLevel, !!row]);
+
+  // moving on must not leave the selected card scrolled out of view
+  useEffect(() => {
+    document.querySelector(".field-card[aria-current]")?.scrollIntoView({ block: "nearest" });
+  }, [itemKey, !!row, !!source]);
+
+  const next = rows ? neighbourKey(rows, itemKey, 1) : null;
+  const prev = rows ? neighbourKey(rows, itemKey, -1) : null;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, dialog, [contenteditable]")) return;
+      const decide = { a: "approve", e: "correct", r: "reject" }[e.key.toLowerCase()];
+      if (e.key.toLowerCase() === "j" && next) go(detailHref(flow.flow_id, next));
+      else if (e.key.toLowerCase() === "k" && prev) go(detailHref(flow.flow_id, prev));
+      else if (decide) document.querySelector<HTMLElement>(`.review-dock [data-decision="${decide}"]`)?.click();
+      else if (e.key === "Escape") setSource(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [next, prev, flow.flow_id]);
+
+  const back = <a className="argus-detail-back" href={flowHref(flow.flow_id, 5)}>← Results</a>;
+  if (!rows) return error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>;
+  if (!row || row.companyLevel)
+    return (
+      <section className="argus-detail" aria-label="Value detail">
+        <p>{back}</p>
+        <p className="muted" role="note">{row ? `${row.company} stopped before its values were extracted. Decide it in the list.` : "This value is not in the flow's run (any more). Go back to the results."}</p>
+      </section>
+    );
+
+  const decision = decisions[row.runId]?.[row.key];
+  const derived: ItemContext | null = found
+    ? ({ value: found.field, failed_checks: [], route_reasons: found.field.route_reasons ?? [], corrections: found.field.corrections ?? [], conflict: null, confidence: null,
+        state: row.item ? "pending" : "final", decisions: decision ? [decision] : [], field_names: found.record.field_names } as unknown as ItemContext)
+    : null;
+  const steps = ctx || derived ? appliedChecks((ctx ?? derived)!) : [];
+  const open = rows.filter((r) => r.item).length;
+  const siblings = rows.filter((r) => r.runId === row.runId && r.companyId === row.companyId && !r.companyLevel);
+  const cards: FlowCard[] = siblings.map((r) => {
+    const f = fieldOf(allRecords, r.runId, r.companyId, r.key)?.field;
+    const c = r.citation;
+    const d = decisions[r.runId]?.[r.key];
+    return {
+      key: r.key, label: r.period ? `${r.field} · ${r.period}` : r.field, value: r.value, open: !!r.item,
+      line: f ? cardLine(f, !!r.item, d ? decisionLabel(d) : "no review needed") : r.item ? "needs you" : "no review needed",
+      passage: c?.quote ?? null, passageLabel: c ? `PASSAGE · ${c.grounded ? (c.page ? `p. ${c.page}` : "no page") : "no grounded page"}` : "PASSAGE",
+      passageLine: f ? passageLine(f, c) : "", passageBad: !!c && !c.grounded,
+    };
+  });
+  const pick = (s: CheckStep) => {
+    setStep(s.id);
+    const src = citationSource(s.citation);
+    if (src) setSource(src);
+  };
+  const why = ctx ? routedSentences(ctx.route_reasons) : null;
+  const { labels, choices } = decisionOptions(row);
+
+  return (
+    <section className="argus-detail" aria-label="Value detail">
+      <div className="argus-detail-bar">
+        {back}
+        <span className="argus-detail-crumb">{row.company} / <strong>{row.field}</strong>{row.period ? ` · ${row.period}` : ""}</span>
+        <span className="argus-detail-pos">{open} of {rows.length} open</span>
+        <button type="button" aria-label="Previous value" disabled={!prev} onClick={() => prev && go(detailHref(flow.flow_id, prev))}>↑</button>
+        <button type="button" aria-label="Next value" disabled={!next} onClick={() => next && go(detailHref(flow.flow_id, next))}>↓</button>
+      </div>
+      <div className={`argus-detail-grid${source ? " argus-detail-grid-source" : ""}`}>
+        <CompanyRail companies={railCompanies(rows, allRecords)} currentId={`${row.runId}/${row.companyId}`} onOpen={(c) => go(detailHref(flow.flow_id, c.firstKey))} />
+        <div className="argus-detail-main">
+          <p className="argus-detail-summary">
+            {siblings.length} {siblings.length === 1 ? "value" : "values"} · <span className="await-text">{siblings.filter((r) => r.item).length} need you</span> · click a value to review it here
+          </p>
+          <FieldFlow
+            company={row.company}
+            cards={cards}
+            selectedKey={row.key}
+            onSelect={(k) => go(detailHref(flow.flow_id, k))}
+            onPassage={(k) => {
+              const src = citationSource(siblings.find((r) => r.key === k)?.citation);
+              if (src) setSource(src);
+            }}
+          />
+          <ReviewDock
+            waiting={!!row.item}
+            kicker={row.item ? "NEEDS YOU" : decision ? "DECIDED" : "NO REVIEW NEEDED"}
+            question={questionFor(row)}
+            steps={steps}
+            why={why}
+            selectedStep={step}
+            onSelectStep={pick}
+          >
+            {row.item ? (
+              <ReviewControls
+                key={`${row.runId}/${row.key}`}
+                runId={row.runId}
+                itemKey={row.key}
+                item={row.item}
+                labels={labels}
+                choices={choices}
+                onOpenSource={setSource}
+                onDone={() => {
+                  // the list is reloaded first, so the value just decided is no longer shown as open when the page moves on
+                  void load().then(() => go(next ? detailHref(flow.flow_id, next) : flowHref(flow.flow_id, 5)));
+                }}
+              />
+            ) : (
+              <span className="muted">{decision ? decisionLabel(decision) : "No review needed"}</span>
+            )}
+          </ReviewDock>
+        </div>
+        {source && <SourcePanel source={source} onClose={() => setSource(null)} />}
+      </div>
+      <p className="argus-detail-keys muted">J / K next · A approve · E edit · R reject (then Submit) · Esc closes the panel</p>
+    </section>
+  );
+}

@@ -4,14 +4,14 @@ const MARK = { pass: "✓", warn: "⚠", block: "✕", open: "●" } as const;
 const WORD = { pass: "passed", warn: "warning", block: "blocking", open: "open" } as const;
 
 /** The checks applied to one value: state, category and one sentence each. A step with a quote can be clicked to show it in the source panel. */
-export function CheckList({ steps, onSelect, selectedId }: { steps: CheckStep[]; onSelect?: (s: CheckStep) => void; selectedId?: string | null }) {
+export function CheckList({ steps, onSelect, selectedId, head = true }: { steps: CheckStep[]; onSelect?: (s: CheckStep) => void; selectedId?: string | null; head?: boolean }) {
   if (steps.length === 0) return null;
   const n = stepCounts(steps);
   return (
     <div className="check-list">
-      <p className="check-list-head">
+      {head && <p className="check-list-head">
         <span className="check-count-pass">{n.pass} ✓</span> · <span className="check-count-warn">{n.warn} ⚠</span> · {n.block > 0 && <><span className="check-count-block">{n.block} ✕</span> · </>}{n.total} {n.total === 1 ? "check" : "checks"}
-      </p>
+      </p>}
       <ol aria-label="Checks applied to this value">
         {steps.map((s) => {
           const body = (
