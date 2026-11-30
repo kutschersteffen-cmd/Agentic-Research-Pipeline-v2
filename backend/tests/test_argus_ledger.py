@@ -33,13 +33,14 @@ def _run(store, run_id, created, fields, company_id="rwe", name="RWE", ticker="R
 
 
 def _review(store, run_id, field, decision, corrected=None):
+    """`corrected` is the value, or the whole `corrected_value` dict as the review form sends it."""
     key = f"{IK}:{field['field_id']}:{field['period_end']}"
     store.append_review_item(run_id, {"item_key": key, "issuer_key": IK, "company_id": "rwe", "name": "RWE", "run_id": run_id,
                                      "field_id": field["field_id"], "period_end": field["period_end"], "field": field})
     if decision:
         row = {"item_key": key, "decision": decision, "decided_at": "t", "user_id": "x"}
         if corrected is not None:
-            row["corrected_value"] = {"value": corrected}
+            row["corrected_value"] = corrected if isinstance(corrected, dict) else {"value": corrected}
         store.append_decision_row(run_id, row)
 
 
@@ -136,3 +137,13 @@ def test_values_that_cannot_be_put_in_one_unit_keep_their_unit_and_have_no_chang
     [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
     assert row["values"] == {"2024": 72.3, "2025": 11887}
     assert row["change"] is None
+
+
+def test_a_correction_as_the_review_form_sends_it(env):
+    client, store = env
+    wrong_year = _unit(10000, 2024, "EUR million", 10e9, "EUR") | {"route": "review"}
+    _run(store, "r", "2026-11-01T00:00:00+00:00", [wrong_year, _field(11887, 2025)])
+    # the form sends text: the value as "11,320", the period of the value it was read from corrected to 2023
+    _review(store, "r", wrong_year, "correct", {"value": "11,320", "unit": "EUR million", "period_end": "2023-12-31"})
+    [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
+    assert row["values"] == {"2023": 11320, "2025": 11887}

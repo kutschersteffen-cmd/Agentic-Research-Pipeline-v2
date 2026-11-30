@@ -39,6 +39,19 @@ describe("Argus company ledger", () => {
     expect(within(box).getAllByRole("link", { name: "Open" }).map((a) => a.getAttribute("href"))).toEqual(["#/review/extraction/r2", "#/review/extraction/r1"]);
   });
 
+  it("shows a transition-plan indicator's question beside its id, after the figures", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, rows: [
+      { field: "A_headline_1", values: { "2025": true }, change: null, last_run: "29 Nov" },
+      LEDGER.rows[0],
+    ] });
+    vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([{ identifier: "A_headline_1", question: "Does the company report an absolute target?" }] as never);
+    render(<ArgusLedger companyId="rwe" />);
+    const cell = await screen.findByText(/Does the company report an absolute target\?/);
+    expect(cell.textContent).toContain("A_headline_1");
+    const names = within(screen.getByRole("table", { name: "Approved values over time" })).getAllByRole("row").slice(1).map((r) => r.children[0].textContent);
+    expect(names[0]).toBe("Total capex");
+  });
+
   it("downloads the table as CSV with field, the years, change and last_run in the first line", async () => {
     vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
     let blob: Blob | undefined;

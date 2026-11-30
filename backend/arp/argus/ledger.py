@@ -8,13 +8,13 @@ from typing import NamedTuple
 from pydantic import BaseModel
 
 from arp.argus.rows import run_label
+from arp.checks.numeric import parse_number
 from arp.job_runtime.review_queue import effective_decisions
 from arp.schemas.common import RunManifest
 from arp.schemas.review import results_field_key
 from arp.storage.run_store import RunStore
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-_GAP = object()
 
 
 class LedgerRow(BaseModel):
@@ -56,17 +56,23 @@ class _Cell(NamedTuple):
     canonical_unit: str | None
 
 
-def _approved_value(record: dict, f: dict, decided: dict[str, dict], queued: set[str], decided_keys: set[str]):
-    """The accepted value of a field, or `_GAP` while no person has accepted it (or it never had a value)."""
+def _accepted_field(record: dict, f: dict, decided: dict[str, dict], queued: set[str], decided_keys: set[str]) -> dict | None:
+    """The field as a person accepted it (an edit or correction merged over it), or None while nobody has accepted it."""
     key = results_field_key(record, f)
-    if f.get("route") in ("review", "hold") or key in queued or key in decided_keys:
-        d = decided.get(key)
-        if not d or d.get("decision") not in ("approve", "edit", "correct"):
-            return _GAP
-        if d["decision"] == "approve":
-            return f.get("value", _GAP)
-        return (d.get("corrected_value") or d.get("edited_value") or {}).get("value", _GAP)
-    return f.get("value", _GAP)
+    if f.get("route") not in ("review", "hold") and key not in queued and key not in decided_keys:
+        return f  # never needed review
+    d = decided.get(key)
+    if not d or d.get("decision") not in ("approve", "edit", "correct"):
+        return None
+    if d["decision"] == "approve":
+        return f
+    edit = d.get("corrected_value") or d.get("edited_value") or {}
+    merged = {**f, **{k: v for k, v in edit.items() if k in ("value", "unit", "period_end")}}
+    if "value" in edit:  # the old conversion belonged to the replaced value
+        merged["canonical_value"] = merged["canonical_unit"] = None
+        if isinstance(edit["value"], str) and _is_number(f.get("value")) and (n := parse_number(edit["value"])) is not None:
+            merged["value"] = int(n) if n.is_integer() else n  # the review form sends numbers as text
+    return merged
 
 
 def _run_values(run_store: RunStore, run_id: str, company_id: str):
@@ -78,12 +84,11 @@ def _run_values(run_store: RunStore, run_id: str, company_id: str):
         if str(record.get("company_id", "")).lower() != company_id.lower():
             continue
         for f in record.get("fields", []):
-            value = _approved_value(record, f, decided, queued, decided_keys)
-            if value is _GAP or value is None or not f.get("period_end"):
+            a = _accepted_field(record, f, decided, queued, decided_keys)
+            if a is None or a.get("value") is None or not a.get("period_end"):
                 continue
-            replaced = value is not f.get("value")  # a corrected value: the canonical value is the old one's
-            yield (f["field_id"], f.get("field_name") or f["field_id"], str(f["period_end"])[:4], value, f.get("unit"),
-                   None if replaced else f.get("canonical_value"), None if replaced else f.get("canonical_unit"))
+            yield (a["field_id"], a.get("field_name") or a["field_id"], str(a["period_end"])[:4], a["value"], a.get("unit"),
+                   a.get("canonical_value"), a.get("canonical_unit"))
 
 
 def _change(last, before) -> str | None:

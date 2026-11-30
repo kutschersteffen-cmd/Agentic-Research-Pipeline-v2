@@ -53,6 +53,14 @@ function download(l: Ledger) {
 
 function LedgerTable({ ledger }: { ledger: Ledger }) {
   const years = ledgerYears(ledger);
+  const [questions, setQuestions] = useState<Map<string, string>>(new Map());
+  // a transition-plan indicator's field name is its id: Results shows its question, and so does the ledger
+  useEffect(() => {
+    let live = true;
+    api.getTransitionPlanIndicators().then((l) => { if (live) setQuestions(new Map(l.map((i) => [i.identifier, i.question]))); }, () => {});
+    return () => { live = false; };
+  }, []);
+  const rows = [...ledger.rows].sort((a, b) => Number(questions.has(a.field)) - Number(questions.has(b.field))); // the figures first
   return (
     <section className="card argus-ledger-values" aria-labelledby="ledger-values">
       <h2 id="ledger-values">Approved values over time</h2>
@@ -71,9 +79,9 @@ function LedgerTable({ ledger }: { ledger: Ledger }) {
               </tr>
             </thead>
             <tbody>
-              {ledger.rows.map((r) => (
+              {rows.map((r) => (
                 <tr key={r.field}>
-                  <td className="argus-ledger-field">{r.field}</td>
+                  <td className="argus-ledger-field">{questions.get(r.field) ? <>{questions.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}</td>
                   {years.map((y) => {
                     const open = r.values[y] === null || r.values[y] === undefined;
                     return <td key={y} className={open ? "num await-text" : "num mono"}>{cellText(r.values[y])}</td>;
