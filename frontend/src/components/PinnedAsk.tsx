@@ -11,7 +11,7 @@ import { AskCard } from "./AskCards";
 export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAsk: boolean; suggestions: string[] }) {
   const [asks, setAsks] = useState<AgentAsk[]>([]);
   const [asking, setAsking] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [text, setText] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const threadId = asks.at(-1)?.thread_id ?? null;
@@ -31,7 +31,7 @@ export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAs
       setAsks((xs) => [...xs, a]);
       setText("");
     } catch (e) {
-      setError(askErrorText(e));
+      setError({ question: q, text: askErrorText(e) });
     } finally {
       setAsking(null);
     }
@@ -43,7 +43,7 @@ export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAs
         <span className="ask-panel-dot" aria-hidden="true" />
         <div>
           <h2>Ask ARP</h2>
-          <p className="muted">about {about} · stays in view while you scroll</p>
+          <p className="muted">about {about}</p>
         </div>
         {threadId && <a href={`#/agent/ask/${encodeURIComponent(threadId)}`}>Open thread</a>}
       </header>
@@ -74,7 +74,12 @@ export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAs
             <p className="ask-card muted" role="status">Working…</p>
           </div>
         )}
-        {error && <p className="error-text" role="alert">{error}</p>}
+        {error && (
+          <div className="ask-turn">
+            <p className="ask-question">{error.question}</p>
+            <p className="error-text" role="alert">{error.text}</p>
+          </div>
+        )}
       </div>
       <form
         className="ask-panel-form"

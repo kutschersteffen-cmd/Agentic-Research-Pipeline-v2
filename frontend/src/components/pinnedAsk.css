@@ -17,12 +17,11 @@
 
 .ask-panel {
   position: sticky;
-  top: calc(var(--topbar-h) + 44px + var(--s-4)); /* under the top bar and the workspace row */
+  top: calc(var(--topbar-h) + var(--s-4)); /* under the top bar; the workspace row scrolls away */
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--topbar-h) - 44px - var(--s-8));
-  min-height: 420px;
-  max-height: 820px;
+  /* The panel starts ~330px down on load, so the question box must fit in the first screen from there. */
+  height: clamp(420px, calc(100vh - 360px), 820px);
   background: var(--panel);
   border: 1px solid var(--panel-border-strong);
   border-radius: var(--r-lg);

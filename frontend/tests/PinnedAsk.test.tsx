@@ -40,12 +40,13 @@ describe("PinnedAsk", () => {
     expect(screen.getByRole("link", { name: "Open thread" }).getAttribute("href")).toBe("#/agent/ask/t1");
   });
 
-  it("says so when the request fails, and keeps the question box usable", async () => {
+  it("says so when the request fails, shows the question, and keeps the question box usable", async () => {
     vi.spyOn(api, "agentPost").mockRejectedValue(new Error("500: boom"));
     render(<PinnedAsk about="Argus" canAsk suggestions={[]} />);
     fireEvent.change(screen.getByLabelText("Ask about Argus"), { target: { value: "Q?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByText("Q?", { selector: "p.ask-question" })).toBeTruthy();
     expect((screen.getByLabelText("Ask about Argus") as HTMLInputElement).disabled).toBe(false);
   });
 

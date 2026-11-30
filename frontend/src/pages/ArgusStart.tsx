@@ -56,10 +56,11 @@ export function ArgusNew({ preset }: { preset: string | null }) {
   );
 }
 
+// Questions Ask ARP's tools can answer today (issues, outputs and portfolio data); it cannot see review state or steps.
 const ASK_SUGGESTIONS = [
-  "Which companies still have unreviewed values?",
-  "Why are some values not grounded?",
-  "Which extractions are waiting at the Extract step?",
+  "Which extracted values are blocked by a data check?",
+  "Which Argus runs failed?",
+  "Which outputs has nothing used yet?",
 ];
 
 /** #/argus: the five-step process, the team's Argus runs and what waits on a person. */
