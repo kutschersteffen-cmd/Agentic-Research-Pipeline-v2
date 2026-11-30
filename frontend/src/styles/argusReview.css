@@ -100,7 +100,7 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
   .argus-results td[data-label="Company"]:not(:has(.xbrl-sub)) { display: none; }
   .data-table.stack-on-phone .argus-group-head { padding: 0; border: 0; background: none; }
   .data-table.stack-on-phone .argus-group-head th { display: flex; justify-content: space-between; padding: var(--s-1_5) 0 0; }
-  .argus-group-count { margin-left: 0; }
+  .argus-group-count { margin-left: var(--s-2); }
 }
 
 /* Argus detail: company rail | the flow with its review dock | the source document. */

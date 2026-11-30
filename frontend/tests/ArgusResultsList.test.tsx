@@ -113,6 +113,18 @@ describe("Argus step 5 list, final layout", () => {
     await waitFor(() => expect(within(document.querySelector(".argus-row-more") as HTMLElement).getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("true"));
   });
 
+  it("moves the highlighted row with J and K", async () => {
+    setup();
+    await screen.findByRole("table", { name: "Extracted values" });
+    const cur = () => document.querySelector("tr[data-cursor]")?.getAttribute("data-row");
+    const first = cur();
+    fireEvent.keyDown(document, { key: "j" });
+    const second = cur();
+    expect(second).not.toBe(first);
+    fireEvent.keyDown(document, { key: "k" });
+    expect(cur()).toBe(first);
+  });
+
   it("filters by company chip and field text, folds a company and keeps the keyboard hint", async () => {
     setup();
     await screen.findByRole("table", { name: "Extracted values" });
