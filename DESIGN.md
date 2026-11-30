@@ -1,18 +1,18 @@
 ---
 name: Agentic Research Platform
-description: A black instrument panel with a petrol holographic Orb for the agents, where amber lights up only when a person must act.
+description: A graphite instrument panel with a petrol holographic Orb for the agents, where amber lights up only when a person must look: a decision or a warning.
 colors:
   ink: "#F0F0F0"
   accent: "#56AEB1"
   accent-ink: "#7cc5c7"
   accent-tint: "rgb(86 174 177 / 0.14)"
-  ground: "#000000"
-  panel: "#141615"
-  panel-2: "#1b1d1c"
-  hairline: "#2B2D2C"
-  hairline-strong: "#4a4c4b"
-  field-border: "#939494"
-  well: "#1b1d1c"
+  ground: "#090D12"
+  panel: "#0C1218"
+  panel-2: "#0F151C"
+  hairline: "#243446"
+  hairline-strong: "#3a5068"
+  field-border: "#8a9bb0"
+  well: "#0F151C"
   muted: "#C7C7C5"
   text-2: "color-mix(in oklch, #F0F0F0 80%, #C7C7C5)"
   signal-amber: "#EC844A"
@@ -22,7 +22,7 @@ colors:
   status-low: "#EB4B61"
   status-run: "#9a85d6"
   status-neutral: "#939494"
-  sidebar: "#0a0b0b"
+  sidebar: "#070A0E"
   paper: "#f5f2ea"
   paper-mark: "#f6ecd6"
   brand-orange: "#ff6a2b"
@@ -77,11 +77,12 @@ typography:
     lineHeight: 0.96
     letterSpacing: "0"
 rounded:
-  sm: "6px"
-  md: "8px"
-  lg: "12px"
+  xs: "2px"
+  sm: "4px"
+  md: "4px"
+  lg: "6px"
   marker: "0"
-  pill: "999px"
+  pill: "4px"
 shadows:
   float: "0 2px 6px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5)"
   overlay: "0 12px 32px rgb(0 0 0 / 0.6)"
@@ -141,12 +142,12 @@ components:
 
 **Creative North Star: "The Annotated Report"**
 
-ARP is a calm instrument panel for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a black ground, titles and figures in one engineered sans, and every number traceable to the page it came from. One colour, amber, is reserved for one reason only: a person must act. When nothing waits on anyone, no amber appears.
+ARP is a calm instrument panel for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a graphite ground, titles and figures in one engineered sans, and every number traceable to the page it came from. One colour, amber, is reserved for what a person must look at: a decision waiting on them, or a warning. When nothing waits and nothing warns, no amber appears.
 
-The system is precise and quiet. Cards are flat panels set off by a hairline; Geist carries titles, figures, text and controls, Geist Mono carries IDs and state, and a serif appears only where text is quoted from a source. Density is high enough for tables of thousands of companies while staying legible on a projector. There is one theme: black. Every component reads its colours from the same tokens.
+The system is precise and quiet. Cards are flat panels set off by a hairline; Geist carries titles, figures, text and controls, Geist Mono carries IDs and state, and a serif appears only where text is quoted from a source. Density is high enough for tables of thousands of companies while staying legible on a projector. There is one theme: graphite. Every component reads its colours from the same tokens.
 
 **Key Characteristics:**
-- Black ground, ink accent for controls, amber reserved for 'waiting on a person'.
+- Graphite ground, petrol accent for controls, amber reserved for 'a person must act' and warnings.
 - Status colours (green / yellow / red / purple) describe runs and ratings, never the person-must-act state.
 - Cards are flat: a panel fill and a hairline, no shadow.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels and state; a serif only for quoted source text.
@@ -173,27 +174,27 @@ The system is precise and quiet. Cards are flat panels set off by a hairline; Ge
 
 ## Colors
 
-A petrol-on-black palette with one reserved signal and a small set of status colours.
+A petrol-on-graphite palette with one reserved signal and a small set of status colours.
 
 ### Primary
 - **Accent** (`--accent`: Fiduciary Petrol, #56AEB1): primary buttons (black label, 8:1), links, done-step dots and lineage steps that are complete. Hover goes to **Accent Ink** (#7cc5c7); a faint **Accent Tint** (`--accent-tint`) backs secondary-button hover and a pressed filter chip.
 - **Ink** (`--text`: #F0F0F0): all text and structural lines.
-- **Signal Amber** (#EC844A): the one colour for "a person must act": the "Needs you" count in the top bar, waiting step dots and borders, proposed-not-ratified items. It is text-safe on the ground, the panel and the well; its wash (amber at 14%) backs waiting tiles and pending banners.
+- **Signal Amber** (#EC844A; `--hi` for decisions, `--warn` for warnings, the same colour): the one colour for "a person must look": the "Needs you" count in the top bar, waiting step dots and borders, proposed-not-ratified items, and warnings (warning banners and chips, a check that passed with a caveat). Status yellow stays a rating. It is text-safe on the ground, the panel and the well; its wash (amber at 14%) backs waiting tiles and pending banners.
 
 ### Secondary
 - **Status High / Mid / Low / Run / Neutral** (green, yellow, red, purple, grey; see frontmatter): run status pills, escalation stage, H/M/L ratings. Rating badges are pastel: a 16% tint of the status colour with a label mixed 62% status / 38% ink and a 32% tint border. Labels sit at text contrast (≥4.5:1) on every ground they appear on.
 
 ### Neutral
-- **Ground** (`--bg`: #000000): the page.
-- **Panel** (`--panel`: #141615; `--panel-2`: #1b1d1c): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#0a0b0b) is kept for dark workbench panel headers; there is no app sidebar.
-- **Hairline** (`--panel-border`: Dark Gray #2B2D2C): every border and divider; #4a4c4b (`--panel-border-strong`) is the hover edge.
-- **Field Border** (#939494): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
-- **Well** (#1b1d1c): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
+- **Ground** (`--bg`: Graphite #090D12): the page. A blue-black, not pure black; the Orb keeps its own black canvas and blends into it.
+- **Panel** (`--panel`: #0C1218; `--panel-2`: #0F151C): cards, tables, inputs. A card is set off from the ground by its hairline; there is no card shadow (`--panel-2` is used only as the subtle top stop of start-page and process-panel fills). `--sidebar-bg` (#070A0E) is kept for dark workbench panel headers; there is no app sidebar.
+- **Hairline** (`--panel-border`: #243446): every border and divider; #3a5068 (`--panel-border-strong`) is the hover edge.
+- **Field Border** (#8a9bb0): the edge of form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
+- **Well** (#0F151C): recessed areas, disabled controls, hover rows, the Ask panel's header and form.
 - **Muted** (#C7C7C5): secondary text and labels; ≥4.5:1 on ground, panel and well.
 - **Secondary text** (`--text-2`: 80% ink, 20% muted): page intros, process descriptions and start-card purposes. Meta lines and captions stay muted.
 
 ### Named Rules
-**The One Signal Rule.** Amber means one thing only: a person must act. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). Keyboard focus is an accent outline. A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber. The flagged vote that needs a second person takes the signal border.
+**The One Signal Rule.** Amber means one thing only: a person must look, to decide or to read a warning. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits and nothing warns, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). Keyboard focus is an accent outline. A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber. The flagged vote that needs a second person takes the signal border.
 
 **The Brand Colour Rule.** Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.
 
@@ -242,11 +243,11 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Layout
 
-Spacing runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`: the nav stack, segmented bars, compact pills and row buttons) and 6px (`--s-1_5`: chip rows, icon-to-label gaps). New padding, margin and gap values read from these tokens rather than raw pixels. Groups are tight (8–12px inside), sections are generous (24–48px between). There is no sidebar. One top bar runs across every page but the landing page (lockup, search, Ask ARP, Workspaces, Review Queue, Reports, user menu); inside a workspace a slim workspace row sits under it, so every page gets the full width for tables and diagrams. The start page is the hero (the Orb, the greeting, one sentence of counts), then the five workspace cards in one row (three per row at 1180px and below, two at 760px, one at 480px). Wide tables scroll inside their frame and show a shadow on any edge with more columns; tables never push the page sideways.
+Spacing runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`: the nav stack, segmented bars, compact pills and row buttons) and 6px (`--s-1_5`: chip rows, icon-to-label gaps). New padding, margin and gap values read from these tokens rather than raw pixels. Groups are tight (8–12px inside), sections are generous (24–48px between). There is no sidebar. One top bar runs across every page but the landing page (lockup, search, Ask ARP, Workspaces, Review Queue, Reports, user menu); inside a workspace a slim workspace row sits under it, so every page gets the full width for tables and diagrams. The start page is the hero (the Orb, the greeting, one sentence of counts), then the five workspace cards in one row (three per row at 1180px and below, two at 760px, one at 480px). Pages use the full window width, with a 32px gutter, at every size; there is no centred column. Grids add columns on wide windows (the dashboard tile grid goes from four to six columns at 1920px) instead of growing the cells. Wide tables scroll inside their frame and show a shadow on any edge with more columns; tables never push the page sideways.
 
 ## Elevation & Depth
 
-Cards are flat. A card is a panel with a hairline on the black ground; tables, wells and inputs stay flat inside it. Only things that genuinely float take a shadow.
+Cards are flat. A card is a panel with a hairline on the graphite ground; tables, wells and inputs stay flat inside it. Only things that genuinely float take a shadow.
 
 ### Shadow Vocabulary
 - **Float** (`--shadow-md`: `0 2px 6px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5)`): popovers, menus and the hover lift on pipeline and flow cards.
@@ -257,7 +258,7 @@ Cards are flat. A card is a panel with a hairline on the black ground; tables, w
 
 ## Shapes
 
-Containers are softly rounded; markers are square. Buttons use `--r-md` (8px), inputs `--r-sm` (6px), cards and tiles `--r-lg` (12px), chips and pills `--r-pill`. Everything that marks state is square, taken from the Pixel A grid: status dots, lineage steps, count badges (2px) and chart segments. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
+Containers are barely rounded; markers are square. Buttons and fields use `--r-md` and `--r-sm` (4px), chips `--r-pill` (also 4px: there is no pill shape), panels, cards and tiles `--r-lg` (6px), tags and badges `--r-xs` (2px). Everything that marks state is square, taken from the Pixel A grid: status dots, lineage steps, count badges (2px) and chart segments. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
 
 ## Signature Elements
 
@@ -276,7 +277,7 @@ Anything that waits on a person has a shape as well as a colour, so it reads in 
 
 ### Evidence Paper
 Source excerpts are shown as a sheet of paper.
-- Serif 16px / 1.6 on `--paper` (a light sheet on the black page), with a hairline and `--r-sm` corners.
+- Serif 16px / 1.6 on `--paper` (a light sheet on the graphite page), with a hairline and `--r-sm` corners.
 - The cited span gets the paper's amber highlighter mark (`--paper-mark`).
 
 ### Lineage Trail *(Pixel Mark provenance pattern)*
@@ -291,7 +292,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ## Components
 
 ### Buttons
-- **Shape:** `--r-md` (8px).
+- **Shape:** `--r-md` (4px).
 - **Primary:** accent (ink) fill, `--on-accent` text (black), 9px × 16px padding, weight 500.
 - **Hover / Focus:** goes to Accent Ink; keyboard focus shows a 2px accent outline.
 - **Secondary:** transparent with a hairline border and accent text; hover fills with the accent tint.
@@ -304,11 +305,11 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` purple).
 - **"Needs you" count:** amber fill with black text, square (2px), on the top bar's Review Queue link. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`); the label names each part. Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
-- **Filter chips:** a list filter is a group of pill buttons with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
-- **Phone tables:** at 560px and below a stacked table's rows become cards (hairline, 8px corners, panel fill, 8px apart), each cell still labelled. The Argus runs card is compact: name and a status pill with a square dot on top, "N companies · step" under it, actions last.
+- **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
+- **Phone tables:** at 560px and below a stacked table's rows become cards (hairline, 4px corners, panel fill, 8px apart), each cell still labelled. The Argus runs card is compact: name and a status pill with a square dot on top, "N companies · step" under it, actions last.
 
 ### Cards / Containers
-- **Corner Style:** `--r-lg` (12px).
+- **Corner Style:** `--r-lg` (6px).
 - **Background:** panel (`--panel`).
 - **Shadow Strategy:** none (see The Flat Card Rule).
 - **Border:** 1px hairline; a card that waits on you takes the waiting edge.
