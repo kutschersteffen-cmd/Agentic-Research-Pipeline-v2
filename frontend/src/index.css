@@ -1761,6 +1761,14 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-ws-main { grid-area: main; min-width: 0; margin-top: var(--s-8); }
 .hub-ws-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .hub-ws-body > * { margin: 0; }
+/* The Ask ARP panel starts below the workspace header here, so it is shorter than on Argus Start and its question box stays on the first screen. */
+.hub-ws-main .ask-panel { height: clamp(380px, calc(100vh - 530px), 820px); }
+@media (max-width: 1100px) { .hub-ws-main .ask-panel { height: 520px; } }
+/* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
+.hub-ask-stage { position: relative; height: 180px; display: grid; place-items: center; container-type: size; background: var(--bg); border-bottom: 1px solid var(--panel-border); border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
+.hub-ask-stage .orb { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+.hub-ask-cap { position: absolute; left: 14px; top: 12px; z-index: 2; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--muted); pointer-events: none; }
+.hub-ask-stage .orb-label { right: 14px; bottom: 12px; z-index: 2; }
 @media (max-width: 760px) {
   .page.hub-ws { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fig" "cap" "title" "intro" "status" "main"; --ws-title-col: 100cqi; }
   .hub-ws-fig { margin-top: var(--s-4); }

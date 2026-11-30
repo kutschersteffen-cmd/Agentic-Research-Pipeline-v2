@@ -62,3 +62,10 @@ def test_ask_panel_starts_beside_the_first_panel_not_beside_the_title(page):  # 
     body = page.locator(".hub-ws-body").bounding_box()
     assert ask["y"] >= h1["y"] + h1["height"] - 0.5, (ask, h1)
     assert abs(ask["y"] - body["y"]) <= 1, (ask, body)
+
+
+def test_ask_box_is_on_the_first_screen_in_every_workspace(page):  # noqa: F811
+    for ws in ("stewardiq", "argus", "rdLab", "transitionIntel"):
+        _open(page, f"/#/{ws}", 1440, 900)
+        field = page.get_by_role("complementary", name="Ask ARP").get_by_role("textbox").bounding_box()
+        assert field is not None and field["y"] + field["height"] <= 900, (ws, field)
