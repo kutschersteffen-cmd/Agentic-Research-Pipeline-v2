@@ -100,12 +100,15 @@ describe("Argus result detail", () => {
     await waitFor(() => expect(pressed("reject")).toBe("true"));
   });
 
-  it("names the flow, company and field in the compact bar, and says on one line why the value needs a person", async () => {
+  it("names the flow, company and field in the compact bar, and says in the open drawer why the value needs a person", async () => {
     setup();
     await screen.findByRole("list", { name: "Values of Alpha AG" });
     expect(document.querySelector(".argus-detail-crumb")?.textContent).toBe("Capex facts / Alpha AG / capex · 2025-12-31");
+    // closed, the dock is only the bar; the reason sits at the top of the open drawer, above the checks
+    expect(document.querySelector(".review-dock-why")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show the checks" }));
     const why = await waitFor(() => {
-      const el = document.querySelector(".review-dock-why");
+      const el = document.querySelector(".review-dock-body .review-dock-why");
       if (!el) throw new Error("no why line yet");
       return el;
     });

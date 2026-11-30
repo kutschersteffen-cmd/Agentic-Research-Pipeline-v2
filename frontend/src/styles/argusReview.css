@@ -136,7 +136,6 @@
 .review-controls-compact .decision-bar button { height: 34px; margin: 0; white-space: nowrap; }
 .review-controls-compact .decision-bar button[data-key]::after { content: attr(data-key); margin-left: var(--s-2); font: var(--text-xs) var(--font-mono); opacity: 0.7; }
 .review-quiet[hidden] { display: none; }
-.review-dock-why { margin: 0; padding: 0 var(--s-3) var(--s-1_5) calc(var(--s-3) + 28px + var(--s-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--text-sm); }
 .review-dock-why strong { margin-right: var(--s-2); font: 500 var(--text-xs) var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
 .review-dock-question { overflow-wrap: anywhere; }
 .review-dock-bar { flex-wrap: nowrap; }
