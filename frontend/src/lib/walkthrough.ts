@@ -186,6 +186,9 @@ function combineLabel(row: Obj): string {
   return alts ? `${value} + ${plural(alts, "alternative")}` : value;
 }
 
+/** A yes/no answer reads without a unit ("true", not "true %"). */
+export const unitOf = (value: unknown, unit: unknown) => (typeof value === "boolean" ? undefined : unit);
+
 /** The passage that holds a quote; an empty quote matches none. */
 export function passageFor<P extends { text: string | null }>(passages: P[], quote: string): P | undefined {
   return quote ? passages.find((x) => x.text?.includes(quote)) : undefined;
