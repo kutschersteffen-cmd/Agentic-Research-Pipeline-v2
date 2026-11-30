@@ -6,7 +6,8 @@ import type { EvidenceSpan, ItemContext, ItemDecisionBody, ReviewDecision, Revie
 import { SIGN_IN_REQUIRED, useMe } from "../lib/reviewer";
 import { DECISION_REASONS, agreeBody, decideBlock, decisionChoices, needsCitation, type Me } from "../lib/reviewKeys";
 import { CitationList } from "./CitationList";
-import { CheckResults } from "./ReviewTiles";
+import { CheckList } from "./CheckList";
+import { appliedChecks } from "../lib/checkLabels";
 import type { ActiveSource } from "./SourcePanel";
 import { DecisionBar } from "./DecisionBar";
 import { ProposedTag } from "./ProposedTag";
@@ -475,7 +476,7 @@ function ItemDecision({
             <WalkthroughLink href={rowWalkthroughHref(runId, { company_id: ctx.item.payload.company_id }, ctx.value)} />
           )}
           {ctx.corrections?.map((c, i) => <p key={i} className="muted">{correctionLine(c, (id) => ctx.field_names?.[id] ?? id)}</p>)}
-          <CheckResults checks={ctx.failed_checks} />
+          <CheckList steps={appliedChecks(ctx, ["ROUTING", "CORRECTION", "YOU"])} />
           {routedSentences(ctx.route_reasons) && <p className="muted">{routedSentences(ctx.route_reasons)}</p>}
           {ctx.conflict && ctx.conflict.alternatives.length > 0 && (
             <div>

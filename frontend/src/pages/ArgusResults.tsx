@@ -4,7 +4,7 @@ import { FileLink } from "../components/FileLink";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
 import { WalkthroughLink } from "../components/WalkthroughLink";
-import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, keptRuns, notInRun, onlyNeedsYou, periodText, readEach, resultRows, walkTalkLine, type ResultRow } from "../lib/argusFlow";
+import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, keptRuns, notInRun, onlyNeedsYou, periodText, readEach, resultRows, walkTalkLine, type ResultRow } from "../lib/argusFlow";
 import { errorDetail } from "../lib/barrier";
 import type { ArgusFlow as Flow, DataPointSchema, ExtractionRecord, ReviewDecision, ReviewItem, TransitionPlanIndicatorDef } from "../types";
 
@@ -48,6 +48,8 @@ export function ArgusResults({ flow }: { flow: Flow }) {
   const [decisions, setDecisions] = useState<Record<string, Record<string, ReviewDecision>>>({});
   const [mineOnly, setMineOnly] = useState(false);
   const [source, setSource] = useState<ActiveSource | null>(null);
+  /** The row whose source is open: marked in the list by its background. */
+  const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [earlierFailed, setEarlierFailed] = useState<string[]>([]);
   const [records, setRecords] = useState<ExtractionRecord[]>([]);
@@ -99,12 +101,21 @@ export function ArgusResults({ flow }: { flow: Flow }) {
 
   if (!rows) return error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>;
   const shown = mineOnly ? onlyNeedsYou(rows) : rows;
+  const isRejected = (r: Row) => decisions[r.runId]?.[r.key]?.decision === "reject";
+  // the counts in a header are the company's, with the filter on too; the filter only thins the rows under it
+  const groups = groupByCompany(rows, isRejected).filter((g) => !mineOnly || g.open > 0).map((g) => (mineOnly ? { ...g, rows: onlyNeedsYou(g.rows) } : g));
+  const tickers = new Map(records.map((r) => [r.company_id, r.ticker]));
   // the transition-plan template's field names are indicator ids: its question says what was asked
   const question = new Map(transitionPlan ? (schema?.fields ?? []).map((f) => [f.name, f.description]) : []);
   const missing = notInRun(flow.companies, inRun, flow.repeat, flow.repeat_rows);
-  const open = (r: ResultRow) => {
+  const rowId = (r: Row) => `${r.runId}/${r.key}`;
+  const showSource = (r: Row, s: ActiveSource) => {
+    setSelected(rowId(r));
+    setSource(s);
+  };
+  const open = (r: Row) => {
     const c = r.citation!;
-    setSource({
+    showSource(r, {
       title: `${c.source_filename}${c.page ? ` — p. ${c.page}` : ""}`,
       src: `${api.documentRawUrl(c.company_id!, c.doc_type, c.source_filename!)}${c.page ? `#page=${c.page}` : ""}`,
       quote: c.quote,
@@ -148,64 +159,82 @@ export function ArgusResults({ flow }: { flow: Flow }) {
           ))}
         </ul>
       )}
-      <div className="table-wrap">
-        <table className="data-table stack-on-phone" aria-label="Extracted values">
-          <thead>
-            <tr>
-              <th scope="col">Company</th>
-              <th scope="col">Field</th>
-              <th scope="col">Period</th>
-              <th scope="col">Value</th>
-              <th scope="col">Source</th>
-              <th scope="col">Decision</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => (
-              <tr key={`${r.runId}/${r.key}`} className={r.item ? "argus-row-await" : undefined}>
-                <td data-label="Company">
-                  {r.company}
-                  {r.kept && <span className="xbrl-sub">kept from the extraction of {r.kept}</span>}
-                </td>
-                <td data-label="Field">
-                  {question.get(r.field) ? <span>{question.get(r.field)} <span className="mono muted">{r.field}</span></span> : r.field}
-                </td>
-                <td data-label="Period" className="argus-period">{periodText(r.period)}</td>
-                <td data-label="Value">
-                  {r.accepted !== undefined ? <>Accepted: {r.accepted}<br />New: {r.value}</> : r.value}
-                </td>
-                <td data-label="Source">
-                  {r.citation?.company_id && r.citation.source_filename ? (
-                    <button type="button" className="link-button" onClick={() => open(r)}>
-                      {r.citation.page ? `p. ${r.citation.page}` : r.citation.source_filename}
-                    </button>
-                  ) : "—"}
-                </td>
-                <td data-label="Decision">
-                  {r.item ? (
-                    <ReviewControls
-                      runId={r.runId}
-                      itemKey={r.key}
-                      item={r.item}
-                      onDone={() => void load()}
-                      onOpenSource={setSource}
-                      extra={r.walkthrough ? <WalkthroughLink href={r.walkthrough} row={walkRow(r)} /> : undefined}
-                      labels={r.companyLevel ? undefined : r.accepted !== undefined ? CONFLICT_LABELS : r.notFound ? NOT_FOUND_LABELS : VALUE_LABELS}
-                      choices={r.companyLevel ? undefined : r.accepted !== undefined ? ["reject", "approve"]
-                        : r.notFound ? ["approve", "correct"] : ["approve", "correct", "reject"]}
-                    />
-                  ) : decisions[r.runId]?.[r.key] ? decisionLabel(decisions[r.runId][r.key]) : "No review needed"}
-                  {r.walkthrough && !r.item && <WalkthroughLink href={r.walkthrough} row={walkRow(r)} />}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="split-review argus-results-split">
+        <div className="split-review-main">
+          <div className="table-wrap">
+            <table className="data-table stack-on-phone" aria-label="Extracted values">
+              <thead>
+                <tr>
+                  <th scope="col"><span className="visually-hidden">Company</span></th>
+                  <th scope="col">Field</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Value</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Decision</th>
+                </tr>
+              </thead>
+              {groups.map((g) => (
+                <tbody key={g.key} className="argus-group">
+                  <tr className="argus-group-head">
+                    <th scope="rowgroup" colSpan={6}>
+                      <span className="argus-group-name">{g.company}</span>
+                      {tickers.get(g.companyId) && <span className="argus-group-ticker">{tickers.get(g.companyId)}</span>}
+                      <span className="argus-group-count">
+                        {g.open > 0 && <><span className="await-text">{g.open} open</span> · </>}{g.approved} approved{g.rejected > 0 && ` · ${g.rejected} rejected`}
+                      </span>
+                    </th>
+                  </tr>
+                  {g.rows.map((r) => (
+                    <tr key={rowId(r)} aria-current={selected === rowId(r) ? "true" : undefined} className={r.item ? "argus-row-await" : undefined}>
+                      <td data-label="Company">
+                        <span className="visually-hidden">{r.company}</span>
+                        {r.kept && <span className="xbrl-sub">kept from the extraction of {r.kept}</span>}
+                      </td>
+                      <td data-label="Field">
+                        <span>
+                          <span className={`argus-mark${r.item ? " await-text" : isRejected(r) ? " argus-mark-rejected" : ""}`} aria-hidden="true" />
+                          {question.get(r.field) ? <>{question.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
+                        </span>
+                      </td>
+                      <td data-label="Period" className="argus-period">{periodText(r.period)}</td>
+                      <td data-label="Value">
+                        {r.accepted !== undefined ? <>Accepted: {r.accepted}<br />New: {r.value}</> : r.value}
+                      </td>
+                      <td data-label="Source">
+                        {r.citation?.company_id && r.citation.source_filename ? (
+                          <button type="button" className="link-button" onClick={() => open(r)}>
+                            {r.citation.page ? `p. ${r.citation.page}` : r.citation.source_filename}
+                          </button>
+                        ) : "—"}
+                      </td>
+                      <td data-label="Decision">
+                        {r.item ? (
+                          <ReviewControls
+                            runId={r.runId}
+                            itemKey={r.key}
+                            item={r.item}
+                            onDone={() => void load()}
+                            onOpenSource={(s) => showSource(r, s)}
+                            extra={r.walkthrough ? <WalkthroughLink href={r.walkthrough} row={walkRow(r)} /> : undefined}
+                            labels={r.companyLevel ? undefined : r.accepted !== undefined ? CONFLICT_LABELS : r.notFound ? NOT_FOUND_LABELS : VALUE_LABELS}
+                            choices={r.companyLevel ? undefined : r.accepted !== undefined ? ["reject", "approve"]
+                              : r.notFound ? ["approve", "correct"] : ["approve", "correct", "reject"]}
+                          />
+                        ) : decisions[r.runId]?.[r.key] ? decisionLabel(decisions[r.runId][r.key]) : "No review needed"}
+                        {r.walkthrough && !r.item && <WalkthroughLink href={r.walkthrough} row={walkRow(r)} />}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+          {shown.length === 0 && (
+            <p className="muted">{mineOnly ? "Nothing waits on you in this run." : "This run has no values yet."}</p>
+          )}
+        </div>
+        {source && <SourcePanel source={source} onClose={() => { setSource(null); setSelected(null); }} />}
       </div>
-      {shown.length === 0 && (
-        <p className="muted">{mineOnly ? "Nothing waits on you in this run." : "This run has no values yet."}</p>
-      )}
-      {source && <SourcePanel source={source} onClose={() => setSource(null)} />}
     </section>
   );
 }
