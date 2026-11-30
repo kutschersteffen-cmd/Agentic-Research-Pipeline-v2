@@ -231,5 +231,7 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .argus-ledger-chart .line { stroke: var(--accent); stroke-width: 2; fill: none; }
 .argus-ledger-chart circle { fill: var(--accent); }
 .argus-ledger-chart text { fill: var(--muted); font: 11px var(--font-mono); }
-.argus-ledger td.argus-ledger-field .link-button { text-align: left; font-weight: 600; color: inherit; }
+.argus-ledger td.argus-ledger-field { min-width: 10rem; max-width: 26rem; }
+/* a long indicator question wraps and stops at two lines (the full text is the button's title), so the years stay in view */
+.argus-ledger td.argus-ledger-field .link-button { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; text-align: left; font-weight: 600; color: inherit; }
 .argus-ledger tr[aria-selected="true"] td { background: var(--accent-tint); }

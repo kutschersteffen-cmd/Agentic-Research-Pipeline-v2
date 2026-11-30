@@ -43,3 +43,16 @@ def test_the_company_switch_opens_the_ledger_of_the_pick(page):  # noqa: F811
     page.get_by_role("link", name="RWE", exact=True).click()
     page.wait_for_url("**/#/argus/ledger/rwe")
     page.get_by_role("heading", name="RWE", exact=True).wait_for()
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_a_long_indicator_question_leaves_the_years_in_view(page, width):  # noqa: F811
+    long_q = "Does the company report an absolute greenhouse gas emission reduction target for the company, its subsidiaries and " * 2
+    ledger = {**LEDGER, "rows": [{"field": "A_headline_1", "values": {"2023": 1, "2024": 2, "2025": 3}, "change": "+50 %", "last_run": "29 Nov"}]}
+    page.route("**/api/argus/ledger/rwe", lambda route: route.fulfill(json=ledger))
+    page.route("**/api/transition-plan/indicators", lambda route: route.fulfill(json=[{"identifier": "A_headline_1", "question": long_q}]))
+    _open(page, "/#/argus/ledger/rwe", width, 900)
+    page.get_by_text("Does the company report").wait_for()
+    cell = page.get_by_role("cell", name="3", exact=True).bounding_box()
+    wrap = page.locator(".argus-ledger-values .table-wrap").bounding_box()
+    assert cell["x"] >= wrap["x"] and cell["x"] + cell["width"] <= wrap["x"] + wrap["width"] + 1, (cell, wrap)

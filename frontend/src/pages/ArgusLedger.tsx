@@ -85,7 +85,7 @@ function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: strin
               {rows.map((r) => (
                 <tr key={r.field} aria-selected={r.field === picked}>
                   <td className="argus-ledger-field">
-                    <button type="button" className="link-button" onClick={() => onPick(r.field)}>
+                    <button type="button" className="link-button" title={questions.get(r.field) ?? r.field} onClick={() => onPick(r.field)}>
                       {questions.get(r.field) ? <>{questions.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
                     </button>
                   </td>
@@ -106,9 +106,9 @@ function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: strin
 }
 
 /** One field over the years, as the layout draws it: a line with a dot per year that has a number. */
-function LedgerChart({ ledger, picked }: { ledger: Ledger; picked: string | null }) {
+function LedgerChart({ ledger, field }: { ledger: Ledger; field: string | null }) {
   const years = ledgerYears(ledger);
-  const row = ledger.rows.find((r) => r.field === picked) ?? ledger.rows.find((r) => series(r, years));
+  const row = ledger.rows.find((r) => r.field === field);
   const pts = row ? series(row, years) : null;
   if (!row || !pts) return null;
   const [W, H, PAD] = [366, 110, 20];
@@ -155,6 +155,8 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const me = useMe();
+  // the chart shows the picked field, else the first with numbers in two years; the Ask suggestion is about it
+  const chartField = ledger ? (ledger.rows.find((r) => r.field === picked) ?? ledger.rows.find((r) => series(r, ledgerYears(ledger))))?.field ?? null : null;
 
   useEffect(() => {
     setPicked(null);
@@ -196,9 +198,9 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
         <div className="argus-ledger-grid">
           <LedgerTable ledger={ledger} picked={picked} onPick={setPicked} />
           <div className="argus-ledger-side">
-            <LedgerChart ledger={ledger} picked={picked} />
+            <LedgerChart ledger={ledger} field={chartField} />
             <LedgerRuns ledger={ledger} />
-            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[`Why did ${ledger.rows[0]?.field ?? "capex"} change for ${ledger.name}?`, `Which documents back ${ledger.name}'s latest values?`]} />
+            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} />
           </div>
         </div>
       )}
