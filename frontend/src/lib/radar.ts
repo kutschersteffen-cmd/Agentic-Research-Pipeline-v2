@@ -67,7 +67,7 @@ export function niceScale(max: number, ticks = 5): { max: number; step: number }
   return { max: Math.ceil(max / step) * step, step };
 }
 
-export interface Dot {
+interface Dot {
   id: string;
   label: string;
   flag: RadarFlag;
