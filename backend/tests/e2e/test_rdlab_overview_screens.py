@@ -33,6 +33,7 @@ def test_overview_shows_chart_and_ranked_companies(page):  # AC-81, AC-82, AC-83
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json={**RADAR, "companies": [COMPANY]}))
     page.goto(f"{URL}/#/rdLab")
     page.get_by_role("heading", name="What is gaining momentum").wait_for()
+    page.wait_for_function("document.querySelectorAll(\"svg[aria-label='Theme Radar chart'] circle[data-radar-id]\").length === 5")  # the circles render after the heading; an immediate count() raced them
     assert page.locator("svg[aria-label='Theme Radar chart'] circle[data-radar-id]").count() == 5
     row = page.get_by_role("table", name="Companies by action strength").locator("tbody tr").first
     assert row.locator("td").all_inner_texts() == ["1", "Varn Cell Works", "Sodium-ion batteries", "Capex · New 8 GWh cell line, start 2027.", "94", "6"]
