@@ -308,10 +308,10 @@ def test_how_was_this_found_names_its_row_and_fits_a_phone(page, store):  # UI r
     assert shown == "How was this found?" and name.startswith(shown)  # WCAG 2.5.3: the name starts with what is shown
     page.set_viewport_size({"width": 390, "height": 844})
     link = _rows(page, "Extracted values").first.get_by_role("link", name=name, exact=True)
-    box, controls = link.bounding_box(), page.locator(".review-controls").first.bounding_box()
+    box, controls = link.bounding_box(), page.locator(".review-controls .decision-bar").first.bounding_box()
     assert box["x"] + box["width"] <= 390 - 8, box  # not clipped at the card's edge
     assert box["height"] < 30, box  # one line, not a word per line
-    assert box["y"] >= controls["y"] + controls["height"], (box, controls)  # on its own line under the controls
+    assert box["y"] >= controls["y"] + controls["height"], (box, controls)  # under the decision buttons, in the quiet row (tech-look F2)
 
 
 def test_the_unit_note_reads_as_a_sentence_in_the_data_library(page, store):  # code review 1 (AC-116 on screen)

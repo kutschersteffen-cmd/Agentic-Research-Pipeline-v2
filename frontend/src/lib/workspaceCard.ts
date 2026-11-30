@@ -139,6 +139,16 @@ export function runningDetail(w: Workspace, runs: RunManifest[] | null, flow: St
   return p && i >= 0 ? `${named ? `${p.title} · ` : ""}${p.steps[i].label} · step ${i + 1} of ${p.steps.length}` : null;
 }
 
+/** StewardIQ's status line while no run exists: its work lives in the triage queue and the engagement records, not
+ * in runs. Null when neither count is known or both are zero. */
+export function stewardActivityWord(pendingTriage: number | null, engagements: number | null): string | null {
+  const parts = [
+    pendingTriage ? `${pendingTriage} ${pendingTriage === 1 ? "item" : "items"} to ratify` : "",
+    engagements ? `${engagements} ${engagements === 1 ? "engagement" : "engagements"}` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
 /** The workspace overview's caption: "Workspace · 4 processes". */
 export const workspaceCaption = (w: Workspace): string => `Workspace · ${w.processes.length} ${w.processes.length === 1 ? "process" : "processes"}`;
 

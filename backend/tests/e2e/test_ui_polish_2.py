@@ -144,7 +144,7 @@ def test_ac5b_small_h2_stays_600(page):
 
 def test_ac6_dark_hairline(page):
     _open(page, "/#/argus")
-    assert _style(page.locator(".argus-waiting"), "borderTopColor") == "rgb(43, 45, 44)"  # Petrol palette hairline #2B2D2C
+    assert _style(page.locator(".argus-waiting"), "borderTopColor") == "rgb(58, 62, 61)"  # Petrol palette hairline #3A3E3D (tech-look F6: readable on a projector)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")
     field.wait_for()

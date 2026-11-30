@@ -5,7 +5,8 @@ import { ACTIVE_STATUSES, REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } 
 import { listAllRuns, usePoll } from "../lib/poll";
 import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
 import { useMe } from "../lib/reviewer";
-import { STATE_LABEL, askBox, cardView, heroCaption, needsYouText, runningDetail, workingSentence, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
+import { triageApi } from "../features/stewardiq/triage/triage";
+import { STATE_LABEL, askBox, cardView, heroCaption, needsYouText, runningDetail, stewardActivityWord, workingSentence, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { Orb } from "../components/Orb";
 import { announce } from "../lib/announce";
@@ -78,12 +79,29 @@ export function useActivity(): Activity | null {
   return activity;
 }
 
+/** StewardIQ's open triage items and engagement records, loaded once; null until each answers or when it fails. */
+function useStewardCounts(on: boolean): string | null {
+  const [counts, setCounts] = useState<[number | null, number | null]>([null, null]);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    triageApi.queue().then((q) => live && setCounts((c) => [q.pending_count, c[1]]), () => undefined);
+    api.listEngagementRecords().then((r) => live && setCounts((c) => [c[0], r.records.length]), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [on]);
+  return stewardActivityWord(counts[0], counts[1]);
+}
+
 /** A workspace as a card: a way into it. A drawing whose status part lights up, its purpose, a rail with one
  * segment per process and one status line naming what matters now; the label carries each process's state for
  * screen readers. */
 function WorkspaceCard({ w, runs, flow, known }: { w: Workspace; runs: RunManifest[] | null; flow: StewardshipFlow | null; known: boolean }) {
   const v = cardView(w, runs, flow, new Date());
-  const { word, tone } = v.status;
+  // StewardIQ leaves no run: when nothing else is said, the card counts its triage items and engagements.
+  const counted = useStewardCounts(w.id === "stewardiq");
+  const { word, tone } = v.status.tone === "idle" && counted ? { ...v.status, word: counted } : v.status;
   // Running: name the step and where it sits; every other detail stays as cardStatus() gives it.
   const detail = (tone === "now" && runningDetail(w, runs, flow)) || v.status.detail;
   const n = w.processes.length;
@@ -253,6 +271,24 @@ function useFlowWindow() {
     el.scrollTop = a.fy * el.scrollHeight - a.y;
   }, [zoom]);
 
+  // Where the flow runs on past its window, an edge fades (data-more-start / data-more-end drive the CSS mask).
+  useEffect(() => {
+    if (!ol) return;
+    const sync = () => {
+      const more = ol.scrollWidth - ol.clientWidth > 1;
+      ol.toggleAttribute("data-more-start", more && ol.scrollLeft > 1);
+      ol.toggleAttribute("data-more-end", more && ol.scrollLeft < ol.scrollWidth - ol.clientWidth - 1);
+    };
+    sync();
+    ol.addEventListener("scroll", sync, { passive: true });
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    watch?.observe(ol);
+    return () => {
+      ol.removeEventListener("scroll", sync);
+      watch?.disconnect();
+    };
+  }, [ol, zoom]);
+
   // Ctrl or cmd + wheel and a two-finger pinch zoom the flow, never the page; both need a listener that may cancel.
   useEffect(() => {
     if (!ol) return;
@@ -388,13 +424,32 @@ function useFlowWindow() {
   };
 }
 
-/** Scrolls the window sideways so step `i` sits in its middle, as far as the scroll range allows; never the page. */
-function centreStep(ol: HTMLOListElement, i: number) {
+/** Scrolls the window sideways so step `i` sits in its middle, as far as the scroll range allows; never the page.
+ * A card the middle leaves cut at the left edge is then moved out of view, or whole into view when step `i` has no
+ * room to give, so the flow never opens on half a card and stays scrolled to the step. */
+export function centreStep(ol: HTMLOListElement, i: number) {
   const li = ol.children[i];
   if (!li) return;
   const r = li.getBoundingClientRect();
   const o = ol.getBoundingClientRect();
   ol.scrollLeft += r.left + r.width / 2 - (o.left + ol.clientLeft + ol.clientWidth / 2);
+  const cs = getComputedStyle(ol);
+  const left = o.left + ol.clientLeft + parseFloat(cs.paddingLeft);
+  const right = o.left + ol.clientLeft + ol.clientWidth - parseFloat(cs.paddingRight);
+  const cut = [...ol.children].find((c) => {
+    const b = c.getBoundingClientRect();
+    return b.left < left - 1 && b.right > left + 1;
+  });
+  if (!cut) return;
+  const b = cut.getBoundingClientRect();
+  const target = li.getBoundingClientRect();
+  const reveal = left - b.left; // scrolling left by this puts the cut card flush with the window's start
+  const hide = b.right - left; // scrolling right by this puts the card after it there
+  const gap = parseFloat(cs.columnGap) || 0;
+  const roomRight = right - target.right;
+  const roomLeft = target.left - left;
+  if (roomLeft >= hide + gap) ol.scrollLeft += hide + gap;
+  else if (roomRight >= reveal) ol.scrollLeft -= reveal;
 }
 
 /** The step a flow opens on: the first waiting on a person, else the first running, else the first failed; -1 if none. */
@@ -701,7 +756,10 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
   const usesFlow = w.processes.some((p) => p.steps.some((s) => s.stage));
   const activity = useActivity();
   // The header lights up like the workspace's start-page card: waiting, running, or not at all.
-  const { word, tone, detail } = cardView(w, runs, flow, new Date(), activity).status;
+  const view = cardView(w, runs, flow, new Date(), activity).status;
+  // StewardIQ's work leaves no run: when nothing else is said, the status line counts its triage items and engagements
+  const counted = useStewardCounts(id === "stewardiq");
+  const { word, tone, detail } = view.tone === "idle" && counted ? { ...view, word: counted } : view;
   const shown = (tone === "now" && runningDetail(w, runs, flow, true)) || detail;
   const lit = tone === "wait" ? "wait" : tone === "now" ? "now" : null;
   const ask = askBox(w, onAsk !== undefined);

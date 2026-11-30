@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { routedSentences } from "../lib/routeReasons";
 import { correctionLine } from "../lib/corrections";
@@ -14,6 +14,8 @@ import { announce } from "../lib/announce";
 import { CommentField } from "./CommentField";
 import { WalkthroughLink } from "./WalkthroughLink";
 import { rowWalkthroughHref } from "../lib/walkthrough";
+import { when } from "../lib/runs";
+import { docTypeLabel } from "../lib/argusFlow";
 
 export function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -44,6 +46,7 @@ export function ReviewControls({
   onOpenSource,
   labels,
   choices,
+  extra,
 }: {
   runId: string;
   itemKey: string;
@@ -61,6 +64,8 @@ export function ReviewControls({
   /** With `item`: the decision buttons' own words, and which of the kind's decisions to offer. */
   labels?: Partial<Record<Decision, string>>;
   choices?: Decision[];
+  /** With `item`: one more quiet link for the row under the decision buttons (Review, History, Add a comment). */
+  extra?: ReactNode;
 }) {
   const me = useMe();
   const signedIn = me?.name ?? "";
@@ -72,7 +77,7 @@ export function ReviewControls({
   const [error, setError] = useState<string | null>(null);
 
   if (item)
-    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} />;
+    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} />;
 
   async function submit(decision: "approve" | "edit" | "reject") {
     if (!submitFn) return;
@@ -162,7 +167,7 @@ export function ReviewControls({
             <li key={i}>
               <span className={decisionBadgeClass(h.decision)}>{decisionLabel(h)}</span>{" "}
               {h.reviewer && <span className="muted">by {h.reviewer}</span>}{" "}
-              <span className="muted">{new Date(h.decided_at).toLocaleString()}</span>
+              <span className="muted">{when(h.decided_at)}</span>
               {h.comment && <div className="muted">"{h.comment}"</div>}
             </li>
           ))}
@@ -176,7 +181,7 @@ type Decision = ItemDecisionBody["decision"];
 const DECISION_BUTTON: Record<Decision, string> = { approve: "Accept", correct: "Correct…", reject: "Reject", escalate: "Escalate" };
 const DECIDED: Record<Decision, string> = { approve: "Accepted", correct: "Corrected", reject: "Rejected", escalate: "Escalated" };
 const shown = (v: unknown): string => (v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
-const dated = (iso: string) => new Date(iso).toLocaleString();
+const dated = (iso: string) => when(iso);
 
 function ItemStatus({ item, first }: { item: Pick<ReviewItem, "state" | "escalated" | "decision">; first?: ReviewDecision }) {
   if (item.state === "first_done")
@@ -210,6 +215,7 @@ function ItemDecision({
   onOpenSource,
   labels,
   choices,
+  extra,
 }: {
   runId: string;
   itemKey: string;
@@ -219,6 +225,7 @@ function ItemDecision({
   onOpenSource?: (s: ActiveSource) => void;
   labels?: Partial<Record<Decision, string>>;
   choices?: Decision[];
+  extra?: ReactNode;
 }) {
   const [ctx, setCtx] = useState<ItemContext | null>(null);
   const [open, setOpen] = useState(false);
@@ -407,6 +414,8 @@ function ItemDecision({
             {agree && d === "approve" ? "Accept original value" : labels?.[d] ?? DECISION_BUTTON[d]}
           </button>
         ))}
+      </div>
+      <div className="review-quiet">
         <button
           className="link-button"
           aria-expanded={open}
@@ -427,6 +436,8 @@ function ItemDecision({
         >
           History
         </button>
+        <CommentField value={comment} onChange={setComment} />
+        {extra}
       </div>
       {block && <p className="muted">{block}</p>}
       {open && ctx && (
@@ -501,7 +512,7 @@ function ItemDecision({
             <ul className="citation-list">
               {ctx.evidence.map((s, i) => (
                 <li key={i}>
-                  [{s.doc_type}] "{s.quote}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
+                  [{docTypeLabel(s.doc_type)}] "{s.quote}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
                   {onOpenSource && (s.page_text !== null || (s.company_id && s.source_filename)) && (
                     <>
                       {" "}
@@ -521,7 +532,7 @@ function ItemDecision({
                 <option value="">Choose…</option>
                 {ctx.documents.map((d) => (
                   <option key={d.doc_id} value={d.doc_id}>
-                    {d.title ?? d.doc_id} [{d.doc_type}]{d.pages != null ? ` · ${d.pages} p.` : ""}
+                    {d.title ?? d.doc_id} [{docTypeLabel(d.doc_type)}]{d.pages != null ? ` · ${d.pages} p.` : ""}
                   </option>
                 ))}
               </select>
@@ -570,7 +581,6 @@ function ItemDecision({
       {decision === "correct" && (kind === "identity" || kind === "sector_code" || kind === "security") && (
         <p className="muted">A correction needs a comment naming its source.</p>
       )}
-      <CommentField value={comment} onChange={setComment} />
       {stale && (
         <p className="error-text" role="alert">
           {stale}{" "}

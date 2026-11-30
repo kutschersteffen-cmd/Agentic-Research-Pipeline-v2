@@ -2,6 +2,7 @@ import { api } from "../api/client";
 import { webSourceUrl } from "../lib/themeBuilder";
 import type { Citation } from "../types";
 import type { ActiveSource } from "./SourcePanel";
+import { docTypeLabel } from "../lib/argusFlow";
 
 interface Props {
   citations: Citation[];
@@ -24,7 +25,7 @@ export function CitationList({ citations, onOpenSource }: Props) {
               not verified
             </span>
           )}{" "}
-          [{c.doc_type}] "{c.quote}"
+          [{docTypeLabel(c.doc_type)}] "{c.quote}"
           {c.match_method === "fuzzy" && (
             <span className="muted" title="The quote matched the source only approximately"> fuzzy match{c.match_score != null ? ` ${c.match_score.toFixed(2)}` : ""}</span>
           )}

@@ -26,6 +26,13 @@ const STAGE_TABS: { id: StageTab; label: string }[] = [
   { id: "miniapp", label: "Mini-app" },
 ];
 
+/** Three questions the empty Agent screen offers; a click puts one in the composer, to read and send. */
+const EXAMPLE_QUESTIONS = [
+  "What is our portfolio exposure to Germany?",
+  "Which companies have not disclosed their scope 3 emissions?",
+  "Which holdings have a transition plan that is rated weak?",
+];
+
 const Chip = ({ status }: { status: string }) => <span className={`status-pill status-${status}`}>{chipLabel(status)}</span>;
 
 /** A side column opened as a drawer: a native modal <dialog>, so showModal() supplies the focus trap, the inert
@@ -560,7 +567,18 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <AskStream asks={asks.filter((a) => a.thread_id === askId)} asking={askingIn(asking, askId)} canAsk={canAsk} onDrafted={drafted} onExplored={explored}
               onDeck={(a) => turnIntoDeck("ask", a.thread_id, a.question)} busy={busy} />
           ) : (
-            <p className="muted agent-empty">Pick a thread, ask a question, or describe the research you want below. For research, a planner writes a short script that chains ARP’s runs; nothing runs until you approve it.</p>
+            <>
+              <p className="muted agent-empty">Pick a thread, ask a question, or describe the research you want below. For research, a planner writes a short script that chains ARP’s runs; nothing runs until you approve it.</p>
+              {canAsk && !fixed && !closed && (
+                <ul className="agent-examples" aria-label="Example questions">
+                  {EXAMPLE_QUESTIONS.map((q) => (
+                    <li key={q}>
+                      <button type="button" className="secondary" onClick={() => { setMode("Ask"); setText(q); input.current?.focus(); }}>{q}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
           </div>
           </div>

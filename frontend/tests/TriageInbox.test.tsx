@@ -50,21 +50,21 @@ describe("Triage Inbox", () => {
 
   it("disables Ratify for the proposer and for non-approvers", async () => {
     setup(ITEMS);
-    await screen.findByText("VOICE L3 validation: Asked for a dated plan");
+    await screen.findByText("Asked for a dated plan");
     const buttons = screen.getAllByRole("button", { name: "Ratify" }) as HTMLButtonElement[];
     expect([buttons[0].disabled, buttons[0].title]).toEqual([true, "Four-eyes rule: you proposed this item"]);
     expect(buttons[1].disabled).toBe(false);
     cleanup();
     setup(ITEMS, { user_id: "analyst1", name: "analyst1", role: "analyst" as never });
-    await screen.findByText("Advocacy outreach: Letter");
+    await screen.findByText("Letter");
     expect((screen.getAllByRole("button", { name: "Ratify" }) as HTMLButtonElement[]).map((b) => b.title)).toEqual(Array(4).fill("Requires role 'approver'"));
   });
 
   it("filters by category and says when a category is empty", async () => {
     setup(ITEMS);
-    await screen.findByText("Advocacy outreach: Letter");
+    await screen.findByText("Letter");
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Broken commitment" } });
-    expect(rows().map((r) => r.textContent?.includes("Broken commitment: Publish a target"))).toEqual([true]);
+    expect(rows().map((r) => r.textContent?.includes("Publish a target"))).toEqual([true]);
     fireEvent.click(screen.getByRole("tab", { name: "Ratified (0)" }));
     expect(screen.getByText("No items in this category.")).toBeTruthy();
   });
@@ -89,7 +89,7 @@ describe("Triage Inbox", () => {
 
   it("J/K move the selection, A ratifies it, modifiers and form controls are ignored", async () => {
     const ratify = setup(ITEMS);
-    await screen.findByText("Advocacy outreach: Letter");
+    await screen.findByText("Letter");
     expect(current()).toBe(0);
     fireEvent.keyDown(window, { key: "j" });
     fireEvent.keyDown(window, { key: "J" });
@@ -103,7 +103,7 @@ describe("Triage Inbox", () => {
     await waitFor(() => expect(ratify).toHaveBeenCalledWith("e6:b"));
     await screen.findByText("Ratified: Advocacy outreach: Letter");
     expect(current()).toBe(1);
-    expect(rows()[1].textContent).toContain("PM voice capture: Capex slips");
+    expect(rows()[1].textContent).toContain("Capex slips");
   });
 
   it("shows Inbox zero when nothing is pending", async () => {
@@ -114,5 +114,15 @@ describe("Triage Inbox", () => {
 
   it("shortcut ignores form controls", () => {
     expect([shortcut("j", "SELECT"), shortcut("J", "BODY"), shortcut("x", "BODY")]).toEqual([null, "next", null]);
+  });
+});
+
+describe("Triage Inbox, tech-look F4", () => {
+  it("drops the category from the title, keeps the full title as a tooltip, and fills Ratify only on the selected row", async () => {
+    setup(ITEMS);
+    const title = await screen.findByText("Letter");
+    expect(title.getAttribute("title")).toBe("Advocacy outreach: Letter");
+    const buttons = screen.getAllByRole("button", { name: "Ratify" });
+    expect(buttons.map((b) => b.className)).toEqual(["", "secondary", "secondary", "secondary"]);
   });
 });
