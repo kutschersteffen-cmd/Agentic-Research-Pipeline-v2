@@ -316,7 +316,7 @@ function App() {
         {active === "taxonomy" && route.params[0] !== "authority" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
         {active === "designStrategy" && <DesignStrategy canAsk={canAsk} />}
-        {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} />}
+        {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
