@@ -33,13 +33,13 @@
 .argus-toolbar { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .argus-toolbar .argus-mine { margin: 0; height: 32px; padding: 0 var(--s-3); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); }
 .argus-mine:has(input:checked) { border-color: var(--accent); }
-.argus-mine-n { font: 500 var(--text-sm) var(--font-mono); color: var(--hi-ink); }
+.argus-mine-n { font: 500 var(--text-sm) var(--font-mono); }
 .argus-toolbar-rule { width: 1px; height: 20px; margin: 0 var(--s-1); background: var(--panel-border); }
 .argus-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .argus-chip { height: 32px; margin: 0; padding: 0 var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: transparent; color: var(--muted); font: 500 var(--text-sm) var(--font-sans, inherit); cursor: pointer; }
 .argus-chip:hover { background: var(--hover-fill); }
 .argus-chip[aria-pressed="true"] { background: var(--panel-2); border-color: var(--panel-border-strong); color: var(--text); }
-.argus-chip-n { font-family: var(--font-mono); color: var(--hi-ink); }
+.argus-chip-n { font-family: var(--font-mono); }
 .argus-filter { position: relative; margin-left: auto; width: 16rem; max-width: 100%; }
 .argus-filter input { width: 100%; height: 32px; padding: 0 2.25rem 0 var(--s-3); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; font-size: var(--text-sm); }
 .argus-filter kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 0 5px; border: 1px solid var(--panel-border-strong); border-radius: 3px; font: var(--text-xs) var(--font-mono); color: var(--muted); pointer-events: none; }
@@ -61,7 +61,6 @@
   .argus-table td.argus-decision { text-align: right; overflow: visible; }
 }
 .argus-conf, .argus-period, .argus-src, .argus-st { font-family: var(--font-mono); font-size: var(--text-sm); }
-.argus-st { color: var(--hi-ink); }
 .argus-st .argus-mark { margin-right: var(--s-2); }
 .argus-st > span:not(.argus-mark):not(.await-text) { color: var(--muted); }
 .argus-ungrounded { color: var(--low); }

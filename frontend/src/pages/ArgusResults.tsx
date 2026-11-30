@@ -7,7 +7,7 @@ import type { ActiveSource } from "../components/SourcePanel";
 import { SourceSplit } from "../components/SourceSplit";
 import { WalkthroughLink } from "../components/WalkthroughLink";
 import { decisionOptions, detailHref } from "../lib/argusDetail";
-import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, onlyNeedsYou, periodText, walkTalkLine } from "../lib/argusFlow";
+import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, periodText, walkTalkLine } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, DataPointSchema, ReviewDecision, TransitionPlanIndicatorDef } from "../types";
 import { citationSource } from "../lib/citationSource";
 import { useResultRows, type Row } from "./argusResultsData";
@@ -67,7 +67,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
   // the counts in a header are the company's, with the filter on too; the filters only thin the rows under it
   const all = groupByCompany(list, isRejected);
   const needle = query.trim().toLowerCase();
-  const thin = (rs: Row[]) => (needle ? rs.filter((r) => r.field.toLowerCase().includes(needle)) : mineOnly ? onlyNeedsYou(rs) : rs);
+  const thin = (rs: Row[]) => rs.filter((r) => (!needle || r.field.toLowerCase().includes(needle)) && (!mineOnly || r.item));
   const groups = all.filter((g) => (!company || g.key === company) && (!mineOnly || g.open > 0)).map((g) => ({ ...g, rows: thin(g.rows) })).filter((g) => g.rows.length > 0 || (!needle && !mineOnly));
   const tickers = new Map(records.map((r) => [r.company_id, r.ticker]));
   // the transition-plan template's field names are indicator ids: its question says what was asked
@@ -103,7 +103,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
         filterInput.current?.focus();
       } else if (here && k === "enter" && !here.companyLevel) window.location.hash = detailHref(flow.flow_id, here.key);
       else if (here?.item && k === "a") document.querySelector<HTMLElement>(`tr[data-row="${rowId(here)}"] [data-primary]`)?.click();
-      else if (here?.item && k === "e" && !here.companyLevel) setMore({ id: rowId(here), start: "correct" });
+      else if (here?.item && k === "e" && !here.companyLevel && decisionOptions(here).choices?.includes("correct")) setMore({ id: rowId(here), start: "correct" });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -118,7 +118,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
 
   const chip = (key: string | null, label: string, n?: number) => (
     <button key={key ?? "all"} type="button" className="argus-chip" aria-pressed={company === key} onClick={() => setCompany(company === key ? null : key)}>
-      {label}{n !== undefined && n > 0 && <span className="argus-chip-n"> {n}</span>}
+      {label}{n !== undefined && n > 0 && <span className="argus-chip-n await-text"> {n}</span>}
     </button>
   );
 
@@ -199,7 +199,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
       <div className="argus-results-head">
         <div className="argus-toolbar">
           <label className="argus-mine">
-            <input type="checkbox" aria-label="Only what needs me" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only what needs me <b className="argus-mine-n">{openTotal}</b>
+            <input type="checkbox" aria-label="Only what needs me" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only what needs me <b className="argus-mine-n await-text">{openTotal}</b>
           </label>
           <span className="argus-toolbar-rule" aria-hidden="true" />
           <span className="argus-chips" role="group" aria-label="Company">
