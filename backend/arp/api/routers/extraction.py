@@ -17,6 +17,7 @@ from arp.api.deps import (
 )
 from arp.api.run_scheduling import schedule_llm_run
 from arp.api.saved_universe import load_saved_universe
+from arp.argus.profiles import RunParams
 from arp.argus.run_review import review_after_run
 from arp.config import Settings
 from arp.db.company_view import results_by_company
@@ -158,6 +159,7 @@ class RunRequest(BaseModel):
     trial: bool = Field(default=False, description="Allow a schema with draft fields; the run is marked as a trial.")
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
+    profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
 
 
 @router.post("/runs")
@@ -177,7 +179,8 @@ async def start_extraction_run(
     schema = req.datapoint_schema
 
     def _create() -> str:
-        return create_extraction_run(schema, companies, settings, run_store, trial=req.trial)
+        return create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
+                                     extra_params=req.profile_params.model_dump() if req.profile_params else None)
 
     async def _run(run_id: str, llm, verifier_llm) -> None:
         await execute_extraction_run(
@@ -212,6 +215,7 @@ class StartRequest(BaseModel):
     step_settings: StepSettings | None = Field(default=None, description="Per-run step settings from the node editor.")
     trial: bool = Field(default=False, description="custom: allow draft fields; the run is marked as a trial.")
     batch: bool = Field(default=False, description="Run through the Message Batches API: 50% cheaper, slower.")
+    profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
 
 
 @router.post("/start")
@@ -250,7 +254,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
     else:
         schema = req.datapoint_schema
-    started, run_type = await start_extraction_run(RunRequest(datapoint_schema=schema, trial=req.trial, **common), **stores, xbrl_source=xbrl_source), "extraction"
+    started, run_type = await start_extraction_run(RunRequest(datapoint_schema=schema, trial=req.trial, profile_params=req.profile_params, **common), **stores, xbrl_source=xbrl_source), "extraction"
     run_dir = run_store.run_dir(started["run_id"])
     # What the run used, overrides or not, for its step view; and what it
     # was started with, companies resolved, so it can be restarted.

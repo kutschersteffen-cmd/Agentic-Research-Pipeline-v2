@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { BatchToggle } from "../components/BatchToggle";
 import { ruleMarkers, RulesList } from "../components/RulesList";
+import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { SchemaFieldsEditor } from "../components/SchemaFieldsEditor";
 import { errorDetail } from "../lib/barrier";
+import { NO_OVERRIDES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
 import { ruleInputs, sameRule } from "../lib/ruleSentence";
 import { bumpChangedFields, canStart, draftHint, flowHref, lastRunText, newDocsLine, newFieldId, newestVersions, presetCountText, releaseQuestion, startLabel } from "../lib/argusFlow";
-import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition, RuleSuggestion, RunManifest } from "../types";
+import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, StepSettings, DataPointSchema, FieldDefinition, RuleSuggestion, RunManifest } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
 type Preset = { preset_id: string; name: string; field_count: number };
@@ -86,6 +88,19 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   const [loadError, setLoadError] = useState("");
   const [evidence, setEvidence] = useState(flow.settings.evidence_passages?.toString() ?? ""); // saved on blur and before Start
   const starting = useRef(false);
+  const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null); // null: not loaded (or not readable): the settings below are the flow's own
+  const [overrides, setOverrides] = useState<ArgusProfileOverrides>(flow.settings.overrides ?? NO_OVERRIDES); // changed for this run, saved when a field is left
+  const [modes, setModes] = useState<Record<string, StepSettings> | null>(null);
+  const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
+  const seeded = useRef(false);
+  useEffect(() => {
+    // A flow that chose a quality or evidence count before profiles existed keeps them, as overrides of the default profile.
+    if (seeded.current || !picked || !modes || flow.settings.profile) return;
+    seeded.current = true;
+    const old = flow.settings;
+    const patch = { ...(old.mode !== "normal" && modePatch(old.mode, modes)), ...(old.evidence_passages && { passages_per_field: old.evidence_passages }) };
+    if (Object.keys(patch).length) setOverrides(nextOverrides(picked.settings, overrides, patch));
+  }, [picked, modes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [indicatorCount, setIndicatorCount] = useState<number | null>(null);
   const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
   const choice = flow.schema_choice ?? null;
@@ -94,6 +109,8 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     api.listSchemas().then((s) => setSaved(newestVersions(s)), (e: Error) => setLoadError(errorDetail(e)));
     api.listPresets().then(setPresets, (e: Error) => setLoadError(errorDetail(e)));
     api.getMe().then((m) => setRole(m.role), () => setRole(null));
+    api.listArgusProfiles().then(setProfiles, () => setProfiles(null));
+    api.getExtractionPipeline("custom").then((p) => setModes(p.modes), () => setModes(null));
     api.getTransitionPlanIndicators().then((i) => setIndicatorCount(i.length), () => setIndicatorCount(null));
   }, []);
   const runType = "extraction";
@@ -175,6 +192,11 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     el?.focus({ preventScroll: true });
   }
 
+  /** Saves the profile and this run's overrides on the flow, unless it holds them already. */
+  const profileChoice = (name: string, o: ArgusProfileOverrides) => ({ ...flow.settings, profile: name, overrides: o });
+  const saveOverrides = (o: ArgusProfileOverrides) => {
+    if (picked && (flow.settings.profile !== picked.name || !sameOverrides(flow.settings.overrides, o))) act(() => api.patchArgusFlow(id, { settings: profileChoice(picked.name, o) }));
+  };
   const evidenceValue = () => (evidence.trim() ? Number(evidence) : null);
   const shown = editing ?? schema;
   const keptBy = new Map<string, number>();
@@ -380,31 +402,55 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
       <details className="card argus-settings">
         <summary>Settings (optional)</summary>
         <div className="argus-settings-body">
-          <label className="field-label">
-            Quality
-            <select id="argus-mode" value={flow.settings.mode} disabled={busy} onChange={(e) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, mode: e.target.value as Flow["settings"]["mode"] } }))}>
-              <option value="cheap">Cheap</option>
-              <option value="normal">Normal</option>
-              <option value="max">Max</option>
-            </select>
-          </label>
-          <label className="field-label">
-            Evidence passages
-            <input
-              id="argus-evidence"
-              type="number"
-              min={1}
-              max={50}
-              value={evidence}
-              placeholder="app default"
-              disabled={busy}
-              onChange={(e) => setEvidence(e.target.value)}
-              onBlur={() => {
-                const v = evidenceValue();
-                if (v !== (flow.settings.evidence_passages ?? null)) act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } }));
-              }}
-            />
-          </label>
+          {picked ? (
+            <>
+              <label className="field-label argus-profile-pick">
+                PROFILE
+                <select id="argus-profile" value={picked.name} disabled={busy}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setOverrides(NO_OVERRIDES);
+                    act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
+                  }}>
+                  {(profiles ?? []).map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
+                </select>
+              </label>
+              <p className="muted">Saved in Extraction settings. Changes here apply to this run only.</p>
+              <ArgusProfileFields
+                prefix="argus" modes={modes} disabled={busy} value={effectiveSettings(picked.settings, overrides)}
+                onChange={(patch, now) => { const o = nextOverrides(picked.settings, overrides, patch); setOverrides(o); if (now) saveOverrides(o); }}
+                onCommit={() => saveOverrides(overrides)}
+              />
+            </>
+          ) : (
+            <>
+              <label className="field-label">
+                Quality
+                <select id="argus-mode" value={flow.settings.mode} disabled={busy} onChange={(e) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, mode: e.target.value as Flow["settings"]["mode"] } }))}>
+                  <option value="cheap">Cheap</option>
+                  <option value="normal">Normal</option>
+                  <option value="max">Max</option>
+                </select>
+              </label>
+              <label className="field-label">
+                Evidence passages
+                <input
+                  id="argus-evidence"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={evidence}
+                  placeholder="app default"
+                  disabled={busy}
+                  onChange={(e) => setEvidence(e.target.value)}
+                  onBlur={() => {
+                    const v = evidenceValue();
+                    if (v !== (flow.settings.evidence_passages ?? null)) act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } }));
+                  }}
+                />
+              </label>
+            </>
+          )}
           <BatchToggle checked={flow.settings.batch} disabled={busy} onChange={(batch) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, batch } }))} />
         </div>
       </details>
@@ -457,8 +503,13 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
             starting.current = true;
             act(async () => {
               try {
-                const v = evidenceValue(); // a value typed but not yet saved (no blur before the click)
-                if (v !== (flow.settings.evidence_passages ?? null)) await api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } });
+                if (picked) {
+                  // the profile and what was changed for this run, even when no field was left before the click
+                  if (flow.settings.profile !== picked.name || !sameOverrides(flow.settings.overrides, overrides)) await api.patchArgusFlow(id, { settings: profileChoice(picked.name, overrides) });
+                } else {
+                  const v = evidenceValue(); // a value typed but not yet saved (no blur before the click)
+                  if (v !== (flow.settings.evidence_passages ?? null)) await api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } });
+                }
                 const f = await api.startArgusFlow(id);
                 window.location.hash = flowHref(id, 4);
                 return f;

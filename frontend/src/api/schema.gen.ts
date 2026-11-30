@@ -538,6 +538,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Profiles */
+        get: operations["list_profiles_api_argus_profiles_get"];
+        put?: never;
+        /** Create Profile */
+        post: operations["create_profile_api_argus_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/profiles/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Profile */
+        put: operations["update_profile_api_argus_profiles__name__put"];
+        post?: never;
+        /** Delete Profile */
+        delete: operations["delete_profile_api_argus_profiles__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/profiles/{name}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Make Default */
+        put: operations["make_default_api_argus_profiles__name__default_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/runs/{run_id}/review": {
         parameters: {
             query?: never;
@@ -8624,7 +8677,8 @@ export interface components {
             /**
              * @default {
              *       "batch": false,
-             *       "mode": "normal"
+             *       "mode": "normal",
+             *       "overrides": {}
              *     }
              */
             settings: components["schemas"]["FlowSettings"];
@@ -8717,7 +8771,8 @@ export interface components {
             /**
              * @default {
              *       "batch": false,
-             *       "mode": "normal"
+             *       "mode": "normal",
+             *       "overrides": {}
              *     }
              */
             settings: components["schemas"]["FlowSettings"];
@@ -11728,6 +11783,10 @@ export interface components {
              * @enum {string}
              */
             mode: "cheap" | "normal" | "max";
+            /** @default {} */
+            overrides: components["schemas"]["ProfileOverrides"];
+            /** Profile */
+            profile?: string | null;
         };
         /** FromCompaniesRequest */
         FromCompaniesRequest: {
@@ -13475,6 +13534,79 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Profile */
+        Profile: {
+            /**
+             * Default
+             * @default false
+             */
+            default: boolean;
+            /** Name */
+            name: string;
+            settings: components["schemas"]["ProfileSettings"];
+        };
+        /** ProfileCreate */
+        ProfileCreate: {
+            /** Name */
+            name: string;
+            settings: components["schemas"]["ProfileSettings"];
+        };
+        /** ProfileList */
+        ProfileList: {
+            /** Profiles */
+            profiles: components["schemas"]["Profile"][];
+        };
+        /**
+         * ProfileOverrides
+         * @description What step 3 changed for one run on top of its profile: any of the profile's settings.
+         */
+        ProfileOverrides: {
+            /** Batch Size */
+            batch_size?: number | null;
+            /** Cost Limit Usd */
+            cost_limit_usd?: number | null;
+            /** Mode */
+            mode?: ("cheap" | "normal" | "max") | null;
+            /** Model */
+            model?: string | null;
+            /** Ocr */
+            ocr?: ("auto" | "always" | "off") | null;
+            /** Passages Per Field */
+            passages_per_field?: number | null;
+            /** Run Review */
+            run_review?: boolean | null;
+            /** Send Below Score */
+            send_below_score?: number | null;
+        };
+        /** ProfileSettings */
+        ProfileSettings: {
+            /** Batch Size */
+            batch_size: number;
+            /** Cost Limit Usd */
+            cost_limit_usd: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "cheap" | "normal" | "max";
+            /** Model */
+            model: string | null;
+            /**
+             * Ocr
+             * @enum {string}
+             */
+            ocr: "auto" | "always" | "off";
+            /** Passages Per Field */
+            passages_per_field: number;
+            /** Run Review */
+            run_review: boolean;
+            /** Send Below Score */
+            send_below_score: number;
+        };
+        /** ProfileUpdate */
+        ProfileUpdate: {
+            settings: components["schemas"]["ProfileSettings"];
+        };
         /** Programme */
         Programme: {
             /** Built In */
@@ -15221,6 +15353,22 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["RunSummary"][];
         };
+        /**
+         * RunParams
+         * @description What a run's manifest records about its profile (`run_params`); only a flow's start sets it.
+         */
+        RunParams: {
+            /** Cost Limit Usd */
+            cost_limit_usd: number;
+            /** Run Review */
+            run_review: boolean;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Settings Profile */
+            settings_profile: string;
+        };
         /** RunQuality */
         RunQuality: {
             /** Created At */
@@ -16355,6 +16503,8 @@ export interface components {
              * @enum {string}
              */
             profile: "custom" | "transition_plan";
+            /** @description Argus: the settings profile the run was started with. */
+            profile_params?: components["schemas"]["RunParams"] | null;
             /** @description Per-run step settings from the node editor. */
             step_settings?: components["schemas"]["StepSettings"] | null;
             /**
@@ -18103,6 +18253,8 @@ export interface components {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
             datapoint_schema: components["schemas"]["DataPointSchema"];
+            /** @description Argus: the settings profile the run was started with. */
+            profile_params?: components["schemas"]["RunParams"] | null;
             /**
              * Trial
              * @description Allow a schema with draft fields; the run is marked as a trial.
@@ -19254,6 +19406,152 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ArgusFlowView"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_profiles_api_argus_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileList"];
+                };
+            };
+        };
+    };
+    create_profile_api_argus_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_profile_api_argus_profiles__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_profile_api_argus_profiles__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_default_api_argus_profiles__name__default_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

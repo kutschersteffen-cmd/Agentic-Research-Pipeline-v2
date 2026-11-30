@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
-import { STATE_CLASS, STATE_LABEL, dossierHref, shelvedBanner, stepLinkText, visibleDossiers } from "../lib/dossiers";
+import { STATE_CLASS, STATE_LABEL, dossierHref, shelvedBanner, stepLinkText, stepSegments, visibleDossiers } from "../lib/dossiers";
 import type { Dossier, DossierItem, Taxonomy } from "../types";
 import { ContextBriefBody } from "../components/ContextBrief";
 import { NO_BRIEF } from "../lib/contextBrief";
 import { ThemeResearch } from "./ThemeResearch";
 
-type Props = { params: string[]; onFindCompanies: (taxonomyId: string) => void };
+type Props = { params: string[]; onFindCompanies: (taxonomyId: string) => void; onAsk?: (question: string) => void };
 
 /** #/themes lists the theme dossiers; #/themes/<id> shows one dossier's four steps; #/themes/<id>/research its step 3. */
-export function ThemeDossiers({ params, onFindCompanies }: Props) {
+export function ThemeDossiers({ params, onFindCompanies, onAsk }: Props) {
   if (params[0] && params[1] === "research") return <ThemeResearch key={params[0]} id={params[0]} />;
-  return params[0] ? <DossierPage key={params[0]} id={params[0]} onFindCompanies={onFindCompanies} /> : <DossierList />;
+  return params[0] ? <DossierPage key={params[0]} id={params[0]} onFindCompanies={onFindCompanies} /> : <DossierList onAsk={onAsk} />;
 }
 
 function useTaxonomies(): Taxonomy[] {
@@ -35,7 +35,49 @@ function TaxonomySelect({ id, value, onChange, taxonomies, optional }: { id: str
   );
 }
 
-function DossierList() {
+/** The Themes page's Ask banner (spec rd-lab-target-state D4): one line and one box; Enter sends the text to the Agent screen. */
+function AskBanner({ onAsk }: { onAsk: (question: string) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <form
+      className="themes-ask"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = text.trim();
+        if (q) onAsk(q);
+      }}
+    >
+      <span className="ask-panel-dot" aria-hidden="true" />
+      <p>Ask ARP about your themes</p>
+      <input type="text" aria-label="Ask about Themes" placeholder="Ask about Themes" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
+    </form>
+  );
+}
+
+/** The two Themes list cells of one dossier: its step bar and who it waits on. Loaded per row; a failed load leaves them empty. */
+function StepCells({ id }: { id: string }) {
+  const [dossier, setDossier] = useState<Dossier | null>(null);
+  useEffect(() => {
+    api.getDossier(id).then(setDossier, () => setDossier(null));
+  }, [id]);
+  if (!dossier) return <><td data-label="Steps" /><td data-label="Waiting on" /></>;
+  const { segments, current, waitingOn } = stepSegments(dossier.steps);
+  return (
+    <>
+      <td data-label="Steps">
+        <span className="step-bar">
+          {segments.map((state, i) => (
+            <span key={dossier.steps[i].number} className="step-seg" data-state={state} role="img" aria-label={`${dossier.steps[i].title}: ${state}`} />
+          ))}
+        </span>
+        <span className="muted step-current">{current}</span>
+      </td>
+      <td data-label="Waiting on">{waitingOn}</td>
+    </>
+  );
+}
+
+function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
   const [items, setItems] = useState<DossierItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showShelved, setShowShelved] = useState(false);
@@ -66,6 +108,7 @@ function DossierList() {
     <div className="page">
       <h1>Theme dossiers</h1>
       <p className="help-text">One record per theme: where it stands in the five research steps and what waits on someone.</p>
+      {onAsk && <AskBanner onAsk={onAsk} />}
       <form className="card" onSubmit={create} aria-label="New theme">
         <h2>New theme</h2>
         <div className="inline-fields">
@@ -90,13 +133,15 @@ function DossierList() {
               <th>Theme</th>
               <th>Origin</th>
               <th>Current step</th>
+              <th>Steps</th>
+              <th>Waiting on</th>
               <th>Created</th>
             </tr>
           </thead>
           <tbody>
             {items !== null && shown.length === 0 && (
               <tr>
-                <td colSpan={4} className="muted">
+                <td colSpan={6} className="muted">
                   {items.length ? "Every dossier is shelved. Turn on Show shelved to see them." : "No dossiers yet. Create one above, or promote an Emerging Themes candidate."}
                 </td>
               </tr>
@@ -109,6 +154,7 @@ function DossierList() {
                 </td>
                 <td>{d.origin === "candidate" ? "Emerging Themes" : "Topic"}</td>
                 <td className="mono">{d.current_step ?? "—"}</td>
+                <StepCells id={d.dossier_id} />
                 <td className="mono">{d.created_at.slice(0, 10)}</td>
               </tr>
             ))}

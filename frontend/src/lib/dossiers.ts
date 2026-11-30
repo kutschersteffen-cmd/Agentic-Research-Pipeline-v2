@@ -42,3 +42,19 @@ export const visibleDossiers = (items: DossierItem[], showShelved: boolean) =>
 /** The dossier opened from an Emerging Themes candidate, if one has it as origin. */
 export const dossierOfCandidate = (items: DossierItem[], runId: string, themeId: string) =>
   items.find((d) => d.origin === "candidate" && d.run_id === runId && d.theme_id === themeId);
+
+export type SegmentState = "done" | "active" | "open";
+const SEGMENT_OF: Record<DossierStepState, SegmentState> = {
+  done: "done", skipped: "done", waiting: "active", running: "active", failed: "active", not_started: "open", not_built: "open",
+};
+
+/** The Themes list's step bar (spec rd-lab-target-state D12): one segment per step, the first step still to do, and who the theme waits on. */
+export function stepSegments(steps: { title: string; state: DossierStepState; detail: string }[]): { segments: SegmentState[]; current: string; waitingOn: string } {
+  const segments = steps.map((s) => SEGMENT_OF[s.state]);
+  const waiting = steps.find((s) => s.state === "waiting");
+  return {
+    segments,
+    current: steps[segments.findIndex((s) => s !== "done")]?.title ?? "Done",
+    waitingOn: waiting ? `you · ${waiting.detail}` : "nobody",
+  };
+}
