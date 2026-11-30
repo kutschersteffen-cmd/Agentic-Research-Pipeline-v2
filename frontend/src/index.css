@@ -2193,7 +2193,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .step-current { margin-left: var(--s-2); }
 .step-seg { width: 22px; height: 8px; border-radius: 2px; background: var(--panel-border); }
 .step-seg[data-state="done"] { background: var(--accent); }
-.step-seg[data-state="active"] { background: var(--hi); }
+.step-seg[data-state="active"] { background: var(--run); }
 .themes-ask { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 .themes-ask p { margin: 0; flex: none; }
 .themes-ask input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; }
