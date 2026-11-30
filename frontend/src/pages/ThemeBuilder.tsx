@@ -342,167 +342,167 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
   const formCards = (
     <>
-        <section className="card">
-          <h2>1. Define the theme</h2>
-          <label className="field-label">
-            Macro theme name
-            <input value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="field-label">
-            Description
-            <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <button onClick={decompose} disabled={busy || !name.trim()}>
-            Decompose into activities
+      <section className="card">
+        <h2>1. Define the theme</h2>
+        <label className="field-label">
+          Macro theme name
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field-label">
+          Description
+          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <button onClick={decompose} disabled={busy || !name.trim()}>
+          Decompose into activities
+        </button>
+        {theme && !loadedTaxonomy && (
+          <button className="secondary" onClick={saveAsDraft} disabled={busy}>
+            Save as taxonomy draft
           </button>
-          {theme && !loadedTaxonomy && (
-            <button className="secondary" onClick={saveAsDraft} disabled={busy}>
-              Save as taxonomy draft
-            </button>
-          )}
-          {savedDraft && loadedTaxonomy?.taxonomy_id === savedDraft.taxonomy_id && (
-            <p className="status-text" role="status">
-              {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open Taxonomies</a>
-            </p>
-          )}
-
-          <p className="help-text" style={{ marginTop: 16 }}>
-            Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
+        )}
+        {savedDraft && loadedTaxonomy?.taxonomy_id === savedDraft.taxonomy_id && (
+          <p className="status-text" role="status">
+            {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open Taxonomies</a>
           </p>
-          <div className="inline-fields">
-            <InputPicker kind="taxonomy" label="Saved taxonomy" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
-            <button onClick={loadFromTaxonomy} disabled={!selectedTaxonomyId}>
-              Load
-            </button>
-            {loadedTaxonomy && versions.length > 0 && (
-              <label className="field-label">
-                Version
-                <select
-                  value={loadedTaxonomy.version}
-                  onChange={(e) => {
-                    const v = versions.find((x) => x.version === Number(e.target.value));
-                    if (v) loadVersion(v);
-                  }}
-                >
-                  {versions.map((v) => (
-                    <option key={v.version} value={v.version}>
-                      v{v.version} · {v.status}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-          {loadedTaxonomy && (
-            <p className="status-text">
-              Loaded {loadedTaxonomy.name} v{loadedTaxonomy.version} ({loadedTaxonomy.derivation_method},{" "}
-              {loadedTaxonomy.status}) — {loadedTaxonomy.theme.activities.length} activities. Edits below are local to
-              this run and aren't saved back to the taxonomy; use Taxonomies to save changes permanently.
-            </p>
-          )}
-        </section>
-
-        {theme && (
-          <section className="card">
-            <h2>2. Review &amp; edit activities</h2>
-            {theme.activities.map((a, idx) => (
-              <div className="activity-editor" key={a.activity_id}>
-                <input aria-label={`Activity ${idx + 1} name`} value={a.name} onChange={(e) => updateActivity(idx, { name: e.target.value })} />
-                <label className="field-label">
-                  In scope
-                  <textarea
-                    rows={2}
-                    value={a.in_scope_description}
-                    onChange={(e) => updateActivity(idx, { in_scope_description: e.target.value })}
-                  />
-                </label>
-                <label className="field-label">
-                  Out of scope
-                  <textarea
-                    rows={2}
-                    value={a.out_of_scope_description}
-                    onChange={(e) => updateActivity(idx, { out_of_scope_description: e.target.value })}
-                  />
-                </label>
-                <label className="field-label">
-                  Seed keywords (comma-separated)
-                  <DraftInput
-                    value={listText(a.seed_keywords)}
-                    onText={(t) => updateActivity(idx, { seed_keywords: parseList(t) })}
-                  />
-                </label>
-                <button className="link-button" onClick={() => removeActivity(idx)}>
-                  Remove activity
-                </button>
-              </div>
-            ))}
-          </section>
         )}
 
+        <p className="help-text" style={{ marginTop: 16 }}>
+          Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
+        </p>
+        <div className="inline-fields">
+          <InputPicker kind="taxonomy" label="Saved taxonomy" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
+          <button onClick={loadFromTaxonomy} disabled={!selectedTaxonomyId}>
+            Load
+          </button>
+          {loadedTaxonomy && versions.length > 0 && (
+            <label className="field-label">
+              Version
+              <select
+                value={loadedTaxonomy.version}
+                onChange={(e) => {
+                  const v = versions.find((x) => x.version === Number(e.target.value));
+                  if (v) loadVersion(v);
+                }}
+              >
+                {versions.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    v{v.version} · {v.status}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        {loadedTaxonomy && (
+          <p className="status-text">
+            Loaded {loadedTaxonomy.name} v{loadedTaxonomy.version} ({loadedTaxonomy.derivation_method},{" "}
+            {loadedTaxonomy.status}) — {loadedTaxonomy.theme.activities.length} activities. Edits below are local to
+            this run and aren't saved back to the taxonomy; use Taxonomies to save changes permanently.
+          </p>
+        )}
+      </section>
+
+      {theme && (
         <section className="card">
-          <h2>{2 + Number(Boolean(theme))}. Choose the company universe</h2>
-          <UniversePicker
-            onResolved={(path, count) => {
-              setUniversePath(path);
-              setCompanyCount(count);
-            }}
-          />
-          <label className="checkbox-label">
-            <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
-            Also find companies linked to the theme through supply chains (uses sample data)
-          </label>
-          <p className="help-text">
-            Finds companies that never mention the theme but buy from or sell to those that do. The sample data is for trying this out only; for a real run, set ARP_VALUE_CHAIN_DIR on the backend and leave this off.
-          </p>
-
-          <p className="help-text" style={{ marginTop: 16 }}>
-            Optional: upload a CSV of company revenue and capital spending by activity. Where a company is in the file, its figures are used first; the written debate above is used only when there are none.
-          </p>
-          <input type="file" accept=".csv" aria-label="Revenue and capital spending file (CSV)" onChange={uploadCatalogue} />
-          {catalogueStatus && <p className="status-text">{catalogueStatus}</p>}
-          {cataloguePath && !loadedTaxonomy && (
-            <p className="help-text">Load a saved taxonomy above first. Matching activities to file labels needs one.</p>
-          )}
-          {cataloguePath && loadedTaxonomy && (
-            <button onClick={suggestMapping} disabled={mappingBusy}>
-              Match activities to file labels
-            </button>
-          )}
-          {catalogueMappings.length > 0 && (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Activity</th>
-                    <th>Metric</th>
-                    <th>Matched labels</th>
-                    <th>Rationale</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {catalogueMappings.map((m, idx) => (
-                    <tr key={`${m.activity_id}-${m.metric}`}>
-                      <td>{activityName(m.activity_id)}</td>
-                      <td>{m.metric}</td>
-                      <td>
-                        <DraftInput aria-label={`Matched labels for ${activityName(m.activity_id)} ${m.metric}`} value={listText(m.matched_labels)} onText={(t) => updateMappingLabels(idx, t)} />
-                      </td>
-                      <td className="muted">{m.rationale}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <h2>2. Review &amp; edit activities</h2>
+          {theme.activities.map((a, idx) => (
+            <div className="activity-editor" key={a.activity_id}>
+              <input aria-label={`Activity ${idx + 1} name`} value={a.name} onChange={(e) => updateActivity(idx, { name: e.target.value })} />
+              <label className="field-label">
+                In scope
+                <textarea
+                  rows={2}
+                  value={a.in_scope_description}
+                  onChange={(e) => updateActivity(idx, { in_scope_description: e.target.value })}
+                />
+              </label>
+              <label className="field-label">
+                Out of scope
+                <textarea
+                  rows={2}
+                  value={a.out_of_scope_description}
+                  onChange={(e) => updateActivity(idx, { out_of_scope_description: e.target.value })}
+                />
+              </label>
+              <label className="field-label">
+                Seed keywords (comma-separated)
+                <DraftInput
+                  value={listText(a.seed_keywords)}
+                  onText={(t) => updateActivity(idx, { seed_keywords: parseList(t) })}
+                />
+              </label>
+              <button className="link-button" onClick={() => removeActivity(idx)}>
+                Remove activity
+              </button>
             </div>
-          )}
-
-          <BatchToggle checked={batch} onChange={setBatch} />
-          <div className="toolbar">
-            <button onClick={startRun} disabled={busy || !!runBlocked || schemaReleased !== true}>
-              Run screen against {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
-            </button>
-            {runBlocked && <span className="muted" role="status">{runBlocked}</span>}
-          </div>
+          ))}
         </section>
+      )}
+
+      <section className="card">
+        <h2>{2 + Number(Boolean(theme))}. Choose the company universe</h2>
+        <UniversePicker
+          onResolved={(path, count) => {
+            setUniversePath(path);
+            setCompanyCount(count);
+          }}
+        />
+        <label className="checkbox-label">
+          <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
+          Also find companies linked to the theme through supply chains (uses sample data)
+        </label>
+        <p className="help-text">
+          Finds companies that never mention the theme but buy from or sell to those that do. The sample data is for trying this out only; for a real run, set ARP_VALUE_CHAIN_DIR on the backend and leave this off.
+        </p>
+
+        <p className="help-text" style={{ marginTop: 16 }}>
+          Optional: upload a CSV of company revenue and capital spending by activity. Where a company is in the file, its figures are used first; the written debate above is used only when there are none.
+        </p>
+        <input type="file" accept=".csv" aria-label="Revenue and capital spending file (CSV)" onChange={uploadCatalogue} />
+        {catalogueStatus && <p className="status-text">{catalogueStatus}</p>}
+        {cataloguePath && !loadedTaxonomy && (
+          <p className="help-text">Load a saved taxonomy above first. Matching activities to file labels needs one.</p>
+        )}
+        {cataloguePath && loadedTaxonomy && (
+          <button onClick={suggestMapping} disabled={mappingBusy}>
+            Match activities to file labels
+          </button>
+        )}
+        {catalogueMappings.length > 0 && (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Activity</th>
+                  <th>Metric</th>
+                  <th>Matched labels</th>
+                  <th>Rationale</th>
+                </tr>
+              </thead>
+              <tbody>
+                {catalogueMappings.map((m, idx) => (
+                  <tr key={`${m.activity_id}-${m.metric}`}>
+                    <td>{activityName(m.activity_id)}</td>
+                    <td>{m.metric}</td>
+                    <td>
+                      <DraftInput aria-label={`Matched labels for ${activityName(m.activity_id)} ${m.metric}`} value={listText(m.matched_labels)} onText={(t) => updateMappingLabels(idx, t)} />
+                    </td>
+                    <td className="muted">{m.rationale}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <BatchToggle checked={batch} onChange={setBatch} />
+        <div className="toolbar">
+          <button onClick={startRun} disabled={busy || !!runBlocked || schemaReleased !== true}>
+            Run screen against {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
+          </button>
+          {runBlocked && <span className="muted" role="status">{runBlocked}</span>}
+        </div>
+      </section>
     </>
   );
   const errorLine = error && <p className="error-text" role="alert">{error}</p>;
