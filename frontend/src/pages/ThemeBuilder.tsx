@@ -324,7 +324,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
   return (
     <div className="page">
-      <h1>Thematic Universe</h1>
+      <h1>Theme Builder</h1>
       <p className="help-text">Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations.</p>
 
       <section className="card">

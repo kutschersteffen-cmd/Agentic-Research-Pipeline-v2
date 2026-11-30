@@ -187,13 +187,15 @@ export const WORKSPACES: Workspace[] = [
       ["#/designStrategy", "Build a thematic portfolio"],
       ["#/themes", "Themes"],
       ["#/emergingThemes", "Emerging Themes"],
-      ["#/taxonomy", "Taxonomy Library"],
-      ["#/theme", "Thematic Universe"],
+      ["#/theme", "Theme Builder"],
+      ["#/argus/desk", "Research Desk"],
+      ["#/taxonomy", "Taxonomies"],
       ["#/valueChain", "Value Chain Explorer"],
     ],
+    // The R&D Lab tab bar: Overview (the workspace itself), Themes, Theme Builder, Research Desk, Taxonomies.
     // Emerging Themes is the second tab of Themes (the Themes hub).
-    row: ["#/designStrategy", "#/themes"],
-    more: ["#/taxonomy", "#/theme", "#/valueChain"],
+    row: ["#/themes", "#/theme", "#/argus/desk", "#/taxonomy"],
+    more: ["#/designStrategy", "#/valueChain"],
     processes: [
       {
         id: "thematic",
