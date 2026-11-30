@@ -85,6 +85,9 @@ export function ArgusResults({ flow }: { flow: Flow }) {
   const folding = all.length > OPEN_GROUPS + 1 && !company && !needle;
   const isOpen = (key: string, at: number) => folded[key] ?? !(folding && at >= OPEN_GROUPS);
   const visible = groups.flatMap((g, at) => (isOpen(g.key, at) ? g.rows : []));
+  // the row the keys act on: the one picked, else the first that waits on a person (drawn highlighted, as in the layout)
+  const first = visible.find((r) => r.item);
+  const cur = cursor ?? (first ? rowId(first) : null);
   const openTotal = list.filter((r) => r.item).length;
   const chips = allChips ? all : all.slice(0, CHIPS);
 
@@ -92,7 +95,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, dialog, [contenteditable], button, a")) return;
-      const at = visible.findIndex((r) => rowId(r) === cursor);
+      const at = visible.findIndex((r) => rowId(r) === cur);
       const k = e.key.toLowerCase();
       const here = at >= 0 ? visible[at] : null;
       if (k === "j" || k === "k") {
@@ -109,7 +112,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
     return () => document.removeEventListener("keydown", onKey);
     // rowId and the rows it reads are rebuilt every render; the cursor and the visible ids name what matters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursor, visible.map(rowId).join("|"), flow.flow_id]);
+  }, [cur, visible.map(rowId).join("|"), flow.flow_id]);
   useEffect(() => {
     if (cursor) document.querySelector(`tr[data-row="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
   }, [cursor]);
@@ -128,7 +131,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
     const grounded = r.citation?.grounded !== false;
     return (
       <Fragment key={id}>
-        <tr data-row={id} aria-current={selected === id ? "true" : undefined} data-cursor={cursor === id ? "true" : undefined} className={r.item ? "argus-row-await" : undefined} onClick={(e) => !(e.target as HTMLElement).closest("a, button, input, select, textarea") && setCursor(id)}>
+        <tr data-row={id} aria-current={selected === id ? "true" : undefined} data-cursor={cur === id ? "true" : undefined} className={r.item ? "argus-row-await" : undefined} onClick={(e) => !(e.target as HTMLElement).closest("a, button, input, select, textarea") && setCursor(id)}>
           <td data-label="Company">
             <span className="visually-hidden">{r.company}</span>
             {r.kept && <span className="xbrl-sub">kept from the extraction of {r.kept}</span>}

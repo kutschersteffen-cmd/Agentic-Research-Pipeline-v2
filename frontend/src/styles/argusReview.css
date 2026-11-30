@@ -87,7 +87,7 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 }
 .argus-group-name { font-weight: 600; }
 .argus-group-ticker { margin-left: var(--s-2); font: var(--text-xs) var(--font-mono); color: var(--muted); }
-.argus-group-count { float: right; font: var(--text-xs) var(--font-mono); color: var(--muted); }
+.argus-group-count { margin-left: var(--s-3); font: var(--text-xs) var(--font-mono); color: var(--muted); }
 .argus-mark {
   display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); vertical-align: baseline;
   background: currentColor; border-radius: 0;
@@ -100,7 +100,7 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
   .argus-results td[data-label="Company"]:not(:has(.xbrl-sub)) { display: none; }
   .data-table.stack-on-phone .argus-group-head { padding: 0; border: 0; background: none; }
   .data-table.stack-on-phone .argus-group-head th { display: flex; justify-content: space-between; padding: var(--s-1_5) 0 0; }
-  .argus-group-count { float: none; }
+  .argus-group-count { margin-left: 0; }
 }
 
 /* Argus detail: company rail | the flow with its review dock | the source document. */

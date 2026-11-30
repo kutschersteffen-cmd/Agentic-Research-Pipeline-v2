@@ -107,7 +107,8 @@ describe("Argus step 5 list, final layout", () => {
     expect(within(more as HTMLElement).getByRole("button", { name: "Reject" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "More" })); // closes
     expect(document.querySelector(".argus-row-more")).toBeNull();
-    fireEvent.keyDown(document, { key: "j" });
+    // the first row that waits on a person is the highlighted one before any key is pressed
+    expect(document.querySelectorAll("tr[data-cursor]")).toHaveLength(1);
     fireEvent.keyDown(document, { key: "e" });
     await waitFor(() => expect(within(document.querySelector(".argus-row-more") as HTMLElement).getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("true"));
   });
