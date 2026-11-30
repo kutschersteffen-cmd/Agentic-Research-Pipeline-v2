@@ -1,0 +1,144 @@
+// Theme Radar helpers (spec theme-radar-screen): the words, the filters and the chart geometry. Pure, so tests can reach them.
+import type { RadarFlag, RadarStatus, RadarTheme } from "../types";
+
+export const FLAGS: { id: RadarFlag; label: string }[] = [
+  { id: "accelerating", label: "Accelerating" },
+  { id: "rising", label: "Rising" },
+  { id: "new", label: "New this scan" },
+  { id: "steady", label: "Steady" },
+  { id: "cooling", label: "Cooling" },
+];
+
+/** The status filter folds candidate and under_review into "To review". */
+export type StatusGroup = "review" | "promoted" | "rejected" | "disconfirmed" | "none";
+export const STATUSES: { id: StatusGroup; label: string }[] = [
+  { id: "review", label: "To review" },
+  { id: "promoted", label: "Already a theme" },
+  { id: "rejected", label: "Rejected" },
+  { id: "disconfirmed", label: "Disconfirmed" },
+  { id: "none", label: "Not a candidate" },
+];
+
+export const flagLabel = (f: RadarFlag): string => FLAGS.find((x) => x.id === f)!.label;
+export const statusGroup = (s: RadarStatus): StatusGroup => (s === "candidate" || s === "under_review" ? "review" : s);
+export const statusLabel = (s: RadarStatus): string => STATUSES.find((x) => x.id === statusGroup(s))!.label;
+
+/** Pressed buttons of one group combine with OR, the two groups with AND; a group with nothing pressed does not filter. */
+export function filterThemes(themes: RadarTheme[], flags: Set<RadarFlag>, statuses: Set<StatusGroup>): RadarTheme[] {
+  return themes.filter((t) => (flags.size === 0 || flags.has(t.flag)) && (statuses.size === 0 || statuses.has(statusGroup(t.status))));
+}
+
+export function countBy<K extends string>(themes: RadarTheme[], key: (t: RadarTheme) => K): Record<K, number> {
+  const counts = {} as Record<K, number>;
+  for (const t of themes) counts[key(t)] = (counts[key(t)] ?? 0) + 1;
+  return counts;
+}
+
+const SOURCE_ORDER = ["news", "filings", "regulators", "research", "jobs"];
+/** "news 10 · filings 6": the non-zero source counts in the API's key order. */
+export const sourceMixText = (mix: Record<string, number>): string =>
+  SOURCE_ORDER.filter((k) => (mix[k] ?? 0) > 0).map((k) => `${k} ${mix[k]}`).join(" · ");
+
+export const historyText = (t: RadarTheme): string => t.history.map((h) => h.mention_count).join(" · ");
+export const one = (n: number): string => n.toFixed(1);
+export const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
+
+/** The flag line of the side panel. */
+export function flagLine(t: RadarTheme): string {
+  if (t.flag === "new") return "New this scan: no growth rate until its second scan.";
+  return `${flagLabel(t.flag)} · burst ${one(t.burst)} · share ${percent(t.share)} vs ${percent(t.baseline_share)} baseline`;
+}
+
+// --- chart geometry ---
+
+export const CHART_W = 860;
+const M = { left: 54, right: 28, top: 14, bottom: 38 };
+const PAD = 22; // inside the axes, so a dot at 0 does not sit on a line
+export const THRESHOLDS = [
+  { id: "accelerating", at: 8 },
+  { id: "rising", at: 3 },
+] as const;
+
+/** A rounded-up axis maximum and the step between ticks: 1, 2 or 5 times a power of ten. */
+export function niceScale(max: number, ticks = 5): { max: number; step: number } {
+  const raw = Math.max(max, 1) / ticks;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  return { max: Math.ceil(max / step) * step, step };
+}
+
+export interface Dot {
+  id: string;
+  label: string;
+  flag: RadarFlag;
+  x: number;
+  y: number;
+  r: number;
+  tail: string | null;
+  text: { x: number; y: number; anchor: "start" | "end" | "middle" } | null;
+}
+
+export interface Layout {
+  width: number;
+  height: number;
+  dots: Dot[];
+  xTicks: { v: number; x: number }[];
+  yTicks: { v: number; y: number }[];
+  lines: { id: string; y: number }[];
+  plot: { left: number; right: number; top: number; bottom: number };
+}
+
+interface Box { x0: number; y0: number; x1: number; y1: number }
+const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const LABEL_PX = 6.3; // the 11.5px label font, per character
+const LABEL_H = 13;
+
+/** Positions every dot, its tail and (where one fits without touching another label or dot) its label. */
+export function layoutRadar(themes: RadarTheme[], height: number): Layout {
+  const plot = { left: M.left, right: CHART_W - M.right, top: M.top, bottom: height - M.bottom };
+  const last = (t: RadarTheme) => t.history[t.history.length - 1];
+  const points = themes.flatMap((t) => t.history.map((h) => [h.mention_count, h.burst] as const));
+  const xs = niceScale(Math.max(10, ...points.map((p) => p[0])));
+  const ys = niceScale(Math.max(10, ...points.map((p) => p[1])));
+  const px = (v: number) => plot.left + PAD + (v / xs.max) * (plot.right - plot.left - 2 * PAD);
+  const py = (v: number) => plot.bottom - PAD - (v / ys.max) * (plot.bottom - plot.top - 2 * PAD);
+
+  const dots: Dot[] = themes.map((t) => {
+    const live = t.history.filter((h) => h.mention_count > 0);
+    return {
+      id: t.radar_id, label: t.label, flag: t.flag,
+      x: px(last(t)?.mention_count ?? 0), y: py(t.burst), r: 6 + Math.min(Math.sqrt(t.company_count) * 2.6, 10),
+      tail: live.length >= 2 ? live.map((h) => `${px(h.mention_count).toFixed(1)},${py(h.burst).toFixed(1)}`).join(" ") : null,
+      text: null,
+    };
+  });
+
+  // Labels, biggest dot first: right of the dot, else left, above, below; none when every spot is taken.
+  const taken: Box[] = dots.map((d) => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
+  const order = dots.map((_, i) => i).sort((a, b) => dots[b].r - dots[a].r);
+  for (const i of order) {
+    const d = dots[i];
+    const w = d.label.length * LABEL_PX;
+    const tries: { box: Box; text: NonNullable<Dot["text"]> }[] = [
+      { box: { x0: d.x + d.r + 4, y0: d.y - LABEL_H / 2, x1: d.x + d.r + 4 + w, y1: d.y + LABEL_H / 2 }, text: { x: d.x + d.r + 4, y: d.y + 4, anchor: "start" } },
+      { box: { x0: d.x - d.r - 4 - w, y0: d.y - LABEL_H / 2, x1: d.x - d.r - 4, y1: d.y + LABEL_H / 2 }, text: { x: d.x - d.r - 4, y: d.y + 4, anchor: "end" } },
+      { box: { x0: d.x - w / 2, y0: d.y - d.r - 4 - LABEL_H, x1: d.x + w / 2, y1: d.y - d.r - 4 }, text: { x: d.x, y: d.y - d.r - 7, anchor: "middle" } },
+      { box: { x0: d.x - w / 2, y0: d.y + d.r + 4, x1: d.x + w / 2, y1: d.y + d.r + 4 + LABEL_H }, text: { x: d.x, y: d.y + d.r + 14, anchor: "middle" } },
+    ];
+    const fit = tries.find(({ box }) =>
+      box.x0 >= plot.left && box.x1 <= plot.right + M.right - 4 && box.y0 >= plot.top - 6 && box.y1 <= plot.bottom + 4 &&
+      taken.every((t) => !overlap(box, t)));
+    if (fit) {
+      d.text = fit.text;
+      taken.push(fit.box);
+    }
+  }
+
+  const ticks = (scale: { max: number; step: number }) => Array.from({ length: Math.round(scale.max / scale.step) + 1 }, (_, i) => i * scale.step);
+  return {
+    width: CHART_W, height, dots, plot,
+    xTicks: ticks(xs).map((v) => ({ v, x: px(v) })),
+    yTicks: ticks(ys).map((v) => ({ v, y: py(v) })),
+    lines: THRESHOLDS.filter((t) => t.at <= ys.max).map((t) => ({ id: t.id, y: py(t.at) })),
+  };
+}

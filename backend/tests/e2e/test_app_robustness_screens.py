@@ -14,7 +14,12 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-RUN = {"run_id": "et_1", "run_type": "emerging_themes", "status": "completed", "review_count": 0, "created_at": "2026-11-24T10:00:00Z"}
+SCHEDULE = {"enabled": False, "interval_hours": 24, "universe_path": None, "last_run_id": None}
+HISTORY = [{"period": f"2026-W{n}", "mention_count": c, "share": 0.1, "burst": 0.0} for n, c in zip(range(40, 46), [0, 4, 4, 4, 4, 6], strict=True)]
+RADAR = {"periods": [h["period"] for h in HISTORY], "companies": [], "themes": [{
+    "radar_id": "r2", "label": "Small modular reactors", "flag": "rising", "burst": 3.8918, "share": 0.06, "baseline_share": 0.04,
+    "first_period": "2026-W41", "last_period": "2026-W45", "status": "candidate", "candidate": {"run_id": "et_1", "theme_id": "e2"},
+    "source_mix": {"news": 6, "filings": 0, "regulators": 0, "research": 0, "jobs": 0}, "company_count": 5, "labels": [], "history": HISTORY}]}
 
 
 @pytest.fixture
@@ -37,16 +42,16 @@ def ok(page, pattern, body):
     page.route(pattern, lambda r: r.fulfill(content_type="application/json", body=json.dumps(body)))
 
 
-def test_recent_scans_failure_shows_one_line(page):
-    fail(page, "**/api/runs?run_type=emerging_themes*")
-    ok(page, "**/api/emerging-themes/schedule", {"enabled": False, "interval_hours": 24, "universe_path": None, "last_run_id": None})
+def test_radar_failure_shows_one_line(page):  # theme-radar-screen AC-42 (replaces the "Recent scans" failure row)
+    fail(page, "**/api/emerging-themes/radar")
+    ok(page, "**/api/emerging-themes/schedule", SCHEDULE)
     page.goto(f"{URL}/#/emergingThemes")
-    page.get_by_role("alert").filter(has_text="Recent scans could not be loaded: boom").wait_for()
+    page.get_by_role("alert").filter(has_text="The radar could not be loaded: boom").wait_for()
     assert page.get_by_role("alert").count() == 1
 
 
 def test_schedule_failure_shows_in_its_card(page):
-    ok(page, "**/api/runs?run_type=emerging_themes*", {"runs": []})
+    ok(page, "**/api/emerging-themes/radar", {"periods": [], "themes": [], "companies": []})
     fail(page, "**/api/emerging-themes/schedule")
     page.goto(f"{URL}/#/emergingThemes")
     page.get_by_role("alert").filter(has_text="The schedule could not be loaded: boom").wait_for()
@@ -54,11 +59,11 @@ def test_schedule_failure_shows_in_its_card(page):
 
 
 def test_candidates_failure_shows_one_line(page):
-    ok(page, "**/api/runs?run_type=emerging_themes*", {"runs": [RUN]})
-    ok(page, "**/api/emerging-themes/schedule", {"enabled": False, "interval_hours": 24, "universe_path": None, "last_run_id": None})
+    ok(page, "**/api/emerging-themes/radar", RADAR)
+    ok(page, "**/api/emerging-themes/schedule", SCHEDULE)
     fail(page, "**/api/emerging-themes/runs/et_1/candidates*")
     page.goto(f"{URL}/#/emergingThemes")
-    page.get_by_role("button", name="View candidates").click()
+    page.locator("tr[data-radar-id=r2]").click()
     page.get_by_role("alert").filter(has_text="Candidates could not be loaded: boom").wait_for()
     assert page.get_by_role("alert").count() == 1
 

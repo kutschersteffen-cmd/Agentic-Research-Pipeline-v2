@@ -44,14 +44,6 @@ def test_no_model_calls_instead_of_zero_cost(page):  # AC-81
     assert page.get_by_text("$0.00").count() == 0
 
 
-CANDIDATE = {"theme_id": "e1", "theme_name": "Heat pumps", "description": "d", "first_detected_date": "2026-11-11",
-             "signal_velocity": 1.0, "breadth": 0.1, "persistence": 0, "novelty": 1.0, "corroborating_sources": [],
-             "candidate_sectors_companies": [], "rationale": "r", "economic_rationale": "e", "confidence_score": 1.0,
-             "action_score": 0.0, "xbrl_corroboration": [], "materiality": 0.0, "contradiction": 0.0,
-             "contradiction_evidence": [], "company_exposure": [], "context_brief": None, "status": "candidate",
-             "cluster_id": "k", "run_id": "et1", "created_at": "2026-11-11T09:00:00Z"}
-
-
 class Counter:
     def __init__(self, page, pattern, answer):
         self.count, self.answer = 0, answer
@@ -60,50 +52,6 @@ class Counter:
     def handle(self, route):
         self.count += 1
         route.fulfill(json=self.answer(self.count))
-
-
-def _emerging(page, statuses, candidates):
-    runs = Counter(page, "**/api/runs?run_type=emerging_themes", lambda n: {"runs": [
-        manifest(run_id="et1", run_type="emerging_themes", status=statuses(n))]})
-    page.route("**/api/emerging-themes/runs/et1/candidates",
-               lambda r: r.fulfill(json={"candidates": candidates(runs.count)}))
-    page.goto(f"{URL}/#/emergingThemes")
-    page.get_by_role("button", name="View candidates").click()
-    return runs
-
-
-def test_scanning_then_candidates_appear(page):  # AC-53, AC-54
-    _emerging(page, lambda n: "running" if n < 3 else "completed", lambda n: [CANDIDATE] if n >= 3 else [])
-    page.get_by_text("Scanning… candidates appear when the scan finishes.").wait_for()
-    assert page.get_by_text("No candidates for this run").count() == 0
-    page.get_by_role("cell", name="Heat pumps").wait_for(timeout=10_000)
-    assert page.locator(".status-pill").first.text_content() == "completed"
-
-
-def test_scan_polling_survives_a_failed_reload(page):  # AC-54 (code review: one failed list request must not stop polling)
-    calls = []
-
-    def runs(route):
-        calls.append(1)
-        if len(calls) == 2:
-            return route.fulfill(status=500, json={"detail": "boom"})
-        status = "running" if len(calls) < 4 else "completed"
-        route.fulfill(json={"runs": [manifest(run_id="et1", run_type="emerging_themes", status=status)]})
-
-    page.route("**/api/runs?run_type=emerging_themes", runs)
-    page.route("**/api/emerging-themes/runs/et1/candidates",
-               lambda r: r.fulfill(json={"candidates": [CANDIDATE] if len(calls) >= 4 else []}))
-    page.goto(f"{URL}/#/emergingThemes")
-    page.get_by_role("button", name="View candidates").click()
-    page.get_by_role("cell", name="Heat pumps").wait_for(timeout=15_000)
-
-
-def test_novelty_and_no_companies(page):  # AC-55, AC-56
-    _emerging(page, lambda n: "completed", lambda n: [CANDIDATE])
-    page.get_by_role("columnheader", name="Novelty").wait_for()
-    page.get_by_text("How different this cluster is from themes in earlier scans. 100% on a first scan.").wait_for()
-    assert page.get_by_role("cell", name="None in your universe").count() == 1
-    assert "Confidence" not in page.locator("body").inner_text()
 
 
 def test_schedule_refuses_zero_and_says_saved(page):  # AC-58, AC-59
