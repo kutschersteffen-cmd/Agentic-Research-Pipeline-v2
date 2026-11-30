@@ -1761,7 +1761,7 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-ws-body > * { margin: 0; }
 /* Ask ARP: the Orb's stage, then the question box. Not clipped, so the hover hint can run past the card's edge. */
 .hub-ask { grid-area: ask; margin-top: var(--s-6); border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--panel); }
-.hub-ask-stage { position: relative; height: 180px; display: grid; place-items: center; container-type: size; background: var(--bg); border-bottom: 1px solid var(--panel-border); border-radius: 11px 11px 0 0; }
+.hub-ask-stage { position: relative; height: 180px; display: grid; place-items: center; container-type: size; background: var(--bg); border-bottom: 1px solid var(--panel-border); border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
 .hub-ask-stage .orb { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
 .hub-ask-cap { position: absolute; left: 14px; top: 12px; z-index: 2; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--muted); pointer-events: none; }
 .hub-ask-stage .orb-label { right: 14px; bottom: 12px; z-index: 2; }
