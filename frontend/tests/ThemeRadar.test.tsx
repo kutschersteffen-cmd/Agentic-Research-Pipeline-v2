@@ -96,6 +96,8 @@ describe("Theme Radar page", () => {
     await screen.findByText("Sodium-ion batteries", { selector: "td" });
     expect(screen.getByRole("img", { name: "Theme Radar chart" })).toBeTruthy();
     expect(dotIds()).toHaveLength(5);
+    // The list is ordered strongest first, so its first dot is painted last and wins a click where dots overlap (AC-83).
+    expect(dotIds()).toEqual(rowIds().reverse());
     const points = (id: string) => document.querySelector(`polyline[data-tail=${id}]`)?.getAttribute("points")?.split(" ").length;
     expect([points("r1"), points("r2"), points("r5"), points("r3")]).toEqual([6, 5, 6, undefined]);
   });

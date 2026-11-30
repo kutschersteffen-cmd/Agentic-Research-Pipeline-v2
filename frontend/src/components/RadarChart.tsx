@@ -42,7 +42,7 @@ export function RadarChart({
       ))}
       <text className="radar-axis" x={(plot.left + plot.right) / 2} y={plot.bottom + 33} textAnchor="middle">mentions in the last scan</text>
       <text className="radar-axis" transform={`translate(12 ${(plot.top + plot.bottom) / 2}) rotate(-90)`} textAnchor="middle">burst</text>
-      {layout.dots.map((d) => (
+      {[...layout.dots].reverse().map((d) => (
         <g key={d.id} className="radar-theme" data-tone={d.flag}>
           {d.tail && <polyline className="radar-tail" data-tail={d.id} points={d.tail} />}
           <circle
