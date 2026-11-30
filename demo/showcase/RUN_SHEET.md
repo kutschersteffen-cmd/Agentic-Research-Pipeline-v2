@@ -8,7 +8,7 @@ what to do without it.
 Simulated: the ESG values, controversial revenue shares, transition grades (A to F) and the June to October 2026 holdings history come from `data/simulated/esg_simulated.csv`; say "simulated" whenever one is on screen.
 Invented: the three trigger-scan rows in S2 and the client name "Demo Pension Fund"; nothing else is invented.
 
-Holdings are public ETF holdings files (DWS constituent exports as of 2 Nov 2026, AI & Big Data as of
+Holdings are public ETF holdings files (public constituent exports as of 2 Nov 2026, AI & Big Data as of
 12 Nov 2026); no real position is shown.
 
 ## Day before

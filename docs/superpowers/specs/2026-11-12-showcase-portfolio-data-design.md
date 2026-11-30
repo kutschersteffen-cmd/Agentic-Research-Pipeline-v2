@@ -119,7 +119,7 @@ ISIN (IE00BGV5VN51).
 
 - `data/holdings/` holds `DAX.xlsx`, `EURO_STOXX_50.xlsx`, `MSCI_EM.xlsx`, `MSCI_Europe.xlsx`, `MSCI_World.xlsx`,
   `SP500.xlsx` (sheet date 2026-11-02, German labels). `AI_Big_Data.xlsx` (sheet date 2026-11-12, English
-  labels, SHA-256 `f7df310918dd8243af970b33e3dcd757f255b0b16edc19b226f74d08ad2eb5bd`) is on branch
+  labels, SHA-256 `6e748264f6007d79d9184aeb654ade964d4465ded656894d26603193e4966bb2`) is on branch
   `ccr-ab3f2be4-wt1dcl` only; **PR 1 brings it to `main` unchanged**.
 - Rows whose `Type of Security` is `Aktien`, `Equities`, `Depository Receipts` or `Preferred Stock` carry
   2,538 distinct ISINs (2,530 companies as "Key" defines them). 14 of them have `Weighting` `N/A` in every file (12 in
@@ -477,7 +477,7 @@ as "Key" defines it, over those rows (2,515 today). "The list" is `data/holdings
 | AC-25 | The dataset | `transition_score` is recomputed per company from the file's values by the rule in "Transition grade" | it equals the file's value within 0.0001 | holdout |
 | AC-26 | The dataset | `lct_score` and `lct_category` are read | `lct_score` = 10 × `transition_score` within 0.01; `lct_category` follows the rule in "Transition grade" on every row | holdout |
 | AC-27 | The dataset | its header is compared with "Fields for Index Construction" | every column named there is present | holdout |
-| AC-28 | `main` after PR 1 | SHA-256 of `data/holdings/AI_Big_Data.xlsx` is taken | `f7df310918dd8243af970b33e3dcd757f255b0b16edc19b226f74d08ad2eb5bd` | holdout |
+| AC-28 | `main` after PR 1 | SHA-256 of `data/holdings/AI_Big_Data.xlsx` is taken | `6e748264f6007d79d9184aeb654ade964d4465ded656894d26603193e4966bb2` | holdout |
 | AC-30 | The e2e stack | `arp portfolio import-constituents data/holdings/DAX.xlsx` runs (no `--notional-eur`) | exit 0; portfolio `portfolio_dax` exists, named `DAX (public ETF holdings, 2026-11-02)`, tags `source:DAX.xlsx` and `sizing:assumed-notional-eur-100000000` | holdout |
 | AC-31 | Same | the 2026-11-02 snapshot of `portfolio_dax` is read | 43 holdings; weights sum to the file's `Weighting` sum × 100 within 0.0001 | holdout |
 | AC-32 | Same | `GET /api/portfolio/monthly-run/status?month=2026-11&portfolio_ids=portfolio_dax` | `holdings.portfolio_dax` is `ok` | holdout |
