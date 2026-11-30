@@ -85,13 +85,19 @@ def test_check_against_cpu_service(monkeypatch, tmp_path):  # portable-docker-im
 
     from arp.compute import server
 
+    class _ComputeApp(TestClient):
+        # TestClient is an httpx2 client; since httpx2 2.17 it rejects the httpx.Timeout compute_client passes (the real
+        # client is httpx). The in-process app needs no timeout, so drop it.
+        def request(self, *args, timeout=None, **kwargs):
+            return super().request(*args, **kwargs)
+
     key = tmp_path / "key.json"
     key.write_text("{}")
     settings = Settings(compute_models_url="http://compute.test", compute_credentials_file=str(key))
     monkeypatch.setattr(compute_cli, "get_settings", lambda: settings)
     monkeypatch.setattr(client, "get_settings", lambda: settings)
     monkeypatch.setattr(client, "_auth", lambda url: {})
-    monkeypatch.setattr(client, "_http", TestClient(server.app))  # every URL goes to the compute app
+    monkeypatch.setattr(client, "_http", _ComputeApp(server.app))  # every URL goes to the compute app
     monkeypatch.setattr(client, "_cooldown_until", {})
     monkeypatch.setattr(client, "last_error", {})
     monkeypatch.delenv("ARP_COMPUTE_DEVICE", raising=False)
