@@ -199,3 +199,15 @@ test("step 1 says how the identity run ended and offers it again while companies
     text: "The identity run ended (failed): 1 company still has no identifier. Add an ISIN, LEI or CIK for it, or try again.", again: true });
   assert.deepEqual(identityStatus("r", "completed", 0), { text: "Identities resolved.", again: false });
 });
+
+test("step 5 groups its rows per company, companies with something open first, counting what a person has decided", async () => {
+  const { groupByCompany } = await import("../src/lib/argusFlow.ts");
+  const row = (key: string, companyId: string, open: boolean, runId = "r1") =>
+    ({ key, companyId, company: companyId.toUpperCase(), field: key, period: null, value: "1", citation: null, notFound: false, item: open ? ({} as never) : null, runId });
+  const groups = groupByCompany([row("a1", "a", false), row("b1", "b", true), row("a2", "a", false), row("b2", "b", false), row("a3", "a", false, "r0")], (r) => r.key === "a2");
+  assert.deepEqual(groups.map((g) => [g.key, g.rows.map((r) => r.key), g.open, g.approved]), [
+    ["r1/b", ["b1", "b2"], 1, 1],
+    ["r1/a", ["a1", "a2"], 0, 1],
+    ["r0/a", ["a3"], 0, 1],
+  ]);
+});

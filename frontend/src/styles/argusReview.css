@@ -1,0 +1,53 @@
+/* Argus results list and review detail: component styles. Colours and radii come from the tokens in index.css. */
+
+/* CheckList: one line per applied check. Green passed, yellow warning, red blocking; amber only for "your decision". */
+.check-list { margin: var(--s-2) 0; }
+.check-list-head { margin: 0 0 var(--s-1_5); font: var(--text-xs) var(--font-mono); color: var(--muted); }
+.check-count-pass { color: var(--high); }
+.check-count-warn { color: var(--mid); }
+.check-count-block { color: var(--low); }
+.check-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.check-step { margin: 0; }
+.check-step-body, .check-step-button {
+  display: grid; grid-template-columns: 1.25rem 7.5rem minmax(0, 1fr); gap: var(--s-2); align-items: baseline;
+  width: 100%; margin: 0; padding: var(--s-1) var(--s-2); border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text); font: inherit; font-size: var(--text-sm); text-align: left;
+}
+.check-step-button { cursor: pointer; }
+.check-step-button:hover { background: var(--hover-fill); }
+.check-step[aria-current="true"] > :is(.check-step-button, .check-step-body) { background: var(--accent-tint); }
+.check-mark { text-align: center; }
+.check-category { font: var(--text-xs) var(--font-mono); color: var(--muted); letter-spacing: 0.04em; }
+.check-text { min-width: 0; overflow-wrap: anywhere; }
+.check-step-pass .check-mark { color: var(--high); }
+.check-step-warn .check-mark { color: var(--mid); }
+.check-step-block .check-mark { color: var(--low); }
+@media (max-width: 560px) {
+  .check-step-body, .check-step-button { grid-template-columns: 1.25rem minmax(0, 1fr); }
+  .check-category { grid-column: 2; }
+  .check-text { grid-column: 2; }
+}
+
+/* Results list (Argus step 5): rows grouped per company, a small square marks what waits, the open source sits beside the list. */
+.argus-results-split .source-panel { flex-basis: min(36%, 30rem); }
+.argus-group + .argus-group { border-top: 1px solid var(--panel-border); }
+.argus-group-head th {
+  padding: var(--s-3) var(--s-3) var(--s-1_5); background: transparent; text-align: left; font-weight: 500; border: 0; text-transform: none;
+}
+.argus-group-name { font-weight: 600; }
+.argus-group-ticker { margin-left: var(--s-2); font: var(--text-xs) var(--font-mono); color: var(--muted); }
+.argus-group-count { float: right; font: var(--text-xs) var(--font-mono); color: var(--muted); }
+.argus-mark {
+  display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); vertical-align: baseline;
+  background: currentColor; border-radius: 0;
+}
+/* the amber of a waiting row is the existing .await-text colour, set in the markup */
+.argus-mark:not(.await-text) { color: var(--high); }
+.argus-mark-rejected:not(.await-text) { color: var(--low); }
+@media (max-width: 640px) {
+  /* the group header names the company; a row names it only to say it is kept from an earlier run */
+  .argus-results td[data-label="Company"]:not(:has(.xbrl-sub)) { display: none; }
+  .data-table.stack-on-phone .argus-group-head { padding: 0; border: 0; background: none; }
+  .data-table.stack-on-phone .argus-group-head th { display: flex; justify-content: space-between; padding: var(--s-1_5) 0 0; }
+  .argus-group-count { float: none; }
+}

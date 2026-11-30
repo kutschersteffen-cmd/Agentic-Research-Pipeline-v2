@@ -1,4 +1,4 @@
-// Demo polish (design review, 2026-11-29): labelled engagement fields and Thematic Universe step numbers.
+// Demo polish (design review, 2026-11-29): labelled engagement fields and Theme Builder step numbers.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { api } from "../src/api/client";
@@ -28,7 +28,7 @@ describe("demo polish", () => {
     expect(severity.value).toBe("high");
   });
 
-  it("numbers the Thematic Universe steps without a gap before activities exist", async () => {
+  it("numbers the Theme Builder steps without a gap before activities exist", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     vi.spyOn(api, "getThemeResults").mockResolvedValue({ results: [] } as never);

@@ -84,8 +84,8 @@ def page():
 
 def _rows(page, table):
     t = page.get_by_role("table", name=table)
-    t.locator("tbody tr").first.wait_for()
-    return t.locator("tbody tr")
+    t.locator("tbody tr:not(.argus-group-head)").first.wait_for()
+    return t.locator("tbody tr:not(.argus-group-head)")
 
 
 # --- Step 4 ---------------------------------------------------------------------------------------------------------

@@ -74,7 +74,7 @@ export function TaxonomyLibrary({ onUseInTheme }: Props = {}) {
 
   return (
     <div className="page">
-      <h1>Taxonomy Library</h1>
+      <h1>Taxonomies</h1>
       <p className="help-text">Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge.</p>
       <div className="inline-block">
         <button onClick={() => { window.location.hash = "#/taxonomy/authority"; }}>Build from authority sources</button>
@@ -283,7 +283,7 @@ function LibraryView({
                       </div>
                       {onUseInTheme && (
                         <div className="toolbar">
-                          <button onClick={() => onUseInTheme(t.taxonomy_id)}>Use in Thematic Universe &rarr;</button>
+                          <button onClick={() => onUseInTheme(t.taxonomy_id)}>Use in Theme Builder &rarr;</button>
                         </div>
                       )}
                       <p className="help-text">

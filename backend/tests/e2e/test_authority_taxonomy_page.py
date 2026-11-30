@@ -277,14 +277,13 @@ def test_unsaved_edit_guards(page):
 
 
 def test_unsaved_edit_guards_same_screen_links(page):
-    # Review fix (app-wide top bar): the workspace row's "Taxonomy Library" link keeps the tab (#/taxonomy) but
+    # Review fix (app-wide top bar): the workspace row's "Taxonomies" link keeps the tab (#/taxonomy) but
     # remounts the page, so it must ask too.
     open_run(page, review_state())
     page.get_by_label("Criterion 1").first.fill("edited")
     page.once("dialog", lambda d: d.dismiss())
-    row = page.get_by_role("navigation", name="R&D Lab screens")  # ui-trim-workspaces: under More
-    row.get_by_role("button", name="More").click()
-    row.get_by_role("link", name="Taxonomy Library").click()
+    row = page.get_by_role("navigation", name="R&D Lab screens")  # the R&D Lab tab bar links it directly
+    row.get_by_role("link", name="Taxonomies").click()
     page.wait_for_timeout(300)
     assert page.evaluate("() => location.hash") == "#/taxonomy/authority/r1"
     assert page.get_by_label("Criterion 1").first.input_value() == "edited"

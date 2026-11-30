@@ -93,7 +93,7 @@ def test_step_4_shows_each_company_and_what_to_do_about_a_failure(page, seeded):
     # the seeded run is over, so no time left is shown; the running form is checked in tests/argusFlow.test.ts (AC-39)
     assert re.fullmatch(r"Started \d\d:\d\d · 2 of 3 done · \$0\.42 so far", line.inner_text())
     table = page.get_by_role("table", name="Companies in this run")
-    rows = {r.locator("td").first.inner_text(): r for r in table.locator("tbody tr").all()}
+    rows = {r.locator("td").first.inner_text(): r for r in table.locator("tbody tr:not(.argus-group-head)").all()}
     assert "Done" in rows["Applewood"].inner_text() and "Stopped" in rows["Sapwood"].inner_text()  # AC-72
     failed = rows["Microwood"]
     assert "Failed" in failed.inner_text() and "No text could be read from scan.pdf" in failed.inner_text()  # AC-37
@@ -105,8 +105,8 @@ def test_step_4_shows_each_company_and_what_to_do_about_a_failure(page, seeded):
 def test_step_5_lists_values_with_what_needs_you_first(page, seeded):
     page.goto(f"{URL}/#/argus/{seeded}/5")
     table = page.get_by_role("table", name="Extracted values")
-    table.locator("tbody tr").first.wait_for()
-    rows = table.locator("tbody tr")
+    table.locator("tbody tr:not(.argus-group-head)").first.wait_for()
+    rows = table.locator("tbody tr:not(.argus-group-head)")
     assert rows.count() == 3  # AC-40
     first, second, third = rows.nth(0), rows.nth(1), rows.nth(2)
     for name in ("Approve", "Edit", "Reject"):
@@ -126,7 +126,7 @@ def test_step_5_lists_values_with_what_needs_you_first(page, seeded):
 
 def test_retry_takes_a_failed_company_out_of_failed_and_never_strands_it(page, seeded):
     page.goto(f"{URL}/#/argus/{seeded}/4")
-    row = page.get_by_role("table", name="Companies in this run").locator("tbody tr").filter(has_text="Microwood")
+    row = page.get_by_role("table", name="Companies in this run").locator("tbody tr:not(.argus-group-head)").filter(has_text="Microwood")
     with page.expect_response(lambda r: r.url.endswith(f"/companies/{B}/retry")) as info:
         row.get_by_role("button", name="Retry").click()
     assert info.value.status == 200, info.value.text()  # not "503: no running event loop"
@@ -175,7 +175,7 @@ def conflicted():
 def test_step_5_shows_a_conflict_as_accepted_and_new(page, conflicted):  # AC-55
     page.goto(f"{URL}/#/argus/{conflicted}/5")
     table = page.get_by_role("table", name="Extracted values")
-    row = table.locator("tbody tr").first
+    row = table.locator("tbody tr:not(.argus-group-head)").first
     row.wait_for()
     value = row.locator("td[data-label='Value']").inner_text()
     assert "Accepted: 12" in value and "New: 14" in value
@@ -201,7 +201,7 @@ def test_leaving_results_with_the_source_text_open_keeps_the_app_alive(page, see
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{URL}/#/argus/{seeded}/5")
     table = page.get_by_role("table", name="Extracted values")
-    table.locator("tbody tr").first.get_by_role("button", name="Review").click()
+    table.locator("tbody tr:not(.argus-group-head)").first.get_by_role("button", name="Review").click()
     page.get_by_role("button", name="Show in source").first.click()
     page.locator(".source-panel .source-text mark").wait_for()  # the cited text, scrolled into view
     page.evaluate("location.hash = '#/history'")

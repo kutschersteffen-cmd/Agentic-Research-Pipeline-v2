@@ -183,14 +183,14 @@ export function ThemePanel({
               <p className="status-text">
                 Promoted &rarr; taxonomy {candidate.promoted_to_taxonomy_id} v{candidate.promoted_to_taxonomy_version}
                 {candidate.decision_reason && <> — "{candidate.decision_reason}"</>}.{" "}
-                {onNavigate && <button className="link-button" onClick={() => onNavigate("taxonomy")}>View in Taxonomy Library</button>}{" "}
+                {onNavigate && <button className="link-button" onClick={() => onNavigate("taxonomy")}>View in Taxonomies</button>}{" "}
                 <button onClick={() => runCompanyExposure(candidate)} disabled={busy} title="Runs the full Revenue/Capex/Demand/Enablement exposure pipeline (Tool 1) against this taxonomy.">
                   Run company exposure
                 </button>
                 {gated && (
                   <span className="muted" role="status">
                     {gated}{" "}
-                    <button className="secondary" onClick={() => onNavigate?.("taxonomy")}>Open the Taxonomy Library</button>
+                    <button className="secondary" onClick={() => onNavigate?.("taxonomy")}>Open Taxonomies</button>
                   </span>
                 )}
               </p>
