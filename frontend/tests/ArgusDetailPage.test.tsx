@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
+import { SourcePanel } from "../src/components/SourcePanel";
 import { ArgusDetail } from "../src/pages/ArgusDetail";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
 
@@ -36,7 +37,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const setup = (key = "kc1:capex:2025-12-31") => render(<ArgusDetail flow={flow} itemKey={key} />);
+const setup = (key = "kc1:capex:2025-12-31") => render(<ArgusDetail flow={flow} itemKey={key} title="Capex facts" />);
 
 describe("Argus result detail", () => {
   it("shows the company's values and their passages, the dock's question and the open count", async () => {
@@ -97,6 +98,34 @@ describe("Argus result detail", () => {
     await waitFor(() => expect(pressed("approve")).toBe("true"));
     fireEvent.keyDown(document, { key: "r" });
     await waitFor(() => expect(pressed("reject")).toBe("true"));
+  });
+
+  it("names the flow, company and field in the compact bar, and says on one line why the value needs a person", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    expect(document.querySelector(".argus-detail-crumb")?.textContent).toBe("Capex facts / Alpha AG / capex · 2025-12-31");
+    const why = await waitFor(() => {
+      const el = document.querySelector(".review-dock-why");
+      if (!el) throw new Error("no why line yet");
+      return el;
+    });
+    expect(why.textContent).toContain("Why it needs you");
+    // the dock carries only the decision buttons, with their keys: no status tag and no Review/History row
+    expect(document.querySelector(".review-dock .proposed-tag")).toBeNull();
+    expect(document.querySelector('.review-dock [data-decision="approve"]')?.getAttribute("data-key")).toBe("A");
+    expect((document.querySelector(".review-dock .review-quiet") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("pages the source document from the panel and links to the whole document", async () => {
+    vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] } as never);
+    render(<SourcePanel source={{ title: "ar.pdf — p. 7", src: "/api/companies/c1/10-K/ar.pdf/raw", page: 7, quote: "Capex" }} onClose={() => undefined} />);
+    expect(screen.getByText("p. 7")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("p. 8")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(screen.getByText("p. 6")).toBeTruthy();
+    expect(screen.getByText("Open full document ↗")).toBeTruthy();
   });
 
   it("keeps the company rail collapsed until opened, and remembers the choice", async () => {

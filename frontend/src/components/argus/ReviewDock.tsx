@@ -31,9 +31,9 @@ export function ReviewDock({ waiting, kicker, question, steps, why, selectedStep
         <span className="review-dock-counts"><span className="check-count-pass">{n.pass} ✓</span> · <span className="check-count-warn">{n.warn} ⚠</span> · {n.block > 0 && <><span className="check-count-block">{n.block} ✕</span> · </>}{n.total} checks</span>
         <div className="review-dock-actions">{children}</div>
       </div>
+      {why && <p className="review-dock-why" title={why}><strong className="await-text">Why it needs you</strong> {why}</p>}
       {expanded && (
         <div className="review-dock-body">
-          {why && <p className="review-dock-why">{why}</p>}
           <CheckList head={false} steps={steps} onSelect={onSelectStep} selectedId={selectedStep} />
         </div>
       )}

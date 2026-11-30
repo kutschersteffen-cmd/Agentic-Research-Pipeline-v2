@@ -18,7 +18,7 @@ const go = (href: string) => {
 };
 
 /** #/argus/<flow>/5/<item key>: one value with its company's whole flow, the checks applied to it and its source document. */
-export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) {
+export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: string; title?: string }) {
   const { rows, decisions, error, allRecords, load } = useResultRows(flow);
   const [source, setSource] = useState<ActiveSource | null>(null);
   const [ctx, setCtx] = useState<ItemContext | null>(null);
@@ -104,7 +104,8 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
     <section className="argus-detail" aria-label="Value detail">
       <div className="argus-detail-bar">
         {back}
-        <span className="argus-detail-crumb">{row.company} / <strong>{row.field}</strong>{row.period ? ` · ${row.period}` : ""}</span>
+        <span className="argus-detail-sep" aria-hidden="true">|</span>
+        <span className="argus-detail-crumb">{title ? `${title} / ` : ""}{row.company} / <strong>{row.field}</strong>{row.period ? ` · ${row.period}` : ""}</span>
         <span className="argus-detail-pos">{open} of {rows.length} open</span>
         <button type="button" aria-label="Previous value" disabled={!prev} onClick={() => prev && go(detailHref(flow.flow_id, prev))}>↑</button>
         <button type="button" aria-label="Next value" disabled={!next} onClick={() => next && go(detailHref(flow.flow_id, next))}>↓</button>
@@ -130,7 +131,7 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
             kicker={row.item ? "NEEDS YOU" : decision ? "DECIDED" : "NO REVIEW NEEDED"}
             question={questionFor(row)}
             steps={steps}
-            why={why}
+            why={row.item ? why : null}
             selectedStep={step}
             onSelectStep={pick}
           >
@@ -140,6 +141,7 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
                 runId={row.runId}
                 itemKey={row.key}
                 item={row.item}
+                compact
                 labels={labels}
                 choices={choices}
                 onOpenSource={setSource}

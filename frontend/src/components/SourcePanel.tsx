@@ -84,18 +84,44 @@ export function SourcePanel({ source, onClose }: Props) {
           initial={source.text}
         />
       ) : source.page && source.quote && isPdfUrl(source.src) ? (
-        <>
-          <div className="toolbar">
-            <FileLink url={source.src} name={source.title} open className="link-button">
-              Open original
-            </FileLink>
-          </div>
-          <PageView rawUrl={source.src.split("#")[0]} page={source.page} mark={source.quote} />
-        </>
+        <PageImage source={source} page={source.page} quote={source.quote} />
       ) : (
         <FileFrame className="source-panel-iframe" url={source.src} title={source.title} />
       )}
     </div>
+  );
+}
+
+/** The page toolbar of the panel: "‹ p. 102 ›" and a link to the whole document. */
+function PageBar({ page, pages, onPage, src, title }: { page: number | null; pages?: number; onPage: (p: number) => void; src: string; title: string }) {
+  return (
+    <div className="toolbar source-pagebar">
+      {page != null && (
+        <>
+          <button type="button" className="secondary" aria-label="Previous page" onClick={() => onPage(page - 1)} disabled={page <= 1}>‹</button>
+          <span className="source-pagebar-page" title={pages ? `Page ${page} of ${pages}` : undefined}>p. {page}</span>
+          <button type="button" className="secondary" aria-label="Next page" onClick={() => onPage(page + 1)} disabled={pages != null && page >= pages}>›</button>
+        </>
+      )}
+      {src && (
+        <FileLink url={src} name={title} open className="link-button source-pagebar-open">
+          Open full document ↗
+        </FileLink>
+      )}
+    </div>
+  );
+}
+
+/** A PDF's cited page as an image, with paging; the quote is boxed on the cited page only. */
+function PageImage({ source, page: cited, quote }: { source: ActiveSource; page: number; quote: string }) {
+  const [page, setPage] = useState(cited);
+  useEffect(() => setPage(cited), [cited, source.src]);
+  const raw = source.src.split("#")[0];
+  return (
+    <>
+      <PageBar page={page} onPage={(p) => setPage(Math.max(1, p))} src={source.src} title={source.title} />
+      <PageView rawUrl={raw} page={page} mark={page === cited ? quote : undefined} />
+    </>
   );
 }
 
@@ -134,31 +160,14 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
 
   return (
     <>
-      <div className="toolbar">
-        {text.page != null && (text.pages ?? 0) > 1 && (
-          <>
-            <button className="secondary" onClick={() => goTo(text.page! - 1)} disabled={text.page <= 1}>
-              Previous page
-            </button>
-            <span className="muted">
-              Page {text.page} of {text.pages}
-            </span>
-            <button className="secondary" onClick={() => goTo(text.page! + 1)} disabled={text.page >= text.pages!}>
-              Next page
-            </button>
-          </>
-        )}
-        {isPdf && text.page != null && (
+      <PageBar page={text.page} pages={text.pages} onPage={goTo} src={source.src} title={source.title} />
+      {isPdf && text.page != null && (
+        <div className="toolbar">
           <button className="secondary" onClick={() => setView(view === "page" ? "text" : "page")}>
             {view === "page" ? "Show text" : "Show page"}
           </button>
-        )}
-        {source.src && (
-          <FileLink url={source.src} name={source.title} open className="link-button">
-            Open original
-          </FileLink>
-        )}
-      </div>
+        </div>
+      )}
       {source.onSelectQuote && view === "text" && <p className="muted">Select text to use it as the correction's source.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {view === "page" && text.page != null ? (
