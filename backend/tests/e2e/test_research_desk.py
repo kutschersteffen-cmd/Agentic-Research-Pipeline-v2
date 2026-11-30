@@ -107,7 +107,7 @@ def test_start_page_and_asking(page):  # AC-36, AC-37
     with page.expect_response(lambda r: r.url.endswith("/api/desk/chats")):
         page.goto(f"{URL}/#/argus/desk")
     assert page.get_by_role("heading", name="Research Desk", exact=True).is_visible()
-    recent = page.get_by_role("region", name="Recent chats")
+    recent = page.get_by_role("navigation", name="Chats")
     assert recent.get_by_text("Capex A").is_visible() and recent.get_by_text("Capex B").is_visible()
     assert page.get_by_role("button", name="Quick").get_attribute("aria-pressed") == "true"
     ask = page.get_by_role("button", name="Ask", exact=True)

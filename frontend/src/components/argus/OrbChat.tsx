@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Orb } from "../Orb";
 
 interface Props {
@@ -15,11 +15,19 @@ interface Props {
   say?: ReactNode;
   /** Shown under the ask box (scope chips, mode toggle). */
   children?: ReactNode;
+  /** Puts this text in the ask box and focuses it, without sending; pass a new object to do it again. */
+  prefill?: { text: string };
 }
 
 /** The Orb, a phase label and an ask box, shared by Research Desk and (later) the Argus steps. */
-export function OrbChat({ context, phase, placeholder, ready, onAction, say, children }: Props) {
+export function OrbChat({ context, phase, placeholder, ready, onAction, say, children, prefill }: Props) {
   const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!prefill) return;
+    setText(prefill.text);
+    input.current?.focus();
+  }, [prefill]);
   const [busy, setBusy] = useState(false);
   const q = text.trim();
   return (
@@ -41,7 +49,7 @@ export function OrbChat({ context, phase, placeholder, ready, onAction, say, chi
             setBusy(false);
           }}
         >
-          <input type="text" aria-label={placeholder} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
+          <input ref={input} type="text" aria-label={placeholder} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
           <button type="submit" disabled={!q || !ready || busy}>Ask</button>
         </form>
         {children}

@@ -3,9 +3,13 @@ import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
-import type { DeskChatSummary, DeskCompanies, DeskScopeItem } from "../../types";
+import { UniverseSelect } from "../../components/UniverseSelect";
+import { DeskChatNav } from "./DeskChatNav";
+import type { DeskCompanies, DeskScopeItem } from "../../types";
 
 export type DeskMode = "quick" | "thorough";
+
+const TRY = ["Which utilities name a coal exit year?", "Compare green capex share 2024 vs 2025", "Who mentions hydrogen DRI?"];
 
 /** The two-button Quick / Thorough toggle. */
 export function ModeToggle({ mode, onChange }: { mode: DeskMode; onChange: (mode: DeskMode) => void }) {
@@ -17,20 +21,16 @@ export function ModeToggle({ mode, onChange }: { mode: DeskMode; onChange: (mode
   );
 }
 
-/** #/argus/desk: ask about the companies you pick, and the recent chats. */
+/** #/argus/desk: ask about the companies you pick, with the chat list beside it. */
 export function DeskStart() {
   const [scope, setScope] = useState<DeskScopeItem[]>([]);
   const [mode, setMode] = useState<DeskMode>("quick");
-  const [chats, setChats] = useState<DeskChatSummary[] | null>(null);
+  const [prefill, setPrefill] = useState<{ text: string }>();
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [companies, setCompanies] = useState<DeskCompanies["items"] | null>(null);
-  const [companiesFailed, setCompaniesFailed] = useState(false); // kept apart from `error`, which is the chat list's
+  const [companiesFailed, setCompaniesFailed] = useState(false); // kept apart from `error`, which is the ask's
   const latest = useRef(0); // only the newest search's answer is shown
-
-  useEffect(() => {
-    api.listDeskChats().then(setChats, (err) => setError(errorDetail(err as Error)));
-  }, []);
 
   useEffect(() => {
     const n = ++latest.current;
@@ -61,9 +61,19 @@ export function DeskStart() {
   return (
     <div className="page desk-page">
       <h1>Research Desk</h1>
-      <OrbChat context="Research Desk" phase="READY" placeholder="Ask anything about the companies you pick" ready={scope.length > 0} onAction={ask}>
+      <div className="desk-shell">
+      <DeskChatNav />
+      <div className="desk-content">
+      <OrbChat context="Research Desk" phase="READY" placeholder="Ask anything about the companies you pick" ready={scope.length > 0} onAction={ask} prefill={prefill}>
+        <div className="desk-try">
+          <span className="desk-cap">Try</span>
+          {TRY.map((t) => <button key={t} type="button" className="secondary desk-try-chip" onClick={() => setPrefill({ text: t })}>{t}</button>)}
+        </div>
         <div className="desk-controls">
-          <ScopeChips scope={scope} onChange={setScope} />
+          <div className="desk-scope-row">
+            <ScopeChips scope={scope} onChange={setScope} />
+            <UniverseSelect scope={scope} onChange={setScope} />
+          </div>
           <ModeToggle mode={mode} onChange={setMode} />
         </div>
       </OrbChat>
@@ -88,14 +98,8 @@ export function DeskStart() {
           ))}
         </ul>
       </section>
-      <section className="desk-recent" aria-labelledby="desk-recent-h">
-        <h2 id="desk-recent-h">Recent chats</h2>
-        {chats === null && !error && <p className="muted" role="status">Loading…</p>}
-        {chats?.length === 0 && <p className="muted">No chats yet.</p>}
-        <ul>
-          {chats?.map((c) => <li key={c.id}><a href={`#/argus/desk/${c.id}`}>{c.title}</a></li>)}
-        </ul>
-      </section>
+      </div>
+      </div>
     </div>
   );
 }
