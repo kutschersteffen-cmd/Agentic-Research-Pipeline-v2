@@ -90,10 +90,12 @@ describe("chat list", () => {
   });
 
   it("keeps the page when the list fetch fails (AC-72)", async () => {
-    routeFetch({ ...chatRoutes, "GET /api/desk/chats": () => json({ detail: "forbidden" }, 403) });
+    const calls = routeFetch({ ...chatRoutes, "GET /api/desk/chats": () => json({ detail: "forbidden" }, 403) });
     render(<DeskChat chatId="7" />);
     const nav = await screen.findByRole("navigation", { name: "Chats" });
     await screen.findByRole("table", { name: "Answer figures" });
+    await waitFor(() => expect(calls.some((c) => c.key === "GET /api/desk/chats")).toBe(true));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); // the rejection has been handled
     expect(within(nav).getByRole("heading").textContent).toBe("Chats");
     expect(within(nav).getByRole("link", { name: "New chat" })).toBeTruthy();
     expect(within(nav).queryByText("No chats yet.")).toBeNull();

@@ -83,7 +83,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
     (view === "how" ? howHeading.current : howLink.current)?.focus();
   }, [view]);
 
-  if (notFound) return <div className="page desk-page"><p role="alert">Chat not found.</p></div>;
+  if (notFound) return <div className="page desk-page"><p role="alert">Chat not found.</p><p><a href="#/argus/desk">New chat</a></p></div>;
   if (!chat) return <div className="page desk-page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
 
   const running = turn?.status === "running";
