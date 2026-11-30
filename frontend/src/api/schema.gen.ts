@@ -538,44 +538,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/argus/ledger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search Ledger Companies */
-        get: operations["search_ledger_companies_api_argus_ledger_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/ledger/{company_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Ledger
-         * @description One company's approved values by year across all extraction runs (a value counts once a person approved or
-         *     corrected it, or when it never needed review); the newer run wins a year.
-         */
-        get: operations["get_ledger_api_argus_ledger__company_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/argus/profiles": {
         parameters: {
             query?: never;
@@ -12417,60 +12379,6 @@ export interface components {
              */
             theme: "light" | "dark";
         };
-        /** Ledger */
-        Ledger: {
-            /** Cik */
-            cik?: string | null;
-            /** Company Id */
-            company_id: string;
-            /** Country */
-            country?: string | null;
-            /** Isin */
-            isin?: string | null;
-            /** Lei */
-            lei?: string | null;
-            /** Name */
-            name: string;
-            /** Rows */
-            rows: components["schemas"]["LedgerRow"][];
-            /** Runs */
-            runs: components["schemas"]["LedgerRun"][];
-            /** Sector */
-            sector?: string | null;
-            /** Ticker */
-            ticker?: string | null;
-        };
-        /** LedgerCompany */
-        LedgerCompany: {
-            /** Company Id */
-            company_id: string;
-            /** Name */
-            name: string;
-            /** Ticker */
-            ticker?: string | null;
-        };
-        /** LedgerRow */
-        LedgerRow: {
-            /** Change */
-            change: string | null;
-            /** Field */
-            field: string;
-            /** Last Run */
-            last_run: string;
-            /** Values */
-            values: {
-                [key: string]: number | string | boolean | null;
-            };
-        };
-        /** LedgerRun */
-        LedgerRun: {
-            /** Date */
-            date: string;
-            /** Label */
-            label: string;
-            /** Run Id */
-            run_id: string;
-        };
         /** Lever */
         Lever: {
             /** Capex Allocated */
@@ -19396,68 +19304,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlowView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_ledger_companies_api_argus_ledger_get: {
-        parameters: {
-            query?: {
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LedgerCompany"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_ledger_api_argus_ledger__company_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ledger"];
                 };
             };
             /** @description Validation Error */

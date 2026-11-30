@@ -204,34 +204,3 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .source-pagebar > button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; }
 .source-pagebar-page { padding: 0 var(--s-2); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); font: var(--text-sm) var(--font-mono); line-height: 28px; }
 .source-pagebar-open { margin-left: auto; }
-
-/* Company ledger (#/argus/ledger): the values table beside the runs that hold them. */
-.argus-ledger-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-4); }
-.argus-ledger-head h1 { margin: var(--s-1) 0 0; }
-.argus-kicker { margin: 0; font: var(--text-xs) var(--font-mono); letter-spacing: 0.08em; color: var(--muted); }
-.argus-ledger-actions { display: flex; align-items: flex-start; gap: var(--s-3); }
-.argus-ledger-switch { position: relative; width: 20rem; }
-.argus-ledger-switch input { width: 100%; margin: 0; }
-.argus-ledger-switch ul { position: absolute; z-index: 5; left: 0; right: 0; margin: var(--s-1) 0 0; padding: var(--s-1) 0; list-style: none; background: var(--panel); border: 1px solid var(--panel-border-strong); border-radius: var(--r-md); }
-.argus-ledger-switch li { padding: var(--s-1_5) var(--s-3); }
-.argus-ledger-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: var(--s-4); align-items: start; }
-.argus-ledger .card { margin-bottom: 0; }
-.argus-ledger td.num, .argus-ledger th.num { text-align: right; white-space: nowrap; }
-.argus-ledger td.argus-ledger-field { font-weight: 600; }
-.argus-ledger-runs ul { list-style: none; margin: 0; padding: 0; }
-.argus-ledger-runs li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-top: 1px solid var(--panel-border); }
-.argus-ledger-runs a { color: var(--accent); text-decoration: none; }
-@media (max-width: 899px) { .argus-ledger-grid { grid-template-columns: minmax(0, 1fr); } .argus-ledger-actions { flex-wrap: wrap; width: 100%; } .argus-ledger-switch { width: 100%; } }
-.argus-results-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-.argus-results-links > a:not(.button-link) { color: var(--accent); text-decoration: none; }
-.argus-ledger-meta { margin: var(--s-2) 0 0; }
-.argus-ledger-side { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-.argus-ledger-chart svg { display: block; width: 100%; height: auto; margin-top: var(--s-2); }
-.argus-ledger-chart .grid path { stroke: var(--panel-border); fill: none; }
-.argus-ledger-chart .line { stroke: var(--accent); stroke-width: 2; fill: none; }
-.argus-ledger-chart circle { fill: var(--accent); }
-.argus-ledger-chart text { fill: var(--muted); font: 11px var(--font-mono); }
-.argus-ledger td.argus-ledger-field { min-width: 10rem; max-width: 26rem; }
-/* a long indicator question wraps and stops at two lines (the full text is the button's title), so the years stay in view */
-.argus-ledger td.argus-ledger-field .link-button { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; text-align: left; font-weight: 600; color: inherit; }
-.argus-ledger tr[aria-selected="true"] td { background: var(--accent-tint); }

@@ -16,7 +16,7 @@ export const PRESETS: Record<string, string> = { transition_plan: "transition_pl
 
 /** Starts a new flow (optionally with a saved universe and a step 3 template) and opens its step 1,
  * replacing the current history entry so Back never lands on the creating route again. */
-export async function openNewFlow({ preset, universePath, company }: { preset?: string | null; universePath?: string; company?: NonNullable<Parameters<typeof api.addFlowCompanies>[1]["company"]> } = {}) {
+export async function openNewFlow({ preset, universePath }: { preset?: string | null; universePath?: string } = {}) {
   // A hand-over (universePath) keeps the sending page in history; a redirect replaces the dead route.
   const { flow_id } = await api.createArgusFlow();
   try {
@@ -26,12 +26,11 @@ export async function openNewFlow({ preset, universePath, company }: { preset?: 
       await api.patchArgusFlow(flow_id, { schema_choice: { kind: "schema", schema_id: s.schema_id, version: s.version, profile: null } });
     }
     if (universePath) await api.addFlowCompanies(flow_id, { universe_path: universePath });
-    if (company) await api.addFlowCompanies(flow_id, { company });
   } catch (err) {
     await api.deleteArgusFlow(flow_id).catch(() => {}); // leave no empty draft behind; the caller shows the first error
     throw err;
   }
-  if (universePath || company) window.location.hash = flowHref(flow_id, 1);
+  if (universePath) window.location.hash = flowHref(flow_id, 1);
   else window.location.replace(flowHref(flow_id, 1));
 }
 
