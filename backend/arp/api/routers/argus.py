@@ -28,6 +28,7 @@ from arp.api.run_scheduling import keep_task
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
+from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
@@ -375,7 +376,13 @@ async def start_flow(
         if schema.version != newest:  # a run saves its schema: an older body would be stored as a new version
             raise HTTPException(400, f"Pick the newest version of {schema.name}.")
     try:
-        body, only = start_request(flow, files, view.repeats(flow, files), schema)
+        chosen = resolve(ProfileStore(require_dsn(settings)), flow.settings.profile, flow.settings.overrides) if flow.settings.profile else None
+    except ProfileMissing:
+        raise HTTPException(400, f"The settings profile {flow.settings.profile} no longer exists. Choose another in step 3.") from None
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    try:
+        body, only = start_request(flow, files, view.repeats(flow, files), schema, chosen)
     except StartError as exc:
         raise HTTPException(400, str(exc)) from exc
 

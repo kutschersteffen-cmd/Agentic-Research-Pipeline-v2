@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arp.argus.documents import FlowFile
 from arp.argus.flows import ArgusFlow
+from arp.argus.profiles import ProfileSettings, run_params, step_overrides
 from arp.argus.repeat import RepeatRow, kept_content
 from arp.core.errors import ClientInputError
 from arp.extraction.steps import StepSettings
@@ -16,8 +17,11 @@ class StartError(ClientInputError):
 
 def start_request(
     flow: ArgusFlow, files: list[FlowFile], repeats: list[RepeatRow], schema: DataPointSchema | None,
+    profile: tuple[ProfileSettings, str] | None = None,
 ) -> tuple[dict, dict[str, set[str]]]:
-    """The `StartRequest` body for the flow, and the kept content keys per company in it (`only`)."""
+    """The `StartRequest` body for the flow, and the kept content keys per company in it (`only`).
+    `profile` is the flow's settings profile with this run's overrides on top, and its label (`profiles.resolve`); without one the flow's own
+    `mode` and `evidence_passages` apply, as before profiles."""
     choice = flow.schema_choice
     if choice is None:
         raise StartError("Choose what to extract first.")
@@ -34,6 +38,9 @@ def start_request(
         "mode": s.mode, "batch": s.batch,
         "step_settings": StepSettings(evidence_max_chunks=s.evidence_passages) if s.evidence_passages else None,
     }
+    if profile is not None:
+        body = {"mode": profile[0].mode, "batch": s.batch, "step_settings": step_overrides(profile[0]),
+                "profile_params": run_params(*profile)}
     trial = not schema.release_flag  # a draft runs as a trial on one company and writes no facts
     companies = companies[:1] if trial else companies
     body |= {"profile": "custom", "datapoint_schema": schema, "trial": trial}

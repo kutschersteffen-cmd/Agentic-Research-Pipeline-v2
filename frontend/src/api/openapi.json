@@ -1600,7 +1600,8 @@
       "$ref": "#/components/schemas/FlowSettings",
       "default": {
        "batch": false,
-       "mode": "normal"
+       "mode": "normal",
+       "overrides": {}
       }
      },
      "skipped_uploads": {
@@ -1846,7 +1847,8 @@
       "$ref": "#/components/schemas/FlowSettings",
       "default": {
        "batch": false,
-       "mode": "normal"
+       "mode": "normal",
+       "overrides": {}
       }
      },
      "skipped_uploads": {
@@ -10190,6 +10192,21 @@
       ],
       "title": "Mode",
       "type": "string"
+     },
+     "overrides": {
+      "$ref": "#/components/schemas/ProfileOverrides",
+      "default": {}
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
      }
     },
     "title": "FlowSettings",
@@ -14940,6 +14957,260 @@
      "content"
     ],
     "title": "PriorityPreviewRequest",
+    "type": "object"
+   },
+   "Profile": {
+    "properties": {
+     "default": {
+      "default": false,
+      "title": "Default",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/ProfileSettings"
+     }
+    },
+    "required": [
+     "name",
+     "settings"
+    ],
+    "title": "Profile",
+    "type": "object"
+   },
+   "ProfileCreate": {
+    "properties": {
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+$",
+      "title": "Name",
+      "type": "string"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/ProfileSettings"
+     }
+    },
+    "required": [
+     "name",
+     "settings"
+    ],
+    "title": "ProfileCreate",
+    "type": "object"
+   },
+   "ProfileList": {
+    "properties": {
+     "profiles": {
+      "items": {
+       "$ref": "#/components/schemas/Profile"
+      },
+      "title": "Profiles",
+      "type": "array"
+     }
+    },
+    "required": [
+     "profiles"
+    ],
+    "title": "ProfileList",
+    "type": "object"
+   },
+   "ProfileOverrides": {
+    "description": "What step 3 changed for one run on top of its profile: any of the profile's settings.",
+    "properties": {
+     "batch_size": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Size"
+     },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "cheap",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "ocr": {
+      "anyOf": [
+       {
+        "enum": [
+         "auto",
+         "always",
+         "off"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ocr"
+     },
+     "passages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passages Per Field"
+     },
+     "run_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Review"
+     },
+     "send_below_score": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Send Below Score"
+     }
+    },
+    "title": "ProfileOverrides",
+    "type": "object"
+   },
+   "ProfileSettings": {
+    "properties": {
+     "batch_size": {
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Batch Size",
+      "type": "integer"
+     },
+     "cost_limit_usd": {
+      "exclusiveMinimum": 0.0,
+      "title": "Cost Limit Usd",
+      "type": "number"
+     },
+     "mode": {
+      "enum": [
+       "cheap",
+       "normal",
+       "max"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "ocr": {
+      "enum": [
+       "auto",
+       "always",
+       "off"
+      ],
+      "title": "Ocr",
+      "type": "string"
+     },
+     "passages_per_field": {
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Passages Per Field",
+      "type": "integer"
+     },
+     "run_review": {
+      "title": "Run Review",
+      "type": "boolean"
+     },
+     "send_below_score": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Send Below Score",
+      "type": "number"
+     }
+    },
+    "required": [
+     "mode",
+     "passages_per_field",
+     "batch_size",
+     "send_below_score",
+     "model",
+     "ocr",
+     "cost_limit_usd",
+     "run_review"
+    ],
+    "title": "ProfileSettings",
+    "type": "object"
+   },
+   "ProfileUpdate": {
+    "properties": {
+     "settings": {
+      "$ref": "#/components/schemas/ProfileSettings"
+     }
+    },
+    "required": [
+     "settings"
+    ],
+    "title": "ProfileUpdate",
     "type": "object"
    },
    "Programme": {
@@ -19745,6 +20016,37 @@
     "title": "RunList",
     "type": "object"
    },
+   "RunParams": {
+    "description": "What a run's manifest records about its profile (`run_params`); only a flow's start sets it.",
+    "properties": {
+     "cost_limit_usd": {
+      "exclusiveMinimum": 0.0,
+      "title": "Cost Limit Usd",
+      "type": "number"
+     },
+     "run_review": {
+      "title": "Run Review",
+      "type": "boolean"
+     },
+     "settings": {
+      "additionalProperties": true,
+      "title": "Settings",
+      "type": "object"
+     },
+     "settings_profile": {
+      "title": "Settings Profile",
+      "type": "string"
+     }
+    },
+    "required": [
+     "settings",
+     "settings_profile",
+     "cost_limit_usd",
+     "run_review"
+    ],
+    "title": "RunParams",
+    "type": "object"
+   },
    "RunQuality": {
     "properties": {
      "created_at": {
@@ -22615,6 +22917,17 @@
       ],
       "title": "Profile",
       "type": "string"
+     },
+     "profile_params": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunParams"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: the settings profile the run was started with."
      },
      "step_settings": {
       "anyOf": [
@@ -27711,6 +28024,17 @@
      "datapoint_schema": {
       "$ref": "#/components/schemas/DataPointSchema"
      },
+     "profile_params": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunParams"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: the settings profile the run was started with."
+     },
      "trial": {
       "default": false,
       "description": "Allow a schema with draft fields; the run is marked as a trial.",
@@ -29461,6 +29785,186 @@
      }
     },
     "summary": "Start Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles": {
+   "get": {
+    "operationId": "list_profiles_api_argus_profiles_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Profiles",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "operationId": "create_profile_api_argus_profiles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Profile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/{name}": {
+   "delete": {
+    "operationId": "delete_profile_api_argus_profiles__name__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Profile",
+    "tags": [
+     "argus"
+    ]
+   },
+   "put": {
+    "operationId": "update_profile_api_argus_profiles__name__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Profile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/{name}/default": {
+   "put": {
+    "operationId": "make_default_api_argus_profiles__name__default_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Make Default",
     "tags": [
      "argus"
     ]

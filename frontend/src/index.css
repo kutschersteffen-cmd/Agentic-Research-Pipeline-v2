@@ -2133,6 +2133,17 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-settings summary { cursor: pointer; font-weight: 600; }
 .argus-settings-body { display: grid; gap: var(--s-4); margin-top: var(--s-4); max-width: 32rem; }
 .argus-settings-body .field-label { margin: 0; }
+.argus-profiles { display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: var(--s-6); align-items: start; }
+@media (max-width: 760px) { .argus-profiles { grid-template-columns: 1fr; } }
+.argus-profiles > * { min-width: 0; }
+.argus-profiles .row-actions { flex-wrap: wrap; margin-top: var(--s-4); }
+.argus-profile-list .link-button { justify-self: start; text-align: left; }
+.argus-profile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.argus-profile-list li { display: grid; gap: 2px; }
+.argus-profile-list [aria-current="true"] { font-weight: 600; }
+.argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
+.argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); }
+.argus-profile-pick { max-width: 32rem; }
 .argus-repeat { display: grid; gap: var(--s-2); margin-bottom: var(--s-6); }
 .argus-repeat p, .argus-repeat ul { margin: 0; }
 .argus-repeat ul { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
@@ -2187,6 +2198,18 @@ a.vc-box:hover { border-color: var(--accent); }
 /* Waiting is on a person: the one place the signal colour appears. */
 .dossier-waiting { color: var(--hi-ink); border-color: var(--hi); font-weight: 600; }
 .dossier-not-built { border-style: dashed; }
+/* Themes list: four segments per theme (done, waiting on someone, not yet), and the Ask banner above the list. */
+.step-bar { display: inline-flex; gap: 3px; vertical-align: middle; }
+.universe-card { margin-top: var(--s-4); }
+.step-current { margin-left: var(--s-2); }
+.step-seg { width: 22px; height: 8px; border-radius: 2px; background: var(--panel-border); }
+.step-seg[data-state="done"] { background: var(--accent); }
+.step-seg[data-state="active"] { background: var(--run); }
+.themes-ask { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
+.themes-ask p { margin: 0; flex: none; }
+.themes-ask input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; }
+.themes-ask input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 560px) { .themes-ask { flex-wrap: wrap; } .themes-ask input { flex: 1 1 100%; } }
 
 /* Data Library → Parsed documents → Passages (passage-view spec) */
 .passage-summary { margin: var(--s-2) 0; font-size: var(--text-sm); }
