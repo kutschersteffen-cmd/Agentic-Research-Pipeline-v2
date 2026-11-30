@@ -56,7 +56,7 @@ def test_ac12_strip_desktop(page):  # noqa: F811
     for prev, cur in zip(boxes, boxes[1:], strict=False):
         assert abs(cur["x"] - (prev["x"] + prev["width"] - 1)) <= 0.5, (prev, cur)
     tiles = page.locator(".argus-tile")
-    assert _style(tiles.first, "borderTopLeftRadius") == "12px" and _style(tiles.last, "borderTopRightRadius") == "12px"
+    assert _style(tiles.first, "borderTopLeftRadius") == "6px" and _style(tiles.last, "borderTopRightRadius") == "6px"
     assert _style(tiles.first, "borderTopRightRadius") == "0px" and _style(tiles.nth(2), "borderTopLeftRadius") == "0px"
 
 
@@ -97,7 +97,7 @@ def test_ac13_chips_present(page):  # noqa: F811
     _, all_, mine = _chips(page)
     assert all_.get_attribute("aria-pressed") == "true" and mine.get_attribute("aria-pressed") == "false"
     for chip in (all_, mine):
-        assert _box(chip)["height"] == 32 and float(_style(chip, "borderTopLeftRadius")[:-2]) >= 16
+        assert _box(chip)["height"] == 32 and float(_style(chip, "borderTopLeftRadius")[:-2]) == 4  # graphite: no pill shape, 4px chips
     assert page.get_by_role("checkbox", name="Only mine").count() == 0
 
 
@@ -158,7 +158,7 @@ def test_chips_keyboard(page):  # noqa: F811
 
 def _row_frame(pg, row):
     assert _style(row, "borderTopStyle") == "solid" and _style(row, "borderTopWidth") == "1px"
-    assert _style(row, "borderTopLeftRadius") == "8px"
+    assert _style(row, "borderTopLeftRadius") == "4px"
     assert _style(row, "backgroundColor") == _probe(pg, "--panel", "backgroundColor")
 
 
