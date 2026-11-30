@@ -3296,3 +3296,7 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-needs ul { margin: 0; padding: 0; list-style: none; }
 .argus-needs li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 40px; border-top: 1px solid var(--panel-border); }
 @media (max-width: 760px) { .argus-needs li { grid-template-columns: minmax(0, 1fr) auto; } }
+
+.argus-needs { align-self: stretch; }
+/* Argus tab row: six tabs scroll sideways on a phone instead of wrapping into three lines */
+@media (max-width: 640px) { .ws-row.ws-row-argus { flex-wrap: nowrap; overflow-x: auto; } }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ARGUS_TABS, argusTab } from "../lib/argusNav";
 import { HUBS } from "../lib/nav";
 import { WORKSPACES, moreLinks, rowLinks, workspaceOfRoute } from "../lib/processes";
 import { useDisclosure } from "../lib/useDisclosure";
@@ -16,6 +17,20 @@ export function WorkspaceRow({ hash: at0 }: { hash: string }) {
   // The row scrolls sideways on a phone, so the menu is placed in the viewport, not inside the row.
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   if (!w) return null;
+  if (w.id === "argus") {
+    // Argus has its own tab row (Overview … Extraction settings) in place of the generic one; it scrolls sideways on a phone
+    const [seg, ...params] = at0.replace(/^#\//, "").split("/");
+    const tab = argusTab(seg, params);
+    return (
+      <nav className="ws-row ws-row-argus" aria-label="Argus screens">
+        {ARGUS_TABS.map((t) => (
+          <a key={t.id} href={t.href} className={t.id === "overview" ? "ws-row-name" : undefined} aria-current={t.id === tab ? "page" : undefined}>
+            {t.label}
+          </a>
+        ))}
+      </nav>
+    );
+  }
   const links = rowLinks(w);
   const extra = moreLinks(w);
   // The current screen is the longest href the hash equals or extends, of the row's and the More menu's; else the workspace itself.

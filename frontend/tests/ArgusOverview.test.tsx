@@ -1,7 +1,7 @@
 // Argus target state, slice 1 (spec argus-target-state): tab row, process cards, runs table columns, needs-you list.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { ArgusNav } from "../src/components/ArgusNav";
+import { WorkspaceRow } from "../src/components/WorkspaceRow";
 import { ArgusStart } from "../src/pages/ArgusStart";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -34,14 +34,14 @@ afterEach(() => {
 
 describe("Argus tab row", () => {
   it("lists the six tabs in order and marks the one the route names", () => {
-    render(<ArgusNav active="argus" params={["desk", "7"]} />);
-    const nav = screen.getByRole("navigation", { name: "Argus" });
+    render(<WorkspaceRow hash="#/argus/ledger/rwe" />);
+    const nav = screen.getByRole("navigation", { name: "Argus screens" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Overview", "#/argus"], ["New extraction", "#/argus/new"], ["Research Desk", "#/argus/desk"],
       ["Company ledger", "#/argus/ledger"], ["Walkthrough", "#/argusWalkthrough"], ["Extraction settings", "#/argus/settings"],
     ]);
-    expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Research Desk"]);
+    expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Company ledger"]);
   });
 });
 

@@ -118,8 +118,9 @@ def test_workspace_row_on_argus(page):
     assert row.count() == 1
     links = row.get_by_role("link")
     got = [(links.nth(i).inner_text().strip(), links.nth(i).get_attribute("href")) for i in range(links.count())]
-    # ui-trim-workspaces: Walkthrough is the page's "How it works" link, Review Queue is "Needs you" in the top bar.
-    assert got == [("Argus", "#/argus"), ("New extraction", "#/argus/new")]
+    # Argus target state: the row is the Argus tab row.
+    assert got == [("Overview", "#/argus"), ("New extraction", "#/argus/new"), ("Research Desk", "#/argus/desk"),
+                   ("Company ledger", "#/argus/ledger"), ("Walkthrough", "#/argusWalkthrough"), ("Extraction settings", "#/argus/settings")]
     assert links.nth(0).get_attribute("aria-current") == "page"
 
 

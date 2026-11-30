@@ -22,7 +22,6 @@ import { listAllRuns } from "./lib/poll";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusNav } from "./components/ArgusNav";
 import { ArgusSoon } from "./components/ArgusSoon";
 import { ArgusFlow, ArgusNew, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
@@ -300,7 +299,6 @@ function App() {
             ))}
           </nav>
         )}
-        {(active === "argus" || active === "argusWalkthrough") && <ArgusNav active={active} params={route.params} />}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
         {active === "home" && <StartPage />}
