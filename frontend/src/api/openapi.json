@@ -16115,6 +16115,68 @@
     "title": "RadarCandidateRef",
     "type": "object"
    },
+   "RadarCompany": {
+    "description": "One company acting on a rising theme (R&D Lab Overview list), from its candidate's company_exposure.",
+    "properties": {
+     "action_strength": {
+      "title": "Action Strength",
+      "type": "integer"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "radar_id": {
+      "title": "Radar Id",
+      "type": "string"
+     },
+     "source_count": {
+      "title": "Source Count",
+      "type": "integer"
+     },
+     "strongest_action": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ActionType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "strongest_claim": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strongest Claim"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "radar_id",
+     "theme",
+     "action_strength",
+     "strongest_action",
+     "strongest_claim",
+     "source_count"
+    ],
+    "title": "RadarCompany",
+    "type": "object"
+   },
    "RadarHistoryEntry": {
     "properties": {
      "burst": {
@@ -16147,8 +16209,7 @@
     "properties": {
      "companies": {
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/RadarCompany"
       },
       "title": "Companies",
       "type": "array"

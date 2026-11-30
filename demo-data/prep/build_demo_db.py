@@ -452,11 +452,28 @@ def risk_facts() -> str:
     return out.stdout.strip().splitlines()[-1]
 
 
+def radar() -> str:
+    """One real Theme Radar scan over the showcase companies (live news, SEC and regulator feeds; needs internet and the
+    `emerging_themes` extra). A second scan a few days later gives the radar a second period and a growth rate."""
+    from arp.universe import load_company_universe
+
+    companies = [c.model_dump(mode="json") for c in load_company_universe(REPO / "demo" / "showcase" / "companies.csv")]
+    with client() as c:
+        run_id = call(c, "POST", "/api/emerging-themes/runs", json={"companies": companies})["run_id"]
+        while (status := psql(f"select status from runs where run_id = '{run_id}'")) in ("running", "queued", "pending", ""):
+            time.sleep(30)
+        themes = call(c, "GET", "/api/emerging-themes/radar")["themes"]
+    if status not in ("completed", "partially_completed") or not themes:
+        raise RuntimeError(f"scan {run_id} ended {status} with {len(themes)} themes on the radar: check the run's fetch failures")
+    save(radar_run=run_id)
+    return f"run {run_id}, {len(themes)} themes on the radar"
+
+
 STEPS = {"showcase": showcase, "argus": argus, "approve": approve, "capex": capex, "electrolyser": electrolyser,
          "electrification": electrification, "indicators": indicators, "inputs": inputs, "link_holdings": link_holdings, "nucor": nucor,
          "war_room": war_room, "triage": triage, "dedupe_documents": dedupe_documents,
          "drop_fund_positions": drop_fund_positions,
-         "risk_facts": risk_facts}
+         "risk_facts": risk_facts, "radar": radar}
 
 
 def main() -> int:

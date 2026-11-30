@@ -12,6 +12,7 @@ import { Orb } from "../components/Orb";
 import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
+import { RdLabOverview } from "../components/RdLabOverview";
 
 // The start page, the five workspace pages and the process bar. Workspaces and
 // their processes live in lib/processes.ts; this file draws them and reads
@@ -778,6 +779,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
       </div>
       {ask && <WorkspaceAsk label={ask.label} onAsk={onAsk!} />}
       <div className="hub-ws-body">
+        {id === "rdLab" && <RdLabOverview runs={runs} />}
         {error && <p className="error-text" role="alert">Runs could not be loaded: {error}. Step states are unknown until the backend responds.</p>}
         {usesFlow && flowError && <p className="error-text" role="alert">The stewardship flow could not be loaded: {flowError}. Stage numbers are unknown.</p>}
         {failedProcesses(w, runs, flow, activity).map((title) => (
