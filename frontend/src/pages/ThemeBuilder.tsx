@@ -556,7 +556,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           )}
           {filteredResults.length > 0 && (
             <SourceSplit source={activeSource} onClose={closeSource}>
-              <div className="theme-results">
+              <div className="theme-results" data-panel={selected ? "" : undefined}>
                 <div className="table-wrap">
                   <table className="data-table">
                     <thead>
@@ -632,7 +632,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
               {sendStatus && <p className="status-text">{sendStatus}</p>}
             </>
           )}
-          <section aria-labelledby="run-quality-heading">
+          <section className="theme-quality" aria-labelledby="run-quality-heading">
             <h2 id="run-quality-heading">Run quality</h2>
             {quality === "missing" && <p className="muted">Not measured on a golden set yet.</p>}
             {quality === "error" && <p className="error-text">Run quality could not be loaded.</p>}

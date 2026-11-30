@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { CitationList } from "./CitationList";
 import type { ActiveSource } from "./SourcePanel";
 import type { AgentOpinion, CompanyMatch } from "../types";
@@ -86,6 +86,12 @@ export function CompanyDetail({ match, tab, onTab, onClose, onOpenSource, source
   onOpenSource: (s: ActiveSource) => void;
   sourceOpen: boolean;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  // Stacked under the table (narrow screens) the panel can open far below the clicked row: bring it into view.
+  useEffect(() => {
+    const el = ref.current;
+    if (el && getComputedStyle(el).position === "static") el.scrollIntoView?.({ block: "nearest" });
+  }, [match.company_id, match.activity_id]);
   useEffect(() => {
     if (sourceOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -101,7 +107,7 @@ export function CompanyDetail({ match, tab, onTab, onClose, onOpenSource, source
     checks: <Checks m={match} />,
   };
   return (
-    <aside className="company-detail" aria-label="Company detail">
+    <aside ref={ref} className="company-detail" aria-label="Company detail">
       <div className="company-detail-head">
         <h3>{match.name}{match.ticker && <span className="muted"> ({match.ticker})</span>} · {match.activity_name}</h3>
         <button type="button" className="link-button" onClick={onClose}>Close company detail</button>
