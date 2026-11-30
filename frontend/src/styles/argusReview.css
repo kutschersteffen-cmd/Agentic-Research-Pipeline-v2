@@ -100,6 +100,8 @@
 
 .review-dock { position: sticky; bottom: 0; z-index: 5; border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 .review-dock:not(.argus-tile-await) { background: var(--panel); }
+.review-dock.argus-tile-await { background: linear-gradient(var(--await), var(--await)), var(--panel); }
+.argus-detail .field-card { scroll-margin-bottom: 13rem; }
 .review-dock-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: 52px; padding: var(--s-1_5) var(--s-3); }
 .review-dock-toggle { width: 28px; height: 28px; min-height: 0; padding: 0; }
 .review-dock-question { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
