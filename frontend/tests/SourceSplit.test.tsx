@@ -59,13 +59,15 @@ describe("SourcePanel excerpt", () => {
     unmount();
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     Element.prototype.scrollIntoView = () => {}; // jsdom has none; the stored-text view scrolls the cited span into view
-    const page_text = "Skills in the Qualification &amp; Referral department are listed here.";
+    const page_text = "R&amp;D sits elsewhere. Skills in the Qualification &amp; Referral department are listed here. Next &lt;section&gt; follows.";
     const start = page_text.indexOf("Referral");
     const text = { run_id: "r", item_key: "k", doc_id: "d", doc_type: "annual_report", page: 1, page_start: 0, page_text, char_start: start, char_end: start + 8 };
     render(<SourceSplit source={{ title: "ar.pdf — p. 1", src: "", text }} onClose={() => undefined}><p>list</p></SourceSplit>);
     const page = document.querySelector(".source-excerpt-page");
     expect(page?.textContent).toContain("Qualification & Referral department");
     expect(page?.textContent).not.toContain("&amp;");
+    expect(page?.textContent).toContain("R&D sits elsewhere.");
+    expect(page?.textContent).toContain("Next <section> follows.");
     expect(page?.querySelector("mark")?.textContent).toBe("Referral");
   });
 });
