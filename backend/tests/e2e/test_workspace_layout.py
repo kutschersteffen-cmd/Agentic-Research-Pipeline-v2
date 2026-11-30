@@ -149,3 +149,13 @@ def test_argus_start_head_stacks_the_buttons_on_a_phone(page):  # noqa: F811
     a, b = [x.bounding_box() for x in page.locator(".argus-head-actions > *").all()]
     assert abs(a["width"] - head["width"]) <= 1 and abs(b["width"] - head["width"]) <= 1, (a, b, head)  # full width
     assert b["y"] >= a["y"] + a["height"] - 1, (a, b)  # one under the other
+
+
+def test_argus_start_phone_drawing_keeps_the_capitals_height_and_the_sentence_is_whole(page):  # noqa: F811
+    _open(page, "/#/argus", 390, 844)
+    h1 = page.locator(".argus-head h1")
+    cap = h1.evaluate(CAP)
+    art = page.evaluate(ART)
+    assert abs(art["h"] - cap["cap"]) <= 3, (art, cap)
+    sentence = page.locator(".argus-tiles-help")
+    assert sentence.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "the sentence above the step boxes is cut off"

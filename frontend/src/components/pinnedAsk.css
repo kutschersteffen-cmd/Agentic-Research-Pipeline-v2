@@ -50,13 +50,10 @@
 .argus-start .argus-head-actions { margin-left: auto; align-self: center; gap: var(--s-3); } /* the actions on the right, centred on the head */
 .argus-start .argus-head-actions > * { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; margin: 0; padding-block: 0; line-height: 1; }
 @media (min-width: 1101px) { .argus-start .argus-head + .help-text, .argus-start .argus-head + .help-text + .help-text { margin-left: calc(var(--head-icon-w) + var(--s-6)); } }
-@media (max-width: 760px) {
-  .argus-start .argus-head { align-items: center; gap: var(--s-4); }
-  .argus-start .argus-head-icon { width: 112px; height: 96px; margin-top: 0; }
-}
+@media (max-width: 760px) { .argus-start .argus-head { gap: var(--s-4); } } /* the drawing keeps the capitals' height on phones too */
 @media (max-width: 600px) { .argus-start .argus-head-actions { flex: 1 1 100%; margin-left: 0; flex-direction: column; align-items: stretch; } }
 /* Ask ARP starts level with the step boxes (below the one-line sentence above them) and is shorter by that much, so its question box stays on the first screen. */
-.argus-tiles-help { height: var(--s-6); line-height: var(--s-6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1101px) { .argus-tiles-help { height: var(--s-6); line-height: var(--s-6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 @media (min-width: 1101px) { .argus-start .argus-layout > .ask-panel { margin-top: calc(var(--s-6) + var(--s-6) + var(--s-3)); height: clamp(380px, calc(100vh - 420px), 820px); } }
 .argus-layout .argus-body > div { align-self: stretch; } /* the runs list takes the column; align-items: start had shrunk it to its content */
 .argus-start .table-wrap, .argus-start .data-table { width: 100%; }
