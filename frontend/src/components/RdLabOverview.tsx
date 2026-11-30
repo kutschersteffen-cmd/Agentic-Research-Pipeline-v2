@@ -21,7 +21,7 @@ export function RdLabOverview({ runs }: { runs: RunManifest[] | null }) {
   const counts = exposure.data ? exposureCounts(exposure.data.rows) : null;
   const accelerating = themes.filter((t) => t.flag === "accelerating").length;
   const toReview = themes.filter((t) => t.status === "candidate" || t.status === "under_review").length;
-  const maxStrength = Math.max(100, ...companies.map((c) => c.action_strength));
+  const maxStrength = 100;
 
   return (
     <div className="rdlab-overview">
