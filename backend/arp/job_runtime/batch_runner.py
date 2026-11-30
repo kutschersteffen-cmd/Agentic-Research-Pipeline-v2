@@ -212,7 +212,12 @@ async def run_company_batch(
 
     def _cancel_check() -> bool:
         current = run_store.load_manifest(run_id)
-        return current is not None and current.cancel_requested
+        if current is None:
+            return False
+        limit = current.params.get("cost_limit_usd")  # an Argus settings profile's limit; spent so far counts finished companies
+        if limit and not current.cancel_requested and current.estimated_cost_usd >= limit:
+            current = job_manager.stop_for_cost(run_id)
+        return current.cancel_requested
 
     with hold_run(run_store, run_id):  # one worker per run; RunBusy if another holds it
         with tally_run(run_store, run_id):
