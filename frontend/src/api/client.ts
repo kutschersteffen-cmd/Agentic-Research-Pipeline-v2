@@ -9,6 +9,7 @@ import type {
   ArgusDraft,
   ArgusFlow,
   FlowProgress,
+  RunReview,
   WorkbenchResponse,
   CaseStudy,
   InteractionType,
@@ -659,6 +660,8 @@ export const api = {
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/upload`, { method: "POST", headers: {}, body: form });
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
+  getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
+  startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getFlowProgress: (flowId: string) => request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/progress`),
   retryFlowCompany: (flowId: string, companyId: string) =>
     request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}/retry`, { method: "POST" }),

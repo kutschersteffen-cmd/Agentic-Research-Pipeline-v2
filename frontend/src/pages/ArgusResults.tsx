@@ -215,7 +215,10 @@ export function ArgusResults({ flow }: { flow: Flow }) {
             <kbd aria-hidden="true">/</kbd>
           </label>
         </div>
-        <FileLink className="button-link" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Download CSV</FileLink>
+        <span className="argus-head-actions">
+          <a className="button-link secondary" href={`#/argus/${flow.flow_id}/review`}>Open the run review</a>
+          <FileLink className="button-link" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Download CSV</FileLink>
+        </span>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {earlierFailed.map((id) => <p key={id} className="error-text" role="alert">{earlierFailedLine(id)}</p>)}

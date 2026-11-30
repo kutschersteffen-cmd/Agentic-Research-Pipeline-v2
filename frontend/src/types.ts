@@ -39,6 +39,7 @@ export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type FlowProgress = Served<S["FlowProgress"]>;
+export type RunReview = Served<S["RunReview"]>;
 export type CompanyProgress = Served<S["CompanyProgress"]>;
 export type Dossier = Served<S["DossierView"]>;
 export type DossierItem = Served<S["DossierItem"]>;

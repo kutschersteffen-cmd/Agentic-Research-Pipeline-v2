@@ -17,6 +17,7 @@ from arp.api.deps import (
 )
 from arp.api.run_scheduling import schedule_llm_run
 from arp.api.saved_universe import load_saved_universe
+from arp.argus.run_review import review_after_run
 from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry
@@ -190,6 +191,7 @@ async def start_extraction_run(
             run_store=run_store,
             xbrl_source=xbrl_source,
         )
+        review_after_run(run_store, run_id, settings)
 
     run_id = schedule_llm_run(create_fn=_create, run=_run, settings=settings, run_store=run_store, started_by=principal)
     return {"run_id": run_id, "company_count": len(companies)}

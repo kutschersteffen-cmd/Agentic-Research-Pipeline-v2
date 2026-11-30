@@ -4584,6 +4584,24 @@
     "title": "CitationRole",
     "type": "string"
    },
+   "CleanItem": {
+    "properties": {
+     "context_etag": {
+      "title": "Context Etag",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_key",
+     "context_etag"
+    ],
+    "title": "CleanItem",
+    "type": "object"
+   },
    "ClearAlertsRequest": {
     "properties": {
      "reason": {
@@ -12001,6 +12019,52 @@
      "summary"
     ],
     "title": "LogOutreachSentRequest",
+    "type": "object"
+   },
+   "LookAtItem": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "field",
+     "value",
+     "why",
+     "item_key"
+    ],
+    "title": "LookAtItem",
     "type": "object"
    },
    "Mandate": {
@@ -19821,6 +19885,103 @@
      "ref_id"
     ],
     "title": "RunRef",
+    "type": "object"
+   },
+   "RunReview": {
+    "properties": {
+     "clean": {
+      "default": 0,
+      "title": "Clean",
+      "type": "integer"
+     },
+     "clean_items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CleanItem"
+      },
+      "title": "Clean Items",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "look_at": {
+      "default": 0,
+      "title": "Look At",
+      "type": "integer"
+     },
+     "look_at_items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LookAtItem"
+      },
+      "title": "Look At Items",
+      "type": "array"
+     },
+     "not_reported": {
+      "default": 0,
+      "title": "Not Reported",
+      "type": "integer"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "settled": {
+      "default": 0,
+      "title": "Settled",
+      "type": "integer"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "status": {
+      "default": "none",
+      "enum": [
+       "none",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
+     },
+     "template": {
+      "default": "",
+      "title": "Template",
+      "type": "string"
+     },
+     "values": {
+      "default": 0,
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "run_id"
+    ],
+    "title": "RunReview",
     "type": "object"
    },
    "RunStarted": {
@@ -29439,6 +29600,89 @@
      }
     },
     "summary": "Start Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/review": {
+   "get": {
+    "operationId": "get_run_review_api_argus_runs__run_id__review_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunReview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run Review",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "Starts the review in the background; read it with GET until its `status` is `done`.",
+    "operationId": "post_run_review_api_argus_runs__run_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunReview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Run Review",
     "tags": [
      "argus"
     ]
