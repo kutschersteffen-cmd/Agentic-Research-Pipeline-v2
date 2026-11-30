@@ -43,6 +43,9 @@
 .ask-panel-form input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .ask-panel-form button { height: 38px; margin: 0; }
 
-.argus-start .argus-head-actions { margin-left: auto; } /* drawing and title on the left, the actions on the right */
+.argus-start .argus-head { justify-content: flex-start; } /* the drawing and the title stay together when the actions wrap */
+.argus-start .argus-head-actions { margin-left: auto; align-items: stretch; } /* the actions on the right; both buttons one height */
+.argus-start .argus-head-actions > * { display: inline-flex; align-items: center; box-sizing: border-box; height: 40px; margin: 0; line-height: 1; }
+@media (max-width: 600px) { .argus-start .argus-head-actions { flex: 1 1 100%; margin-left: 0; flex-direction: column; } .argus-start .argus-head-actions > * { justify-content: center; } }
 .argus-head-actions a.button-link.secondary { background: transparent; color: var(--accent); border: 1px solid var(--panel-border-strong); }
 .argus-head-actions a.button-link.secondary:hover { background: var(--accent-tint); }

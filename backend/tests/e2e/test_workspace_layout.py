@@ -76,3 +76,12 @@ def test_argus_start_drawing_is_left_of_the_title(page):  # noqa: F811
     icon = page.locator(".argus-head-icon").bounding_box()
     h1 = page.locator(".argus-head h1").bounding_box()
     assert icon["x"] + icon["width"] <= h1["x"] + 1, (icon, h1)
+
+
+def test_argus_start_title_stays_beside_the_drawing_on_a_phone(page):  # noqa: F811
+    _open(page, "/#/argus", 390, 844)
+    icon = page.locator(".argus-head-icon").bounding_box()
+    h1 = page.locator(".argus-head h1").bounding_box()
+    assert h1["x"] - (icon["x"] + icon["width"]) <= 40, (icon, h1)  # not pushed to the right edge
+    buttons = [b.bounding_box() for b in page.locator(".argus-head-actions > *").all()]
+    assert len({round(b["height"]) for b in buttons}) == 1, buttons  # both buttons one height
