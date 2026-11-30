@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
+import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
 import type { ReviewDecision, ReviewableRunKind, WaitingCounts } from "../types";
 import { alsoWaiting } from "../lib/workspaceCard";
 import { useMe } from "../lib/reviewer";
@@ -35,7 +35,7 @@ export function ReviewQueue({ pendingReview, waiting = null }: Props = {}) {
   const [items, setItems] = useState<QueueItem[] | null>(null);
   const [filter, setFilter] = useState(pendingReview ? `${pendingReview.kind}/${pendingReview.runId}` : "");
   const [error, setError] = useState<string | null>(null);
-  const [activeSource, setActiveSource] = useState<ActiveSource | null>(null);
+  const { source: activeSource, open: setActiveSource, close: closeSource } = useSourcePanel();
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const reviewer = useMe()?.name ?? "";
   // Decided items stay in place, collapsed: decisions are append-only and the
@@ -117,8 +117,7 @@ export function ReviewQueue({ pendingReview, waiting = null }: Props = {}) {
           </p>
         ))}
       {shown.length > 0 && (
-        <div className="split-review">
-          <div className="split-review-main">
+        <SourceSplit source={activeSource} onClose={closeSource}>
             <section className="card">
               <h2>{open > 0 ? `${open} awaiting a decision` : "All decided"}</h2>
               <p className="help-text"><span className="kbd-hint">Press <kbd>J</kbd> / <kbd>K</kbd> to move between items, <kbd>A</kbd> / <kbd>C</kbd> / <kbd>R</kbd> to open approve, correct or reject. </span>A decision can be changed; every one is kept.</p>
@@ -130,9 +129,7 @@ export function ReviewQueue({ pendingReview, waiting = null }: Props = {}) {
                 onDecided={(q, recorded) => void applyDecision(q, recorded, setItems, setDecided)}
               />
             </section>
-          </div>
-          {activeSource && <SourcePanel source={activeSource} onClose={() => setActiveSource(null)} />}
-        </div>
+        </SourceSplit>
       )}
       {items !== null && shown.length === 0 && !error && (
         <p className="muted">Nothing is waiting for review{filter ? " in this run" : ""}.</p>

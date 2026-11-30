@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { FileLink } from "../components/FileLink";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
-import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
+import type { ActiveSource } from "../components/SourcePanel";
+import { SourceSplit } from "../components/SourceSplit";
 import { WalkthroughLink } from "../components/WalkthroughLink";
 import { decisionOptions, detailHref } from "../lib/argusDetail";
 import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, onlyNeedsYou, periodText, walkTalkLine } from "../lib/argusFlow";
@@ -92,8 +93,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
           ))}
         </ul>
       )}
-      <div className="split-review argus-results-split">
-        <div className="split-review-main">
+      <SourceSplit className="argus-results-split" source={source} onClose={() => { setSource(null); setSelected(null); }}>
           <div className="table-wrap">
             <table className="data-table stack-on-phone" aria-label="Extracted values">
               <thead>
@@ -164,9 +164,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
           {shown.length === 0 && (
             <p className="muted">{mineOnly ? "Nothing waits on you in this run." : "This run has no values yet."}</p>
           )}
-        </div>
-        {source && <SourcePanel source={source} onClose={() => { setSource(null); setSelected(null); }} />}
-      </div>
+      </SourceSplit>
     </section>
   );
 }

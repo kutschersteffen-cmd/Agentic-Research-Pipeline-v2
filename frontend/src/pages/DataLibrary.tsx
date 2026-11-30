@@ -3,7 +3,8 @@ import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
 import { ConfidenceBadge } from "../components/ConfidenceBadge";
 import { ExtractionResultsTable, FieldDetail } from "../components/ExtractionResults";
-import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
+import type { ActiveSource } from "../components/SourcePanel";
+import { SourceSplit } from "../components/SourceSplit";
 import { isTrialRun } from "../lib/runs";
 import type {
   CachedDocumentDetail,
@@ -123,8 +124,7 @@ function RunResultsView() {
       </section>
 
       {runId && extractionResults.length > 0 && (
-        <div className="split-review">
-          <div className="split-review-main">
+        <SourceSplit source={activeSource} onClose={() => setActiveSource(null)} showEmpty>
             <ExtractionResultsTable
               results={extractionResults}
               runId={runId}
@@ -137,9 +137,7 @@ function RunResultsView() {
               onOpenSource={setActiveSource}
               trial={isTrialRun(runs.find((r) => r.run_id === runId))}
             />
-          </div>
-          <SourcePanel source={activeSource} onClose={() => setActiveSource(null)} />
-        </div>
+        </SourceSplit>
       )}
     </div>
   );
@@ -240,8 +238,7 @@ function CompanyResultsView() {
         <p className="muted">No extraction results recorded for this company yet.</p>
       )}
       {companyId && extractionRecords.length > 0 && (
-        <div className="split-review">
-          <div className="split-review-main">
+        <SourceSplit source={activeSource} onClose={() => setActiveSource(null)} showEmpty>
             {extractionRecords.map((r) => {
               const names = recordFieldNames(r);
               return (
@@ -256,9 +253,7 @@ function CompanyResultsView() {
               </section>
               );
             })}
-          </div>
-          <SourcePanel source={activeSource} onClose={() => setActiveSource(null)} />
-        </div>
+        </SourceSplit>
       )}
     </div>
   );
