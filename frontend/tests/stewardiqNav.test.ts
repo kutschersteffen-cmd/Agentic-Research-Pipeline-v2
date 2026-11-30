@@ -149,14 +149,14 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
     "screens": [
       ["#/designStrategy", "Build a thematic universe"],
       ["#/themes", "Themes"],
-      ["#/emergingThemes", "Emerging Themes"],
+      ["#/emergingThemes", "Theme Radar"],
       ["#/theme", "Theme Builder"],
       ["#/argus/desk", "Research Desk"],
       ["#/taxonomy", "Taxonomies"],
       ["#/valueChain", "Value Chain Explorer"]
     ],
-    "row": ["#/themes", "#/theme", "#/argus/desk", "#/taxonomy"],
-    "more": ["#/designStrategy", "#/valueChain"]
+    "row": ["#/emergingThemes", "#/theme", "#/argus/desk", "#/taxonomy"],
+    "more": ["#/themes", "#/designStrategy", "#/valueChain"]
   },
   "dataHub": {
     "screens": [

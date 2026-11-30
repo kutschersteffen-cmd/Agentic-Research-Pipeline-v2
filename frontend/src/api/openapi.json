@@ -11772,6 +11772,212 @@
     "title": "LayoutInstructions",
     "type": "object"
    },
+   "Ledger": {
+    "properties": {
+     "cik": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cik"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "lei": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lei"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LedgerRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "runs": {
+      "items": {
+       "$ref": "#/components/schemas/LedgerRun"
+      },
+      "title": "Runs",
+      "type": "array"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "rows",
+     "runs"
+    ],
+    "title": "Ledger",
+    "type": "object"
+   },
+   "LedgerCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "LedgerCompany",
+    "type": "object"
+   },
+   "LedgerRow": {
+    "properties": {
+     "change": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "last_run": {
+      "title": "Last Run",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "required": [
+     "field",
+     "values",
+     "change",
+     "last_run"
+    ],
+    "title": "LedgerRow",
+    "type": "object"
+   },
+   "LedgerRun": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "label",
+     "date"
+    ],
+    "title": "LedgerRun",
+    "type": "object"
+   },
    "Lever": {
     "properties": {
      "capex_allocated": {
@@ -29924,6 +30130,96 @@
      }
     },
     "summary": "Start Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/ledger": {
+   "get": {
+    "operationId": "search_ledger_companies_api_argus_ledger_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LedgerCompany"
+         },
+         "title": "Response Search Ledger Companies Api Argus Ledger Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Ledger Companies",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/ledger/{company_id}": {
+   "get": {
+    "description": "One company's approved values by year across all extraction runs (a value counts once a person approved or\ncorrected it, or when it never needed review); the newer run wins a year.",
+    "operationId": "get_ledger_api_argus_ledger__company_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ledger"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ledger",
     "tags": [
      "argus"
     ]

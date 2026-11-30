@@ -38,7 +38,7 @@ test("Argus starts with the company step of a new flow and tracks xbrl_fetch run
 test("R&D Lab keeps its screens and processes", () => {
   const rdLab = WORKSPACES.find((w) => w.id === "rdLab")!;
   const kept: [string, string][] = [
-    ["#/emergingThemes", "Emerging Themes"],
+    ["#/emergingThemes", "Theme Radar"],
     ["#/taxonomy", "Taxonomies"],
     ["#/theme", "Theme Builder"],
     ["#/argus/desk", "Research Desk"],
