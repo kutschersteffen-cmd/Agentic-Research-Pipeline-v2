@@ -84,20 +84,16 @@ def test_stored_file_still_opens_the_panel(page):  # AC-114
     assert page.locator(".split-review .source-panel").count() == 1
 
 
-FIT = "el => ({ fits: el.scrollWidth <= el.clientWidth, scroll: el.scrollWidth, client: el.clientWidth, box: el.getBoundingClientRect().width })"
+# Sub-pixel text layout can make the content one pixel wider than the box (CI measured 395 against 394); an unwrapped 600
+# characters would be thousands of pixels, so two pixels of tolerance keeps the check meaningful.
+FIT = "el => ({ fits: el.scrollWidth <= el.clientWidth + 2, scroll: el.scrollWidth, client: el.clientWidth, box: el.getBoundingClientRect().width })"
 
 
 def _fits(page):
     page.get_by_role("tab", name="Debate").click()
     paragraph = page.get_by_role("tabpanel").get_by_text("x" * 600)
     paragraph.wait_for()
-    # The panel's scrollbar can appear a frame after the text, which reflows the paragraph: give the layout a moment to settle.
-    for _ in range(20):
-        measured = paragraph.evaluate(FIT)
-        if measured["fits"]:
-            break
-        page.wait_for_timeout(250)
-    return measured
+    return paragraph.evaluate(FIT)
 
 
 def test_long_rationale_wraps(page):  # AC-115; rd-lab-target-state AC-68: the adjudicator paragraph on the Debate tab
