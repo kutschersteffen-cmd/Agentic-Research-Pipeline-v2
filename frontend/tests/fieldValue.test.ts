@@ -13,6 +13,11 @@ test("valueLabel by state", () => {
   assert.equal(valueLabel(f({ value_state: "found", value: 12.5, unit: "%" })), "12.5 %");
 });
 
+test("valueLabel drops the unit from a yes/no value", () => {
+  assert.equal(valueLabel(f({ value_state: "found", value: true, unit: "%" })), "true");
+  assert.equal(valueLabel(f({ value_state: "found", value: false, unit: "€ million; % of total revenue" })), "false");
+});
+
 test("valueLabel legacy field without value_state", () => {
   assert.equal(valueLabel(f({})), "not disclosed");
   assert.equal(valueLabel(f({ value: 42 })), "42");

@@ -5,6 +5,7 @@ import { correctionLine } from "../lib/corrections";
 import { valueLabel } from "../lib/fieldValue";
 import { listAllRuns } from "../lib/poll";
 import { runTypeLabel } from "../lib/runs";
+import { decodeEntities } from "../lib/entities";
 import { allCitations, fmt, markQuotes, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
 import { errorDetail } from "../lib/barrier";
 import { notesInWords, reasonSentences } from "../lib/routeReasons";
@@ -209,7 +210,7 @@ function StepBody({ s, w, row, quotes, needsReview }: { s: Step; w: Walkthrough;
         <>
           {cites.length > 0 && (
             <ul className="wt-lines">
-              {cites.map((c, i) => <li key={i}>“{String(c.quote ?? "")}” · {c.grounded ? "grounded" : "not grounded"}</li>)}
+              {cites.map((c, i) => <li key={i}>“{decodeEntities(String(c.quote ?? ""))}” · {c.grounded ? "grounded" : "not grounded"}</li>)}
             </ul>
           )}
           {w.vision && (
@@ -286,7 +287,7 @@ function PassageItem({ p, quotes }: { p: WalkthroughPassage; quotes: string[] })
         <p className="wt-line muted">Text not available</p>
       ) : (
         <blockquote className="wt-passage">
-          {markQuotes(p.text, quotes).map((x, i) => (x.mark ? <mark key={i}>{x.text}</mark> : <span key={i}>{x.text}</span>))}
+          {markQuotes(decodeEntities(p.text), quotes.map(decodeEntities)).map((x, i) => (x.mark ? <mark key={i}>{x.text}</mark> : <span key={i}>{x.text}</span>))}
         </blockquote>
       )}
     </li>
@@ -368,15 +369,18 @@ function VerifyTabs({ s, w, row }: { s: Step; w: Walkthrough; row: Obj }) {
   );
 }
 
+/** A yes/no answer reads without a unit ("true", not "true %"). */
+const unitOf = (value: unknown, unit: unknown) => (typeof value === "boolean" ? undefined : unit);
+
 function readValues(answer: unknown): string {
   const vs = list(obj(answer).values);
-  return vs.length ? vs.map((x) => [fmt(x.value), x.unit_text, x.period_text && `(${x.period_text})`].filter(Boolean).join(" ")).join(", ") : "nothing (not disclosed)";
+  return vs.length ? vs.map((x) => [fmt(x.value), unitOf(x.value, x.unit_text), x.period_text && `(${x.period_text})`].filter(Boolean).join(" ")).join(", ") : "nothing (not disclosed)";
 }
 
 function summary(name: string, answer: unknown): string {
   const a = obj(answer);
   if (name === "Adjudicate") {
-    return `${a.settled ? `Settled on ${[fmt(a.value), a.unit_text].filter(Boolean).join(" ")}` : "Unresolved"}. ${String(a.notes ?? "")}`;
+    return `${a.settled ? `Settled on ${[fmt(a.value), unitOf(a.value, a.unit_text)].filter(Boolean).join(" ")}` : "Unresolved"}. ${String(a.notes ?? "")}`;
   }
   if ("values" in a) return `Read ${readValues(answer)} · confidence ${conf(a.confidence)}.`;
   const counts = Object.entries(a).filter(([, x]) => Array.isArray(x)).map(([k, x]) => `${(x as unknown[]).length} ${k.replaceAll("_", " ")}`);

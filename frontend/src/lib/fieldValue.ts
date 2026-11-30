@@ -2,7 +2,8 @@ import type { CheckResult, ExtractedField } from "../types";
 
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
 export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit">): string {
-  const withUnit = (v: string) => (f.unit ? `${v} ${f.unit}` : v);
+  // A yes/no value has no unit: the extractor may leave "%" on a field whose answer is true or false.
+  const withUnit = (v: string) => (f.unit && typeof f.value !== "boolean" ? `${v} ${f.unit}` : v);
   switch (f.value_state) {
     case "not_found": return "not disclosed";
     case "not_applicable": return "not applicable";

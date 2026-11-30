@@ -4,7 +4,7 @@ import type { RunManifest, StewardshipFlow, StewardshipStage } from "../types";
 import { ACTIVE_STATUSES, REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
 import { listAllRuns, usePoll } from "../lib/poll";
 import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
-import { useMe } from "../lib/reviewer";
+import { useMe, useToken } from "../lib/reviewer";
 import { triageApi } from "../features/stewardiq/triage/triage";
 import { STATE_LABEL, askBox, cardView, heroCaption, needsYouText, runningDetail, stewardActivityWord, workingSentence, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
@@ -33,6 +33,15 @@ export function useRuns() {
     }
   }, []);
   usePoll(load, runs?.some((r) => ACTIVE_STATUSES.has(r.status)) ? 3000 : 15000);
+  // Signing in (or switching user) answers a 401 at once instead of waiting for Retry.
+  const [token] = useToken();
+  const lastToken = useRef(token);
+  useEffect(() => {
+    if (lastToken.current !== token) {
+      lastToken.current = token;
+      void load();
+    }
+  }, [token, load]);
   return { runs, error, retry: load };
 }
 
@@ -41,7 +50,9 @@ export function useRuns() {
 export function useHouseFlow(): { flow: StewardshipFlow | null; error: string | null } {
   const [flow, setFlow] = useState<StewardshipFlow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [token] = useToken(); // a new sign-in reloads the drafts
   useEffect(() => {
+    setError(null);
     api.listDrafts().then(
       (r) => {
         const pending = r.drafts.filter((d) => d.status === "draft");
@@ -63,7 +74,7 @@ export function useHouseFlow(): { flow: StewardshipFlow | null; error: string | 
       },
       (err: Error) => setError(err.message),
     );
-  }, []);
+  }, [token]);
   return { flow, error };
 }
 
