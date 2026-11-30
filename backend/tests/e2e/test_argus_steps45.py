@@ -108,11 +108,16 @@ def test_step_5_lists_values_with_what_needs_you_first(page, seeded):
     table.locator("tbody tr:not(.argus-group-head)").first.wait_for()
     rows = table.locator("tbody tr:not(.argus-group-head)")
     assert rows.count() == 3  # AC-40
-    first, second, third = rows.nth(0), rows.nth(1), rows.nth(2)
+    assert rows.nth(0).get_by_role("button", name="Approve").count() == 1  # the one primary action
+    rows.nth(0).get_by_role("button", name="More").click()  # the rest of the decisions open under the row
     for name in ("Approve", "Edit", "Reject"):
-        assert first.get_by_role("button", name=name).count() == 1
-    for name in ("Confirm not disclosed", "Enter value"):  # AC-42
-        assert second.get_by_role("button", name=name).count() == 1
+        assert rows.nth(1).get_by_role("button", name=name).count() == 1
+    rows.nth(0).get_by_role("button", name="More").click()
+    assert rows.nth(1).get_by_role("button", name="Confirm not disclosed").count() == 1  # AC-42
+    rows.nth(1).get_by_role("button", name="More").click()
+    assert rows.nth(2).get_by_role("button", name="Enter value").count() == 1
+    rows.nth(1).get_by_role("button", name="More").click()
+    third = rows.nth(2)
     assert "No review needed" in third.inner_text()
     page.get_by_label("Only what needs me").check()
     assert rows.count() == 2  # AC-41
@@ -179,9 +184,12 @@ def test_step_5_shows_a_conflict_as_accepted_and_new(page, conflicted):  # AC-55
     row.wait_for()
     value = row.locator("td[data-label='Value']").inner_text()
     assert "Accepted: 12" in value and "New: 14" in value
+    assert row.get_by_role("button", name="Accept new").count() == 1  # the primary action
+    row.get_by_role("button", name="More").click()
+    controls = table.locator("tbody tr.argus-row-more")
     for name in ("Keep accepted", "Accept new"):
-        assert row.get_by_role("button", name=name).count() == 1
-    assert row.get_by_role("button", name="Edit").count() == 0
+        assert controls.get_by_role("button", name=name).count() == 1
+    assert controls.get_by_role("button", name="Edit").count() == 0
     assert page.console_errors == []
 
 
@@ -201,7 +209,8 @@ def test_leaving_results_with_the_source_text_open_keeps_the_app_alive(page, see
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{URL}/#/argus/{seeded}/5")
     table = page.get_by_role("table", name="Extracted values")
-    table.locator("tbody tr:not(.argus-group-head)").first.get_by_role("button", name="Review").click()
+    table.locator("tbody tr:not(.argus-group-head)").first.get_by_role("button", name="More").click()
+    page.get_by_role("button", name="Review", exact=True).click()
     page.get_by_role("button", name="Show in source").first.click()
     page.locator(".source-panel .source-text mark").wait_for()  # the cited text, scrolled into view
     page.evaluate("location.hash = '#/history'")
