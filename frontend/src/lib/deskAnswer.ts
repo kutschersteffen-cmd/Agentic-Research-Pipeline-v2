@@ -1,5 +1,9 @@
-import { SOURCE_KIND_LABEL } from "../components/argus/CitationPanel";
-import type { DeskAnswer, DeskSentence, DeskSource } from "../types";
+import type { DeskAnswer, DeskSentence, DeskSource } from "../types.ts";
+
+/** What a source kind is called on screen. */
+export const SOURCE_KIND_LABEL: Record<string, string> = {
+  report: "Report", upload: "Uploaded report", review_value: "Reviewed value", xbrl_fact: "XBRL fact",
+};
 
 interface AnswerRow { company: string; statement: string; source: string; check: "exact quote" | "calculated" | "to check" }
 

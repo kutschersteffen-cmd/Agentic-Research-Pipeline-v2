@@ -1,10 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { DeskCitation, DeskSource } from "../../types";
 import { decodeEntities } from "../../lib/entities";
+import { SOURCE_KIND_LABEL } from "../../lib/deskAnswer";
 
-export const SOURCE_KIND_LABEL: Record<string, string> = {
-  report: "Report", upload: "Uploaded report", review_value: "Reviewed value", xbrl_fact: "XBRL fact",
-};
+export { SOURCE_KIND_LABEL };
 
 /** One cited source beside the answer: where it is, the quote, whether the check found it, arrows to the other
  * citations. `×` or Esc closes it. */
