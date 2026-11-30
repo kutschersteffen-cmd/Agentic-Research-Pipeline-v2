@@ -10787,6 +10787,8 @@ export interface components {
             reports: number;
             /** Reviewed Values */
             reviewed_values: number;
+            /** Risk Factors */
+            risk_factors: number;
             /** Xbrl First Year */
             xbrl_first_year: number | null;
             /** Xbrl Last Year */

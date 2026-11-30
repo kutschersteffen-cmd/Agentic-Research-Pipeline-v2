@@ -7205,6 +7205,10 @@
       "title": "Reviewed Values",
       "type": "integer"
      },
+     "risk_factors": {
+      "title": "Risk Factors",
+      "type": "integer"
+     },
      "xbrl_first_year": {
       "anyOf": [
        {
@@ -7233,6 +7237,7 @@
      "name",
      "reports",
      "reviewed_values",
+     "risk_factors",
      "xbrl_first_year",
      "xbrl_last_year"
     ],

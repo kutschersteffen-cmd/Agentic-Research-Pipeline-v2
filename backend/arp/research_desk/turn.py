@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -15,6 +16,7 @@ from sqlalchemy import func, select, update
 from arp.config import get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
+from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
 from arp.db.session import require_dsn, transaction
 from arp.grounding import _page_for_offset
@@ -39,6 +41,10 @@ SUFFIXES = {".pdf", ".docx", ".xlsx", ".xlsm", ".html", ".htm", ".txt", ".md"}
 MAX_FILES = 100
 QUICK_PASSAGES, THOROUGH_PASSAGES = 8, 12
 MAX_SAVED_ROWS = 20
+MAX_RISK_ROWS = 18
+MAX_RISK_PER_COMPANY = 3
+# words of the question's phrasing, and words every risk row holds (risk, factor, mitigation): they rank nothing
+_GENERIC_TERMS = set(["risk", "risks", "factor", "factors", "mitigate", "mitigates", "mitigated", "mitigation", "mitigations", "10k", "which", "who", "whom", "what", "how", "why", "when", "where", "do", "does", "did", "they", "them", "their", "it", "its", "name", "names", "named", "mention", "mentions", "mentioned", "say", "says", "said", "companies", "company", "firms", "firm", "us", "about", "any", "list", "show", "tell", "me", "with", "also", "are", "is", "was", "be", "as", "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "by", "at", "from", "that", "this", "these", "those", "have", "has", "had", "can", "could", "should", "would", "will", "cite", "cites", "call", "calls", "identify", "state", "states", "describe", "describes"])
 APPROVED = ("approve", "edit", "correct")
 MAX_SUB_QUESTIONS = 4
 HISTORY_TURNS = 5
@@ -175,6 +181,71 @@ def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[d
     return [rows[int(c.chunk_id.split(":")[0])] for c in picked]
 
 
+def _key_ids(s, only: list | None = None) -> list[tuple[str, object]]:
+    """(company key upper-cased, company id) of every company, or of those whose id is in `only`."""
+    q = select(m.Company.id, m.CompanyIdentifier.value).outerjoin(
+        m.CompanyIdentifier, (m.CompanyIdentifier.company_id == m.Company.id)
+        & (m.CompanyIdentifier.scheme == str(m.IdScheme.UNIVERSE)) & m.CompanyIdentifier.valid_to.is_(None))
+    if only is not None:
+        q = q.where(m.Company.id.in_(only))
+    return [((value or str(cid)).upper(), cid) for cid, value in s.execute(q)]
+
+
+def risk_counts() -> dict[str, int]:
+    """Company key (upper-cased) -> its current 10-K risk factors of the newest period (companies without: absent)."""
+    f = m.CompanyFact
+    cur = [f.field_id == "risk_factor", f.valid_to.is_(None)]
+    newest = select(f.company_id, func.max(f.period_end).label("pe")).where(*cur).group_by(f.company_id).subquery()
+    q = (select(f.company_id, func.count(f.id)).join(newest, (newest.c.company_id == f.company_id) & (newest.c.pe == f.period_end))
+         .where(*cur).group_by(f.company_id))
+    with transaction() as s:
+        counts = dict(s.execute(q).all())
+        return {key: counts[cid] for key, cid in _key_ids(s, list(counts))}
+
+
+def _risk_rows(keys: list[str]) -> list[dict]:
+    """Every current 10-K risk of the scope's companies as a source row (without `n`), one row per risk."""
+    wanted = {k.upper() for k in keys}
+    names = company_names()
+    rows = []
+    with transaction() as s:
+        for key, cid in _key_ids(s):
+            if key not in wanted:
+                continue
+            view = risk_factors(s, cid)
+            if view.filing is None:
+                continue
+            name = names.get(key, key)
+            for r in view.risks:
+                text = _line((name,), ("10-K", view.filing.period_end), ("risk", r.risk_id), ("theme", r.theme),
+                             (r.category,), ("Risk factor:", r.heading), *[("Mitigation:", x.quote) for x in r.mitigations])
+                rows.append({"kind": "risk_factor", "company_id": key, "company_name": name, "risk_id": r.risk_id,
+                             "theme": r.theme, "category": r.category, "period_end": str(view.filing.period_end),
+                             "filing_title": view.filing.title, "source_url": view.filing.source_url, "text": text,
+                             "used": False})
+    return rows
+
+
+def _risk_sources(keys: list[str], question: str) -> list[dict]:
+    """The risks that best match the question: at most `MAX_RISK_PER_COMPANY` per company, `MAX_RISK_ROWS` in all."""
+    rows = _risk_rows(keys)
+    chunks = [DocumentChunk(chunk_id=f"{i}:{hashlib.sha256(r['text'].encode()).hexdigest()}", doc_id="risk", company_id=r["company_id"],
+                            doc_type=DocType.OTHER, text=r["text"], char_start=0, char_end=len(r["text"])) for i, r in enumerate(rows)]
+    words = [w for w in re.findall(r"\w+", question) if w.lower() not in _GENERIC_TERMS]
+    seen = [set(re.findall(r"\w+", r["text"].lower())) for r in rows]
+    # a word in more than a quarter of the rows (companies, they, how ...) ranks nothing
+    terms = [w for w in words if sum(w.lower() in t for t in seen) <= max(3, len(rows) // 4)] or words
+    picked = select_relevant_chunks(chunks, terms, max_chunks=len(chunks), require_hit=True, fallback_to_all=False) if chunks else []
+    per_company: dict[str, int] = {}
+    out = []
+    for c in picked:
+        row = rows[int(c.chunk_id.split(":")[0])]
+        if per_company.get(row["company_id"], 0) < MAX_RISK_PER_COMPANY and len(out) < MAX_RISK_ROWS:
+            per_company[row["company_id"]] = per_company.get(row["company_id"], 0) + 1
+            out.append(row)
+    return out
+
+
 def reap_stale_desk_turns(now: datetime | None = None) -> int:
     """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn."""
     q = update(m.DeskTurn).where(m.DeskTurn.status == "running")
@@ -295,6 +366,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         keys = list(dict.fromkeys(k for k, _ in pairs))
         chunks, docs = await asyncio.to_thread(_pick_sources, keys)
         saved = await asyncio.to_thread(_saved_sources, pairs, question)
+        saved += await asyncio.to_thread(_risk_sources, keys, question)
         done({"companies": len(keys), "documents": len(docs), "saved_rows": len(saved)})
         if not chunks and not saved:
             for n in ("split", "search", "rank", "write"):
