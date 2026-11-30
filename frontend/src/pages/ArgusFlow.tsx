@@ -136,10 +136,14 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
 
+  const title = flow.schema_choice?.schema_id === PRESETS.transition_plan ? "Transition plan assessment" : (schemaName ?? "New extraction");
+  // one value's detail has its own compact bar: the title and the step bar would push the review dock off the first screen
+  const inDetail = step === 5 && !!itemKey && !!flow.run_id;
+
   return (
-    <div className="page argus-flow">
-      <h1>{flow.schema_choice?.schema_id === PRESETS.transition_plan ? "Transition plan assessment" : (schemaName ?? "New extraction")}</h1>
-      <StepBar flowId={flow.flow_id} current={step} reached={flow.step} />
+    <div className={`page argus-flow${inDetail ? " argus-flow-detail" : ""}`}>
+      {!inDetail && <h1>{title}</h1>}
+      {!inDetail && <StepBar flowId={flow.flow_id} current={step} reached={flow.step} />}
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === 2 ? (
         <ArgusDocuments
@@ -159,7 +163,7 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : step === 4 || step === 5 ? (
         flow.run_id ? (
-          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} /> : <ArgusResults flow={flow} />
+          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} title={title} /> : <ArgusResults flow={flow} />
         ) : (
           <p>
             Nothing has started yet. <a href={flowHref(flow.flow_id, 3)}>Back to 3 {STEPS[2]}</a>

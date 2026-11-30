@@ -184,7 +184,7 @@ export const WORKSPACES: Workspace[] = [
     purpose: "Research themes and find the companies exposed to them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
     screens: [
-      ["#/designStrategy", "Build a thematic portfolio"],
+      ["#/designStrategy", "Build a thematic universe"],
       ["#/themes", "Themes"],
       ["#/emergingThemes", "Emerging Themes"],
       ["#/theme", "Theme Builder"],
@@ -199,7 +199,7 @@ export const WORKSPACES: Workspace[] = [
     processes: [
       {
         id: "thematic",
-        title: "Build a thematic portfolio",
+        title: "Build a thematic universe",
         cadence: "Per idea",
         outcome: "A ratified theme, a reviewed universe and published scores.",
         steps: [

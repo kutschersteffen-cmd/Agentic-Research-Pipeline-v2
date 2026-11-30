@@ -48,7 +48,7 @@ def test_steps_keep_their_width_in_one_scrolling_row(page, width):  # noqa: F811
     assert flow.evaluate("f => f.scrollWidth > f.clientWidth")
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     assert flow.get_attribute("tabindex") == "0"
-    assert flow.get_attribute("aria-label") == "Build a thematic portfolio steps"
+    assert flow.get_attribute("aria-label") == "Build a thematic universe steps"
 
 
 def test_zoom_buttons_steps_limits_and_storage(page):  # noqa: F811

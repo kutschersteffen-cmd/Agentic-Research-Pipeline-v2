@@ -53,7 +53,7 @@ test("eo_ac41_waiting_argus", () => {
 test("eo_ac85_label_unchanged", () =>
   assert.equal(
     cardView(ws("rdLab"), R1, null, NOW).label,
-    "R&D Lab. Build a thematic portfolio: running; Research a theme: no activity yet",
+    "R&D Lab. Build a thematic universe: running; Research a theme: no activity yet",
   ));
 
 test("eo_ac73_one_accent_on_the_top_face", () => {
