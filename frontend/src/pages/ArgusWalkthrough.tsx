@@ -6,7 +6,7 @@ import { valueLabel } from "../lib/fieldValue";
 import { listAllRuns } from "../lib/poll";
 import { runTypeLabel } from "../lib/runs";
 import { decodeEntities } from "../lib/entities";
-import { allCitations, fmt, markQuotes, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
+import { allCitations, fmt, markQuotes, unitOf, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
 import { errorDetail } from "../lib/barrier";
 import { notesInWords, reasonSentences } from "../lib/routeReasons";
 import type { Correction, ExtractedField, RunManifest, Walkthrough, WalkthroughPassage } from "../types";
@@ -368,9 +368,6 @@ function VerifyTabs({ s, w, row }: { s: Step; w: Walkthrough; row: Obj }) {
     />
   );
 }
-
-/** A yes/no answer reads without a unit ("true", not "true %"). */
-const unitOf = (value: unknown, unit: unknown) => (typeof value === "boolean" ? undefined : unit);
 
 function readValues(answer: unknown): string {
   const vs = list(obj(answer).values);
