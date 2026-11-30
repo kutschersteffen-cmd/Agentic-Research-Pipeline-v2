@@ -37,14 +37,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** The right-hand pane of the review split-screen: the original source
- * document (PDF/xlsx/HTML, streamed through the same backend endpoint
- * InspectorModal uses), scrolled to the citation's page via the URL's
- * #page= fragment where one is known. Docked and persistent -- unlike
- * InspectorModal's floating overlay -- specifically so a reviewer moving
- * down a results table doesn't lose their place or re-open a modal for
- * every single citation; clicking a different "view source" link just
- * swaps this pane's contents in place. */
 /**
  * Brings the cited text to the middle of the panel. On the Argus detail page the panel is sticky and scrolls inside itself,
  * so only the panel scrolls there; scrollIntoView would also move the whole page away from the value being reviewed.
@@ -60,6 +52,14 @@ function centreMark(el: HTMLElement | null | undefined) {
   panel.scrollTop += shift;
 }
 
+/** The right-hand pane of the review split-screen: the original source
+ * document (PDF/xlsx/HTML, streamed through the same backend endpoint
+ * InspectorModal uses), scrolled to the citation's page via the URL's
+ * #page= fragment where one is known. Docked and persistent -- unlike
+ * InspectorModal's floating overlay -- specifically so a reviewer moving
+ * down a results table doesn't lose their place or re-open a modal for
+ * every single citation; clicking a different "view source" link just
+ * swaps this pane's contents in place. */
 export function SourcePanel({ source, onClose }: Props) {
   if (!source) {
     return (

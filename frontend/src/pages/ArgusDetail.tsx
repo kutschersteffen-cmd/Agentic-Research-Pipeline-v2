@@ -46,7 +46,7 @@ export function ArgusDetail({ flow, itemKey }: { flow: Flow; itemKey: string }) 
   // moving on must not leave the selected card scrolled out of view
   useEffect(() => {
     document.querySelector(".field-card[aria-current]")?.scrollIntoView({ block: "nearest" });
-  }, [itemKey, !!row]);
+  }, [itemKey, !!row, !!source]);
 
   const next = rows ? neighbourKey(rows, itemKey, 1) : null;
   const prev = rows ? neighbourKey(rows, itemKey, -1) : null;
