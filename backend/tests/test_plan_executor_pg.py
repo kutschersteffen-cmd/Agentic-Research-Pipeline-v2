@@ -94,17 +94,18 @@ def test_review_gate_pauses_then_continues(store):  # AC-21..AC-24
 
 def test_review_gate_resumes_with_running_status(store):  # AC-23, AC-24 (state right after review)
     plan_id = _approved(store)
-    reviewed, release = threading.Event(), threading.Event()
+    reviewed, release, rendering = threading.Event(), threading.Event(), threading.Event()
     stubs = Stubs(gate_kind="extraction")
     steps = stubs.all()
     inner = steps["report_render"]
-    steps["report_render"] = lambda **kw: (release.wait(5), inner(**kw))[1]
+    # `rendering` is set from inside the third step, which runs only after its call row says `running`
+    steps["report_render"] = lambda **kw: (rendering.set(), release.wait(5), inner(**kw))[2]
     t = threading.Thread(target=run_plan, args=(plan_id, store, steps, lambda c: reviewed.is_set()),
                          kwargs={"poll_seconds": 0.02})
     t.start()
     _wait_for(lambda: store.get(plan_id)["status"] == "awaiting_review")
     reviewed.set()
-    _wait_for(lambda: len(store.calls(plan_id)) == 3)
+    assert rendering.wait(5), "the third step never started"
     assert store.calls(plan_id)[2]["status"] == "running"
     assert store.get(plan_id)["status"] == "running"
     release.set()

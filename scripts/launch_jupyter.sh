@@ -191,8 +191,8 @@ start_sandbox() {  # sandbox/server.mjs with an empty environment apart from wha
   echo $! >"$state/sandbox.pid"
   for _ in $(seq 1 60); do
     curl -sf --noproxy '*' "$ARP_SANDBOX_URL/health" >/dev/null && return 0
+    sleep 0.5  # first: right after the fork the child's command line is still this script's, so `alive` would say no
     alive sandbox server.mjs || break
-    sleep 0.5
   done
   stop_one sandbox server.mjs
   fail "the sandbox did not start, $off:" "$state/sandbox.log"
@@ -281,8 +281,8 @@ case "${1:-}" in
         fi
         exit 0
       fi
+      sleep 1  # first, for the same reason as in start_sandbox
       running || break
-      sleep 1
     done
     stop
     echo "ARP did not start, see $log" >&2

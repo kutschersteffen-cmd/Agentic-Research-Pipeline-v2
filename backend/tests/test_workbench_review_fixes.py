@@ -7,9 +7,9 @@ import json
 import logging
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -195,41 +195,67 @@ def test_the_worklist_is_sent_compressed(house):
     assert zipped.content == plain.content  # httpx unzips
 
 
-def test_a_request_waits_at_most_the_fill_limit(house, monkeypatch):
+class _HangingFill:
+    """A fill flag that is never set, on a fake clock: `wait(timeout)` returns False at once and moves the clock on by
+    `timeout`, so what the code waits for is recorded exactly and no real second passes."""
+
+    def __init__(self) -> None:
+        self.now, self.waits = 1000.0, []
+
+    def wait(self, timeout=None) -> bool:
+        assert timeout is not None, "waiting for a fill that never ends, without a limit"
+        self.waits.append(timeout)
+        self.now += timeout
+        return False
+
+    def is_set(self) -> bool:
+        return False
+
+
+@pytest.fixture
+def hang_the_fill(monkeypatch):
+    """Call it to make every fill from then on hang; returns the fake clock and flag."""
+
+    def hang() -> _HangingFill:
+        fill = _HangingFill()
+        monkeypatch.setattr(universe, "_filled", fill)
+        monkeypatch.setattr(universe, "_fill_started", fill.now)
+        monkeypatch.setattr(universe, "time", SimpleNamespace(monotonic=lambda: fill.now, perf_counter=time.perf_counter))
+
+        def start_fill(store) -> None:  # the fill starts and never finishes
+            universe._fill_started = fill.now
+
+        monkeypatch.setattr(universe, "start_fill", start_fill)
+        return fill
+
+    return hang
+
+
+def test_a_request_waits_at_most_the_fill_limit(house, hang_the_fill):
     # AC-28: the start-up fill never finishes; a request waits FILL_WAIT_S at most, then reads the files itself
-    release = threading.Event()
-    monkeypatch.setattr(universe, "FILL_WAIT_S", 1)
+    expected, _ = _worklist()  # the normal read: the fill finishes
+    _forget_cache()
+    fill = hang_the_fill()
+    with TestClient(app) as client:  # start-up waits the limit once, on the fake clock
+        assert fill.waits == [universe.FILL_WAIT_S]
+        fill.waits.clear()
+        universe.start_fill(build_portfolio_store(house))  # a fill starts now; the request comes right after it
+        r = client.get("/api/stewardship/worklist")
+    assert r.status_code == 200, r.text
+    assert r.json() == expected
+    assert sum(fill.waits) == universe.FILL_WAIT_S and fill.waits[0] == universe.FILL_WAIT_S
+    assert not universe._filled.is_set()
 
-    def get(client, hang: bool) -> tuple[dict, float]:
-        _forget_cache()
-        with monkeypatch.context() as m:
-            m.setattr(universe, "fill_observation_cache", (lambda store: release.wait()) if hang else (lambda store: None))
-            universe.start_fill(build_portfolio_store(house))
-            if not hang:
-                universe.wait_for_fill()
-                time.sleep(universe.FILL_WAIT_S)  # the read after a hanging fill follows an idle second: so does this one
-            start = time.perf_counter()
-            r = client.get("/api/stewardship/worklist")
-            elapsed = time.perf_counter() - start
-        assert r.status_code == 200, r.text
-        return r.json(), elapsed
 
-    try:
-        with TestClient(app) as client:
-            expected, _ = get(client, hang=False)
-            # a normal read is the slowest of three: the reads vary by +-10 ms on this fixture, a min-to-min compare is a coin toss
-            normal = max(get(client, hang=False)[1] for _ in range(3))
-            waited = []
-            for _ in range(3):  # best of three: one slow run on a busy machine is not a failure
-                body, elapsed = get(client, hang=True)
-                assert body == expected and not universe._filled.is_set()
-                waited.append(elapsed)
-        assert 1 <= min(waited) < 1 + normal, (waited, normal)
-        _forget_cache()
-        body, elapsed = _worklist()  # a hanging fill at start-up: the server still starts after FILL_WAIT_S
-        assert body == expected and elapsed < 1 + 10 * normal + 2, elapsed
-    finally:
-        release.set()
+def test_start_up_waits_at_most_the_fill_limit(house, hang_the_fill):
+    # AC-28: a hanging fill at start-up: the server still starts after FILL_WAIT_S and serves the same worklist
+    expected, _ = _worklist()
+    _forget_cache()
+    fill = hang_the_fill()
+    body, _ = _worklist()
+    assert body == expected
+    assert fill.waits and sum(fill.waits) == universe.FILL_WAIT_S and fill.waits[0] == universe.FILL_WAIT_S
+    assert not universe._filled.is_set()
 
 
 def test_csv_export_content_is_the_same_compressed(tmp_path, pg):
