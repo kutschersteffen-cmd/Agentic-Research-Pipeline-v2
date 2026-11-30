@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { ArgusProfileSettings } from "../types";
+import { modePatch } from "../lib/argusProfiles";
+import type { ArgusProfileSettings, StepSettings } from "../types";
 
 type Key = keyof ArgusProfileSettings;
 type Patch = Partial<ArgusProfileSettings>;
@@ -40,18 +41,18 @@ function NumberField({ id, label, hint, value, min, max, step, disabled, onChang
 
 /** The settings of one profile as form rows. `onChange` takes each change at once (`now`: a choice, to be saved right away);
  * `onCommit` is a typed field left. */
-export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix, keys }: {
-  value: ArgusProfileSettings; onChange: (patch: Patch, now?: boolean) => void; onCommit?: () => void; disabled?: boolean; prefix: string; keys?: Key[];
+export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix, keys, modes = null }: {
+  modes?: Record<string, StepSettings> | null; value: ArgusProfileSettings; onChange: (patch: Patch, now?: boolean) => void; onCommit?: () => void; disabled?: boolean; prefix: string; keys?: Key[];
 }) {
   const id = (k: Key) => `${prefix}-${IDS[k]}`;
   const rows: Record<Key, React.ReactNode> = {
     mode: (
       <label className="field-label" key="mode">
         Quality
-        <select id={id("mode")} value={value.mode} disabled={disabled} onChange={(e) => { onChange({ mode: e.target.value as ArgusProfileSettings["mode"] }, true); }}>
+        <select id={id("mode")} value={value.mode} disabled={disabled} onChange={(e) => { onChange(modePatch(e.target.value as ArgusProfileSettings["mode"], modes), true); }}>
           {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <span className="muted">Picks the models and how much is checked. Cheap is fastest, Max is most thorough.</span>
+        <span className="muted">Picks the models and how much is checked, and fills the evidence count, fields per call and review score for it. Cheap is fastest, Max is most thorough.</span>
       </label>
     ),
     model: (

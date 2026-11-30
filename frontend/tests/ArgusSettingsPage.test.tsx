@@ -14,6 +14,13 @@ const PROFILES: ArgusProfile[] = [
 ];
 const runs = [{ params: { settings_profile: "Standard" } }, { params: { settings_profile: "Standard (changed)" } }, { params: { settings_profile: "Standard" } }, { params: { settings_profile: "Standard" } }, { params: {} }];
 
+const MODES = {
+  cheap: { evidence_max_chunks: 8, extraction_group_size: 5, confidence_review_threshold: 0.5 },
+  normal: { evidence_max_chunks: 12, extraction_group_size: 0, confidence_review_threshold: 0.6 },
+  max: { evidence_max_chunks: 20, extraction_group_size: 0, confidence_review_threshold: 0.8 },
+};
+const pipeline = () => vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: MODES } as never);
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -23,6 +30,7 @@ function settingsPage(role = "analyst") {
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES);
   vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role } as never);
   vi.spyOn(api, "listRuns").mockResolvedValue({ runs } as never);
+  pipeline();
   render(<ArgusSettings />);
 }
 
@@ -70,6 +78,16 @@ describe("Extraction settings page", () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith("Standard copy", base));
   });
 
+  it("fills the quality's own numbers when the quality changes", async () => {
+    settingsPage();
+    const editor = await screen.findByRole("region", { name: "Settings of Standard" });
+    await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.change(editor.querySelector("#profile-mode")!, { target: { value: "max" } });
+    expect((editor.querySelector("#profile-evidence") as HTMLInputElement).value).toBe("20");
+    expect((editor.querySelector("#profile-score") as HTMLInputElement).value).toBe("0.8");
+  });
+
   it("is read-only for a viewer", async () => {
     settingsPage("viewer");
     const editor = await screen.findByRole("region", { name: "Settings of Standard" });
@@ -89,6 +107,7 @@ describe("Step 3 profile select", () => {
     vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
     vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
     vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES);
+    pipeline();
     const act = vi.fn();
     render(<ArgusSchema flow={f} busy={false} act={act} />);
     return act;
@@ -123,5 +142,24 @@ describe("Step 3 profile select", () => {
     fireEvent.blur(input);
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Quick", overrides: expect.objectContaining({ passages_per_field: 5, mode: null }) }) });
+  });
+
+  it("choosing the quality Max alone takes Max's evidence count and review score", async () => {
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
+    const act = step3(flow());
+    await screen.findByLabelText("PROFILE");
+    await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.change(document.querySelector("#argus-mode")!, { target: { value: "max" } });
+    await act.mock.calls[0][0]();
+    expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Standard", overrides: expect.objectContaining({ mode: "max", passages_per_field: 20, send_below_score: 0.8 }) }) });
+  });
+
+  it("a flow that chose a quality before profiles keeps it as an override", async () => {
+    step3(flow({ mode: "cheap", evidence_passages: 4 }));
+    await screen.findByLabelText("PROFILE");
+    await waitFor(() => expect((document.querySelector("#argus-mode") as HTMLSelectElement).value).toBe("cheap"));
+    expect((document.querySelector("#argus-evidence") as HTMLInputElement).value).toBe("4");
+    expect((document.querySelector("#argus-score") as HTMLInputElement).value).toBe("0.5");
   });
 });

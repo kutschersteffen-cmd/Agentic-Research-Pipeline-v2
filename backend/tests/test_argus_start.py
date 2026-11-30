@@ -283,3 +283,15 @@ def test_a_deleted_profile_stops_the_start(client, fid, calls, settings):
     r = client.post(f"/api/argus/flows/{fid}/start")
     assert r.status_code == 400 and "Gone" in r.json()["detail"]
     assert calls == [] and client.get(f"/api/argus/flows/{fid}").json()["starting"] is False
+
+
+def test_an_override_the_extractor_equals_the_verifier_stops_the_start(client, fid, calls, settings):
+    from arp.argus.profiles import ProfileSettings, ProfileStore
+
+    s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "claude-opus-5-5", "ocr": "auto",
+         "cost_limit_usd": 25, "run_review": True}
+    ProfileStore(settings.postgres_dsn).create("Opus", ProfileSettings(**s))
+    _choose(client, fid, _schema(settings, released=True), profile="Opus", overrides={"mode": "normal"})
+    r = client.post(f"/api/argus/flows/{fid}/start")
+    assert r.status_code == 400 and "verifier" in r.json()["detail"] and calls == []
+    assert client.get(f"/api/argus/flows/{fid}").json()["starting"] is False

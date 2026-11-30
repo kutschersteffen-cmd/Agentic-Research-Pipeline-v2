@@ -379,6 +379,8 @@ async def start_flow(
         chosen = resolve(ProfileStore(require_dsn(settings)), flow.settings.profile, flow.settings.overrides) if flow.settings.profile else None
     except ProfileMissing:
         raise HTTPException(400, f"The settings profile {flow.settings.profile} no longer exists. Choose another in step 3.") from None
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     try:
         body, only = start_request(flow, files, view.repeats(flow, files), schema, chosen)
     except StartError as exc:

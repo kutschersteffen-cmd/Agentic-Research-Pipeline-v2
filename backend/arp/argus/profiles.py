@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
@@ -27,6 +27,11 @@ class ProfileSettings(BaseModel):
     ocr: Literal["auto", "always", "off"]
     cost_limit_usd: float = Field(gt=0)
     run_review: bool
+
+    @model_validator(mode="after")
+    def _model_differs_from_the_verifier(self) -> ProfileSettings:
+        check_extractor(self)
+        return self
 
 
 class ProfileOverrides(BaseModel):
@@ -68,6 +73,13 @@ class ProfileUpdate(BaseModel):
 
 class ProfileList(BaseModel):
     profiles: list[Profile]
+
+
+def check_extractor(s: ProfileSettings) -> None:
+    """The extractor and the verifier must be different models, so they do not share blind spots (see MODES)."""
+    verifier = MODES[s.mode].llm_verifier_model
+    if s.model and s.model == verifier:
+        raise ValueError(f"The extractor model must differ from the verifier model of {s.mode} quality ({verifier}).")
 
 
 def standard_settings() -> ProfileSettings:
@@ -163,7 +175,9 @@ def resolve(store: ProfileStore, name: str, overrides: ProfileOverrides) -> tupl
     profile = store.get(name)
     if profile is None:
         raise ProfileMissing(name)
-    return effective(profile.settings, overrides), f"{name} (changed)" if changed(profile.settings, overrides) else name
+    used = effective(profile.settings, overrides)
+    check_extractor(used)  # an override (a quality, a model) can make a valid profile invalid
+    return used, f"{name} (changed)" if changed(profile.settings, overrides) else name
 
 
 def step_overrides(s: ProfileSettings) -> StepSettings:

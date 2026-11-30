@@ -1,4 +1,4 @@
-import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings } from "../types.ts";
+import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSettings } from "../types.ts";
 
 // Argus settings profiles (#/argus/settings and step 3): what a flow's profile and its overrides come to.
 
@@ -13,6 +13,17 @@ export const SECTIONS: { title: string; keys: (keyof ArgusProfileSettings)[] }[]
   { title: "CHECKING", keys: ["send_below_score", "run_review"] },
   { title: "LIMITS", keys: ["cost_limit_usd"] },
 ];
+
+/** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */
+export function modePatch(mode: ArgusProfileSettings["mode"], modes: Record<string, StepSettings> | null): Partial<ArgusProfileSettings> {
+  const m = modes?.[mode];
+  return {
+    mode,
+    ...(m?.evidence_max_chunks != null && { passages_per_field: m.evidence_max_chunks }),
+    ...(m?.extraction_group_size != null && { batch_size: m.extraction_group_size }),
+    ...(m?.confidence_review_threshold != null && { send_below_score: m.confidence_review_threshold }),
+  };
+}
 
 /** The profile a flow uses: its own choice if that profile still exists, else the default. */
 export function pickedProfile(profiles: ArgusProfile[], name: string | null | undefined): ArgusProfile | undefined {
@@ -35,9 +46,9 @@ export function nextOverrides(profile: ArgusProfileSettings, overrides: ArgusPro
 export const sameOverrides = (a: ArgusProfileOverrides | undefined, b: ArgusProfileOverrides | undefined) =>
   JSON.stringify(Object.entries(a ?? {}).filter(([, v]) => v != null).sort()) === JSON.stringify(Object.entries(b ?? {}).filter(([, v]) => v != null).sort());
 
-/** "Default · used by 4 runs": runs whose recorded profile starts with the name ("Quick (changed)" counts for Quick). */
+/** "Default · used by 4 runs": runs whose recorded profile is the name or "<name> (changed)". */
 export function usageLine(profile: ArgusProfile, runs: { params?: Record<string, unknown> }[]): string {
-  const n = runs.filter((r) => typeof r.params?.settings_profile === "string" && r.params.settings_profile.startsWith(profile.name)).length;
+  const n = runs.filter((r) => r.params?.settings_profile === profile.name || r.params?.settings_profile === `${profile.name} (changed)`).length;
   return `${profile.default ? "Default · " : ""}used by ${n} ${n === 1 ? "run" : "runs"}`;
 }
 

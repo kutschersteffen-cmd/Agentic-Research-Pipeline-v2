@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NO_OVERRIDES, copyName, effectiveSettings, nextOverrides, pickedProfile, sameOverrides, usageLine } from "../src/lib/argusProfiles.ts";
+import { NO_OVERRIDES, copyName, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides, usageLine } from "../src/lib/argusProfiles.ts";
 import type { ArgusProfile, ArgusProfileSettings } from "../src/types.ts";
 
 const settings: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true };
@@ -40,4 +40,15 @@ test("a copy gets the next free name", () => {
   assert.equal(copyName("Quick", ["Quick"]), "Quick copy");
   assert.equal(copyName("Quick", ["Quick", "Quick copy"]), "Quick copy 2");
   assert.ok(copyName("x".repeat(60), ["x".repeat(60)]).length <= 60);
+});
+
+test("a quality change takes the quality's own numbers", () => {
+  const modes = { max: { evidence_max_chunks: 20, extraction_group_size: 0, confidence_review_threshold: 0.8 }, cheap: { evidence_max_chunks: 8 } };
+  assert.deepEqual(modePatch("max", modes), { mode: "max", passages_per_field: 20, batch_size: 0, send_below_score: 0.8 });
+  assert.deepEqual(modePatch("cheap", modes), { mode: "cheap", passages_per_field: 8 });
+  assert.deepEqual(modePatch("max", null), { mode: "max" });
+});
+
+test("a run whose profile merely starts with the name is not counted", () => {
+  assert.equal(usageLine(profile("Quick"), [{ params: { settings_profile: "Quick start" } }, { params: { settings_profile: "Quick (changed)" } }]), "used by 1 run");
 });

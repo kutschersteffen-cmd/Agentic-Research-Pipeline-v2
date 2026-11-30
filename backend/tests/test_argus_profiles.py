@@ -130,3 +130,21 @@ def test_a_changed_profile_is_labelled_changed(settings):  # AC-63
     cs, label = resolve(store, "Quick", ProfileOverrides(passages_per_field=5))
     assert (label, cs.passages_per_field, cs.mode) == ("Quick (changed)", 5, "cheap")
     assert resolve(store, "Quick", ProfileOverrides())[1] == "Quick"
+
+
+def test_the_extractor_model_must_differ_from_the_verifier(client):
+    # normal quality verifies with claude-opus-5-5 (MODES): the same model as extractor shares its blind spots
+    r = client.post("/api/argus/profiles", json={"name": "Same", "settings": {**ALL, "model": "claude-opus-5-5"}})
+    assert r.status_code == 422 and "claude-opus-5-5" in r.text
+    assert client.post("/api/argus/profiles", json={"name": "Other", "settings": {**ALL, "model": "m-1"}}).status_code == 201
+    assert client.put("/api/argus/profiles/Other", json={"settings": {**ALL, "model": "claude-opus-5-5"}}).status_code == 422
+    assert client.post("/api/argus/profiles", json={"name": "Max", "settings": {**ALL, "mode": "max", "model": "claude-opus-5-5"}}).status_code == 201  # max verifies with another model
+
+
+def test_an_override_that_makes_the_profile_invalid_is_refused(settings):
+    import pytest as _pytest
+
+    store = ProfileStore(settings.postgres_dsn)
+    store.create("Custom", ProfileSettings(**{**ALL, "model": "claude-opus-5-5", "mode": "max"}))
+    with _pytest.raises(ValueError, match="differ from the verifier"):
+        resolve(store, "Custom", ProfileOverrides(mode="normal"))

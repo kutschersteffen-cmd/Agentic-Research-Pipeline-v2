@@ -4,7 +4,7 @@ import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { errorDetail } from "../lib/barrier";
 import { SECTIONS, copyName, usageLine } from "../lib/argusProfiles";
 import { listAllRuns } from "../lib/poll";
-import type { ArgusProfile, ArgusProfileSettings, RunManifest } from "../types";
+import type { ArgusProfile, ArgusProfileSettings, RunManifest, StepSettings } from "../types";
 
 const same = (a: ArgusProfileSettings, b: ArgusProfileSettings) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
@@ -12,6 +12,7 @@ const same = (a: ArgusProfileSettings, b: ArgusProfileSettings) => JSON.stringif
 export function ArgusSettings() {
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
   const [runs, setRuns] = useState<RunManifest[]>([]);
+  const [modes, setModes] = useState<Record<string, StepSettings> | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [draft, setDraft] = useState<ArgusProfileSettings | null>(null);
   const [copyAs, setCopyAs] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export function ArgusSettings() {
   }, []);
   useEffect(() => {
     load().catch((e: Error) => setError(errorDetail(e)));
+    api.getExtractionPipeline("custom").then((p) => setModes(p.modes), () => setModes(null)); // the quality presets a quality change fills in
     api.getMe().then((m) => setCanEdit(m.role !== "viewer"), () => setCanEdit(false));
     listAllRuns().then(setRuns, () => setRuns([])); // the usage counts are a nicety: without runs they read 0
   }, [load]);
@@ -81,7 +83,7 @@ export function ArgusSettings() {
               {SECTIONS.map((s) => (
                 <fieldset key={s.title} className="argus-profile-section">
                   <legend>{s.title}</legend>
-                  <ArgusProfileFields value={draft} keys={s.keys} prefix="profile" disabled={busy || !canEdit} onChange={(patch) => { setSaved(false); setDraft({ ...draft, ...patch }); }} />
+                  <ArgusProfileFields modes={modes} value={draft} keys={s.keys} prefix="profile" disabled={busy || !canEdit} onChange={(patch) => { setSaved(false); setDraft({ ...draft, ...patch }); }} />
                 </fieldset>
               ))}
             </div>

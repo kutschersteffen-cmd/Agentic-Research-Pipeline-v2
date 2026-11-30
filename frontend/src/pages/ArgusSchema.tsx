@@ -5,10 +5,10 @@ import { ruleMarkers, RulesList } from "../components/RulesList";
 import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { SchemaFieldsEditor } from "../components/SchemaFieldsEditor";
 import { errorDetail } from "../lib/barrier";
-import { NO_OVERRIDES, effectiveSettings, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
+import { NO_OVERRIDES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
 import { ruleInputs, sameRule } from "../lib/ruleSentence";
 import { bumpChangedFields, canStart, draftHint, flowHref, lastRunText, newDocsLine, newFieldId, newestVersions, presetCountText, releaseQuestion, startLabel } from "../lib/argusFlow";
-import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, DataPointSchema, FieldDefinition, RuleSuggestion, RunManifest } from "../types";
+import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, StepSettings, DataPointSchema, FieldDefinition, RuleSuggestion, RunManifest } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
 type Preset = { preset_id: string; name: string; field_count: number };
@@ -90,7 +90,17 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   const starting = useRef(false);
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null); // null: not loaded (or not readable): the settings below are the flow's own
   const [overrides, setOverrides] = useState<ArgusProfileOverrides>(flow.settings.overrides ?? NO_OVERRIDES); // changed for this run, saved when a field is left
+  const [modes, setModes] = useState<Record<string, StepSettings> | null>(null);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
+  const seeded = useRef(false);
+  useEffect(() => {
+    // A flow that chose a quality or evidence count before profiles existed keeps them, as overrides of the default profile.
+    if (seeded.current || !picked || !modes || flow.settings.profile) return;
+    seeded.current = true;
+    const old = flow.settings;
+    const patch = { ...(old.mode !== "normal" && modePatch(old.mode, modes)), ...(old.evidence_passages && { passages_per_field: old.evidence_passages }) };
+    if (Object.keys(patch).length) setOverrides(nextOverrides(picked.settings, overrides, patch));
+  }, [picked, modes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [indicatorCount, setIndicatorCount] = useState<number | null>(null);
   const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
   const choice = flow.schema_choice ?? null;
@@ -100,6 +110,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     api.listPresets().then(setPresets, (e: Error) => setLoadError(errorDetail(e)));
     api.getMe().then((m) => setRole(m.role), () => setRole(null));
     api.listArgusProfiles().then(setProfiles, () => setProfiles(null));
+    api.getExtractionPipeline("custom").then((p) => setModes(p.modes), () => setModes(null));
     api.getTransitionPlanIndicators().then((i) => setIndicatorCount(i.length), () => setIndicatorCount(null));
   }, []);
   const runType = "extraction";
@@ -406,7 +417,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
               </label>
               <p className="muted">Saved in Extraction settings. Changes here apply to this run only.</p>
               <ArgusProfileFields
-                prefix="argus" disabled={busy} value={effectiveSettings(picked.settings, overrides)}
+                prefix="argus" modes={modes} disabled={busy} value={effectiveSettings(picked.settings, overrides)}
                 onChange={(patch, now) => { const o = nextOverrides(picked.settings, overrides, patch); setOverrides(o); if (now) saveOverrides(o); }}
                 onCommit={() => saveOverrides(overrides)}
               />
