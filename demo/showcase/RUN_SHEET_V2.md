@@ -63,6 +63,11 @@ Fallback A4: open the xlsx.
 
 ## 40 to 48 · R&D Lab
 
+R0 (prepared, only if the radar scan was run, see `demo-data/prep/README.md` step `radar`). R&D Lab Overview
+(`#/rdLab`): the chart of what is gaining momentum and the companies acting on the rising themes; click a dot for
+the Theme Radar page. The package has no scan unless prep ran it: the Overview then says "No scans yet", so skip R0.
+Fallback R0: skip it; do not start a scan live (it fetches news and SEC feeds and takes minutes).
+
 R1 (prepared). Thematic Universe (`#/theme`) → the run "Electrolyser makers" on 29 companies of the
 golden set's holdout split: verdict, evidence and confidence per company; the Run quality box shows the
 holdout precision and recall against the hand-checked labels (`backend/tests/golden/exposure/electrolyser_makers/`).
