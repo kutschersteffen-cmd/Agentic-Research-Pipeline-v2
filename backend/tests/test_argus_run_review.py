@@ -193,3 +193,19 @@ def test_run_not_from_an_argus_flow_gets_no_review(env):
     _thirty(rs)
     review_after_run(rs, RUN, settings)
     assert read_review(rs, RUN).status == "none"
+
+
+@pytest.mark.parametrize("extra", [
+    {"grounded": False, "review_reasons": ["not_grounded"], "route_reasons": ["not_grounded"]},
+    {"review_reasons": ["conflict", "adjudicator_unresolved"], "route_reasons": ["conflict"]},
+    {"review_reasons": ["auto_corrected", "period_missing"]},
+    {"route_reasons": ["unverified_list_item"]},
+])
+def test_value_kept_for_another_reason_is_not_clean(env, extra):
+    rs, _, _ = env
+    _put(rs, [(_field(1) | extra, True), (_field(2) | {"route_reasons": ["below_auto_accept_min", "first_audit_pending"]}, True)])
+    c = TestClient(app)
+    c.post(f"/api/argus/runs/{RUN}/review")
+    body = _wait_done(c)
+    assert (body["clean"], body["look_at"]) == (1, 1) and body["look_at_items"][0]["field"] == "Field 1"
+    assert [i["item_key"].split(":")[1] for i in body["clean_items"]] == ["f2"]

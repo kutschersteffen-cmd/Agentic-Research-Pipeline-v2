@@ -1,7 +1,7 @@
 """The run review: after an Argus run, every value sorted into clean (only needs a yes), to look at, and not reported.
 
 A value is one results row: company, field, period. Clean means the value exists, its confidence reaches the run's
-review threshold, the second model did not disagree, and it waits as an open review item that bulk accept takes
+review threshold, it is grounded with no other review reason (the second model did not disagree), and it waits as an open review item that bulk accept takes
 (pending, not high-risk, no failing check). The review is saved in the run's folder; the model only words the summary."""
 
 from __future__ import annotations
@@ -23,13 +23,15 @@ from arp.extraction.steps import StepSettings
 from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, now_iso
-from arp.schemas.review import ReasonCode, results_field_key
+from arp.schemas.review import results_field_key
 from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 REVIEW_FILE = "argus_review.json"
 STALE_AFTER = timedelta(minutes=15)  # a review still "running" after this lost its thread (a restart)
 _SYSTEM = Principal(user_id="system", name="system", role="analyst")
+# Route reasons (arp/extraction/routing.py) that still leave a value as "only needs a yes".
+_YES_ROUTE_REASONS = {"below_auto_accept_min", "first_audit_pending", "unreleased_version"}
 _REASON_LABELS = {"conflict": "Conflict", "quarantined_document": "Document check"}
 
 
@@ -91,6 +93,13 @@ def _threshold(run_store: RunStore, run_id: str, params: dict, settings: Setting
     return settings.confidence_review_threshold
 
 
+def _only_needs_a_yes(f: dict) -> bool:
+    """The routing kept this value for a person for no reason beyond the score: grounded, the second model did not
+    disagree, no other review reason, and a route reason only of the score band or a first audit still pending."""
+    return (f.get("grounded") is not False and not f.get("review_reasons")
+            and set(f.get("route_reasons") or ()) <= _YES_ROUTE_REASONS)
+
+
 def template_text(values: int, clean: int, look_at: int, not_reported: int, settled: int) -> str:
     text = f"{clean} of {values} values are clean, {look_at} need a look and {not_reported} were not reported."
     return f"{text} {settled} are already settled." if settled else text
@@ -117,7 +126,7 @@ def sort_values(run_store: RunStore, run_id: str, settings: Settings) -> RunRevi
             confidence = f.get("confidence") or 0.0
             etag = None
             if (item.kind.value == "value" and item.state == "pending" and not item.escalated and not item.high_risk
-                    and confidence >= threshold and ReasonCode.VERIFIER_DISAGREES not in f.get("review_reasons", [])):
+                    and confidence >= threshold and _only_needs_a_yes(f)):
                 bundle = build_context(run_store, run_id, item.item_key, _SYSTEM, settings=settings, content_store=None)
                 etag = bundle["etag"] if bundle and not bundle["failed_checks"] else None  # bulk accept refuses a failing check
             if etag:

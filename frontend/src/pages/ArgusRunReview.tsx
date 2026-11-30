@@ -76,13 +76,19 @@ export function ArgusRunReview({ flowId }: { flowId: string }) {
     if (!runId || !review) return;
     setBusy(true);
     setError("");
+    let n = 0;
     try {
-      let n = 0;
       for (let i = 0; i < review.clean_items.length; i += CHUNK) {
         n += (await api.bulkAcceptItems(runId, review.clean_items.slice(i, i + CHUNK))).accepted;
       }
-      setApproved(n);
-      setReview(await api.startRunReview(runId)); // what was approved is no longer clean: sort the rest again
+    } catch (e) {
+      setError(errorDetail(e as Error)); // an earlier chunk may already be final
+    }
+    try {
+      if (n > 0) {
+        setApproved(n);
+        setReview(await api.startRunReview(runId)); // what was approved is no longer clean: sort the rest again
+      }
     } catch (e) {
       setError(errorDetail(e as Error));
     } finally {
@@ -161,7 +167,7 @@ export function ArgusRunReview({ flowId }: { flowId: string }) {
       )}
       {confirming && (
         <Modal title={`Approve ${n} values without opening them?`} onClose={() => setConfirming(false)} compact noClose>
-          <p>They have a value, a high enough score and the second model agreed. Each one is recorded as approved by you; a sample still goes to a second reviewer.</p>
+          <p>They have a value, a high enough score, a grounded source and no second-model disagreement. Each one is recorded as approved by you; a sample still goes to a second reviewer.</p>
           <div className="row-actions">
             <button type="button" disabled={busy} onClick={() => void approveClean()}>{busy ? "Approving…" : `Approve ${n} values`}</button>
             <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>

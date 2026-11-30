@@ -75,6 +75,19 @@ describe("Argus run review", () => {
     expect(bulk.mock.calls.map((c) => c[1].length)).toEqual([200, 200, 50]);
   });
 
+  it("reports what was approved when a later chunk fails, and sorts again", async () => {
+    const items = Array.from({ length: 250 }, (_, i) => ({ item_key: `c${i}`, context_etag: "e" }));
+    setup({ clean: 250, clean_items: items });
+    const bulk = vi.spyOn(api, "bulkAcceptItems").mockResolvedValueOnce({ accepted: 200, second_review: [] }).mockRejectedValueOnce(new Error("409: changed since you loaded it"));
+    const start = vi.spyOn(api, "startRunReview").mockResolvedValue({ ...DONE, status: "running" });
+    fireEvent.click(await screen.findByRole("button", { name: "Approve the 250 clean values" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Approve 250 values", hidden: true }));
+    expect(await screen.findByText("Approved 200 values.")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("changed since you loaded it");
+    expect(bulk).toHaveBeenCalledTimes(2);
+    expect(start).toHaveBeenCalledWith("run1");
+  });
+
   it("offers a viewer no approve button and no way to start the review", async () => {
     setup({}, "viewer");
     await screen.findByText("Most values are clean.");
