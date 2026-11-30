@@ -69,3 +69,10 @@ def test_ask_box_is_on_the_first_screen_in_every_workspace(page):  # noqa: F811
         _open(page, f"/#/{ws}", 1440, 900)
         field = page.get_by_role("complementary", name="Ask ARP").get_by_role("textbox").bounding_box()
         assert field is not None and field["y"] + field["height"] <= 900, (ws, field)
+
+
+def test_argus_start_drawing_is_left_of_the_title(page):  # noqa: F811
+    _open(page, "/#/argus", 1440, 900)
+    icon = page.locator(".argus-head-icon").bounding_box()
+    h1 = page.locator(".argus-head h1").bounding_box()
+    assert icon["x"] + icon["width"] <= h1["x"] + 1, (icon, h1)
