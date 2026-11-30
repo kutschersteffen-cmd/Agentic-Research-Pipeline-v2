@@ -183,6 +183,19 @@ export function progressHeader(p: Pick<FlowProgress, "started_at" | "done" | "to
   return `Started ${two(at.getHours())}:${two(at.getMinutes())} · ${p.done} of ${p.total} done${left} · $${p.cost_usd.toFixed(2)} so far`;
 }
 
+/** Step 4's stage columns, in the order a company passes them. */
+export const STAGE_COLUMNS = ["read", "find", "extract", "check", "combine"] as const;
+export const STAGE_MARK: Record<string, string> = { done: "●", running: "◐", waiting: "○" };
+
+/** The TOKENS · COST tile: millions of tokens with two decimals, then the cost. */
+export const tokensCost = (tokens: number, costUsd: number) => `${(tokens / 1e6).toFixed(2)} M · ${"$"}${costUsd.toFixed(2)}`;
+
+/** A log line as `HH:MM:SS company · text`. */
+export const logLine = (e: { at: string; company: string; text: string }) => {
+  const t = new Date(e.at);
+  return `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())} ${e.company} · ${e.text}`;
+};
+
 export interface ResultRow {
   key: string;
   companyId: string;

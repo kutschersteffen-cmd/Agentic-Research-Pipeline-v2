@@ -520,6 +520,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flow Log
+         * @description Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next.
+         */
+        get: operations["flow_log_api_argus_flows__flow_id__log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/progress": {
         parameters: {
             query?: never;
@@ -10251,6 +10271,13 @@ export interface components {
              * @default false
              */
             retryable: boolean;
+            /**
+             * Stages
+             * @default {}
+             */
+            stages: {
+                [key: string]: string;
+            };
             /** Status */
             status: string;
         };
@@ -11847,8 +11874,15 @@ export interface components {
             started_at: string;
             /** Status */
             status: string;
+            /** Stop Reason */
+            stop_reason?: string | null;
             /** Stopping */
             stopping: boolean;
+            /**
+             * Tokens
+             * @default 0
+             */
+            tokens: number;
             /** Total */
             total: number;
         };
@@ -15518,6 +15552,15 @@ export interface components {
         RunList: {
             /** Runs */
             runs: components["schemas"]["RunSummary"][];
+        };
+        /** RunLog */
+        RunLog: {
+            /** Events */
+            events: {
+                [key: string]: unknown;
+            }[];
+            /** Next */
+            next: number;
         };
         /**
          * RunParams
@@ -19548,6 +19591,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flow_log_api_argus_flows__flow_id__log_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunLog"];
                 };
             };
             /** @description Validation Error */

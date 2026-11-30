@@ -34,7 +34,7 @@ from arp.argus.documents import FlowFile, decide, expected_year, flow_files, pas
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
 from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
-from arp.argus.progress import CompanyProgress, FlowProgress, company_status, minutes_left
+from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
 from arp.argus.start import StartError, start_request
@@ -55,6 +55,7 @@ from arp.ingestion.registry import (
 )
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
+from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
 from arp.review.items import list_open_items
@@ -481,13 +482,14 @@ def flow_progress(
         if cid in conflicts and row["status"] == "waiting":
             companies.append(CompanyProgress(company_id=cid, name=row["name"], status="Failed", percent=0, reason=CONFLICT_IN_RUN))
             continue
-        steps = step_counts(run_store, m.run_id, cid)[0]["counts"] if active else {}  # the tally only matters while it runs
+        steps = step_counts(run_store, m.run_id, cid)[0]["counts"]  # live while it runs, else the saved step_counts.json
         raw = "waiting" if active and row["status"] == "failed" and cid in retrying else row["status"]
         # a Retry runs one company: the ones that never started are not waiting for it
         label, percent = company_status(raw, "stopped" if retrying and cid not in retrying else status, steps)
+        stages = company_stages(label, steps)
         error = errors.get(cid) if raw in ("failed", "review") else None  # a review stop says why too
         companies.append(CompanyProgress(
-            company_id=cid, name=row["name"], status=label, percent=percent, needs_you=open_items.get(cid, 0),
+            company_id=cid, name=row["name"], status=label, percent=percent, needs_you=open_items.get(cid, 0), stages=stages,
             reason=error.get("error") if error else None, retryable=label == "Failed",
             document_problem=bool(error and label == "Failed" and error.get("document_problem"))))
     done = m.completed_count + m.failed_count
@@ -501,7 +503,23 @@ def flow_progress(
     return FlowProgress(run_id=m.run_id, started_at=m.created_at, done=done, total=m.company_count, minutes_left=left,
                         finished=sum(c.status in ("Done", "Failed") for c in companies),
                         cost_usd=m.estimated_cost_usd + running_cost(m.run_id), status=status,
-                        stopping=active and m.cancel_requested, companies=companies)
+                        stopping=active and m.cancel_requested, companies=companies,
+                        tokens=m.input_tokens + m.output_tokens, stop_reason=m.params.get("stop_reason"))
+
+
+class RunLog(BaseModel):
+    events: list[dict]
+    next: int
+
+
+@router.get("/flows/{flow_id}/log", dependencies=[Depends(current_user)])
+def flow_log(flow_id: str, after: int = 0, store: FlowStore = Depends(get_flow_store), run_store: RunStore = Depends(get_run_store)) -> RunLog:
+    """Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next."""
+    flow = store.get(flow_id)
+    if flow is None or not flow.run_id:
+        raise HTTPException(404, "This extraction has not started.")
+    events, nxt = read_events(run_store, flow.run_id, after)
+    return RunLog(events=events, next=nxt)
 
 
 @router.post("/flows/{flow_id}/companies/{company_id}/retry", dependencies=[Depends(require_role("analyst"))])

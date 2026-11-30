@@ -5647,6 +5647,14 @@
       "title": "Retryable",
       "type": "boolean"
      },
+     "stages": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "Stages",
+      "type": "object"
+     },
      "status": {
       "title": "Status",
       "type": "string"
@@ -10159,9 +10167,25 @@
       "title": "Status",
       "type": "string"
      },
+     "stop_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Reason"
+     },
      "stopping": {
       "title": "Stopping",
       "type": "boolean"
+     },
+     "tokens": {
+      "default": 0,
+      "title": "Tokens",
+      "type": "integer"
      },
      "total": {
       "title": "Total",
@@ -20401,6 +20425,28 @@
     "title": "RunList",
     "type": "object"
    },
+   "RunLog": {
+    "properties": {
+     "events": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "next": {
+      "title": "Next",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "events",
+     "next"
+    ],
+    "title": "RunLog",
+    "type": "object"
+   },
    "RunParams": {
     "description": "What a run's manifest records about its profile (`run_params`); only a flow's start sets it.",
     "properties": {
@@ -30251,6 +30297,59 @@
      }
     },
     "summary": "Decide Files",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/log": {
+   "get": {
+    "description": "Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next.",
+    "operationId": "flow_log_api_argus_flows__flow_id__log_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "after",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "After",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunLog"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Flow Log",
     "tags": [
      "argus"
     ]
