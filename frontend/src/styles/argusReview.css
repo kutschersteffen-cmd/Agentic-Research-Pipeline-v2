@@ -141,6 +141,11 @@
 .review-dock-question { overflow-wrap: anywhere; }
 .review-dock-bar { flex-wrap: nowrap; }
 @media (max-width: 900px) { .review-dock-bar { flex-wrap: wrap; } .review-dock-question { white-space: normal; } }
+/* a decision opened in the dock: its reason, value field and hint get their own row under the bar instead of squeezing the question */
+.review-dock-bar:has(.inline-fields) { flex-wrap: wrap; }
+.review-dock-actions:has(.inline-fields) { flex-basis: 100%; }
+.review-controls-compact .inline-fields, .review-controls-compact > p { flex-basis: 100%; }
+@media (max-width: 900px) { .argus-detail-bar { flex-wrap: wrap; } .argus-detail-crumb { flex-basis: 100%; order: 3; } }
 .source-pagebar { display: flex; align-items: center; gap: var(--s-2); }
 .source-pagebar > button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; }
 .source-pagebar-page { padding: 0 var(--s-2); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); font: var(--text-sm) var(--font-mono); line-height: 28px; }

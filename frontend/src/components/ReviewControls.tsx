@@ -584,7 +584,21 @@ function ItemDecision({
         </div>
       )}
       {decision === "correct" && needsCitation(kind) && (
-        <p className="muted" aria-live="polite">{quote ? `Source: "${quote.quote}"` : "Open a source and select the text that shows the corrected value."}</p>
+        <p className="muted" aria-live="polite">
+          {quote ? `Source: "${quote.quote}"` : "Open a source and select the text that shows the corrected value."}
+          {compact && onOpenSource && !quote && ctx && (ctx.evidence.length > 0 || ctx.documents.length > 0) && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => (ctx.evidence.length > 0 ? openSpan(ctx.evidence[0]) : void openDocument(ctx.documents[0].doc_id))}
+              >
+                Select the source text
+              </button>
+            </>
+          )}
+        </p>
       )}
       {decision === "correct" && (kind === "identity" || kind === "sector_code" || kind === "security") && (
         <p className="muted">A correction needs a comment naming its source.</p>

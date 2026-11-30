@@ -116,6 +116,25 @@ describe("Argus result detail", () => {
     expect((document.querySelector(".review-dock .review-quiet") as HTMLElement).hidden).toBe(true);
   });
 
+  it("lets Edit in the compact dock open a source to quote, so the correction can be submitted", async () => {
+    vi.spyOn(api, "getItemContext").mockImplementation((async (_r: string, key: string) => ({
+      item: item(key), value: RECORDS[0].fields[0], failed_checks: [], route_reasons: [], corrections: [], conflict: null, confidence: null,
+      state: "pending", decisions: [], etag: "e", field_definition: null, prior_period: null, published: null, blind: false,
+      evidence: [{ doc_id: "d", doc_type: "10-K", title: "Evidence doc", quote: "Capex was 12 EUR m", page: 7, company_id: "c1", source_filename: "ar.pdf", page_text: null, page_start: null }],
+      documents: [{ doc_id: "d", doc_type: "10-K", title: "ar.pdf", pages: 90 }],
+    })) as never);
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    const edit = await waitFor(() => {
+      const el = document.querySelector('.review-dock [data-decision="correct"]') as HTMLButtonElement | null;
+      if (!el) throw new Error("no Edit button");
+      return el;
+    });
+    fireEvent.click(edit);
+    fireEvent.click(await screen.findByRole("button", { name: "Select the source text" }));
+    await waitFor(() => expect(document.querySelector(".source-panel h3")?.textContent).toBe("Evidence doc — p. 7"));
+  });
+
   it("pages the source document from the panel and links to the whole document", async () => {
     vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] } as never);
     render(<SourcePanel source={{ title: "ar.pdf — p. 7", src: "/api/companies/c1/10-K/ar.pdf/raw", page: 7, quote: "Capex" }} onClose={() => undefined} />);
