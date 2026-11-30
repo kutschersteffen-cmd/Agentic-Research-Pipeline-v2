@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
-import { AskPanel } from "../src/components/AskPanel";
+import { PinnedAsk } from "../src/components/PinnedAsk";
 import type { AgentAsk } from "../src/types";
 
 const answer = (id: string, question: string, text: string): AgentAsk =>
@@ -17,9 +17,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("AskPanel", () => {
+describe("PinnedAsk", () => {
   it("shows the answer window before anything is asked", () => {
-    render(<AskPanel about="Argus" canAsk suggestions={["Which companies are open?"]} />);
+    render(<PinnedAsk about="Argus" canAsk suggestions={["Which companies are open?"]} />);
     expect(screen.getByRole("log", { name: "Answers" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Which companies are open?" })).toBeTruthy();
   });
@@ -28,7 +28,7 @@ describe("AskPanel", () => {
     const post = vi.spyOn(api, "agentPost")
       .mockResolvedValueOnce(answer("a1", "First?", "Seven companies."))
       .mockResolvedValueOnce(answer("a2", "Second?", "Eight values."));
-    render(<AskPanel about="Argus" canAsk suggestions={[]} />);
+    render(<PinnedAsk about="Argus" canAsk suggestions={[]} />);
     const box = screen.getByLabelText("Ask about Argus");
     fireEvent.change(box, { target: { value: "First?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
@@ -42,7 +42,7 @@ describe("AskPanel", () => {
 
   it("says so when the request fails, and keeps the question box usable", async () => {
     vi.spyOn(api, "agentPost").mockRejectedValue(new Error("500: boom"));
-    render(<AskPanel about="Argus" canAsk suggestions={[]} />);
+    render(<PinnedAsk about="Argus" canAsk suggestions={[]} />);
     fireEvent.change(screen.getByLabelText("Ask about Argus"), { target: { value: "Q?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
@@ -50,7 +50,7 @@ describe("AskPanel", () => {
   });
 
   it("is read-only for a role that cannot ask", () => {
-    render(<AskPanel about="Argus" canAsk={false} suggestions={["x"]} />);
+    render(<PinnedAsk about="Argus" canAsk={false} suggestions={["x"]} />);
     expect((screen.getByLabelText("Ask about Argus") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "x" })).toBeNull();
   });

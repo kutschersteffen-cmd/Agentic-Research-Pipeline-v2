@@ -5,7 +5,7 @@ import { errorDetail } from "../lib/barrier";
 import { STEPS, argusRows, filterLine, filterRows, tiles, waiting } from "../lib/argusStart";
 import { ACTIVE_STATUSES, dateText } from "../lib/runs";
 import { WORKSPACES } from "../lib/processes";
-import { AskPanel } from "../components/AskPanel";
+import { PinnedAsk } from "../components/PinnedAsk";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { listAllRuns, usePoll } from "../lib/poll";
@@ -275,7 +275,7 @@ export function ArgusStart() {
         </aside>
       </div>
       </div>
-      <AskPanel about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} />
+      <PinnedAsk about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import "./askPanel.css";
+import "./pinnedAsk.css";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { askErrorText } from "../lib/askError";
@@ -8,7 +8,7 @@ import { AskCard } from "./AskCards";
 /** Ask ARP pinned beside a page: one thread, questions at the bottom, and an answer window that is always there
  * (empty it says what to ask). Answers are the Agent screen's `/api/agent/asks`, so every question also appears
  * there as a thread. */
-export function AskPanel({ about, canAsk, suggestions }: { about: string; canAsk: boolean; suggestions: string[] }) {
+export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAsk: boolean; suggestions: string[] }) {
   const [asks, setAsks] = useState<AgentAsk[]>([]);
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
