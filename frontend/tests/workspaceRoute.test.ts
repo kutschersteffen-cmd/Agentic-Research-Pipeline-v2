@@ -20,3 +20,9 @@ test("pr1_row_links", () => {
   const ti = WORKSPACES.find((w) => w.id === "transitionIntel")!;
   assert.deepEqual(rowLinks(ti)[0], ["#/transitionIntel", "Transition Intel"]);
 });
+
+test("the Research Desk (#/argus/desk) belongs to R&D Lab, not Argus", () => {
+  assert.equal(workspaceOfRoute("#/argus/desk"), "rdLab");
+  assert.equal(workspaceOfRoute("#/argus/desk/chat1"), "rdLab");
+  assert.equal(workspaceOfRoute("#/argus/new"), "argus");
+});

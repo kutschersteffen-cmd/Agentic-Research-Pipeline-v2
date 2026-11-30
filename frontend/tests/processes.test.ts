@@ -39,19 +39,20 @@ test("R&D Lab keeps its screens and processes", () => {
   const rdLab = WORKSPACES.find((w) => w.id === "rdLab")!;
   const kept: [string, string][] = [
     ["#/emergingThemes", "Emerging Themes"],
-    ["#/taxonomy", "Taxonomy Library"],
-    ["#/theme", "Thematic Universe"],
+    ["#/taxonomy", "Taxonomies"],
+    ["#/theme", "Theme Builder"],
+    ["#/argus/desk", "Research Desk"],
   ];
   for (const pair of kept) assert.ok(rdLab.screens.some(([h, l]) => h === pair[0] && l === pair[1]), pair[0]);
   const ids = rdLab.processes.map((p) => p.id);
   for (const id of ["thematic", "theme"]) assert.ok(ids.includes(id), id);
 });
 
-test("R&D Lab lists the Value Chain Explorer right after Thematic Universe", () => {
+test("R&D Lab lists the Value Chain Explorer right after Taxonomies", () => {
   const screens = WORKSPACES.find((w) => w.id === "rdLab")!.screens;
   const at = screens.findIndex(([h]) => h === "#/valueChain");
   assert.deepEqual(screens[at], ["#/valueChain", "Value Chain Explorer"]);
-  assert.deepEqual(screens[at - 1], ["#/theme", "Thematic Universe"]);
+  assert.deepEqual(screens[at - 1], ["#/taxonomy", "Taxonomies"]);
 });
 
 test("StewardIQ links RFP Answers, which no other page links", () => {
