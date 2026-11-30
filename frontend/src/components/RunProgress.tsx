@@ -40,6 +40,7 @@ export function RunProgress({
     try {
       const m = (await api.getRun(runId)) as RunManifest;
       if (cancelledRef.current) return;
+      if (typeof m?.status !== "string") throw new Error("the answer has no run status");
       setManifest(m);
       onManifestRef.current?.(m);
       setLoadError(null);

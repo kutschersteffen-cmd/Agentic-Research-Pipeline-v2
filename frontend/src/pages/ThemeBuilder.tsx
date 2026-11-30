@@ -1,12 +1,15 @@
+import "../components/themeBuilder.css";
 import { BatchToggle } from "../components/BatchToggle";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
 import { UniversePicker } from "../components/UniversePicker";
 import { InputPicker } from "../components/InputPicker";
 import { ConfidenceBadge, VerdictBadge } from "../components/ConfidenceBadge";
-import { CitationList } from "../components/CitationList";
+import { CompanyDetail, type DetailTab } from "../components/CompanyDetail";
+import { ThemeStepBar } from "../components/ThemeStepBar";
+import { chipCount, chipRows, resultCounts, stepStates } from "../lib/themeSteps";
 import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
 import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, RunQuality, Taxonomy, ThemeDefinition } from "../types";
 import { activatable } from "../lib/activatable";
@@ -18,6 +21,8 @@ import { activityOptions, companies as companiesWord, savedDraftLine } from "../
 import { DraftInput } from "../components/DraftInput";
 import { listText, parseList } from "../lib/draftInput";
 
+type Chip = "needs" | "exposed" | "excluded" | "all";
+const CHIPS: [Chip, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["all", "All"]];
 const EXPOSURE_RANK: Record<string, number> = { pure_play: 3, significant: 2, minor: 1, none: 0 };
 const EXPOSURE_LABEL: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
 
@@ -40,7 +45,10 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [companyCount, setCompanyCount] = useState(0);
   const [runId, setRunId] = useState<string | null>(initialRunId ?? null);
   const [results, setResults] = useState<CompanyMatch[]>([]);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab>("source");
+  const [formOpen, setFormOpen] = useState(false);
+  const [manifestStatus, setManifestStatus] = useState<string | null>(null);
   const [quality, setQuality] = useState<RunQuality | "missing" | "error" | null>(null);
   const [batch, setBatch] = useState(false);
   const [useSampleIo, setUseSampleIo] = useState(false);
@@ -53,7 +61,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [catalogueStatus, setCatalogueStatus] = useState("");
   const [catalogueMappings, setCatalogueMappings] = useState<ActivityCatalogueMapping[]>([]);
   const [mappingBusy, setMappingBusy] = useState(false);
-  const [verdictFilter, setVerdictFilter] = useState("all");
+  const [chip, setChip] = useState<Chip>("all");
   const [activityFilter, setActivityFilter] = useState("all");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"confidence_desc" | "confidence_asc" | "exposure_desc" | "name_asc">("exposure_desc");
@@ -186,6 +194,8 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       });
       setRunId(res.run_id);
       setResults([]);
+      setManifestStatus(null);
+      setSelectedKey(null);
       // The address names the run (reloadable, shareable) without remounting the form.
       history.replaceState(null, "", `#/theme/${encodeURIComponent(res.run_id)}`);
     } catch (err) {
@@ -271,8 +281,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   }
 
   const filteredResults = useMemo(() => {
-    let rows = results;
-    if (verdictFilter !== "all") rows = rows.filter((m) => m.verdict === verdictFilter);
+    let rows = chipRows(results, chip);
     if (activityFilter !== "all") rows = rows.filter((m) => m.activity_id === activityFilter);
     if (flaggedOnly) rows = rows.filter((m) => m.flagged_for_review);
     const sorted = [...rows];
@@ -297,7 +306,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
         break;
     }
     return sorted;
-  }, [results, verdictFilter, activityFilter, flaggedOnly, sortBy]);
+  }, [results, chip, activityFilter, flaggedOnly, sortBy]);
 
   async function sendToExtraction() {
     setSendBusy(true);
@@ -322,220 +331,205 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     }
   }
 
+  const closeDetail = useCallback(() => {
+    setSelectedKey(null);
+    setDetailTab("source");
+  }, []);
+  const keyOf = (m: CompanyMatch) => `${m.company_id}:${m.activity_id}`;
+  const selected = selectedKey ? (filteredResults.find((m) => keyOf(m) === selectedKey) ?? null) : null;
+  const counts = resultCounts(results);
+  const states = stepStates({ taxonomyActivities: theme?.activities.length ?? 0, runId, manifestStatus, results });
+
+  const formCards = (
+    <>
+        <section className="card">
+          <h2>1. Define the theme</h2>
+          <label className="field-label">
+            Macro theme name
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="field-label">
+            Description
+            <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </label>
+          <button onClick={decompose} disabled={busy || !name.trim()}>
+            Decompose into activities
+          </button>
+          {theme && !loadedTaxonomy && (
+            <button className="secondary" onClick={saveAsDraft} disabled={busy}>
+              Save as taxonomy draft
+            </button>
+          )}
+          {savedDraft && loadedTaxonomy?.taxonomy_id === savedDraft.taxonomy_id && (
+            <p className="status-text" role="status">
+              {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open Taxonomies</a>
+            </p>
+          )}
+
+          <p className="help-text" style={{ marginTop: 16 }}>
+            Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
+          </p>
+          <div className="inline-fields">
+            <InputPicker kind="taxonomy" label="Saved taxonomy" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
+            <button onClick={loadFromTaxonomy} disabled={!selectedTaxonomyId}>
+              Load
+            </button>
+            {loadedTaxonomy && versions.length > 0 && (
+              <label className="field-label">
+                Version
+                <select
+                  value={loadedTaxonomy.version}
+                  onChange={(e) => {
+                    const v = versions.find((x) => x.version === Number(e.target.value));
+                    if (v) loadVersion(v);
+                  }}
+                >
+                  {versions.map((v) => (
+                    <option key={v.version} value={v.version}>
+                      v{v.version} · {v.status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {loadedTaxonomy && (
+            <p className="status-text">
+              Loaded {loadedTaxonomy.name} v{loadedTaxonomy.version} ({loadedTaxonomy.derivation_method},{" "}
+              {loadedTaxonomy.status}) — {loadedTaxonomy.theme.activities.length} activities. Edits below are local to
+              this run and aren't saved back to the taxonomy; use Taxonomies to save changes permanently.
+            </p>
+          )}
+        </section>
+
+        {theme && (
+          <section className="card">
+            <h2>2. Review &amp; edit activities</h2>
+            {theme.activities.map((a, idx) => (
+              <div className="activity-editor" key={a.activity_id}>
+                <input aria-label={`Activity ${idx + 1} name`} value={a.name} onChange={(e) => updateActivity(idx, { name: e.target.value })} />
+                <label className="field-label">
+                  In scope
+                  <textarea
+                    rows={2}
+                    value={a.in_scope_description}
+                    onChange={(e) => updateActivity(idx, { in_scope_description: e.target.value })}
+                  />
+                </label>
+                <label className="field-label">
+                  Out of scope
+                  <textarea
+                    rows={2}
+                    value={a.out_of_scope_description}
+                    onChange={(e) => updateActivity(idx, { out_of_scope_description: e.target.value })}
+                  />
+                </label>
+                <label className="field-label">
+                  Seed keywords (comma-separated)
+                  <DraftInput
+                    value={listText(a.seed_keywords)}
+                    onText={(t) => updateActivity(idx, { seed_keywords: parseList(t) })}
+                  />
+                </label>
+                <button className="link-button" onClick={() => removeActivity(idx)}>
+                  Remove activity
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section className="card">
+          <h2>{2 + Number(Boolean(theme))}. Choose the company universe</h2>
+          <UniversePicker
+            onResolved={(path, count) => {
+              setUniversePath(path);
+              setCompanyCount(count);
+            }}
+          />
+          <label className="checkbox-label">
+            <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
+            Also find companies linked to the theme through supply chains (uses sample data)
+          </label>
+          <p className="help-text">
+            Finds companies that never mention the theme but buy from or sell to those that do. The sample data is for trying this out only; for a real run, set ARP_VALUE_CHAIN_DIR on the backend and leave this off.
+          </p>
+
+          <p className="help-text" style={{ marginTop: 16 }}>
+            Optional: upload a CSV of company revenue and capital spending by activity. Where a company is in the file, its figures are used first; the written debate above is used only when there are none.
+          </p>
+          <input type="file" accept=".csv" aria-label="Revenue and capital spending file (CSV)" onChange={uploadCatalogue} />
+          {catalogueStatus && <p className="status-text">{catalogueStatus}</p>}
+          {cataloguePath && !loadedTaxonomy && (
+            <p className="help-text">Load a saved taxonomy above first. Matching activities to file labels needs one.</p>
+          )}
+          {cataloguePath && loadedTaxonomy && (
+            <button onClick={suggestMapping} disabled={mappingBusy}>
+              Match activities to file labels
+            </button>
+          )}
+          {catalogueMappings.length > 0 && (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Activity</th>
+                    <th>Metric</th>
+                    <th>Matched labels</th>
+                    <th>Rationale</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {catalogueMappings.map((m, idx) => (
+                    <tr key={`${m.activity_id}-${m.metric}`}>
+                      <td>{activityName(m.activity_id)}</td>
+                      <td>{m.metric}</td>
+                      <td>
+                        <DraftInput aria-label={`Matched labels for ${activityName(m.activity_id)} ${m.metric}`} value={listText(m.matched_labels)} onText={(t) => updateMappingLabels(idx, t)} />
+                      </td>
+                      <td className="muted">{m.rationale}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <BatchToggle checked={batch} onChange={setBatch} />
+          <div className="toolbar">
+            <button onClick={startRun} disabled={busy || !!runBlocked || schemaReleased !== true}>
+              Run screen against {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
+            </button>
+            {runBlocked && <span className="muted" role="status">{runBlocked}</span>}
+          </div>
+        </section>
+    </>
+  );
+  const errorLine = error && <p className="error-text" role="alert">{error}</p>;
+
   return (
     <div className="page">
       <h1>Theme Builder</h1>
+
       <p className="help-text">Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations.</p>
-
-      <section className="card">
-        <h2>1. Define the theme</h2>
-        <label className="field-label">
-          Macro theme name
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="field-label">
-          Description
-          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </label>
-        <button onClick={decompose} disabled={busy || !name.trim()}>
-          Decompose into activities
-        </button>
-        {theme && !loadedTaxonomy && (
-          <button className="secondary" onClick={saveAsDraft} disabled={busy}>
-            Save as taxonomy draft
-          </button>
-        )}
-        {savedDraft && loadedTaxonomy?.taxonomy_id === savedDraft.taxonomy_id && (
-          <p className="status-text" role="status">
-            {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open Taxonomies</a>
-          </p>
-        )}
-
-        <p className="help-text" style={{ marginTop: 16 }}>
-          Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
-        </p>
-        <div className="inline-fields">
-          <InputPicker kind="taxonomy" label="Saved taxonomy" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
-          <button onClick={loadFromTaxonomy} disabled={!selectedTaxonomyId}>
-            Load
-          </button>
-          {loadedTaxonomy && versions.length > 0 && (
-            <label className="field-label">
-              Version
-              <select
-                value={loadedTaxonomy.version}
-                onChange={(e) => {
-                  const v = versions.find((x) => x.version === Number(e.target.value));
-                  if (v) loadVersion(v);
-                }}
-              >
-                {versions.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version} · {v.status}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        {loadedTaxonomy && (
-          <p className="status-text">
-            Loaded {loadedTaxonomy.name} v{loadedTaxonomy.version} ({loadedTaxonomy.derivation_method},{" "}
-            {loadedTaxonomy.status}) — {loadedTaxonomy.theme.activities.length} activities. Edits below are local to
-            this run and aren't saved back to the taxonomy; use Taxonomies to save changes permanently.
-          </p>
-        )}
-      </section>
-
-      {theme && (
-        <section className="card">
-          <h2>2. Review &amp; edit activities</h2>
-          {theme.activities.map((a, idx) => (
-            <div className="activity-editor" key={a.activity_id}>
-              <input aria-label={`Activity ${idx + 1} name`} value={a.name} onChange={(e) => updateActivity(idx, { name: e.target.value })} />
-              <label className="field-label">
-                In scope
-                <textarea
-                  rows={2}
-                  value={a.in_scope_description}
-                  onChange={(e) => updateActivity(idx, { in_scope_description: e.target.value })}
-                />
-              </label>
-              <label className="field-label">
-                Out of scope
-                <textarea
-                  rows={2}
-                  value={a.out_of_scope_description}
-                  onChange={(e) => updateActivity(idx, { out_of_scope_description: e.target.value })}
-                />
-              </label>
-              <label className="field-label">
-                Seed keywords (comma-separated)
-                <DraftInput
-                  value={listText(a.seed_keywords)}
-                  onText={(t) => updateActivity(idx, { seed_keywords: parseList(t) })}
-                />
-              </label>
-              <button className="link-button" onClick={() => removeActivity(idx)}>
-                Remove activity
-              </button>
-            </div>
-          ))}
-        </section>
+      {runId && <ThemeStepBar states={states} />}
+      {runId && results.length > 0 && (
+        <p className="theme-counts">{`${counts.screened} screened · ${counts.exposed} exposed · ${counts.excluded} excluded · ${counts.uncertain} uncertain`}</p>
       )}
-
-      <section className="card">
-        <h2>{2 + Number(Boolean(theme))}. Choose the company universe</h2>
-        <UniversePicker
-          onResolved={(path, count) => {
-            setUniversePath(path);
-            setCompanyCount(count);
-          }}
-        />
-        <label className="checkbox-label">
-          <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
-          Also find companies linked to the theme through supply chains (uses sample data)
-        </label>
-        <p className="help-text">
-          Finds companies that never mention the theme but buy from or sell to those that do. The sample data is for trying this out only; for a real run, set ARP_VALUE_CHAIN_DIR on the backend and leave this off.
-        </p>
-
-        <p className="help-text" style={{ marginTop: 16 }}>
-          Optional: upload a CSV of company revenue and capital spending by activity. Where a company is in the file, its figures are used first; the written debate above is used only when there are none.
-        </p>
-        <input type="file" accept=".csv" aria-label="Revenue and capital spending file (CSV)" onChange={uploadCatalogue} />
-        {catalogueStatus && <p className="status-text">{catalogueStatus}</p>}
-        {cataloguePath && !loadedTaxonomy && (
-          <p className="help-text">Load a saved taxonomy above first. Matching activities to file labels needs one.</p>
-        )}
-        {cataloguePath && loadedTaxonomy && (
-          <button onClick={suggestMapping} disabled={mappingBusy}>
-            Match activities to file labels
-          </button>
-        )}
-        {catalogueMappings.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Activity</th>
-                  <th>Metric</th>
-                  <th>Matched labels</th>
-                  <th>Rationale</th>
-                </tr>
-              </thead>
-              <tbody>
-                {catalogueMappings.map((m, idx) => (
-                  <tr key={`${m.activity_id}-${m.metric}`}>
-                    <td>{activityName(m.activity_id)}</td>
-                    <td>{m.metric}</td>
-                    <td>
-                      <DraftInput aria-label={`Matched labels for ${activityName(m.activity_id)} ${m.metric}`} value={listText(m.matched_labels)} onText={(t) => updateMappingLabels(idx, t)} />
-                    </td>
-                    <td className="muted">{m.rationale}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <BatchToggle checked={batch} onChange={setBatch} />
-        <div className="toolbar">
-          <button onClick={startRun} disabled={busy || !!runBlocked || schemaReleased !== true}>
-            Run screen against {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
-          </button>
-          {runBlocked && <span className="muted" role="status">{runBlocked}</span>}
-        </div>
-      </section>
-
-      {error && <p className="error-text" role="alert">{error}</p>}
-
-      {runId && riskRunId === runId && <ThemeRiskRegion runId={runId} results={results} />}
+      {runId && errorLine}
 
       {runId && (
         <section className="card">
-          <h2>{3 + Number(Boolean(theme))}. Run progress</h2>
-          <RunProgress
-            runId={runId}
-            onFinish={() => refreshResults().catch((e) => setError(errorDetail(e)))}
-            onManifest={(m) => setRiskRunId(m.params?.mode === "risk" ? m.run_id : null)}
-          />
-          <div className="toolbar">
-            <button onClick={() => refreshResults().catch((e) => setError(errorDetail(e)))}>Refresh results</button>
-            <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>
-              Export CSV
-            </FileLink>
-          </div>
-          <section aria-labelledby="run-quality-heading">
-            <h3 id="run-quality-heading">Run quality</h3>
-            {quality === "missing" && <p className="muted">Not measured on a golden set yet.</p>}
-            {quality === "error" && <p className="error-text">Run quality could not be loaded.</p>}
-            {quality && typeof quality === "object" && (
-              <div className="metric-grid">
-                {([
-                  ["Precision", quality.precision?.toFixed(2)],
-                  ["Recall, core", quality.recall_core?.toFixed(2)],
-                  ["Quotes found in source", quality.quotes_found == null ? null : `${Math.round(quality.quotes_found * 100)}%`],
-                  ["Checked on", `${quality.holdout_companies} holdout companies`],
-                ] as const).map(([label, value]) => (
-                  <div key={label} className="metric-tile">
-                    <span className="metric-tile-label">{label}</span>
-                    <span className="metric-tile-value">{value ?? "n/a"}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
           {results.length > 0 && (
             <>
               <div className="inline-fields">
-                <select aria-label="Filter by verdict" value={verdictFilter} onChange={(e) => setVerdictFilter(e.target.value)}>
-                  <option value="all">All verdicts</option>
-                  <option value="include">Include</option>
-                  <option value="exclude">Exclude</option>
-                  <option value="uncertain">Uncertain</option>
-                </select>
+                <div className="theme-chips" role="group" aria-label="Show companies">
+                  {CHIPS.map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={chip === key} onClick={() => setChip(key)}>
+                      {`${label} ${chipCount(results, key)}`}
+                    </button>
+                  ))}
+                </div>
                 <select aria-label="Filter by activity" value={activityFilter} onChange={(e) => setActivityFilter(e.target.value)}>
                   <option value="all">All activities</option>
                   {activityOptions(theme, results).map((a) => (
@@ -558,26 +552,13 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
               <p className="muted">
                 Showing {filteredResults.length} of {results.length} results.
               </p>
-              <div className="toolbar">
-                <button onClick={sendToExtraction} disabled={sendBusy || filteredResults.length === 0}>
-                  Save {companiesWord(new Set(filteredResults.map((m) => m.company_id)).size)} as a universe
-                </button>
-                {sentUniverse && (
-                  <button
-                    disabled={sendBusy}
-                    onClick={() => onSendToArgus?.(sentUniverse.path).catch((err) => setSendStatus(`Failed: ${(err as Error).message}`))}
-                  >
-                    Argus &rarr;
-                  </button>
-                )}
-              </div>
-              {sendStatus && <p className="status-text">{sendStatus}</p>}
             </>
           )}
           {filteredResults.length > 0 && (
             <SourceSplit source={activeSource} onClose={closeSource}>
+              <div className="theme-results">
                 <div className="table-wrap">
-                    <table className="data-table">
+                  <table className="data-table">
                     <thead>
                       <tr>
                         <th>Company</th>
@@ -591,13 +572,12 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                       </tr>
                     </thead>
                     <tbody>
-                    {filteredResults.map((m) => {
-                      const key = `${m.company_id}:${m.activity_id}`;
-                      const io = m.indirect_exposure;
-                      const revenue = m.revenue_exposure?.revenue;
-                      return (
-                        <Fragment key={key}>
-                          <tr {...activatable(() => setExpanded(expanded === key ? null : key), expanded === key)} className="clickable-row">
+                      {filteredResults.map((m) => {
+                        const key = keyOf(m);
+                        const io = m.indirect_exposure;
+                        const revenue = m.revenue_exposure?.revenue;
+                        return (
+                          <tr key={key} {...activatable(() => (selectedKey === key ? closeDetail() : setSelectedKey(key)))} aria-current={selectedKey === key ? "true" : undefined} className="clickable-row">
                             <td>{m.name} {m.ticker && <span className="muted">({m.ticker})</span>}</td>
                             <td>{m.activity_name}</td>
                             <td><VerdictBadge verdict={m.verdict} /></td>
@@ -623,63 +603,82 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                             </td>
                             <td>{m.flagged_for_review ? <ProposedTag /> : ""}</td>
                           </tr>
-                          {expanded === key && (
-                            <tr>
-                              <td colSpan={8} className="detail-cell">
-                                <p><strong>Rationale:</strong> {m.adjudicator_rationale}</p>
-                                {m.calibrated_confidence != null && (
-                                  <p>Confidence: correct {Math.round(m.calibrated_confidence * 10)} in 10 at this level</p>
-                                )}
-                                <p><strong>Citations:</strong></p>
-                                <CitationList citations={m.citations} onOpenSource={setActiveSource} />
-                                {m.revenue_exposure && (
-                                  <>
-                                    <p><strong>Revenue/CapEx exposure:</strong></p>
-                                    <ul>
-                                      <li>
-                                        Revenue: {m.revenue_exposure.revenue.value_pct != null ? `${(m.revenue_exposure.revenue.value_pct * 100).toFixed(1)}%` : "unresolved"}
-                                        {" "}({m.revenue_exposure.revenue.source})
-                                        {m.revenue_exposure.revenue.matched_catalogue_labels.length > 0 &&
-                                          ` — ${m.revenue_exposure.revenue.matched_catalogue_labels.join(", ")}`}
-                                      </li>
-                                      <li>
-                                        CapEx: {m.revenue_exposure.capex.value_pct != null ? `${(m.revenue_exposure.capex.value_pct * 100).toFixed(1)}%` : "unresolved"}
-                                        {" "}({m.revenue_exposure.capex.source})
-                                        {m.revenue_exposure.capex.matched_catalogue_labels.length > 0 &&
-                                          ` — ${m.revenue_exposure.capex.matched_catalogue_labels.join(", ")}`}
-                                      </li>
-                                      <li className="muted">Sector-relevant to this company: {m.revenue_exposure.sector_relevant ? "yes" : "no"}</li>
-                                    </ul>
-                                  </>
-                                )}
-                                {io && (
-                                  <>
-                                    <p>
-                                      <strong>Indirect (structural) exposure:</strong> {io.isic_label ?? io.isic_code}{" "}
-                                      {io.core_sector && <span className="badge badge-high">core sector</span>}
-                                    </p>
-                                    <ul>
-                                      <li>Upstream exposure: {(io.upstream_exposure * 100).toFixed(1)}% — share of this industry's total input requirement traceable to the activity's core sectors</li>
-                                      <li>Downstream exposure: {(io.downstream_exposure * 100).toFixed(1)}% — share of this industry's output propagation landing in the activity's core sectors</li>
-                                      <li className="muted">Computed from {io.io_edition}</li>
-                                    </ul>
-                                  </>
-                                )}
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
+                {selected && (
+                  <CompanyDetail match={selected} tab={detailTab} onTab={setDetailTab} onClose={closeDetail} onOpenSource={setActiveSource} sourceOpen={activeSource !== null} />
+                )}
+              </div>
             </SourceSplit>
           )}
+          {results.length > 0 && (
+            <>
+              <div className="toolbar">
+                <button onClick={sendToExtraction} disabled={sendBusy || filteredResults.length === 0}>
+                  Save {companiesWord(new Set(filteredResults.map((m) => m.company_id)).size)} as a universe
+                </button>
+                {sentUniverse && (
+                  <button
+                    disabled={sendBusy}
+                    onClick={() => onSendToArgus?.(sentUniverse.path).catch((err) => setSendStatus(`Failed: ${(err as Error).message}`))}
+                  >
+                    Argus &rarr;
+                  </button>
+                )}
+              </div>
+              {sendStatus && <p className="status-text">{sendStatus}</p>}
+            </>
+          )}
+          <section aria-labelledby="run-quality-heading">
+            <h2 id="run-quality-heading">Run quality</h2>
+            {quality === "missing" && <p className="muted">Not measured on a golden set yet.</p>}
+            {quality === "error" && <p className="error-text">Run quality could not be loaded.</p>}
+            {quality && typeof quality === "object" && (
+              <div className="metric-grid">
+                {([
+                  ["Precision", quality.precision?.toFixed(2)],
+                  ["Recall, core", quality.recall_core?.toFixed(2)],
+                  ["Quotes found in source", quality.quotes_found == null ? null : `${Math.round(quality.quotes_found * 100)}%`],
+                  ["Checked on", `${quality.holdout_companies} holdout companies`],
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="metric-tile">
+                    <span className="metric-tile-label">{label}</span>
+                    <span className="metric-tile-value">{value ?? "n/a"}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+          <h2 className="theme-run-title">{3 + Number(Boolean(theme))}. Run progress</h2>
+          <RunProgress
+            runId={runId}
+            onFinish={() => refreshResults().catch((e) => setError(errorDetail(e)))}
+            onManifest={(m) => {
+              setRiskRunId(m.params?.mode === "risk" ? m.run_id : null);
+              setManifestStatus(m.status);
+            }}
+          />
+          <div className="toolbar">
+            <button onClick={() => refreshResults().catch((e) => setError(errorDetail(e)))}>Refresh results</button>
+            <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>
+              Export CSV
+            </FileLink>
+          </div>
         </section>
       )}
 
+      {runId && riskRunId === runId && <ThemeRiskRegion runId={runId} results={results} />}
       {runId && <ThemeLayersTable runId={runId} results={results} />}
+
+      {/* One element in both modes, so the form keeps its state when a run starts: a bare open `details` with no summary before a run. */}
+      <details className="theme-definition" data-run={runId ? "" : undefined} open={!runId || formOpen} onToggle={(e) => runId && setFormOpen(e.currentTarget.open)}>
+        <summary hidden={!runId}>{runId ? "Theme definition and run settings" : ""}</summary>
+        {formCards}
+      </details>
+      {!runId && errorLine}
     </div>
   );
 }
