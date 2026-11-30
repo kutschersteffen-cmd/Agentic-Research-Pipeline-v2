@@ -253,3 +253,33 @@ def test_the_flow_points_at_its_run_even_if_the_kept_file_record_fails(client, f
     assert (flow["starting"], flow["run_id"]) == (False, "extraction_launched")
     r = client.post(f"/api/argus/flows/{fid}/start")
     assert (r.status_code, r.json()["detail"]) == (409, "This extraction is already running.")
+
+
+def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, settings):  # argus-target-state AC-61, AC-63
+    from arp.argus.profiles import ProfileSettings, ProfileStore
+
+    quick = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
+             "cost_limit_usd": 1.0, "run_review": False}
+    ProfileStore(settings.postgres_dsn).create("Quick", ProfileSettings(**quick))
+    _choose(client, fid, _schema(settings, released=True), profile="Quick", overrides={"passages_per_field": 5}, evidence_passages=9)
+    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
+    _, req, kwargs = calls[0]
+    used = kwargs["settings"]  # the mode preset (cheap) with the profile's keys on top; they win over evidence_passages
+    assert (used.evidence_max_chunks, used.extraction_group_size, used.llm_model) == (5, 2, "m-1")
+    assert (used.confidence_review_threshold, used.vision_fallback_enabled, used.rerank_enabled) == (0.6, True, False)  # rerank: cheap's
+    assert req.profile_params.settings_profile == "Quick (changed)"
+    assert (req.profile_params.cost_limit_usd, req.profile_params.run_review) == (1.0, False)
+
+
+def test_a_flow_without_a_profile_starts_as_before(client, fid, calls, settings):
+    _choose(client, fid, _schema(settings, released=True), mode="max")
+    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
+    _, req, kwargs = calls[0]
+    assert (kwargs["settings"].llm_model, kwargs["settings"].rerank_enabled, req.profile_params) == ("claude-opus-5-5", True, None)
+
+
+def test_a_deleted_profile_stops_the_start(client, fid, calls, settings):
+    _choose(client, fid, _schema(settings, released=True), profile="Gone")
+    r = client.post(f"/api/argus/flows/{fid}/start")
+    assert r.status_code == 400 and "Gone" in r.json()["detail"]
+    assert calls == [] and client.get(f"/api/argus/flows/{fid}").json()["starting"] is False

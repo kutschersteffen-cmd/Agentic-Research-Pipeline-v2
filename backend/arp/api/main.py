@@ -22,6 +22,7 @@ from arp.api.routers import (
     agent,
     agent_board,
     argus,
+    argus_profiles,
     ask,
     authority_taxonomy,
     calibration,
@@ -163,6 +164,7 @@ app.include_router(runs.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
+app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])

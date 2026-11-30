@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from arp.argus.profiles import ProfileOverrides
 from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.core.auth import Principal
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
@@ -54,6 +55,9 @@ class FlowSettings(BaseModel):
     mode: Literal["cheap", "normal", "max"] = "normal"
     evidence_passages: int | None = Field(default=None, ge=1, le=50)
     batch: bool = False
+    # step 3's profile (arp/argus/profiles.py) and what this run changed on top of it; with a profile, its keys win over the three above
+    profile: str | None = None
+    overrides: ProfileOverrides = ProfileOverrides()
 
 
 class ArgusFlow(BaseModel):

@@ -569,7 +569,8 @@ async def _extract_company(
 
 
 def create_extraction_run(
-    schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False
+    schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False,
+    extra_params: dict | None = None,
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
@@ -592,6 +593,7 @@ def create_extraction_run(
             "schema_version": f"{registered.schema_id}:v{registered.version}",
             "trial": trial,
             **({"batch": True} if settings.llm_batch else {}),
+            **(extra_params or {}),
         },
         len(companies),
         model=settings.llm_model,

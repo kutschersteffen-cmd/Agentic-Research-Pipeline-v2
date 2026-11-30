@@ -8,6 +8,8 @@ import type { Me } from "../lib/reviewKeys";
 import type {
   ArgusDraft,
   ArgusFlow,
+  ArgusProfile,
+  ArgusProfileSettings,
   FlowProgress,
   WorkbenchResponse,
   CaseStudy,
@@ -641,6 +643,18 @@ export const api = {
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
   patchArgusFlow: (flowId: string, body: Partial<Pick<ArgusFlow, "identity_run_id" | "reporting_year" | "source" | "step" | "schema_choice" | "settings" | "repeat">>) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  // Argus settings profiles (#/argus/settings)
+  listArgusProfiles: () => request<{ profiles: ArgusProfile[] }>("/api/argus/profiles").then((r) => r.profiles),
+  createArgusProfile: (name: string, settings: ArgusProfileSettings) =>
+    request<ArgusProfile>("/api/argus/profiles", { method: "POST", body: JSON.stringify({ name, settings }) }),
+  updateArgusProfile: (name: string, settings: ArgusProfileSettings) =>
+    request<ArgusProfile>(`/api/argus/profiles/${encodeURIComponent(name)}`, { method: "PUT", body: JSON.stringify({ settings }) }),
+  makeArgusProfileDefault: async (name: string): Promise<void> => {
+    await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}/default`, { method: "PUT" }); // 204: no body to parse
+  },
+  deleteArgusProfile: async (name: string): Promise<void> => {
+    await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
+  },
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>
