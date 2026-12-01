@@ -210,6 +210,7 @@
   --shadow-md: 0 0 0 1px #E2E7EE, 0 1px 2px rgb(26 31 44 / 0.05);
   --shadow-lg: 0 12px 32px rgb(26 31 44 / 0.14);
   --fig-ground: #FFFFFF;
+  --brand-apex: #E8914A; /* the logo's apex square: the app's amber, ink wordmark (owner, 2026-12-01) */
 }
 
 * { box-sizing: border-box; }
@@ -3452,7 +3453,6 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 @media (min-width: 761px) {
   :root[data-theme="light"] .start-topbar { background: rgb(255 255 255 / 0.86); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 }
-:root[data-theme="light"] .start-topbar-brand { color: #2B3990; }
 :root[data-theme="light"] .start-topbar-pop, :root[data-theme="light"] .ws-row-more-pop { box-shadow: 0 0 0 1px var(--panel-border), 0 8px 24px rgb(26 31 44 / 0.12); }
 /* Workspace cards: white with a soft edge; the status lights are a ring, not a glow. */
 :root[data-theme="light"] .hub-card { border-color: transparent; box-shadow: var(--shadow-md); }
