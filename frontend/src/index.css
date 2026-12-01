@@ -90,6 +90,11 @@
   --paper-mark: #f6ecd6; /* the paper card's highlight */
   --paper-mark-edge: #85601a;
   --neutral: #939494;
+  /* Status dots and fills (the text colours above are tuned for reading; in light the two differ). */
+  --high-fill: var(--high);
+  --mid-fill: var(--mid);
+  --low-fill: var(--low);
+  --fig-ground: #030304; /* behind a workspace card's drawing */
 
   /* Type scale. Replaces fifteen ad-hoc sizes, nine of which sat between
      0.68 and 0.95rem and read as noise rather than hierarchy. */
@@ -160,6 +165,51 @@
   /* Brand orange (DESIGN.md, The Brand Colour Rule): the logo apex and the landing caption's square only. */
   --brand-apex: #ff6a2b;
   --orb: #ff6a2b;
+}
+
+/* Light theme (docs/superpowers/specs/2026-12-01-light-theme-e.md): the same tokens, light values. Dark stays the
+   default; public/theme-init.js sets data-theme before first paint and the top bar's button switches it. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F5F7FA;
+  --panel: #FFFFFF;
+  --panel-2: #FFFFFF;
+  --well: #EDF1F6;
+  --panel-border: #E2E7EE;
+  --panel-border-strong: #C3CCD9;
+  --field-border: #8A94A8; /* 3:1 on white */
+  --text: #1A1F2C;
+  --muted: #4E586D;
+  --text-2: #3A4255;
+  --accent: #2B3990;
+  --accent-ink: #2B3990;
+  --accent-tint: rgb(43 57 144 / 0.08);
+  --hover-fill: rgb(43 57 144 / 0.08);
+  --sidebar-bg: #FFFFFF;
+  --on-accent: #FFFFFF;
+  --hi: #E8914A; /* amber fill, edge and dot */
+  --await-edge: #E8914A;
+  --hi-ink: #A65A1C; /* amber as text, 4.5:1 on white */
+  --await: rgb(232 145 74 / 0.12);
+  --on-hi: #1A1F2C;
+  --high: #1B7F31;
+  --mid: #8A6D00;
+  --low: #C8281E;
+  --high-fill: #2ECC40;
+  --mid-fill: #EED500;
+  --low-fill: #F2352B;
+  --run: #7F57CF;
+  --neutral: #5F7390;
+  --cat-1: #178B8C;
+  --cat-2: #0B72D8;
+  --cat-3: #687F9C;
+  --cat-4: #7F57CF;
+  --paper: #FFFFFF;
+  --paper-mark: rgb(232 145 74 / 0.22);
+  --paper-mark-edge: #E8914A;
+  --shadow-md: 0 0 0 1px #E2E7EE, 0 1px 2px rgb(26 31 44 / 0.05);
+  --shadow-lg: 0 12px 32px rgb(26 31 44 / 0.14);
+  --fig-ground: #FFFFFF;
 }
 
 * { box-sizing: border-box; }
@@ -1565,6 +1615,8 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 }
 
 /* The five workspace cards: five in a row, three at 1180px and below, two at 760px, one at 480px. */
+/* Each card spans four rows of this grid (figure, name, purpose, status) through subgrid, so the parts of one row
+   of cards start at the same y. */
 .hub-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1180px) { .hub-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .hub-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1584,7 +1636,8 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 .hub-card-run { box-shadow: 0 0 44px -18px var(--run); }
 .hub-card-await { border-color: var(--await-edge); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--await-edge) 55%, transparent), 0 0 40px -12px var(--hi); }
 /* The figure: the workspace's drawing on near-black, a soft glow behind it in the status colour. */
-.hub-card-fig { position: relative; display: block; height: 200px; border-bottom: 1px solid var(--panel-border); background: radial-gradient(60% 70% at 50% 62%, var(--fig-glow, rgb(255 255 255 / 0.05)), transparent 70%), #030304; }
+.hub-cards .hub-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+.hub-card-fig { position: relative; display: block; height: 200px; border-bottom: 1px solid var(--panel-border); background: radial-gradient(60% 70% at 50% 62%, var(--fig-glow, rgb(255 255 255 / 0.05)), transparent 70%), var(--fig-ground); }
 .hub-card-run .hub-card-fig { --fig-glow: color-mix(in srgb, var(--run) 13%, transparent); }
 .hub-card-await .hub-card-fig { --fig-glow: color-mix(in srgb, var(--hi) 13%, transparent); }
 .hub-card-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -1613,10 +1666,12 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 .ws-drawing .ws-extra { fill: color-mix(in srgb, var(--run) 10%, transparent); stroke: var(--run); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--run) 90%, transparent)); }
 .ws-drawing .ws-extra.ws-dash { fill: none; stroke-dasharray: 3 3; filter: none; }
 .hub-card-body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 16px 18px 18px; }
+.hub-cards .hub-card-body { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 10px; }
 .hub-card-name { font-size: 1.25rem; font-weight: 500; line-height: 1.2; letter-spacing: var(--track-title); }
 .hub-card-purpose { color: var(--text-2); line-height: 1.4; font-size: var(--text-sm); }
 /* The status: the word, the detail to its right in mono, then the rail. */
 .hub-card-status { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: var(--s-1); font-size: 13px; font-weight: 500; }
+.hub-cards .hub-card-status { margin-top: 0; }
 .hub-card-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; min-width: 0; }
 .hub-card-line > :first-child { white-space: nowrap; }
 .hub-card-line .hub-status-detail { max-width: 100%; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-xs); }
@@ -2688,7 +2743,7 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 }
 .start-topbar-brand { display: flex; color: var(--text); justify-self: start; }
 .start-topbar-lockup { height: 28px; width: auto; display: block; }
-.start-topbar-search, .start-topbar-ask, .start-topbar-me { margin: 0; font: inherit; cursor: pointer; }
+.start-topbar-search, .start-topbar-ask, .start-topbar-me, .start-topbar-theme { margin: 0; font: inherit; cursor: pointer; }
 .start-topbar-search { display: flex; align-items: center; gap: var(--s-2); width: 100%; height: 36px; padding: 0 var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font-size: var(--text-sm); text-align: left; }
 .start-topbar-search-label { flex: 1; }
 .start-topbar-search:hover:not(:disabled), .start-topbar-ask:hover:not(:disabled) { background: var(--hover-fill); color: var(--text); }
@@ -2701,7 +2756,8 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .start-topbar-nav .nav-count { margin-left: 0; }
 .start-topbar-user { position: relative; }
 .start-topbar-me { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--panel-border); border-radius: var(--r-pill); background: var(--panel); color: var(--text); }
-.start-topbar-me:hover:not(:disabled) { background: var(--hover-fill); }
+.start-topbar-me:hover:not(:disabled), .start-topbar-theme:hover:not(:disabled) { background: var(--hover-fill); }
+.start-topbar-theme { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--panel-border); border-radius: var(--r-pill); background: transparent; color: var(--text); }
 .start-topbar-avatar { font-size: var(--text-sm); font-weight: 600; }
 .start-topbar-pop { position: absolute; right: 0; top: 46px; z-index: 60; display: grid; gap: var(--s-3); width: 300px; max-width: calc(100vw - 32px); padding: var(--s-4); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); box-shadow: var(--shadow-md); overflow-wrap: anywhere; }
 .start-topbar-pop[hidden] { display: none; }
@@ -2761,7 +2817,8 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
   .start-topbar-search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Thumb-sized controls on a phone. */
   .start-topbar-search, .start-topbar-ask, .start-topbar-nav > a, .start-topbar-spaces-btn { min-height: 44px; }
-  .start-topbar-me { width: 44px; height: 44px; }
+  .start-topbar-me, .start-topbar-theme { width: 44px; height: 44px; }
+  .start-topbar-theme { order: 3; }
   .ws-row { padding: 0 max(var(--s-4), env(safe-area-inset-right, 0px)) 0 max(var(--s-4), env(safe-area-inset-left, 0px)); }
   /* Wrap instead of scrolling sideways inside the strip, so every screen stays in view. */
   .ws-row { flex-wrap: wrap; height: auto; overflow-x: visible; column-gap: var(--s-4); row-gap: 0; }
@@ -3389,3 +3446,32 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
 .argus-run-walk td, .argus-run-walk th { white-space: nowrap; }
 .argus-run-steps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); list-style: none; margin: var(--s-2) 0; padding: 0; }
+
+/* Light theme, the rules that cannot be a token. */
+:root[data-theme="light"] .start-topbar { background: #FFFFFF; border-bottom-color: #E2E7EE; }
+@media (min-width: 761px) {
+  :root[data-theme="light"] .start-topbar { background: rgb(255 255 255 / 0.86); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+}
+:root[data-theme="light"] .start-topbar-brand { color: #2B3990; }
+:root[data-theme="light"] .start-topbar-pop, :root[data-theme="light"] .ws-row-more-pop { box-shadow: 0 0 0 1px var(--panel-border), 0 8px 24px rgb(26 31 44 / 0.12); }
+/* Workspace cards: white with a soft edge; the status lights are a ring, not a glow. */
+:root[data-theme="light"] .hub-card { border-color: transparent; box-shadow: var(--shadow-md); }
+:root[data-theme="light"] .hub-card-run { box-shadow: var(--shadow-md), inset 0 0 0 1px var(--run); }
+:root[data-theme="light"] .hub-card-await { border-color: transparent; box-shadow: inset 0 0 0 1px var(--await-edge), 0 1px 2px rgb(26 31 44 / 0.05); }
+:root[data-theme="light"] .hub-card-fig { background: none; border-bottom-color: #E3E8EF; }
+:root[data-theme="light"] .hub-rail [data-seg="wait"]::after { background: repeating-linear-gradient(90deg, transparent 0 6px, rgb(255 255 255 / 0.5) 6px 8px); }
+/* Workspace drawings in light: the same shapes, pale faces; only the status part carries colour. */
+:root[data-theme="light"] .ws-g-face-0 { stop-color: #FFFFFF; }
+:root[data-theme="light"] .ws-g-face-1 { stop-color: #E6EBF2; }
+:root[data-theme="light"] .ws-g-top-0 { stop-color: #F7F9FC; }
+:root[data-theme="light"] .ws-g-top-1 { stop-color: #DCE3EE; }
+:root[data-theme="light"] .ws-g-wait-0 { stop-color: #FDEBDC; }
+:root[data-theme="light"] .ws-g-wait-1 { stop-color: #F6C9A2; }
+:root[data-theme="light"] .ws-g-now-0 { stop-color: #E4E1F6; }
+:root[data-theme="light"] .ws-g-now-1 { stop-color: #C9C1EC; }
+:root[data-theme="light"] .ws-drawing .ws-face, :root[data-theme="light"] .ws-drawing .ws-top, :root[data-theme="light"] .ws-drawing .ws-detail { stroke: #C3CCD9; }
+:root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
+:root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }
+:root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
+/* The Orb is drawn light-on-black and blended with `lighten`: on a light page it stays a dark sphere. */
+:root[data-theme="light"] .orb { border-radius: 50%; background: #090D12; overflow: hidden; }
