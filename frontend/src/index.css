@@ -3473,5 +3473,6 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
 :root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }
 :root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
-/* The Orb is drawn light-on-black and blended with `lighten`: on a light page it stays a dark sphere. */
-:root[data-theme="light"] .orb { border-radius: 50%; background: #090D12; overflow: hidden; }
+/* The Orb is drawn light-on-black. On a light page it is inverted (dark lines on white, hue turned back) and
+   multiplied into the page, so it reads as a line drawing on the paper. */
+:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; }
