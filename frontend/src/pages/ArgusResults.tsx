@@ -252,14 +252,17 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
         </p>
       )}
       {transitionPlan && indicators && records.length > 0 && (
-        <ul className="argus-walk-talk" aria-label="Indicators by company">
-          {records.map((r) => (
-            <li key={r.company_id}>
-              <span className="argus-walk-talk-name">{r.name}</span>
-              <span className="argus-walk-talk-line">{walkTalkLine(r, indicators)}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="argus-walk-talk-caption">Disclosure per company (of {indicators.length} indicators)</p>
+          <ul className="argus-walk-talk" aria-label="Indicators by company">
+            {records.map((r) => (
+              <li key={r.company_id}>
+                <span className="argus-walk-talk-name">{r.name}</span>
+                <span className="argus-walk-talk-line">{walkTalkLine(r, indicators)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <SourceSplit className="argus-results-split" source={source} onClose={() => { setSource(null); setSelected(null); }}>
           <div className="table-wrap">

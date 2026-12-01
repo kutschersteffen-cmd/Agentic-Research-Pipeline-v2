@@ -241,7 +241,8 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .argus-ledger tr[aria-selected="true"] td { background: var(--accent-tint); }
 
 /* Step 5, transition plans: disclosed indicators per company as a quiet two-column list. */
-.argus-walk-talk { max-width: 44rem; margin: var(--s-3) 0 var(--s-4); padding: 0; list-style: none; border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
+.argus-walk-talk-caption { margin: var(--s-3) 0 var(--s-1); font: var(--text-xs) var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.argus-walk-talk { max-width: 44rem; margin: 0 0 var(--s-4); padding: 0; list-style: none; border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
 .argus-walk-talk li { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s-1) var(--s-4); align-items: baseline; padding: var(--s-1_5) var(--s-3); font-size: var(--text-sm); }
 .argus-walk-talk li + li { border-top: 1px solid var(--panel-border); }
 .argus-walk-talk-line { font-family: var(--font-mono); color: var(--muted); }
