@@ -28,6 +28,7 @@ from arp.api.run_scheduling import keep_task
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
+from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
@@ -538,7 +539,7 @@ def kept_names(files: list[FlowFile]) -> dict[str, str]:
 
 
 def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store: FlowStore, settings: Settings,
-         view: Viewer) -> ArgusFlowView:
+         view: Viewer, started_from: Literal["Saved universe", "Upload", "Typed"] = "Typed") -> ArgusFlowView:
     if store.get(flow_id) is None:
         raise HTTPException(404, "Extraction not found")
     if len(rows) > MAX_COMPANIES:
@@ -548,6 +549,8 @@ def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store:
     companies = [c for c, _ in registered if c is not None]
 
     def apply(f: ArgusFlow) -> None:
+        if not f.companies:
+            f.started_from = started_from
         add_companies(f, companies)
         f.problems.update({c.company_id: why for c, why in registered if c is not None and why and not c.entity_id})
 
@@ -622,7 +625,7 @@ async def upload_companies(
         rows = parse_rows(file.filename or "", data)
     except (ValueError, UnicodeDecodeError) as exc:  # JSONDecodeError is a ValueError
         raise HTTPException(400, f"Could not read the list: {exc}") from exc
-    return _add(flow_id, rows, await ticker_ciks(rows, edgar), store, settings, view)
+    return _add(flow_id, rows, await ticker_ciks(rows, edgar), store, settings, view, "Upload")
 
 
 @router.post("/flows/{flow_id}/companies", dependencies=[Depends(require_role("analyst"))])
@@ -646,4 +649,21 @@ def add_flow_companies(
             raise HTTPException(400, f"Could not read the universe file: {exc}") from exc
     if not rows:
         raise HTTPException(400, "Provide a company or a saved universe.")
-    return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view)  # as edit_company
+    return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view,  # as edit_company
+                "Saved universe" if req.universe_path else "Typed")
+
+
+@router.get("/ledger", dependencies=[Depends(current_user)])
+def search_ledger_companies(q: str = "", run_store: RunStore = Depends(get_run_store)) -> list[LedgerCompany]:
+    # shortcut: reads every extraction run's companies per call; index by company if runs pile up
+    return search_companies(run_store, q)
+
+
+@router.get("/ledger/{company_id}", dependencies=[Depends(current_user)])
+def get_ledger(company_id: str, run_store: RunStore = Depends(get_run_store)) -> Ledger:
+    """One company's approved values by year across all extraction runs (a value counts once a person approved or
+    corrected it, or when it never needed review); the newer run wins a year."""
+    ledger = build_ledger(run_store, company_id)
+    if ledger is None:
+        raise HTTPException(404, "Company not found")
+    return ledger
