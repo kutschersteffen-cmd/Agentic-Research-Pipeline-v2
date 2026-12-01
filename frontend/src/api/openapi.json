@@ -2271,6 +2271,14 @@
       "title": "Message",
       "type": "string"
      },
+     "quick_keys": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Quick Keys",
+      "type": "array"
+     },
      "template": {
       "title": "Template",
       "type": "string"
@@ -11431,6 +11439,46 @@
      "programme_gaps"
     ],
     "title": "Issuer",
+    "type": "object"
+   },
+   "ItemAssistOut": {
+    "properties": {
+     "definition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Definition"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "suggestion": {
+      "enum": [
+       "Approve",
+       "Correct",
+       "Reject"
+      ],
+      "title": "Suggestion",
+      "type": "string"
+     },
+     "template": {
+      "title": "Template",
+      "type": "string"
+     }
+    },
+    "required": [
+     "definition",
+     "suggestion",
+     "message",
+     "template"
+    ],
+    "title": "ItemAssistOut",
     "type": "object"
    },
    "ItemDecisionRequest": {
@@ -31161,9 +31209,10 @@
     ]
    }
   },
-  "/api/argus/runs/{run_id}/review": {
-   "get": {
-    "operationId": "get_run_review_api_argus_runs__run_id__review_get",
+  "/api/argus/runs/{run_id}/items/{item_key}/assist": {
+   "post": {
+    "description": "The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to\nand a sentence about it (the model's, the template when it cannot answer).",
+    "operationId": "item_assist_api_argus_runs__run_id__items__item_key__assist_post",
     "parameters": [
      {
       "in": "path",
@@ -31171,6 +31220,15 @@
       "required": true,
       "schema": {
        "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_key",
+      "required": true,
+      "schema": {
+       "title": "Item Key",
        "type": "string"
       }
      }
@@ -31180,7 +31238,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RunReview"
+         "$ref": "#/components/schemas/ItemAssistOut"
         }
        }
       },
@@ -31197,48 +31255,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Get Run Review",
-    "tags": [
-     "argus"
-    ]
-   },
-   "post": {
-    "description": "Starts the review in the background; read it with GET until its `status` is `done`.",
-    "operationId": "post_run_review_api_argus_runs__run_id__review_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "202": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RunReview"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Run Review",
+    "summary": "Item Assist",
     "tags": [
      "argus"
     ]
@@ -31361,6 +31378,89 @@
      }
     },
     "summary": "Item Search",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/review": {
+   "get": {
+    "operationId": "get_run_review_api_argus_runs__run_id__review_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunReview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run Review",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "Starts the review in the background; read it with GET until its `status` is `done`.",
+    "operationId": "post_run_review_api_argus_runs__run_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunReview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Run Review",
     "tags": [
      "argus"
     ]

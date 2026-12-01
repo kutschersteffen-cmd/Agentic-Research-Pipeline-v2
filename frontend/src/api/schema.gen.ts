@@ -692,21 +692,21 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/argus/runs/{run_id}/review": {
+    "/api/argus/runs/{run_id}/items/{item_key}/assist": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Run Review */
-        get: operations["get_run_review_api_argus_runs__run_id__review_get"];
+        get?: never;
         put?: never;
         /**
-         * Post Run Review
-         * @description Starts the review in the background; read it with GET until its `status` is `done`.
+         * Item Assist
+         * @description The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to
+         *     and a sentence about it (the model's, the template when it cannot answer).
          */
-        post: operations["post_run_review_api_argus_runs__run_id__review_post"];
+        post: operations["item_assist_api_argus_runs__run_id__items__item_key__assist_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -748,6 +748,27 @@ export interface paths {
         get: operations["item_search_api_argus_runs__run_id__items__item_key__search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/runs/{run_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run Review */
+        get: operations["get_run_review_api_argus_runs__run_id__review_get"];
+        put?: never;
+        /**
+         * Post Run Review
+         * @description Starts the review in the background; read it with GET until its `status` is `done`.
+         */
+        post: operations["post_run_review_api_argus_runs__run_id__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9110,6 +9131,11 @@ export interface components {
             issues: number;
             /** Message */
             message: string;
+            /**
+             * Quick Keys
+             * @default []
+             */
+            quick_keys: string[];
             /** Template */
             template: string;
         };
@@ -12417,6 +12443,20 @@ export interface components {
             waci_tco2e_per_eur_m: number | null;
             /** Walk Talk Gap */
             walk_talk_gap: number;
+        };
+        /** ItemAssistOut */
+        ItemAssistOut: {
+            /** Definition */
+            definition: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Suggestion
+             * @enum {string}
+             */
+            suggestion: "Approve" | "Correct" | "Reject";
+            /** Template */
+            template: string;
         };
         /** ItemDecisionRequest */
         ItemDecisionRequest: {
@@ -20142,12 +20182,13 @@ export interface operations {
             };
         };
     };
-    get_run_review_api_argus_runs__run_id__review_get: {
+    item_assist_api_argus_runs__run_id__items__item_key__assist_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 run_id: string;
+                item_key: string;
             };
             cookie?: never;
         };
@@ -20159,38 +20200,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunReview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_run_review_api_argus_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunReview"];
+                    "application/json": components["schemas"]["ItemAssistOut"];
                 };
             };
             /** @description Validation Error */
@@ -20258,6 +20268,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_review_api_argus_runs__run_id__review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_run_review_api_argus_runs__run_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReview"];
                 };
             };
             /** @description Validation Error */
