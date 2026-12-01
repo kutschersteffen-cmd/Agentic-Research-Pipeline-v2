@@ -46,7 +46,7 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
   const go = continueFilesLabel(flow.files);
   const real = flow.files.filter((f) => !f.duplicate_of);
   const uploaded = new Map<string, FlowFile[]>();
-  for (const f of real) if (f.source === "upload") uploaded.set(f.company_id, [...(uploaded.get(f.company_id) ?? []), f]);
+  for (const f of real) if (f.source === "upload" && f.state !== "removed") uploaded.set(f.company_id, [...(uploaded.get(f.company_id) ?? []), f]);
   const rawUrl = (f: FlowFile) => api.documentRawUrl(f.company_id, f.doc_type, f.filename);
 
   return (
@@ -121,7 +121,7 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
                       <span className="argus-upload-co">{c.name}</span>
                       <span className={mine.length ? "argus-upload-file" : "argus-upload-file muted"}>
                         <i className={mine.length ? "argus-upload-dot argus-upload-dot-ok" : "argus-upload-dot"} aria-hidden="true" />
-                        {mine.length ? <span className="argus-upload-name">{mine.map((f) => f.filename).join(", ")}</span> : "No file yet"}
+                        {mine.length ? <span className="argus-upload-name" title={mine.map((f) => f.filename).join(", ")}>{mine.map((f) => f.filename).join(", ")}</span> : "No file yet"}
                       </span>
                       <button
                         type="button"
