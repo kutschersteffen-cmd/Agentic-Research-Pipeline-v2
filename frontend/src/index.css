@@ -2098,6 +2098,9 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-docs-main { flex: 1 1 auto; min-width: 0; }
 .argus-ask, .argus-ask-first { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
 .argus-ask > *, .argus-ask-first > * { margin: 0; }
+.argus-ask-row { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
+.argus-ask-row > .argus-ask { flex: 1 1 320px; min-width: 0; }
+.argus-ask-row > .argus-ask-first { flex: 0 1 360px; }
 .argus-ask { grid-template-columns: minmax(0, 1fr); }
 .argus-ask .row-actions { justify-content: flex-start; flex-wrap: wrap; white-space: normal; }
 .argus-ask-head { font-size: var(--text-base); display: flex; gap: var(--s-2); align-items: baseline; }

@@ -172,12 +172,6 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
         )
       ) : (
         <>
-          <CompanyPicker
-            busy={busy}
-            onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
-            onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
-            onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
-          />
           <AskArpCard
             flowId={flow.flow_id}
             step={1}
@@ -187,6 +181,12 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
               const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
               if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id });
             }}
+          />
+          <CompanyPicker
+            busy={busy}
+            onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
+            onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+            onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
           />
           <div className="table-wrap">
             <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
