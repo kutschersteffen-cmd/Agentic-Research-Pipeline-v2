@@ -1507,6 +1507,16 @@
       "title": "Decisions",
       "type": "object"
      },
+     "desk_chat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeskOrigin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "discovery_run_id": {
       "anyOf": [
        {
@@ -1709,6 +1719,16 @@
       "default": {},
       "title": "Decisions",
       "type": "object"
+     },
+     "desk_chat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeskOrigin"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "discovery": {
       "anyOf": [
@@ -7363,6 +7383,68 @@
     "title": "DeskCompany",
     "type": "object"
    },
+   "DeskField": {
+    "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/FieldDataType",
+      "default": "number"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name"
+    ],
+    "title": "DeskField",
+    "type": "object"
+   },
+   "DeskOrigin": {
+    "description": "The Research Desk chat a flow was started from, and how many fields it took over from that answer.",
+    "properties": {
+     "chat_id": {
+      "title": "Chat Id",
+      "type": "integer"
+     },
+     "fields": {
+      "title": "Fields",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chat_id",
+     "title",
+     "fields"
+    ],
+    "title": "DeskOrigin",
+    "type": "object"
+   },
    "DeskScopeIn": {
     "properties": {
      "items": {
@@ -10399,6 +10481,28 @@
      "companies"
     ],
     "title": "FromCompaniesRequest",
+    "type": "object"
+   },
+   "FromDesk": {
+    "properties": {
+     "chat_id": {
+      "title": "Chat Id",
+      "type": "integer"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/DeskField"
+      },
+      "minItems": 1,
+      "title": "Fields",
+      "type": "array"
+     }
+    },
+    "required": [
+     "chat_id",
+     "fields"
+    ],
+    "title": "FromDesk",
     "type": "object"
    },
    "GicsMatch": {
@@ -29953,6 +30057,48 @@
      }
     },
     "summary": "Create Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/from-desk": {
+   "post": {
+    "description": "A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the\nchat, with the fields of that answer. Only the chat's owner can hand it over.",
+    "operationId": "flow_from_desk_api_argus_flows_from_desk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FromDesk"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Flow From Desk",
     "tags": [
      "argus"
     ]

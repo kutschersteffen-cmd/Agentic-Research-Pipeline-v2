@@ -31,7 +31,7 @@ from arp.argus.assist import AssistAction
 from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
-from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
+from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
 from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
@@ -42,7 +42,8 @@ from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
-from arp.db.fields import SchemaRegistry
+from arp.db import models as db_models
+from arp.db.fields import FieldVersionError, SchemaRegistry
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
@@ -63,6 +64,7 @@ from arp.orchestration.resume import NotResumable, check_resumable, resume_run
 from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
+from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
@@ -249,6 +251,55 @@ def create_flow(
     principal: Principal = Depends(require_role("analyst")), store: FlowStore = Depends(get_flow_store), view: Viewer = Depends(),
 ) -> ArgusFlowView:
     return view(store.create(principal))
+
+
+class DeskField(BaseModel):
+    field_id: str
+    name: str
+    description: str = ""
+    type: FieldDataType = FieldDataType.NUMBER
+    unit: str | None = None
+
+
+class FromDesk(BaseModel):
+    chat_id: int
+    fields: list[DeskField] = Field(min_length=1)
+
+
+@router.post("/flows/from-desk", status_code=201)
+def flow_from_desk(
+    req: FromDesk, principal: Principal = Depends(require_role("analyst")), store: FlowStore = Depends(get_flow_store),
+    settings: Settings = Depends(settings_dep), view: Viewer = Depends(),
+) -> ArgusFlowView:
+    """A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the
+    chat, with the fields of that answer. Only the chat's owner can hand it over."""
+    dsn = require_dsn(settings)
+    with transaction(dsn) as session:
+        chat = session.get(db_models.DeskChat, req.chat_id)
+        if chat is None or chat.owner_id != principal.user_id:
+            raise HTTPException(404, "Chat not found")
+        title = chat.title
+
+    def schema(keep_ids: bool) -> DataPointSchema:
+        return DataPointSchema(name=title, fields=[
+            FieldDefinition(**({"field_id": f.field_id} if keep_ids else {}), name=f.name, description=f.description, data_type=f.type, unit=f.unit,
+                            extraction_instructions=f.description or f"Find {f.name} in the report.")
+            for f in req.fields])
+
+    registry = SchemaRegistry(dsn)
+    try:
+        saved = registry.save(schema(True))
+    except FieldVersionError:  # an id the registry already holds with other content: the fields get ids of their own
+        saved = registry.save(schema(False))
+    released = registry.release(saved.schema_id, saved.version, principal.user_id)
+    flow = store.create(principal)
+
+    def start(f: ArgusFlow) -> None:
+        f.started_from = "Research Desk"
+        f.schema_choice = SchemaChoice(schema_id=released.schema_id, version=released.version)
+        f.desk_chat = DeskOrigin(chat_id=req.chat_id, title=title, fields=len(req.fields))
+
+    return view(store.update(flow.flow_id, start))
 
 
 @router.delete("/flows/{flow_id}", status_code=204, dependencies=[Depends(require_role("analyst"))])

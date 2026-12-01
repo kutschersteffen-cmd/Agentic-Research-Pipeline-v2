@@ -320,6 +320,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/from-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Flow From Desk
+         * @description A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the
+         *     chat, with the fields of that answer. Only the chat's owner can hand it over.
+         */
+        post: operations["flow_from_desk_api_argus_flows_from_desk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}": {
         parameters: {
             query?: never;
@@ -8789,6 +8810,7 @@ export interface components {
             decisions: {
                 [key: string]: "kept" | "removed";
             };
+            desk_chat?: components["schemas"]["DeskOrigin"] | null;
             /** Discovery Run Id */
             discovery_run_id?: string | null;
             /** Flow Id */
@@ -8872,6 +8894,7 @@ export interface components {
             decisions: {
                 [key: string]: "kept" | "removed";
             };
+            desk_chat?: components["schemas"]["DeskOrigin"] | null;
             discovery?: components["schemas"]["DiscoveryStatus"] | null;
             /** Discovery Run Id */
             discovery_run_id?: string | null;
@@ -10974,6 +10997,34 @@ export interface components {
             /** Xbrl Last Year */
             xbrl_last_year: number | null;
         };
+        /** DeskField */
+        DeskField: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** @default number */
+            type: components["schemas"]["FieldDataType"];
+            /** Unit */
+            unit?: string | null;
+        };
+        /**
+         * DeskOrigin
+         * @description The Research Desk chat a flow was started from, and how many fields it took over from that answer.
+         */
+        DeskOrigin: {
+            /** Chat Id */
+            chat_id: number;
+            /** Fields */
+            fields: number;
+            /** Title */
+            title: string;
+        };
         /** DeskScopeIn */
         DeskScopeIn: {
             /** Items */
@@ -12007,6 +12058,13 @@ export interface components {
              * @default derived
              */
             name: string;
+        };
+        /** FromDesk */
+        FromDesk: {
+            /** Chat Id */
+            chat_id: number;
+            /** Fields */
+            fields: components["schemas"]["DeskField"][];
         };
         /**
          * GicsMatch
@@ -19310,6 +19368,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+        };
+    };
+    flow_from_desk_api_argus_flows_from_desk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromDesk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
