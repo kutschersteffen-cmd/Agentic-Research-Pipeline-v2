@@ -45,6 +45,8 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
   };
   const go = continueFilesLabel(flow.files);
   const real = flow.files.filter((f) => !f.duplicate_of);
+  const uploaded = new Map<string, FlowFile[]>();
+  for (const f of real) if (f.source === "upload" && f.state !== "removed") uploaded.set(f.company_id, [...(uploaded.get(f.company_id) ?? []), f]);
   const rawUrl = (f: FlowFile) => api.documentRawUrl(f.company_id, f.doc_type, f.filename);
 
   return (
@@ -98,30 +100,56 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
           )}
           {flow.source === "upload" && (
             <div className="argus-uploads">
-              <label className="field-label">
-                Type
-                <select id="argus-upload-type" value={docType} onChange={(e) => setDocType(e.target.value)}>
-                  {DOC_TYPES.map(([v, l]) => (
-                    <option key={v} value={v}>{l}</option>
-                  ))}
-                </select>
-              </label>
-              {flow.companies.map((c) => (
-                <label key={c.company_id} className="field-label">
-                  {c.name}
-                  <input
-                    id={`argus-upload-${c.company_id}`}
-                    type="file"
-                    accept=".pdf,.html,.htm,.txt,.xlsx"
-                    disabled={busy}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) act(() => api.uploadFlowDocument(id, c.company_id, docType, file));
-                    }}
-                  />
+              <div className="argus-uploads-bar">
+                <label className="field-label">
+                  Type
+                  <select id="argus-upload-type" value={docType} onChange={(e) => setDocType(e.target.value)}>
+                    {DOC_TYPES.map(([v, l]) => (
+                      <option key={v} value={v}>{l}</option>
+                    ))}
+                  </select>
                 </label>
-              ))}
+                <span className="muted argus-uploads-count" role="status">
+                  {uploaded.size} of {flow.companies.length} companies have a file
+                </span>
+              </div>
+              <ul className="argus-upload-rows" aria-label="Upload a file per company">
+                {flow.companies.map((c) => {
+                  const mine = uploaded.get(c.company_id) ?? [];
+                  return (
+                    <li key={c.company_id} className="argus-upload-row">
+                      <span className="argus-upload-co">{c.name}</span>
+                      <span className={mine.length ? "argus-upload-file" : "argus-upload-file muted"}>
+                        <i className={mine.length ? "argus-upload-dot argus-upload-dot-ok" : "argus-upload-dot"} aria-hidden="true" />
+                        {mine.length ? <span className="argus-upload-name" title={mine.map((f) => f.filename).join(", ")}>{mine.map((f) => f.filename).join(", ")}</span> : "No file yet"}
+                      </span>
+                      <button
+                        type="button"
+                        className={mine.length ? "link-button" : "secondary"}
+                        disabled={busy}
+                        aria-label={`${mine.length ? "Add another" : "Add file"} for ${c.name}`}
+                        onClick={() => document.getElementById(`argus-upload-${c.company_id}`)?.click()}
+                      >
+                        {mine.length ? "Add another" : "Add file"}
+                      </button>
+                      <input
+                        id={`argus-upload-${c.company_id}`}
+                        className="visually-hidden"
+                        aria-label={c.name}
+                        tabIndex={-1}
+                        type="file"
+                        accept=".pdf,.html,.htm,.txt,.xlsx"
+                        disabled={busy}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) act(() => api.uploadFlowDocument(id, c.company_id, docType, file));
+                        }}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
         </section>
