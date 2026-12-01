@@ -83,8 +83,8 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    questions`; once the owner answered, the intake session sends `GO` or `REJECT`. `REJECT`: close the
    card with the reason and start nothing.
 1. **Spec:** *"Brainstorm and write a spec for: <feature>. Intake scope: <GO paragraph>, risk <intake risk>, size <intake size>. Follow `.claude/CLAUDE.md` (superpowers
-   brainstorming, then the `grilling` and `domain-modeling` skills to sharpen it and update `GLOSSARY.md`
-   and `docs/adr/`, an `## Acceptance` table per `docs/superpowers/ACCEPTANCE_TEMPLATE.md`, spec-critic).
+   brainstorming, then the `grilling` and `domain-modeling` skills to sharpen it; put the `GLOSSARY.md` and
+   `docs/adr/` changes it calls for in the spec's `## Glossary and decisions` section, not in the PR, an `## Acceptance` table per `docs/superpowers/ACCEPTANCE_TEMPLATE.md`, spec-critic).
    Two readers use this spec and neither can ask you anything: a test writer who turns its rows into
    hidden tests, and a builder who never sees those tests. Aim high before you cut: first describe
    what the user can do afterwards that they cannot do today, then sketch three versions (safe,
@@ -143,11 +143,11 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      sha>` copied from the matrix, then `ID | Verdict | Why` per row, last line `Verdict: pass` or
      `Verdict: fail`. Then send `<slug> evidence: pass|fail <short sha>` to session `<dispatcher id>`
      with `send_message`."*
-   **Model by stage** (`create_session` `model`, owner's rule): builders `claude-sonnet-5-5` with `effort: high`;
+   **Model by stage** (`create_session` `model`, owner's rule): the implement stage (3) `claude-sonnet-5-5` with `effort: high`;
    every reviewer (code, security, UI, evidence) and the evaluator `claude-opus-5-5` with `effort: high`.
-   The rest keeps its default: intake `sonnet`, spec `fable`, hidden tests and regression `claude-opus-5-5`
+   Intake stays `sonnet` and spec `fable`; hidden tests and regression run on `claude-opus-5-5`
    with `effort: high`. If `effort` is refused, start without it and say so once.
-   A reviewer never runs on the builder's model.
+   A reviewer never runs on the implement stage's model.
 5. **Merge gate:** nothing to start. If a review comment the PR's paths require is missing, tell the
    owner `waiting: <review name>`. **Auto-merge** ([`AUTO-MERGE.md`](AUTO-MERGE.md)) a `risk:low` or
    `risk:normal` PR once every gate there is clean (its `Spec:` and `Rows:` lines must match the spec and slice
