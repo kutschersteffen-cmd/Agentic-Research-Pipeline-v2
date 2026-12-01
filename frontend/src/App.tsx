@@ -280,6 +280,8 @@ function App() {
       />
       {/* A company page belongs to Plan Analysis in the workspace row. */}
       <WorkspaceRow hash={location.pathname.startsWith("/transition/company/") ? "#/transition/plans" : `#${location.pathname}`} />
+      {/* the Research Desk is an R&D Lab screen, and still a tab of the Argus row */}
+      {location.pathname.startsWith("/argus/desk") && <WorkspaceRow argus hash={`#${location.pathname}`} />}
       {paletteOpen && (
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}

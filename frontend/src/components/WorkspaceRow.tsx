@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ARGUS_TABS, argusTab } from "../lib/argusNav";
 import { HUBS } from "../lib/nav";
 import { WORKSPACES, moreLinks, rowLinks, workspaceOfRoute } from "../lib/processes";
 import { useDisclosure } from "../lib/useDisclosure";
@@ -6,7 +7,7 @@ import { useDisclosure } from "../lib/useDisclosure";
 const isAt = (hash: string, href: string) => hash === href || hash.startsWith(href + "/");
 
 /** Under the top bar inside a workspace: where you are, and the workspace's screens one click away. */
-export function WorkspaceRow({ hash: at0 }: { hash: string }) {
+export function WorkspaceRow({ hash: at0, argus = false }: { hash: string; argus?: boolean }) {
   // A hub's other tabs count as its first tab (#/emergingThemes is part of Themes).
   const hub = HUBS.find((h) => h.tabs.slice(1).some(([t]) => isAt(at0, `#/${t}`)));
   const hash = hub ? `#/${hub.tabs[0][0]}` : at0;
@@ -15,6 +16,20 @@ export function WorkspaceRow({ hash: at0 }: { hash: string }) {
   const more = useDisclosure();
   // The row scrolls sideways on a phone, so the menu is placed in the viewport, not inside the row.
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  if (argus || w?.id === "argus") {
+    // Argus has its own tab row (Overview … Extraction settings) in place of the generic one; it scrolls sideways on a phone
+    const [seg, ...params] = at0.replace(/^#\//, "").split("/");
+    const tab = argusTab(seg, params);
+    return (
+      <nav className="ws-row ws-row-argus" aria-label="Argus">
+        {ARGUS_TABS.map((t) => (
+          <a key={t.id} href={t.href} className={t.id === "overview" ? "ws-row-name" : undefined} aria-current={t.id === tab ? "page" : undefined}>
+            {t.label}
+          </a>
+        ))}
+      </nav>
+    );
+  }
   if (!w) return null;
   const links = rowLinks(w);
   const extra = moreLinks(w);

@@ -49,7 +49,7 @@ def _names(page):
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
     bar = page.get_by_role("navigation", name="Steps").get_by_role("listitem")
-    assert [i.inner_text() for i in bar.all()] == ["1 Companies", "2 Documents", "3 Schema", "4 Extract", "5 Results"]
+    assert [i.inner_text() for i in bar.all()] == ["1 Companies", "2 Documents", "3 Fields and settings", "4 Extract", "5 Review"]
     assert bar.nth(0).get_attribute("aria-current") == "step"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0

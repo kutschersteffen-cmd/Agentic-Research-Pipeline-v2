@@ -95,11 +95,11 @@ def test_the_step_bar_links_results_once_the_run_ends(page, store):  # AC-107
     fid = _flow(run_id, 4)
     page.goto(f"{URL}/#/argus/{fid}/4")
     steps = page.get_by_role("navigation", name="Steps")
-    steps.get_by_text("5 Results").wait_for()
-    assert steps.get_by_role("link", name="5 Results").count() == 0
+    steps.get_by_text("5 Review").wait_for()
+    assert steps.get_by_role("link", name="5 Review").count() == 0
     m = store.load_manifest(run_id)
     store.save_manifest(m.model_copy(update={"status": JobStatus.COMPLETED, "completed_count": 1}))
-    steps.get_by_role("link", name="5 Results").wait_for()  # no reload
+    steps.get_by_role("link", name="5 Review").wait_for()  # no reload
 
 
 def test_stop_reads_stopping_and_says_what_happens(page, store):  # AC-108, AC-109
