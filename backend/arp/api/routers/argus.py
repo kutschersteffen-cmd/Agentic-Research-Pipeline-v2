@@ -58,6 +58,7 @@ from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
 from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
+from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
 from arp.storage.document_store import DocumentContentStore
@@ -134,6 +135,14 @@ class AssistOut(BaseModel):
     template: str
     issues: int
     actions: list[AssistAction]
+    quick_keys: list[str] = []  # step 5: the open values that only need a yes, by item key
+
+
+class ItemAssistOut(BaseModel):
+    definition: str | None
+    suggestion: Literal["Approve", "Correct", "Reject"]
+    message: str
+    template: str
 
 
 class Viewer:
@@ -339,9 +348,25 @@ async def flow_assist(
         card = assist_cards.step_two(seen.rows, seen.files)
     else:
         items = list_open_items(run_store, principal, run_id=flow.run_id) if flow.run_id else []
-        card = assist_cards.step_five([i.payload.get("field") or {} for i in items if i.kind == "value"])
+        values = [i for i in items if i.kind == "value"]
+        card = assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.key for i in values])
     message = card.template if req.step == 5 or not card.issues else await assist_message(settings, card.facts, card.template)
-    return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions)
+    return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions, quick_keys=card.facts.get("keys", []))
+
+
+@router.post("/runs/{run_id}/items/{item_key}/assist", dependencies=[Depends(require_role("analyst"))])
+async def item_assist(
+    run_id: str, item_key: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep), content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> ItemAssistOut:
+    """The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to
+    and a sentence about it (the model's, the template when it cannot answer)."""
+    bundle = await run_in_threadpool(build_context, run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
+    if bundle is None:
+        raise HTTPException(404, "Review item not found")
+    card = assist_cards.item_card(bundle)
+    return ItemAssistOut(definition=card.definition, suggestion=card.suggestion, template=card.template,
+                         message=await assist_message(settings, card.facts, card.template))
 
 
 @router.post("/flows/{flow_id}/documents/upload", dependencies=[Depends(require_role("analyst"))])

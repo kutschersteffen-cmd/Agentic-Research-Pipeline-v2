@@ -164,7 +164,7 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : step === 4 || step === 5 ? (
         flow.run_id ? (
-          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} title={title} /> : <ArgusResults flow={flow} />
+          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} title={title} /> : <ArgusResults flow={flow} title={title} />
         ) : (
           <p>
             Nothing has started yet. <a href={flowHref(flow.flow_id, 3)}>Back to 3 {STEPS[2]}</a>

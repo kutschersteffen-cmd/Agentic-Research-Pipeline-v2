@@ -11,6 +11,7 @@ import type {
   ArgusProfile,
   ArgusProfileSettings,
   FlowAssist,
+  ItemAssist,
   RunLogEvent,
   FlowProgress,
   RunReview,
@@ -673,6 +674,8 @@ export const api = {
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
   flowAssist: (flowId: string, step: 1 | 2 | 5) =>
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify({ step }) }),
+  itemAssist: (runId: string, itemKey: string) =>
+    request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
   uploadFlowDocument: (flowId: string, companyId: string, docType: string, file: File) => {
     const form = new FormData();
     form.append("company_id", companyId);

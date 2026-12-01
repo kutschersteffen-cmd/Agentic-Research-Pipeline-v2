@@ -3366,3 +3366,5 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-log { margin-top: var(--s-6); display: grid; gap: var(--s-2); }
 .argus-log > * { margin: 0; }
 .argus-log-list { margin: 0; padding: 0; list-style: none; max-height: 18rem; overflow-y: auto; font-size: var(--text-sm); display: grid; gap: var(--s-1); }
+.argus-kicker { font-size: var(--text-xs); letter-spacing: 0.06em; color: var(--muted); }
+.argus-item-ask input { width: 100%; }

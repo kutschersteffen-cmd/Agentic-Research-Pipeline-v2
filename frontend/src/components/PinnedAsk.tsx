@@ -8,12 +8,18 @@ import { AskCard } from "./AskCards";
 /** Ask ARP pinned beside a page: one thread, questions at the bottom, and an answer window that is always there
  * (empty it says what to ask). Answers are the Agent screen's `/api/agent/asks`, so every question also appears
  * there as a thread. */
-export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAsk: boolean; suggestions: string[] }) {
+export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: string; canAsk: boolean; suggestions: string[]; prefill?: { text: string } }) {
   const [asks, setAsks] = useState<AgentAsk[]>([]);
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [text, setText] = useState("");
   const log = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!prefill) return;
+    setText(prefill.text);
+    field.current?.focus();
+  }, [prefill]);
   const threadId = asks.at(-1)?.thread_id ?? null;
 
   useEffect(() => {
@@ -88,7 +94,7 @@ export function PinnedAsk({ about, canAsk, suggestions }: { about: string; canAs
           void ask(text);
         }}
       >
-        <input type="text" aria-label={`Ask about ${about}`} placeholder={`Ask about ${about}`} value={text} disabled={!canAsk} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
+        <input ref={field} type="text" aria-label={`Ask about ${about}`} placeholder={`Ask about ${about}`} value={text} disabled={!canAsk} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
         <button type="submit" disabled={!canAsk || asking !== null || !text.trim()}>Ask</button>
       </form>
     </aside>

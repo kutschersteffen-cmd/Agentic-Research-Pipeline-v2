@@ -51,6 +51,7 @@ export function ReviewControls({
   extra,
   start,
   compact,
+  note,
 }: {
   runId: string;
   itemKey: string;
@@ -74,6 +75,8 @@ export function ReviewControls({
   start?: Decision;
   /** With `item`: only the decision buttons and what a chosen decision needs; no status tag, no Review/History row (the review dock shows the checks). */
   compact?: boolean;
+  /** With `item`: a note typed elsewhere on the page; it travels as the decision's comment when none is typed here. */
+  note?: string;
 }) {
   const me = useMe();
   const signedIn = me?.name ?? "";
@@ -85,7 +88,7 @@ export function ReviewControls({
   const [error, setError] = useState<string | null>(null);
 
   if (item)
-    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} compact={compact} start={start} />;
+    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} compact={compact} start={start} note={note} />;
 
   async function submit(decision: "approve" | "edit" | "reject") {
     if (!submitFn) return;
@@ -227,6 +230,7 @@ function ItemDecision({
   extra,
   start,
   compact,
+  note,
 }: {
   runId: string;
   itemKey: string;
@@ -239,6 +243,8 @@ function ItemDecision({
   extra?: ReactNode;
   start?: Decision;
   compact?: boolean;
+  /** A note typed elsewhere on the page (the Detail card): it travels as the decision's comment when none is typed here. */
+  note?: string;
 }) {
   const [ctx, setCtx] = useState<ItemContext | null>(null);
   const [open, setOpen] = useState(false);
@@ -366,13 +372,13 @@ function ItemDecision({
     setStale(null);
     try {
       const body: ItemDecisionBody = agreed
-        ? { ...agreed, comment: comment || agreed.comment, context_etag: ctx.etag }
+        ? { ...agreed, comment: comment || note || agreed.comment, context_etag: ctx.etag }
         : {
             decision: decision!,
             reason_code: reason,
             corrected_value: correctedValue,
             correction_citation: decision === "correct" && needsCitation(kind) ? quote : null,
-            comment: comment || null,
+            comment: comment || note || null,
             context_etag: ctx.etag,
           };
       const res = await api.decideItem(runId, itemKey, body);

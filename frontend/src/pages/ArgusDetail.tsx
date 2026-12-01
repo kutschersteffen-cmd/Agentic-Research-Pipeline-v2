@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { CompanyRail } from "../components/argus/CompanyRail";
 import { FieldFlow, type FlowCard } from "../components/argus/FieldFlow";
+import { ItemAskCard } from "../components/argus/ItemAskCard";
 import { ReviewDock } from "../components/argus/ReviewDock";
+import { PinnedAsk } from "../components/PinnedAsk";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
+import { useMe } from "../lib/reviewer";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
 import { cardLine, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies } from "../lib/argusDetail";
 import { flowHref } from "../lib/argusFlow";
@@ -24,6 +27,10 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   const [source, setSource] = useState<ActiveSource | null>(null);
   const [ctx, setCtx] = useState<ItemContext | null>(null);
   const [step, setStep] = useState<string | null>(null);
+  /** The note typed on the Ask ARP card; it travels with the decision. */
+  const [note, setNote] = useState("");
+  const [ask, setAsk] = useState<{ text: string } | null>(null);
+  const me = useMe();
   const row = rows?.find((r) => r.key === itemKey) ?? null;
   const found = row ? fieldOf(allRecords, row.runId, row.companyId, itemKey) : null;
   const { runId, hasItem, companyLevel } = { runId: row?.runId, hasItem: !!row?.item, companyLevel: !!row?.companyLevel };
@@ -32,6 +39,8 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   // a new value: its own source in the panel, its own context for the checks
   useEffect(() => {
     setStep(null);
+    setNote("");
+    setAsk(null);
     setCtx(null);
     setSource(firstSource);
     if (!runId || !hasItem || companyLevel) return;
@@ -127,6 +136,17 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
               if (src) setSource(src);
             }}
           />
+          {row.item && (
+            <ItemAskCard
+              runId={row.runId}
+              itemKey={row.key}
+              field={row.field}
+              note={note}
+              onNote={setNote}
+              onOtherPassage={() => firstSource && setSource(firstSource)}
+              onAsk={() => setAsk({ text: `About ${[row.company, row.field, row.period].filter(Boolean).join(", ")}: ` })}
+            />
+          )}
           <ReviewDock
             waiting={!!row.item}
             kicker={row.item ? "NEEDS YOU" : decision ? "DECIDED" : "NO REVIEW NEEDED"}
@@ -143,6 +163,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
                 itemKey={row.key}
                 item={row.item}
                 compact
+                note={note}
                 labels={labels}
                 choices={choices}
                 onOpenSource={setSource}
@@ -157,6 +178,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
           </ReviewDock>
         </div>
         {source && <SourcePanel source={source} onClose={() => setSource(null)} />}
+        {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} />}
       </div>
       <p className="argus-detail-keys muted">J / K next · A approve · E edit · R reject (then Submit) · Esc closes the panel</p>
     </section>
