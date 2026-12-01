@@ -209,7 +209,6 @@
   --paper-mark-edge: #E8914A;
   --shadow-md: 0 0 0 1px #E2E7EE, 0 1px 2px rgb(26 31 44 / 0.05);
   --shadow-lg: 0 12px 32px rgb(26 31 44 / 0.14);
-  --fig-ground: #FFFFFF;
   --brand-apex: #E8914A; /* the logo's apex square: the app's amber, ink wordmark (owner, 2026-12-01) */
 }
 
@@ -3475,4 +3474,11 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
 /* The Orb is drawn light-on-black. On a light page it is inverted (dark lines on white, hue turned back) and
    multiplied into the page, so it reads as a line drawing on the paper. */
-:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; }
+:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg) contrast(0.82) brightness(1.08); mix-blend-mode: multiply; }
+/* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
+@keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
+:root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
+:root[data-theme="light"] .hub-process[data-state="wait"] { box-shadow: inset 0 0 0 1px var(--await-edge); }
+:root[data-theme="light"] .argus-tile-needs { color: #8F4D14; } /* 4.5:1 on the amber wash of the waiting tile */
+/* The Ask ARP dot: a light ring, not a dark ball. */
+:root[data-theme="light"] .ask-panel-dot, :root[data-theme="light"] .argus-rr-orb { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
