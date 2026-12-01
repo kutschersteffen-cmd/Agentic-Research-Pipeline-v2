@@ -1507,6 +1507,16 @@
       "title": "Decisions",
       "type": "object"
      },
+     "desk_chat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeskOrigin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "discovery_run_id": {
       "anyOf": [
        {
@@ -1709,6 +1719,16 @@
       "default": {},
       "title": "Decisions",
       "type": "object"
+     },
+     "desk_chat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeskOrigin"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "discovery": {
       "anyOf": [
@@ -2250,6 +2270,14 @@
      "message": {
       "title": "Message",
       "type": "string"
+     },
+     "quick_keys": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Quick Keys",
+      "type": "array"
      },
      "template": {
       "title": "Template",
@@ -5647,6 +5675,14 @@
       "title": "Retryable",
       "type": "boolean"
      },
+     "stages": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "Stages",
+      "type": "object"
+     },
      "status": {
       "title": "Status",
       "type": "string"
@@ -7353,6 +7389,68 @@
      "xbrl_last_year"
     ],
     "title": "DeskCompany",
+    "type": "object"
+   },
+   "DeskField": {
+    "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/FieldDataType",
+      "default": "number"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name"
+    ],
+    "title": "DeskField",
+    "type": "object"
+   },
+   "DeskOrigin": {
+    "description": "The Research Desk chat a flow was started from, and how many fields it took over from that answer.",
+    "properties": {
+     "chat_id": {
+      "title": "Chat Id",
+      "type": "integer"
+     },
+     "fields": {
+      "title": "Fields",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chat_id",
+     "title",
+     "fields"
+    ],
+    "title": "DeskOrigin",
     "type": "object"
    },
    "DeskScopeIn": {
@@ -10159,9 +10257,25 @@
       "title": "Status",
       "type": "string"
      },
+     "stop_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Reason"
+     },
      "stopping": {
       "title": "Stopping",
       "type": "boolean"
+     },
+     "tokens": {
+      "default": 0,
+      "title": "Tokens",
+      "type": "integer"
      },
      "total": {
       "title": "Total",
@@ -10375,6 +10489,28 @@
      "companies"
     ],
     "title": "FromCompaniesRequest",
+    "type": "object"
+   },
+   "FromDesk": {
+    "properties": {
+     "chat_id": {
+      "title": "Chat Id",
+      "type": "integer"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/DeskField"
+      },
+      "minItems": 1,
+      "title": "Fields",
+      "type": "array"
+     }
+    },
+    "required": [
+     "chat_id",
+     "fields"
+    ],
+    "title": "FromDesk",
     "type": "object"
    },
    "GicsMatch": {
@@ -11305,6 +11441,46 @@
     "title": "Issuer",
     "type": "object"
    },
+   "ItemAssistOut": {
+    "properties": {
+     "definition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Definition"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "suggestion": {
+      "enum": [
+       "Approve",
+       "Correct",
+       "Reject"
+      ],
+      "title": "Suggestion",
+      "type": "string"
+     },
+     "template": {
+      "title": "Template",
+      "type": "string"
+     }
+    },
+    "required": [
+     "definition",
+     "suggestion",
+     "message",
+     "template"
+    ],
+    "title": "ItemAssistOut",
+    "type": "object"
+   },
    "ItemDecisionRequest": {
     "properties": {
      "comment": {
@@ -11377,6 +11553,115 @@
      "decision"
     ],
     "title": "ItemDecisionRequest",
+    "type": "object"
+   },
+   "ItemPassagesOut": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Type"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/PassagePage"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "source_filename": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Filename"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "used_page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Used Page"
+     }
+    },
+    "required": [
+     "doc_id",
+     "doc_type",
+     "company_id",
+     "source_filename",
+     "title",
+     "pages",
+     "used_page",
+     "passages"
+    ],
+    "title": "ItemPassagesOut",
+    "type": "object"
+   },
+   "ItemSearchOut": {
+    "properties": {
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/SearchMatch"
+      },
+      "title": "Matches",
+      "type": "array"
+     }
+    },
+    "required": [
+     "matches"
+    ],
+    "title": "ItemSearchOut",
     "type": "object"
    },
    "JobStatus": {
@@ -14059,6 +14344,41 @@
      "speaker"
     ],
     "title": "Passage",
+    "type": "object"
+   },
+   "PassagePage": {
+    "properties": {
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "used": {
+      "title": "Used",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "page",
+     "score",
+     "used",
+     "quote"
+    ],
+    "title": "PassagePage",
     "type": "object"
    },
    "PassageSummary": {
@@ -20401,6 +20721,28 @@
     "title": "RunList",
     "type": "object"
    },
+   "RunLog": {
+    "properties": {
+     "events": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "next": {
+      "title": "Next",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "events",
+     "next"
+    ],
+    "title": "RunLog",
+    "type": "object"
+   },
    "RunParams": {
     "description": "What a run's manifest records about its profile (`run_params`); only a flow's start sets it.",
     "properties": {
@@ -20861,6 +21203,67 @@
      "content_sha256"
     ],
     "title": "RunSummary",
+    "type": "object"
+   },
+   "RunWalkthroughOut": {
+    "properties": {
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/WalkCell"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "disagreed": {
+      "title": "Disagreed",
+      "type": "integer"
+     },
+     "reads": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Reads",
+      "type": "object"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "integer"
+     },
+     "tokens": {
+      "title": "Tokens",
+      "type": "integer"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "run_id",
+     "values",
+     "seconds",
+     "tokens",
+     "cost_usd",
+     "disagreed",
+     "cells",
+     "reads"
+    ],
+    "title": "RunWalkthroughOut",
     "type": "object"
    },
    "SavePolicyRequest": {
@@ -21404,6 +21807,24 @@
      "score"
     ],
     "title": "SearchHit",
+    "type": "object"
+   },
+   "SearchMatch": {
+    "properties": {
+     "offset": {
+      "title": "Offset",
+      "type": "integer"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "page",
+     "offset"
+    ],
+    "title": "SearchMatch",
     "type": "object"
    },
    "SearchMetricsRequest": {
@@ -27223,6 +27644,87 @@
     "title": "WaitingCounts",
     "type": "object"
    },
+   "WalkCell": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Steps",
+      "type": "object"
+     }
+    },
+    "required": [
+     "field",
+     "field_id",
+     "company_id",
+     "company",
+     "period_end",
+     "seconds",
+     "steps"
+    ],
+    "title": "WalkCell",
+    "type": "object"
+   },
    "WalkOrTalk": {
     "enum": [
      "walk",
@@ -29608,6 +30110,48 @@
     ]
    }
   },
+  "/api/argus/flows/from-desk": {
+   "post": {
+    "description": "A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the\nchat, with the fields of that answer. Only the chat's owner can hand it over.",
+    "operationId": "flow_from_desk_api_argus_flows_from_desk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FromDesk"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Flow From Desk",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows/{flow_id}": {
    "delete": {
     "description": "Undo a hand-over that failed after creating its flow: only an unused draft can go.",
@@ -30256,6 +30800,59 @@
     ]
    }
   },
+  "/api/argus/flows/{flow_id}/log": {
+   "get": {
+    "description": "Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next.",
+    "operationId": "flow_log_api_argus_flows__flow_id__log_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "after",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "After",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunLog"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Flow Log",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows/{flow_id}/progress": {
    "get": {
     "description": "Step 4: the flow's run as a whole and per company.",
@@ -30612,6 +31209,180 @@
     ]
    }
   },
+  "/api/argus/runs/{run_id}/items/{item_key}/assist": {
+   "post": {
+    "description": "The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to\nand a sentence about it (the model's, the template when it cannot answer).",
+    "operationId": "item_assist_api_argus_runs__run_id__items__item_key__assist_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_key",
+      "required": true,
+      "schema": {
+       "title": "Item Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemAssistOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Assist",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/items/{item_key}/passages": {
+   "get": {
+    "description": "The full-page source viewer's list: the document one open value was read from and the pages the run found\npassages on, best first, with the page the value was read from marked `used`.",
+    "operationId": "item_passages_api_argus_runs__run_id__items__item_key__passages_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_key",
+      "required": true,
+      "schema": {
+       "title": "Item Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemPassagesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Passages",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/items/{item_key}/search": {
+   "get": {
+    "description": "Every match of a word in one of the value's documents, as (page, offset in the page).",
+    "operationId": "item_search_api_argus_runs__run_id__items__item_key__search_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_key",
+      "required": true,
+      "schema": {
+       "title": "Item Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemSearchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Search",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/runs/{run_id}/review": {
    "get": {
     "operationId": "get_run_review_api_argus_runs__run_id__review_get",
@@ -30690,6 +31461,49 @@
      }
     },
     "summary": "Post Run Review",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/walkthrough": {
+   "get": {
+    "description": "The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and\nthe seconds each value spent.",
+    "operationId": "run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunWalkthroughOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Wide Walkthrough",
     "tags": [
      "argus"
     ]

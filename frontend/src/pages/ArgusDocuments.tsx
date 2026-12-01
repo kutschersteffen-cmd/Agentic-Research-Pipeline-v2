@@ -126,20 +126,22 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
           )}
         </section>
 
-        {real.length > 0 && (
-          <section className="card argus-ask-first" aria-label="Ask these documents first">
-            <h2 className="argus-ask-head">Ask these documents first</h2>
-            <p className="muted">{askFirstLine(flow.files)}</p>
-            <a href={`#/argus/desk?flow=${encodeURIComponent(id)}`}>Open in Research Desk →</a>
-          </section>
-        )}
-        <AskArpCard
-          flowId={id}
-          step={2}
-          watch={`${flow.files.length}:${flow.companies.length}:${flow.discovery?.status ?? ""}`}
-          disabled={busy}
-          onAction={(a) => a.kind === "find_documents" && act(() => api.findFlowDocuments(id, a.company_id))}
-        />
+        <div className="argus-ask-row">
+          <AskArpCard
+            flowId={id}
+            step={2}
+            watch={`${flow.files.length}:${flow.companies.length}:${flow.discovery?.status ?? ""}`}
+            disabled={busy}
+            onAction={(a) => a.kind === "find_documents" && act(() => api.findFlowDocuments(id, a.company_id))}
+          />
+          {real.length > 0 && (
+            <section className="card argus-ask-first" aria-label="Ask these documents first">
+              <h2 className="argus-ask-head">Ask these documents first</h2>
+              <p className="muted">{askFirstLine(flow.files)}</p>
+              <a href={`#/argus/desk?flow=${encodeURIComponent(id)}`}>Open in Research Desk →</a>
+            </section>
+          )}
+        </div>
         {flow.files.length > 0 && (
           <div className="row-actions">
             <button type="button" className="secondary" disabled={busy} onClick={() => act(() => api.decideFlowFiles(id, { all_that_pass: true }))}>

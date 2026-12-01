@@ -320,6 +320,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/from-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Flow From Desk
+         * @description A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the
+         *     chat, with the fields of that answer. Only the chat's owner can hand it over.
+         */
+        post: operations["flow_from_desk_api_argus_flows_from_desk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}": {
         parameters: {
             query?: never;
@@ -520,6 +541,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flow Log
+         * @description Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next.
+         */
+        get: operations["flow_log_api_argus_flows__flow_id__log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/progress": {
         parameters: {
             query?: never;
@@ -651,6 +692,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/runs/{run_id}/items/{item_key}/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Item Assist
+         * @description The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to
+         *     and a sentence about it (the model's, the template when it cannot answer).
+         */
+        post: operations["item_assist_api_argus_runs__run_id__items__item_key__assist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/runs/{run_id}/items/{item_key}/passages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Item Passages
+         * @description The full-page source viewer's list: the document one open value was read from and the pages the run found
+         *     passages on, best first, with the page the value was read from marked `used`.
+         */
+        get: operations["item_passages_api_argus_runs__run_id__items__item_key__passages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/runs/{run_id}/items/{item_key}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Item Search
+         * @description Every match of a word in one of the value's documents, as (page, offset in the page).
+         */
+        get: operations["item_search_api_argus_runs__run_id__items__item_key__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/runs/{run_id}/review": {
         parameters: {
             query?: never;
@@ -666,6 +769,27 @@ export interface paths {
          * @description Starts the review in the background; read it with GET until its `status` is `done`.
          */
         post: operations["post_run_review_api_argus_runs__run_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/runs/{run_id}/walkthrough": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Wide Walkthrough
+         * @description The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
+         *     the seconds each value spent.
+         */
+        get: operations["run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8707,6 +8831,7 @@ export interface components {
             decisions: {
                 [key: string]: "kept" | "removed";
             };
+            desk_chat?: components["schemas"]["DeskOrigin"] | null;
             /** Discovery Run Id */
             discovery_run_id?: string | null;
             /** Flow Id */
@@ -8790,6 +8915,7 @@ export interface components {
             decisions: {
                 [key: string]: "kept" | "removed";
             };
+            desk_chat?: components["schemas"]["DeskOrigin"] | null;
             discovery?: components["schemas"]["DiscoveryStatus"] | null;
             /** Discovery Run Id */
             discovery_run_id?: string | null;
@@ -9005,6 +9131,11 @@ export interface components {
             issues: number;
             /** Message */
             message: string;
+            /**
+             * Quick Keys
+             * @default []
+             */
+            quick_keys: string[];
             /** Template */
             template: string;
         };
@@ -10251,6 +10382,13 @@ export interface components {
              * @default false
              */
             retryable: boolean;
+            /**
+             * Stages
+             * @default {}
+             */
+            stages: {
+                [key: string]: string;
+            };
             /** Status */
             status: string;
         };
@@ -10884,6 +11022,34 @@ export interface components {
             xbrl_first_year: number | null;
             /** Xbrl Last Year */
             xbrl_last_year: number | null;
+        };
+        /** DeskField */
+        DeskField: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** @default number */
+            type: components["schemas"]["FieldDataType"];
+            /** Unit */
+            unit?: string | null;
+        };
+        /**
+         * DeskOrigin
+         * @description The Research Desk chat a flow was started from, and how many fields it took over from that answer.
+         */
+        DeskOrigin: {
+            /** Chat Id */
+            chat_id: number;
+            /** Fields */
+            fields: number;
+            /** Title */
+            title: string;
         };
         /** DeskScopeIn */
         DeskScopeIn: {
@@ -11847,8 +12013,15 @@ export interface components {
             started_at: string;
             /** Status */
             status: string;
+            /** Stop Reason */
+            stop_reason?: string | null;
             /** Stopping */
             stopping: boolean;
+            /**
+             * Tokens
+             * @default 0
+             */
+            tokens: number;
             /** Total */
             total: number;
         };
@@ -11911,6 +12084,13 @@ export interface components {
              * @default derived
              */
             name: string;
+        };
+        /** FromDesk */
+        FromDesk: {
+            /** Chat Id */
+            chat_id: number;
+            /** Fields */
+            fields: components["schemas"]["DeskField"][];
         };
         /**
          * GicsMatch
@@ -12264,6 +12444,20 @@ export interface components {
             /** Walk Talk Gap */
             walk_talk_gap: number;
         };
+        /** ItemAssistOut */
+        ItemAssistOut: {
+            /** Definition */
+            definition: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Suggestion
+             * @enum {string}
+             */
+            suggestion: "Approve" | "Correct" | "Reject";
+            /** Template */
+            template: string;
+        };
         /** ItemDecisionRequest */
         ItemDecisionRequest: {
             /** Comment */
@@ -12281,6 +12475,30 @@ export interface components {
              */
             decision: "approve" | "correct" | "reject" | "escalate";
             reason_code?: components["schemas"]["DecisionReason"] | null;
+        };
+        /** ItemPassagesOut */
+        ItemPassagesOut: {
+            /** Company Id */
+            company_id: string | null;
+            /** Doc Id */
+            doc_id: string;
+            /** Doc Type */
+            doc_type: string | null;
+            /** Pages */
+            pages: number | null;
+            /** Passages */
+            passages: components["schemas"]["PassagePage"][];
+            /** Source Filename */
+            source_filename: string | null;
+            /** Title */
+            title: string | null;
+            /** Used Page */
+            used_page: number | null;
+        };
+        /** ItemSearchOut */
+        ItemSearchOut: {
+            /** Matches */
+            matches: components["schemas"]["SearchMatch"][];
         };
         /**
          * JobStatus
@@ -13281,6 +13499,17 @@ export interface components {
             section: string | null;
             /** Speaker */
             speaker: string | null;
+        };
+        /** PassagePage */
+        PassagePage: {
+            /** Page */
+            page: number;
+            /** Quote */
+            quote: string;
+            /** Score */
+            score: number | null;
+            /** Used */
+            used: boolean;
         };
         /** PassageSummary */
         PassageSummary: {
@@ -15519,6 +15748,15 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["RunSummary"][];
         };
+        /** RunLog */
+        RunLog: {
+            /** Events */
+            events: {
+                [key: string]: unknown;
+            }[];
+            /** Next */
+            next: number;
+        };
         /**
          * RunParams
          * @description What a run's manifest records about its profile (`run_params`); only a flow's start sets it.
@@ -15699,6 +15937,27 @@ export interface components {
             report_run_id: string;
             /** Status */
             status: string;
+        };
+        /** RunWalkthroughOut */
+        RunWalkthroughOut: {
+            /** Cells */
+            cells: components["schemas"]["WalkCell"][];
+            /** Cost Usd */
+            cost_usd: number;
+            /** Disagreed */
+            disagreed: number;
+            /** Reads */
+            reads: {
+                [key: string]: number | null;
+            };
+            /** Run Id */
+            run_id: string;
+            /** Seconds */
+            seconds: number;
+            /** Tokens */
+            tokens: number;
+            /** Values */
+            values: number;
         };
         /** SavePolicyRequest */
         SavePolicyRequest: {
@@ -15904,6 +16163,13 @@ export interface components {
             /** Title */
             title: string;
             type: components["schemas"]["SearchResultType"];
+        };
+        /** SearchMatch */
+        SearchMatch: {
+            /** Offset */
+            offset: number;
+            /** Page */
+            page: number;
         };
         /** SearchMetricsRequest */
         SearchMetricsRequest: {
@@ -18048,6 +18314,25 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** WalkCell */
+        WalkCell: {
+            /** Company */
+            company: string | null;
+            /** Company Id */
+            company_id: string | null;
+            /** Field */
+            field: string | null;
+            /** Field Id */
+            field_id: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Seconds */
+            seconds: number;
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+        };
         /**
          * WalkOrTalk
          * @enum {string}
@@ -19127,6 +19412,39 @@ export interface operations {
             };
         };
     };
+    flow_from_desk_api_argus_flows_from_desk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromDesk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_flow_api_argus_flows__flow_id__get: {
         parameters: {
             query?: never;
@@ -19561,6 +19879,39 @@ export interface operations {
             };
         };
     };
+    flow_log_api_argus_flows__flow_id__log_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunLog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     flow_progress_api_argus_flows__flow_id__progress_get: {
         parameters: {
             query?: never;
@@ -19831,6 +20182,105 @@ export interface operations {
             };
         };
     };
+    item_assist_api_argus_runs__run_id__items__item_key__assist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                item_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemAssistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_passages_api_argus_runs__run_id__items__item_key__passages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                item_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPassagesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_search_api_argus_runs__run_id__items__item_key__search_get: {
+        parameters: {
+            query: {
+                doc_id: string;
+                q: string;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                item_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_run_review_api_argus_runs__run_id__review_get: {
         parameters: {
             query?: never;
@@ -19880,6 +20330,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunWalkthroughOut"];
                 };
             };
             /** @description Validation Error */

@@ -8,12 +8,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from datetime import date
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel
+from pypdf import PdfReader
 
 from arp.argus.flows import ArgusFlow
 from arp.core.atomic_io import atomic_write_text
@@ -107,6 +109,38 @@ def reading(content_store: DocumentContentStore, sha: str) -> tuple[int | None, 
     return len(parsed.page_breaks), scanned
 
 
+PRE_READ_SECONDS = 4.0  # per read of the flow: the rest of a long PDF waits for the next read
+
+
+def pre_read(path: Path, sha: str, checks_dir: Path, deadline: float) -> tuple[int | None, int | None]:
+    """(pages, scanned pages) of a PDF the parser has not seen yet, counted with pypdf by the same 20-character rule.
+    Cached by content, with the page it got to, so a long report finishes over a few reads; (None, None) until it has."""
+    cache = checks_dir / f"{sha}-reading.json"
+    state = json.loads(cache.read_text()) if cache.is_file() else None
+    if state and state["next"] >= state["pages"]:
+        return state["pages"], state["scanned"]
+    try:
+        reader = PdfReader(path)
+        pages = reader.pages
+        if state is None or state["pages"] != len(pages):
+            state = {"pages": len(pages), "next": 0, "scanned": 0}
+        start = state["next"]
+        while state["next"] < state["pages"] and time.monotonic() < deadline:
+            try:
+                text = pages[state["next"]].extract_text() or ""
+            except Exception:  # noqa: BLE001 - a page pypdf cannot read has no text to count
+                text = ""
+            state["scanned"] += len(text.strip()) < SCANNED_BELOW
+            state["next"] += 1
+    except Exception:  # noqa: BLE001 - an unreadable PDF has no pages to count
+        return None, None
+    if state["next"] > start or not cache.is_file():
+        checks_dir.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(cache, json.dumps(state))
+    done = state["next"] >= state["pages"]
+    return (state["pages"], state["scanned"]) if done else (None, None)
+
+
 def passes_check(flow: ArgusFlow, company: CompanyRef, path: Path, checks_dir: Path) -> bool:
     """Whether one stored file passes step 2's check for this flow's reporting year."""
     match, year = _inspect(path, _sha(path), company, checks_dir)
@@ -134,6 +168,7 @@ def flow_files(
             if d.local_path:
                 url_of.setdefault(Path(d.local_path).resolve(), url)
     out: list[FlowFile] = []
+    deadline = time.monotonic() + PRE_READ_SECONDS
     for cid, company in companies.items():
         try:
             folder = documents_dir / safe_id(cid, label="company_id")
@@ -150,7 +185,11 @@ def flow_files(
             match, year = _inspect(path, sha, company, checks_dir)
             check, passes = check_text(match, year, company.name, expected)
             base = f"/api/documents/{cid}/{doc_type}/{path.name}"
-            pages, scanned = reading(content_store, sha) if path.suffix.lower() == ".pdf" else (None, None)
+            pages, scanned = (None, None)
+            if path.suffix.lower() == ".pdf":
+                pages, scanned = reading(content_store, sha)
+                if pages is None:
+                    pages, scanned = pre_read(path, sha, checks_dir, deadline)
             out.append(FlowFile(
                 key=key, company_id=cid, company_name=company.name, doc_type=doc_type, filename=path.name, year=year,
                 source=_source(url_of.get(path.resolve())), check=check, passes=passes, state=flow.decisions.get(key),

@@ -215,3 +215,15 @@ def test_dot_names_are_refused_and_repeated_duplicates_show_once(client, fid, tm
     up(client, fid, "aapl", "copy.pdf", data)
     keys = [f["key"] for f in up(client, fid, "aapl", "copy.pdf", data)["files"]]
     assert len(keys) == len(set(keys)) == 2
+
+
+def test_a_pdf_the_parser_has_not_seen_is_counted_with_pypdf(client, fid, tmp_path, monkeypatch):  # AC-20, not parsed yet
+    flow = up(client, fid, "aapl", "good.pdf", pdf(tmp_path, "a.pdf", "Apple Inc Annual Report 2025"))
+    assert (by_name(flow)["good.pdf"]["pages"], by_name(flow)["good.pdf"]["scanned_pages"]) == (2, 0)
+    from arp.argus import documents
+    monkeypatch.setattr(documents, "PRE_READ_SECONDS", 0.0)  # no time left: a longer PDF is counted over several reads
+    flow = up(client, fid, "msft", "late.pdf", pdf(tmp_path, "b.pdf", "Microsoft Corporation Annual Report 2025"))
+    assert (by_name(flow)["late.pdf"]["pages"], by_name(flow)["late.pdf"]["scanned_pages"]) == (None, None)
+    monkeypatch.setattr(documents, "PRE_READ_SECONDS", 4.0)
+    flow = client.get(f"/api/argus/flows/{fid}").json()
+    assert (by_name(flow)["late.pdf"]["pages"], by_name(flow)["late.pdf"]["scanned_pages"]) == (2, 0)

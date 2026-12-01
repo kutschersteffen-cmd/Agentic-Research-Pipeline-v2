@@ -105,3 +105,23 @@ async def test_no_cost_limit_runs_every_item(tmp_path, pg):
 
     m = run_store.load_manifest(run_id)
     assert (m.status, "stop_reason" in m.params) == (JobStatus.COMPLETED, False)
+
+
+async def test_each_company_leaves_a_start_and_an_end_line_in_the_run_log(tmp_path, pg):  # AC-27
+    from arp.job_runtime.run_events import read_events
+
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("ok", "broken")
+    run_id = JobManager(run_store).create_run("test", {}, len(companies)).run_id
+
+    async def worker(c: CompanyRef) -> _Result:
+        if c.company_id == "broken":
+            raise RuntimeError("boom")
+        return _Result(c.company_id, False, LLMUsage(input_tokens=1, output_tokens=1))
+
+    await run_company_batch(
+        run_id, companies, run_store=run_store, worker=worker, concurrency=1, cost_usd=lambda r: 0.0,
+        result_to_json=lambda r: {"company_id": r.company_id, "fields": [{"value": 1}, {"value": None}]})
+    events, _ = read_events(run_store, run_id)
+    per = {c: [e["text"] for e in events if e["company"] == c] for c in ("Ok", "Broken")}
+    assert per == {"Ok": ["reading documents", "done · 1 of 2 values"], "Broken": ["reading documents", "failed · boom"]}

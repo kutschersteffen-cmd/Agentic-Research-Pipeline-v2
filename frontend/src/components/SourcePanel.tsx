@@ -31,6 +31,8 @@ export interface ActiveSource {
   /** A PDF's cited page: shown as the page image with `quote` boxed on it, not the plain file. */
   page?: number | null;
   onSelectQuote?: (c: { doc_id: string; doc_type: string; quote: string }) => void;
+  /** Where "Open full document ↗" goes when it is the app's own full-page viewer rather than the raw file. */
+  fullHref?: string;
 }
 
 interface Props {
@@ -94,7 +96,7 @@ export function SourcePanel({ source, onClose }: Props) {
 }
 
 /** The page toolbar of the panel: "‹ p. 102 ›" and a link to the whole document. */
-function PageBar({ page, pages, onPage, src, title }: { page: number | null; pages?: number; onPage: (p: number) => void; src: string; title: string }) {
+function PageBar({ page, pages, onPage, src, title, fullHref }: { page: number | null; pages?: number; onPage: (p: number) => void; src: string; title: string; fullHref?: string }) {
   return (
     <div className="toolbar source-pagebar">
       {page != null && (
@@ -104,7 +106,9 @@ function PageBar({ page, pages, onPage, src, title }: { page: number | null; pag
           <button type="button" className="secondary" aria-label="Next page" onClick={() => onPage(page + 1)} disabled={pages != null && page >= pages}>›</button>
         </>
       )}
-      {src && (
+      {fullHref ? (
+        <a className="link-button source-pagebar-open" href={fullHref}>Open full document ↗</a>
+      ) : src && (
         <FileLink url={src} name={title} open className="link-button source-pagebar-open">
           Open full document ↗
         </FileLink>
@@ -120,7 +124,7 @@ function PageImage({ source, page: cited, quote }: { source: ActiveSource; page:
   const raw = source.src.split("#")[0];
   return (
     <>
-      <PageBar page={page} onPage={(p) => setPage(Math.max(1, p))} src={source.src} title={source.title} />
+      <PageBar page={page} onPage={(p) => setPage(Math.max(1, p))} src={source.src} title={source.title} fullHref={source.fullHref} />
       <PageView rawUrl={raw} page={page} mark={page === cited ? quote : undefined} />
     </>
   );
@@ -161,7 +165,7 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
 
   return (
     <>
-      <PageBar page={text.page} pages={text.pages} onPage={goTo} src={source.src} title={source.title} />
+      <PageBar page={text.page} pages={text.pages} onPage={goTo} src={source.src} title={source.title} fullHref={source.fullHref} />
       {isPdf && text.page != null && (
         <div className="toolbar">
           <button className="secondary" onClick={() => setView(view === "page" ? "text" : "page")}>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
-import { flowHref, progressHeader } from "../lib/argusFlow";
+import { RunLog } from "../components/argus/RunLog";
+import { STAGE_COLUMNS, STAGE_MARK, flowHref, progressHeader, tokensCost } from "../lib/argusFlow";
 import { errorDetail } from "../lib/barrier";
 import type { ArgusFlow as Flow, FlowProgress } from "../types";
 
@@ -60,6 +61,11 @@ export function ArgusExtract({ flow, onEnded }: { flow: Flow; onEnded: () => voi
         )}
       </div>
       {p.stopping && <p className="muted">Stopping: companies already running will finish.</p>}
+      {p.stop_reason && !running && <p role="status" className="await-text">{p.stop_reason}</p>}
+      <div className="argus-run-tiles" role="group" aria-label="Run totals">
+        <div className="argus-run-tile"><span className="argus-run-tile-label">NEED YOU</span><span className="argus-run-tile-fig">{p.companies.reduce((n, c) => n + c.needs_you, 0)}</span></div>
+        <div className="argus-run-tile"><span className="argus-run-tile-label">TOKENS · COST</span><span className="argus-run-tile-fig">{tokensCost(p.tokens, p.cost_usd)}</span></div>
+      </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="table-wrap">
         <table className="data-table stack-on-phone" aria-label="Companies in this run">
@@ -67,6 +73,7 @@ export function ArgusExtract({ flow, onEnded }: { flow: Flow; onEnded: () => voi
             <tr>
               <th scope="col">Company</th>
               <th scope="col">Status</th>
+              {STAGE_COLUMNS.map((k) => <th key={k} scope="col">{k.toUpperCase()}</th>)}
               <th scope="col">Progress</th>
               <th scope="col">Needs you</th>
             </tr>
@@ -96,6 +103,12 @@ export function ArgusExtract({ flow, onEnded }: { flow: Flow; onEnded: () => voi
                     )}
                   </div>
                 </td>
+                {STAGE_COLUMNS.map((k) => (
+                  <td key={k} data-label={k.toUpperCase()} className="argus-stage" data-stage={c.stages[k] ?? "waiting"}>
+                    <span aria-hidden="true">{STAGE_MARK[c.stages[k] ?? "waiting"]}</span>
+                    <span className="visually-hidden">{c.stages[k] ?? "waiting"}</span>
+                  </td>
+                ))}
                 <td data-label="Progress">
                   <div className="progress-bar" role="progressbar" aria-label={`${c.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={c.percent}>
                     <div className="progress-bar-fill" style={{ transform: `scaleX(${c.percent / 100})` }} />
@@ -107,6 +120,7 @@ export function ArgusExtract({ flow, onEnded }: { flow: Flow; onEnded: () => voi
           </tbody>
         </table>
       </div>
+      <RunLog flowId={flow.flow_id} running={running} />
       {!running && (
         <div className="row-actions argus-flow-actions">
           <a className="button-link" href={flowHref(flow.flow_id, 5)}>See results</a>

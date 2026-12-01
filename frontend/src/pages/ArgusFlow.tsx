@@ -9,6 +9,7 @@ import { errorDetail } from "../lib/barrier";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusDetail } from "./ArgusDetail";
+import { ArgusSource } from "./ArgusSource";
 import { ArgusExtract } from "./ArgusExtract";
 import { ArgusResults } from "./ArgusResults";
 import { ArgusSchema } from "./ArgusSchema";
@@ -51,7 +52,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
 }
 
 /** #/argus/<flow_id>/<step>: one extraction being set up. The flow lives on the server, so a reload or a teammate's link shows the same step and data. */
-export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; step: number | null; itemKey?: string }) {
+export function ArgusFlow({ flowId, step: urlStep, itemKey, view }: { flowId: string; step: number | null; itemKey?: string; view?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -164,7 +165,7 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : step === 4 || step === 5 ? (
         flow.run_id ? (
-          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} title={title} /> : <ArgusResults flow={flow} />
+          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey && view === "source" ? <ArgusSource flow={flow} itemKey={itemKey} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} title={title} /> : <ArgusResults flow={flow} title={title} />
         ) : (
           <p>
             Nothing has started yet. <a href={flowHref(flow.flow_id, 3)}>Back to 3 {STEPS[2]}</a>
@@ -172,12 +173,6 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
         )
       ) : (
         <>
-          <CompanyPicker
-            busy={busy}
-            onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
-            onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
-            onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
-          />
           <AskArpCard
             flowId={flow.flow_id}
             step={1}
@@ -187,6 +182,12 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey }: { flowId: string; 
               const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
               if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id });
             }}
+          />
+          <CompanyPicker
+            busy={busy}
+            onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
+            onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+            onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
           />
           <div className="table-wrap">
             <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">

@@ -314,3 +314,73 @@ def test_time_left_during_a_retry_counts_only_the_retried_company(client, settin
         step_tally._live.pop("extraction_p", None)
     assert [rows[c]["status"] for c in "abcd"] == ["Stopped", "Extracting", "Stopped", "Stopped"]
     assert p["minutes_left"] == 2  # 1.9 min for half of the one company, half to go; not 14 for four
+
+
+def test_stages_follow_the_nodes_a_company_reached(client, settings, run_store):  # AC-23
+    _run(run_store, "running", completed_count=1, failed_count=1)
+    run_store.append_result("extraction_p", {"_key": "a", "company_id": "a", "name": "A", "issuer_key": "a", "fields": []})
+    run_store.append_error("extraction_p", {"key": "b", "error": "No text"})
+    tally = step_tally._Tally()
+    for node in ("identity", "try_tagged", "extract"):
+        tally.add("c", node, 1.0)
+    tally.add("b", "identity", 1.0)
+    tally.add("b", "try_tagged", 1.0)
+    step_tally._live["extraction_p"] = tally
+    try:
+        rows = {r["company_id"]: r for r in client.get(f"/api/argus/flows/{_flow(client, settings)}/progress").json()["companies"]}
+    finally:
+        step_tally._live.pop("extraction_p", None)
+    assert rows["c"]["stages"] == {"read": "done", "find": "done", "extract": "running", "check": "waiting", "combine": "waiting"}
+    assert set(rows["a"]["stages"].values()) == {"done"}
+    # a failed company: the stages before the last one reached are done, that one and the later ones wait
+    assert rows["b"]["stages"] == {"read": "done", "find": "waiting", "extract": "waiting", "check": "waiting", "combine": "waiting"}
+    assert set(rows["d"]["stages"].values()) == {"waiting"}
+
+
+def test_a_finished_run_reads_its_saved_tally(client, settings, run_store):  # AC-23
+    _run(run_store, "partially_completed", failed_count=1)
+    run_store.append_error("extraction_p", {"key": "a", "error": "boom"})
+    tally = step_tally._Tally()
+    for node in ("identity", "try_tagged", "gather_evidence", "extract"):
+        tally.add("a", node, 1.0)
+    (run_store.run_dir("extraction_p") / "step_counts.json").write_text(json.dumps(tally.dump()))
+    rows = {r["company_id"]: r for r in client.get(f"/api/argus/flows/{_flow(client, settings)}/progress").json()["companies"]}
+    assert rows["a"]["stages"] == {"read": "done", "find": "done", "extract": "waiting", "check": "waiting", "combine": "waiting"}
+
+
+def test_tokens_and_the_stop_reason(client, settings, run_store):  # AC-25
+    run_store.save_manifest(RunManifest(run_id="extraction_p", run_type="extraction", status="cancelled", company_count=1,
+                                        input_tokens=600_000, output_tokens=140_000, estimated_cost_usd=3.9,
+                                        params={"stop_reason": "Cost limit reached"}))
+    p = client.get(f"/api/argus/flows/{_flow(client, settings)}/progress").json()
+    assert (p["tokens"], p["cost_usd"], p["stop_reason"]) == (740_000, 3.9, "Cost limit reached")
+
+
+def test_the_log_returns_events_after_a_line(client, settings, run_store):  # AC-26
+    _run(run_store, "running")
+    lines = [{"at": f"2026-11-30T10:00:0{i}+00:00", "company": "A", "text": t} for i, t in enumerate(["x", "y", "z"])]
+    (run_store.run_dir("extraction_p") / "live_log.jsonl").write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+    fid = _flow(client, settings)
+    assert client.get(f"/api/argus/flows/{fid}/log?after=0").json() == {"events": lines, "next": 3}
+    assert client.get(f"/api/argus/flows/{fid}/log?after=3").json() == {"events": [], "next": 3}
+    assert client.get(f"/api/argus/flows/{fid}/log?after=1").json()["events"] == lines[1:]
+    assert client.get("/api/argus/flows/nope/log").status_code == 404
+
+
+def test_the_log_is_empty_before_the_first_event(client, settings, run_store):
+    _run(run_store, "running")
+    assert client.get(f"/api/argus/flows/{_flow(client, settings)}/log").json() == {"events": [], "next": 0}
+
+
+def test_run_events_text_and_a_dropped_write(run_store, tmp_path, caplog):  # AC-27
+    from arp.job_runtime.run_events import log_event, outcome_text, read_events
+
+    assert outcome_text({"fields": [{"value": 1}, {"value": None}, {"value": "x"}]}) == "done · 2 of 3 values"
+    assert outcome_text({}) == "done"
+    run_store.save_manifest(RunManifest(run_id="r1", run_type="extraction", status="running", company_count=1))
+    log_event(run_store, "r1", "A", "reading documents")
+    events, nxt = read_events(run_store, "r1")
+    assert [(e["company"], e["text"]) for e in events] == [("A", "reading documents")] and nxt == 1
+    (run_store.run_dir("r1") / "live_log.jsonl").write_text('{"at": "", "company": "A", "text": "x"}\nnot json\n')
+    assert read_events(run_store, "r1", after=1) == ([{"at": "", "company": "", "text": ""}], 2)  # a bad line keeps the numbering
+    log_event(run_store, "no-such-run", "A", "x")  # a log line never fails a run
