@@ -37,6 +37,9 @@ export function decisionLabel(d: ReviewDecision): string {
   return `overridden${v !== undefined && v !== null ? ` → ${v}` : ""}`;
 }
 
+/** A passage picked on the full-page source viewer, offered as the source of a correction. */
+export interface PickedSource { doc_id: string; doc_type: string; quote: string; page: number }
+
 export function ReviewControls({
   runId,
   itemKey,
@@ -52,6 +55,7 @@ export function ReviewControls({
   start,
   compact,
   note,
+  pick,
 }: {
   runId: string;
   itemKey: string;
@@ -77,6 +81,8 @@ export function ReviewControls({
   compact?: boolean;
   /** With `item`: a note typed elsewhere on the page; it travels as the decision's comment when none is typed here. */
   note?: string;
+  /** With `item` and `start` "correct": the passage picked on the source page, already the correction's source. */
+  pick?: PickedSource;
 }) {
   const me = useMe();
   const signedIn = me?.name ?? "";
@@ -88,7 +94,7 @@ export function ReviewControls({
   const [error, setError] = useState<string | null>(null);
 
   if (item)
-    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} compact={compact} start={start} note={note} />;
+    return <ItemDecision runId={runId} itemKey={itemKey} item={item} me={me} onDone={onDone} onOpenSource={onOpenSource} labels={labels} choices={choices} extra={extra} compact={compact} start={start} note={note} pick={pick} />;
 
   async function submit(decision: "approve" | "edit" | "reject") {
     if (!submitFn) return;
@@ -231,6 +237,7 @@ function ItemDecision({
   start,
   compact,
   note,
+  pick,
 }: {
   runId: string;
   itemKey: string;
@@ -245,6 +252,7 @@ function ItemDecision({
   compact?: boolean;
   /** A note typed elsewhere on the page (the Detail card): it travels as the decision's comment when none is typed here. */
   note?: string;
+  pick?: PickedSource;
 }) {
   const [ctx, setCtx] = useState<ItemContext | null>(null);
   const [open, setOpen] = useState(false);
@@ -252,7 +260,11 @@ function ItemDecision({
   const [decision, setDecision] = useState<Decision | null>(null);
   const [reason, setReason] = useState("");
   const [corrected, setCorrected] = useState<Record<string, string>>({});
-  const [quote, setQuote] = useState<{ doc_id: string; doc_type: string; quote: string } | null>(null);
+  const [quote, setQuote] = useState<{ doc_id: string; doc_type: string; quote: string } | null>(pick ? { doc_id: pick.doc_id, doc_type: pick.doc_type, quote: pick.quote } : null);
+  const [quotePage, setQuotePage] = useState(pick?.page ?? null);
+  useEffect(() => {
+    if (pick && quote?.quote !== pick.quote) setQuotePage(null); // another passage was selected since
+  }, [quote, pick]);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -603,7 +615,7 @@ function ItemDecision({
       )}
       {decision === "correct" && needsCitation(kind) && (
         <p className="muted" aria-live="polite">
-          {quote ? `Source: "${quote.quote}"` : "Open a source and select the text that shows the corrected value."}
+          {quote ? `Source: "${quote.quote}"${quotePage ? ` · p. ${quotePage}` : ""}` : "Open a source and select the text that shows the corrected value."}
           {compact && onOpenSource && !quote && ctx && (ctx.evidence.length > 0 || ctx.documents.length > 0) && (
             <>
               {" "}

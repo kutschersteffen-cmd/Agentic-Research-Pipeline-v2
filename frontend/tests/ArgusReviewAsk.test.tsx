@@ -67,6 +67,22 @@ describe("Review bar on Results", () => {
   });
 });
 
+describe("Detail and the source page", () => {
+  it("links the source panel's full document to the item's source page", async () => {
+    vi.spyOn(api, "itemAssist").mockRejectedValue(new Error("no card"));
+    render(<ArgusDetail flow={flow} itemKey={KEYS[0]} title="Capex facts" />);
+    const link = await screen.findByRole("link", { name: "Open full document ↗" });
+    expect(link.getAttribute("href")).toBe(`#/argus/f1/5/${encodeURIComponent(KEYS[0])}/source`);
+  });
+
+  it("opens a correction with the passage picked on the source page as its source", async () => {
+    vi.spyOn(api, "itemAssist").mockRejectedValue(new Error("no card"));
+    sessionStorage.setItem("arp.argus.pick", JSON.stringify({ item_key: KEYS[0], doc_id: "d1", doc_type: "10-K", page: 101, quote: "Capex of 11" }));
+    render(<ArgusDetail flow={flow} itemKey={KEYS[0]} title="Capex facts" />);
+    expect(await screen.findByText('Source: "Capex of 11" · p. 101')).toBeTruthy();
+  });
+});
+
 describe("Ask ARP card on Detail", () => {
   const answer = { definition: "taxonomy-aligned capex / total capex, CCM objective", suggestion: "Approve", message: "High score, one passage, second model agrees.", template: "t" } as const;
 

@@ -11403,6 +11403,115 @@
     "title": "ItemDecisionRequest",
     "type": "object"
    },
+   "ItemPassagesOut": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Type"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/PassagePage"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "source_filename": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Filename"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "used_page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Used Page"
+     }
+    },
+    "required": [
+     "doc_id",
+     "doc_type",
+     "company_id",
+     "source_filename",
+     "title",
+     "pages",
+     "used_page",
+     "passages"
+    ],
+    "title": "ItemPassagesOut",
+    "type": "object"
+   },
+   "ItemSearchOut": {
+    "properties": {
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/SearchMatch"
+      },
+      "title": "Matches",
+      "type": "array"
+     }
+    },
+    "required": [
+     "matches"
+    ],
+    "title": "ItemSearchOut",
+    "type": "object"
+   },
    "JobStatus": {
     "enum": [
      "pending",
@@ -14083,6 +14192,41 @@
      "speaker"
     ],
     "title": "Passage",
+    "type": "object"
+   },
+   "PassagePage": {
+    "properties": {
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "used": {
+      "title": "Used",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "page",
+     "score",
+     "used",
+     "quote"
+    ],
+    "title": "PassagePage",
     "type": "object"
    },
    "PassageSummary": {
@@ -21450,6 +21594,24 @@
      "score"
     ],
     "title": "SearchHit",
+    "type": "object"
+   },
+   "SearchMatch": {
+    "properties": {
+     "offset": {
+      "title": "Offset",
+      "type": "integer"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "page",
+     "offset"
+    ],
+    "title": "SearchMatch",
     "type": "object"
    },
    "SearchMetricsRequest": {
@@ -30789,6 +30951,128 @@
      }
     },
     "summary": "Post Run Review",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/items/{item_key}/passages": {
+   "get": {
+    "description": "The full-page source viewer's list: the document one open value was read from and the pages the run found\npassages on, best first, with the page the value was read from marked `used`.",
+    "operationId": "item_passages_api_argus_runs__run_id__items__item_key__passages_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_key",
+      "required": true,
+      "schema": {
+       "title": "Item Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemPassagesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Passages",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/items/{item_key}/search": {
+   "get": {
+    "description": "Every match of a word in one of the value's documents, as (page, offset in the page).",
+    "operationId": "item_search_api_argus_runs__run_id__items__item_key__search_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_key",
+      "required": true,
+      "schema": {
+       "title": "Item Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemSearchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Search",
     "tags": [
      "argus"
     ]

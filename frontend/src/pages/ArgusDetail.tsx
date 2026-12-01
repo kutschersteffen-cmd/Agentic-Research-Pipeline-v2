@@ -8,7 +8,7 @@ import { PinnedAsk } from "../components/PinnedAsk";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
 import { useMe } from "../lib/reviewer";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
-import { cardLine, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies } from "../lib/argusDetail";
+import { cardLine, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies, sourceHref, takePick } from "../lib/argusDetail";
 import { flowHref } from "../lib/argusFlow";
 import { appliedChecks, type CheckStep } from "../lib/checkLabels";
 import { citationSource } from "../lib/citationSource";
@@ -31,6 +31,8 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   const [note, setNote] = useState("");
   const [ask, setAsk] = useState<{ text: string } | null>(null);
   const me = useMe();
+  /** A passage chosen on the source page: it opens a correction with that passage as its source. */
+  const [picked] = useState(() => takePick(itemKey));
   const row = rows?.find((r) => r.key === itemKey) ?? null;
   const found = row ? fieldOf(allRecords, row.runId, row.companyId, itemKey) : null;
   const { runId, hasItem, companyLevel } = { runId: row?.runId, hasItem: !!row?.item, companyLevel: !!row?.companyLevel };
@@ -164,6 +166,8 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
                 item={row.item}
                 compact
                 note={note}
+                start={picked?.item_key === itemKey ? "correct" : undefined}
+                pick={picked?.item_key === itemKey ? picked : undefined}
                 labels={labels}
                 choices={choices}
                 onOpenSource={setSource}
@@ -177,7 +181,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
             )}
           </ReviewDock>
         </div>
-        {source && <SourcePanel source={source} onClose={() => setSource(null)} />}
+        {source && <SourcePanel source={{ ...source, fullHref: sourceHref(flow.flow_id, itemKey) }} onClose={() => setSource(null)} />}
         {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} />}
       </div>
       <p className="argus-detail-keys muted">J / K next · A approve · E edit · R reject (then Submit) · Esc closes the panel</p>

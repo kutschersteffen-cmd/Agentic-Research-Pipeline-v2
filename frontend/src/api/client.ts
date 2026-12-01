@@ -12,6 +12,7 @@ import type {
   ArgusProfileSettings,
   FlowAssist,
   ItemAssist,
+  ItemPassages,
   RunLogEvent,
   FlowProgress,
   RunReview,
@@ -676,6 +677,11 @@ export const api = {
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify({ step }) }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
+  getItemPassages: (runId: string, itemKey: string) =>
+    request<ItemPassages>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/passages`),
+  searchItemDocument: (runId: string, itemKey: string, docId: string, q: string) =>
+    request<{ matches: { page: number; offset: number }[] }>(
+      `/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/search?doc_id=${encodeURIComponent(docId)}&q=${encodeURIComponent(q)}`),
   uploadFlowDocument: (flowId: string, companyId: string, docType: string, file: File) => {
     const form = new FormData();
     form.append("company_id", companyId);

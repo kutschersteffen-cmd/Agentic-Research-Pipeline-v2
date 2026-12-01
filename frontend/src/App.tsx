@@ -307,7 +307,7 @@ function App() {
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
-        {active === "argus" && route.params[0] !== "new" && route.params[0] !== "desk" && route.params[0] !== "ledger" && route.params[0] !== "settings" && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} />) : <ArgusStart />)}
+        {active === "argus" && route.params[0] !== "new" && route.params[0] !== "desk" && route.params[0] !== "ledger" && route.params[0] !== "settings" && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

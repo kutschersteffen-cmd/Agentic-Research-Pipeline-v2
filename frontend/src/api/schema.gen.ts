@@ -692,6 +692,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/runs/{run_id}/items/{item_key}/passages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Item Passages
+         * @description The full-page source viewer's list: the document one open value was read from and the pages the run found
+         *     passages on, best first, with the page the value was read from marked `used`.
+         */
+        get: operations["item_passages_api_argus_runs__run_id__items__item_key__passages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/runs/{run_id}/items/{item_key}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Item Search
+         * @description Every match of a word in one of the value's documents, as (page, offset in the page).
+         */
+        get: operations["item_search_api_argus_runs__run_id__items__item_key__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ask": {
         parameters: {
             query?: never;
@@ -12316,6 +12357,30 @@ export interface components {
             decision: "approve" | "correct" | "reject" | "escalate";
             reason_code?: components["schemas"]["DecisionReason"] | null;
         };
+        /** ItemPassagesOut */
+        ItemPassagesOut: {
+            /** Company Id */
+            company_id: string | null;
+            /** Doc Id */
+            doc_id: string;
+            /** Doc Type */
+            doc_type: string | null;
+            /** Pages */
+            pages: number | null;
+            /** Passages */
+            passages: components["schemas"]["PassagePage"][];
+            /** Source Filename */
+            source_filename: string | null;
+            /** Title */
+            title: string | null;
+            /** Used Page */
+            used_page: number | null;
+        };
+        /** ItemSearchOut */
+        ItemSearchOut: {
+            /** Matches */
+            matches: components["schemas"]["SearchMatch"][];
+        };
         /**
          * JobStatus
          * @enum {string}
@@ -13315,6 +13380,17 @@ export interface components {
             section: string | null;
             /** Speaker */
             speaker: string | null;
+        };
+        /** PassagePage */
+        PassagePage: {
+            /** Page */
+            page: number;
+            /** Quote */
+            quote: string;
+            /** Score */
+            score: number | null;
+            /** Used */
+            used: boolean;
         };
         /** PassageSummary */
         PassageSummary: {
@@ -15947,6 +16023,13 @@ export interface components {
             /** Title */
             title: string;
             type: components["schemas"]["SearchResultType"];
+        };
+        /** SearchMatch */
+        SearchMatch: {
+            /** Offset */
+            offset: number;
+            /** Page */
+            page: number;
         };
         /** SearchMetricsRequest */
         SearchMetricsRequest: {
@@ -19956,6 +20039,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_passages_api_argus_runs__run_id__items__item_key__passages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                item_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPassagesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_search_api_argus_runs__run_id__items__item_key__search_get: {
+        parameters: {
+            query: {
+                doc_id: string;
+                q: string;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                item_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSearchOut"];
                 };
             };
             /** @description Validation Error */

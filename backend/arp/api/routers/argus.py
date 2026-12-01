@@ -37,6 +37,7 @@ from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
+from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
@@ -66,6 +67,7 @@ from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe_workbench.availability import availability
+from arp.walkthrough.view import build_walkthrough
 
 router = APIRouter(prefix="/api/argus", tags=["argus"])
 # A discovery run with no progress for this long is taken as dead (its worker was restarted), so it can be started again.
@@ -136,6 +138,33 @@ class AssistOut(BaseModel):
     issues: int
     actions: list[AssistAction]
     quick_keys: list[str] = []  # step 5: the open values that only need a yes, by item key
+
+
+class PassagePage(BaseModel):
+    page: int
+    score: float | None
+    used: bool
+    quote: str
+
+
+class ItemPassagesOut(BaseModel):
+    doc_id: str
+    doc_type: str | None
+    company_id: str | None
+    source_filename: str | None
+    title: str | None
+    pages: int | None
+    used_page: int | None
+    passages: list[PassagePage]
+
+
+class SearchMatch(BaseModel):
+    page: int
+    offset: int
+
+
+class ItemSearchOut(BaseModel):
+    matches: list[SearchMatch]
 
 
 class ItemAssistOut(BaseModel):
@@ -352,6 +381,52 @@ async def flow_assist(
         card = assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.key for i in values])
     message = card.template if req.step == 5 or not card.issues else await assist_message(settings, card.facts, card.template)
     return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions, quick_keys=card.facts.get("keys", []))
+
+
+def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Principal, settings: Settings, content_store: DocumentContentStore) -> dict:
+    bundle = build_context(run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
+    if bundle is None:
+        raise HTTPException(404, "Review item not found")
+    return bundle
+
+
+@router.get("/runs/{run_id}/items/{item_key}/passages")
+async def item_passages(
+    run_id: str, item_key: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep), content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> ItemPassagesOut:
+    """The full-page source viewer's list: the document one open value was read from and the pages the run found
+    passages on, best first, with the page the value was read from marked `used`."""
+    def read() -> dict | None:
+        bundle = _item_bundle(run_store, run_id, item_key, principal, settings, content_store)
+        item = bundle["item"]["payload"]
+        try:
+            walk = build_walkthrough(run_store, content_store, settings, run_id=run_id, company_id=item.get("company_id") or "",
+                                     item=item.get("field_id") or "", period_end=item.get("period_end"), basis=None)["passages"]
+        except (LookupError, ValueError):
+            walk = []  # a run with no trace still has its cited page
+        return source_passages(bundle, walk, content_store)
+
+    found = await run_in_threadpool(read)
+    if found is None:
+        raise HTTPException(404, "This value has no stored document")
+    return ItemPassagesOut(**found)
+
+
+@router.get("/runs/{run_id}/items/{item_key}/search")
+async def item_search(
+    run_id: str, item_key: str, doc_id: str, q: str, run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user), settings: Settings = Depends(settings_dep),
+    content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> ItemSearchOut:
+    """Every match of a word in one of the value's documents, as (page, offset in the page)."""
+    def read() -> list[dict] | None:
+        return search_document(_item_bundle(run_store, run_id, item_key, principal, settings, content_store), doc_id, q, content_store)
+
+    matches = await run_in_threadpool(read)
+    if matches is None:
+        raise HTTPException(404, "Document not found for this value")
+    return ItemSearchOut(matches=[SearchMatch(**m) for m in matches])
 
 
 @router.post("/runs/{run_id}/items/{item_key}/assist", dependencies=[Depends(require_role("analyst"))])

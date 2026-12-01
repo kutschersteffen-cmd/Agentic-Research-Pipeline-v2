@@ -3368,3 +3368,12 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-log-list { margin: 0; padding: 0; list-style: none; max-height: 18rem; overflow-y: auto; font-size: var(--text-sm); display: grid; gap: var(--s-1); }
 .argus-kicker { font-size: var(--text-xs); letter-spacing: 0.06em; color: var(--muted); }
 .argus-item-ask input { width: 100%; }
+.argus-source-grid { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: var(--s-6); align-items: start; margin-top: var(--s-4); }
+@media (max-width: 800px) { .argus-source-grid { grid-template-columns: minmax(0, 1fr); } }
+.argus-source-list ul { display: grid; gap: var(--s-2); margin: var(--s-2) 0 var(--s-3); padding: 0; list-style: none; }
+.argus-source-list li button { width: 100%; text-align: left; }
+.argus-source-viewer { min-width: 0; }
+.argus-source-viewer .toolbar { flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.argus-source-zoom { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-2); }
+.argus-source-page { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--s-3) 0 0; padding: var(--s-4); max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: inherit; line-height: 1.5; }
+.argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
