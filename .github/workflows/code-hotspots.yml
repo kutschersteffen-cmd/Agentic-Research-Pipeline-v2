@@ -34,6 +34,7 @@ jobs:
         run: python3 .github/scripts/hotspot_report.py --selftest
 
       - name: Measure and update the issues
+        shell: bash  # with pipefail, so a failing gh call is not hidden by tee
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/hotspot_report.py --sync | tee -a "$GITHUB_STEP_SUMMARY"

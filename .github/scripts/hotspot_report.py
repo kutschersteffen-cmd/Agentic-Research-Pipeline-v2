@@ -38,7 +38,9 @@ def complexity(fn: ast.AST) -> int:
 
 
 def depth(node: ast.AST, level: int = 0) -> int:
-    return max((depth(c, level + isinstance(c, NESTING)) for c in ast.iter_child_nodes(node)), default=level)
+    # an `elif` is an If inside its parent's `orelse`; it is not one level deeper
+    elif_ = node.orelse[0] if isinstance(node, ast.If) and len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If) else None
+    return max((depth(c, level + (isinstance(c, NESTING) and c is not elif_)) for c in ast.iter_child_nodes(node)), default=level)
 
 
 def functions(path: Path, source: str) -> list[dict]:
@@ -47,7 +49,7 @@ def functions(path: Path, source: str) -> list[dict]:
         if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef):
             lines, cx = n.end_lineno - n.lineno + 1, complexity(n)
             rows.append({"path": path.as_posix(), "name": n.name, "line": n.lineno, "lines": lines, "complexity": cx,
-                         "depth": depth(n), "params": len(n.args.args) + len(n.args.kwonlyargs), "score": cx * lines})
+                         "depth": depth(n), "params": len(n.args.posonlyargs + n.args.args + n.args.kwonlyargs), "score": cx * lines})
     return rows
 
 
@@ -97,17 +99,18 @@ def gh(*args: str) -> str:
 
 def sync(hot: list[dict]) -> None:
     gh("label", "create", LABEL, "--force", "--color", "FBCA04", "--description", "Monthly hotspot report")
-    open_issues = json.loads(gh("issue", "list", "--label", LABEL, "--state", "open", "--limit", "50", "--json", "number,title"))
-    by_title = {i["title"]: i["number"] for i in open_issues}
+    # all states: a hotspot someone closed by hand stays closed instead of coming back as a new issue
+    known = json.loads(gh("issue", "list", "--label", LABEL, "--state", "all", "--limit", "200", "--json", "number,title,state"))
+    by_title = {i["title"]: i for i in known}
     wanted = {TITLE + name_of(h): h for h in hot}
     for title, h in wanted.items():
         if title in by_title:
-            gh("issue", "edit", str(by_title[title]), "--body", body_of(h))
+            gh("issue", "edit", str(by_title[title]["number"]), "--body", body_of(h))
         else:
             gh("issue", "create", "--title", title, "--label", LABEL, "--body", body_of(h))
-    for title, number in by_title.items():
-        if title not in wanted:
-            gh("issue", "close", str(number), "--comment", "No longer in the five worst functions.")
+    for title, issue in by_title.items():
+        if title not in wanted and issue["state"] == "OPEN":
+            gh("issue", "close", str(issue["number"]), "--comment", "No longer in the five worst functions.")
 
 
 def selftest() -> None:
@@ -115,6 +118,9 @@ def selftest() -> None:
     (row,) = functions(Path("x.py"), src)
     assert (row["lines"], row["complexity"], row["depth"], row["params"]) == (6, 4, 3, 2), row
     assert row["score"] == 24
+    chain = "def h(x):\n    if x == 1:\n        return 1\n    elif x == 2:\n        return 2\n    elif x == 3:\n        return 3\n    return 0\n"
+    (flat,) = functions(Path("z.py"), chain)
+    assert flat["depth"] == 1, flat
     assert not [r for r in functions(Path("y.py"), "def g():\n    return 1\n") if r["complexity"] != 1]
     print("selftest ok")
 

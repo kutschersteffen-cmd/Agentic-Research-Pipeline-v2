@@ -104,7 +104,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    may attach `holdout`. It merges its holdout PR itself (`.claude/CLAUDE.md`, Holdout PR).
 3. **Implement:** *"Implement spec `<slug>` (`docs/superpowers/specs/<file>`). Follow the steward
    skill; the risk label is at least `risk:<intake risk>`; put `Spec: <slug>` in the PR description. Keep to the v2 architecture rules in `.claude/CLAUDE.md` (run `python3 .github/scripts/arch_guard.py --strict`; one Alembic head). Never attach the holdout repo. Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`); the diff must pass its review question: would a new developer understand it in 5 minutes? Before you open the PR, run `/simplify` on your own diff and apply what it finds."*
-   It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net."*
+   It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net. Once the dispatcher tells you a simplify session is working on your PR, push nothing until it tells you that stage is over."*
 3b. **Simplify**, started once the implementing PR's CI is green and only once per PR: *"Simplify PR #<n>
    (spec `<slug>`) without changing what it does. You did not write it. Read `docs/CODE_STYLE.md`, load
    the ponytail skill, then run `/simplify` and the lean findings of `/ponytail-review` (delete, reuse,
@@ -114,11 +114,14 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    checks `.claude/CLAUDE.md` lists for the files you touched; they must pass before each push. Push small
    commits to the PR's own branch, never force. If it is already as simple as it gets, push nothing. Post
    one PR comment headed `Simplify (factory)`: `Head <short sha>` it ended on, what changed in each file
-   (`git diff --stat` before and after), or `No change needed`, and a `Not checked:` line."* The builder
-   session pushes nothing while this runs; the dispatcher relays red checks to the simplify session until
-   it reports. A simplify push that turns a check red and stays red after one fix round is reverted by
-   the simplify session itself (`git revert`), then it reports `blocked`, and the PR goes on to stage 4
-   as the builder left it.
+   (`git diff --stat` before and after), or `No change needed`, and a `Not checked:` line. Then send
+   `<slug> simplify: done <short sha>` to the dispatcher (not `blocked:`)."* While this runs the dispatcher
+   tells the builder session to push nothing and relays red checks to the simplify session, not the
+   builder. A simplify push that turns a check red and stays red after one fix round is reverted by the
+   simplify session itself (`git revert`); it posts the comment with `Reverted` and reports
+   `<slug> simplify: reverted <short sha>`, which is not a block: the PR goes on to stage 4 as the
+   builder left it. Simplify runs once, so a later push (review fixes, `main` merged in) does not need a new
+   one: auto-merge gate 4 asks for the `Simplify (factory)` comment on any head of the PR.
 4. **Review and evaluator**, two sessions started together once the simplify stage is done and that PR's CI is green:
    - **Review:** *"Review PR #<n> against spec `<slug>`. You did not write it. Read `docs/CODE_STYLE.md`
      first. Run `/code-review` on the PR, then `/ponytail:ponytail-review` (or `/ponytail-review`, the copy in
@@ -135,7 +138,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      question about the whole diff: *would a new developer understand this in 5 minutes?* Put the answer
      on its own line, `Readable: yes` or `Readable: no`. A `no` is a blocking finding for each place you
      had to re-read: file:line, the `docs/CODE_STYLE.md` rule number it breaks, and the simpler shape;
-     those two lines are its `Proof:`. Without a rule and a shape it is `optional`, not blocking. Write findings, not
+     the rule number and the simpler shape are its `Proof:`. Without both it is `optional`, not blocking. Write findings, not
      standing rules for the implementer. End the comment with a `Not checked:` line naming what you
      did not run or read. Don't push or approve."*
      The implementing session fixes or answers each confirmed blocking finding (steward rules); a push that
@@ -189,7 +192,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
   feature to the next stage: start it at once. A merged slice (`Rows:` line) starts stage 3 for the
   rows still owed, never stage 6: regression would run the unbuilt rows on every PR. Green CI on the
   implementing PR starts the simplify stage; the simplify session's `Simplify (factory)` comment with green CI
-  on its head starts the review and the evaluator. Only one session gets a PR's events, so relay every red check to the builder session with `send_message`: check name and
+  on its head starts the review and the evaluator. Only one session gets a PR's events, so relay every red check to the builder session (to the simplify session while that stage runs) with `send_message`: check name and
   failing test.
 - A `blocked:` message, a `factory:blocked` label or a `Blocked: fix limit` comment: put the reason on
   the card and tell the owner in one line what they need to decide. Don't start the next stage.

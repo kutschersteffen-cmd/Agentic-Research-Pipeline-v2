@@ -12,7 +12,8 @@ fully works) and the architecture rules in `.claude/CLAUDE.md`.
 Python examples come from `backend/arp/`; the same rules apply to `frontend/src/` (one component or hook
 per job, flat JSX, props instead of long argument lists). Line numbers drift, so look up the function name.
 
-**Reference domain: `backend/arp/domains/transition/`.** Small modules (most under 250 lines) that each open
+**Reference domain: `backend/arp/domains/transition/`.** Small modules (13 of 15 under 250 lines; `research.py`
+is the exception, do not copy its size) that each open
 with a docstring naming what they own, one `public.py` facade, typed errors from `store.py`, logic that takes
 its data as arguments. When you start a feature, open `audit.py` and `assessments.py` beside your file and
 copy the shape, not the content. The "good" examples below mostly come from there.
@@ -23,7 +24,8 @@ A function does one thing you can say in one sentence. A `# --- Ingest ---` styl
 means a function wants to come out. Split by job, not by length.
 
 - **Bad:** `execute_emerging_themes_run` in `arp/emerging_themes/pipeline.py`: 172 lines, ten parameters,
-  and the stages Ingest, Extract, Detect, Synthesize, Validate and Output separated by banner comments.
+  and the stages Ingest, Extract, Detect, Synthesize and so on running one after the other under banner
+  comments in one body.
 - **Good:** `lowest_barrier`, `_tech` and `verdict` in `arp/domains/transition/audit.py`: 5 to 12 lines each,
   each named for the one thing it answers.
 
@@ -55,8 +57,8 @@ put the spec ID in the docstring.
 
 - **Bad:** `_rule6` and `_rule7` in `arp/transition_data/validation.py`: the reader has to open the rule book
   to learn what they check.
-- **Good:** `lowest_barrier` and `abatement_on_l_or_m_tech` in `arp/domains/transition/audit.py`, whose
-  docstrings cite the decision (`D13`) in one line.
+- **Good:** `lowest_barrier` and `abatement_on_l_or_m_tech` in `arp/domains/transition/audit.py`: the name
+  is the question, and the docstring of `abatement_on_l_or_m_tech` cites the decision (`D13`) in one line.
 
 ## 5. At most five parameters; group the rest
 
@@ -87,7 +89,8 @@ Catch the exception you expect, handle it, and let everything else surface. A ba
 missing thing.
 
 - **Bad:** `published_at_for` in `arp/db/doc_identity.py`: `except Exception: pass` around the PDF read, so a
-  broken parser and an unreadable file look the same.
+  broken parser and an unreadable file look the same. (It is a deliberate best-effort lookup; the narrow
+  version catches the `pypdf` error types and lets the rest surface.)
 - **Good:** `evidence_audit` in `arp/domains/transition/audit.py` raises `NotFound(f"unknown company {ref}")`, an
   error class that carries `status_code = 404` for the API layer.
 
@@ -97,8 +100,8 @@ Search for the helper first (wiki, graphify, grep). A rule lives in one module a
 If you copy a block, you now have two places to fix.
 
 - **Bad:** the validation-retry loop (`for attempt in range(1, max_validation_retries + 2)`) exists in both
-  `arp/llm/gemini_client.py` and `arp/llm/langchain_client.py`, each inside a `complete_structured` of 100
-  to 180 lines.
+  `arp/llm/gemini_client.py` and `arp/llm/langchain_client.py`, each inside a `complete_structured` of
+  106 and 183 lines.
 - **Good:** the header of `arp/domains/transition/audit.py` says it "owns the D13 lever verdicts; Plan
   Analysis and the company page reuse `lever_rows`", and a test pins that both views return the same
   verdicts (`test_plan_analysis_and_audit_share_lever_verdicts`).

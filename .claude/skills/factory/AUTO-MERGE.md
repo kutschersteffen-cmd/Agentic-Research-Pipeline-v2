@@ -17,9 +17,10 @@ head moved, it reads them again), also when the PR is behind `main`, once all of
    run` (a skipped run does not count). A PR with
    `Refs #<n>` to a `Nightly Holdout failed` issue ran all 6 shards green, or, if the check skipped, its
    linked manual `holdout.yml` run on that head is green;
-4. each review its paths require is there for that head's code, posted by a session the dispatcher
+4. the PR has a `Simplify (factory)` comment, posted by the simplify session the dispatcher started, on any
+   head (it runs once); and each review its paths require is there for that head's code, posted by a session the dispatcher
    started for it (its events show the post), with no open blocking finding, no `factory:blocked`
-   label and no review thread waiting on the PR's agent: `Simplify (factory)`; `Code review (factory)`; `UI review (factory)`
+   label and no review thread waiting on the PR's agent: `Code review (factory)`; `UI review (factory)`
    when it touches `frontend/src/**`; when the spec has `evaluator` rows, an `Acceptance matrix
    (evaluator)` with an `Evidence review (factory)` that says `Verdict: pass`;
 5. GitHub shows it mergeable, with no conflict; if it refuses the merge as out of date, the dispatcher
