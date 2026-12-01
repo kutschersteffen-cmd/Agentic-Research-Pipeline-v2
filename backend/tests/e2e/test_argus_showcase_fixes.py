@@ -82,8 +82,8 @@ def test_a_filtered_start_page_says_so_and_offers_show_all(page):
     assert page.get_by_role("link", name="How it works").get_attribute("href") == "#/argusWalkthrough"
 
     page.get_by_role("button", name="Only mine").click()  # UI polish 2 L8: chips, not a checkbox
-    process.get_by_role("link").nth(2).click()  # 3 Schema: no run is there
-    page.get_by_text("Showing step 3 Schema only.").wait_for()  # AC-76
+    process.get_by_role("link").nth(2).click()  # 3 Fields and settings: no run is there
+    page.get_by_text("Showing step 3 Fields and settings only.").wait_for()  # AC-76
     assert "No run matches this filter." in table.inner_text() and "No runs yet" not in table.inner_text()  # AC-72
     table.get_by_role("button", name="Show all").click()  # AC-73
     table.get_by_text("Green capex v2").wait_for()
@@ -109,7 +109,7 @@ def test_a_long_run_name_wraps_and_phone_cells_are_labelled(page):
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")  # AC-78
     assert wrap.evaluate("el => el.scrollWidth <= el.clientWidth")
     labels = row.locator("td").evaluate_all("tds => tds.map(td => td.dataset.label || '')")
-    assert labels[:4] == ["Run", "Companies", "Step", "Status"]  # AC-79
+    assert labels[:6] == ["Run", "Companies", "Step", "Started from", "Settings", "Status"]  # AC-79, slice 1 adds two columns
 
 
 def test_a_draft_row_names_its_companies_and_can_be_deleted(page):
