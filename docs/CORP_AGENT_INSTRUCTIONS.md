@@ -24,13 +24,14 @@ repository stays byte for byte as it was checked out. When a step fails and this
 Each must hold before you start. If one does not, stop and report which one.
 
 1. The repository is checked out at the release tag (or commit) you were given, and `git status --porcelain`
-   prints nothing. Only `git clone` reaches GitHub from the workspace: `git clone --depth 1` this repository and, for
-   the demo, `https://github.com/kutschersteffen-cmd/arp-demo-data.git` next to it (same parent folder).
+   prints nothing. Only `git clone` reaches GitHub from the workspace: `git clone --depth 1 --branch <tag or branch you were given>`
+   this repository and, for the demo, `git clone --depth 1 https://github.com/kutschersteffen-cmd/arp-demo-data.git`
+   into the same parent folder.
 2. The conda environment exists and is active: `conda env create -f environment.jupyter.yml` then
    `conda activate arp-jupyter` (conda, pip and npm already point at the package mirror; see the Jupyter section
    of `docs/INSTALLATION.md`).
 3. The backend is installed **with pip, not uv**: `pip install -c backend/constraints.txt -e "backend[all,postgres,models]"`
-   finished without error. `python -V` is 3.14 (not 3.14.1) or 3.12. uv installs files as hard links, and nltk then refuses
+   finished without error. `python -V` is 3.12 or 3.14.x, but not 3.14.1. uv installs files as hard links, and nltk then refuses
    them during a live extraction (`refusing multiply-linked file`), which `check` does not catch. This must print nothing:
    `find "$(python -c 'import llama_index.core, os; print(os.path.dirname(llama_index.core.__file__))')/_static" -type f -links +1 | head`.
    If it prints files, run `pip install --force-reinstall --no-deps -c backend/constraints.txt llama-index-core nltk`
@@ -116,8 +117,8 @@ edit): `scripts/launch_jupyter.sh users`. It prints two tokens; give them to the
 **For the demo package instead:** its data names the users `analyst1`, `approver1` and `approver2` (for example,
 `analyst1` proposed the Triage items that `approver1` ratifies live). For the demo set
 `ARP_USERS_FILE=<absolute path of the repo>/config/users.e2e.json`; the presenter signs in with `t_approver1`, and with
-`t_approver2` in a private window for a second review. These are fixed test tokens: use them only for the demo, and switch
-back to `config/users.json` afterwards.
+`t_approver2` in a private window for a second review. These are fixed, guessable test tokens: use them only for the demo, never on a host others can reach
+beyond the workspace's own Jupyter proxy, and switch back to `config/users.json` afterwards.
 
 ## 5. Smoke test the gateway through ARP's own settings
 
@@ -167,7 +168,8 @@ The import needs an **empty** database and must run **before the first `up`**: s
 import then refuses the database. Follow `arp-demo-data/README.md`; in short:
 
 ```bash
-cd ~ && python arp-demo-data/reassemble.py           # ok .../arpv2-demo-pack.tar.gz (253 MB, 3 parts, sha256 checked)
+# First put the ARP_POSTGRES_DSN line from step 4 into backend/.env: the import reads it.
+cd <repo>/.. && python arp-demo-data/reassemble.py    # ok .../arpv2-demo-pack.tar.gz (253 MB, 3 parts, sha256 checked)
 export ARP_LAUNCH_HOME=${ARP_LAUNCH_HOME:-$HOME/.arp}; PGDATA=$ARP_LAUNCH_HOME/pgdata
 initdb -D "$PGDATA" -U arp -A trust -E UTF8
 printf "listen_addresses = ''\nunix_socket_directories = '%s'\n" "$PGDATA" >> "$PGDATA/postgresql.conf"
@@ -176,23 +178,25 @@ createdb -h "$PGDATA" -U arp arp && psql -h "$PGDATA" -U arp arp -c 'create exte
 cd <repo>/backend && python scripts/demo_pack.py import ../../arp-demo-data/arpv2-demo-pack.tar.gz
 ```
 
-Put the `ARP_POSTGRES_DSN` line from step 4 into `backend/.env` before the import. Every import line must start with `ok`
+Every import line must start with `ok`
 (about 50 s); it also puts the lean Pyodide into `~/.arp/pyodide/`, so `ARP_PYODIDE_SOURCE` stays unset. A `FAIL` line:
 stop and report.
 
 **Reset to the clean demo state** (live runs, approvals and ratifications change it; do this after a rehearsal):
 
 ```bash
+cd <repo>
 scripts/launch_jupyter.sh down
-PGDATA=$HOME/.arp/pgdata
-pg_ctl -D "$PGDATA" -w -l "$HOME/.arp/postgres.log" start
+export ARP_LAUNCH_HOME=${ARP_LAUNCH_HOME:-$HOME/.arp}; PGDATA=$ARP_LAUNCH_HOME/pgdata
+pg_ctl -D "$PGDATA" -w -l "$ARP_LAUNCH_HOME/postgres.log" start
 dropdb -h "$PGDATA" -U arp arp
 createdb -h "$PGDATA" -U arp arp && psql -h "$PGDATA" -U arp arp -c 'create extension vector'
 (cd backend && python scripts/demo_pack.py import ../../arp-demo-data/arpv2-demo-pack.tar.gz)
 scripts/launch_jupyter.sh up && scripts/launch_jupyter.sh check
 ```
 
-Only this database is dropped; never delete `~/.arp` itself. The RFP files in `arp-demo-data/rfp-am/` are loaded by the
+Only this database is dropped; never delete `~/.arp` itself. Files from a rehearsal (new run folders, uploaded
+documents) stay on disk; the database decides what the app shows. The RFP files in `arp-demo-data/rfp-am/` are loaded by the
 presenter through the app after each import, not by you.
 
 ## 6. Start and verify
@@ -217,7 +221,8 @@ environment file to make a line pass, and do not switch the sandbox off.
 
 Demo path, by hand in the browser at the printed URL:
 
-1. Click the round account button at the top right, paste the first reviewer token into **Access token**.
+1. Click the round account button at the top right, paste the first reviewer token into **Access token**
+   (`t_approver1` with the demo package's users file).
 2. The home page loads with no error banner.
 3. Open **Argus**; the page loads.
 4. Optional live call: start one small run on one company with a document already in the database, and see it
