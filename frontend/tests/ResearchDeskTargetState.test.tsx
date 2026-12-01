@@ -212,3 +212,17 @@ describe("start page", () => {
     expect(screen.getByText("eu listed", { selector: ".desk-chip" })).toBeTruthy();
   });
 });
+
+describe("page head", () => {
+  it("shows the R&D Lab drawing before the title on the start page and the chat page (AC-65)", async () => {
+    routeFetch({ ...chatRoutes, "GET /api/desk/companies*": () => ({ items: [], total: 0 }) });
+    const { unmount } = render(<DeskStart />);
+    for (const _ of [0, 1]) {
+      const h1 = await screen.findByRole("heading", { level: 1, name: "Research Desk" });
+      const drawings = document.querySelectorAll('[data-workspace-drawing="rdLab"]');
+      expect(drawings).toHaveLength(1);
+      expect(drawings[0].compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      if (_ === 0) { unmount(); render(<DeskChat chatId="7" />); }
+    }
+  });
+});
