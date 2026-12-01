@@ -342,6 +342,27 @@ export interface paths {
         patch: operations["patch_flow_api_argus_flows__flow_id__patch"];
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Flow Assist
+         * @description The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's
+         *     (steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer.
+         */
+        post: operations["flow_assist_api_argus_flows__flow_id__assist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/companies": {
         parameters: {
             query?: never;
@@ -452,7 +473,8 @@ export interface paths {
         put?: never;
         /**
          * Find Documents
-         * @description One discovery run for the flow's companies: filings only, or filings plus the companies' websites.
+         * @description One discovery run for the flow's companies (or the one in `company_id`): filings only, or filings plus the
+         *     companies' websites.
          */
         post: operations["find_documents_api_argus_flows__flow_id__documents_find_post"];
         delete?: never;
@@ -8955,6 +8977,37 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** AssistAction */
+        AssistAction: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "edit_company" | "find_documents";
+            /** Label */
+            label: string;
+        };
+        /** AssistIn */
+        AssistIn: {
+            /**
+             * Step
+             * @enum {integer}
+             */
+            step: 1 | 2 | 5;
+        };
+        /** AssistOut */
+        AssistOut: {
+            /** Actions */
+            actions: components["schemas"]["AssistAction"][];
+            /** Issues */
+            issues: number;
+            /** Message */
+            message: string;
+            /** Template */
+            template: string;
+        };
         /** AssumptionOut */
         AssumptionOut: {
             /** Citation */
@@ -11693,6 +11746,11 @@ export interface components {
             /** State */
             state?: ("kept" | "removed") | null;
         };
+        /** FindDocuments */
+        FindDocuments: {
+            /** Company Id */
+            company_id?: string | null;
+        };
         /** FlagOut */
         FlagOut: {
             /** Cite */
@@ -11731,10 +11789,14 @@ export interface components {
             key: string;
             /** Page Url */
             page_url?: string | null;
+            /** Pages */
+            pages?: number | null;
             /** Passes */
             passes: boolean;
             /** Raw Url */
             raw_url?: string | null;
+            /** Scanned Pages */
+            scanned_pages?: number | null;
             /**
              * Source
              * @enum {string}
@@ -19160,6 +19222,41 @@ export interface operations {
             };
         };
     };
+    flow_assist_api_argus_flows__flow_id__assist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_flow_companies_api_argus_flows__flow_id__companies_post: {
         parameters: {
             query?: never;
@@ -19368,7 +19465,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FindDocuments"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

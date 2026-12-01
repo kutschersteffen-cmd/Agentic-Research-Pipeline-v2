@@ -10,6 +10,7 @@ import type {
   ArgusFlow,
   ArgusProfile,
   ArgusProfileSettings,
+  FlowAssist,
   FlowProgress,
   RunReview,
   Ledger,
@@ -667,7 +668,10 @@ export const api = {
     form.append("file", file);
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/upload`, { method: "POST", headers: {}, body: form });
   },
-  findFlowDocuments: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST" }),
+  findFlowDocuments: (flowId: string, companyId?: string) =>
+    request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
+  flowAssist: (flowId: string, step: 1 | 2 | 5) =>
+    request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify({ step }) }),
   uploadFlowDocument: (flowId: string, companyId: string, docType: string, file: File) => {
     const form = new FormData();
     form.append("company_id", companyId);

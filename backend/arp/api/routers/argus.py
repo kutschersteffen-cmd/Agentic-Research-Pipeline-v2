@@ -9,6 +9,7 @@ from typing import Literal
 
 from anyio import from_thread
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
@@ -25,6 +26,9 @@ from arp.api.deps import (
 from arp.api.routers import extraction
 from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.api.run_scheduling import keep_task
+from arp.argus import assist as assist_cards
+from arp.argus.assist import AssistAction
+from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
@@ -114,6 +118,21 @@ class CompanyInput(BaseModel):
 class AddCompanies(BaseModel):
     universe_path: str | None = None
     company: CompanyInput | None = None
+
+
+class FindDocuments(BaseModel):
+    company_id: str | None = None
+
+
+class AssistIn(BaseModel):
+    step: Literal[1, 2, 5]
+
+
+class AssistOut(BaseModel):
+    message: str
+    template: str
+    issues: int
+    actions: list[AssistAction]
 
 
 class Viewer:
@@ -273,10 +292,12 @@ def patch_flow(flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow
 
 @router.post("/flows/{flow_id}/documents/find", dependencies=[Depends(require_role("analyst"))])
 async def find_documents(
-    flow_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user), view: Viewer = Depends(),
+    flow_id: str, req: FindDocuments | None = None, store: FlowStore = Depends(get_flow_store),
+    settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user), view: Viewer = Depends(),
 ) -> ArgusFlowView:
-    """One discovery run for the flow's companies: filings only, or filings plus the companies' websites."""
+    """One discovery run for the flow's companies (or the one in `company_id`): filings only, or filings plus the
+    companies' websites."""
     flow = store.get(flow_id)
     if flow is None:
         raise HTTPException(404, "Extraction not found")
@@ -284,16 +305,42 @@ async def find_documents(
         raise HTTPException(400, "Choose Official filings or Filings + company websites first.")
     if not flow.companies:
         raise HTTPException(400, "Add companies in step 1 first.")
+    only = req.company_id if req else None
+    if only is not None and only not in {c.company_id for c in flow.companies}:
+        raise HTTPException(400, "That company is not in this extraction.")
     m = run_store.load_manifest(flow.discovery_run_id) if flow.discovery_run_id else None
     if m and m.status in ("pending", "running") and datetime.now(UTC) - datetime.fromisoformat(m.updated_at) < DISCOVERY_STALE_AFTER:
         raise HTTPException(409, "Documents are still being searched for.")
     with transaction(require_dsn(settings)) as session:
-        companies = [with_register_ids(session, c) for c in flow.companies]
+        companies = [with_register_ids(session, c) for c in flow.companies if only is None or c.company_id == only]
     run_id = create_discovery_run(companies, None, "argus", run_store)
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     keep_task(execute_discovery_run(run_id, companies, settings=settings, run_store=run_store,
                                     web=flow.source == "filings_web", expected_year=expected_year(flow)))
     return view(store.update(flow_id, lambda f: setattr(f, "discovery_run_id", run_id)))
+
+
+@router.post("/flows/{flow_id}/assist", dependencies=[Depends(require_role("analyst"))])
+async def flow_assist(
+    flow_id: str, req: AssistIn, store: FlowStore = Depends(get_flow_store), view: Viewer = Depends(),
+    run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep),
+) -> AssistOut:
+    """The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's
+    (steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer."""
+    flow = store.get(flow_id)
+    if flow is None:
+        raise HTTPException(404, "Extraction not found")
+    seen = await run_in_threadpool(view, flow)
+    if req.step == 1:
+        card = assist_cards.step_one(seen.rows)
+    elif req.step == 2:
+        card = assist_cards.step_two(seen.rows, seen.files)
+    else:
+        items = list_open_items(run_store, principal, run_id=flow.run_id) if flow.run_id else []
+        card = assist_cards.step_five([i.payload.get("field") or {} for i in items if i.kind == "value"])
+    message = card.template if req.step == 5 or not card.issues else await assist_message(settings, card.facts, card.template)
+    return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions)
 
 
 @router.post("/flows/{flow_id}/documents/upload", dependencies=[Depends(require_role("analyst"))])
