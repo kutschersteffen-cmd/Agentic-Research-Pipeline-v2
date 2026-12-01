@@ -74,6 +74,27 @@ describe("Argus step 5 list", () => {
   });
 });
 
+describe("Argus step 5, transition plan", () => {
+  it("captions the indicators per company and gives each company its own line", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
+    const yes = [record("c1", "Alpha AG", null, [field("capex", "2025-12-31", { value: true }), field("rev", "2025-12-31", { value: true })]), record("c2", "Beta plc", null, [field("capex", "2025-12-31", { value: true })])];
+    vi.spyOn(api, "getExtractionResults").mockResolvedValue({ total: 2, results: yes } as never);
+    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [] } as never);
+    vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions: {} } as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "transition_plan_indicators", version: 1, name: "T", description: "", release_flag: true, fields: [] } as never);
+    vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([
+      { number: 1, identifier: "capex", category: "target", walk_or_talk: "walk", question: "Q?", guideline: "", options: ["Yes", "No"] },
+      { number: 2, identifier: "rev", category: "target", walk_or_talk: "talk", question: "Q?", guideline: "", options: ["Yes", "No"] },
+    ] as never);
+    const flow = { run_id: "run1", companies: [{ company_id: "c1", name: "Alpha AG" }, { company_id: "c2", name: "Beta plc" }], repeat: {}, repeat_rows: [], schema_choice: { kind: "schema", schema_id: "transition_plan_indicators", version: 1, profile: null } } as unknown as ArgusFlow;
+    render(<ArgusResults flow={flow} />);
+    await screen.findByText("Disclosure per company (of 2 indicators)");
+    const lines = within(screen.getByRole("list", { name: "Indicators by company" })).getAllByRole("listitem");
+    expect(lines.map((l) => l.textContent)).toEqual(["Alpha AGDisclosed 2 of 2 · Walk 1 of 1 · Talk 1 of 1", "Beta plcDisclosed 1 of 2 · Walk 1 of 1 · Talk 0 of 1"]);
+  });
+});
+
 describe("Argus step 5 list, final layout", () => {
   it("shows the confidence, and an ungrounded citation as not grounded", async () => {
     Element.prototype.scrollIntoView = vi.fn();
