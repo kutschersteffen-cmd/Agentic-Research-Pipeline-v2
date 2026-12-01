@@ -78,17 +78,31 @@ def test_a_kept_file_the_fetch_could_not_parse_fails_the_company():
     assert [d.content_key for d in narrowed] == ["b"]
 
 
-def test_the_error_says_why_the_file_could_not_be_parsed():
-    local = type("Local", (), {"name": "local_files", "parse_errors": {"scan.pdf": "RuntimeError: layout model missing"}})()
-    inner = type("Inner", (), {"sources": [local]})()
-    registry = KeptDocuments(inner, {"aapl": {"a"}}, names={"a": "scan.pdf"})
-    registry.inner.fetch_each = lambda company, doc_types=None: _no_docs()
+def test_the_error_says_why_the_file_could_not_be_parsed(tmp_path, pg, monkeypatch):
+    """Through the real local source: a parser that raises leaves its reason in the run's error."""
+    from arp.config import Settings
+    from arp.ingestion import local_files
+    from arp.ingestion.local_files import LocalFileDocumentSource
+    from arp.ingestion.registry import DocumentSourceRegistry
+    from arp.retrieval.content_store_factory import content_store_for
+
+    settings = Settings(anthropic_api_key="unused", postgres_dsn=pg, documents_dir=tmp_path / "docs",
+                        document_store_dir=tmp_path / "store", cache_dir=tmp_path / "cache")
+    folder = settings.documents_dir / "aapl" / "10-K"
+    folder.mkdir(parents=True)
+    from tests.pdf_fixtures import make_pdf
+
+    make_pdf(folder / "scan.pdf", ["Apple annual report 2025 with a text layer the intake accepts"], n_pages=1)
+
+    def broken(path):
+        raise RuntimeError("layout model missing")
+
+    monkeypatch.setattr(local_files, "_extract_pdf_text", broken)
+    store = content_store_for(settings)
+    source = DocumentSourceRegistry([LocalFileDocumentSource(settings.documents_dir, content_store=store)])
+    key = store.content_key_for_file(folder / "scan.pdf")
     with pytest.raises(UnreadableDocument, match=r"^No text could be read from scan\.pdf \(RuntimeError: layout model missing\)$"):
-        asyncio.run(registry.fetch_all(APPLE))
-
-
-async def _no_docs():
-    return [], []
+        asyncio.run(KeptDocuments(source, {"aapl": {key}}, names={key: "scan.pdf"}).fetch_all(APPLE))
 
 
 def test_blank_and_image_only_pdfs_through_the_real_document_source(tmp_path, pg):

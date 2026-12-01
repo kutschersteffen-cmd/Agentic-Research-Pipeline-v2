@@ -96,37 +96,43 @@ class EdgarDocumentSource(DocumentSource):
         self._indexing_config = indexing_config
 
     async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
+        error: Exception | None = None
         try:
-            return await self._fetch_live(company, doc_types)
-        except httpx.HTTPError as exc:  # SEC unreachable (a locked-down network): read what an earlier fetch stored
-            stored = self._stored_filings(company, doc_types)
-            if not stored:
-                raise
-            logger.warning("SEC EDGAR not reachable for %s (%s: %s); using %d stored filing(s)",
-                           company.company_id, type(exc).__name__, exc, len(stored))
-            return stored
+            live = await self._fetch_live(company, doc_types)
+        except (httpx.HTTPError, ValueError) as exc:  # unreachable, or a proxy's block page where JSON should be
+            live, error = None, exc
+        if live is not None:
+            return live
+        stored = self._stored_filings(company, doc_types)  # SEC gave no answer: read what an earlier fetch stored
+        if stored:
+            logger.warning("SEC EDGAR gave no answer for %s (%s); using %d stored filing(s)", company.company_id,
+                           f"{type(error).__name__}: {error}" if error else "no submissions", len(stored))
+        elif error is not None:
+            raise error
+        return stored
 
     def _stored_filings(self, company: CompanyRef, doc_types: list[DocType] | None) -> list[SourceDocument]:
         """The newest registered SEC filing per form whose parsed text is still in the content store."""
         if self._content_store is None:
             return []
         wanted = {dt.value for dt in _FORM_TO_DOCTYPE.values() if not doc_types or dt in doc_types}
-        mine = [r for r in self._content_store.list_all_documents()
-                if r.company_id == company.company_id and r.doc_type in wanted and (r.source_url or "").startswith(_ARCHIVES_PREFIX)]
-        newest = {r.doc_type: r for r in sorted(mine, key=lambda r: r.last_seen_at or "")}  # the last one per form wins
-        docs = []
-        for ref in newest.values():
-            parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())
-            if parsed is None or not parsed.full_text.strip():
-                continue
-            docs.append(SourceDocument(
+        parsed_by_key = {}
+        for ref in sorted(self._content_store.list_all_documents(), key=lambda r: r.last_seen_at or ""):
+            if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(_ARCHIVES_PREFIX):
+                parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())
+                if parsed is not None and parsed.full_text.strip():
+                    parsed_by_key[ref.doc_type] = (ref, parsed)  # the last one with text per form wins
+        return [
+            SourceDocument(
                 doc_id=ref.doc_id, company_id=company.company_id, doc_type=DocType(ref.doc_type), title=ref.title,
                 source_url=ref.source_url, published_at=ref.published_at, full_text=parsed.full_text,
                 sha256=parsed.text_sha256, language="en", decimal="point", content_key=ref.content_key,
-                parser_version=_edgar_parser_version()))
-        return docs
+                parser_version=_edgar_parser_version())
+            for ref, parsed in parsed_by_key.values()
+        ]
 
-    async def _fetch_live(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
+    async def _fetch_live(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument] | None:
+        """None when SEC has no submissions to give (a 404, which a blocking proxy also answers)."""
         wanted_forms = [f for f, dt in _FORM_TO_DOCTYPE.items() if not doc_types or dt in doc_types]
         if not wanted_forms:
             return []
@@ -149,7 +155,7 @@ class EdgarDocumentSource(DocumentSource):
         async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as client:
             submissions = await self._get_submissions(client, cik.zfill(10))
             if not submissions:
-                return []
+                return None
             recent = submissions.get("filings", {}).get("recent", {})
             forms = recent.get("form", [])
             docs: list[SourceDocument] = []

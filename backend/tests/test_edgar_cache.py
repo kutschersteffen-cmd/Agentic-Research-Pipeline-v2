@@ -361,22 +361,75 @@ async def test_text_cached_under_an_older_parser_version_is_parsed_again(tmp_pat
     assert "STALE" not in doc.full_text
 
 
+class _BlockPageClient(_FailingClient):
+    """A proxy that answers instead of refusing: `status`, and an HTML page where JSON should be."""
+
+    status = 200
+
+    async def get(self, *args, **kwargs):
+        status = self.status
+
+        class _Resp:
+            status_code = status
+            text = "<html>Blocked by policy</html>"
+
+            def raise_for_status(self):
+                if status >= 400 and status != 404:
+                    raise httpx.HTTPStatusError("blocked", request=None, response=None)
+
+            def json(self):
+                return json.loads(self.text)
+
+        return _Resp()
+
+
+def _store_filing(store, key_name, text, last_seen=None):
+    """A registered SEC 10-K of Apple; text=None leaves its parse out of the store."""
+    content_key = hashlib.sha256(f"edgar:{key_name}/{_PRIMARY_DOC}".encode()).hexdigest()
+    if text is not None:
+        store.store(content_key, key_kind="edgar_accession", parser_version=edgar_module._edgar_parser_version(),
+                    source_suffix=".htm", byte_size=100, text=text, page_breaks=[])
+    url = f"https://www.sec.gov/Archives/edgar/data/320193/{key_name}/{_PRIMARY_DOC}"
+    doc_id = store.register_document(
+        doc_id=derive_doc_id("apple", DocType.ANNUAL_REPORT_10K.value, content_key), company_id="apple",
+        doc_type=DocType.ANNUAL_REPORT_10K.value, content_key=content_key, title=f"Apple 10-K {key_name}",
+        local_path=None, source_url=url)
+    return doc_id, content_key
+
+
+APPLE = CompanyRef(company_id="apple", name="Apple Inc.", cik="320193")
+
+
 async def test_a_stored_filing_is_read_when_sec_cannot_be_reached(tmp_path, monkeypatch):
     """A locked-down network (the bank workspace): the 10-K registered and parsed earlier still serves a kept file."""
     store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
     source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
-    content_key = hashlib.sha256(f"edgar:{_ACCESSION}/{_PRIMARY_DOC}".encode()).hexdigest()
-    store.store(content_key, key_kind="edgar_accession", parser_version=edgar_module._edgar_parser_version(),
-                source_suffix=".htm", byte_size=100, text="Nucor annual report text.", page_breaks=[])
-    url = f"https://www.sec.gov/Archives/edgar/data/320193/{_ACCESSION}/{_PRIMARY_DOC}"
-    doc_id = store.register_document(
-        doc_id=derive_doc_id("apple", DocType.ANNUAL_REPORT_10K.value, content_key), company_id="apple",
-        doc_type=DocType.ANNUAL_REPORT_10K.value, content_key=content_key, title="Apple 10-K (period 2023-12-31)",
-        local_path=None, source_url=url)
+    doc_id, content_key = _store_filing(store, _ACCESSION, "Nucor annual report text.")
     monkeypatch.setattr(edgar_module.httpx, "AsyncClient", _FailingClient)
 
-    docs = await source.fetch(CompanyRef(company_id="apple", name="Apple Inc.", cik="320193"))
+    docs = await source.fetch(APPLE)
 
     assert [(d.doc_id, d.content_key, d.full_text) for d in docs] == [(doc_id, content_key, "Nucor annual report text.")]
     with pytest.raises(httpx.ConnectError):  # nothing stored for a proxy statement: the outage is reported, not hidden
-        await source.fetch(CompanyRef(company_id="apple", name="Apple Inc.", cik="320193"), [DocType.PROXY_DEF14A])
+        await source.fetch(APPLE, [DocType.PROXY_DEF14A])
+
+
+@pytest.mark.parametrize("status", [200, 404, 403])
+async def test_a_proxy_block_page_also_falls_back_to_the_stored_filing(tmp_path, monkeypatch, status):
+    """A proxy may answer 404, 403, or 200 with an HTML page instead of refusing the connection."""
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
+    _store_filing(store, _ACCESSION, "Stored text.")
+    monkeypatch.setattr(edgar_module.httpx, "AsyncClient", type("C", (_BlockPageClient,), {"status": status}))
+
+    assert [d.full_text for d in await source.fetch(APPLE)] == ["Stored text."]
+
+
+async def test_the_newest_stored_filing_with_text_wins(tmp_path, monkeypatch):
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
+    _store_filing(store, "000032019323000001", "Older filing text.")
+    _store_filing(store, "000032019324000001", None)  # registered later, never parsed
+    monkeypatch.setattr(edgar_module.httpx, "AsyncClient", _FailingClient)
+
+    assert [d.full_text for d in await source.fetch(APPLE)] == ["Older filing text."]

@@ -596,6 +596,7 @@ class LocalFileDocumentSource(DocumentSource):
                     logger.warning("Failed to parse %s: %s", file_path, exc)
                     self.parse_errors[file_path.name] = f"{type(exc).__name__}: {exc}"[:200]
                     return None
+            self.parse_errors.pop(file_path.name, None)  # parsed this time: an earlier failure's reason is stale
             if not extra["full_text"].strip():
                 return None
             language = detect_language(extra["full_text"])
