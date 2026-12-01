@@ -219,12 +219,18 @@ def test_leaving_results_with_the_source_text_open_keeps_the_app_alive(page, see
 
 
 def test_a_value_is_reviewed_in_its_detail_and_approving_moves_on(page, seeded):
+    # the detail reads the run's schema for each card's question; the seeded run has none stored, so it is answered here
+    schema = {"schema_id": "sch_g", "name": "Green capex", "description": "", "created_at": "", "fields": [
+        {"field_id": "capex", "name": "Green capex", "description": "How much green capex was planned?", "data_type": "number",
+         "extraction_instructions": "", "required": False, "source_doc_types": [], "seed_keywords": []}]}
+    page.route("**/api/extraction/schemas/sch_g*", lambda route: route.fulfill(json=schema))
     page.goto(f"{URL}/#/argus/{seeded}/5")
     table = page.get_by_role("table", name="Extracted values")
     table.locator("tbody tr:not(.argus-group-head)").first.get_by_role("link", name="Review →").click()
     dock = page.get_by_role("region", name="Review")
     dock.wait_for()
     assert "Is 12 the green capex for 2025-12-31?" in dock.inner_text()
+    assert page.get_by_text("How much green capex was planned?").count() == 1  # the card's question, from the schema
     page.locator(".source-panel .source-page-img").wait_for()  # the value's own page, opened with it
     dock.get_by_role("button", name="Approve").click()
     with page.expect_response(lambda r: "/api/review/runs/" in r.url and r.request.method == "POST") as info:
