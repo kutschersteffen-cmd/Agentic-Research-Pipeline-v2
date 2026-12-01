@@ -11,6 +11,7 @@ import type {
   ArgusProfile,
   ArgusProfileSettings,
   FlowProgress,
+  RunReview,
   Ledger,
   LedgerCompany,
   WorkbenchResponse,
@@ -675,6 +676,8 @@ export const api = {
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/upload`, { method: "POST", headers: {}, body: form });
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
+  getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
+  startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
   searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
   getFlowProgress: (flowId: string) => request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/progress`),

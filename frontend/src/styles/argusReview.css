@@ -30,6 +30,7 @@
 
 /* Results list, final layout: one 44 px line per value, one primary action, the rest behind "Review →" and "⋯". */
 .argus-results-head { align-items: flex-start; flex-wrap: nowrap; gap: var(--s-4); }
+.argus-results-head .argus-head-actions { flex: none; display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .argus-toolbar { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .argus-toolbar .argus-mine { margin: 0; height: 32px; padding: 0 var(--s-3); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); }
 .argus-mine:has(input:checked) { border-color: var(--accent); }

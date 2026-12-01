@@ -217,6 +217,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
           </label>
         </div>
         <span className="argus-results-links">
+          <a className="button-link secondary" href={`#/argus/${flow.flow_id}/review`}>Open the run review</a>
           {flow.companies.length === 1 && <a href={ledgerHref(flow.companies[0].company_id)}>Open in Company ledger</a>}
           <FileLink className="button-link" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Download CSV</FileLink>
         </span>

@@ -629,6 +629,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/runs/{run_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run Review */
+        get: operations["get_run_review_api_argus_runs__run_id__review_get"];
+        put?: never;
+        /**
+         * Post Run Review
+         * @description Starts the review in the background; read it with GET until its `status` is `done`.
+         */
+        post: operations["post_run_review_api_argus_runs__run_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ask": {
         parameters: {
             query?: never;
@@ -9892,6 +9913,13 @@ export interface components {
          * @enum {string}
          */
         CitationRole: "primary" | "corroborating" | "alternative";
+        /** CleanItem */
+        CleanItem: {
+            /** Context Etag */
+            context_etag: string;
+            /** Item Key */
+            item_key: string;
+        };
         /** ClearAlertsRequest */
         ClearAlertsRequest: {
             /**
@@ -12588,6 +12616,19 @@ export interface components {
             doc_ref?: string | null;
             /** Summary */
             summary: string;
+        };
+        /** LookAtItem */
+        LookAtItem: {
+            /** Company */
+            company: string;
+            /** Field */
+            field: string;
+            /** Item Key */
+            item_key: string;
+            /** Value */
+            value: string | number | boolean | null;
+            /** Why */
+            why: string;
         };
         /** Mandate */
         Mandate: {
@@ -15462,6 +15503,66 @@ export interface components {
             kind: "run";
             /** Ref Id */
             ref_id: string;
+        };
+        /** RunReview */
+        RunReview: {
+            /**
+             * Clean
+             * @default 0
+             */
+            clean: number;
+            /**
+             * Clean Items
+             * @default []
+             */
+            clean_items: components["schemas"]["CleanItem"][];
+            /** Error */
+            error?: string | null;
+            /**
+             * Look At
+             * @default 0
+             */
+            look_at: number;
+            /**
+             * Look At Items
+             * @default []
+             */
+            look_at_items: components["schemas"]["LookAtItem"][];
+            /**
+             * Not Reported
+             * @default 0
+             */
+            not_reported: number;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Settled
+             * @default 0
+             */
+            settled: number;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Status
+             * @default none
+             * @enum {string}
+             */
+            status: "none" | "running" | "done" | "failed";
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Template
+             * @default
+             */
+            template: string;
+            /**
+             * Values
+             * @default 0
+             */
+            values: number;
         };
         /** RunStarted */
         RunStarted: {
@@ -19617,6 +19718,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_review_api_argus_runs__run_id__review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_run_review_api_argus_runs__run_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReview"];
+                };
             };
             /** @description Validation Error */
             422: {
