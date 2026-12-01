@@ -1,0 +1,22 @@
+/** The tab row on every Argus page, and which tab a route marks. */
+export const ARGUS_TABS = [
+  { id: "overview", label: "Overview", href: "#/argus" },
+  { id: "new", label: "New extraction", href: "#/argus/new" },
+  { id: "desk", label: "Research Desk", href: "#/argus/desk" },
+  { id: "ledger", label: "Company ledger", href: "#/argus/ledger" },
+  { id: "walkthrough", label: "Walkthrough", href: "#/argusWalkthrough" },
+  { id: "settings", label: "Extraction settings", href: "#/argus/settings" },
+] as const;
+
+export type ArgusTabId = (typeof ARGUS_TABS)[number]["id"];
+
+/** The tab a route marks: `active` is the top-level route (`argus` or `argusWalkthrough`), `params` what follows it. */
+export function argusTab(active: string, params: string[]): ArgusTabId {
+  if (active === "argusWalkthrough") return "walkthrough";
+  const first = params[0];
+  if (!first) return "overview";
+  if (first === "desk") return "desk";
+  if (first === "ledger") return "ledger";
+  if (first === "settings") return "settings";
+  return "new"; // #/argus/new and every #/argus/<flow>/...
+}

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { argusRows, filterRows, tiles, waiting } from "../src/lib/argusStart.ts";
+import { agoText, argusRows, deskLine, extractCard, filterRows, needsYouList, tiles, waiting } from "../src/lib/argusStart.ts";
+import { argusTab } from "../src/lib/argusNav.ts";
 import type { ReviewItem, RunManifest } from "../src/types.ts";
 
 const run = (r: Partial<RunManifest>): RunManifest =>
@@ -68,7 +69,7 @@ test("waiting groups documents and errors", () => {
 test("tiles: five steps, step 5 reads '2 values need you', others null; empty input gives five zeros", () => {
   const t = tiles(argusRows([R1, R2], []), [item("r2"), item("r2"), item("other")]);
   assert.deepEqual(t.map((x) => [x.step, x.label, x.count, x.needs]), [
-    [1, "Companies", 0, null], [2, "Documents", 0, null], [3, "Schema", 0, null], [4, "Extract", 1, null], [5, "Results", 1, "2 values need you"],
+    [1, "Companies", 0, null], [2, "Documents", 0, null], [3, "Fields and settings", 0, null], [4, "Extract", 1, null], [5, "Review", 1, "2 values need you"],
   ]);
   assert.deepEqual(tiles([], []).map((x) => [x.count, x.needs]), [[0, null], [0, null], [0, null], [0, null], [0, null]]);
   assert.equal(tiles(argusRows([run({ status: "failed" })], []), [])[3].needs, "1 failed");
@@ -108,4 +109,56 @@ test("pol_ac7_tile_tone", () => {
   const values = tiles(argusRows([R2], []), [item("r2"), item("r2"), item("r2")]);
   assert.equal(values[4].tone, "await");
   assert.ok(tiles([], []).every((t) => t.tone === null));
+});
+
+const NOW = new Date("2026-11-30T12:00:00");
+const iso = (minutesAgo: number) => new Date(NOW.getTime() - minutesAgo * 60000).toISOString();
+
+test("agoText: minutes under an hour, hours under a day, then the day and month", () => {
+  assert.equal(agoText(iso(12), NOW), "12 min ago");
+  assert.equal(agoText(iso(60), NOW), "1 h ago");
+  assert.equal(agoText(iso(23 * 60 + 59), NOW), "23 h ago");
+  assert.equal(agoText("2026-11-27T09:00:00", NOW), "27 Nov");
+});
+
+test("the Research Desk card names the chat updated last, or says there is none", () => {
+  const chats = [{ title: "Old", updated_at: iso(3 * 24 * 60) }, { title: "Low-carbon capex, RWE vs E.ON", updated_at: iso(12) }];
+  assert.equal(deskLine(chats, NOW), "Last question: Low-carbon capex, RWE vs E.ON · 12 min ago");
+  assert.equal(deskLine([], NOW), "No questions yet.");
+});
+
+test("rows carry where the flow started and the settings profile, with Standard as the default", () => {
+  const flows = [{ flow_id: "f1", run_id: "r1", started_from: "Saved universe" }, { flow_id: "f2", run_id: "r2", started_from: "Upload" }] as never;
+  const rows = argusRows([run({ run_id: "r1", status: "completed", params: { settings_profile: "Quick" } }), run({ run_id: "r2", status: "completed", created_at: "2026-10-03" })], [], flows);
+  assert.deepEqual(rows.map((r) => [r.runId, r.startedFrom, r.settings, r.flowId]), [["r2", "Upload", "Standard", "f2"], ["r1", "Saved universe", "Quick", "f1"]]);
+});
+
+test("the Extract and score card shows the newest finished run and its open values", () => {
+  const rows = argusRows([run({ run_id: "old", status: "completed", created_at: "2026-11-28", company_count: 10 }),
+    run({ run_id: "new", status: "completed", created_at: "2026-11-29", company_count: 10, params: { schema_name: "Transition capex" } })], [item("new"), item("new"), item("old")]);
+  const card = extractCard(rows, [item("new"), item("new"), item("old")]);
+  assert.equal(card?.line, "Transition capex · 10 companies · 2 values wait for you");
+  assert.equal(extractCard([], []), null);
+});
+
+test("the needs-you list takes the first four open items in the server's order and labels their reasons", () => {
+  const items = ["value", "conflict", "quarantined_document", "value", "value", "value"].map((kind, n) => ({
+    run_id: "r1", run_type: "extraction", kind, item_key: `k${n}`, payload: { name: "RWE AG", field: { field_name: "Total capex", value: 11887, value_state: "found", unit: "€m" } },
+  })) as unknown as ReviewItem[];
+  const rows = argusRows([run({ run_id: "r1", status: "completed" })], items, [{ flow_id: "f1", run_id: "r1", started_from: "Typed" }] as never);
+  const { shown, total } = needsYouList(rows, items);
+  assert.equal(total, 6);
+  assert.deepEqual(shown.map((n) => n.reason), ["Awaiting review", "Conflict", "Document check", "Awaiting review"]);
+  assert.deepEqual([shown[0].field, shown[0].company, shown[0].value, shown[0].href], ["Total capex", "RWE AG", "11887 €m", "#/argus/f1/5/k0"]);
+});
+
+test("each Argus route marks one tab", () => {
+  assert.equal(argusTab("argus", []), "overview");
+  assert.equal(argusTab("argus", ["new"]), "new");
+  assert.equal(argusTab("argus", ["f9", "3"]), "new");
+  assert.equal(argusTab("argus", ["f9", "5", "k1"]), "new");
+  assert.equal(argusTab("argus", ["desk", "7"]), "desk");
+  assert.equal(argusTab("argus", ["ledger", "rwe"]), "ledger");
+  assert.equal(argusTab("argus", ["settings"]), "settings");
+  assert.equal(argusTab("argusWalkthrough", ["run", "r1"]), "walkthrough");
 });
