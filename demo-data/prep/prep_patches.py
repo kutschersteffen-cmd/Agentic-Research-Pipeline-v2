@@ -3,11 +3,24 @@
 1. Model calls go through the `claude` CLI (claude_cli_llm.py).
 2. Docling reads tables with TableFormer's FAST mode instead of ACCURATE: about twice as fast on CPU, same
    layout model and text. The bank workspace keeps the product default.
+3. Theme Radar scans "as of" a past date, GDELT pacing and retry delays (see below; needs the `emerging_themes` extra).
 """
 from __future__ import annotations
 
+import asyncio
+import os
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
 import claude_cli_llm  # noqa: F401 -- patches arp.llm.factory on import
 
+import arp.emerging_themes.ingestion.base as _ingestion_base
+import arp.emerging_themes.ingestion.edgar_fts as _edgar
+import arp.emerging_themes.ingestion.gdelt as _gdelt
+import arp.emerging_themes.ingestion.regulatory_rss as _rss
+import arp.emerging_themes.pipeline as _pipeline
+import arp.emerging_themes.signal_store as _signals
 import arp.ingestion.local_files as _lf
 
 _original = _lf._docling_converter
@@ -25,3 +38,51 @@ def _fast_converter(ocr: bool = True):
 
 
 _lf._docling_converter = _fast_converter
+
+
+# 3. Theme Radar scans "as of" a past date (prep only; build_demo_db.py --only radar). While the file
+#    $ARP_DEMO_STATE/radar_as_of holds an ISO time, the scan's clock reads that time: its ISO-week period, its
+#    lookback window, the end of the GDELT and EDGAR queries and the first-seen time of undated items. The
+#    regulator feeds hold only recent items, so items published after that time are dropped. The sources still
+#    return what was really published in that window; nothing is made up.
+class _AsOfDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        marker = Path(os.environ.get("ARP_DEMO_STATE", "")) / "radar_as_of"
+        if marker.is_file():
+            return cls.fromisoformat(marker.read_text().strip()).astimezone(tz or UTC)
+        return super().now(tz)
+
+
+
+for _module in (_pipeline, _gdelt, _edgar, _signals):
+    _module.datetime = _AsOfDatetime
+
+_rss_fetch = _rss.RegulatoryRssSource.fetch
+
+
+async def _rss_fetch_until_as_of(self, since):
+    now = _AsOfDatetime.now(UTC)
+    return [m for m in await _rss_fetch(self, since) if not m.published_at or datetime.fromisoformat(m.published_at) <= now]
+
+
+_rss.RegulatoryRssSource.fetch = _rss_fetch_until_as_of
+
+# GDELT answers more than one request per 5 s with 429, and the source's own retries are shorter than that.
+_gdelt_get = _gdelt.get_with_retries
+_gdelt_last = [0.0]
+
+
+async def _gdelt_get_paced(client, url, *, params=None):
+    wait = _gdelt_last[0] + 6.0 - time.monotonic()
+    if wait > 0:
+        await asyncio.sleep(wait)
+    try:
+        return await _gdelt_get(client, url, params=params)
+    finally:
+        _gdelt_last[0] = time.monotonic()
+
+
+_gdelt.get_with_retries = _gdelt_get_paced
+
+_ingestion_base.RETRY_DELAYS_SECONDS = (8.0, 15.0, 30.0)
