@@ -141,6 +141,9 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .pair-bad:not([aria-current]) { border-color: var(--low-fill, var(--low)); }
 /* the frame is the whole card's: an outline drawn over both halves, so the tinted passage cannot cover it */
 .pair[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) { .pair { transition: outline-color var(--dur-fast) var(--ease); } }
+/* the card clips what overflows it, so a keyboard focus ring sits inside the control */
+.pair-value:focus-visible, .pair-handle:focus-visible, .pair-passage-head .link-button:focus-visible { outline-offset: -4px; }
 button.pair-value, button.pair-value:hover:not(:disabled) {
   display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); border: 0; border-radius: 0;
   background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
@@ -152,7 +155,7 @@ button.pair-value:hover:not(:disabled) { background: var(--hover-fill); }
 .pair-field { color: var(--accent-ink); }
 .pair-schema { padding-left: var(--s-3); border-left: 1px solid var(--panel-border-strong); color: var(--muted); }
 .pair-foot, .pair-foot-line { margin-top: auto; padding-top: var(--s-2); border-top: 1px solid var(--panel-border); }
-.pair-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); font: var(--text-xs) var(--font-mono); color: var(--muted); }
+.pair-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); font: var(--text-xs) var(--font-display); color: var(--muted); }
 .pair-verdict { font: 600 1.125rem/1.2 var(--font-display); letter-spacing: -0.01em; color: var(--text); overflow-wrap: anywhere; }
 .pair-foot .argus-mark { margin-right: var(--s-1_5); }
 .resize-handle, .resize-handle:hover:not(:disabled) { display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: col-resize; touch-action: none; }
