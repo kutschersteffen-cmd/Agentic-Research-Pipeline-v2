@@ -64,6 +64,9 @@ export function fieldOf(records: ExtractionRecord[], runId: string, companyId: s
 export const cardLine = (f: Pick<ExtractedField, "confidence">, open: boolean, state: string): string =>
   `conf ${f.confidence.toFixed(2)} · ${open ? "needs you" : state}`;
 
+/** A schema data type as a person reads it: `currency_amount` is "Currency amount". */
+export const dataTypeLabel = (t: string): string => (t.charAt(0).toUpperCase() + t.slice(1)).replaceAll("_", " ");
+
 /** A passage card's quiet line: who read it and whether the quote was found. */
 export function passageLine(f: Pick<ExtractedField, "extractor_confidence" | "verifier_confidence" | "grounded">, c: Pick<Citation, "grounded"> | null): string {
   const parts = [f.extractor_confidence != null ? "extractor ✓" : null, f.verifier_confidence != null ? "verifier ✓" : null, c && !c.grounded ? "quote not found" : null];

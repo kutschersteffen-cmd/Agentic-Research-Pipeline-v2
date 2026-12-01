@@ -777,8 +777,9 @@ export const api = {
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema`, { method: "POST" }),
   listSchemas: () =>
     request<{ schema_id: string; version: number; name: string; release_flag: boolean; saved_at: string; field_count: number }[]>("/api/extraction/schemas"),
-  getSchema: (schemaId: string, version: number) =>
-    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}?version=${version}`),
+  /** One schema; without `version`, its latest. */
+  getSchema: (schemaId: string, version?: number) =>
+    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),
   registerSchema: (schema: DataPointSchema) =>
     request<DataPointSchema>("/api/extraction/schemas", { method: "POST", body: JSON.stringify(schema) }),
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),

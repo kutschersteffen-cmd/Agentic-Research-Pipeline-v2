@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardLine, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies } from "../src/lib/argusDetail.ts";
+import { cardLine, dataTypeLabel, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies } from "../src/lib/argusDetail.ts";
 import type { ExtractedField, ExtractionRecord } from "../src/types.ts";
 
 // Argus results/detail, PR 2: the pure parts of the detail page.
@@ -63,4 +63,9 @@ test("card and passage lines say who looked and what is asked of the person", ()
   assert.equal(passageLine({ extractor_confidence: 0.8, verifier_confidence: null, grounded: false }, { grounded: false }), "extractor ✓ · quote not found");
   assert.equal(passageLine({ extractor_confidence: null, verifier_confidence: null, grounded: true }, { grounded: true }), "cited");
   assert.equal(passageLine({ extractor_confidence: null, verifier_confidence: null, grounded: true }, null), "no citation");
+});
+
+test("a schema data type reads as words", () => {
+  assert.equal(dataTypeLabel("boolean"), "Boolean");
+  assert.equal(dataTypeLabel("currency_amount"), "Currency amount");
 });

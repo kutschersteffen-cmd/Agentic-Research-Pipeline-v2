@@ -196,7 +196,6 @@ export function ReviewControls({
 
 type Decision = ItemDecisionBody["decision"];
 const DECISION_BUTTON: Record<Decision, string> = { approve: "Accept", correct: "Correct…", reject: "Reject", escalate: "Escalate" };
-const DECISION_KEY: Record<Decision, string> = { approve: "A", correct: "E", reject: "R", escalate: "" };
 const DECIDED: Record<Decision, string> = { approve: "Accepted", correct: "Corrected", reject: "Rejected", escalate: "Escalated" };
 const shown = (v: unknown): string => (v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const dated = (iso: string) => when(iso);
@@ -444,7 +443,6 @@ function ItemDecision({
             key={d}
             className={d === "approve" ? undefined : d === "reject" ? "danger-outline" : "secondary"}
             data-decision={d}
-            data-key={compact ? DECISION_KEY[d] : undefined}
             onClick={() => choose(d)}
             disabled={!!block || busy}
             aria-pressed={decision === d}
