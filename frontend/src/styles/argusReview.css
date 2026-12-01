@@ -111,13 +111,14 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .argus-detail-crumb strong { color: var(--text); font-weight: 500; }
 .argus-detail-pos { font: var(--text-xs) var(--font-mono); color: var(--muted); white-space: nowrap; }
 .argus-detail-bar button { width: 32px; height: 32px; min-height: 0; padding: 0; }
-.argus-detail-keys { margin: var(--s-2) 0 0; font: var(--text-xs) var(--font-mono); }
 .argus-detail-link { font-size: var(--text-sm); }
 .argus-detail-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; }
-.argus-detail-grid-source { grid-template-columns: auto minmax(0, 1fr) minmax(20rem, 30rem); }
+.argus-detail-grid-source { grid-template-columns: auto minmax(0, 1fr) 20px min(var(--panel-w, 460px), 55vw); gap: var(--s-3) 0; }
+.argus-detail-grid-source > .company-rail { margin-right: var(--s-3); }
+.panel-handle { align-self: stretch; }
+.panel-handle .resize-grip { height: 100%; background: var(--panel-border); }
 .argus-detail-grid .source-panel { flex-basis: auto; position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow: auto; }
 .argus-detail-main { min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
-.argus-detail-summary { margin: 0; font: var(--text-xs) var(--font-mono); color: var(--muted); }
 
 .company-rail { width: 4rem; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); overflow: hidden; }
 .company-rail-open { width: 12rem; }
@@ -130,34 +131,51 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .company-rail-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .company-rail-total { margin: 0; padding: var(--s-2); border-top: 1px solid var(--panel-border); text-align: center; font: var(--text-xs) var(--font-mono); color: var(--muted); }
 
-.field-flow { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s-4); align-items: start; padding: var(--s-4); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
-.field-flow-company { display: flex; flex-direction: column; gap: var(--s-1_5); padding: var(--s-3); border: 1px solid var(--muted); border-radius: var(--r-md); background: var(--well); }
-.field-flow-kicker { font: var(--text-xs) var(--font-mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Each value and its passage are one card: the value on the left, a strip to move the split, the passage on the right. */
+:root { --pair-ground: var(--well); }
+:root[data-theme="light"] { --pair-ground: #FAFBFD; }
+.field-flow { display: grid; gap: var(--s-3); --pair-cols: minmax(0, var(--split-value, 46fr)) 20px minmax(0, var(--split-passage, 54fr)); }
+.pair-head { display: grid; grid-template-columns: var(--pair-cols); align-items: end; min-height: 20px; font: 500 var(--text-xs) var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .field-flow-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.field-flow-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--s-6) minmax(0, 1.3fr); align-items: stretch; }
-.field-flow-link { align-self: center; border-top: 1px solid var(--muted); }
-.field-card, .passage-card {
-  display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-1_5); min-height: 5.25rem; margin: 0; padding: var(--s-2) var(--s-3);
-  border-width: 1px; border-style: solid; border-radius: var(--r-md); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+.pair { display: grid; grid-template-columns: var(--pair-cols); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); overflow: hidden; }
+.pair-bad:not([aria-current]) { border-color: var(--low-fill, var(--low)); }
+/* the frame is the whole card's: an outline drawn over both halves, so the tinted passage cannot cover it */
+.pair[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) { .pair { transition: outline-color var(--dur-fast) var(--ease); } }
+/* the card clips what overflows it, so a keyboard focus ring sits inside the control */
+.pair-value:focus-visible, .pair-handle:focus-visible, .pair-passage-head .link-button:focus-visible { outline-offset: -4px; }
+button.pair-value, button.pair-value:hover:not(:disabled) {
+  display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); border: 0; border-radius: 0;
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-.field-card, .passage-card { background: var(--well); }
-/* A value that needs review keeps the card's own colour; only its edge turns amber. */
-.field-card:not(.argus-tile-await), .passage-card { border-color: var(--panel-border); }
-/* Beats the global button:hover fill: a card keeps its colour under the pointer and only its edge turns petrol. */
-.field-card:hover:not(:disabled), .passage-card:hover:not(:disabled) { background: var(--well); border-color: var(--accent); }
-.field-card[aria-current="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.passage-card:disabled { cursor: default; opacity: 0.7; }
-.passage-card-bad { border-color: var(--low); }
-.field-card-value { font: 500 1.25rem/1.1 var(--font-mono); overflow-wrap: break-word; }
-.passage-card-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-sm); color: var(--muted); }
-.field-card-line { font: var(--text-xs) var(--font-mono); color: var(--muted); }
-.passage-card-bad .field-card-line { color: var(--low); }
+button.pair-value:hover:not(:disabled) { background: var(--hover-fill); }
+.pair-code { font: var(--text-xs) var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.pair-question { font-weight: 500; line-height: 1.35; }
+.pair-topic { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); font-size: var(--text-xs); }
+.pair-field { color: var(--accent-ink); }
+.pair-schema { padding-left: var(--s-3); border-left: 1px solid var(--panel-border-strong); color: var(--muted); }
+.pair-foot, .pair-foot-line { margin-top: auto; padding-top: var(--s-2); border-top: 1px solid var(--panel-border); }
+.pair-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); font: var(--text-xs) var(--font-display); color: var(--muted); }
+.pair-verdict { font: 600 1.125rem/1.2 var(--font-display); letter-spacing: -0.01em; color: var(--text); overflow-wrap: anywhere; }
+.pair-foot .argus-mark { margin-right: var(--s-1_5); }
+.resize-handle, .resize-handle:hover:not(:disabled) { display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: col-resize; touch-action: none; }
+.resize-grip { width: 2px; height: 28px; border-radius: 2px; background: var(--panel-border-strong); }
+.resize-handle:hover .resize-grip, .resize-handle:focus-visible .resize-grip { background: var(--accent); }
+.pair-handle, .pair-handle:hover:not(:disabled) { background: var(--bg); box-shadow: inset 1px 0 0 var(--panel-border); }
+.pair-passage { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--pair-ground); }
+.pair-passage-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); font: 500 var(--text-xs) var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.pair-passage-head .link-button { margin: 0; padding: 0; border: 0; font-size: var(--text-xs); letter-spacing: 0; text-transform: none; }
+.pair-quote { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font: 1rem/1.55 "Source Serif 4", Georgia, serif; color: var(--text); }
+.pair-foot-line { display: flex; align-items: center; gap: var(--s-2); margin-bottom: 0; font-size: var(--text-xs); color: var(--muted); }
+.pair-dot { flex: none; width: 8px; height: 8px; background: var(--high-fill, var(--high)); }
+.pair-bad .pair-foot-line { color: var(--low); }
+.pair-bad .pair-dot { background: var(--low-fill, var(--low)); }
 
 /* the opaque backing keeps the flow from showing through the dock's tinted NEEDS YOU state */
 .review-dock-sticky { position: sticky; bottom: 0; z-index: 5; border-radius: var(--r-lg); background: var(--panel); }
 .review-dock { border-width: 1px; border-style: solid; border-radius: var(--r-lg); background: var(--panel); }
 .review-dock:not(.argus-tile-await) { border-color: var(--panel-border); }
-.argus-detail .field-card { scroll-margin-bottom: 13rem; }
+.argus-detail .pair { scroll-margin-bottom: 13rem; }
 .review-dock-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: 52px; padding: var(--s-1_5) var(--s-3); }
 .review-dock-toggle { width: 28px; height: 28px; min-height: 0; padding: 0; }
 .review-dock-question { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
@@ -170,15 +188,18 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .review-dock-body .check-list ol { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); column-gap: var(--s-4); }
 
 @media (max-width: 1100px) {
-  .argus-detail-grid-source { grid-template-columns: auto minmax(0, 1fr); }
+  .argus-detail-grid-source { grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); }
+  .argus-detail-grid-source > .company-rail { margin-right: 0; }
   .argus-detail-grid-source .source-panel { grid-column: 1 / -1; }
+  .panel-handle { display: none; }
 }
 @media (max-width: 640px) {
   .argus-detail-grid, .argus-detail-grid-source { grid-template-columns: minmax(0, 1fr); }
   .company-rail { display: none; }
-  .field-flow { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
-  .field-flow-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
-  .field-flow-link { display: none; }
+}
+@media (max-width: 899px) {
+  .pair, .pair-head { grid-template-columns: minmax(0, 1fr); }
+  .pair-head > :nth-child(n + 2), .pair-handle { display: none; }
 }
 
 .data-table button.argus-fold { border: 0; background: transparent; }
@@ -193,7 +214,6 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .review-controls-compact { margin: 0; padding: 0; background: transparent; }
 .review-controls-compact .decision-bar { display: flex; flex-wrap: nowrap; gap: var(--s-2); }
 .review-controls-compact .decision-bar button { height: 34px; margin: 0; white-space: nowrap; }
-.review-controls-compact .decision-bar button[data-key]::after { content: attr(data-key); margin-left: var(--s-2); font: var(--text-xs) var(--font-mono); opacity: 0.7; }
 .review-quiet[hidden] { display: none; }
 .review-dock-why strong { margin-right: var(--s-2); font: 500 var(--text-xs) var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
 .review-dock-question { overflow-wrap: anywhere; }
@@ -208,6 +228,14 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .source-pagebar > button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; }
 .source-pagebar-page { padding: 0 var(--s-2); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); font: var(--text-sm) var(--font-mono); line-height: 28px; }
 .source-pagebar-open { margin-left: auto; }
+/* zoom (Argus Detail only): the panel keeps its size, the zoomed excerpt and page scroll inside it */
+.source-panel-zoomable .source-panel-header { flex-wrap: wrap; align-items: center; }
+.source-panel-zoomable .source-excerpt { flex: none; max-height: 9rem; overflow: auto; }
+.source-zoom { order: 3; flex-basis: 100%; display: flex; align-items: center; gap: var(--s-1); font: var(--text-xs) var(--font-mono); }
+.source-zoom > span { min-width: 3rem; text-align: center; }
+.source-zoom button { min-height: 0; height: 28px; margin: 0; }
+.source-zoom button.secondary { width: 30px; padding: 0; }
+.source-zoom button.link-button { padding: 0 var(--s-1); font: var(--text-xs) var(--font-display); }
 
 /* Company ledger (#/argus/ledger): the values table beside the runs that hold them. */
 .argus-ledger-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-4); }

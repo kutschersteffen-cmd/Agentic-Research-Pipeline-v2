@@ -45,8 +45,8 @@ describe("Argus result detail", () => {
     expect(await screen.findByRole("list", { name: "Values of Alpha AG" })).toBeTruthy();
     expect(screen.getByText("Is 12 the capex for 2025-12-31?")).toBeTruthy();
     expect(screen.getByText("2 of 3 open")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Passage for/ })).toHaveLength(2);
-    expect((screen.getByRole("button", { name: "Passage for rev · 2025-12-31" }) as HTMLButtonElement).disabled).toBe(true);
+    const shows = screen.getAllByRole("button", { name: "Show in source" }) as HTMLButtonElement[];
+    expect(shows.map((b) => b.disabled)).toEqual([false, true]); // the second value has no passage
     expect(screen.getByRole("link", { name: "← Results" }).getAttribute("href")).toBe("#/argus/f1/5");
   });
 
@@ -114,9 +114,10 @@ describe("Argus result detail", () => {
       return el;
     });
     expect(why.textContent).toContain("Why it needs you");
-    // the dock carries only the decision buttons, with their keys: no status tag and no Review/History row
+    // the dock carries only the decision buttons, with no key hints: no status tag and no Review/History row
     expect(document.querySelector(".review-dock .proposed-tag")).toBeNull();
-    expect(document.querySelector('.review-dock [data-decision="approve"]')?.getAttribute("data-key")).toBe("A");
+    expect(document.querySelector(".review-dock [data-key]")).toBeNull();
+    expect(document.body.textContent).not.toContain("J / K next");
     expect((document.querySelector(".review-dock .review-quiet") as HTMLElement).hidden).toBe(true);
   });
 
@@ -187,5 +188,78 @@ describe("Argus result detail", () => {
     expect(await screen.findByText("No review needed")).toBeTruthy();
     expect(api.getItemContext).not.toHaveBeenCalled();
     expect(screen.getByText("NO REVIEW NEEDED")).toBeTruthy();
+  });
+});
+
+describe("Argus result detail as pairs", () => {
+  const schema = { schema_id: "s", name: "Capex plan", description: "", created_at: "", fields: [
+    { field_id: "capex", name: "Capex", description: "How much capex was planned?", data_type: "currency_amount" },
+    { field_id: "rev", name: "rev", description: "What was the revenue?", data_type: "number" },
+  ] };
+  const arrow = (el: HTMLElement, key: string, times: number) => { for (let i = 0; i < times; i++) fireEvent.keyDown(el, { key }); };
+
+  it("shows each value with its question, schema line and passage in one card, and the open counts in the header", async () => {
+    const getSchema = vi.spyOn(api, "getSchema").mockResolvedValue(schema as never);
+    setup();
+    expect(await screen.findByText("How much capex was planned?")).toBeTruthy();
+    expect(getSchema).toHaveBeenCalledWith("s");
+    expect(screen.getByText("Capex plan · Currency amount")).toBeTruthy();
+    const cards = document.querySelectorAll("li.field-flow-row");
+    expect(cards).toHaveLength(2);
+    expect(cards[0].getAttribute("aria-current")).toBe("true");
+    expect(cards[0].textContent).toContain("capex · 2025-12-31");
+    expect(cards[0].textContent).toContain("Capex was 12 EUR m");
+    expect(document.querySelector(".pair-head")?.textContent).toBe("Value · 2 · 1 need youPassage in the source");
+  });
+
+  it("leaves the question out when the schema cannot be read, and selects a value by its name", async () => {
+    vi.spyOn(api, "getSchema").mockRejectedValue(new Error("no"));
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    expect(document.querySelector(".pair-question")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "rev" }));
+    expect(window.location.hash).toContain("rev");
+  });
+
+  it("moves the column split with the arrow keys, keeps it between 30 and 70 and remembers it", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    const handle = screen.getAllByRole("button", { name: "Resize value and passage columns" })[0];
+    arrow(handle, "ArrowRight", 3);
+    expect(localStorage.getItem("arp.argus.split")).toBe("52");
+    arrow(handle, "ArrowLeft", 20);
+    expect(localStorage.getItem("arp.argus.split")).toBe("30");
+    expect((document.querySelector(".field-flow") as HTMLElement).style.getPropertyValue("--split-value")).toBe("30fr");
+  });
+
+  it("moves the source panel's width with the arrow keys between 320 and 820", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Values of Alpha AG" });
+    const handle = await screen.findByRole("button", { name: "Resize source panel" });
+    arrow(handle, "ArrowLeft", 5);
+    expect(localStorage.getItem("arp.argus.panelW")).toBe("560");
+    arrow(handle, "ArrowRight", 20);
+    expect(localStorage.getItem("arp.argus.panelW")).toBe("320");
+  });
+
+  it("zooms the source page in steps of 25 % between 75 and 300 %, and Fit width goes back to 100 %", async () => {
+    vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] } as never);
+    render(<SourcePanel zoomable source={{ title: "ar.pdf — p. 7", src: "/api/companies/c1/10-K/ar.pdf/raw", page: 7, quote: "Capex" }} onClose={() => undefined} />);
+    const group = screen.getByRole("group", { name: "Zoom" });
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(group.textContent).toContain("125%");
+    fireEvent.click(screen.getByRole("button", { name: "Fit width" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(group.textContent).toContain("75%");
+    expect((screen.getByRole("button", { name: "Zoom out" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("offers no zoom where the panel is not Argus Detail's, or when the file is shown in a frame", () => {
+    const { rerender } = render(<SourcePanel source={{ title: "ar.pdf", src: "/x/ar.pdf/raw", page: 7, quote: "Capex" }} onClose={() => undefined} />);
+    expect(screen.queryByRole("group", { name: "Zoom" })).toBeNull();
+    rerender(<SourcePanel zoomable source={{ title: "sheet.xlsx", src: "/x/sheet.xlsx/raw" }} onClose={() => undefined} />);
+    expect(screen.queryByRole("group", { name: "Zoom" })).toBeNull();
   });
 });
