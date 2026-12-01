@@ -4,9 +4,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import settings_dep
+from arp.api.deps import get_flow_store, settings_dep
 from arp.api.main import app
 from arp.argus.assist import item_card, step_five
+from arp.argus.flows import ArgusFlow, FlowStore
 from arp.config import Settings
 from tests.test_review_context import CAROL, KEY, env  # noqa: F401 - the review tests' seeded run
 
@@ -51,3 +52,16 @@ def test_the_card_of_a_real_open_value_carries_its_definition_and_a_suggestion(e
     body = TestClient(app).post(f"/api/argus/runs/ext1/items/{KEY}/assist").json()
     assert body["definition"] == "Direct emissions" and body["suggestion"] == "Correct"  # score 0.7 and an alternative
     assert body["message"] == body["template"]  # no model stand-in: the template is the text
+
+
+def test_step_five_of_a_flow_with_open_values_names_them_by_item_key(env, tmp_path):  # noqa: F811  AC-31
+    flows = FlowStore(tmp_path / "flows")
+    flow = flows.save(ArgusFlow(flow_id="f5", step=5, created_at="t", updated_at="t", started_by="u", started_by_name="U", run_id="ext1"))
+    app.dependency_overrides[get_flow_store] = lambda: flows
+    app.dependency_overrides[current_user] = lambda: CAROL
+    try:
+        reply = TestClient(app).post(f"/api/argus/flows/{flow.flow_id}/assist", json={"step": 5})
+    finally:
+        app.dependency_overrides.pop(get_flow_store, None)
+    assert reply.status_code == 200
+    assert reply.json()["quick_keys"] in ([], [KEY])

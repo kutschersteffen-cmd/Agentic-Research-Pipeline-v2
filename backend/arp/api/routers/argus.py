@@ -451,7 +451,7 @@ async def flow_assist(
     else:
         items = list_open_items(run_store, principal, run_id=flow.run_id) if flow.run_id else []
         values = [i for i in items if i.kind == "value"]
-        card = assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.key for i in values])
+        card = assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.item_key for i in values])
     message = card.template if req.step == 5 or not card.issues else await assist_message(settings, card.facts, card.template)
     return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions, quick_keys=card.facts.get("keys", []))
 

@@ -91,7 +91,7 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
 
   const back = <a className="argus-detail-back" href={detailHref(flow.flow_id, itemKey)}>← Value</a>;
   if (!rows) return <p className="muted" role="status">Loading…</p>;
-  if (!row || error || !found) return <section className="argus-source" aria-label="Source"><p>{back}</p><p className={error ? "error-text" : "muted"} role={error ? "alert" : "status"}>{error || (row ? "Loading…" : "This value is not in the flow's run.")}</p></section>;
+  if (!row || error || !found) return <section className="argus-source-page-view" aria-label="Source"><p>{back}</p><p className={error ? "error-text" : "muted"} role={error ? "alert" : "status"}>{error || (row ? "Loading…" : "This value is not in the flow's run.")}</p></section>;
 
   const move = (to: number) => {
     setAt(to);
@@ -102,7 +102,7 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
   const pages = found.pages ?? text?.pages ?? null;
 
   return (
-    <section className="argus-source" aria-label="Source">
+    <section className="argus-source-page-view" aria-label="Source">
       <div className="argus-detail-bar">
         {back}
         <span className="argus-detail-sep" aria-hidden="true">|</span>
