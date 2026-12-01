@@ -127,10 +127,10 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
                         type="button"
                         className={mine.length ? "link-button" : "secondary"}
                         disabled={busy}
+                        aria-label={`${mine.length ? "Add another" : "Add file"} for ${c.name}`}
                         onClick={() => document.getElementById(`argus-upload-${c.company_id}`)?.click()}
                       >
                         {mine.length ? "Add another" : "Add file"}
-                        <span className="visually-hidden"> for {c.name}</span>
                       </button>
                       <input
                         id={`argus-upload-${c.company_id}`}
