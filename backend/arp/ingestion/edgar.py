@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 _TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
 _SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
 _ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data/{cik_int}/{accession_nodash}/{primary_doc}"
+_ARCHIVES_PREFIX = "https://www.sec.gov/Archives/"
 
 _FORM_TO_DOCTYPE = {
     "10-K": DocType.ANNUAL_REPORT_10K,
@@ -95,6 +96,37 @@ class EdgarDocumentSource(DocumentSource):
         self._indexing_config = indexing_config
 
     async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
+        try:
+            return await self._fetch_live(company, doc_types)
+        except httpx.HTTPError as exc:  # SEC unreachable (a locked-down network): read what an earlier fetch stored
+            stored = self._stored_filings(company, doc_types)
+            if not stored:
+                raise
+            logger.warning("SEC EDGAR not reachable for %s (%s: %s); using %d stored filing(s)",
+                           company.company_id, type(exc).__name__, exc, len(stored))
+            return stored
+
+    def _stored_filings(self, company: CompanyRef, doc_types: list[DocType] | None) -> list[SourceDocument]:
+        """The newest registered SEC filing per form whose parsed text is still in the content store."""
+        if self._content_store is None:
+            return []
+        wanted = {dt.value for dt in _FORM_TO_DOCTYPE.values() if not doc_types or dt in doc_types}
+        mine = [r for r in self._content_store.list_all_documents()
+                if r.company_id == company.company_id and r.doc_type in wanted and (r.source_url or "").startswith(_ARCHIVES_PREFIX)]
+        newest = {r.doc_type: r for r in sorted(mine, key=lambda r: r.last_seen_at or "")}  # the last one per form wins
+        docs = []
+        for ref in newest.values():
+            parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())
+            if parsed is None or not parsed.full_text.strip():
+                continue
+            docs.append(SourceDocument(
+                doc_id=ref.doc_id, company_id=company.company_id, doc_type=DocType(ref.doc_type), title=ref.title,
+                source_url=ref.source_url, published_at=ref.published_at, full_text=parsed.full_text,
+                sha256=parsed.text_sha256, language="en", decimal="point", content_key=ref.content_key,
+                parser_version=_edgar_parser_version()))
+        return docs
+
+    async def _fetch_live(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
         wanted_forms = [f for f, dt in _FORM_TO_DOCTYPE.items() if not doc_types or dt in doc_types]
         if not wanted_forms:
             return []

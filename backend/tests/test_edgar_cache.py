@@ -359,3 +359,24 @@ async def test_text_cached_under_an_older_parser_version_is_parsed_again(tmp_pat
 
     assert "1,894" in doc.full_text
     assert "STALE" not in doc.full_text
+
+
+async def test_a_stored_filing_is_read_when_sec_cannot_be_reached(tmp_path, monkeypatch):
+    """A locked-down network (the bank workspace): the 10-K registered and parsed earlier still serves a kept file."""
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
+    content_key = hashlib.sha256(f"edgar:{_ACCESSION}/{_PRIMARY_DOC}".encode()).hexdigest()
+    store.store(content_key, key_kind="edgar_accession", parser_version=edgar_module._edgar_parser_version(),
+                source_suffix=".htm", byte_size=100, text="Nucor annual report text.", page_breaks=[])
+    url = f"https://www.sec.gov/Archives/edgar/data/320193/{_ACCESSION}/{_PRIMARY_DOC}"
+    doc_id = store.register_document(
+        doc_id=derive_doc_id("apple", DocType.ANNUAL_REPORT_10K.value, content_key), company_id="apple",
+        doc_type=DocType.ANNUAL_REPORT_10K.value, content_key=content_key, title="Apple 10-K (period 2023-12-31)",
+        local_path=None, source_url=url)
+    monkeypatch.setattr(edgar_module.httpx, "AsyncClient", _FailingClient)
+
+    docs = await source.fetch(CompanyRef(company_id="apple", name="Apple Inc.", cik="320193"))
+
+    assert [(d.doc_id, d.content_key, d.full_text) for d in docs] == [(doc_id, content_key, "Nucor annual report text.")]
+    with pytest.raises(httpx.ConnectError):  # nothing stored for a proxy statement: the outage is reported, not hidden
+        await source.fetch(CompanyRef(company_id="apple", name="Apple Inc.", cik="320193"), [DocType.PROXY_DEF14A])

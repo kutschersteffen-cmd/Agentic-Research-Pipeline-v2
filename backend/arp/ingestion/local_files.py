@@ -407,6 +407,7 @@ class LocalFileDocumentSource(DocumentSource):
         self._identity_lock = threading.Lock()  # family lookup + set_identity must not interleave
         # (content_key, suffix) of files intake already accepted: unchanged bytes aren't re-checked every fetch.
         self._accepted: set[tuple[str, str]] = set()
+        self.parse_errors: dict[str, str] = {}  # file name -> why its last parse failed, for the error that names it
 
     @functools.cached_property
     def _blob_store(self):
@@ -593,6 +594,7 @@ class LocalFileDocumentSource(DocumentSource):
                     )
                 except Exception as exc:  # noqa: BLE001 - isolate one bad file from the whole fetch
                     logger.warning("Failed to parse %s: %s", file_path, exc)
+                    self.parse_errors[file_path.name] = f"{type(exc).__name__}: {exc}"[:200]
                     return None
             if not extra["full_text"].strip():
                 return None

@@ -78,6 +78,19 @@ def test_a_kept_file_the_fetch_could_not_parse_fails_the_company():
     assert [d.content_key for d in narrowed] == ["b"]
 
 
+def test_the_error_says_why_the_file_could_not_be_parsed():
+    local = type("Local", (), {"name": "local_files", "parse_errors": {"scan.pdf": "RuntimeError: layout model missing"}})()
+    inner = type("Inner", (), {"sources": [local]})()
+    registry = KeptDocuments(inner, {"aapl": {"a"}}, names={"a": "scan.pdf"})
+    registry.inner.fetch_each = lambda company, doc_types=None: _no_docs()
+    with pytest.raises(UnreadableDocument, match=r"^No text could be read from scan\.pdf \(RuntimeError: layout model missing\)$"):
+        asyncio.run(registry.fetch_all(APPLE))
+
+
+async def _no_docs():
+    return [], []
+
+
 def test_blank_and_image_only_pdfs_through_the_real_document_source(tmp_path, pg):
     """The live path: the real local source with the real content store, as the API builds it (arp.api.deps.build_registry)."""
     from PIL import Image, ImageDraw

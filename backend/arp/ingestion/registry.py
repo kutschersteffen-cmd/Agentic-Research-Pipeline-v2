@@ -116,8 +116,16 @@ class KeptDocuments:
             name = self.names.get(missing[0], "a kept file")
             if LOCAL_SOURCE in failed:  # the kept files' own source failed as a whole: the file may be fine, so no Replace file
                 raise KeptFileMissing(f"Kept file not found: {name}")
-            raise UnreadableDocument(f"No text could be read from {name}")
+            raise UnreadableDocument(f"No text could be read from {name}{self._parse_failure(name)}")
         return await self.inner.with_trees(kept) if each else kept  # as the registry's own fetch_all would have
+
+    def _parse_failure(self, name: str) -> str:
+        """' (Reason)' when a local source recorded why it could not parse that file, else ''."""
+        for source in getattr(self.inner, "sources", []):
+            why = getattr(source, "parse_errors", {}).get(name)
+            if why:
+                return f" ({why})"
+        return ""
 
     def __getattr__(self, name):
         return getattr(self.inner, name)
