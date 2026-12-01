@@ -21053,6 +21053,67 @@
     "title": "RunSummary",
     "type": "object"
    },
+   "RunWalkthroughOut": {
+    "properties": {
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/WalkCell"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "disagreed": {
+      "title": "Disagreed",
+      "type": "integer"
+     },
+     "reads": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Reads",
+      "type": "object"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "integer"
+     },
+     "tokens": {
+      "title": "Tokens",
+      "type": "integer"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "run_id",
+     "values",
+     "seconds",
+     "tokens",
+     "cost_usd",
+     "disagreed",
+     "cells",
+     "reads"
+    ],
+    "title": "RunWalkthroughOut",
+    "type": "object"
+   },
    "SavePolicyRequest": {
     "properties": {
      "content": {
@@ -27431,6 +27492,87 @@
     "title": "WaitingCounts",
     "type": "object"
    },
+   "WalkCell": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Steps",
+      "type": "object"
+     }
+    },
+    "required": [
+     "field",
+     "field_id",
+     "company_id",
+     "company",
+     "period_end",
+     "seconds",
+     "steps"
+    ],
+    "title": "WalkCell",
+    "type": "object"
+   },
    "WalkOrTalk": {
     "enum": [
      "walk",
@@ -31073,6 +31215,49 @@
      }
     },
     "summary": "Item Search",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/walkthrough": {
+   "get": {
+    "description": "The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and\nthe seconds each value spent.",
+    "operationId": "run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunWalkthroughOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Wide Walkthrough",
     "tags": [
      "argus"
     ]

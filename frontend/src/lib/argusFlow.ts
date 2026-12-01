@@ -190,6 +190,19 @@ export const STAGE_MARK: Record<string, string> = { done: "●", running: "◐",
 /** The TOKENS · COST tile: millions of tokens with two decimals, then the cost. */
 export const tokensCost = (tokens: number, costUsd: number) => `${(tokens / 1e6).toFixed(2)} M · ${"$"}${costUsd.toFixed(2)}`;
 
+/** Seconds as the walkthrough shows them: `48 s`, `1 m 12 s`, `7 m 42 s`, `1 h 5 m`. */
+export const durationText = (seconds: number) => {
+  const s = Math.round(seconds);
+  if (s < 60) return s + " s";
+  if (s < 3600) return Math.floor(s / 60) + " m " + (s % 60) + " s";
+  return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " m";
+};
+
+/** Tokens as `1.18 M`, or `640 k` below a million. */
+export const tokenText = (tokens: number) => (tokens >= 1e6 ? (tokens / 1e6).toFixed(2) + " M" : Math.round(tokens / 1e3) + " k");
+
+export const costText = (usd: number) => "$" + usd.toFixed(2);
+
 /** A log line as `HH:MM:SS company · text`. */
 export const logLine = (e: { at: string; company: string; text: string }) => {
   const t = new Date(e.at);

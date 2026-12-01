@@ -3377,3 +3377,5 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-source-zoom { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-2); }
 .argus-source-page { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--s-3) 0 0; padding: var(--s-4); max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: inherit; line-height: 1.5; }
 .argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
+.argus-run-walk td, .argus-run-walk th { white-space: nowrap; }
+.argus-run-steps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); list-style: none; margin: var(--s-2) 0; padding: 0; }

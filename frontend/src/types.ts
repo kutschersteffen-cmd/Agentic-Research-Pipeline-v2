@@ -43,6 +43,7 @@ export type FlowFile = Served<S["FlowFile"]>;
 export type FlowAssist = Served<S["AssistOut"]>;
 export type ItemAssist = Served<S["ItemAssistOut"]>;
 export type ItemPassages = Served<S["ItemPassagesOut"]>;
+export type RunWalkthrough = Served<S["RunWalkthroughOut"]>;
 /** One line of the live log on step 4; the server types the events loosely. */
 export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;

@@ -733,6 +733,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/runs/{run_id}/walkthrough": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Wide Walkthrough
+         * @description The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
+         *     the seconds each value spent.
+         */
+        get: operations["run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ask": {
         parameters: {
             query?: never;
@@ -15819,6 +15840,27 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** RunWalkthroughOut */
+        RunWalkthroughOut: {
+            /** Cells */
+            cells: components["schemas"]["WalkCell"][];
+            /** Cost Usd */
+            cost_usd: number;
+            /** Disagreed */
+            disagreed: number;
+            /** Reads */
+            reads: {
+                [key: string]: number | null;
+            };
+            /** Run Id */
+            run_id: string;
+            /** Seconds */
+            seconds: number;
+            /** Tokens */
+            tokens: number;
+            /** Values */
+            values: number;
+        };
         /** SavePolicyRequest */
         SavePolicyRequest: {
             /** Content */
@@ -18174,6 +18216,25 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** WalkCell */
+        WalkCell: {
+            /** Company */
+            company: string | null;
+            /** Company Id */
+            company_id: string | null;
+            /** Field */
+            field: string | null;
+            /** Field Id */
+            field_id: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Seconds */
+            seconds: number;
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+        };
         /**
          * WalkOrTalk
          * @enum {string}
@@ -20106,6 +20167,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunWalkthroughOut"];
                 };
             };
             /** @description Validation Error */

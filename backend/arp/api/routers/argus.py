@@ -37,6 +37,7 @@ from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
+from arp.argus.run_walkthrough import run_walkthrough
 from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
 from arp.config import Settings
@@ -138,6 +139,27 @@ class AssistOut(BaseModel):
     issues: int
     actions: list[AssistAction]
     quick_keys: list[str] = []  # step 5: the open values that only need a yes, by item key
+
+
+class WalkCell(BaseModel):
+    field: str | None
+    field_id: str | None
+    company_id: str | None
+    company: str | None
+    period_end: str | None
+    seconds: float
+    steps: dict[str, float]
+
+
+class RunWalkthroughOut(BaseModel):
+    run_id: str
+    values: int
+    seconds: int
+    tokens: int
+    cost_usd: float
+    disagreed: int
+    cells: list[WalkCell]
+    reads: dict[str, float | None]  # the step tally's read-node seconds per company; None where it kept none
 
 
 class PassagePage(BaseModel):
@@ -388,6 +410,16 @@ def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Pri
     if bundle is None:
         raise HTTPException(404, "Review item not found")
     return bundle
+
+
+@router.get("/runs/{run_id}/walkthrough")
+async def run_wide_walkthrough(run_id: str, run_store: RunStore = Depends(get_run_store)) -> RunWalkthroughOut:
+    """The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
+    the seconds each value spent."""
+    walk = await run_in_threadpool(run_walkthrough, run_store, run_id)
+    if walk is None:
+        raise HTTPException(404, "Run not found")
+    return RunWalkthroughOut(**walk)
 
 
 @router.get("/runs/{run_id}/items/{item_key}/passages")

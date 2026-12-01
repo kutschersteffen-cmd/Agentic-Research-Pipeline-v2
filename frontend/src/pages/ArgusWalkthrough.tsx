@@ -8,6 +8,7 @@ import { runTypeLabel } from "../lib/runs";
 import { decodeEntities } from "../lib/entities";
 import { allCitations, fmt, markQuotes, unitOf, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
 import { errorDetail } from "../lib/barrier";
+import { ArgusRunWalkthrough } from "./ArgusRunWalkthrough";
 import { notesInWords, reasonSentences } from "../lib/routeReasons";
 import type { Correction, ExtractedField, RunManifest, Walkthrough, WalkthroughPassage } from "../types";
 
@@ -56,6 +57,42 @@ const runLabel = (r: RunManifest) =>
 
 /** Argus › Walkthrough: every step one stored value went through, from document to route. Reads only. */
 export function ArgusWalkthrough({ params }: { params: string[] }) {
+  if (params[0] === "run") return <WholeRun runId={params[1]} />;
+  return <OneValue params={params} />;
+}
+
+/** The switch between the whole run and one value. */
+function Switch({ whole, runId }: { whole: boolean; runId?: string }) {
+  return (
+    <div className="argus-chips" role="group" aria-label="Walkthrough of">
+      <a className="argus-chip" aria-current={whole ? "true" : undefined} href={"#/argusWalkthrough/run" + (runId ? "/" + encodeURIComponent(runId) : "")}>Whole run</a>
+      <a className="argus-chip" aria-current={whole ? undefined : "true"} href="#/argusWalkthrough">One value</a>
+    </div>
+  );
+}
+
+/** #/argusWalkthrough/run/<run>: what the run spent, and where. */
+function WholeRun({ runId }: { runId?: string }) {
+  const [runs, setRuns] = useState<RunManifest[] | null>(null);
+  useEffect(() => {
+    if (runId) return;
+    listAllRuns().then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))), () => setRuns([]));
+  }, [runId]);
+  return (
+    <div className="page">
+      <h1>Walkthrough</h1>
+      <Switch whole runId={runId} />
+      {runId ? <ArgusRunWalkthrough runId={runId} /> : (
+        <ul aria-label="Runs">
+          {(runs ?? []).map((r) => <li key={r.run_id}><a href={"#/argusWalkthrough/run/" + encodeURIComponent(r.run_id)}>{runLabel(r)}</a></li>)}
+          {runs?.length === 0 && <li className="muted">No extraction run yet.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function OneValue({ params }: { params: string[] }) {
   const route = parseWalkthroughParams(params);
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
   const [runId, setRunId] = useState(route.runId ?? "");
@@ -96,6 +133,7 @@ export function ArgusWalkthrough({ params }: { params: string[] }) {
   return (
     <div className="page">
       <h1>Walkthrough</h1>
+      <Switch whole={false} runId={runId || undefined} />
       <p className="help-text">
         How one stored value was found: each step from document to route, what each model answered and what the code
         checked. Review decisions are not shown here.
