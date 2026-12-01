@@ -3474,7 +3474,7 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
 /* The Orb is drawn light-on-black. On a light page it is inverted (dark lines on white, hue turned back) and
    multiplied into the page, so it reads as a line drawing on the paper. */
-:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg) contrast(0.82) brightness(1.08); mix-blend-mode: multiply; }
+:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; opacity: 0.8; }
 /* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
