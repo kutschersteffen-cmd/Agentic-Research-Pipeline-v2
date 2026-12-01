@@ -23,7 +23,7 @@ export function WorkspaceRow({ hash: at0, argus = false }: { hash: string; argus
     return (
       <nav className="ws-row ws-row-argus" aria-label="Argus">
         {ARGUS_TABS.map((t) => (
-          <a key={t.id} href={t.href} className={t.id === "overview" ? "ws-row-name" : undefined} aria-current={t.id === tab ? "page" : undefined}>
+          <a key={t.id} href={t.href} aria-current={t.id === tab ? "page" : undefined}>
             {t.label}
           </a>
         ))}

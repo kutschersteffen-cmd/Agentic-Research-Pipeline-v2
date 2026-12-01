@@ -107,7 +107,7 @@ function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
   const shown = visibleDossiers(items ?? [], showShelved);
   return (
     <div className="page">
-      <RdLabHead title="Theme dossiers" purpose="One record per theme: where it stands in the five research steps and what waits on someone." />
+      <RdLabHead title="Theme dossiers" purpose="One record per theme: where it stands in the four research steps and what waits on someone." />
       {onAsk && <AskBanner onAsk={onAsk} />}
       <form className="card" onSubmit={create} aria-label="New theme">
         <h2>New theme</h2>
