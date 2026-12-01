@@ -117,6 +117,8 @@ describe("Argus step 5 list, final layout", () => {
     setup();
     await screen.findByRole("table", { name: "Extracted values" });
     const cur = () => document.querySelector("tr[data-cursor]")?.getAttribute("data-row");
+    // the default highlight moves to the first row that waits on a person once the open items have loaded: read it after that
+    await waitFor(() => expect(document.querySelector("tr[data-cursor]")?.classList.contains("argus-row-await")).toBe(true));
     const first = cur();
     fireEvent.keyDown(document, { key: "j" });
     const second = cur();

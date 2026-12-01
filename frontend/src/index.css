@@ -3329,3 +3329,20 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .ti-trace-details { border-bottom: 1px solid var(--panel-border); }
 .ti-trace-details > summary { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1_5) 0; cursor: pointer; font-size: var(--text-sm); }
 .ti-trace-details .ti-trace { margin-bottom: var(--s-2); }
+
+/* Argus overview (spec argus-target-state, slice 1): two process cards and the needs-you list. */
+.argus-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: 0 0 var(--s-6); }
+@media (max-width: 760px) { .argus-cards { grid-template-columns: minmax(0, 1fr); } }
+.argus-card h2, .argus-needs h2, .argus-runs-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin: 0 0 var(--s-3); font-size: var(--text-md); }
+.argus-runs-head { margin-top: var(--s-4); }
+.argus-drop { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2); min-height: 64px; padding: var(--s-3); border: 1px dashed var(--panel-border-strong); border-radius: var(--r-lg); text-decoration: none; color: var(--text); }
+.argus-drop:hover { background: var(--hover-fill); }
+.argus-card-steps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-3); padding: 0; list-style: none; font-family: var(--font-mono, monospace); font-size: var(--text-sm); }
+.argus-card-reached { color: var(--accent); }
+.argus-needs ul { margin: 0; padding: 0; list-style: none; }
+.argus-needs li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 40px; border-top: 1px solid var(--panel-border); }
+@media (max-width: 760px) { .argus-needs li { grid-template-columns: minmax(0, 1fr) auto; } }
+
+.argus-needs { align-self: stretch; }
+/* Argus tab row: six tabs scroll sideways on a phone instead of wrapping into three lines */
+@media (max-width: 640px) { .ws-row.ws-row-argus { flex-wrap: nowrap; overflow-x: auto; } }

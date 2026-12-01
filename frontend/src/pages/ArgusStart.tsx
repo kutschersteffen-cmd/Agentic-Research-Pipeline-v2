@@ -2,21 +2,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { flowHref } from "../lib/argusFlow";
 import { errorDetail } from "../lib/barrier";
-import { STEPS, argusRows, filterLine, filterRows, tiles, waiting } from "../lib/argusStart";
+import { STEPS, argusRows, deskLine, extractCard, filterLine, filterRows, needsYouList, tiles, waiting } from "../lib/argusStart";
 import { ACTIVE_STATUSES, dateText } from "../lib/runs";
 import { WORKSPACES } from "../lib/processes";
 import { PinnedAsk } from "../components/PinnedAsk";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { listAllRuns, usePoll } from "../lib/poll";
-import type { ArgusDraft, ReviewItem, RunManifest } from "../types";
+import type { ArgusDraft, DeskChatSummary, ReviewItem, RunManifest } from "../types";
 
 /** The Transition plan template, preselected for step 3 by #/argus/new/transition_plan and the Transition Plan hand-over. */
 export const PRESETS: Record<string, string> = { transition_plan: "transition_plan_indicators" };
 
 /** Starts a new flow (optionally with a saved universe and a step 3 template) and opens its step 1,
  * replacing the current history entry so Back never lands on the creating route again. */
-export async function openNewFlow({ preset, universePath }: { preset?: string | null; universePath?: string } = {}) {
+export async function openNewFlow({ preset, universePath, company }: { preset?: string | null; universePath?: string; company?: NonNullable<Parameters<typeof api.addFlowCompanies>[1]["company"]> } = {}) {
   // A hand-over (universePath) keeps the sending page in history; a redirect replaces the dead route.
   const { flow_id } = await api.createArgusFlow();
   try {
@@ -26,11 +26,12 @@ export async function openNewFlow({ preset, universePath }: { preset?: string | 
       await api.patchArgusFlow(flow_id, { schema_choice: { kind: "schema", schema_id: s.schema_id, version: s.version, profile: null } });
     }
     if (universePath) await api.addFlowCompanies(flow_id, { universe_path: universePath });
+    if (company) await api.addFlowCompanies(flow_id, { company });
   } catch (err) {
     await api.deleteArgusFlow(flow_id).catch(() => {}); // leave no empty draft behind; the caller shows the first error
     throw err;
   }
-  if (universePath) window.location.hash = flowHref(flow_id, 1);
+  if (universePath || company) window.location.hash = flowHref(flow_id, 1);
   else window.location.replace(flowHref(flow_id, 1));
 }
 
@@ -80,6 +81,7 @@ export function ArgusStart() {
   const [step, setStep] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [chats, setChats] = useState<DeskChatSummary[] | null>(null);
 
   const loadRuns = useCallback(async () => {
     try {
@@ -103,6 +105,9 @@ export function ArgusStart() {
   // Items read every reviewable run's files: the slow interval only.
   usePoll(loadItems, 15000);
   useEffect(() => {
+    api.listDeskChats().then(setChats, () => setChats([])); // the card only says "No questions yet." when the list fails
+  }, []);
+  useEffect(() => {
     api.getMe().then((m) => (setMe(m.user_id), setCanDelete(m.role !== "viewer")), () => setMe(null));
   }, []);
 
@@ -110,6 +115,8 @@ export function ArgusStart() {
   const mine = filterRows(all, { step: null, mineOf: onlyMine ? me : null });
   const shown = filterRows(mine, { step, mineOf: null });
   const wait = waiting(mine, items);
+  const card = extractCard(mine, items);
+  const needs = needsYouList(mine, items);
   const purpose = WORKSPACES.find((w) => w.id === "argus")!.purpose;
 
   async function start() {
@@ -183,6 +190,31 @@ export function ArgusStart() {
           </a>
         ))}
       </section>
+      <section className="argus-cards" aria-label="Two ways in">
+        <div className="card argus-card" role="region" aria-label="Research Desk · quick look">
+          <h2>Research Desk · quick look <span className="muted">per question</span></h2>
+          <a className="argus-drop" href="#/argus/desk">
+            Drop reports here, from any companies <span className="muted">PDF · Word · Excel</span>
+          </a>
+          {chats && <p className="muted">{deskLine(chats, new Date())}</p>}
+        </div>
+        <div className="card argus-card" role="region" aria-label="Extract and score">
+          <h2>Extract and score <span className="muted">per universe</span></h2>
+          <ol className="argus-card-steps">
+            {STEPS.map((name, i) => (
+              <li key={name} className={i < 4 ? "argus-card-reached" : undefined}>{name}</li>
+            ))}
+          </ol>
+          {card ? (
+            <>
+              <p>{card.line}</p>
+              {card.waiting > 0 && <a className="button-link secondary" href={card.href}>Check {card.waiting} values →</a>}
+            </>
+          ) : (
+            <p className="muted">No finished extraction yet.</p>
+          )}
+        </div>
+      </section>
       <div className="argus-body">
         <div>
           <div role="group" aria-label="Show runs" className="filter-chips">
@@ -194,6 +226,7 @@ export function ArgusStart() {
             </button>
           </div>
           {filterLine(step) && <p className="argus-filter-line" role="status">{filterLine(step)}</p>}
+          <h2 className="argus-runs-head">Your extractions <span className="muted">{shown.length} {shown.length === 1 ? "run" : "runs"}</span></h2>
           <div className="table-wrap">
             <table ref={runsTable} tabIndex={-1} className="data-table stack-on-phone" aria-label="Runs">
               <thead hidden={shown.length === 0}>
@@ -201,6 +234,8 @@ export function ArgusStart() {
                   <th>Run</th>
                   <th>Companies</th>
                   <th>Step</th>
+                  <th>Started from</th>
+                  <th>Settings</th>
                   <th>Status</th>
                   <th><span className="visually-hidden">Actions</span></th>
                 </tr>
@@ -209,14 +244,14 @@ export function ArgusStart() {
                 {runs !== null && shown.length === 0 && (
                   <tr>
                     {all.length > 0 ? (
-                      <td colSpan={5} className="muted">
+                      <td colSpan={7} className="muted">
                         No run matches this filter.{" "}
                         <button className="link-button" onClick={() => (setStep(null), setOnlyMine(false))}>
                           Show all
                         </button>
                       </td>
                     ) : (
-                      <td colSpan={5} className="muted">
+                      <td colSpan={7} className="muted">
                         No runs yet.{" "}
                         <button className="link-button" disabled={starting} onClick={() => void start()}>
                           Start one
@@ -243,6 +278,8 @@ export function ArgusStart() {
                     <td data-label="Step">
                       {r.step} {STEPS[r.step - 1]}
                     </td>
+                    <td data-label="Started from">{r.startedFrom}</td>
+                    <td data-label="Settings">{r.settings}</td>
                     <td data-label="Status" data-status={r.status.toLowerCase().replace(" ", "-")} className={r.status === "Needs you" ? "await-text" : undefined}>
                       {r.status}
                     </td>
@@ -262,6 +299,21 @@ export function ArgusStart() {
             </table>
           </div>
         </div>
+        {needs.total > 0 && (
+          <section className="card argus-needs" aria-label="Needs you across flows">
+            <h2>Needs you across flows <span className="muted">{needs.shown.length} of {needs.total}</span></h2>
+            <ul>
+              {needs.shown.map((n) => (
+                <li key={n.key}>
+                  <span><b>{n.field}</b>{n.company && <span className="muted"> · {n.company}</span>}</span>
+                  <span className="muted">{n.value}</span>
+                  <span className="await-text">{n.reason}</span>
+                  <a href={n.href}>Review →</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <aside className="card argus-waiting" aria-label="Waiting for you">
           <h2>Waiting for you</h2>
           {wait.total ? <p className="argus-waiting-total await-text">{wait.total}</p> : <p className="muted">Nothing waits for you.</p>}

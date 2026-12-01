@@ -81,6 +81,6 @@ test("AC-65, AC-66: a draft is listed only once it has a company", () => {
 });
 
 test("AC-76: the line above the table names the step a pressed tile shows", () => {
-  assert.equal(filterLine(3), "Showing step 3 Schema only.");
+  assert.equal(filterLine(3), "Showing step 3 Fields and settings only.");
   assert.equal(filterLine(null), null);
 });
