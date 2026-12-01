@@ -56,7 +56,7 @@ The mock is the reference for colours, spacing and layout. Where this text and t
 
    Radii stay at 4/6 px. Amber keeps its rule: it marks only what a person must act on.
 4. **Top bar.** In light mode the top bar is `rgb(255 255 255 / 0.86)` with `backdrop-filter: saturate(180%)
-   blur(20px)` and a `#E2E7EE` bottom rule. The ARP wordmark is indigo `#2B3990`.
+   blur(20px)` and a `#E2E7EE` bottom rule. The ARP pixel wordmark is ink `#1A1F2C` with its amber dot (`#E8914A`), as in dark mode's black-and-amber mark (owner, 2026-12-01 22:50 Berlin).
 5. **Workspace drawings.** The isometric drawings (`WorkspaceDrawing`) stay, with light gradients set through
    the existing `ws-g-*` stop classes: face `#FFFFFF`→`#E6EBF2`, top `#F7F9FC`→`#DCE3EE`, wait `#FDEBDC`→`#F6C9A2`
    (its shape stroke `#D9772F`), now `#E4E1F6`→`#C9C1EC`. The strokes of `.ws-face`, `.ws-top` and `.ws-detail`
@@ -166,7 +166,7 @@ Rows marked "routed" drive the built page with the network answered by the test,
 | AC-20 | AC-14, routed decision endpoint | `Approve` is clicked | exactly one `POST /api/review/runs/<run_id>/items/<item_key>/decision` with body field `decision` `approve`, as on `main` | holdout |
 | AC-16 | light theme, a value whose quote was not found | the page loads | its passage foot contains `quote not found` and its dot's computed `background-color` is `rgb(242, 53, 43)` | holdout |
 | AC-16b | AC-16, that row not selected | the page loads | the row has a 1px border of `rgb(242, 53, 43)` | holdout |
-| AC-19 | light theme, `#/home` | the page loads | `header.start-topbar` computed `backdrop-filter` contains `blur(20px)`; `.start-topbar-lockup` computed `color` is `rgb(43, 57, 144)` | holdout |
+| AC-19 | light theme, `#/home` | the page loads | `header.start-topbar` computed `backdrop-filter` contains `blur(20px)`; `.start-topbar-lockup` computed `color` is `rgb(26, 31, 44)` and its dot fills `rgb(232, 145, 74)` | holdout |
 | AC-17 | viewport 390×844, Argus Detail | the page loads | each card shows value above passage, no resize button is visible, no horizontal page scroll | holdout |
 | AC-18 | light theme, Argus Detail at 1600×1040 | screenshot | layout matches the board `E final · Argus Detail (interaktiv)`: one card per pair, the whole card framed when selected, tinted passage half, amber source highlight | evaluator |
 
