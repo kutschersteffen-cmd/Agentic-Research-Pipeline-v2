@@ -1,4 +1,5 @@
 import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough } from "../types";
+import { isNumeric } from "./fieldValue.ts";
 
 // The Argus walkthrough screen (#/argusWalkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
 // the steps one stored row went through, built from GET /api/walkthrough (argus-walkthrough spec, "The screen").
@@ -187,7 +188,7 @@ function combineLabel(row: Obj): string {
 }
 
 /** A yes/no answer reads without a unit ("true", not "true %"). */
-export const unitOf = (value: unknown, unit: unknown) => (typeof value === "boolean" ? undefined : unit);
+export const unitOf = (value: unknown, unit: unknown) => (isNumeric(value) ? unit : undefined);
 
 /** The passage that holds a quote; an empty quote matches none. */
 export function passageFor<P extends { text: string | null }>(passages: P[], quote: string): P | undefined {
