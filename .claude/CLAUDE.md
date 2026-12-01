@@ -56,6 +56,8 @@ phase:
   copied into `.claude/skills/impeccable` (upstream 4.12.0, `89dd7ea`) and `.claude/skills/ui-ux-pro-max`
   (2.15.0, `968fb31`, without its tests), because project-thread sessions start outside the repo and
   never run the plugin hook; there, type `/impeccable audit` (listed as `Agentic-Research-Pipeline-v2:impeccable`).
+  `frontend-design` (Anthropic, Apache-2.0, `.claude/skills/frontend-design`) is for new UI or a reshaped screen: it asks for a
+  design plan before code. Where the spec, the agreed canvas or the existing graphite design already fixes the look, that wins.
 - **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering; `/ponytail-review` where
   the plugin hook did not run) plus
   `/code-review` (correctness). Do not use `superpowers:requesting-code-review` or
