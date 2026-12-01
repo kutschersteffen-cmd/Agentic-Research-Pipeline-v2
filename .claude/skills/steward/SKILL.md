@@ -8,6 +8,13 @@ never loosen them: no skipped tests, no history rewrites, and the agent never ap
 only as `.claude/CLAUDE.md` (button mode) allows: a spec PR the owner's spec approval covers or, in a
 test-writer session, its holdout PR. Code PRs are merged by the factory dispatcher or the owner, never by you.
 
+## 0. Write for the reader
+
+Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`). Before you
+open the PR, run `/simplify` on your own diff and apply what it finds. The reviewer asks one fixed
+question, *would a new developer understand this in 5 minutes?*; a confirmed no is a blocking finding
+(section 6).
+
 ## 1. Label the risk when you open the PR
 
 Pick the highest tier any changed file falls in, add the label, and say why in one line of the PR body.

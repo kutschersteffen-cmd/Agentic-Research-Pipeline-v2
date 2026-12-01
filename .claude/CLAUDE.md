@@ -16,7 +16,7 @@ merge it, or close it when a fix is already on the way.
 To run a feature through all of this, start a cloud session and type `/factory <feature>`: the
 `factory` skill starts one session per stage, tracks them and updates the Factory Board; `/factory`
 alone shows where each feature stands.
-Factory model rule: the implement stage `claude-sonnet-5-5`, reviewers and the evaluator
+Factory model rule: the implement and simplify stages `claude-sonnet-5-5`, reviewers and the evaluator
 `claude-opus-5-5`, both at effort high.
 Every Monday a scheduled task runs the `retro` skill: it logs the week's failures in
 `docs/FACTORY_RETRO_LOG.md` and opens a `Factory retro <date>` PR with at most three rule changes.
@@ -30,6 +30,9 @@ Branch off `main` when starting work. If a branch was created from anything else
 andrej-karpathy-skills, humanizer and superpowers. The `SessionStart` hook
 `.claude/hooks/install-plugins.sh` installs them; skills it fetches are live from the next session.
 Installing by hand, what each plugin does and the `not found in marketplace` fix: `docs/AGENT_SETUP.md`.
+`ponytail`, `ponytail-review` and `ponytail-audit` are also copied unmodified into `.claude/skills/ponytail*`
+(MIT, notice in `.claude/skills/ponytail/NOTICE.md`), because project-thread and factory sessions start
+outside the repo and never run the plugin hook; there, type `/ponytail`, `/ponytail-review`, `/ponytail-audit`.
 
 ## Which plugin does what
 
@@ -43,13 +46,18 @@ phase:
   `docs/superpowers/ACCEPTANCE_TEMPLATE.md`; run the `spec-critic` skill on it, then the owner
   approves it before implementation starts.
   Show the owner every spec or plan for approval as a claude.ai artifact (Artifact tool), never only as chat text or a file path.
-- **Implementation → ponytail.** Smallest working diff; follow the plan's tasks, not more.
+- **Implementation → ponytail.** Smallest working diff; follow the plan's tasks, not more. Read
+  `docs/CODE_STYLE.md` first (ten rules, each with an example from our code; reference domain
+  `backend/arp/domains/transition/`), and run `/simplify` on your own diff before the PR. The factory then
+  runs a separate simplify stage on the PR, and its reviewer asks: would a new developer understand this in
+  5 minutes? A no is a blocking finding. There is no CI gate on function or file size.
 - **Frontend design → impeccable and ui-ux-pro-max**, as before. After a UI change, screenshot
   the affected page with Playwright and run `/impeccable:impeccable audit`. Both skills are also
   copied into `.claude/skills/impeccable` (upstream 4.12.0, `89dd7ea`) and `.claude/skills/ui-ux-pro-max`
   (2.15.0, `968fb31`, without its tests), because project-thread sessions start outside the repo and
   never run the plugin hook; there, type `/impeccable audit` (listed as `Agentic-Research-Pipeline-v2:impeccable`).
-- **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering) plus
+- **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering; `/ponytail-review` where
+  the plugin hook did not run) plus
   `/code-review` (correctness). Do not use `superpowers:requesting-code-review` or
   `superpowers:receiving-code-review`.
 - **Finishing → no auto-merge.** `superpowers:finishing-a-development-branch` must open a PR
