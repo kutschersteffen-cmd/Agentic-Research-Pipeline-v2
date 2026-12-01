@@ -156,6 +156,7 @@ def _source(url: str | None) -> Literal["upload", "filings", "web"]:
 
 def flow_files(
     flow: ArgusFlow, *, documents_dir: Path, content_store: DocumentContentStore, checks_dir: Path, discovery_state_dir: Path,
+    count_pages: bool = True,
 ) -> list[FlowFile]:
     expected = expected_year(flow)
     companies = {c.company_id: c for c in flow.companies}
@@ -188,7 +189,7 @@ def flow_files(
             pages, scanned = (None, None)
             if path.suffix.lower() == ".pdf":
                 pages, scanned = reading(content_store, sha)
-                if pages is None:
+                if pages is None and count_pages:
                     pages, scanned = pre_read(path, sha, checks_dir, deadline)
             out.append(FlowFile(
                 key=key, company_id=cid, company_name=company.name, doc_type=doc_type, filename=path.name, year=year,

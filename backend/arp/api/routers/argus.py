@@ -208,7 +208,7 @@ class Viewer:
     ) -> None:
         self.settings, self.run_store, self.content_store, self.idmap, self.principal = settings, run_store, content_store, idmap, principal
 
-    def __call__(self, flow: ArgusFlow | None) -> ArgusFlowView:
+    def __call__(self, flow: ArgusFlow | None, *, count_pages: bool = True) -> ArgusFlowView:
         if flow is None:
             raise HTTPException(404, "Extraction not found")
         with transaction(require_dsn(self.settings)) as session:
@@ -219,7 +219,7 @@ class Viewer:
             m = self.run_store.load_manifest(run_id) if run_id else None
             return DiscoveryStatus(run_id=m.run_id, status=str(getattr(m.status, "value", m.status))) if m else None
 
-        files = self.files(flow)
+        files = self.files(flow, count_pages)
         view = ArgusFlowView(**flow.model_dump(), rows=rows, files=files, discovery=status_of(flow.discovery_run_id),
                              identity=status_of(flow.identity_run_id), repeat_rows=self.repeats(flow, files))
         run = self.run_store.load_manifest(flow.run_id) if flow.run_id else None
@@ -240,10 +240,12 @@ class Viewer:
         last = {cid: a.extraction.last_run_id for cid, a in avail.items() if a.extraction.last_run_id}
         return repeat_rows(flow, files, last, run_store=self.run_store, principal=self.principal)
 
-    def files(self, flow: ArgusFlow) -> list[FlowFile]:
+    def files(self, flow: ArgusFlow, count_pages: bool = True) -> list[FlowFile]:
+        # Counting the pages of a PDF the parser has not seen costs up to PRE_READ_SECONDS per read, and only step 2
+        # shows the count: a flow past step 2 (or a step change itself) must not wait for it.
         return flow_files(flow, documents_dir=self.settings.documents_dir, content_store=self.content_store,
-                          checks_dir=self.checks_dir,
-                          discovery_state_dir=self.settings.discovery_state_dir)
+                          checks_dir=self.checks_dir, discovery_state_dir=self.settings.discovery_state_dir,
+                          count_pages=count_pages and flow.step <= 2)
 
 
 @router.post("/flows")
@@ -399,7 +401,7 @@ def patch_flow(flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow
             f.decisions = {k: v for k, v in f.decisions.items() if not (v == "kept" and k in failing)}
 
         flow = store.update(flow_id, unkeep)
-    return view(flow)
+    return view(flow, count_pages="step" not in changes)
 
 
 @router.post("/flows/{flow_id}/documents/find", dependencies=[Depends(require_role("analyst"))])
