@@ -255,7 +255,8 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
         <ul className="argus-walk-talk" aria-label="Indicators by company">
           {records.map((r) => (
             <li key={r.company_id}>
-              {r.name}: {walkTalkLine(r, indicators)}
+              <span className="argus-walk-talk-name">{r.name}</span>
+              <span className="argus-walk-talk-line">{walkTalkLine(r, indicators)}</span>
             </li>
           ))}
         </ul>
