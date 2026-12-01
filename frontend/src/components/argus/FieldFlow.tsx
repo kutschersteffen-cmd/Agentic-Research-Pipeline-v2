@@ -45,7 +45,7 @@ export function FieldFlow({ company, cards, selectedKey, onSelect, onPassage }: 
       </div>
       <ol className="field-flow-cards" aria-label={`Values of ${company}`}>
         {cards.map((c) => (
-          <li key={c.key} className={`pair${c.passageBad ? " pair-bad" : ""}`} aria-current={c.key === selectedKey ? "true" : undefined}>
+          <li key={c.key} className={`field-flow-row pair${c.passageBad ? " pair-bad" : ""}`} aria-current={c.key === selectedKey ? "true" : undefined}>
             <button type="button" className="pair-value" aria-label={c.field} onClick={() => onSelect(c.key)}>
               <span className="pair-code">{c.code}</span>
               {c.question && <span className="pair-question">{c.question}</span>}

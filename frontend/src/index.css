@@ -816,7 +816,7 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
   width: calc(var(--zoom, 1) * 100%); /* Argus Detail zooms the page by widening it; .source-page scrolls */
 }
 .source-page-img { display: block; width: 100%; background: white; /* source page = paper, as .source-panel-iframe */ border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
-.source-page-box { position: absolute; background: color-mix(in srgb, var(--hi) 22%, transparent); outline: 2px solid var(--hi); outline-offset: 1px; pointer-events: none; } /* amber: the page image is always white paper */
+.source-page-box { position: absolute; background: var(--paper-mark); outline: 2px solid var(--paper-mark-edge); outline-offset: 1px; pointer-events: none; }
 .source-line-hit { background: color-mix(in srgb, var(--mid) 15%, transparent); }
 .source-text mark { background: color-mix(in srgb, var(--mid) 40%, transparent); color: inherit; border-bottom: 2px solid var(--mid); }
 .citation-list { margin: var(--s-1) 0; padding-left: 18px; }

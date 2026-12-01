@@ -204,7 +204,7 @@ describe("Argus result detail as pairs", () => {
     expect(await screen.findByText("How much capex was planned?")).toBeTruthy();
     expect(getSchema).toHaveBeenCalledWith("s");
     expect(screen.getByText("Capex plan · Currency amount")).toBeTruthy();
-    const cards = document.querySelectorAll("li.pair");
+    const cards = document.querySelectorAll("li.field-flow-row");
     expect(cards).toHaveLength(2);
     expect(cards[0].getAttribute("aria-current")).toBe("true");
     expect(cards[0].textContent).toContain("capex · 2025-12-31");
