@@ -109,7 +109,7 @@ def reading(content_store: DocumentContentStore, sha: str) -> tuple[int | None, 
     return len(parsed.page_breaks), scanned
 
 
-PRE_READ_SECONDS = 4.0  # per read of the flow: the rest of a long PDF waits for the next read
+PRE_READ_SECONDS = 1.5  # per read of the flow: the rest of a long PDF waits for the next read
 
 
 def pre_read(path: Path, sha: str, checks_dir: Path, deadline: float) -> tuple[int | None, int | None]:
@@ -119,6 +119,8 @@ def pre_read(path: Path, sha: str, checks_dir: Path, deadline: float) -> tuple[i
     state = json.loads(cache.read_text()) if cache.is_file() else None
     if state and state["next"] >= state["pages"]:
         return state["pages"], state["scanned"]
+    if time.monotonic() >= deadline:  # no time to count: open nothing
+        return None, None
     try:
         reader = PdfReader(path)
         pages = reader.pages
@@ -169,7 +171,7 @@ def flow_files(
             if d.local_path:
                 url_of.setdefault(Path(d.local_path).resolve(), url)
     out: list[FlowFile] = []
-    deadline = time.monotonic() + PRE_READ_SECONDS
+    deadline = time.monotonic() + (PRE_READ_SECONDS if count_pages else 0)  # finished counts are still read from the cache
     for cid, company in companies.items():
         try:
             folder = documents_dir / safe_id(cid, label="company_id")
@@ -189,7 +191,7 @@ def flow_files(
             pages, scanned = (None, None)
             if path.suffix.lower() == ".pdf":
                 pages, scanned = reading(content_store, sha)
-                if pages is None and count_pages:
+                if pages is None:
                     pages, scanned = pre_read(path, sha, checks_dir, deadline)
             out.append(FlowFile(
                 key=key, company_id=cid, company_name=company.name, doc_type=doc_type, filename=path.name, year=year,

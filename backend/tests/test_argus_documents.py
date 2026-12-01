@@ -231,15 +231,15 @@ def test_a_pdf_the_parser_has_not_seen_is_counted_with_pypdf(client, fid, tmp_pa
 
 def test_moving_on_from_step_2_does_not_wait_for_counting_pages(client, fid, tmp_path, monkeypatch):
     from arp.argus import documents
-    calls = []
-    real = documents.pre_read
-    monkeypatch.setattr(documents, "pre_read", lambda *a: calls.append(a) or real(*a))
+    counted = up(client, fid, "aapl", "done.pdf", pdf(tmp_path, "a.pdf", "Apple Inc Annual Report 2025"))
+    assert by_name(counted)["done.pdf"]["pages"] == 2
     monkeypatch.setattr(documents, "PRE_READ_SECONDS", 0.0)
-    up(client, fid, "aapl", "late.pdf", pdf(tmp_path, "a.pdf", "Apple Inc Annual Report 2025"))
+    up(client, fid, "msft", "late.pdf", pdf(tmp_path, "b.pdf", "Microsoft Corporation Annual Report 2025"))
     monkeypatch.setattr(documents, "PRE_READ_SECONDS", 4.0)
-    calls.clear()
+    opened = []
+    monkeypatch.setattr(documents, "PdfReader", lambda *a: opened.append(a) or pytest.fail("a PDF was opened"))
     flow = client.patch(f"/api/argus/flows/{fid}", json={"step": 2}).json()  # the step change itself: no counting
-    assert (calls, by_name(flow)["late.pdf"]["pages"]) == ([], None)
-    flow = client.patch(f"/api/argus/flows/{fid}", json={"step": 3}).json()
-    flow = client.get(f"/api/argus/flows/{fid}").json()  # past step 2 nothing shows the count, so a read never starts one
-    assert (calls, by_name(flow)["late.pdf"]["pages"], flow["files"][0]["state"]) == ([], None, "kept")
+    assert (by_name(flow)["done.pdf"]["pages"], by_name(flow)["late.pdf"]["pages"]) == (2, None)
+    client.patch(f"/api/argus/flows/{fid}", json={"step": 3})
+    flow = client.get(f"/api/argus/flows/{fid}").json()  # past step 2 a read starts no count, but shows a finished one
+    assert (by_name(flow)["done.pdf"]["pages"], by_name(flow)["late.pdf"]["pages"], opened) == (2, None, [])
