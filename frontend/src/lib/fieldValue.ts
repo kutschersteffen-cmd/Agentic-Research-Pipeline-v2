@@ -11,7 +11,7 @@ export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "un
   switch (f.value_state) {
     case "not_found": return "not disclosed";
     case "not_applicable": return "not applicable";
-    case "zero": return withUnit("0");
+    case "zero": return f.unit ? `0 ${f.unit}` : "0";
     case "found": return withUnit(String(f.value));
     default: return f.value == null ? "not disclosed" : String(f.value);
   }

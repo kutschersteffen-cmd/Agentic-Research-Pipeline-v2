@@ -21,6 +21,7 @@ test("valueLabel drops the unit from a yes/no value", () => {
 test("valueLabel drops the unit from a category value", () => {
   assert.equal(valueLabel(f({ value_state: "found", value: "cash_flow", unit: "USD million" })), "cash_flow");
   assert.equal(valueLabel(f({ value_state: "found", value: "1,596", unit: "EUR million" })), "1,596 EUR million");
+  assert.equal(valueLabel(f({ value_state: "zero", value: null, unit: "tCO2e" })), "0 tCO2e");
 });
 
 test("valueLabel legacy field without value_state", () => {
