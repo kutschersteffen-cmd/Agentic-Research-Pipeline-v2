@@ -51,6 +51,11 @@ describe("Argus tab row on the Research Desk", () => {
     const links = within(screen.getByRole("navigation", { name: "Argus" })).getAllByRole("link");
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Research Desk"]);
   });
+
+  it("does not set Overview in bold, so only one tab looks selected", () => {
+    const { container } = render(<WorkspaceRow argus hash="#/argus/desk/7" />);
+    expect(container.querySelector(".ws-row-name")).toBeNull();
+  });
 });
 
 describe("Argus overview", () => {

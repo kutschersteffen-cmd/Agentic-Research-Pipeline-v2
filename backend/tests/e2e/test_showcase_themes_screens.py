@@ -43,11 +43,13 @@ def match(citations, rationale="Builds batteries."):
             "indirect_exposure": None, "flagged_for_review": False, "adjudicator_rationale": rationale, "citations": citations}
 
 
-def theme_results(page, *citations, rationale="Builds batteries."):
+def theme_results(page, *citations, rationale="Builds batteries.", open_panel=True):
     page.route("**/api/runs/run_t", lambda r: r.fulfill(json=manifest()))
     page.route("**/api/themes/runs/run_t/results*", lambda r: r.fulfill(json={"results": [match(list(citations), rationale)]}))
     page.goto(f"{URL}/#/theme/run_t")
-    page.get_by_role("cell", name="Acme").click()
+    page.get_by_role("cell", name="Acme").wait_for()
+    if open_panel:  # a row opens the Company detail panel, on its Source tab (rd-lab-target-state D8)
+        page.get_by_role("cell", name="Acme").click()
 
 
 def test_web_citation_links_to_its_url(page):  # AC-40
@@ -64,13 +66,15 @@ def test_no_view_source_without_a_safe_source(page, url):  # AC-41, AC-113
     assert page.get_by_text("view source").count() == 0
 
 
-def test_no_empty_source_panel(page):  # AC-42, AC-43
-    theme_results(page, citation())
-    page.get_by_text('"Revenue rose"').wait_for()
+def test_no_empty_source_panel(page):  # AC-42, AC-43; rd-lab-target-state AC-70: measured with no panel open
+    theme_results(page, citation(), open_panel=False)
     assert page.get_by_text('Click "view source" on any citation').count() == 0
     table = page.locator(".split-review .table-wrap").bounding_box()["width"]
     column = page.locator(".split-review").bounding_box()["width"]
     assert table >= 0.9 * column
+    page.get_by_role("cell", name="Acme").click()
+    page.get_by_text('"Revenue rose"').wait_for()
+    assert page.get_by_text('Click "view source" on any citation').count() == 0
 
 
 def test_stored_file_still_opens_the_panel(page):  # AC-114
@@ -80,15 +84,22 @@ def test_stored_file_still_opens_the_panel(page):  # AC-114
     assert page.locator(".split-review .source-panel").count() == 1
 
 
+# Sub-pixel text layout can make the content one pixel wider than the box (CI measured 395 against 394); an unwrapped 600
+# characters would be thousands of pixels, so two pixels of tolerance keeps the check meaningful.
+FIT = "el => ({ fits: el.scrollWidth <= el.clientWidth + 2, scroll: el.scrollWidth, client: el.clientWidth, box: el.getBoundingClientRect().width })"
+
+
 def _fits(page):
-    cell = page.locator("td.detail-cell").first
-    cell.wait_for()
-    return cell.evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.get_by_role("tab", name="Debate").click()
+    paragraph = page.get_by_role("tabpanel").get_by_text("x" * 600)
+    paragraph.wait_for()
+    return paragraph.evaluate(FIT)
 
 
-def test_long_rationale_wraps(page):  # AC-115
+def test_long_rationale_wraps(page):  # AC-115; rd-lab-target-state AC-68: the adjudicator paragraph on the Debate tab
     theme_results(page, citation(), rationale=LONG)
-    assert _fits(page)
+    measured = _fits(page)
+    assert measured["fits"], measured
 
 
 def test_long_candidate_detail_wraps(page):  # theme-radar-screen AC-49 (was showcase-themes-fixes AC-44, the detail cell)

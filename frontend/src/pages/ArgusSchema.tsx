@@ -218,6 +218,15 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     <div className="argus-schema">
       {loadError && <p className="error-text" role="alert">{loadError}</p>}
       {gone && <p className="error-text" role="alert">The schema chosen earlier no longer exists. Choose another.</p>}
+      {flow.desk_chat && (
+        <section className="banner argus-desk-banner" aria-label="From Research Desk">
+          <span className="argus-kicker">FROM RESEARCH DESK</span>
+          <p>
+            Started from the chat "{flow.desk_chat.title}". {flow.desk_chat.fields} {flow.desk_chat.fields === 1 ? "field was" : "fields were"} taken over from that answer.{" "}
+            <a href={"#/argus/desk/" + flow.desk_chat.chat_id}>Back to the chat</a>
+          </p>
+        </section>
+      )}
       <div className="argus-schema-cols">
         <section className="card argus-schema-pick" aria-label="What to extract">
           <h2>Saved schemas</h2>

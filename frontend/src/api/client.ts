@@ -10,7 +10,13 @@ import type {
   ArgusFlow,
   ArgusProfile,
   ArgusProfileSettings,
+  FlowAssist,
+  ItemAssist,
+  ItemPassages,
+  RunWalkthrough,
+  RunLogEvent,
   FlowProgress,
+  RunReview,
   Ledger,
   LedgerCompany,
   WorkbenchResponse,
@@ -666,7 +672,18 @@ export const api = {
     form.append("file", file);
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/upload`, { method: "POST", headers: {}, body: form });
   },
-  findFlowDocuments: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST" }),
+  findFlowDocuments: (flowId: string, companyId?: string) =>
+    request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
+  flowAssist: (flowId: string, step: 1 | 2 | 5) =>
+    request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify({ step }) }),
+  itemAssist: (runId: string, itemKey: string) =>
+    request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
+  getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
+  getItemPassages: (runId: string, itemKey: string) =>
+    request<ItemPassages>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/passages`),
+  searchItemDocument: (runId: string, itemKey: string, docId: string, q: string) =>
+    request<{ matches: { page: number; offset: number }[] }>(
+      `/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/search?doc_id=${encodeURIComponent(docId)}&q=${encodeURIComponent(q)}`),
   uploadFlowDocument: (flowId: string, companyId: string, docType: string, file: File) => {
     const form = new FormData();
     form.append("company_id", companyId);
@@ -675,8 +692,12 @@ export const api = {
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/upload`, { method: "POST", headers: {}, body: form });
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
+  getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
+  startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
   searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
+  getFlowLog: (flowId: string, after: number) =>
+    request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),
   getFlowProgress: (flowId: string) => request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/progress`),
   retryFlowCompany: (flowId: string, companyId: string) =>
     request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}/retry`, { method: "POST" }),

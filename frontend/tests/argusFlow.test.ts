@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, notInRun, searchStatusText } from "../src/lib/argusFlow.ts";
+import { askFirstLine, continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, notInRun, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
 import { argusRows } from "../src/lib/argusStart.ts";
 import type { ArgusFlow, FlowRow, RunManifest } from "../src/types.ts";
 
@@ -210,4 +210,14 @@ test("step 5 groups its rows per company, companies with something open first, c
     ["r1/a", ["a1", "a2"], 0, 1],
     ["r0/a", ["a3"], 0, 1],
   ]);
+});
+
+test("matched and reading cells, and the Research Desk box line", () => {
+  assert.equal(matchedText(null), "✓ one issuer");
+  assert.equal(matchedText("Two issuers match"), "● Two issuers match");
+  assert.equal(readingText({ pages: 120, scanned_pages: 34 }), "scanned, 34 pages need OCR");
+  assert.equal(readingText({ pages: 5, scanned_pages: 1 }), "scanned, 1 page needs OCR");
+  assert.equal(readingText({ pages: 212, scanned_pages: 0 }), "born-digital");
+  assert.equal(readingText({ pages: null, scanned_pages: null }), "—");
+  assert.equal(askFirstLine([{ company_id: "a" }, { company_id: "a" }, { company_id: "b", duplicate_of: "x" }]), "2 documents · 1 company");
 });

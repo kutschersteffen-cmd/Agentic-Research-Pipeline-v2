@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../api/client";
+import { AskArpCard } from "../components/argus/AskArpCard";
 import { FileImg } from "../components/FileLink";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
-import { DOC_TYPES, continueFilesLabel, docTypeLabel, previousYear, searchStatusText } from "../lib/argusFlow";
+import { DOC_TYPES, askFirstLine, continueFilesLabel, docTypeLabel, previousYear, readingText, searchStatusText } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, FlowFile } from "../types";
 
 type Source = "upload" | "import" | "filings" | "filings_web";
@@ -125,6 +126,22 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
           )}
         </section>
 
+        <div className="argus-ask-row">
+          <AskArpCard
+            flowId={id}
+            step={2}
+            watch={`${flow.files.length}:${flow.companies.length}:${flow.discovery?.status ?? ""}`}
+            disabled={busy}
+            onAction={(a) => a.kind === "find_documents" && act(() => api.findFlowDocuments(id, a.company_id))}
+          />
+          {real.length > 0 && (
+            <section className="card argus-ask-first" aria-label="Ask these documents first">
+              <h2 className="argus-ask-head">Ask these documents first</h2>
+              <p className="muted">{askFirstLine(flow.files)}</p>
+              <a href={`#/argus/desk?flow=${encodeURIComponent(id)}`}>Open in Research Desk →</a>
+            </section>
+          )}
+        </div>
         {flow.files.length > 0 && (
           <div className="row-actions">
             <button type="button" className="secondary" disabled={busy} onClick={() => act(() => api.decideFlowFiles(id, { all_that_pass: true }))}>
@@ -145,6 +162,7 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
                 <th scope="col">Year</th>
                 <th scope="col">Source</th>
                 <th scope="col">Check</th>
+                <th scope="col">How it will be read</th>
                 <th scope="col">In this extraction</th>
               </tr>
             </thead>
@@ -183,6 +201,7 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
                   <td data-label="Year">{f.year ?? ""}</td>
                   <td data-label="Source">{SOURCE_WORDS[f.source]}</td>
                   <td data-label="Check" className={f.passes ? undefined : "await-text"}>{f.check}</td>
+                  <td data-label="How it will be read">{readingText(f)}</td>
                   <td data-label="In this extraction">
                     {!f.duplicate_of && (
                       <span className="argus-keep">

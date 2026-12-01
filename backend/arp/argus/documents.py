@@ -8,12 +8,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from datetime import date
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel
+from pypdf import PdfReader
 
 from arp.argus.flows import ArgusFlow
 from arp.core.atomic_io import atomic_write_text
@@ -21,6 +23,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.doc_identity import reporting_year
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.doc_check import _contains_name, check_document
+from arp.ingestion.local_files import parser_version
 from arp.schemas.common import CompanyRef
 from arp.storage.document_store import DocumentContentStore
 
@@ -45,6 +48,8 @@ class FlowFile(BaseModel):
     page_url: str | None = None  # page 1 as an image, PDFs only
     duplicate_of: str | None = None
     content_key: str | None = None  # what a run records per document (sha256 of a file's bytes)
+    pages: int | None = None  # parsed pages of a PDF; None for other files and for a PDF not parsed yet
+    scanned_pages: int | None = None  # of those, pages with fewer than 20 characters of text: they need OCR
 
 
 def expected_year(flow: ArgusFlow, today: date | None = None) -> int:
@@ -91,6 +96,51 @@ def _inspect(path: Path, sha: str, company: CompanyRef, checks_dir: Path) -> tup
     return match, year
 
 
+SCANNED_BELOW = 20  # characters of page text under which a page counts as scanned
+
+
+def reading(content_store: DocumentContentStore, sha: str) -> tuple[int | None, int | None]:
+    """(pages, scanned pages) of a parsed PDF from the content store; (None, None) while it is not parsed."""
+    parsed = content_store.lookup(sha, parser_version())
+    if parsed is None or not parsed.page_breaks:
+        return None, None
+    ends = [*parsed.page_breaks[1:], len(parsed.full_text)]
+    scanned = sum(len(parsed.full_text[a:b].strip()) < SCANNED_BELOW for a, b in zip(parsed.page_breaks, ends, strict=True))
+    return len(parsed.page_breaks), scanned
+
+
+PRE_READ_SECONDS = 4.0  # per read of the flow: the rest of a long PDF waits for the next read
+
+
+def pre_read(path: Path, sha: str, checks_dir: Path, deadline: float) -> tuple[int | None, int | None]:
+    """(pages, scanned pages) of a PDF the parser has not seen yet, counted with pypdf by the same 20-character rule.
+    Cached by content, with the page it got to, so a long report finishes over a few reads; (None, None) until it has."""
+    cache = checks_dir / f"{sha}-reading.json"
+    state = json.loads(cache.read_text()) if cache.is_file() else None
+    if state and state["next"] >= state["pages"]:
+        return state["pages"], state["scanned"]
+    try:
+        reader = PdfReader(path)
+        pages = reader.pages
+        if state is None or state["pages"] != len(pages):
+            state = {"pages": len(pages), "next": 0, "scanned": 0}
+        start = state["next"]
+        while state["next"] < state["pages"] and time.monotonic() < deadline:
+            try:
+                text = pages[state["next"]].extract_text() or ""
+            except Exception:  # noqa: BLE001 - a page pypdf cannot read has no text to count
+                text = ""
+            state["scanned"] += len(text.strip()) < SCANNED_BELOW
+            state["next"] += 1
+    except Exception:  # noqa: BLE001 - an unreadable PDF has no pages to count
+        return None, None
+    if state["next"] > start or not cache.is_file():
+        checks_dir.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(cache, json.dumps(state))
+    done = state["next"] >= state["pages"]
+    return (state["pages"], state["scanned"]) if done else (None, None)
+
+
 def passes_check(flow: ArgusFlow, company: CompanyRef, path: Path, checks_dir: Path) -> bool:
     """Whether one stored file passes step 2's check for this flow's reporting year."""
     match, year = _inspect(path, _sha(path), company, checks_dir)
@@ -118,6 +168,7 @@ def flow_files(
             if d.local_path:
                 url_of.setdefault(Path(d.local_path).resolve(), url)
     out: list[FlowFile] = []
+    deadline = time.monotonic() + PRE_READ_SECONDS
     for cid, company in companies.items():
         try:
             folder = documents_dir / safe_id(cid, label="company_id")
@@ -134,10 +185,16 @@ def flow_files(
             match, year = _inspect(path, sha, company, checks_dir)
             check, passes = check_text(match, year, company.name, expected)
             base = f"/api/documents/{cid}/{doc_type}/{path.name}"
+            pages, scanned = (None, None)
+            if path.suffix.lower() == ".pdf":
+                pages, scanned = reading(content_store, sha)
+                if pages is None:
+                    pages, scanned = pre_read(path, sha, checks_dir, deadline)
             out.append(FlowFile(
                 key=key, company_id=cid, company_name=company.name, doc_type=doc_type, filename=path.name, year=year,
                 source=_source(url_of.get(path.resolve())), check=check, passes=passes, state=flow.decisions.get(key),
                 raw_url=f"{base}/raw", page_url=f"{base}/pages/1" if path.suffix.lower() == ".pdf" else None, content_key=sha,
+                pages=pages, scanned_pages=scanned,
             ))
         for d in registered:  # filings stored without a file in the folder (SEC)
             if d.company_id != cid or (d.local_path and Path(d.local_path).resolve() in on_disk):

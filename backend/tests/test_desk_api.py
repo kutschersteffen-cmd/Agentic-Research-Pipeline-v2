@@ -374,3 +374,12 @@ def test_desk_risks_do_not_use_up_the_saved_row_cap(env, tmp_path):  # AC-13
         _review(f"r{i}", "CVX", "capex", i, ("approve", None))
     out = env.wait(env.ask(env.chat("CVX"), "capex tariff exposure"))
     assert len(_sources(out, "review_value")) == 20 and len(_sources(out)) == 2
+
+
+def test_universe_scope_is_labelled_by_its_name(env, monkeypatch):  # the chip shows the universe, not its file name
+    monkeypatch.setattr("arp.api.routers.desk.scope_companies", lambda kind, ref: ["beta"])
+    cid = env.client.post("/api/desk/chats", json={}).json()["id"]
+    ref = "/runs/_universes/Showcase_companies_1795950919.json"
+    r = env.client.put(f"/api/desk/chats/{cid}/scope", json={"items": [{"kind": "universe", "ref": ref}]})
+    assert r.status_code == 200, r.text
+    assert r.json()["scope"] == [{"kind": "universe", "ref": ref, "label": "Showcase companies"}]

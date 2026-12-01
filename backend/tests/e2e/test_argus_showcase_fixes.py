@@ -248,7 +248,7 @@ def test_an_open_edit_form_keeps_what_was_typed_when_the_identity_run_ends(page,
     page.route(f"**/api/argus/flows/{fid}", flow)
     page.goto(f"{URL}/#/argus/{fid}/1")
     page.get_by_text("Identity run started.").wait_for()
-    page.get_by_role("button", name=f"Edit Acme {TAG}k{rekeyed}", exact=True).click()
+    page.get_by_role("table", name="Companies").get_by_role("button", name=f"Edit Acme {TAG}k{rekeyed}", exact=True).click()  # the Ask ARP card repeats it
     ticker = page.get_by_role("form", name=f"Edit Acme {TAG}k{rekeyed}").get_by_label("Ticker", exact=True)
     ticker.fill("ACM")
     state["status"] = "completed"

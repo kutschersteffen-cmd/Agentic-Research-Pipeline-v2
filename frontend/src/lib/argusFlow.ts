@@ -31,6 +31,19 @@ export const extractedBeforeText = (p: PriorRun | null) =>
 
 export const documentsText = (count: number, types: string[]) => (count ? `${count} (${types.join(", ")})` : "None");
 
+/** Step 1's MATCHED cell: the server's problem for the row, or that one issuer matched. */
+export const matchedText = (problem: string | null) => (problem ? `● ${problem}` : "✓ one issuer");
+
+/** Step 2's HOW IT WILL BE READ cell: pages with almost no text need OCR; `—` when the file has no parsed pages. */
+export const readingText = (f: { pages?: number | null; scanned_pages?: number | null }) =>
+  f.pages == null ? "—" : f.scanned_pages ? `scanned, ${f.scanned_pages} ${f.scanned_pages === 1 ? "page needs" : "pages need"} OCR` : "born-digital";
+
+/** The line of step 2's "Ask these documents first" box. */
+export const askFirstLine = (files: { company_id: string; duplicate_of?: string | null }[]) => {
+  const real = files.filter((f) => !f.duplicate_of);
+  return `${real.length} ${real.length === 1 ? "document" : "documents"} · ${new Set(real.map((f) => f.company_id)).size} ${new Set(real.map((f) => f.company_id)).size === 1 ? "company" : "companies"}`;
+};
+
 export const continueLabel = (n: number) => `Continue with ${n} ${n === 1 ? "company" : "companies"}`;
 
 /** What was typed into a company form, without the fields left empty. */
@@ -169,6 +182,32 @@ export function progressHeader(p: Pick<FlowProgress, "started_at" | "done" | "to
   const left = !active ? "" : p.minutes_left == null ? " · estimating time left" : ` · about ${p.minutes_left} ${p.minutes_left === 1 ? "minute" : "minutes"} left`;
   return `Started ${two(at.getHours())}:${two(at.getMinutes())} · ${p.done} of ${p.total} done${left} · $${p.cost_usd.toFixed(2)} so far`;
 }
+
+/** Step 4's stage columns, in the order a company passes them. */
+export const STAGE_COLUMNS = ["read", "find", "extract", "check", "combine"] as const;
+export const STAGE_MARK: Record<string, string> = { done: "●", running: "◐", waiting: "○" };
+
+/** The TOKENS · COST tile: millions of tokens with two decimals, then the cost. */
+export const tokensCost = (tokens: number, costUsd: number) => `${(tokens / 1e6).toFixed(2)} M · ${"$"}${costUsd.toFixed(2)}`;
+
+/** Seconds as the walkthrough shows them: `48 s`, `1 m 12 s`, `7 m 42 s`, `1 h 5 m`. */
+export const durationText = (seconds: number) => {
+  const s = Math.round(seconds);
+  if (s < 60) return s + " s";
+  if (s < 3600) return Math.floor(s / 60) + " m " + (s % 60) + " s";
+  return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " m";
+};
+
+/** Tokens as `1.18 M`, or `640 k` below a million. */
+export const tokenText = (tokens: number) => (tokens >= 1e6 ? (tokens / 1e6).toFixed(2) + " M" : Math.round(tokens / 1e3) + " k");
+
+export const costText = (usd: number) => "$" + usd.toFixed(2);
+
+/** A log line as `HH:MM:SS company · text`. */
+export const logLine = (e: { at: string; company: string; text: string }) => {
+  const t = new Date(e.at);
+  return `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())} ${e.company} · ${e.text}`;
+};
 
 export interface ResultRow {
   key: string;

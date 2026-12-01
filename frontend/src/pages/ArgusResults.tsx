@@ -3,6 +3,9 @@ import { api } from "../api/client";
 import { FileLink } from "../components/FileLink";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
 import { ResultDecision } from "../components/argus/ResultDecision";
+import { ReviewBar } from "../components/argus/ReviewBar";
+import { PinnedAsk } from "../components/PinnedAsk";
+import { useMe } from "../lib/reviewer";
 import type { ActiveSource } from "../components/SourcePanel";
 import { SourceSplit } from "../components/SourceSplit";
 import { WalkthroughLink } from "../components/WalkthroughLink";
@@ -30,10 +33,14 @@ const OPEN_GROUPS = 3;
 const walkRow = (r: { field: string; period?: string | null; company: string }) => [r.field, r.period, r.company].filter(Boolean).join(", ");
 
 /** Step 5: every value of the flow's run with its decision; what needs a person first, decided in place. */
-export function ArgusResults({ flow }: { flow: Flow }) {
+export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
   const runId = flow.run_id!;
   const { rows, inRun, decisions, error, earlierFailed, records, load } = useResultRows(flow);
   const [mineOnly, setMineOnly] = useState(false);
+  /** The item keys the Review bar's "Show the n" narrowed the list to. */
+  const [quick, setQuick] = useState<string[] | null>(null);
+  const [ask, setAsk] = useState<{ text: string } | null>(null);
+  const me = useMe();
   const [source, setSource] = useState<ActiveSource | null>(null);
   /** The row whose source is open: marked in the list by its background. */
   const [selected, setSelected] = useState<string | null>(null);
@@ -68,8 +75,8 @@ export function ArgusResults({ flow }: { flow: Flow }) {
   // the counts in a header are the company's, with the filter on too; the filters only thin the rows under it
   const all = groupByCompany(list, isRejected);
   const needle = query.trim().toLowerCase();
-  const thin = (rs: Row[]) => rs.filter((r) => (!needle || r.field.toLowerCase().includes(needle)) && (!mineOnly || r.item));
-  const groups = all.filter((g) => (!company || g.key === company) && (!mineOnly || g.open > 0)).map((g) => ({ ...g, rows: thin(g.rows) })).filter((g) => g.rows.length > 0 || (!needle && !mineOnly));
+  const thin = (rs: Row[]) => rs.filter((r) => (!needle || r.field.toLowerCase().includes(needle)) && (!mineOnly || r.item) && (!quick || (r.runId === runId && quick.includes(r.key))));
+  const groups = all.filter((g) => (!company || g.key === company) && (!mineOnly || g.open > 0) && (!quick || g.rows.some((r) => r.runId === runId && quick.includes(r.key)))).map((g) => ({ ...g, rows: thin(g.rows) })).filter((g) => g.rows.length > 0 || (!needle && !mineOnly && !quick));
   const tickers = new Map(records.map((r) => [r.company_id, r.ticker]));
   // the transition-plan template's field names are indicator ids: its question says what was asked
   const question = new Map(transitionPlan ? (schema?.fields ?? []).map((f) => [f.name, f.description]) : []);
@@ -199,12 +206,14 @@ export function ArgusResults({ flow }: { flow: Flow }) {
   };
 
   return (
+    <div className={ask ? "argus-layout" : undefined}>
     <section className="argus-results" aria-label="Results">
       <div className="argus-results-head">
         <div className="argus-toolbar">
           <label className="argus-mine">
             <input type="checkbox" aria-label="Only what needs me" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only what needs me <b className="argus-mine-n await-text">{openTotal}</b>
           </label>
+          {quick && <button type="button" className="argus-chip" aria-pressed="true" title="Show every value again" onClick={() => setQuick(null)}>{quick.length} shown</button>}
           <span className="argus-toolbar-rule" aria-hidden="true" />
           <span className="argus-chips" role="group" aria-label="Company">
             {chip(null, `All ${all.length}`)}
@@ -217,11 +226,13 @@ export function ArgusResults({ flow }: { flow: Flow }) {
           </label>
         </div>
         <span className="argus-results-links">
+          <a className="button-link secondary" href={`#/argus/${flow.flow_id}/review`}>Open the run review</a>
           {flow.companies.length === 1 && <a href={ledgerHref(flow.companies[0].company_id)}>Open in Company ledger</a>}
           <FileLink className="button-link" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Download CSV</FileLink>
         </span>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
+      <ReviewBar flowId={flow.flow_id} watch={String(openTotal)} onShow={setQuick} onAsk={() => setAsk({ text: `About these ${openTotal} open values of ${title ?? "this run"}: ` })} />
       {earlierFailed.map((id) => <p key={id} className="error-text" role="alert">{earlierFailedLine(id)}</p>)}
       {missing.length > 0 && (
         <p className="muted" role="note">
@@ -294,5 +305,7 @@ export function ArgusResults({ flow }: { flow: Flow }) {
         <span>J/K move · Enter review · A approve · E edit · / filter</span>
       </p>
     </section>
+    {ask && <PinnedAsk about="these results" canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} />}
+    </div>
   );
 }

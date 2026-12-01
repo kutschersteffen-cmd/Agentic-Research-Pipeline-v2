@@ -40,8 +40,15 @@ export type ArgusProfileSettings = ArgusProfile["settings"];
 export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every key, null where nothing is overridden
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
+export type FlowAssist = Served<S["AssistOut"]>;
+export type ItemAssist = Served<S["ItemAssistOut"]>;
+export type ItemPassages = Served<S["ItemPassagesOut"]>;
+export type RunWalkthrough = Served<S["RunWalkthroughOut"]>;
+/** One line of the live log on step 4; the server types the events loosely. */
+export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type FlowProgress = Served<S["FlowProgress"]>;
+export type RunReview = Served<S["RunReview"]>;
 export type Ledger = Served<S["Ledger"]>;
 export type LedgerCompany = Served<S["LedgerCompany"]>;
 export type CompanyProgress = Served<S["CompanyProgress"]>;

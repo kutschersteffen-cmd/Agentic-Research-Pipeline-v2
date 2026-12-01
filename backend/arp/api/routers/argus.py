@@ -9,6 +9,7 @@ from typing import Literal
 
 from anyio import from_thread
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
@@ -25,18 +26,24 @@ from arp.api.deps import (
 from arp.api.routers import extraction
 from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.api.run_scheduling import keep_task
+from arp.argus import assist as assist_cards
+from arp.argus.assist import AssistAction
+from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
-from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
+from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
 from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
-from arp.argus.progress import CompanyProgress, FlowProgress, company_status, minutes_left
+from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
+from arp.argus.run_walkthrough import run_walkthrough
+from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
-from arp.db.fields import SchemaRegistry
+from arp.db import models as db_models
+from arp.db.fields import FieldVersionError, SchemaRegistry
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
@@ -51,15 +58,19 @@ from arp.ingestion.registry import (
 )
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
+from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
+from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
+from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe_workbench.availability import availability
+from arp.walkthrough.view import build_walkthrough
 
 router = APIRouter(prefix="/api/argus", tags=["argus"])
 # A discovery run with no progress for this long is taken as dead (its worker was restarted), so it can be started again.
@@ -116,6 +127,77 @@ class AddCompanies(BaseModel):
     company: CompanyInput | None = None
 
 
+class FindDocuments(BaseModel):
+    company_id: str | None = None
+
+
+class AssistIn(BaseModel):
+    step: Literal[1, 2, 5]
+
+
+class AssistOut(BaseModel):
+    message: str
+    template: str
+    issues: int
+    actions: list[AssistAction]
+    quick_keys: list[str] = []  # step 5: the open values that only need a yes, by item key
+
+
+class WalkCell(BaseModel):
+    field: str | None
+    field_id: str | None
+    company_id: str | None
+    company: str | None
+    period_end: str | None
+    seconds: float
+    steps: dict[str, float]
+
+
+class RunWalkthroughOut(BaseModel):
+    run_id: str
+    values: int
+    seconds: int
+    tokens: int
+    cost_usd: float
+    disagreed: int
+    cells: list[WalkCell]
+    reads: dict[str, float | None]  # the step tally's read-node seconds per company; None where it kept none
+
+
+class PassagePage(BaseModel):
+    page: int
+    score: float | None
+    used: bool
+    quote: str
+
+
+class ItemPassagesOut(BaseModel):
+    doc_id: str
+    doc_type: str | None
+    company_id: str | None
+    source_filename: str | None
+    title: str | None
+    pages: int | None
+    used_page: int | None
+    passages: list[PassagePage]
+
+
+class SearchMatch(BaseModel):
+    page: int
+    offset: int
+
+
+class ItemSearchOut(BaseModel):
+    matches: list[SearchMatch]
+
+
+class ItemAssistOut(BaseModel):
+    definition: str | None
+    suggestion: Literal["Approve", "Correct", "Reject"]
+    message: str
+    template: str
+
+
 class Viewer:
     """Turns a flow into its view: the flow plus step 1's rows, read fresh from the stores."""
 
@@ -169,6 +251,55 @@ def create_flow(
     principal: Principal = Depends(require_role("analyst")), store: FlowStore = Depends(get_flow_store), view: Viewer = Depends(),
 ) -> ArgusFlowView:
     return view(store.create(principal))
+
+
+class DeskField(BaseModel):
+    field_id: str
+    name: str
+    description: str = ""
+    type: FieldDataType = FieldDataType.NUMBER
+    unit: str | None = None
+
+
+class FromDesk(BaseModel):
+    chat_id: int
+    fields: list[DeskField] = Field(min_length=1)
+
+
+@router.post("/flows/from-desk", status_code=201)
+def flow_from_desk(
+    req: FromDesk, principal: Principal = Depends(require_role("analyst")), store: FlowStore = Depends(get_flow_store),
+    settings: Settings = Depends(settings_dep), view: Viewer = Depends(),
+) -> ArgusFlowView:
+    """A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the
+    chat, with the fields of that answer. Only the chat's owner can hand it over."""
+    dsn = require_dsn(settings)
+    with transaction(dsn) as session:
+        chat = session.get(db_models.DeskChat, req.chat_id)
+        if chat is None or chat.owner_id != principal.user_id:
+            raise HTTPException(404, "Chat not found")
+        title = chat.title
+
+    def schema(keep_ids: bool) -> DataPointSchema:
+        return DataPointSchema(name=title, fields=[
+            FieldDefinition(**({"field_id": f.field_id} if keep_ids else {}), name=f.name, description=f.description, data_type=f.type, unit=f.unit,
+                            extraction_instructions=f.description or f"Find {f.name} in the report.")
+            for f in req.fields])
+
+    registry = SchemaRegistry(dsn)
+    try:
+        saved = registry.save(schema(True))
+    except FieldVersionError:  # an id the registry already holds with other content: the fields get ids of their own
+        saved = registry.save(schema(False))
+    released = registry.release(saved.schema_id, saved.version, principal.user_id)
+    flow = store.create(principal)
+
+    def start(f: ArgusFlow) -> None:
+        f.started_from = "Research Desk"
+        f.schema_choice = SchemaChoice(schema_id=released.schema_id, version=released.version)
+        f.desk_chat = DeskOrigin(chat_id=req.chat_id, title=title, fields=len(req.fields))
+
+    return view(store.update(flow.flow_id, start))
 
 
 @router.delete("/flows/{flow_id}", status_code=204, dependencies=[Depends(require_role("analyst"))])
@@ -273,10 +404,12 @@ def patch_flow(flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow
 
 @router.post("/flows/{flow_id}/documents/find", dependencies=[Depends(require_role("analyst"))])
 async def find_documents(
-    flow_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user), view: Viewer = Depends(),
+    flow_id: str, req: FindDocuments | None = None, store: FlowStore = Depends(get_flow_store),
+    settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user), view: Viewer = Depends(),
 ) -> ArgusFlowView:
-    """One discovery run for the flow's companies: filings only, or filings plus the companies' websites."""
+    """One discovery run for the flow's companies (or the one in `company_id`): filings only, or filings plus the
+    companies' websites."""
     flow = store.get(flow_id)
     if flow is None:
         raise HTTPException(404, "Extraction not found")
@@ -284,16 +417,114 @@ async def find_documents(
         raise HTTPException(400, "Choose Official filings or Filings + company websites first.")
     if not flow.companies:
         raise HTTPException(400, "Add companies in step 1 first.")
+    only = req.company_id if req else None
+    if only is not None and only not in {c.company_id for c in flow.companies}:
+        raise HTTPException(400, "That company is not in this extraction.")
     m = run_store.load_manifest(flow.discovery_run_id) if flow.discovery_run_id else None
     if m and m.status in ("pending", "running") and datetime.now(UTC) - datetime.fromisoformat(m.updated_at) < DISCOVERY_STALE_AFTER:
         raise HTTPException(409, "Documents are still being searched for.")
     with transaction(require_dsn(settings)) as session:
-        companies = [with_register_ids(session, c) for c in flow.companies]
+        companies = [with_register_ids(session, c) for c in flow.companies if only is None or c.company_id == only]
     run_id = create_discovery_run(companies, None, "argus", run_store)
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     keep_task(execute_discovery_run(run_id, companies, settings=settings, run_store=run_store,
                                     web=flow.source == "filings_web", expected_year=expected_year(flow)))
     return view(store.update(flow_id, lambda f: setattr(f, "discovery_run_id", run_id)))
+
+
+@router.post("/flows/{flow_id}/assist", dependencies=[Depends(require_role("analyst"))])
+async def flow_assist(
+    flow_id: str, req: AssistIn, store: FlowStore = Depends(get_flow_store), view: Viewer = Depends(),
+    run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep),
+) -> AssistOut:
+    """The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's
+    (steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer."""
+    flow = store.get(flow_id)
+    if flow is None:
+        raise HTTPException(404, "Extraction not found")
+    seen = await run_in_threadpool(view, flow)
+    if req.step == 1:
+        card = assist_cards.step_one(seen.rows)
+    elif req.step == 2:
+        card = assist_cards.step_two(seen.rows, seen.files)
+    else:
+        items = list_open_items(run_store, principal, run_id=flow.run_id) if flow.run_id else []
+        values = [i for i in items if i.kind == "value"]
+        card = assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.item_key for i in values])
+    message = card.template if req.step == 5 or not card.issues else await assist_message(settings, card.facts, card.template)
+    return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions, quick_keys=card.facts.get("keys", []))
+
+
+def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Principal, settings: Settings, content_store: DocumentContentStore) -> dict:
+    bundle = build_context(run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
+    if bundle is None:
+        raise HTTPException(404, "Review item not found")
+    return bundle
+
+
+@router.get("/runs/{run_id}/walkthrough")
+async def run_wide_walkthrough(run_id: str, run_store: RunStore = Depends(get_run_store)) -> RunWalkthroughOut:
+    """The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
+    the seconds each value spent."""
+    walk = await run_in_threadpool(run_walkthrough, run_store, run_id)
+    if walk is None:
+        raise HTTPException(404, "Run not found")
+    return RunWalkthroughOut(**walk)
+
+
+@router.get("/runs/{run_id}/items/{item_key}/passages")
+async def item_passages(
+    run_id: str, item_key: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep), content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> ItemPassagesOut:
+    """The full-page source viewer's list: the document one open value was read from and the pages the run found
+    passages on, best first, with the page the value was read from marked `used`."""
+    def read() -> dict | None:
+        bundle = _item_bundle(run_store, run_id, item_key, principal, settings, content_store)
+        item = bundle["item"]["payload"]
+        try:
+            walk = build_walkthrough(run_store, content_store, settings, run_id=run_id, company_id=item.get("company_id") or "",
+                                     item=item.get("field_id") or "", period_end=item.get("period_end"), basis=None)["passages"]
+        except (LookupError, ValueError):
+            walk = []  # a run with no trace still has its cited page
+        return source_passages(bundle, walk, content_store)
+
+    found = await run_in_threadpool(read)
+    if found is None:
+        raise HTTPException(404, "This value has no stored document")
+    return ItemPassagesOut(**found)
+
+
+@router.get("/runs/{run_id}/items/{item_key}/search")
+async def item_search(
+    run_id: str, item_key: str, doc_id: str, q: str, run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user), settings: Settings = Depends(settings_dep),
+    content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> ItemSearchOut:
+    """Every match of a word in one of the value's documents, as (page, offset in the page)."""
+    def read() -> list[dict] | None:
+        return search_document(_item_bundle(run_store, run_id, item_key, principal, settings, content_store), doc_id, q, content_store)
+
+    matches = await run_in_threadpool(read)
+    if matches is None:
+        raise HTTPException(404, "Document not found for this value")
+    return ItemSearchOut(matches=[SearchMatch(**m) for m in matches])
+
+
+@router.post("/runs/{run_id}/items/{item_key}/assist", dependencies=[Depends(require_role("analyst"))])
+async def item_assist(
+    run_id: str, item_key: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep), content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> ItemAssistOut:
+    """The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to
+    and a sentence about it (the model's, the template when it cannot answer)."""
+    bundle = await run_in_threadpool(build_context, run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
+    if bundle is None:
+        raise HTTPException(404, "Review item not found")
+    card = assist_cards.item_card(bundle)
+    return ItemAssistOut(definition=card.definition, suggestion=card.suggestion, template=card.template,
+                         message=await assist_message(settings, card.facts, card.template))
 
 
 @router.post("/flows/{flow_id}/documents/upload", dependencies=[Depends(require_role("analyst"))])
@@ -434,13 +665,14 @@ def flow_progress(
         if cid in conflicts and row["status"] == "waiting":
             companies.append(CompanyProgress(company_id=cid, name=row["name"], status="Failed", percent=0, reason=CONFLICT_IN_RUN))
             continue
-        steps = step_counts(run_store, m.run_id, cid)[0]["counts"] if active else {}  # the tally only matters while it runs
+        steps = step_counts(run_store, m.run_id, cid)[0]["counts"]  # live while it runs, else the saved step_counts.json
         raw = "waiting" if active and row["status"] == "failed" and cid in retrying else row["status"]
         # a Retry runs one company: the ones that never started are not waiting for it
         label, percent = company_status(raw, "stopped" if retrying and cid not in retrying else status, steps)
+        stages = company_stages(label, steps)
         error = errors.get(cid) if raw in ("failed", "review") else None  # a review stop says why too
         companies.append(CompanyProgress(
-            company_id=cid, name=row["name"], status=label, percent=percent, needs_you=open_items.get(cid, 0),
+            company_id=cid, name=row["name"], status=label, percent=percent, needs_you=open_items.get(cid, 0), stages=stages,
             reason=error.get("error") if error else None, retryable=label == "Failed",
             document_problem=bool(error and label == "Failed" and error.get("document_problem"))))
     done = m.completed_count + m.failed_count
@@ -454,7 +686,23 @@ def flow_progress(
     return FlowProgress(run_id=m.run_id, started_at=m.created_at, done=done, total=m.company_count, minutes_left=left,
                         finished=sum(c.status in ("Done", "Failed") for c in companies),
                         cost_usd=m.estimated_cost_usd + running_cost(m.run_id), status=status,
-                        stopping=active and m.cancel_requested, companies=companies)
+                        stopping=active and m.cancel_requested, companies=companies,
+                        tokens=m.input_tokens + m.output_tokens, stop_reason=m.params.get("stop_reason"))
+
+
+class RunLog(BaseModel):
+    events: list[dict]
+    next: int
+
+
+@router.get("/flows/{flow_id}/log", dependencies=[Depends(current_user)])
+def flow_log(flow_id: str, after: int = 0, store: FlowStore = Depends(get_flow_store), run_store: RunStore = Depends(get_run_store)) -> RunLog:
+    """Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next."""
+    flow = store.get(flow_id)
+    if flow is None or not flow.run_id:
+        raise HTTPException(404, "This extraction has not started.")
+    events, nxt = read_events(run_store, flow.run_id, after)
+    return RunLog(events=events, next=nxt)
 
 
 @router.post("/flows/{flow_id}/companies/{company_id}/retry", dependencies=[Depends(require_role("analyst"))])

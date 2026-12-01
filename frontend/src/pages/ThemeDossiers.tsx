@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { STATE_CLASS, STATE_LABEL, dossierHref, shelvedBanner, stepLinkText, stepSegments, visibleDossiers } from "../lib/dossiers";
 import type { Dossier, DossierItem, Taxonomy } from "../types";
 import { ContextBriefBody } from "../components/ContextBrief";
+import { RdLabHead } from "../components/RdLabHead";
 import { NO_BRIEF } from "../lib/contextBrief";
 import { ThemeResearch } from "./ThemeResearch";
 
@@ -106,8 +107,7 @@ function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
   const shown = visibleDossiers(items ?? [], showShelved);
   return (
     <div className="page">
-      <h1>Theme dossiers</h1>
-      <p className="help-text">One record per theme: where it stands in the five research steps and what waits on someone.</p>
+      <RdLabHead title="Theme dossiers" purpose="One record per theme: where it stands in the four research steps and what waits on someone." />
       {onAsk && <AskBanner onAsk={onAsk} />}
       <form className="card" onSubmit={create} aria-label="New theme">
         <h2>New theme</h2>
