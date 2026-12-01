@@ -44,7 +44,9 @@ const eqAll = (got: Map<string, string>, want: Record<string, string>) =>
 test("orb_ac5_black_tokens", () => eqAll(root, BLACK));
 test("orb_one_theme_block", () => {
   assert.equal(css.match(/(^|\n):root\s*\{/g)?.length, 1, "one :root block");
-  assert.doesNotMatch(css, /prefers-color-scheme|data-theme/);
+  // Superseded by light-theme-e: light is a second block under data-theme, set by the user's toggle, never by the OS.
+  assert.doesNotMatch(css, /prefers-color-scheme/);
+  assert.equal(css.match(/(^|\n):root\[data-theme="light"\]\s*\{/g)?.length, 1, "one light token block");
   assert.match(blockAfter(css, css.indexOf(":root {")), /color-scheme: dark;/);
 });
 test("ac4_fonts", () => {
