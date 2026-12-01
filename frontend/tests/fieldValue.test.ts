@@ -18,6 +18,11 @@ test("valueLabel drops the unit from a yes/no value", () => {
   assert.equal(valueLabel(f({ value_state: "found", value: false, unit: "€ million; % of total revenue" })), "false");
 });
 
+test("valueLabel drops the unit from a category value", () => {
+  assert.equal(valueLabel(f({ value_state: "found", value: "cash_flow", unit: "USD million" })), "cash_flow");
+  assert.equal(valueLabel(f({ value_state: "found", value: "1,596", unit: "EUR million" })), "1,596 EUR million");
+});
+
 test("valueLabel legacy field without value_state", () => {
   assert.equal(valueLabel(f({})), "not disclosed");
   assert.equal(valueLabel(f({ value: 42 })), "42");
