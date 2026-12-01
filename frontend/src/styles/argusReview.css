@@ -138,12 +138,11 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 .field-flow-link { align-self: center; border-top: 1px solid var(--muted); }
 .field-card, .passage-card {
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-1_5); min-height: 5.25rem; margin: 0; padding: var(--s-2) var(--s-3);
-  border: 1px solid; border-radius: var(--r-md); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  border-width: 1px; border-style: solid; border-radius: var(--r-md); color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .field-card, .passage-card { background: var(--well); }
 /* A value that needs review keeps the card's own colour; only its edge turns amber. */
 .field-card:not(.argus-tile-await), .passage-card { border-color: var(--panel-border); }
-.field-card.argus-tile-await { border-color: var(--await-edge); }
 /* Beats the global button:hover fill: a card keeps its colour under the pointer and only its edge turns petrol. */
 .field-card:hover:not(:disabled), .passage-card:hover:not(:disabled) { background: var(--well); border-color: var(--accent); }
 .field-card[aria-current="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
@@ -156,8 +155,8 @@ tr[data-cursor] .argus-review-link { background: var(--accent); border-color: va
 
 /* the opaque backing keeps the flow from showing through the dock's tinted NEEDS YOU state */
 .review-dock-sticky { position: sticky; bottom: 0; z-index: 5; border-radius: var(--r-lg); background: var(--panel); }
-.review-dock { border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--panel); }
-.review-dock.argus-tile-await { border-color: var(--await-edge); }
+.review-dock { border-width: 1px; border-style: solid; border-radius: var(--r-lg); background: var(--panel); }
+.review-dock:not(.argus-tile-await) { border-color: var(--panel-border); }
 .argus-detail .field-card { scroll-margin-bottom: 13rem; }
 .review-dock-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: 52px; padding: var(--s-1_5) var(--s-3); }
 .review-dock-toggle { width: 28px; height: 28px; min-height: 0; padding: 0; }
