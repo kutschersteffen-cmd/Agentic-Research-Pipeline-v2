@@ -33,7 +33,7 @@ def test_argus_start_page_shows_flow_runs_and_waiting(page):
     assert page.get_by_role("button", name="Start new extraction").is_visible()
     tiles = page.get_by_role("region", name="Process").get_by_role("link")
     assert tiles.count() == 5
-    assert [t.inner_text().split("\n")[0] for t in tiles.all()] == ["1 Companies", "2 Documents", "3 Schema", "4 Extract", "5 Results"]
+    assert [t.inner_text().split("\n")[0] for t in tiles.all()] == ["1 Companies", "2 Documents", "3 Fields and settings", "4 Extract", "5 Review"]
     assert page.get_by_role("table", name="Runs").is_visible()
     assert page.get_by_role("complementary", name="Waiting for you").is_visible()
     assert page.get_by_role("button", name="Only mine").get_attribute("aria-pressed") == "false"  # UI polish 2 L8: chips, not a checkbox
@@ -67,7 +67,7 @@ def test_runs_filter_by_step_and_only_mine(page):
 
     assert listed() == ["Green capex v3", "Green capex v2"]
     rows = table.locator("tbody tr")
-    assert "3 companies" in rows.nth(0).inner_text() and "5 Results" in rows.nth(0).inner_text() and "Bob Lee" in rows.nth(0).inner_text()
+    assert "3 companies" in rows.nth(0).inner_text() and "5 Review" in rows.nth(0).inner_text() and "Bob Lee" in rows.nth(0).inner_text()
     assert "Needs you" in rows.nth(0).inner_text() and "4 Extract" in rows.nth(1).inner_text() and "Running" in rows.nth(1).inner_text()
 
     waiting = page.get_by_role("complementary", name="Waiting for you")
