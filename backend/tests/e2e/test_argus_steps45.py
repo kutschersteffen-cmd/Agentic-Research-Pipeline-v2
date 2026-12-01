@@ -230,7 +230,7 @@ def test_a_value_is_reviewed_in_its_detail_and_approving_moves_on(page, seeded):
     dock = page.get_by_role("region", name="Review")
     dock.wait_for()
     assert "Is 12 the green capex for 2025-12-31?" in dock.inner_text()
-    assert page.get_by_text("How much green capex was planned?").count() == 1  # the card's question, from the schema
+    page.get_by_text("How much green capex was planned?").wait_for()  # the card's question, from the schema (read after the page opens)
     page.locator(".source-panel .source-page-img").wait_for()  # the value's own page, opened with it
     dock.get_by_role("button", name="Approve").click()
     with page.expect_response(lambda r: "/api/review/runs/" in r.url and r.request.method == "POST") as info:
