@@ -466,7 +466,7 @@ def _prefetch_signals() -> None:
     from arp.emerging_themes.scheduler import default_sources
 
     settings, store = get_settings(), get_signal_store()
-    since = pipeline.datetime.now(pipeline.UTC) - pipeline.timedelta(days=settings.emerging_themes_lookback_days)
+    since = pipeline.datetime.now(pipeline.UTC) - pipeline.timedelta(days=settings.emerging_themes_lookback_days)  # the patched clock
 
     sources = []
     for source in default_sources(settings):  # GDELT one query at a time: a reset connection costs one query, not four
@@ -478,15 +478,18 @@ def _prefetch_signals() -> None:
 
     async def fetch_all() -> None:
         for source in sources:
-            for _ in range(40):
+            gdelt = source.name == "gdelt"
+            for _ in range(40 if gdelt else 3):
                 items = await source.fetch(since)
                 new = store.add_items(items)
                 print(f"  {source.name} {getattr(source, '_query_terms', '')}: {len(items)} items, {new} new, {source.failed_requests} failed queries", flush=True)
                 if not source.failed_requests:
                     break
-                await asyncio.sleep(90)
+                await asyncio.sleep(90 if gdelt else 10)
             else:
-                raise RuntimeError(f"{source.name} still fails after 40 attempts")
+                if gdelt:
+                    raise RuntimeError(f"gdelt query {source._query_terms} still fails after 40 attempts")
+                print(f"  {source.name}: some queries still fail, the scan goes on without them", flush=True)
 
     asyncio.run(fetch_all())
 

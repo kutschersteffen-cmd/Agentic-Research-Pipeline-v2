@@ -3,14 +3,14 @@
 1. Model calls go through the `claude` CLI (claude_cli_llm.py).
 2. Docling reads tables with TableFormer's FAST mode instead of ACCURATE: about twice as fast on CPU, same
    layout model and text. The bank workspace keeps the product default.
-3. Theme Radar scans "as of" a past date, GDELT pacing and retry delays (see below; needs the `emerging_themes` extra).
+3. Theme Radar scans "as of" a past date, GDELT pacing and retry delays (see below).
 """
 from __future__ import annotations
 
 import asyncio
 import os
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import claude_cli_llm  # noqa: F401 -- patches arp.llm.factory on import
@@ -21,6 +21,7 @@ import arp.emerging_themes.ingestion.gdelt as _gdelt
 import arp.emerging_themes.ingestion.regulatory_rss as _rss
 import arp.emerging_themes.pipeline as _pipeline
 import arp.emerging_themes.signal_store as _signals
+import arp.emerging_themes.synthesis as _synthesis
 import arp.ingestion.local_files as _lf
 
 _original = _lf._docling_converter
@@ -43,8 +44,9 @@ _lf._docling_converter = _fast_converter
 # 3. Theme Radar scans "as of" a past date (prep only; build_demo_db.py --only radar). While the file
 #    $ARP_DEMO_STATE/radar_as_of holds an ISO time, the scan's clock reads that time: its ISO-week period, its
 #    lookback window, the end of the GDELT and EDGAR queries and the first-seen time of undated items. The
-#    regulator feeds hold only recent items, so items published after that time are dropped. The sources still
-#    return what was really published in that window; nothing is made up.
+#    regulator feeds hold only recent items, so items published after that time, and items with no date, are
+#    dropped. The signal store reads nothing first seen after that time, so a rerun of an earlier week does not
+#    see the later weeks. The sources still return what was really published in that window; nothing is made up.
 class _AsOfDatetime(datetime):
     @classmethod
     def now(cls, tz=None):
@@ -54,16 +56,26 @@ class _AsOfDatetime(datetime):
         return super().now(tz)
 
 
-
-for _module in (_pipeline, _gdelt, _edgar, _signals):
+for _module in (_pipeline, _gdelt, _edgar, _signals, _synthesis):
     _module.datetime = _AsOfDatetime
+_pipeline.now_iso = lambda: _AsOfDatetime.now(UTC).isoformat()  # the scan's started_at, beside its finished_at
+
+_read_items = _signals.SignalStore.read_items
+
+
+def _read_items_until_as_of(self, *, since, until=None, source_types=None):
+    # +1 s: undated items are first seen exactly at the clock, and `until` is exclusive
+    return _read_items(self, since=since, until=until or _AsOfDatetime.now(UTC) + timedelta(seconds=1), source_types=source_types)
+
+
+_signals.SignalStore.read_items = _read_items_until_as_of
 
 _rss_fetch = _rss.RegulatoryRssSource.fetch
 
 
 async def _rss_fetch_until_as_of(self, since):
     now = _AsOfDatetime.now(UTC)
-    return [m for m in await _rss_fetch(self, since) if not m.published_at or datetime.fromisoformat(m.published_at) <= now]
+    return [m for m in await _rss_fetch(self, since) if m.published_at and datetime.fromisoformat(m.published_at) <= now]
 
 
 _rss.RegulatoryRssSource.fetch = _rss_fetch_until_as_of
