@@ -233,7 +233,7 @@ def test_slice3_xbrl_facts_and_company_counts(env):  # AC-54, AC-58
     assert (fact["cik"], fact["value"], fact["form"]) == ("0000000001", 6400000000, "10-K")
     assert fact["text"] == "CapitalExpenditure · FY2025 FY · 6400000000 USD · XBRL fact, 10-K filed 2026-02-01"
     [beta] = env.client.get("/api/desk/companies", params={"q": "bet"}).json()["items"]
-    assert beta == {"company_id": "beta", "name": "beta", "reports": 1, "reviewed_values": 1,
+    assert beta == {"company_id": "beta", "name": "beta", "reports": 1, "reviewed_values": 1, "risk_factors": 0,
                     "xbrl_first_year": 2025, "xbrl_last_year": 2025}
 
 
@@ -243,6 +243,137 @@ def test_slice3_saved_rows_capped_at_20(env):  # AC-55
     out = env.wait(env.ask(env.chat(), "reviewed value"))
     assert len(_saved(out)) <= 20
     assert out["stages"][0]["detail"]["saved_rows"] == len(_saved(out))
+
+
+# --- spec desk-risk-factors: 10-K risk factors as sources ---------------------------------------------------
+
+CVX_URL = "https://www.sec.gov/x/cvx-20251231.htm"
+R1 = "Tariff exposure raises our costs."
+RISK_SQ = "Is there weather risk?"
+
+
+def _risk(rid, heading, theme="geopolitical", category=None, mitigations=()):
+    return {"id": rid, "heading": heading, "category": category, "theme": theme, "section": "Item 1A", "change": None,
+            "prior_id": None, "mitigations": [{"quote": q, "section": "Item 1A"} for q in mitigations]}
+
+
+def _import_risks(tmp_path, companies: dict[str, list[dict]], *, older=(), name=None):
+    """`companies`: ticker -> its FY2025 risks, imported through the real `arp risk-view import`."""
+    from arp.db.session import require_dsn
+    from arp.risk_view.facts_import import import_dir
+
+    root = tmp_path / "risk"
+    (root / "views").mkdir(parents=True, exist_ok=True)
+    (root / "companies.csv").write_text("ticker,name,sector,sub_industry,cik\n" + "".join(
+        f"{t},{name or 'Chevron Corp.' if t == 'CVX' else t + ' Inc.'},Energy,Oil,{1000 + i}\n" for i, t in enumerate(companies)))
+    filings, i = [], 0
+    for ticker, risks in companies.items():
+        for year, rs in ((2024, older if ticker == "CVX" else ()), (2025, risks)):
+            if not rs:
+                continue
+            url = CVX_URL if ticker == "CVX" and year == 2025 else f"https://www.sec.gov/x/{ticker.lower()}-{year}1231.htm"
+            filings.append({"ticker": ticker, "cik": str(1000 + i), "accession": f"0000-{ticker}-{year}", "filing_date": f"{year + 1}-02-01",
+                            "fiscal_year": year, "source_url": url})
+            folder = root / "views" / ticker
+            folder.mkdir(exist_ok=True)
+            (folder / f"{year}.json").write_text(json.dumps({"company_id": ticker, "fiscal_year": year, "source": url, "status": "ok",
+                                                             "risks": rs, "dropped_quotes": 0}))
+        i += 1
+    (root / "filings.json").write_text(json.dumps(filings))
+    assert import_dir(root, require_dsn(get_settings()), lambda _: None) == 0
+
+
+CVX_RISKS = [_risk("r1", R1, category="Operations", mitigations=["We diversify suppliers."]),
+             _risk("r2", "Weather disrupts sites.", theme="climate_physical"),
+             _risk("r3", "Tariff rules change often.", mitigations=["We hedge.", "We lobby."])]
+
+
+def _sources(out, kind="risk_factor"):
+    return [s for s in out["sources"] if s["kind"] == kind]
+
+
+def test_desk_risk_factors_are_listed_and_counted(env, tmp_path):  # AC-1, AC-2
+    _import_risks(tmp_path, {"CVX": CVX_RISKS, "ONLYRISK": CVX_RISKS[:2]}, older=[_risk("r1", "Old risk.")])
+    items = {c["company_id"]: c for c in env.client.get("/api/desk/companies").json()["items"]}
+    assert items["CVX"]["risk_factors"] == 3  # the 2024 filing's risk is not counted
+    assert (items["ONLYRISK"]["reports"], items["ONLYRISK"]["reviewed_values"], items["ONLYRISK"]["risk_factors"]) == (0, 0, 2)
+    assert env.client.get("/api/desk/companies?q=beta").json()["items"][0]["risk_factors"] == 0
+
+
+def test_desk_risk_factors_superseded_fact_is_not_counted(env, tmp_path):  # AC-1
+    _import_risks(tmp_path, {"CVX": [_risk("r1", "First wording.")]})
+    _import_risks(tmp_path, {"CVX": [_risk("r1", "Second wording.")]})
+    assert env.client.get("/api/desk/companies?q=CVX").json()["items"][0]["risk_factors"] == 1
+
+
+def test_desk_risk_sources_text_and_order(env, tmp_path):  # AC-3, AC-4, AC-5
+    _import_risks(tmp_path, {"CVX": CVX_RISKS})
+    out = env.wait(env.ask(env.chat("CVX"), "What about tariff exposure?"))
+    risks = _sources(out)
+    assert [s["risk_id"] for s in risks] == ["r1", "r3"] and all(s["n"] > 0 for s in risks)
+    assert (risks[0]["company_name"], risks[0]["period_end"], risks[0]["source_url"]) == ("Chevron Corp.", "2025-12-31", CVX_URL)
+    assert risks[0]["text"] == ("Chevron Corp. · 10-K 2025-12-31 · risk r1 · theme geopolitical · Operations · Risk factor: "
+                                f"{R1} · Mitigation: We diversify suppliers.")
+    assert risks[1]["text"] == ("Chevron Corp. · 10-K 2025-12-31 · risk r3 · theme geopolitical · Risk factor: "
+                                "Tariff rules change often. · Mitigation: We hedge. · Mitigation: We lobby.")
+
+
+def test_desk_risk_source_without_category_or_mitigation(env, tmp_path):  # AC-6
+    _import_risks(tmp_path, {"CVX": CVX_RISKS})
+    out = env.wait(env.ask(env.chat("CVX"), RISK_SQ))
+    assert [s["text"] for s in _sources(out)] == [
+        "Chevron Corp. · 10-K 2025-12-31 · risk r2 · theme climate_physical · Risk factor: Weather disrupts sites."]
+
+
+def test_desk_risk_citation_is_checked_in_code(env, tmp_path):  # AC-7, AC-14
+    _import_risks(tmp_path, {"CVX": CVX_RISKS})
+    env.answer({"output": {"sentences": [
+        {"text": "Tariffs raise costs.", "citations": [{"source": 1, "quote": R1}]},
+        {"text": "Tariffs are cheap.", "citations": [{"source": 1, "quote": "Tariff exposure is cheap."}]}]}})
+    out = env.wait(env.ask(env.chat("CVX"), "What about tariff exposure?"))
+    found, wrong = out["answer"]["sentences"]
+    assert (found["status"], found["citations"][0]["grounded"], found["citations"][0]["source_kind"]) == ("found", True, "risk_factor")
+    assert (wrong["status"], wrong["citations"][0]["grounded"]) == ("to_check", False)
+    assert [(s["n"], s["used"]) for s in _sources(out)] == [(1, True), (2, False)]
+
+
+def test_desk_risk_caps_per_company_and_in_all(env, tmp_path):  # AC-8, AC-9
+    risks = [_risk(f"r{i}", f"Tariff exposure number {i}.") for i in range(1, 6)]
+    _import_risks(tmp_path, {f"C{i}": risks for i in range(7)})
+    cid = env.client.post("/api/desk/chats", json={}).json()["id"]
+    scope = lambda n: env.client.put(f"/api/desk/chats/{cid}/scope", json={"items": [{"kind": "company", "ref": f"C{i}"} for i in range(n)]})  # noqa: E731
+    assert scope(7).status_code == 200
+    out = env.wait(env.ask(cid, "tariff exposure"))
+    sources = _sources(out)
+    assert len(sources) == 18 and max(sum(s["company_id"] == f"C{i}" for s in sources) for i in range(7)) == 3
+    assert scope(4).status_code == 200
+    assert len(_sources(env.wait(env.ask(cid, "tariff exposure")))) == 12
+
+
+def test_desk_risk_only_company_gets_an_answer(env, tmp_path):  # AC-10, AC-11
+    _import_risks(tmp_path, {"ONLYRISK": CVX_RISKS[:2]})
+    cid = env.chat("ONLYRISK")
+    out = env.wait(env.ask(cid, RISK_SQ))
+    assert out["status"] == "done" and out["answer"]["sentences"][0]["text"] != "I found no reports or saved data in this chat's scope."
+    assert out["stages"][0]["detail"] == {"companies": 1, "documents": 0, "saved_rows": 1}
+    out = env.wait(env.ask(cid, "zzzz"))
+    assert (out["status"], _sources(out)) == ("done", [])
+    assert _sources(env.wait(env.ask(cid, "What are the risks?"))) == []  # phrasing words only: nothing to rank by
+    assert out["answer"]["sentences"][0]["text"] == "I found no reports or saved data in this chat's scope."
+
+
+def test_desk_reports_only_scope_has_no_risk_sources(env, tmp_path):  # AC-12
+    _import_risks(tmp_path, {"CVX": CVX_RISKS})
+    out = env.wait(env.ask(env.chat("beta"), "capex"))
+    assert _sources(out) == [] and out["stages"][0]["detail"] == {"companies": 1, "documents": 1, "saved_rows": 0}
+
+
+def test_desk_risks_do_not_use_up_the_saved_row_cap(env, tmp_path):  # AC-13
+    _import_risks(tmp_path, {"CVX": CVX_RISKS})
+    for i in range(25):
+        _review(f"r{i}", "CVX", "capex", i, ("approve", None))
+    out = env.wait(env.ask(env.chat("CVX"), "capex tariff exposure"))
+    assert len(_sources(out, "review_value")) == 20 and len(_sources(out)) == 2
 
 
 def test_universe_scope_is_labelled_by_its_name(env, monkeypatch):  # the chip shows the universe, not its file name

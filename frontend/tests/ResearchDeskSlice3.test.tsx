@@ -103,3 +103,52 @@ describe("DeskStart saved company data", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+// Spec desk-risk-factors (AC-16, AC-17).
+describe("10-K risk factors in the Desk", () => {
+  const risk = (url: string | null) => ({
+    ...savedTurn,
+    sources: [{ n: 1, kind: "risk_factor", company_id: "CVX", company_name: "Chevron Corp.", period_end: "2025-12-31", source_url: url, text: "Chevron Corp. · risk r1", used: true }],
+    answer: { ...savedTurn.answer, sentences: [{ n: 1, text: "Tariffs raise costs.", status: "found", calculation: null, citations: [
+      { source: 1, quote: "Tariff exposure raises our costs.", grounded: true, page: null, source_kind: "risk_factor" },
+    ] }] },
+  });
+  const chat = () => ({ id: 7, title: "Risks", created_at: "2026-01-01T00:00:00Z", scope: [],
+    turns: [{ id: 2, question: "Tariffs?", status: "done", mode: "quick", created_at: "2026-01-01T00:00:00Z" }] });
+
+  it("labels a risk source and links to the 10-K only when there is a URL", async () => {
+    const url = "https://www.sec.gov/x/cvx-20251231.htm";
+    routeFetch({ "GET /api/desk/chats/7": chat, "GET /api/desk/turns/2": () => risk(url) });
+    render(<DeskChat chatId="7" />);
+    fireEvent.click(await screen.findByRole("button", { name: "1 10-K risk factor" }));
+    const panel = screen.getByRole("dialog", { name: "Source 1" });
+    expect(within(panel).getByText("10-K 2025-12-31")).toBeTruthy();
+    expect(within(panel).getByText("10-K risk factor")).toBeTruthy();
+    const link = within(panel).getByRole("link", { name: "Open the 10-K" });
+    expect([link.getAttribute("href"), link.getAttribute("target"), link.getAttribute("rel")]).toEqual([url, "_blank", "noreferrer"]);
+    cleanup();
+    routeFetch({ "GET /api/desk/chats/7": chat, "GET /api/desk/turns/2": () => risk(null) });
+    render(<DeskChat chatId="7" />);
+    fireEvent.click(await screen.findByRole("button", { name: "1 10-K risk factor" }));
+    expect(screen.queryByRole("link", { name: "Open the 10-K" })).toBeNull();
+  });
+
+  it("counts risks, adds every company that has them and offers the tariff question", async () => {
+    routeFetch({
+      "GET /api/desk/chats": () => [],
+      "GET /api/desk/companies*": () => ({ total: 2, items: [
+        { company_id: "CVX", name: "Chevron Corp.", reports: 0, reviewed_values: 0, risk_factors: 3, xbrl_first_year: null, xbrl_last_year: null },
+        { company_id: "beta", name: "Beta Grid", reports: 1, reviewed_values: 0, risk_factors: 0, xbrl_first_year: null, xbrl_last_year: null },
+      ] }),
+    });
+    render(<DeskStart />);
+    const panel = screen.getByRole("region", { name: "Saved company data" });
+    expect(await within(panel).findByText("0 reports · 0 reviewed values · 3 10-K risks")).toBeTruthy();
+    expect(within(panel).getByText("1 reports · 0 reviewed values")).toBeTruthy();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Add all 1 companies with 10-K risks" }));
+    expect(screen.getByText("Chevron Corp.", { selector: ".desk-chip" })).toBeTruthy();
+    expect(screen.queryByText("Beta Grid", { selector: ".desk-chip" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Which companies name cybersecurity as a risk, and how do they mitigate it?" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement | HTMLInputElement).value).toBe("Which companies name cybersecurity as a risk, and how do they mitigate it?");
+  });
+});

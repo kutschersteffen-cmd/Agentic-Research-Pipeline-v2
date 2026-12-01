@@ -28,6 +28,7 @@ from arp.research_desk.turn import (
     reap_stale_desk_turns,
     report_files,
     review_values,
+    risk_counts,
     run_turn,
     scope_companies,
     xbrl_facts,
@@ -98,6 +99,7 @@ class DeskCompany(BaseModel):
     name: str
     reports: int
     reviewed_values: int
+    risk_factors: int
     xbrl_first_year: int | None
     xbrl_last_year: int | None
 
@@ -225,12 +227,14 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Prin
 
     def company(key: str) -> dict:
         return found.setdefault(key.upper(), {"company_id": key, "reports": 0, "reviewed_values": 0,
-                                              "xbrl_first_year": None, "xbrl_last_year": None})
+                                              "risk_factors": 0, "xbrl_first_year": None, "xbrl_last_year": None})
 
     for key in sorted(p.name for p in folder.iterdir()) if folder.is_dir() else ():
         company(key)["reports"] = len(report_files(key))
     for v in review_values(None):
         company(v["company_id"])["reviewed_values"] += 1
+    for key, n in risk_counts().items():
+        company(key)["risk_factors"] = n
     for ids, facts in xbrl_facts(None):
         years = [f.fiscal_year for f in facts if f.fiscal_year is not None]
         for c in map(company, ids if years else ()):
@@ -239,7 +243,7 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Prin
     items = []
     for c in found.values():
         name = names.get(c["company_id"].upper(), c["company_id"])
-        if (c["reports"] or c["reviewed_values"] or c["xbrl_last_year"]) and (
+        if (c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"]) and (
                 q.lower() in name.lower() or q.lower() in c["company_id"].lower()):
             items.append({**c, "name": name})
     items.sort(key=lambda c: c["name"].lower())

@@ -304,7 +304,7 @@ export const api = {
   createDeskChat: () => request<DeskChatCreated>("/api/desk/chats", { method: "POST", body: "{}" }),
   putDeskScope: (id: number, items: Pick<DeskScopeItem, "kind" | "ref">[]) =>
     request<{ scope: DeskScopeItem[] }>(`/api/desk/chats/${id}/scope`, { method: "PUT", body: JSON.stringify({ items }) }),
-  listDeskCompanies: (q: string) => request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}`),
+  listDeskCompanies: (q: string, limit?: number) => request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}${limit ? `&limit=${limit}` : ""}`),
   postDeskTurn: (chatId: number, question: string, mode: "quick" | "thorough") =>
     request<DeskTurnStarted>(`/api/desk/chats/${chatId}/turns`, { method: "POST", body: JSON.stringify({ question, mode }) }),
   getDeskTurn: (id: number) => request<DeskTurn>(`/api/desk/turns/${id}`),
