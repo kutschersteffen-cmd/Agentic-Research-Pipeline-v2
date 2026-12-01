@@ -167,3 +167,22 @@ describe("Universe result card (D13)", () => {
     expect(typed.GET).not.toHaveBeenCalled();
   });
 });
+
+describe("Themes list: R&D Lab head (D14)", () => {
+  it("shows the drawing before the h1 and keeps the title and purpose line", async () => {  // AC-65, AC-66 for #/themes
+    mockList([]);
+    const { container } = render(<ThemeDossiers params={[]} onFindCompanies={() => {}} />);
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Theme dossiers" });
+    const drawings = container.querySelectorAll('[data-workspace-drawing="rdLab"]');
+    expect(drawings).toHaveLength(1);
+    expect(drawings[0].compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/One record per theme/)).toBeTruthy();
+  });
+
+  it("leaves a dossier page without the R&D Lab drawing", async () => {  // D14: dossier pages keep their heads
+    mockList([], { d1: dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started")) });
+    const { container } = render(<ThemeDossiers params={["d1"]} onFindCompanies={() => {}} />);
+    await screen.findByRole("heading", { level: 1, name: "Hydrogen" });
+    expect(container.querySelector('[data-workspace-drawing="rdLab"]')).toBeNull();
+  });
+});
