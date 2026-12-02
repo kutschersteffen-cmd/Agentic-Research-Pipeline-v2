@@ -91,8 +91,7 @@ def _with_distances(graph: Graph) -> list[ThemeGraphNode]:
 def activity_pathways(store: TaxonomyStore, taxonomy_id: str, version: int, today: date) -> dict[str, ThemePathway]:
     """Per activity id, the approved activity node's path to the theme on `today`. Raises `NotFound` without a graph."""
     graph = select_items(read_graph(load_taxonomy(store, taxonomy_id, version)), include_proposed=False, as_of=today)
-    return {n.activity_id: ThemePathway(activity_id=n.activity_id, node_id=n.node_id, distance=n.distance,
-                                        path=n.path_to_theme)
+    return {n.activity_id: ThemePathway(activity_id=n.activity_id, node_id=n.node_id, distance=n.distance, path=n.path_to_theme)
             for n in _with_distances(graph) if n.activity_id}
 
 

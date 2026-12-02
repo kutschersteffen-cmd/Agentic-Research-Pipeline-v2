@@ -439,9 +439,7 @@ def _supply_chain(settings: Settings, run_store: RunStore, run_id: str, prov: Pr
     try:
         _params, layers = load_run_layers(settings, run_store, run_id, datetime.now(UTC).date())
     except (CompanyGraphError, LayerSettingsError) as exc:
-        warning = f"supply_chain_unavailable: {exc}"
-        if warning not in prov.warnings:
-            prov.warnings.append(warning)
+        _warn_once(prov, f"supply_chain_unavailable: {exc}")
         return {}
     return {r.issuer_key: r.l2 for r in layers if r.l2 is not None}
 
@@ -471,8 +469,9 @@ def _pathways(matches: list[dict], graph_paths: dict[str, ThemePathway] | None,
     """One pathway per activity the company was included on, ordered by activity id."""
     if graph_paths is None:
         return []
+    included = {mt["activity_id"] for mt in matches if mt.get("verdict") == "include" and mt.get("activity_id")}
     out = []
-    for activity_id in sorted({mt["activity_id"] for mt in matches if mt.get("verdict") == "include" and mt.get("activity_id")}):
+    for activity_id in sorted(included):
         if activity_id in graph_paths:
             out.append(graph_paths[activity_id])
         else:
