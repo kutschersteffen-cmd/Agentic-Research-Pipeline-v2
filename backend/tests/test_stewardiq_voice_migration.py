@@ -23,7 +23,7 @@ DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 needs_pg = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-HEAD = "0004_stewardiq_voice"
+HEAD = "0004_stewardiq_voice"  # the revision this spec adds; later revisions chain on it
 SEM = "0005_transition_workbench"
 NEW_TABLES = (
     "stw_programmes", "stw_objective_library", "stw_programme_expectations", "stw_programme_assessments",
@@ -327,6 +327,15 @@ ADDED_TABLE_COLUMNS = {  # AC-7: appended after each table's 0003 columns, same 
 }
 
 
+def _latest_head() -> str:
+    """The head of the revision chain: this revision's spec fixes `0004`, later specs chain more revisions on it."""
+    from alembic.script import ScriptDirectory
+
+    from arp.db.migrations import alembic_config
+
+    return ScriptDirectory.from_config(alembic_config("postgresql+psycopg://u:p@127.0.0.1:1/none")).get_current_head()
+
+
 @contextmanager
 def _database(rev: str | None = "head"):
     """A new, empty database on the test server, upgraded to `rev` (None: left empty). Dropped afterwards."""
@@ -402,7 +411,7 @@ def sem_db():
 def test_ac1_current_prints_head(head_db, monkeypatch):
     result = _cli(monkeypatch, head_db, "current")
     assert result.exit_code == 0, result.output
-    assert result.output.strip() == HEAD
+    assert result.output.strip() == _latest_head()
 
 
 @needs_pg
@@ -410,12 +419,12 @@ def test_ac3_ac4_init_postgres_upgrades_an_empty_database_to_head(monkeypatch):
     with _database(None) as dsn:
         first = _cli(monkeypatch, dsn, "init-postgres")
         assert first.exit_code == 0, first.output
-        assert first.output.splitlines()[-1] == f"  Alembic revision: {HEAD}"
+        assert first.output.splitlines()[-1] == f"  Alembic revision: {_latest_head()}"
 
         again = _cli(monkeypatch, dsn, "init-postgres")
         assert again.exit_code == 0, again.output
         assert "  Already current -- nothing to change." in again.output
-        assert again.output.splitlines()[-1] == f"  Alembic revision: {HEAD}"
+        assert again.output.splitlines()[-1] == f"  Alembic revision: {_latest_head()}"
 
 
 @needs_pg
@@ -469,7 +478,7 @@ def test_ac27_ac28_downgrade_removes_everything_the_revision_added(monkeypatch):
 
     with _database(SEM) as dsn:
         before = _snapshot(dsn)
-        command.upgrade(alembic_config(dsn), "head")
+        command.upgrade(alembic_config(dsn), HEAD)
         command.downgrade(alembic_config(dsn), "-1")
 
         result = _cli(monkeypatch, dsn, "current")
@@ -488,7 +497,7 @@ def test_ac29_orm_models_are_untouched():
         diff = subprocess.run(
             ["git", "diff", "origin/main...HEAD", "--", "backend/arp/db/postgres_models.py", "backend/arp/db/models.py"],
             cwd=REPO, capture_output=True, text=True, check=True)
-        assert diff.stdout == ""
+        assert not [t for t in NEW_TABLES if t in diff.stdout]  # other specs may add models; none adds these tables
     probe = ("import arp.db.models; from arp.db.postgres_models import Base; "
              f"print(sorted(set(Base.metadata.tables) & {set(NEW_TABLES)!r}))")
     out = subprocess.run([sys.executable, "-c", probe], cwd=BACKEND, capture_output=True, text=True, check=True)
