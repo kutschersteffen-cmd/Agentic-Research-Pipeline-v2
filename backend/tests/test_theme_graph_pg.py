@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.main import app
+from arp.db.postgres_models import ThemeGraphNodeModel
+from arp.db.session import transaction
 from arp.schemas.authority_taxonomy import SectorCode
 from arp.schemas.common import Citation, DocType
 from arp.schemas.taxonomy import DerivationMethod
@@ -176,3 +178,23 @@ def test_every_call_but_init_needs_a_graph(client, elec):
     for res in (client.get(_base(elec)), _node(client, elec),
                 _edge(client, elec, from_node_id="tgn_a", to_node_id="tgn_b")):
         assert (res.status_code, res.json()["detail"]) == (404, "no graph")
+
+
+def test_init_accepts_taxonomy_and_activity_names_longer_than_a_proposal_may_have(client, elec, tmp_path):
+    store = TaxonomyStore(tmp_path / "long")
+    act = ActivityDefinition(activity_id="act_long", name="A" * 300, in_scope_description=SCOPE, out_of_scope_description="y")
+    tax = store.create("T" * 300, ThemeDefinition(name="T" * 300, description="d", activities=[act]), DerivationMethod.MANUAL)
+    app.dependency_overrides[deps.get_taxonomy_store] = lambda: store
+    assert client.post(_base(tax.taxonomy_id) + "/init").status_code == 201
+
+
+def test_the_database_refuses_two_live_nodes_for_one_activity(client, elec):
+    from sqlalchemy.exc import IntegrityError
+
+    client.post(f"{_base(elec)}/init")
+    [ev] = [n for n in client.get(_base(elec)).json()["nodes"] if n["activity_id"] == "act_ev"]
+    with pytest.raises(IntegrityError), transaction() as session:
+        session.add(ThemeGraphNodeModel(
+            taxonomy_id=elec, taxonomy_version=1, node_id="tgn_dup", kind="BusinessActivity", name="dup",
+            activity_id="act_ev", sources=[], status="proposed", proposer={"kind": "user", "id": "x"},
+            proposed_at=ev["proposed_at"], methodology_version="m"))

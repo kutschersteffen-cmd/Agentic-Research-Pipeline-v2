@@ -69,7 +69,7 @@ def upgrade() -> None:
         "theme_graph_nodes", *_key_columns(),
         sa.Column("node_id", sa.String(), nullable=False),
         sa.Column("kind", sa.String(), nullable=False),
-        sa.Column("name", sa.String(200), nullable=False),
+        sa.Column("name", sa.Text(), nullable=False),
         sa.Column("definition", sa.Text(), nullable=False),
         sa.Column("synonyms", JSONB(), nullable=False),
         sa.Column("abbreviations", JSONB(), nullable=False),
@@ -81,6 +81,8 @@ def upgrade() -> None:
         sa.CheckConstraint(_STATUS, name="ck_theme_graph_nodes_status"),
         sa.CheckConstraint(f"kind IN ({_NODE_KINDS})", name="ck_theme_graph_nodes_kind"),
         if_not_exists=True)
+    op.create_index("uq_theme_graph_nodes_activity", "theme_graph_nodes", [*_KEY, "activity_id"], unique=True,
+                    postgresql_where=sa.text("activity_id IS NOT NULL AND status <> 'rejected'"), if_not_exists=True)
     op.create_table(
         "theme_graph_edges", *_key_columns(),
         sa.Column("edge_id", sa.String(), nullable=False),

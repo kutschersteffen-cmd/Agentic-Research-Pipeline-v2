@@ -78,11 +78,17 @@ def forget_companies(store, run_id: str) -> None:
 
 def leave_stewardiq_voice(dsn: str) -> None:
     """stewardiq-voice-schema-design D2: `0004_stewardiq_voice` is not idempotent, so a test that upgraded the
-    shared database to it (or to a later revision) steps back to `0005_transition_workbench` before it stamps an
-    earlier revision and before it ends. A no-op at any revision before 0004."""
+    shared database to it (or to any later revision) steps back to `0005_transition_workbench` before it stamps an
+    earlier revision and before it ends. Later revisions' downgrades drop ORM tables, so `ensure_schema` puts those
+    back for the tests that follow. A no-op at any revision before 0004."""
     from alembic import command
+    from alembic.script import ScriptDirectory
 
     from arp.db.migrations import alembic_config, current_revision
+    from arp.db.postgres_schema import ensure_schema
 
-    if current_revision(dsn) in ("0004_stewardiq_voice", "0008_theme_graph"):
-        command.downgrade(alembic_config(dsn), "0005_transition_workbench")
+    cfg = alembic_config(dsn)
+    at_or_after_0004 = {r.revision for r in ScriptDirectory.from_config(cfg).iterate_revisions("heads", "0004_stewardiq_voice")}
+    if current_revision(dsn) in at_or_after_0004:
+        command.downgrade(cfg, "0005_transition_workbench")
+        ensure_schema(dsn)

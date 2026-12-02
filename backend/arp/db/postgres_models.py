@@ -781,6 +781,8 @@ class ThemeGraphNodeModel(_GraphItemMixin, Base):
     __table_args__ = (
         ForeignKeyConstraint(["taxonomy_id", "taxonomy_version"],
                              ["theme_graphs.taxonomy_id", "theme_graphs.taxonomy_version"]),
+        Index("uq_theme_graph_nodes_activity", "taxonomy_id", "taxonomy_version", "activity_id", unique=True,
+              postgresql_where=sql_text("activity_id IS NOT NULL AND status <> 'rejected'")),
         CheckConstraint(_GRAPH_STATUSES, name="ck_theme_graph_nodes_status"),
         CheckConstraint("kind IN ('Theme', 'SubTheme', 'BusinessActivity', 'ProductTechnology', 'InputMaterial', "
                         "'Application')", name="ck_theme_graph_nodes_kind"),
@@ -790,7 +792,7 @@ class ThemeGraphNodeModel(_GraphItemMixin, Base):
     taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
     node_id: Mapped[str] = mapped_column(String, primary_key=True)
     kind: Mapped[str] = mapped_column(String, nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)  # the API caps proposals at 200; `init` copies taxonomy names as they are
     definition: Mapped[str] = mapped_column(Text, nullable=False, default="")
     synonyms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     abbreviations: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
