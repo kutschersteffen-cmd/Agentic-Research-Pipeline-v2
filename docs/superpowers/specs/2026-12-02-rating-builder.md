@@ -1,6 +1,6 @@
 # Rating builder: ratings and scores from sourced Argus values
 
-Status: Draft, spec-critic findings of passes 1 and 2 resolved. Approving this spec means choosing approach A.
+Status: Approved by the thread on 2026-12-02 after two spec-critic passes (all findings resolved). The owner chose approach A on the decision card (21:57 Berlin); approval basis: the owner's standing rule of 2026-11-28 23:37 Berlin, re-confirmed 2026-11-29 12:40 Berlin (threads approve specs themselves after resolving all spec-critic findings).
 Slug: `rating-builder`
 Risk: `risk:normal` for both slices (no migration: ratings reuse the `scorecards` table).
 Size: M as a feature, delivered as two slices of size S (see `## Slices`).
@@ -9,8 +9,8 @@ bauen") and the proposal page https://claude.ai/artifact/Pkd2dA1gDnu3UHMdmBvVCq 
 
 ## Decisions for the owner
 
-1. **Approach.** A (own Ratings area on the existing scorecard engine), B (open Transition Screen 5 to all Argus
-   fields) or C (ratings as files plus CLI). This spec is written for A, the recommendation.
+1. **Approach.** Decided: A (own Ratings area on the existing scorecard engine), chosen by the owner on
+   2026-12-02. B (open Transition Screen 5) and C (ratings as files plus CLI) were not chosen.
 2. **Where the screen sits.** Default taken: a `Ratings` tab in the Argus row (`#/argus/ratings`), because every
    rating is built from Argus values. Moving it later changes one route.
 
