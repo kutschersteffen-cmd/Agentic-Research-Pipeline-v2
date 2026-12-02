@@ -798,6 +798,7 @@ class ThemeGraphNodeModel(_GraphItemMixin, Base):
     abbreviations: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     translations: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     industry_codes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    external_ids: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     activity_id: Mapped[str | None] = mapped_column(String, nullable=True)
 
 

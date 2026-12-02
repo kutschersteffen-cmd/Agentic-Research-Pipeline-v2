@@ -75,6 +75,7 @@ def upgrade() -> None:
         sa.Column("abbreviations", JSONB(), nullable=False),
         sa.Column("translations", JSONB(), nullable=False),
         sa.Column("industry_codes", JSONB(), nullable=False),
+        sa.Column("external_ids", JSONB(), nullable=False),
         sa.Column("activity_id", sa.String(), nullable=True),
         *_window_columns(), *_item_columns(),
         sa.PrimaryKeyConstraint(*_KEY, "node_id"), _graph_fk(),

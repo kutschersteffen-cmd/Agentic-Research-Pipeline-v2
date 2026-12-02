@@ -6,6 +6,7 @@ the API returns and what `GET /api/theme-graph/{taxonomy_id}/{version}` lists. N
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Annotated, Literal
 
@@ -39,8 +40,22 @@ class Proposer(_Request):
 
 
 class IndustryCode(_Request):
-    scheme: Literal["ISIC", "NACE", "NAICS", "SIC", "GICS", "CPC"]
+    scheme: Literal["ISIC", "NACE", "NAICS", "SIC", "GICS", "CPC", "CPA"]
     code: str
+
+
+class ExternalId(_Request):
+    """A node's id in a public vocabulary; a Wikidata id is a `Q` number, any other id just must not be blank."""
+
+    scheme: Literal["wikidata", "eurovoc", "eclass", "conceptnet", "bonsai"]
+    id: str
+
+    @model_validator(mode="after")
+    def _id_fits_the_scheme(self):
+        pattern = r"Q[1-9][0-9]*" if self.scheme == "wikidata" else r"\s*\S.*"
+        if not re.fullmatch(pattern, self.id, re.DOTALL):
+            raise ValueError(f"bad {self.scheme} id")
+        return self
 
 
 class _Proposal(_Request):
@@ -67,6 +82,7 @@ class NodeIn(_Proposal):
     abbreviations: list[str] = []
     translations: dict[Language, str] = {}
     industry_codes: list[IndustryCode] = []
+    external_ids: list[ExternalId] = []
     activity_id: str | None = None
 
     @model_validator(mode="after")
@@ -108,6 +124,7 @@ class GraphNode(_Item):
     abbreviations: list[str]
     translations: dict[str, str]
     industry_codes: list[IndustryCode]
+    external_ids: list[ExternalId]
     activity_id: str | None
 
 

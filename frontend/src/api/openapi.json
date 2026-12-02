@@ -9407,6 +9407,33 @@
     "title": "ExposureThresholds",
     "type": "object"
    },
+   "ExternalId": {
+    "additionalProperties": false,
+    "description": "A node's id in a public vocabulary; a Wikidata id is a `Q` number, any other id just must not be blank.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "scheme": {
+      "enum": [
+       "wikidata",
+       "eurovoc",
+       "eclass",
+       "conceptnet",
+       "bonsai"
+      ],
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "id"
+    ],
+    "title": "ExternalId",
+    "type": "object"
+   },
    "ExtractBody": {
     "properties": {
      "quote": {
@@ -11134,6 +11161,13 @@
       ],
       "title": "Effective To"
      },
+     "external_ids": {
+      "items": {
+       "$ref": "#/components/schemas/ExternalId"
+      },
+      "title": "External Ids",
+      "type": "array"
+     },
      "industry_codes": {
       "items": {
        "$ref": "#/components/schemas/IndustryCode"
@@ -11257,6 +11291,7 @@
      "abbreviations",
      "translations",
      "industry_codes",
+     "external_ids",
      "activity_id"
     ],
     "title": "GraphNode",
@@ -11913,7 +11948,8 @@
        "NAICS",
        "SIC",
        "GICS",
-       "CPC"
+       "CPC",
+       "CPA"
       ],
       "title": "Scheme",
       "type": "string"
@@ -14303,6 +14339,14 @@
        }
       ],
       "title": "Effective To"
+     },
+     "external_ids": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ExternalId"
+      },
+      "title": "External Ids",
+      "type": "array"
      },
      "industry_codes": {
       "default": [],

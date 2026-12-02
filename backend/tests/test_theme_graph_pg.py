@@ -198,3 +198,31 @@ def test_the_database_refuses_two_live_nodes_for_one_activity(client, elec):
             taxonomy_id=elec, taxonomy_version=1, node_id="tgn_dup", kind="BusinessActivity", name="dup",
             activity_id="act_ev", sources=[], status="proposed", proposer={"kind": "user", "id": "x"},
             proposed_at=ev["proposed_at"], methodology_version="m"))
+
+
+def test_a_node_keeps_its_external_ids_and_cpa_code(client, elec):
+    client.post(f"{_base(elec)}/init")
+    res = _node(client, elec, external_ids=[{"scheme": "wikidata", "id": "Q12345"}, {"scheme": "eurovoc", "id": "4146"}],
+                industry_codes=[{"scheme": "CPA", "code": "27.11"}])
+    assert res.status_code == 201
+    [node] = [n for n in client.get(_base(elec)).json()["nodes"] if n["name"] == "Inverter"]
+    assert node["external_ids"] == [{"scheme": "wikidata", "id": "Q12345"}, {"scheme": "eurovoc", "id": "4146"}]
+    assert node["industry_codes"] == [{"scheme": "CPA", "code": "27.11"}]
+
+
+@pytest.mark.parametrize("external_id", [
+    {"scheme": "wikidata", "id": "lithium"}, {"scheme": "wikidata", "id": "Q0"}, {"scheme": "wikidata", "id": "Q12\n"},
+    {"scheme": "eurovoc", "id": "  "}, {"scheme": "dbpedia", "id": "x"}])
+def test_a_bad_external_id_is_refused(client, elec, external_id):
+    client.post(f"{_base(elec)}/init")
+    assert _node(client, elec, external_ids=[external_id]).status_code == 422
+    assert len(client.get(_base(elec)).json()["nodes"]) == 3
+
+
+def test_the_same_external_id_twice_is_refused_but_two_of_one_scheme_are_fine(client, elec):
+    client.post(f"{_base(elec)}/init")
+    twice = _node(client, elec, external_ids=[{"scheme": "wikidata", "id": "Q1"}, {"scheme": "wikidata", "id": "Q1"}])
+    assert (twice.status_code, twice.json()["detail"]) == (422, "duplicate external id")
+    two = _node(client, elec, external_ids=[{"scheme": "wikidata", "id": "Q1"}, {"scheme": "wikidata", "id": "Q2"}])
+    assert two.status_code == 201
+    assert len(client.get(_base(elec)).json()["nodes"]) == 4

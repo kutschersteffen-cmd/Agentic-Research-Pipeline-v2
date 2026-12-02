@@ -182,11 +182,18 @@ def _check_activity_id(session: Session, taxonomy: Taxonomy, activity_id: str) -
         raise Invalid("activity node exists")
 
 
+def _check_external_ids(body: NodeIn) -> None:
+    pairs = [(e.scheme, e.id) for e in body.external_ids]
+    if len(set(pairs)) != len(pairs):
+        raise Invalid("duplicate external id")
+
+
 def add_node(taxonomy: Taxonomy, body: NodeIn) -> GraphNode:
     with transaction() as session:
         _require_graph(session, taxonomy)
         if body.kind == "Theme":
             raise Invalid("graph has a theme node")
+        _check_external_ids(body)
         if body.activity_id is not None:
             _check_activity_id(session, taxonomy, body.activity_id)
         node = ThemeGraphNodeModel(node_id=new_id("tgn"), **_proposal_columns(taxonomy), **body.model_dump())

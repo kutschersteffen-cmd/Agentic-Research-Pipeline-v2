@@ -11780,6 +11780,19 @@ export interface components {
             /** Pure Play */
             pure_play: number;
         };
+        /**
+         * ExternalId
+         * @description A node's id in a public vocabulary; a Wikidata id is a `Q` number, any other id just must not be blank.
+         */
+        ExternalId: {
+            /** Id */
+            id: string;
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "wikidata" | "eurovoc" | "eclass" | "conceptnet" | "bonsai";
+        };
         /** ExtractBody */
         ExtractBody: {
             /** Quote */
@@ -12347,6 +12360,8 @@ export interface components {
             effective_from: string | null;
             /** Effective To */
             effective_to: string | null;
+            /** External Ids */
+            external_ids: components["schemas"]["ExternalId"][];
             /** Industry Codes */
             industry_codes: components["schemas"]["IndustryCode"][];
             /**
@@ -12627,7 +12642,7 @@ export interface components {
              * Scheme
              * @enum {string}
              */
-            scheme: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS" | "CPC";
+            scheme: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS" | "CPC" | "CPA";
         };
         /** InitResult */
         InitResult: {
@@ -13497,6 +13512,11 @@ export interface components {
             effective_from?: string | null;
             /** Effective To */
             effective_to?: string | null;
+            /**
+             * External Ids
+             * @default []
+             */
+            external_ids: components["schemas"]["ExternalId"][];
             /**
              * Industry Codes
              * @default []
