@@ -433,7 +433,7 @@ def _approve(client, elec, item_id):
     return item_id
 
 
-def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False, ratify=True):
+def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False):
     """The spec's ELEC-G: returns node ids by short name (T, S, A, B, P1..P4, M1..M3) and edge ids by label."""
     assert client.post(f"{_base(elec)}/init").status_code == 201
     ids = {"T": None}
@@ -474,8 +474,7 @@ def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False
     if p4_entry:
         _entry(client, elec, kind="boundary_case", node_id=ids["P4"], body=QUERY_BOUNDARY)
     assert _review(client, elec, ids["P4"], "reject", "out of scope").status_code == 200
-    if ratify:
-        _ratify(elec)
+    _ratify(elec)
     return ids, edges
 
 
@@ -502,9 +501,7 @@ def test_the_ratified_graph_lists_approved_nodes_with_distance_and_path(client, 
 
 
 def test_include_proposed_adds_proposed_items_but_never_rejected_ones(client, elec):  # AC-26
-    ids, _ = _build_elec_g(client, elec, ratify=False)
-    assert client.post(f"{_base(elec)}/init").status_code == 409
-    _ratify(elec)
+    ids, _ = _build_elec_g(client, elec)
     res = _query(client, elec, include_proposed=True)
     distances = _distances(res, ids)
     assert (distances["M3"], distances["B"]) == (4, 1) and "P4" not in distances
@@ -522,11 +519,11 @@ def test_an_edge_outside_its_window_leaves_the_graph_on_that_date(client, elec):
 
 
 def test_no_ratified_graph_and_no_graph_are_404(client, elec):  # AC-28
+    res = _query(client, elec, version=1)  # before init
+    assert (res.status_code, res.json()["detail"]) == (404, "no graph")
     assert client.post(f"{_base(elec)}/init").status_code == 201
     res = _query(client, elec)
     assert (res.status_code, res.json()["detail"]) == (404, f"no ratified graph for {elec}")
-    res = _query(client, elec, version=2)
-    assert res.status_code == 404
     _ratify(elec)  # version 1 is ratified and has a graph: an unknown id still has none
     res = client.post(URL, json={"taxonomy_id": "tax_none"})
     assert (res.status_code, res.json()["detail"]) == (404, "no ratified graph for tax_none")

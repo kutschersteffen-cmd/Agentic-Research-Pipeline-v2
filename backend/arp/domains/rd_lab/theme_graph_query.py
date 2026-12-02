@@ -16,6 +16,7 @@ from arp.domains.rd_lab.theme_graph import NotFound, load_taxonomy, read_graph
 from arp.domains.rd_lab.theme_graph_models import (
     Graph,
     GraphEdge,
+    GraphEntry,
     GraphNode,
     QueryThemeGraphResponse,
     ThemeGraphNode,
@@ -35,7 +36,7 @@ _NEGATIVE_RELATIONS = {
 }
 
 
-def _in_window(item: GraphNode | GraphEdge, as_of: date) -> bool:
+def _in_window(item: GraphNode | GraphEdge | GraphEntry, as_of: date) -> bool:
     return (item.effective_from is None or item.effective_from <= as_of) and (
         item.effective_to is None or item.effective_to >= as_of)
 
