@@ -1,7 +1,7 @@
 """What an agent reads of a theme graph: approved items, valid on a date, with each node's distance to the theme.
 
-Spec theme-knowledge-graph, slice 4 (`query_theme_graph`). `query_graph` picks the version and reads the graph; the
-rest takes plain records and returns plain records, so slice 5 reuses `theme_paths` for pathways.
+Spec theme-knowledge-graph, slice 4 (`query_theme_graph`) and slice 5 (`activity_pathways`, for `query_themes`).
+`query_graph` picks the version and reads the graph; the rest takes plain records and returns plain records.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     ThemeGraphNode,
 )
 from arp.platform.semantic.ontology import THEME_GRAPH_EDGE_STORE, build_ontology
-from arp.platform.semantic.query_engine import QueryThemeGraphRequest
+from arp.platform.semantic.query_engine import QueryThemeGraphRequest, ThemePathway
 from arp.platform.semantic.trust import DEFAULT_TRUST_FLOOR, ProvenanceEnvelope
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -86,6 +86,14 @@ def _with_distances(graph: Graph) -> list[ThemeGraphNode]:
         distance, path = paths.get(n.node_id, (None, []))
         nodes.append(ThemeGraphNode(**n.model_dump(), distance=distance, path_to_theme=path))
     return nodes
+
+
+def activity_pathways(store: TaxonomyStore, taxonomy_id: str, version: int, today: date) -> dict[str, ThemePathway]:
+    """Per activity id, the approved activity node's path to the theme on `today`. Raises `NotFound` without a graph."""
+    graph = select_items(read_graph(load_taxonomy(store, taxonomy_id, version)), include_proposed=False, as_of=today)
+    return {n.activity_id: ThemePathway(activity_id=n.activity_id, node_id=n.node_id, distance=n.distance,
+                                        path=n.path_to_theme)
+            for n in _with_distances(graph) if n.activity_id}
 
 
 def _taxonomy_to_read(store: TaxonomyStore, req: QueryThemeGraphRequest) -> Taxonomy:

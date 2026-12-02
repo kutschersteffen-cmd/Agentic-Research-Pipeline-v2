@@ -1,6 +1,6 @@
 """theme-knowledge-graph slices 2 and 3: `init`, read, propose, review, queue, entries, ratified lock, copy-forward
 (rows AC-6 to AC-23, AC-37 to AC-46, AC-50) and slice 4, the agent tool `query_theme_graph` (AC-24 to AC-28, AC-48,
-AC-49, AC-53, AC-56).
+AC-49, AC-53, AC-56) and slice 5, pathways on `query_themes` (AC-29, AC-31, AC-32, AC-51, AC-54, AC-55).
 
 Real Postgres through the app's router, with the taxonomy fixture ELEC from the spec on a file-backed TaxonomyStore.
 """
@@ -16,13 +16,14 @@ from fastapi.testclient import TestClient
 from arp.api import deps
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
+from arp.config import get_settings
 from arp.db.models import Company
 from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_graph_models import GraphEdge
 from arp.domains.rd_lab.theme_graph_query import theme_paths
 from arp.schemas.authority_taxonomy import SectorCode
-from arp.schemas.common import Citation, DocType
+from arp.schemas.common import Citation, DocType, JobStatus
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -433,7 +434,7 @@ def _approve(client, elec, item_id):
     return item_id
 
 
-def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False):
+def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False, reject=()):
     """The spec's ELEC-G: returns node ids by short name (T, S, A, B, P1..P4, M1..M3) and edge ids by label."""
     assert client.post(f"{_base(elec)}/init").status_code == 201
     ids = {"T": None}
@@ -474,6 +475,8 @@ def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False
     if p4_entry:
         _entry(client, elec, kind="boundary_case", node_id=ids["P4"], body=QUERY_BOUNDARY)
     assert _review(client, elec, ids["P4"], "reject", "out of scope").status_code == 200
+    for label in reject:
+        assert _review(client, elec, edges[label], "reject", "test").status_code == 200
     _ratify(elec)
     return ids, edges
 
@@ -565,3 +568,74 @@ def test_equal_weights_prefer_fewer_edges_then_the_smaller_edge_id():
     assert paths["A"] == (1, ["e9"])  # one edge beats two of the same weight
     assert paths["Q"] == (3, ["e3", "e7", "e9"])  # via P: e3 < e4
     assert "N" not in paths  # a negative relation never carries distance
+
+
+# --- slice 5: pathways on query_themes --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def themes(pg, elec, monkeypatch, tmp_path):
+    """`themes(version=..., matches=...)` makes a completed theme run for company `c` on ELEC and queries `query_themes`."""
+    from arp.db.runs import RunStore
+    from arp.research.pipeline import create_theme_run
+
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_NEO4J_URI", "")
+    get_settings.cache_clear()
+    settings = get_settings()
+    run_store = RunStore(pg, settings.runs_dir)
+
+    def query(version, matches):
+        run_id = create_theme_run(ThemeDefinition(name="E", description="d"), [], settings, run_store,
+                                  taxonomy_id=elec, taxonomy_version=version)
+        manifest = run_store.load_manifest(run_id)
+        manifest.status = JobStatus.COMPLETED
+        run_store.save_manifest(manifest)
+        run_store.append_result(run_id, {"_key": "c", "company_matches": [
+            {"company_id": "c", "name": "C", "activity_id": a, "verdict": v, "exposure_estimate": tier}
+            for a, v, tier in matches]})
+        res = TestClient(app).post("/api/semantic/query/themes", json={"taxonomy_id": elec, "include_exposures": True})
+        assert res.status_code == 200
+        body = res.json()
+        return run_id, body["exposures"], body["provenance"]["warnings"]
+
+    yield query
+    get_settings.cache_clear()
+
+
+C_MATCHES = [("act_ev", "include", "significant"), ("act_cell", "exclude", None)]
+
+
+def test_a_company_exposure_lists_the_path_of_its_included_activity(client, elec, themes):  # AC-29, AC-51
+    _, edges = _build_elec_g(client, elec)
+    _, exposures, _ = themes(1, C_MATCHES)
+    [c] = exposures
+    [pathway] = c["pathways"]
+    assert (pathway["activity_id"], pathway["distance"], pathway["path"]) == ("act_ev", 1, [edges["T-A"]])
+    assert (c["exposure_tier"], c["supply_chain"], c["io_indirect"]) == ("significant", None, None)
+
+
+def test_a_run_without_a_taxonomy_version_has_no_pathways(client, elec, themes):  # AC-31
+    _build_elec_g(client, elec)
+    run_id, [c], warnings = themes(None, C_MATCHES)
+    assert c["pathways"] == [] and f"run {run_id} has no taxonomy version; no pathways" in warnings
+
+
+def test_a_version_without_a_graph_has_no_pathways(client, elec, themes):  # AC-32
+    _, [c], warnings = themes(1, C_MATCHES)
+    assert c["pathways"] == [] and f"taxonomy {elec} v1 has no graph; no pathways" in warnings
+
+
+def test_an_included_activity_without_an_approved_node_is_skipped_with_a_warning(client, elec, themes):  # AC-54
+    _build_elec_g(client, elec)
+    version = _next_version(elec, app.dependency_overrides[deps.get_taxonomy_store]().get(elec, 1).theme.activities)
+    assert client.post(_base(elec, version) + "/init").status_code == 201
+    _, [c], warnings = themes(version, [("act_cell", "include", "minor")])
+    assert c["pathways"] == [] and "activity act_cell has no approved node; no pathway" in warnings
+
+
+def test_an_activity_node_that_cannot_reach_the_theme_still_gets_a_pathway(client, elec, themes):  # AC-55
+    ids, _ = _build_elec_g(client, elec, reject=("T-A", "S-A"))
+    _, [c], _ = themes(1, C_MATCHES)
+    assert [(p["activity_id"], p["node_id"], p["distance"], p["path"]) for p in c["pathways"]] == [
+        ("act_ev", ids["A"], None, [])]
