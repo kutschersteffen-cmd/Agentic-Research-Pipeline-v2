@@ -27,6 +27,11 @@ class EntityKind(StrEnum):
     ENGAGEMENT = "Engagement"
     VOTE_MEETING = "VoteMeeting"
     RUN = "Run"
+    THEME = "Theme"
+    SUB_THEME = "SubTheme"
+    PRODUCT_TECHNOLOGY = "ProductTechnology"
+    INPUT_MATERIAL = "InputMaterial"
+    APPLICATION = "Application"
 
 
 class RelationKind(StrEnum):
@@ -44,6 +49,24 @@ class RelationKind(StrEnum):
     HAS_RESEARCH_NOTE = "HAS_RESEARCH_NOTE"
     HAS_ENGAGEMENT = "HAS_ENGAGEMENT"
     HAS_VOTE_MEETING = "HAS_VOTE_MEETING"
+    # Theme graph (spec theme-knowledge-graph).
+    HAS_SUBTHEME = "HAS_SUBTHEME"
+    INCLUDES_ACTIVITY = "INCLUDES_ACTIVITY"
+    PRODUCES = "PRODUCES"
+    PROVIDES_SERVICE = "PROVIDES_SERVICE"
+    USES_TECHNOLOGY = "USES_TECHNOLOGY"
+    INPUT_TO = "INPUT_TO"
+    COMPONENT_OF = "COMPONENT_OF"
+    PROCESSED_INTO = "PROCESSED_INTO"
+    USED_IN = "USED_IN"
+    ENABLES = "ENABLES"
+    CONTRIBUTES_TO = "CONTRIBUTES_TO"
+    DRIVES_DEMAND_FOR = "DRIVES_DEMAND_FOR"
+    SUBSTITUTES_FOR = "SUBSTITUTES_FOR"
+    DISPLACED_BY = "DISPLACED_BY"
+    REDUCES_NEED_FOR = "REDUCES_NEED_FOR"
+    THREATENED_BY = "THREATENED_BY"
+    DEPENDS_ON = "DEPENDS_ON"
 
 
 class EntitySpec(BaseModel):
@@ -62,6 +85,7 @@ class RelationSpec(BaseModel):
     optional: bool
     available: bool
     unavailable_reason: str | None = None
+    family: str | None = None  # what kind of claim a theme graph edge makes; None for the other relations
 
 
 class OntologySpec(BaseModel):
@@ -89,6 +113,8 @@ _ENTITIES: tuple[EntitySpec, ...] = tuple(EntitySpec(kind=k, key=key, store=stor
     (E.ENGAGEMENT, "engagement_id", "stw_engagements, stw_objectives, stw_commitments", ["StewardIQ"]),
     (E.VOTE_MEETING, "meeting_id", "vote_meetings, vote_items, vote_decisions", ["StewardIQ"]),
     (E.RUN, "run_id", "runs", ["All"]),
+    *((k, "(taxonomy_id, version, node_id)", "theme_graph_nodes", ["R&D Lab"])
+      for k in (E.THEME, E.SUB_THEME, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL, E.APPLICATION)),
 ))
 
 R = RelationKind
@@ -100,7 +126,7 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
      "company_facts / published_facts", False),
     (R.CITES, E.FACT, E.DOCUMENT, ["page", "quote", "grounded"], "value_citations", False),
     (R.EXPOSED_TO_THEME, E.COMPANY, E.TAXONOMY, ["layer", "exposure_tier", "revenue_share"],
-     "theme runs + 3-layer exposure", False),
+     "derived: theme run include verdicts + theme_graph_edges", False),
     (R.SUPPLIES_TO, E.COMPANY, E.COMPANY, ["revenue_share", "effective_date", "published_at"],
      "Neo4j company_graph", True),
     (R.FLOWS_TO, E.VALUE_CHAIN_SECTOR, E.VALUE_CHAIN_SECTOR, ["upstream", "downstream"], "EXIOBASE value_chain", True),
@@ -114,6 +140,34 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
     (R.HAS_VOTE_MEETING, E.COMPANY, E.VOTE_MEETING, ["meeting_date", "items", "decisions"],
      "vote_meetings via stewardship_keys", False),
 )
+
+# Theme graph edges: relation -> (family, in V1, allowed (from, to) pairs). One RelationSpec per pair.
+_THEME, _SUB, _ACT, _PROD, _MAT, _APP = (
+    E.THEME, E.SUB_THEME, E.BUSINESS_ACTIVITY, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL, E.APPLICATION)
+_THEME_GRAPH_RELATIONS: tuple[tuple[RelationKind, str, bool, tuple[tuple[EntityKind, EntityKind], ...]], ...] = (
+    (R.HAS_SUBTHEME, "structural", True, ((_THEME, _SUB),)),
+    (R.INCLUDES_ACTIVITY, "structural", True, ((_THEME, _ACT), (_SUB, _ACT))),
+    (R.PRODUCES, "structural", True, ((_ACT, _PROD), (_ACT, _MAT))),
+    (R.PROVIDES_SERVICE, "structural", True, ((_ACT, _PROD),)),
+    (R.USES_TECHNOLOGY, "functional", True, ((_ACT, _PROD), (_PROD, _PROD))),
+    (R.INPUT_TO, "physical", True, ((_MAT, _PROD), (_MAT, _MAT))),
+    (R.COMPONENT_OF, "physical", True, ((_PROD, _PROD),)),  # always part -> whole
+    (R.PROCESSED_INTO, "physical", True, ((_MAT, _MAT),)),
+    (R.USED_IN, "functional", True, ((_PROD, _APP),)),
+    (R.ENABLES, "functional", True, ((_PROD, _APP), (_PROD, _PROD))),
+    (R.CONTRIBUTES_TO, "thematic", True, ((_APP, _THEME), (_APP, _SUB))),
+    (R.DRIVES_DEMAND_FOR, "economic", True, ((_APP, _PROD), (_PROD, _MAT))),
+    (R.SUBSTITUTES_FOR, "negative", True, ((_PROD, _PROD),)),
+    (R.DISPLACED_BY, "negative", True, ((_ACT, _ACT), (_PROD, _PROD))),
+    (R.REDUCES_NEED_FOR, "negative", False, ((_APP, _PROD),)),
+    (R.THREATENED_BY, "negative", False, ((_ACT, _APP),)),
+    (R.DEPENDS_ON, "economic", False, ((_ACT, _ACT),)),
+)
+
+EDGE_ATTRIBUTES = ["specificity", "dependency", "substitutability", "geography", "sources", "effective_from",
+                   "effective_to", "methodology_version", "status", "reviewed_by"]
+THEME_GRAPH_EDGE_STORE = "theme_graph_edges"
+NOT_IN_V1 = "not_in_v1"
 
 NEO4J_NOT_CONFIGURED = "neo4j_not_configured"
 VALUE_CHAIN_NOT_BUILT = "value_chain_not_built"
@@ -130,13 +184,19 @@ def build_ontology(*, neo4j_configured: bool, value_chain_built: bool) -> Ontolo
                      available=unavailable.get(k) is None, unavailable_reason=unavailable.get(k))
         for k, f, t, a, s, o in _RELATIONS
     ]
+    relations += [
+        RelationSpec(kind=k, from_kind=f, to_kind=t, attributes=EDGE_ATTRIBUTES, store=THEME_GRAPH_EDGE_STORE,
+                     optional=False, available=in_v1, unavailable_reason=None if in_v1 else NOT_IN_V1, family=family)
+        for k, family, in_v1, pairs in _THEME_GRAPH_RELATIONS for f, t in pairs
+    ]
     return OntologySpec(entity_kinds=list(_ENTITIES), relation_kinds=relations, trust_tiers=list(TRUST_TIER_ORDER))
 
 
 def compact_skeleton() -> str:
     """The always-in-prompt skeleton (D12): entity kinds with keys, relation edges, trust tiers."""
     lines = ["Entities: " + "; ".join(f"{e.kind}({e.key})" for e in _ENTITIES)]
-    lines.append("Relations: " + "; ".join(
-        f"{f}-[{k}{'?' if o else ''}]->{t}" for k, f, t, _a, _s, o in _RELATIONS))
+    edges = [f"{f}-[{k}{'?' if o else ''}]->{t}" for k, f, t, _a, _s, o in _RELATIONS]
+    edges += [f"{f}-[{k}]->{t}" for k, _family, in_v1, pairs in _THEME_GRAPH_RELATIONS if in_v1 for f, t in pairs]
+    lines.append("Relations: " + "; ".join(edges))
     lines.append("Trust tiers (high to low): " + ", ".join(TRUST_TIER_ORDER))
     return "\n".join(lines)
