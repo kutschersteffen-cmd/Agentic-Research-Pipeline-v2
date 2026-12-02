@@ -152,18 +152,18 @@ def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
         return InitResult(created_nodes=[n.node_id for n in nodes], removed_nodes=[], copied_from_version=None)
 
 
+def _rows(session: Session, model, taxonomy: Taxonomy, order) -> list:
+    return list(session.scalars(select(model).where(_in_graph(model, taxonomy)).order_by(order)))
+
+
 def read_graph(taxonomy: Taxonomy) -> Graph:
     with transaction() as session:
         _require_graph(session, taxonomy)
-
-        def rows(model, order):
-            return session.scalars(select(model).where(_in_graph(model, taxonomy)).order_by(order)).all()
-
         return Graph(
             taxonomy_id=taxonomy.taxonomy_id, version=taxonomy.version, taxonomy_status=taxonomy.status.value,
-            nodes=[GraphNode.model_validate(n) for n in rows(ThemeGraphNodeModel, ThemeGraphNodeModel.node_id)],
-            edges=[GraphEdge.model_validate(e) for e in rows(ThemeGraphEdgeModel, ThemeGraphEdgeModel.edge_id)],
-            entries=[GraphEntry.model_validate(e) for e in rows(ThemeKnowledgeEntryModel, ThemeKnowledgeEntryModel.entry_id)])
+            nodes=[GraphNode.model_validate(n) for n in _rows(session, ThemeGraphNodeModel, taxonomy, ThemeGraphNodeModel.node_id)],
+            edges=[GraphEdge.model_validate(e) for e in _rows(session, ThemeGraphEdgeModel, taxonomy, ThemeGraphEdgeModel.edge_id)],
+            entries=[GraphEntry.model_validate(e) for e in _rows(session, ThemeKnowledgeEntryModel, taxonomy, ThemeKnowledgeEntryModel.entry_id)])
 
 
 def _proposal_columns(taxonomy: Taxonomy) -> dict:

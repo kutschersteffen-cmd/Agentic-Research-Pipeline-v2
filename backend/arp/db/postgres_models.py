@@ -752,7 +752,7 @@ _GRAPH_STATUSES = "status IN ('proposed', 'approved', 'rejected')"
 
 
 class _GraphItemMixin:
-    """What every node, edge and entry carries: sources, status, proposer, reviewer and methodology version."""
+    """What every node, edge and entry carries: sources, status, proposer, reviewer, methodology version, validity window."""
 
     sources: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     status: Mapped[str] = mapped_column(String, nullable=False)
@@ -762,6 +762,8 @@ class _GraphItemMixin:
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     methodology_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class ThemeGraphModel(Base):
@@ -795,8 +797,6 @@ class ThemeGraphNodeModel(_GraphItemMixin, Base):
     translations: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     industry_codes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     activity_id: Mapped[str | None] = mapped_column(String, nullable=True)
-    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
-    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class ThemeGraphEdgeModel(_GraphItemMixin, Base):
@@ -823,8 +823,6 @@ class ThemeGraphEdgeModel(_GraphItemMixin, Base):
     dependency: Mapped[str | None] = mapped_column(String, nullable=True)
     substitutability: Mapped[str | None] = mapped_column(String, nullable=True)
     geography: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
-    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
-    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
@@ -848,5 +846,3 @@ class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
     kind: Mapped[str] = mapped_column(String, nullable=False)
     node_id: Mapped[str | None] = mapped_column(String, nullable=True)
     body: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
-    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
