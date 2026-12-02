@@ -8798,7 +8798,12 @@
      "ValueChainSector",
      "Engagement",
      "VoteMeeting",
-     "Run"
+     "Run",
+     "Theme",
+     "SubTheme",
+     "ProductTechnology",
+     "InputMaterial",
+     "Application"
     ],
     "title": "EntityKind",
     "type": "string"
@@ -18278,7 +18283,24 @@
      "DEFINED_BY",
      "HAS_RESEARCH_NOTE",
      "HAS_ENGAGEMENT",
-     "HAS_VOTE_MEETING"
+     "HAS_VOTE_MEETING",
+     "HAS_SUBTHEME",
+     "INCLUDES_ACTIVITY",
+     "PRODUCES",
+     "PROVIDES_SERVICE",
+     "USES_TECHNOLOGY",
+     "INPUT_TO",
+     "COMPONENT_OF",
+     "PROCESSED_INTO",
+     "USED_IN",
+     "ENABLES",
+     "CONTRIBUTES_TO",
+     "DRIVES_DEMAND_FOR",
+     "SUBSTITUTES_FOR",
+     "DISPLACED_BY",
+     "REDUCES_NEED_FOR",
+     "THREATENED_BY",
+     "DEPENDS_ON"
     ],
     "title": "RelationKind",
     "type": "string"
@@ -18327,6 +18349,17 @@
      "available": {
       "title": "Available",
       "type": "boolean"
+     },
+     "family": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Family"
      },
      "from_kind": {
       "$ref": "#/components/schemas/EntityKind"

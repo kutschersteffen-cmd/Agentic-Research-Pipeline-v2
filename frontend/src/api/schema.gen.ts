@@ -11507,7 +11507,7 @@ export interface components {
          * EntityKind
          * @enum {string}
          */
-        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run";
+        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run" | "Theme" | "SubTheme" | "ProductTechnology" | "InputMaterial" | "Application";
         /** EntitySpec */
         EntitySpec: {
             /** Key */
@@ -14904,7 +14904,7 @@ export interface components {
          * RelationKind
          * @enum {string}
          */
-        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING";
+        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON";
         /** RelationResult */
         RelationResult: {
             /** Available */
@@ -14923,6 +14923,8 @@ export interface components {
             attributes: string[];
             /** Available */
             available: boolean;
+            /** Family */
+            family?: string | null;
             from_kind: components["schemas"]["EntityKind"];
             kind: components["schemas"]["RelationKind"];
             /** Optional */

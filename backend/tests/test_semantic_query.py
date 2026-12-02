@@ -511,7 +511,7 @@ def test_open_engagements_count_over_holdings(pg, client, p1):
 def test_describe_ontology_and_search_metrics(pg, client):
     _seed_fields(pg)
     full = _post(client, "describe-ontology", {}).json()
-    assert len(full["ontology"]["entity_kinds"]) == 17 and "Trust tiers" in full["skeleton"]
+    assert len(full["ontology"]["entity_kinds"]) == 22 and "Trust tiers" in full["skeleton"]
     eng = _post(client, "describe-ontology", {"entity_kind": "Engagement"}).json()["ontology"]
     assert [e["kind"] for e in eng["entity_kinds"]] == ["Engagement"]
     assert {r["kind"] for r in eng["relation_kinds"]} == {"HAS_ENGAGEMENT"}
