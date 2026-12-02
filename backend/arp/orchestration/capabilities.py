@@ -93,6 +93,8 @@ CATALOG: list[Capability] = [
           qe.TraverseRelationsRequest, "TraverseRelationsResponse"),
     _read("query_themes", "R&D Lab dossiers, taxonomies, approved notes and 3-layer company exposures.",
           qe.QueryThemesRequest, "QueryThemesResponse"),
+    _read("query_theme_graph", "The approved theme knowledge graph of a taxonomy version, with each node's distance to the theme.",
+          qe.QueryThemeGraphRequest, "QueryThemeGraphResponse"),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments and vote meetings.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse"),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,

@@ -20,6 +20,9 @@ from arp.config import Settings, get_settings
 from arp.db import models as m
 from arp.db.companies import company_for, lookup, normalise_identifier
 from arp.db.session import require_dsn, transaction
+from arp.domains.rd_lab.theme_graph import NotFound
+from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
+from arp.domains.rd_lab.theme_graph_query import query_graph
 from arp.emerging_themes.pipeline import load_candidates_with_status
 from arp.platform.semantic.ontology import NEO4J_NOT_CONFIGURED, VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
 from arp.platform.semantic.query_engine import (
@@ -30,6 +33,7 @@ from arp.platform.semantic.query_engine import (
     IndirectExposure,
     NoteCitationRef,
     NoteItemSummary,
+    QueryThemeGraphRequest,
     QueryThemesRequest,
     QueryThemesResponse,
     RelationEdge,
@@ -290,6 +294,14 @@ class RdLabThemeSource:
                 resp.exposures = _exposures(req, settings, run_store, taxonomy_id, s, resp.provenance, companies)
             _finish(resp.provenance, s, companies)
         return resp
+
+    def query_theme_graph(self, req: QueryThemeGraphRequest) -> QueryThemeGraphResponse:
+        settings = self._settings()
+        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        try:
+            return query_graph(store, req, datetime.now(UTC).date())
+        except NotFound as exc:
+            raise UnknownEntityError(str(exc)) from None
 
     @staticmethod
     def _dossier(req: QueryThemesRequest, dossiers: DossierStore) -> tuple[Dossier | None, str | None]:

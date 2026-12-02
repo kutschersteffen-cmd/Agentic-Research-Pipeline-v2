@@ -1,5 +1,5 @@
 """The sandbox's tool route and its Postgres-backed execution tokens (spec agent-panel-code-mode AC-46, AC-47 and
-limits; agent-semantic-layer-ontology AC-31, AC-74 and the 9 semantic primitives)."""
+limits; agent-semantic-layer-ontology AC-31, AC-74 and the 10 semantic primitives)."""
 from __future__ import annotations
 
 import time
@@ -42,10 +42,10 @@ def _post(client, capability_id, token, body=None):
     return client.post(f"/api/sandbox/tools/{capability_id}", json=body or {}, headers={"Authorization": f"Bearer {token}"})
 
 
-def test_sandbox_lane_is_the_nine_semantic_primitives():
+def test_sandbox_lane_is_the_ten_semantic_primitives():
     assert sorted(sandbox.SANDBOX_CAPABILITIES) == sorted(sandbox.PRIMITIVES) == [
         "aggregate_holdings", "describe_ontology", "query_facts", "query_operations", "query_stewardship",
-        "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
+        "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
 
 
 def test_plan_lane_capability_has_no_route(client):  # AC-46

@@ -20,6 +20,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     GraphNode,
     InitResult,
     NodeIn,
+    QueryThemeGraphResponse,
     QueueItem,
     ReviewIn,
 )
@@ -41,6 +42,7 @@ __all__ = [
     "GraphNode",
     "InitResult",
     "NodeIn",
+    "QueryThemeGraphResponse",
     "QueueItem",
     "RdLabRelationSource",
     "RdLabThemeSource",

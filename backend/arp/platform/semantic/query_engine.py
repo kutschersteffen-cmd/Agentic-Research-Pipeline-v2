@@ -905,6 +905,13 @@ class QueryThemesResponse(BaseModel):
     provenance: ProvenanceEnvelope
 
 
+class QueryThemeGraphRequest(BaseModel):
+    taxonomy_id: str
+    version: int | None = Field(None, description="Taxonomy version; None is the highest ratified one with a graph.")
+    include_proposed: bool = Field(False, description="Also return proposed (not yet reviewed) nodes, edges and entries.")
+    as_of: date | None = Field(None, description="Keep items whose effective window contains this date; None is today.")
+
+
 def query_themes(req: QueryThemesRequest, source: Any) -> QueryThemesResponse:
     """R&D Lab read through the registered `ThemeSource`; needs a dossier, a taxonomy or company ids."""
     if not (req.dossier_id or req.taxonomy_id or req.company_ids):
