@@ -36,7 +36,7 @@ def _yes_no(value: Any) -> float | None:
     return 1.0 if text in _YES else 0.0 if text in _NO else None
 
 
-def _top(spec: IndicatorSpec) -> float:
+def top_points(spec: IndicatorSpec) -> float:
     """The most the rule can give: the weighted maximum of `pct_of_max` counts it."""
     rule = spec.rule
     if rule.type == "conditional":
@@ -81,7 +81,7 @@ def _group_sum(group: GroupSpec, values: dict[str, Any]) -> tuple[float | None, 
         if out is None and spec.missing_policy != "score_0":
             continue
         total += spec.weight * (out or 0.0)
-        maximum += spec.weight * _top(spec)
+        maximum += spec.weight * top_points(spec)
     return (None if excluded else total), maximum, outputs
 
 
