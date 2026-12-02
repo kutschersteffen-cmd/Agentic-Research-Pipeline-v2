@@ -37,17 +37,21 @@ def _region(country: str | None) -> str | None:
     return "European Union" if c in _EU else None
 
 
+def _unwrapped(v):
+    return v["value"] if isinstance(v, dict) and "value" in v else v
+
+
 def _value(v):
-    if isinstance(v, dict) and "value" in v:
-        v = v["value"]
+    v = _unwrapped(v)
     if isinstance(v, str) and v.strip().lower() in _BOOLS:
         return _BOOLS[v.strip().lower()]
     return v
 
 
-def argus_companies(field_ids: list[str]) -> dict[str, dict]:
+def argus_companies(field_ids: list[str], raw_fields: frozenset[str] = frozenset()) -> dict[str, dict]:
     """issuer ref -> {company, sector, region, indicators} from the counted current facts of `field_ids`: per field,
-    the latest period, the plain basis first."""
+    the latest period, the plain basis first. A string such as "yes" becomes a bool, except for
+    `raw_fields`, whose values keep their text (an enum value "yes" must stay "yes").""" 
     f = m.CompanyFact
     q = (select(f.company_id, f.field_id, f.value, f.period_end, f.basis, f.status, f.observation_id)
          .where(f.valid_to.is_(None), f.status.in_(COUNTED), f.field_id.in_(field_ids)))
@@ -74,7 +78,7 @@ def argus_companies(field_ids: list[str]) -> dict[str, dict]:
         entry = out.setdefault(ref, {"company": name, "sector": sector_for_isic(bench, isic),
                                      "region": _region(country), "indicators": {}, "levers": [], "origin": "argus",
                                      "argus": {}})
-        entry["indicators"][fid] = _value(r.value)
+        entry["indicators"][fid] = _unwrapped(r.value) if fid in raw_fields else _value(r.value)
         entry["argus"][fid] = {"status": r.status.value, "observation_id": r.observation_id}
     return out
 

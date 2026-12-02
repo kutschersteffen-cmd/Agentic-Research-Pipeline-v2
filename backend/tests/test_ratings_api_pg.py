@@ -67,7 +67,8 @@ def _fields(pg) -> None:
     registry = SchemaRegistry(pg)
     fields = [field("f_pct", "percentage", unit="%"), field("f_bool", "boolean"), field("f_str", "string"),
               field("f_none", "number"), field("f_num", "number"), field("coverage_pct", "number"),
-              field("f_enum", "enum", allowed_values=["low", "high"])]
+              field("f_enum", "enum", allowed_values=["low", "high"]),
+              field("f_yn", "enum", allowed_values=["yes", "no", "not_disclosed"])]
     fields += [field(f"f_{x}", "boolean") for x in "abcd"]
     saved = registry.save(DataPointSchema(schema_id="sch_ratings_test", name="Ratings test", fields=fields))
     registry.release(saved.schema_id, saved.version)
@@ -248,3 +249,39 @@ def test_csv_has_one_row_per_company_and_defuses_formulas(api, base_facts):  # A
     y = next(line for line in lines if line.startswith("Co Y,"))
     assert y.split(",")[2:] == ["66", "A", "50", "false", "1", "draft", "31", "2", "", ""]
     assert ratings._cell("=SUM(A1)") == "'=SUM(A1)"
+
+
+def test_enum_values_yes_and_no_stay_text(api, facts):  # real fields such as eut_nuclear_gas_reported
+    facts("E", "f_yn", "yes")
+    enum = metric("f_yn", {"type": "enum", "map": {"yes": 3, "no": 0, "not_disclosed": 0}})
+    row = preview(api, definition(enum))["Co E"]
+    assert (row["score"], row["indicators"]["f_yn"]["value"], row["indicators"]["f_yn"]["points"]) == (100, "yes", 3)
+
+
+def test_csv_writes_negative_numbers_as_numbers(api, facts):
+    facts("N", "f_num", -12)
+    negative = {"type": "scale", "bands": [{"op": "<", "value": 0, "score": -20}]}
+    defn = definition(metric("f_num", negative), gates={"provisional": False})
+    defn["groups"][0]["normalisation"] = "raw_weighted_sum"
+    rid = api.as_(ANALYST).post("/api/ratings", json=body(defn)).json()["scorecard_id"]
+    row = api.get(f"/api/ratings/{rid}/versions/1/results.csv").text.splitlines()[1].split(",")
+    assert row[2] == "-20" and row[-2:] == ["-12", "-20"]
+
+
+def test_metric_must_be_scorable_and_not_a_company_field(api, facts):
+    facts("S", "f_num", "1,234")
+    scale = {"type": "scale", "bands": [{"op": ">=", "value": 1, "score": 1}]}
+    row = preview(api, definition(metric("f_num", scale)))["Co S"]
+    assert (row["sourced"], row["coverage_pct"], row["indicators"]["f_num"]["missing"]) == (0, 0, True)
+    res = api.as_(ANALYST).post("/api/ratings", json=body(definition(metric("coverage_pct", YES_NO))))
+    assert (res.status_code, res.json()["detail"]) == (422, "field coverage_pct cannot be a rating metric")
+
+
+def test_bodies_without_a_definition_or_with_a_bad_name(api, base_facts):
+    rid = api.as_(ANALYST).post("/api/ratings", json=body(base())).json()["scorecard_id"]
+    assert api.post(f"/api/ratings/{rid}/versions", json={"name": "renamed"}).status_code == 201
+    assert api.put(f"/api/ratings/{rid}/versions/2", json={**body(base()), "name": " "}).status_code == 422
+    infinite = base(rating_scale={"bands": [{"letter": "Hi", "min": float("inf"), "stewardiq_grade": "C"}]})
+    res = api.post("/api/ratings", content='{"name": "x", "definition": ' + __import__("json").dumps(infinite) + "}",
+                   headers={"content-type": "application/json"})
+    assert res.status_code == 422

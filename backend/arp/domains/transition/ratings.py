@@ -16,9 +16,9 @@ from sqlalchemy import func, select
 
 from arp.db import models as m
 from arp.domains.transition.argus_values import COUNTED, argus_companies, citations
-from arp.domains.transition.scorecard import ast
+from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.scorecard.definition import IndicatorSpec, ScorecardDefinition, scale_of
-from arp.domains.transition.scorecard.engine import evaluate_scorecard, top_points
+from arp.domains.transition.scorecard.engine import evaluate_scorecard, rule_output, top_points
 from arp.domains.transition.scorecards import (
     create_scorecard,
     get_scorecard,
@@ -35,9 +35,6 @@ _METRIC_TYPES = ("number", "currency_amount", "percentage", "boolean", "enum")
 _CITATION_KEYS = ("quote", "page", "title", "doc_id")
 
 
-# --- which Argus fields can be metrics ---------------------------------------------------------------------
-
-
 def _suggested_rule(data_type: str, allowed_values: list[str] | None) -> dict:
     """The rule a field's data type implies; numeric fields get no thresholds, those are the analyst's."""
     if data_type == "boolean":
@@ -45,6 +42,13 @@ def _suggested_rule(data_type: str, allowed_values: list[str] | None) -> dict:
     if data_type == "enum":
         return {"type": "enum", "map": {value: 0 for value in allowed_values or []}}
     return {"type": "scale", "bands": []}
+
+
+def _usable(d: m.FieldDefinition) -> bool:
+    """A metric data type; an enum needs allowed values, else there is no rule to suggest."""
+    if d.data_type == "enum":
+        return bool((d.definition or {}).get("allowed_values"))
+    return d.data_type in _METRIC_TYPES
 
 
 def _entry(field_id: str, d: m.FieldDefinition, companies: int) -> dict:
@@ -65,11 +69,8 @@ def fields() -> list[dict]:
         latest = {d.field_id: d for d in s.scalars(
             select(definition).where(definition.field_id.in_(live))
             .order_by(definition.field_id, definition.released_at.is_not(None), definition.version))}
-        entries = [_entry(fid, d, counts[fid]) for fid, d in latest.items() if d.data_type in _METRIC_TYPES]
+        entries = [_entry(fid, d, counts[fid]) for fid, d in latest.items() if _usable(d)]
     return sorted(entries, key=lambda e: (e["name"].lower(), e["field_id"]))
-
-
-# --- definition rules --------------------------------------------------------------------------------------
 
 
 def _specs(definition: ScorecardDefinition) -> list[IndicatorSpec]:
@@ -78,17 +79,19 @@ def _specs(definition: ScorecardDefinition) -> list[IndicatorSpec]:
 
 def _check_rules(definition: ScorecardDefinition) -> None:
     """422 on what ratings do not support: conditional rules, caps, one field twice, fractional band minimums."""
-    seen: set[str] = set()
+    seen: set[str] = set(COMPANY_FIELDS)  # the engine reads these names from the company, never from a metric
     for group in definition.groups:
         if group.cap is not None:
             raise Invalid("group caps are not available for ratings")
         for spec in group.indicators:
             if spec.rule.type == "conditional":
                 raise Invalid("conditional rules are not available for ratings")
+            if spec.id in COMPANY_FIELDS:
+                raise Invalid(f"field {spec.id} cannot be a rating metric")
             if spec.id in seen:
                 raise Invalid(f"field {spec.id} is used more than once")
             seen.add(spec.id)
-    if any(b.min is not None and b.min != int(b.min) for b in scale_of(definition).bands):
+    if any(b.min is not None and not float(b.min).is_integer() for b in scale_of(definition).bands):
         raise Invalid("band minimums must be whole numbers")
 
 
@@ -111,11 +114,9 @@ def _checked(body: dict, *, for_save: bool) -> ScorecardDefinition:
     return definition
 
 
-# --- values and results ------------------------------------------------------------------------------------
-
-
 def _sourced(values: dict, specs: list[IndicatorSpec]) -> int:
-    return sum(not ast.missing(values.get(spec.id)) for spec in specs)
+    """How many metrics the engine can score from this company's values."""
+    return sum(rule_output(spec, values) is not None for spec in specs)
 
 
 def _coverage(sourced: int, total: int) -> int:
@@ -129,13 +130,12 @@ def _letter(definition: ScorecardDefinition, score: int) -> str:
 
 
 def _metric(spec: IndicatorSpec, company: dict, points: float | None, cites: dict[int, dict]) -> dict:
-    value = company["indicators"].get(spec.id)
-    if ast.missing(value):
+    if points is None:  # no value, or one the rule cannot score
         return {"value": None, "points": None, "max_points": top_points(spec), "missing": True, "status": None,
                 "citation": None}
     fact = company["argus"][spec.id]
     cite = cites.get(fact["observation_id"])
-    return {"value": value, "points": points, "max_points": top_points(spec), "missing": False, "status": fact["status"],
+    return {"value": company["indicators"][spec.id], "points": points, "max_points": top_points(spec), "missing": False, "status": fact["status"],
             "citation": {k: cite[k] for k in _CITATION_KEYS} if cite else None}
 
 
@@ -158,8 +158,8 @@ def _row(ref: str, company: dict, result: dict, definition: ScorecardDefinition,
 def _companies(definition: ScorecardDefinition, with_citations: bool) -> list[dict]:
     """One row per company with a counted value for any metric, best score first, unscored last."""
     specs = _specs(definition)
-    argus = argus_companies([spec.id for spec in specs])
-    # only the metrics and the coverage reach the engine: another Argus fact named like a company field must not
+    enums = frozenset(spec.id for spec in specs if spec.rule.type == "enum")  # "yes" must reach the map as "yes"
+    argus = argus_companies([spec.id for spec in specs], enums)
     sourced = {ref: _sourced(c["indicators"], specs) for ref, c in argus.items()}
     engine_in = {ref: {**c["indicators"], "coverage_pct": _coverage(sourced[ref], len(specs))}
                  for ref, c in argus.items()}
@@ -181,9 +181,6 @@ def preview(body: dict) -> dict:
     return _envelope(_checked(body, for_save=False))
 
 
-# --- the rating store ----------------------------------------------------------------------------------------
-
-
 def _stored(rating_id: str, version: int) -> tuple[ScorecardDefinition, dict]:
     summary = get_scorecard(RATINGS, rating_id)
     row = next((v for v in summary["versions"] if v["version"] == version), None)
@@ -192,16 +189,20 @@ def _stored(rating_id: str, version: int) -> tuple[ScorecardDefinition, dict]:
     return ScorecardDefinition.model_validate(row["definition"]), row
 
 
-def _payload(body: dict, *, for_save: bool = True) -> dict:
+def _payload(body: dict, *, name_required: bool = False) -> dict:
     """The body as the scorecard store takes it: its name and the checked, normalised definition."""
-    return {"name": body.get("name"), "scorecard": _checked(body, for_save=for_save).model_dump(mode="json")}
+    name = body.get("name")
+    if name is None and not name_required:
+        stored = None
+    elif isinstance(name, str) and name.strip():
+        stored = name.strip()
+    else:
+        raise Invalid("name is required")
+    return {"name": stored, "scorecard": _checked(body, for_save=True).model_dump(mode="json")}
 
 
 def create(body: dict, by: str) -> dict:
-    name = body.get("name")
-    if not isinstance(name, str) or not name.strip():
-        raise Invalid("name is required")
-    return create_scorecard(RATINGS, {**_payload(body), "name": name.strip()}, by, id_prefix="rt")
+    return create_scorecard(RATINGS, _payload(body, name_required=True), by, id_prefix="rt")
 
 
 def list_ratings() -> list[dict]:
@@ -215,7 +216,8 @@ def get(rating_id: str) -> dict:
 
 def new_version(rating_id: str, body: dict | None, by: str) -> dict:
     """A new draft: the body's definition, else a copy of the latest version's."""
-    return new_scorecard_version(RATINGS, rating_id, _payload(body) if body else None, by)
+    has_definition = bool(body) and bool(body.keys() - {"name"})
+    return new_scorecard_version(RATINGS, rating_id, _payload(body) if has_definition else None, by)
 
 
 def update_version(rating_id: str, version: int, body: dict, by: str) -> dict:
@@ -232,9 +234,6 @@ def results(rating_id: str, version: int) -> dict:
     return _envelope(definition, rating_id, version, row["status"])
 
 
-# --- CSV -----------------------------------------------------------------------------------------------------
-
-
 def _cell(value: Any) -> str:
     """Empty for null, `true`/`false` for booleans, a whole number without a decimal point, else repr of the float;
     text is defused against spreadsheet formulas."""
@@ -242,6 +241,8 @@ def _cell(value: Any) -> str:
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
     if isinstance(value, float):
         return str(int(value)) if value.is_integer() else repr(value)
     return csv_text(value)
