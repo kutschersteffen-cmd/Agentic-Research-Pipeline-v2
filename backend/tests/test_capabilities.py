@@ -1,5 +1,5 @@
 """Capability catalog and the two new plan steps (spec agent-panel-code-mode AC-11 to AC-16; the sandbox lane is the
-9 semantic primitives of agent-semantic-layer-ontology AC-60, AC-60b, AC-66)."""
+10 semantic primitives of agent-semantic-layer-ontology AC-60, AC-60b, AC-66)."""
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from arp.orchestration.plan_api import STEPS
 from arp.orchestration.plan_planner import SYSTEM, step_stubs
 
 SANDBOX = ["aggregate_holdings", "describe_ontology", "query_facts", "query_operations", "query_stewardship",
-           "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
+           "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
 PLAN = ["document_discovery", "extraction", "identity_resolution",
         "report_render", "universe_build", "xbrl_facts"]
 
@@ -21,8 +21,8 @@ def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
     assert resp.status_code == 200
     body = resp.json()
     assert [c["id"] for c in body] == SANDBOX + PLAN
-    assert all(c["lane"] == "sandbox" and c["effect"] == "read" for c in body[:9])
-    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[9:])
+    assert all(c["lane"] == "sandbox" and c["effect"] == "read" for c in body[:10])
+    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[10:])
     ext = next(c for c in body if c["id"] == "extraction")
     assert ext["input_schema"]["required"] == ["universe_run_id", "schema_id"]
     facts = next(c for c in body if c["id"] == "query_facts")

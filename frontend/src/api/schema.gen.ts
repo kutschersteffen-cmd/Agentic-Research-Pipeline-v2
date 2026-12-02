@@ -4973,6 +4973,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/theme-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Theme Graph
+         * @description R&D Lab: the approved theme knowledge graph of a taxonomy version (nodes, edges, knowledge entries), each node
+         *     with its `distance` (hops, sub-themes free) and `path_to_theme` (edge ids) to the theme node, valid on `as_of`.
+         */
+        post: operations["query_theme_graph"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/themes": {
         parameters: {
             query?: never;
@@ -14818,6 +14839,43 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["EngagementRow"][];
         };
+        /** QueryThemeGraphRequest */
+        QueryThemeGraphRequest: {
+            /**
+             * As Of
+             * @description Keep items whose effective window contains this date; None is today.
+             */
+            as_of?: string | null;
+            /**
+             * Include Proposed
+             * @description Also return proposed (not yet reviewed) nodes, edges and entries.
+             * @default false
+             */
+            include_proposed: boolean;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /**
+             * Version
+             * @description Taxonomy version; None is the highest ratified one with a graph.
+             */
+            version?: number | null;
+        };
+        /** QueryThemeGraphResponse */
+        QueryThemeGraphResponse: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /** Entries */
+            entries: components["schemas"]["GraphEntry"][];
+            /** Nodes */
+            nodes: components["schemas"]["ThemeGraphNode"][];
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Status */
+            taxonomy_status: string;
+            /** Version */
+            version: number;
+        };
         /** QueryThemesRequest */
         QueryThemesRequest: {
             /** Company Ids */
@@ -17842,6 +17900,66 @@ export interface components {
             supply_chain: number | null;
             /** Taxonomy Id */
             taxonomy_id: string;
+        };
+        /**
+         * ThemeGraphNode
+         * @description A node as an agent reads it: `distance` is the least weight to the theme node, `path_to_theme` its edge ids.
+         */
+        ThemeGraphNode: {
+            /** Abbreviations */
+            abbreviations: string[];
+            /** Activity Id */
+            activity_id: string | null;
+            /** Definition */
+            definition: string;
+            /** Distance */
+            distance: number | null;
+            /** Effective From */
+            effective_from: string | null;
+            /** Effective To */
+            effective_to: string | null;
+            /** External Ids */
+            external_ids: components["schemas"]["ExternalId"][];
+            /** Industry Codes */
+            industry_codes: components["schemas"]["IndustryCode"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Theme" | "SubTheme" | "BusinessActivity" | "ProductTechnology" | "InputMaterial" | "Application";
+            /** Methodology Version */
+            methodology_version: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Path To Theme */
+            path_to_theme: string[];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            proposer: components["schemas"]["Proposer"];
+            /** Review Reason */
+            review_reason: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "rejected";
+            /** Synonyms */
+            synonyms: string[];
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
         };
         /** ThemeLayerRow */
         ThemeLayerRow: {
@@ -28511,6 +28629,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryStewardshipResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_theme_graph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryThemeGraphRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryThemeGraphResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,5 +1,6 @@
 """theme-knowledge-graph slices 2 and 3: `init`, read, propose, review, queue, entries, ratified lock, copy-forward
-(rows AC-6 to AC-23, AC-37 to AC-46, AC-50).
+(rows AC-6 to AC-23, AC-37 to AC-46, AC-50) and slice 4, the agent tool `query_theme_graph` (AC-24 to AC-28, AC-48,
+AC-49, AC-53, AC-56).
 
 Real Postgres through the app's router, with the taxonomy fixture ELEC from the spec on a file-backed TaxonomyStore.
 """
@@ -18,6 +19,8 @@ from arp.api.main import app
 from arp.db.models import Company
 from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.db.session import transaction
+from arp.domains.rd_lab.theme_graph_models import GraphEdge
+from arp.domains.rd_lab.theme_graph_query import theme_paths
 from arp.schemas.authority_taxonomy import SectorCode
 from arp.schemas.common import Citation, DocType
 from arp.schemas.taxonomy import DerivationMethod
@@ -32,7 +35,7 @@ BODY = {"methodology_version": "sag-v1", "proposer": {"kind": "model", "id": "m1
 
 
 @pytest.fixture
-def elec(pg, tmp_path):
+def elec(pg, tmp_path, monkeypatch):
     """ELEC: taxonomy v1 (draft) with a human-approved activity `act_ev` and an unapproved `act_cell`."""
     store = TaxonomyStore(tmp_path / "tax")
     ev = ActivityDefinition(
@@ -46,6 +49,7 @@ def elec(pg, tmp_path):
     theme = ThemeDefinition(name="Electrification", description="Shift of energy use to electricity.", activities=[ev, cell])
     taxonomy = store.create("Electrification", theme, DerivationMethod.MANUAL)
     app.dependency_overrides.update({deps.get_taxonomy_store: lambda: store, current_user: lambda: PRINCIPAL})
+    monkeypatch.setattr("arp.domains.rd_lab.semantic.TaxonomyStore", lambda *_a, **_k: store)  # the agent tool's store
     yield taxonomy.taxonomy_id
     app.dependency_overrides.clear()
 
@@ -416,3 +420,151 @@ def test_a_review_waits_for_a_concurrent_review_of_the_same_item(client, graph, 
         node.status = "rejected"
     waiting.join(timeout=10)
     assert (outcome["res"].status_code, outcome["res"].json()["detail"]) == (409, "already rejected")
+
+
+# --- slice 4: query_theme_graph ---------------------------------------------------------------------------
+
+URL = "/api/semantic/query/theme-graph"
+QUERY_BOUNDARY = {"statement": "s", "verdict": "out", "reason": "r"}
+
+
+def _approve(client, elec, item_id):
+    assert _review(client, elec, item_id).status_code == 200
+    return item_id
+
+
+def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False, ratify=True):
+    """The spec's ELEC-G: returns node ids by short name (T, S, A, B, P1..P4, M1..M3) and edge ids by label."""
+    assert client.post(f"{_base(elec)}/init").status_code == 201
+    ids = {"T": None}
+    for n in client.get(_base(elec)).json()["nodes"]:
+        ids[{"Electrification": "T", "EV manufacturing": "A", "Battery cell manufacturing": "B"}[n["name"]]] = n["node_id"]
+
+    def node(short, name, kind, approve=True):
+        ids[short] = _node(client, elec, name=name, kind=kind, **QUOTED).json()["node_id"]
+        return _approve(client, elec, ids[short]) if approve else ids[short]
+
+    node("S", "Electric mobility", "SubTheme")
+    node("P1", "Battery electric vehicle", "ProductTechnology")
+    node("P2", "Battery cell", "ProductTechnology")
+    node("M1", "Battery-grade lithium", "InputMaterial")
+    node("M2", "Lithium ore", "InputMaterial")
+    node("P3", "ICE powertrain", "ProductTechnology")
+    node("M3", "Copper", "InputMaterial", approve=False)
+    node("P4", "Hydrogen truck", "ProductTechnology", approve=False)
+    edges = {}
+
+    def edge(label, relation, start, end, approve=True, **fields):
+        edges[label] = _edge(client, elec, relation=relation, from_node_id=ids[start], to_node_id=ids[end],
+                             **QUOTED, **fields).json()["edge_id"]
+        return _approve(client, elec, edges[label]) if approve else edges[label]
+
+    approved_a = next(e["edge_id"] for e in client.get(_base(elec)).json()["edges"] if e["to_node_id"] == ids["A"])
+    edges["T-A"] = approved_a
+    edge("T-S", "HAS_SUBTHEME", "T", "S")
+    edge("S-A", "INCLUDES_ACTIVITY", "S", "A")
+    edge("A-P1", "PRODUCES", "A", "P1")
+    edge("P2-P1", "COMPONENT_OF", "P2", "P1")
+    edge("M1-P2", "INPUT_TO", "M1", "P2")
+    edge("M2-M1", "PROCESSED_INTO", "M2", "M1", **({"effective_to": m2_window} if m2_window else {}))
+    edge("P3-P1", "DISPLACED_BY", "P3", "P1")
+    edge("M3-P2", "INPUT_TO", "M3", "P2", approve=False)
+    if p4_edge:
+        edge("P4-P1", "COMPONENT_OF", "P4", "P1", approve=False)
+    if p4_entry:
+        _entry(client, elec, kind="boundary_case", node_id=ids["P4"], body=QUERY_BOUNDARY)
+    assert _review(client, elec, ids["P4"], "reject", "out of scope").status_code == 200
+    if ratify:
+        _ratify(elec)
+    return ids, edges
+
+
+def _query(client, elec, **body):
+    return client.post(URL, json={"taxonomy_id": elec, **body})
+
+
+def _distances(res, ids):
+    by_id = {n["node_id"]: n for n in res.json()["nodes"]}
+    return {name: by_id[i]["distance"] for name, i in ids.items() if i in by_id}
+
+
+def test_the_ratified_graph_lists_approved_nodes_with_distance_and_path(client, elec):  # AC-24, AC-25
+    ids, edges = _build_elec_g(client, elec)
+    res = _query(client, elec)
+    body = res.json()
+    assert (res.status_code, body["version"], body["taxonomy_status"]) == (200, 1, "ratified")
+    assert sorted(n["node_id"] for n in body["nodes"]) == sorted(ids[k] for k in ("T", "S", "A", "P1", "P2", "M1", "M2", "P3"))
+    assert _distances(res, ids) == {"T": 0, "S": 0, "A": 1, "P1": 2, "P2": 3, "M1": 4, "M2": 5, "P3": None}
+    paths = {n["node_id"]: n["path_to_theme"] for n in body["nodes"]}
+    assert paths[ids["A"]] == [edges["T-A"]]
+    assert paths[ids["M2"]] == [edges[k] for k in ("M2-M1", "M1-P2", "P2-P1", "A-P1", "T-A")]
+    assert paths[ids["T"]] == [] and paths[ids["P3"]] == []
+
+
+def test_include_proposed_adds_proposed_items_but_never_rejected_ones(client, elec):  # AC-26
+    ids, _ = _build_elec_g(client, elec, ratify=False)
+    assert client.post(f"{_base(elec)}/init").status_code == 409
+    _ratify(elec)
+    res = _query(client, elec, include_proposed=True)
+    distances = _distances(res, ids)
+    assert (distances["M3"], distances["B"]) == (4, 1) and "P4" not in distances
+
+
+def test_an_edge_outside_its_window_leaves_the_graph_on_that_date(client, elec):  # AC-27, AC-53
+    ids, _ = _build_elec_g(client, elec, m2_window="2026-01-31")
+    after = _query(client, elec, as_of="2026-02-01")
+    assert "PROCESSED_INTO" not in [e["relation"] for e in after.json()["edges"]]
+    assert _distances(after, ids)["M2"] is None
+    before = _query(client, elec, as_of="2026-01-15")
+    assert "PROCESSED_INTO" in [e["relation"] for e in before.json()["edges"]]
+    assert _distances(before, ids)["M2"] == 5
+    assert before.json()["provenance"]["as_of"] == "2026-01-15"
+
+
+def test_no_ratified_graph_and_no_graph_are_404(client, elec):  # AC-28
+    assert client.post(f"{_base(elec)}/init").status_code == 201
+    res = _query(client, elec)
+    assert (res.status_code, res.json()["detail"]) == (404, f"no ratified graph for {elec}")
+    res = _query(client, elec, version=2)
+    assert res.status_code == 404
+    _ratify(elec)  # version 1 is ratified and has a graph: an unknown id still has none
+    res = client.post(URL, json={"taxonomy_id": "tax_none"})
+    assert (res.status_code, res.json()["detail"]) == (404, "no ratified graph for tax_none")
+
+
+def test_a_draft_version_is_served_with_a_warning(client, elec):  # AC-48
+    assert client.post(f"{_base(elec)}/init").status_code == 201
+    res = _query(client, elec, version=1)
+    body = res.json()
+    assert (res.status_code, body["taxonomy_status"]) == (200, "draft")
+    assert body["provenance"]["warnings"] == ["graph of draft taxonomy v1"]
+
+
+def test_an_edge_to_a_rejected_node_is_not_returned(client, elec):  # AC-49
+    ids, _ = _build_elec_g(client, elec, p4_edge=True)
+    res = _query(client, elec, include_proposed=True)
+    assert ids["P4"] not in [e["from_node_id"] for e in res.json()["edges"]]
+
+
+def test_an_entry_on_a_rejected_node_is_not_returned(client, elec):  # AC-56
+    _build_elec_g(client, elec, p4_entry=True)
+    assert _query(client, elec, include_proposed=True).json()["entries"] == []
+
+
+def test_the_version_defaults_to_the_highest_ratified_one_with_a_graph(client, elec):
+    _build_elec_g(client, elec)
+    assert _query(client, elec).json()["version"] == 1
+
+
+def test_equal_weights_prefer_fewer_edges_then_the_smaller_edge_id():
+    def edge(edge_id, relation, start, end):
+        return GraphEdge.model_construct(edge_id=edge_id, relation=relation, from_node_id=start, to_node_id=end)
+
+    edges = [edge("e9", "INCLUDES_ACTIVITY", "T", "A"), edge("e1", "HAS_SUBTHEME", "T", "S"),
+             edge("e2", "INCLUDES_ACTIVITY", "S", "A"), edge("e7", "PRODUCES", "A", "P"), edge("e5", "PRODUCES", "A", "P2"),
+             edge("e4", "COMPONENT_OF", "P2", "Q"), edge("e3", "COMPONENT_OF", "P", "Q"),
+             edge("e8", "DISPLACED_BY", "Q", "N")]
+    paths = theme_paths("T", edges)
+    assert paths["A"] == (1, ["e9"])  # one edge beats two of the same weight
+    assert paths["Q"] == (3, ["e3", "e7", "e9"])  # via P: e3 < e4
+    assert "N" not in paths  # a negative relation never carries distance

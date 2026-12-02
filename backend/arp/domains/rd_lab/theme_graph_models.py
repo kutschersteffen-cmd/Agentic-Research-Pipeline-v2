@@ -13,6 +13,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 
+from arp.platform.semantic.trust import ProvenanceEnvelope
+
 NodeKind = Literal["Theme", "SubTheme", "BusinessActivity", "ProductTechnology", "InputMaterial", "Application"]
 Status = Literal["proposed", "approved", "rejected"]
 Band = Literal["high", "medium", "low"]
@@ -210,3 +212,20 @@ class InitResult(BaseModel):
     created_nodes: list[str]
     removed_nodes: list[str]
     copied_from_version: int | None
+
+
+class ThemeGraphNode(GraphNode):
+    """A node as an agent reads it: `distance` is the least weight to the theme node, `path_to_theme` its edge ids."""
+
+    distance: int | None
+    path_to_theme: list[str]
+
+
+class QueryThemeGraphResponse(BaseModel):
+    taxonomy_id: str
+    version: int
+    taxonomy_status: str
+    nodes: list[ThemeGraphNode]
+    edges: list[GraphEdge]
+    entries: list[GraphEntry]
+    provenance: ProvenanceEnvelope

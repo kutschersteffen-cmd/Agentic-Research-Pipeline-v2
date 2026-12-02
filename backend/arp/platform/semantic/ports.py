@@ -159,6 +159,8 @@ class ThemeSource(Protocol):
 
     def query_themes(self, req: Any) -> Any: ...  # QueryThemesRequest -> QueryThemesResponse
 
+    def query_theme_graph(self, req: Any) -> Any: ...  # QueryThemeGraphRequest -> the rd_lab QueryThemeGraphResponse
+
 
 @runtime_checkable
 class RelationSource(Protocol):

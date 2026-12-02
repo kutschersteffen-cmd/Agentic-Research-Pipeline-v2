@@ -17940,6 +17940,101 @@
     "title": "QueryStewardshipResponse",
     "type": "object"
    },
+   "QueryThemeGraphRequest": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Keep items whose effective window contains this date; None is today.",
+      "title": "As Of"
+     },
+     "include_proposed": {
+      "default": false,
+      "description": "Also return proposed (not yet reviewed) nodes, edges and entries.",
+      "title": "Include Proposed",
+      "type": "boolean"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Taxonomy version; None is the highest ratified one with a graph.",
+      "title": "Version"
+     }
+    },
+    "required": [
+     "taxonomy_id"
+    ],
+    "title": "QueryThemeGraphRequest",
+    "type": "object"
+   },
+   "QueryThemeGraphResponse": {
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeGraphNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_status": {
+      "title": "Taxonomy Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "version",
+     "taxonomy_status",
+     "nodes",
+     "edges",
+     "entries",
+     "provenance"
+    ],
+    "title": "QueryThemeGraphResponse",
+    "type": "object"
+   },
    "QueryThemesRequest": {
     "properties": {
      "company_ids": {
@@ -26169,6 +26264,211 @@
      "io_indirect"
     ],
     "title": "ThemeExposure",
+    "type": "object"
+   },
+   "ThemeGraphNode": {
+    "description": "A node as an agent reads it: `distance` is the least weight to the theme node, `path_to_theme` its edge ids.",
+    "properties": {
+     "abbreviations": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Abbreviations",
+      "type": "array"
+     },
+     "activity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity Id"
+     },
+     "definition": {
+      "title": "Definition",
+      "type": "string"
+     },
+     "distance": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "external_ids": {
+      "items": {
+       "$ref": "#/components/schemas/ExternalId"
+      },
+      "title": "External Ids",
+      "type": "array"
+     },
+     "industry_codes": {
+      "items": {
+       "$ref": "#/components/schemas/IndustryCode"
+      },
+      "title": "Industry Codes",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "Theme",
+       "SubTheme",
+       "BusinessActivity",
+       "ProductTechnology",
+       "InputMaterial",
+       "Application"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "methodology_version": {
+      "title": "Methodology Version",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "path_to_theme": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Path To Theme",
+      "type": "array"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposer": {
+      "$ref": "#/components/schemas/Proposer"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Synonyms",
+      "type": "array"
+     },
+     "translations": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Translations",
+      "type": "object"
+     }
+    },
+    "required": [
+     "sources",
+     "status",
+     "proposer",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason",
+     "methodology_version",
+     "effective_from",
+     "effective_to",
+     "node_id",
+     "kind",
+     "name",
+     "definition",
+     "synonyms",
+     "abbreviations",
+     "translations",
+     "industry_codes",
+     "external_ids",
+     "activity_id",
+     "distance",
+     "path_to_theme"
+    ],
+    "title": "ThemeGraphNode",
     "type": "object"
    },
    "ThemeLayerRow": {
@@ -43769,6 +44069,48 @@
      }
     },
     "summary": "Query Stewardship",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/theme-graph": {
+   "post": {
+    "description": "R&D Lab: the approved theme knowledge graph of a taxonomy version (nodes, edges, knowledge entries), each node\nwith its `distance` (hops, sub-themes free) and `path_to_theme` (edge ids) to the theme node, valid on `as_of`.",
+    "operationId": "query_theme_graph",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryThemeGraphRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryThemeGraphResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Theme Graph",
     "tags": [
      "agent-semantic"
     ]

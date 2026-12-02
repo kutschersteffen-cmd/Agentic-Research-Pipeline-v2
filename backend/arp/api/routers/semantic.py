@@ -8,6 +8,7 @@ from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.domains.rd_lab.public import QueryThemeGraphResponse
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
@@ -121,3 +122,10 @@ def query_themes(req: qe.QueryThemesRequest) -> qe.QueryThemesResponse:
     """R&D Lab: a Theme Dossier with its candidate, ratified taxonomy and activities, approved research notes and the
     3-layer company exposure (`direct`, `supply_chain`, `io_indirect`) of the newest completed theme run."""
     return _run(qe.query_themes, req, registry.get("ThemeSource"))
+
+
+@query_router.post("/theme-graph", operation_id="query_theme_graph", response_model=QueryThemeGraphResponse)
+def query_theme_graph(req: qe.QueryThemeGraphRequest) -> QueryThemeGraphResponse:
+    """R&D Lab: the approved theme knowledge graph of a taxonomy version (nodes, edges, knowledge entries), each node
+    with its `distance` (hops, sub-themes free) and `path_to_theme` (edge ids) to the theme node, valid on `as_of`."""
+    return _run(registry.get("ThemeSource").query_theme_graph, req)
