@@ -28,11 +28,10 @@ from arp.storage.taxonomy_store import TaxonomyStore
 
 NodePath = tuple[int, list[str]]  # (distance, edge ids from the node to the theme node)
 
-_NEGATIVE_FAMILY = "negative"
 _FREE_RELATION = "HAS_SUBTHEME"  # a sub-theme is the theme itself, one step down: distance 0
-_FAMILY = {
-    r.kind.value: r.family for r in build_ontology(neo4j_configured=False, value_chain_built=False).relation_kinds
-    if r.store == THEME_GRAPH_EDGE_STORE
+_NEGATIVE_RELATIONS = {
+    r.kind.value for r in build_ontology(neo4j_configured=False, value_chain_built=False).relation_kinds
+    if r.store == THEME_GRAPH_EDGE_STORE and r.family == "negative"
 }
 
 
@@ -47,10 +46,11 @@ def theme_paths(theme_id: str, edges: list[GraphEdge]) -> dict[str, NodePath]:
     one whose edge-id list compares smallest. A node with no path is not in the result."""
     neighbours: dict[str, list[tuple[str, str, int]]] = defaultdict(list)
     for e in edges:
-        if _FAMILY[e.relation] != _NEGATIVE_FAMILY:
-            weight = 0 if e.relation == _FREE_RELATION else 1
-            neighbours[e.from_node_id].append((e.to_node_id, e.edge_id, weight))
-            neighbours[e.to_node_id].append((e.from_node_id, e.edge_id, weight))
+        if e.relation in _NEGATIVE_RELATIONS:
+            continue
+        weight = 0 if e.relation == _FREE_RELATION else 1
+        neighbours[e.from_node_id].append((e.to_node_id, e.edge_id, weight))
+        neighbours[e.to_node_id].append((e.from_node_id, e.edge_id, weight))
     found: dict[str, NodePath] = {}
     queue: list[tuple[int, int, list[str], str]] = [(0, 0, [], theme_id)]  # weight, edge count, edge ids, node
     while queue:
@@ -80,9 +80,11 @@ def select_items(graph: Graph, include_proposed: bool, as_of: date) -> Graph:
 def _with_distances(graph: Graph) -> list[ThemeGraphNode]:
     theme = next((n.node_id for n in graph.nodes if n.kind == "Theme"), None)
     paths = theme_paths(theme, graph.edges) if theme else {}
-    return [ThemeGraphNode(**n.model_dump(), distance=paths[n.node_id][0] if n.node_id in paths else None,
-                           path_to_theme=paths[n.node_id][1] if n.node_id in paths else [])
-            for n in graph.nodes]
+    nodes = []
+    for n in graph.nodes:
+        distance, path = paths.get(n.node_id, (None, []))
+        nodes.append(ThemeGraphNode(**n.model_dump(), distance=distance, path_to_theme=path))
+    return nodes
 
 
 def _taxonomy_to_read(store: TaxonomyStore, req: QueryThemeGraphRequest) -> Taxonomy:
