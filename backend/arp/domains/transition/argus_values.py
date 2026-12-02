@@ -20,7 +20,7 @@ from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 
 TRANSITION_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch_transition_plan_actions",
                       "sch_transition_delivery_kpis")
-_COUNTED = (m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED)
+COUNTED = (m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED)
 _BOOLS = {"yes": True, "true": True, "no": False, "false": False}
 _US = {"US", "USA", "UNITED STATES"}
 _CN = {"CN", "CHN", "CHINA"}
@@ -50,7 +50,7 @@ def argus_companies(field_ids: list[str]) -> dict[str, dict]:
     the latest period, the plain basis first."""
     f = m.CompanyFact
     q = (select(f.company_id, f.field_id, f.value, f.period_end, f.basis, f.status, f.observation_id)
-         .where(f.valid_to.is_(None), f.status.in_(_COUNTED), f.field_id.in_(field_ids)))
+         .where(f.valid_to.is_(None), f.status.in_(COUNTED), f.field_id.in_(field_ids)))
     with tx() as s:
         rows = s.execute(q).all()
         if not rows:

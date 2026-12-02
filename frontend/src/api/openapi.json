@@ -39142,6 +39142,472 @@
     ]
    }
   },
+  "/api/ratings": {
+   "get": {
+    "operationId": "list_ratings_api_ratings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Ratings Api Ratings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Ratings",
+    "tags": [
+     "ratings"
+    ]
+   },
+   "post": {
+    "operationId": "create_api_ratings_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Create Api Ratings Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/fields": {
+   "get": {
+    "operationId": "list_fields_api_ratings_fields_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Fields Api Ratings Fields Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Fields",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/preview": {
+   "post": {
+    "operationId": "preview_api_ratings_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Preview Api Ratings Preview Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}": {
+   "get": {
+    "operationId": "get_api_ratings__rating_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Api Ratings  Rating Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions": {
+   "post": {
+    "operationId": "new_version_api_ratings__rating_id__versions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response New Version Api Ratings  Rating Id  Versions Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "New Version",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}": {
+   "put": {
+    "operationId": "update_version_api_ratings__rating_id__versions__version__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Update Version Api Ratings  Rating Id  Versions  Version  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Version",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/ratify": {
+   "post": {
+    "operationId": "ratify_api_ratings__rating_id__versions__version__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Api Ratings  Rating Id  Versions  Version  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/results": {
+   "get": {
+    "operationId": "results_api_ratings__rating_id__versions__version__results_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Results Api Ratings  Rating Id  Versions  Version  Results Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Results",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/results.csv": {
+   "get": {
+    "operationId": "results_csv_api_ratings__rating_id__versions__version__results_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Results Csv",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
   "/api/refine/documents": {
    "get": {
     "description": "Every RFP project, then every report with a deck, each group newest first. Any signed-in role.",
