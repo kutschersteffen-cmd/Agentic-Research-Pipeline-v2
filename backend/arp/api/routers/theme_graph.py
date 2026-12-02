@@ -1,14 +1,27 @@
-"""Theme knowledge graph API (spec theme-knowledge-graph, slice 2): start a graph for a taxonomy version, read it,
-propose nodes and edges. Router auth is `authorize` (viewer reads, analyst writes); errors are `ThemeGraphError`s."""
+"""Theme knowledge graph API (spec theme-knowledge-graph, slices 2 and 3): start a graph for a taxonomy version, read
+it, propose nodes, edges and entries, review them. Router auth is `authorize` (viewer reads, analyst writes); a review
+also needs role `approver`; errors are `ThemeGraphError`s."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_taxonomy_store
 from arp.domains.rd_lab import public as rd_lab
-from arp.domains.rd_lab.public import EdgeIn, Graph, GraphEdge, GraphNode, InitResult, NodeIn, TaxonomyStore
+from arp.domains.rd_lab.public import (
+    EdgeIn,
+    EntryIn,
+    Graph,
+    GraphEdge,
+    GraphEntry,
+    GraphNode,
+    InitResult,
+    NodeIn,
+    QueueItem,
+    ReviewIn,
+    TaxonomyStore,
+)
 from arp.schemas.taxonomy import Taxonomy
 
 router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
@@ -36,3 +49,20 @@ def propose_node(body: NodeIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -
 @router.post("/edges", status_code=201, response_model=GraphEdge)
 def propose_edge(body: EdgeIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphEdge:
     return rd_lab.add_edge(taxonomy, body)
+
+
+@router.post("/entries", status_code=201, response_model=GraphEntry)
+def propose_entry(body: EntryIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphEntry:
+    return rd_lab.add_entry(taxonomy, body)
+
+
+@router.get("/queue", response_model=list[QueueItem])
+def queue(taxonomy: Taxonomy = Depends(taxonomy_version)) -> list[QueueItem]:
+    return rd_lab.review_queue(taxonomy)
+
+
+@router.post("/review", response_model=GraphNode | GraphEdge | GraphEntry)
+def review(
+    body: ReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(taxonomy_version)
+) -> GraphNode | GraphEdge | GraphEntry:
+    return rd_lab.review_item(taxonomy, body, user.user_id)

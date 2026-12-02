@@ -8962,6 +8962,85 @@
     "title": "EntitySpec",
     "type": "object"
    },
+   "EntryIn": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "additionalProperties": true,
+      "title": "Body",
+      "type": "object"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "kind": {
+      "enum": [
+       "boundary_case",
+       "metric_pattern",
+       "reference_company"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "methodology_version": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Methodology Version",
+      "type": "string"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "proposer": {
+      "$ref": "#/components/schemas/Proposer"
+     },
+     "sources": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "proposer",
+     "methodology_version",
+     "kind",
+     "body"
+    ],
+    "title": "EntryIn",
+    "type": "object"
+   },
    "EscalateRequest": {
     "properties": {
      "reason": {
@@ -18009,6 +18088,39 @@
     "title": "QueryThemesResponse",
     "type": "object"
    },
+   "QueueItem": {
+    "properties": {
+     "item": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GraphNode"
+       },
+       {
+        "$ref": "#/components/schemas/GraphEdge"
+       },
+       {
+        "$ref": "#/components/schemas/GraphEntry"
+       }
+      ],
+      "title": "Item"
+     },
+     "item_type": {
+      "enum": [
+       "node",
+       "edge",
+       "entry"
+      ],
+      "title": "Item Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_type",
+     "item"
+    ],
+    "title": "QueueItem",
+    "type": "object"
+   },
    "RadarCandidateRef": {
     "properties": {
      "run_id": {
@@ -20191,6 +20303,34 @@
      "decision"
     ],
     "title": "ReviewDecisionRequest",
+    "type": "object"
+   },
+   "ReviewIn": {
+    "additionalProperties": false,
+    "properties": {
+     "decision": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "decision",
+     "reason"
+    ],
+    "title": "ReviewIn",
     "type": "object"
    },
    "RfpAnswerIn": {
@@ -47642,6 +47782,67 @@
     ]
    }
   },
+  "/api/theme-graph/{taxonomy_id}/{version}/entries": {
+   "post": {
+    "operationId": "propose_entry_api_theme_graph__taxonomy_id___version__entries_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GraphEntry"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Entry",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
   "/api/theme-graph/{taxonomy_id}/{version}/init": {
    "post": {
     "operationId": "init_api_theme_graph__taxonomy_id___version__init_post",
@@ -47749,6 +47950,133 @@
      }
     },
     "summary": "Propose Node",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/queue": {
+   "get": {
+    "operationId": "queue_api_theme_graph__taxonomy_id___version__queue_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/QueueItem"
+         },
+         "title": "Response Queue Api Theme Graph  Taxonomy Id   Version  Queue Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Queue",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/review": {
+   "post": {
+    "operationId": "review_api_theme_graph__taxonomy_id___version__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/GraphNode"
+          },
+          {
+           "$ref": "#/components/schemas/GraphEdge"
+          },
+          {
+           "$ref": "#/components/schemas/GraphEntry"
+          }
+         ],
+         "title": "Response Review Api Theme Graph  Taxonomy Id   Version  Review Post"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Review",
     "tags": [
      "theme-graph"
     ]

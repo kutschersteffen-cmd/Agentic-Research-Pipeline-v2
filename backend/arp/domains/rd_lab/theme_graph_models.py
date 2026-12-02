@@ -9,8 +9,9 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 
 NodeKind = Literal["Theme", "SubTheme", "BusinessActivity", "ProductTechnology", "InputMaterial", "Application"]
 Status = Literal["proposed", "approved", "rejected"]
@@ -102,6 +103,51 @@ class EdgeIn(_Proposal):
     geography: list[str] = []
 
 
+class _BoundaryCaseBody(_Request):
+    statement: str
+    verdict: Literal["in", "out"]
+    reason: str
+
+
+class _MetricPatternBody(_Request):
+    metric: str
+    unit: str
+    where_reported: str
+
+
+class _ReferenceCompanyBody(_Request):
+    company_uuid: UUID
+    expected: Literal["in", "borderline", "out"]
+    reason: str
+
+
+_ENTRY_BODIES = {"boundary_case": _BoundaryCaseBody, "metric_pattern": _MetricPatternBody,
+                 "reference_company": _ReferenceCompanyBody}
+EntryKind = Literal["boundary_case", "metric_pattern", "reference_company"]
+
+
+class EntryIn(_Proposal):
+    kind: EntryKind
+    node_id: str | None = None
+    body: dict
+
+    @model_validator(mode="after")
+    def _body_fits_the_kind(self):
+        try:
+            self.body = _ENTRY_BODIES[self.kind].model_validate(self.body).model_dump(mode="json")
+        except ValidationError as e:
+            raise ValueError(f"bad {self.kind} body: {e.errors(include_url=False, include_context=False)}") from e
+        if self.kind == "metric_pattern" and self.node_id is None:
+            raise ValueError("a metric_pattern entry needs a node_id")
+        return self
+
+
+class ReviewIn(_Request):
+    item_id: str
+    decision: Literal["approve", "reject"]
+    reason: str
+
+
 class _Item(_Record):
     sources: list[Source]
     status: Status
@@ -141,9 +187,14 @@ class GraphEdge(_Item):
 
 class GraphEntry(_Item):
     entry_id: str
-    kind: Literal["boundary_case", "metric_pattern", "reference_company"]
+    kind: EntryKind
     node_id: str | None
     body: dict
+
+
+class QueueItem(BaseModel):
+    item_type: Literal["node", "edge", "entry"]
+    item: GraphNode | GraphEdge | GraphEntry
 
 
 class Graph(BaseModel):
