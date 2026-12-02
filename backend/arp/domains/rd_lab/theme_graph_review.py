@@ -87,7 +87,8 @@ def review_item(taxonomy: Taxonomy, body: ReviewIn, reviewer: str) -> GraphNode 
     with transaction() as session:
         require_graph(session, taxonomy)
         kind = _ITEMS.get(body.item_id.split("_", 1)[0])
-        row = kind and session.get(kind.model, (taxonomy.taxonomy_id, taxonomy.version, body.item_id))
+        # Locked until the transaction ends, so two reviews of one item run one after the other.
+        row = kind and session.get(kind.model, (taxonomy.taxonomy_id, taxonomy.version, body.item_id), with_for_update=True)
         if row is None:
             raise NotFound("unknown item")
         _check_transition(row.status, body.decision)

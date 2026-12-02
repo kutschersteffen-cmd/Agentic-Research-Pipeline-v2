@@ -6,6 +6,9 @@ Real Postgres through the app's router, with the taxonomy fixture ELEC from the 
 
 from __future__ import annotations
 
+import threading
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -398,3 +401,18 @@ def test_init_copies_the_earlier_graph_and_drops_removed_activities(client, grap
     new_edge = [e for e in v2["edges"] if e["to_node_id"] == new["node_id"]]
     assert [(e["relation"], e["status"]) for e in new_edge] == [("INCLUDES_ACTIVITY", "proposed")]
     assert len(client.get(_base(elec)).json()["nodes"]) == len(old)  # v1 is untouched
+
+
+def test_a_review_waits_for_a_concurrent_review_of_the_same_item(client, graph, elec):
+    """A rejection committed while an approval is in flight must win: nothing leaves `rejected`."""
+    inverter = graph["Inverter"]["node_id"]
+    outcome = {}
+    with transaction() as session:
+        node = session.get(ThemeGraphNodeModel, (elec, 1, inverter), with_for_update=True)
+        waiting = threading.Thread(target=lambda: outcome.update(res=_review(client, elec, inverter)))
+        waiting.start()
+        time.sleep(0.5)
+        assert waiting.is_alive()  # blocked on the row lock, not yet decided
+        node.status = "rejected"
+    waiting.join(timeout=10)
+    assert (outcome["res"].status_code, outcome["res"].json()["detail"]) == (409, "already rejected")
