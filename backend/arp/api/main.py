@@ -61,6 +61,7 @@ from arp.api.routers import (
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
+    theme_graph,
     themes,
     transition_alignment,
     transition_barrier,
@@ -74,6 +75,7 @@ from arp.api.routers import (
 )
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
+from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
@@ -170,6 +172,7 @@ app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
+app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
@@ -214,6 +217,11 @@ async def runtime_error_handler(request: Request, exc: NotConfigured) -> JSONRes
 
 @app.exception_handler(WorkbenchError)
 async def workbench_error_handler(request: Request, exc: WorkbenchError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(ThemeGraphError)
+async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 

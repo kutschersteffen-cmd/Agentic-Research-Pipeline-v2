@@ -1,0 +1,161 @@
+"""Request and record models of the theme graph API (spec theme-knowledge-graph, "Records").
+
+Requests forbid unknown fields, so a caller cannot send `status` or a numeric `relevance` (A1, A3). Records are what
+the API returns and what `GET /api/theme-graph/{taxonomy_id}/{version}` lists. Nothing here touches the database.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+NodeKind = Literal["Theme", "SubTheme", "BusinessActivity", "ProductTechnology", "InputMaterial", "Application"]
+Status = Literal["proposed", "approved", "rejected"]
+Band = Literal["high", "medium", "low"]
+Language = Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2}$")]
+
+
+class _Request(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _Record(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Source(_Request):
+    title: str
+    url: str | None = None
+    doc_id: str | None = None
+    page: int | None = None
+    quote: str
+
+
+class Proposer(_Request):
+    kind: Literal["model", "user"]
+    id: str
+
+
+class IndustryCode(_Request):
+    scheme: Literal["ISIC", "NACE", "NAICS", "SIC", "GICS", "CPC", "CPA"]
+    code: str
+
+
+class ExternalId(_Request):
+    """A node's id in a public vocabulary; a Wikidata id is a `Q` number, any other id just must not be blank."""
+
+    scheme: Literal["wikidata", "eurovoc", "eclass", "conceptnet", "bonsai"]
+    id: str
+
+    @model_validator(mode="after")
+    def _id_fits_the_scheme(self):
+        pattern = r"Q[1-9][0-9]*" if self.scheme == "wikidata" else r"\s*\S.*"
+        if not re.fullmatch(pattern, self.id, re.DOTALL):
+            raise ValueError(f"bad {self.scheme} id")
+        return self
+
+
+class _Proposal(_Request):
+    """What a caller sends for every node and edge; the server adds ids, status and timestamps."""
+
+    sources: list[Source] = []
+    proposer: Proposer
+    methodology_version: str = Field(min_length=1, max_length=40)
+    effective_from: date | None = None
+    effective_to: date | None = None
+
+    @model_validator(mode="after")
+    def _window_runs_forward(self):
+        if self.effective_from and self.effective_to and self.effective_to < self.effective_from:
+            raise ValueError("effective_to is before effective_from")
+        return self
+
+
+class NodeIn(_Proposal):
+    kind: NodeKind
+    name: str = Field(min_length=1, max_length=200)
+    definition: str = ""
+    synonyms: list[str] = []
+    abbreviations: list[str] = []
+    translations: dict[Language, str] = {}
+    industry_codes: list[IndustryCode] = []
+    external_ids: list[ExternalId] = []
+    activity_id: str | None = None
+
+    @model_validator(mode="after")
+    def _activity_id_only_on_activities(self):
+        if self.activity_id is not None and self.kind != "BusinessActivity":
+            raise ValueError("activity_id belongs on a BusinessActivity node")
+        return self
+
+
+class EdgeIn(_Proposal):
+    relation: str  # a plain string: the store checks it against the ontology and answers `unknown relation`
+    from_node_id: str
+    to_node_id: str
+    specificity: Literal["dedicated", "specialised", "multi_use", "generic"] | None = None
+    dependency: Band | None = None
+    substitutability: Band | None = None
+    geography: list[str] = []
+
+
+class _Item(_Record):
+    sources: list[Source]
+    status: Status
+    proposer: Proposer
+    proposed_at: datetime
+    reviewed_by: str | None
+    reviewed_at: datetime | None
+    review_reason: str | None
+    methodology_version: str
+    effective_from: date | None
+    effective_to: date | None
+
+
+class GraphNode(_Item):
+    node_id: str
+    kind: NodeKind
+    name: str
+    definition: str
+    synonyms: list[str]
+    abbreviations: list[str]
+    translations: dict[str, str]
+    industry_codes: list[IndustryCode]
+    external_ids: list[ExternalId]
+    activity_id: str | None
+
+
+class GraphEdge(_Item):
+    edge_id: str
+    relation: str
+    from_node_id: str
+    to_node_id: str
+    specificity: str | None
+    dependency: str | None
+    substitutability: str | None
+    geography: list[str]
+
+
+class GraphEntry(_Item):
+    entry_id: str
+    kind: Literal["boundary_case", "metric_pattern", "reference_company"]
+    node_id: str | None
+    body: dict
+
+
+class Graph(BaseModel):
+    taxonomy_id: str
+    version: int
+    taxonomy_status: str
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    entries: list[GraphEntry]
+
+
+class InitResult(BaseModel):
+    created_nodes: list[str]
+    removed_nodes: list[str]
+    copied_from_version: int | None

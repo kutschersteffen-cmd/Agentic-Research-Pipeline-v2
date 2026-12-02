@@ -27,7 +27,9 @@ S1_REV = "0003_semantic_layer_slice1"
 SANDBOX_REV = "0006_semantic_sandbox_executions"
 QUANT_REV = "0007_quant_loop_artifacts"
 TRANSITION_REV = "0005_transition_workbench"
-HEAD_REV = "0004_stewardiq_voice"
+VOICE_REV = "0004_stewardiq_voice"
+HEAD_REV = "0008_theme_graph"
+THEME_GRAPH_TABLES = {"theme_graphs", "theme_graph_nodes", "theme_graph_edges", "theme_knowledge_entries"}
 SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 EXPECTED_0004_DRIFT = [  # D1: the 59 columns 0004 adds to existing tables are not on the ORM models
@@ -109,7 +111,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == TRANSITION_REV
+    assert head_script.down_revision == VOICE_REV
+    assert script.get_revision(VOICE_REV).down_revision == TRANSITION_REV
     assert script.get_revision(TRANSITION_REV).down_revision == QUANT_REV
     assert script.get_revision(QUANT_REV).down_revision == SANDBOX_REV
     assert script.get_revision(SANDBOX_REV).down_revision == S1_REV
@@ -203,6 +206,7 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
                     } <= created
                     assert created >= M2_TABLES
                     assert created >= SANDBOX_TABLES
+                    assert created >= THEME_GRAPH_TABLES
                     assert {ix["name"] for ix in insp.get_indexes("signal_items")} >= {"ix_signal_items_item_at"}
                     assert {ix["name"] for ix in insp.get_indexes("signal_scans")} >= {"ix_signal_scans_finished_at"}
                     assert {ix["name"] for ix in insp.get_indexes("desk_uploads")} >= {
@@ -257,7 +261,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
