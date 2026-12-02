@@ -25,10 +25,12 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -741,3 +743,109 @@ class CompanyInputModel(Base):
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     updated_by: Mapped[str | None] = mapped_column(String, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# Theme knowledge graph (arp/domains/rd_lab/theme_graph.py, spec theme-knowledge-graph, Alembic 0008_theme_graph):
+# one graph per taxonomy version. Nodes, edges and knowledge entries share the provenance columns below.
+
+_GRAPH_STATUSES = "status IN ('proposed', 'approved', 'rejected')"
+
+
+class _GraphItemMixin:
+    """What every node, edge and entry carries: sources, status, proposer, reviewer, methodology version, validity window."""
+
+    sources: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    proposer: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    methodology_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class ThemeGraphModel(Base):
+    __tablename__ = "theme_graphs"
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_by: Mapped[str] = mapped_column(String, nullable=False)
+    copied_from_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ThemeGraphNodeModel(_GraphItemMixin, Base):
+    __tablename__ = "theme_graph_nodes"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version"],
+                             ["theme_graphs.taxonomy_id", "theme_graphs.taxonomy_version"]),
+        Index("uq_theme_graph_nodes_activity", "taxonomy_id", "taxonomy_version", "activity_id", unique=True,
+              postgresql_where=sql_text("activity_id IS NOT NULL AND status <> 'rejected'")),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_graph_nodes_status"),
+        CheckConstraint("kind IN ('Theme', 'SubTheme', 'BusinessActivity', 'ProductTechnology', 'InputMaterial', "
+                        "'Application')", name="ck_theme_graph_nodes_kind"),
+    )
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    node_id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)  # the API caps proposals at 200; `init` copies taxonomy names as they are
+    definition: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    synonyms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    abbreviations: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    translations: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    industry_codes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    external_ids: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    activity_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class ThemeGraphEdgeModel(_GraphItemMixin, Base):
+    __tablename__ = "theme_graph_edges"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "from_node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "to_node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        UniqueConstraint("taxonomy_id", "taxonomy_version", "relation", "from_node_id", "to_node_id",
+                         name="uq_theme_graph_edges_triple"),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_graph_edges_status"),
+    )
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    edge_id: Mapped[str] = mapped_column(String, primary_key=True)
+    relation: Mapped[str] = mapped_column(String, nullable=False)
+    from_node_id: Mapped[str] = mapped_column(String, nullable=False)
+    to_node_id: Mapped[str] = mapped_column(String, nullable=False)
+    specificity: Mapped[str | None] = mapped_column(String, nullable=True)
+    dependency: Mapped[str | None] = mapped_column(String, nullable=True)
+    substitutability: Mapped[str | None] = mapped_column(String, nullable=True)
+    geography: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
+    """A boundary case, metric pattern or reference company next to the graph (written from slice 3)."""
+
+    __tablename__ = "theme_knowledge_entries"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version"],
+                             ["theme_graphs.taxonomy_id", "theme_graphs.taxonomy_version"]),
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_knowledge_entries_status"),
+        CheckConstraint("kind IN ('boundary_case', 'metric_pattern', 'reference_company')",
+                        name="ck_theme_knowledge_entries_kind"),
+    )
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    node_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    body: Mapped[dict] = mapped_column(JSONB, nullable=False)

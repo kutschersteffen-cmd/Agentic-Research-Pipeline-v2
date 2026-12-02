@@ -1,0 +1,38 @@
+"""Theme knowledge graph API (spec theme-knowledge-graph, slice 2): start a graph for a taxonomy version, read it,
+propose nodes and edges. Router auth is `authorize` (viewer reads, analyst writes); errors are `ThemeGraphError`s."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+
+from arp.api.auth import Principal, current_user
+from arp.api.deps import get_taxonomy_store
+from arp.domains.rd_lab import public as rd_lab
+from arp.domains.rd_lab.public import EdgeIn, Graph, GraphEdge, GraphNode, InitResult, NodeIn, TaxonomyStore
+from arp.schemas.taxonomy import Taxonomy
+
+router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
+
+
+def taxonomy_version(taxonomy_id: str, version: int, store: TaxonomyStore = Depends(get_taxonomy_store)) -> Taxonomy:
+    return rd_lab.load_taxonomy(store, taxonomy_id, version)
+
+
+@router.post("/init", status_code=201, response_model=InitResult)
+def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user)) -> InitResult:
+    return rd_lab.init_graph(taxonomy, user.user_id)
+
+
+@router.get("", response_model=Graph)
+def read(taxonomy: Taxonomy = Depends(taxonomy_version)) -> Graph:
+    return rd_lab.read_graph(taxonomy)
+
+
+@router.post("/nodes", status_code=201, response_model=GraphNode)
+def propose_node(body: NodeIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphNode:
+    return rd_lab.add_node(taxonomy, body)
+
+
+@router.post("/edges", status_code=201, response_model=GraphEdge)
+def propose_edge(body: EdgeIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphEdge:
+    return rd_lab.add_edge(taxonomy, body)
