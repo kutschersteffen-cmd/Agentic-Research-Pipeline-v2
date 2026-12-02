@@ -36,9 +36,12 @@ class _ItemKind(NamedTuple):
     item_type: str  # the queue's name for it
 
 
-_ITEMS = {"tgn": _ItemKind(ThemeGraphNodeModel, "node_id", GraphNode, "node"),  # keyed by the prefix of an item id
-          "tge": _ItemKind(ThemeGraphEdgeModel, "edge_id", GraphEdge, "edge"),
-          "tgk": _ItemKind(ThemeKnowledgeEntryModel, "entry_id", GraphEntry, "entry")}
+# keyed by the prefix of an item id
+_ITEMS = {
+    "tgn": _ItemKind(ThemeGraphNodeModel, "node_id", GraphNode, "node"),
+    "tge": _ItemKind(ThemeGraphEdgeModel, "edge_id", GraphEdge, "edge"),
+    "tgk": _ItemKind(ThemeKnowledgeEntryModel, "entry_id", GraphEntry, "entry"),
+}
 _RESULT_STATUS = {"approve": "approved", "reject": "rejected"}
 
 

@@ -117,6 +117,7 @@ def _activity_source(taxonomy: Taxonomy, activity: ActivityDefinition) -> dict |
 
 
 def _theme_node(taxonomy: Taxonomy, now: datetime) -> ThemeGraphNodeModel:
+    """The Theme node of a graph with no earlier version, approved by the taxonomy's own description."""
     theme = taxonomy.theme
     source = {"title": _taxonomy_title(taxonomy), "url": None, "doc_id": None, "page": None, "quote": theme.description}
     return ThemeGraphNodeModel(
@@ -151,7 +152,7 @@ def _copy_rows(session: Session, model, taxonomy_id: str, from_version: int, to_
     """Copies every row of one graph table to another version of the same taxonomy, with the same ids and statuses."""
     columns = [c.key for c in inspect(model).column_attrs]
     rows = session.scalars(select(model).where(model.taxonomy_id == taxonomy_id, model.taxonomy_version == from_version))
-    session.add_all([model(**{c: getattr(row, c) for c in columns} | {"taxonomy_version": to_version}) for row in rows.all()])
+    session.add_all([model(**{c: getattr(row, c) for c in columns} | {"taxonomy_version": to_version}) for row in rows])
     session.flush()
 
 
@@ -168,6 +169,18 @@ def _drop_removed_activities(session: Session, taxonomy: Taxonomy) -> list[str]:
         session.execute(delete(entry).where(in_graph(entry, taxonomy), entry.node_id.in_(removed)))
         session.execute(delete(node).where(in_graph(node, taxonomy), node.node_id.in_(removed)))
     return removed
+
+
+def _add_missing_activities(session: Session, taxonomy: Taxonomy, now: datetime) -> list[ThemeGraphNodeModel]:
+    """Adds a node and its theme edge for every activity of the taxonomy that has no live node; returns the nodes."""
+    node = ThemeGraphNodeModel
+    theme_id = session.scalar(select(node.node_id).where(in_graph(node, taxonomy), node.kind == "Theme"))
+    has_node = set(session.scalars(select(node.activity_id).where(in_graph(node, taxonomy), node.status != "rejected")))
+    rows = [_activity_rows(taxonomy, a, theme_id, now) for a in taxonomy.theme.activities if a.activity_id not in has_node]
+    session.add_all([n for n, _ in rows])
+    session.flush()
+    session.add_all([e for _, e in rows])
+    return [n for n, _ in rows]
 
 
 def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
@@ -191,17 +204,9 @@ def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
         else:
             for model in (ThemeGraphNodeModel, ThemeGraphEdgeModel, ThemeKnowledgeEntryModel):  # nodes first: foreign keys
                 _copy_rows(session, model, key, earlier, taxonomy.version)
-        theme_id = session.scalar(select(ThemeGraphNodeModel.node_id).where(
-            in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.kind == "Theme"))
-        has_node = set(session.scalars(select(ThemeGraphNodeModel.activity_id).where(
-            in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.status != "rejected")))
-        rows = [_activity_rows(taxonomy, a, theme_id, now) for a in taxonomy.theme.activities if a.activity_id not in has_node]
-        session.add_all([node for node, _ in rows])
-        session.flush()
-        session.add_all([edge for _, edge in rows])
+        created += _add_missing_activities(session, taxonomy, now)
         removed = _drop_removed_activities(session, taxonomy)
-        return InitResult(created_nodes=[n.node_id for n in created + [node for node, _ in rows]], removed_nodes=removed,
-                          copied_from_version=earlier)
+        return InitResult(created_nodes=[n.node_id for n in created], removed_nodes=removed, copied_from_version=earlier)
 
 
 def _rows(session: Session, model, taxonomy: Taxonomy, order) -> list:
