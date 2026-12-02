@@ -1,15 +1,16 @@
 """The theme knowledge graph of one taxonomy version: `init`, read, propose a node, propose an edge.
 
-Spec theme-knowledge-graph, slice 2. The vocabulary (node kinds, relations and which kind pairs they connect) is owned
-by `arp.platform.semantic.ontology`; this module reads it and never lists a relation itself. Review, entries and the
-ratified lock come in slice 3, the agent read tool in slice 4. Everything a caller proposes starts as `proposed`.
+Spec theme-knowledge-graph, slices 2 and 3. The vocabulary (node kinds, relations and which kind pairs they connect) is
+owned by `arp.platform.semantic.ontology`; this module reads it and never lists a relation itself. Review and entries
+are in `theme_graph_review.py`, the agent read tool comes in slice 4. Everything a caller proposes starts as
+`proposed`; every write on a ratified taxonomy version is refused (`require_writable`).
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, inspect, or_, select
 from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import (
@@ -30,7 +31,7 @@ from arp.domains.rd_lab.theme_graph_models import (
 )
 from arp.platform.semantic.ontology import THEME_GRAPH_EDGE_STORE, build_ontology
 from arp.schemas.common import new_id
-from arp.schemas.taxonomy import Taxonomy
+from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import ActivityDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 
@@ -88,6 +89,12 @@ def load_taxonomy(store: TaxonomyStore, taxonomy_id: str, version: int) -> Taxon
     return taxonomy
 
 
+def require_writable(taxonomy: Taxonomy) -> None:
+    """Every write calls this first: the graph of a ratified taxonomy version is read-only."""
+    if taxonomy.status == TaxonomyStatus.RATIFIED:
+        raise Conflict(f"taxonomy {taxonomy.taxonomy_id} v{taxonomy.version} is ratified; its graph is read-only")
+
+
 def _taxonomy_title(taxonomy: Taxonomy) -> str:
     return f"Taxonomy {taxonomy.taxonomy_id} v{taxonomy.version}"
 
@@ -109,56 +116,101 @@ def _activity_source(taxonomy: Taxonomy, activity: ActivityDefinition) -> dict |
     return {"title": _taxonomy_title(taxonomy), "url": None, "doc_id": c.doc_id, "page": c.page, "quote": c.quote}
 
 
-def _seed_rows(taxonomy: Taxonomy, now: datetime) -> tuple[list[ThemeGraphNodeModel], list[ThemeGraphEdgeModel]]:
-    """The theme node and, per activity, a BusinessActivity node with its INCLUDES_ACTIVITY edge from the theme."""
+def _theme_node(taxonomy: Taxonomy, now: datetime) -> ThemeGraphNodeModel:
     theme = taxonomy.theme
-    theme_source = {"title": _taxonomy_title(taxonomy), "url": None, "doc_id": None, "page": None, "quote": theme.description}
-    theme_node = ThemeGraphNodeModel(
+    source = {"title": _taxonomy_title(taxonomy), "url": None, "doc_id": None, "page": None, "quote": theme.description}
+    return ThemeGraphNodeModel(
         node_id=new_id("tgn"), kind="Theme", name=taxonomy.name, definition=theme.description,
-        **_seed_item(taxonomy, now, theme_source))
-    nodes, edges = [theme_node], []
-    for activity in theme.activities:
-        item = _seed_item(taxonomy, now, _activity_source(taxonomy, activity))
-        node = ThemeGraphNodeModel(
-            node_id=new_id("tgn"), kind="BusinessActivity", name=activity.name, definition=activity.in_scope_description,
-            activity_id=activity.activity_id,
-            industry_codes=[{"scheme": c.system, "code": c.code} for c in activity.sector_codes], **item)
-        nodes.append(node)
-        edges.append(ThemeGraphEdgeModel(
-            edge_id=new_id("tge"), relation="INCLUDES_ACTIVITY", from_node_id=theme_node.node_id, to_node_id=node.node_id, **item))
-    return nodes, edges
+        **_seed_item(taxonomy, now, source))
 
 
-def _require_graph(session: Session, taxonomy: Taxonomy) -> None:
+def _activity_rows(
+    taxonomy: Taxonomy, activity: ActivityDefinition, theme_node_id: str, now: datetime
+) -> tuple[ThemeGraphNodeModel, ThemeGraphEdgeModel]:
+    """A BusinessActivity node for an activity of the taxonomy, with its INCLUDES_ACTIVITY edge from the theme."""
+    item = _seed_item(taxonomy, now, _activity_source(taxonomy, activity))
+    node = ThemeGraphNodeModel(
+        node_id=new_id("tgn"), kind="BusinessActivity", name=activity.name, definition=activity.in_scope_description,
+        activity_id=activity.activity_id,
+        industry_codes=[{"scheme": c.system, "code": c.code} for c in activity.sector_codes], **item)
+    edge = ThemeGraphEdgeModel(
+        edge_id=new_id("tge"), relation="INCLUDES_ACTIVITY", from_node_id=theme_node_id, to_node_id=node.node_id, **item)
+    return node, edge
+
+
+def require_graph(session: Session, taxonomy: Taxonomy) -> None:
     if session.get(ThemeGraphModel, (taxonomy.taxonomy_id, taxonomy.version)) is None:
         raise NotFound("no graph")
 
 
-def _in_graph(model, taxonomy: Taxonomy):
+def in_graph(model, taxonomy: Taxonomy):
     return (model.taxonomy_id == taxonomy.taxonomy_id) & (model.taxonomy_version == taxonomy.version)
 
 
+def _copy_rows(session: Session, model, taxonomy_id: str, from_version: int, to_version: int) -> None:
+    """Copies every row of one graph table to another version of the same taxonomy, with the same ids and statuses."""
+    columns = [c.key for c in inspect(model).column_attrs]
+    rows = session.scalars(select(model).where(model.taxonomy_id == taxonomy_id, model.taxonomy_version == from_version))
+    session.add_all([model(**{c: getattr(row, c) for c in columns} | {"taxonomy_version": to_version}) for row in rows.all()])
+    session.flush()
+
+
+def _drop_removed_activities(session: Session, taxonomy: Taxonomy) -> list[str]:
+    """Deletes the activity nodes whose activity left the taxonomy, with their edges and entries; returns their ids."""
+    kept = [a.activity_id for a in taxonomy.theme.activities]
+    node = ThemeGraphNodeModel
+    removed = sorted(session.scalars(select(node.node_id).where(
+        in_graph(node, taxonomy), node.activity_id.is_not(None), node.activity_id.not_in(kept))))
+    if removed:
+        edge, entry = ThemeGraphEdgeModel, ThemeKnowledgeEntryModel
+        session.execute(delete(edge).where(
+            in_graph(edge, taxonomy), or_(edge.from_node_id.in_(removed), edge.to_node_id.in_(removed))))
+        session.execute(delete(entry).where(in_graph(entry, taxonomy), entry.node_id.in_(removed)))
+        session.execute(delete(node).where(in_graph(node, taxonomy), node.node_id.in_(removed)))
+    return removed
+
+
 def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
-    # shortcut: no copy-forward of an earlier version's graph and no removal of dropped activities yet (slice 3).
+    """Starts the graph: copies the highest earlier version's graph, else creates the theme node; then adds a node for
+    every activity that has none and removes the nodes of activities the taxonomy dropped."""
+    require_writable(taxonomy)
+    key = taxonomy.taxonomy_id
     with transaction() as session:
-        if session.get(ThemeGraphModel, (taxonomy.taxonomy_id, taxonomy.version)):
+        if session.get(ThemeGraphModel, (key, taxonomy.version)):
             raise Conflict("graph exists")
-        nodes, edges = _seed_rows(taxonomy, datetime.now(UTC))
-        session.add(ThemeGraphModel(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, created_by=created_by))
+        earlier = session.scalar(select(func.max(ThemeGraphModel.taxonomy_version)).where(
+            ThemeGraphModel.taxonomy_id == key, ThemeGraphModel.taxonomy_version < taxonomy.version))
+        session.add(ThemeGraphModel(taxonomy_id=key, taxonomy_version=taxonomy.version, created_by=created_by,
+                                    copied_from_version=earlier))
         session.flush()
-        session.add_all(nodes)
+        now, created = datetime.now(UTC), []
+        if earlier is None:
+            created = [_theme_node(taxonomy, now)]
+            session.add_all(created)
+            session.flush()
+        else:
+            for model in (ThemeGraphNodeModel, ThemeGraphEdgeModel, ThemeKnowledgeEntryModel):  # nodes first: foreign keys
+                _copy_rows(session, model, key, earlier, taxonomy.version)
+        theme_id = session.scalar(select(ThemeGraphNodeModel.node_id).where(
+            in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.kind == "Theme"))
+        has_node = set(session.scalars(select(ThemeGraphNodeModel.activity_id).where(
+            in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.status != "rejected")))
+        rows = [_activity_rows(taxonomy, a, theme_id, now) for a in taxonomy.theme.activities if a.activity_id not in has_node]
+        session.add_all([node for node, _ in rows])
         session.flush()
-        session.add_all(edges)
-        return InitResult(created_nodes=[n.node_id for n in nodes], removed_nodes=[], copied_from_version=None)
+        session.add_all([edge for _, edge in rows])
+        removed = _drop_removed_activities(session, taxonomy)
+        return InitResult(created_nodes=[n.node_id for n in created + [node for node, _ in rows]], removed_nodes=removed,
+                          copied_from_version=earlier)
 
 
 def _rows(session: Session, model, taxonomy: Taxonomy, order) -> list:
-    return list(session.scalars(select(model).where(_in_graph(model, taxonomy)).order_by(order)))
+    return list(session.scalars(select(model).where(in_graph(model, taxonomy)).order_by(order)))
 
 
 def read_graph(taxonomy: Taxonomy) -> Graph:
     with transaction() as session:
-        _require_graph(session, taxonomy)
+        require_graph(session, taxonomy)
         return Graph(
             taxonomy_id=taxonomy.taxonomy_id, version=taxonomy.version, taxonomy_status=taxonomy.status.value,
             nodes=[GraphNode.model_validate(n) for n in _rows(session, ThemeGraphNodeModel, taxonomy, ThemeGraphNodeModel.node_id)],
@@ -176,7 +228,7 @@ def _check_activity_id(session: Session, taxonomy: Taxonomy, activity_id: str) -
     if activity_id not in {a.activity_id for a in taxonomy.theme.activities}:
         raise Invalid(f"unknown activity_id {activity_id}")
     taken = session.scalar(select(ThemeGraphNodeModel.node_id).where(
-        _in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.activity_id == activity_id,
+        in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.activity_id == activity_id,
         ThemeGraphNodeModel.status != "rejected"))
     if taken:
         raise Invalid("activity node exists")
@@ -189,8 +241,9 @@ def _check_external_ids(body: NodeIn) -> None:
 
 
 def add_node(taxonomy: Taxonomy, body: NodeIn) -> GraphNode:
+    require_writable(taxonomy)
     with transaction() as session:
-        _require_graph(session, taxonomy)
+        require_graph(session, taxonomy)
         if body.kind == "Theme":
             raise Invalid("graph has a theme node")
         _check_external_ids(body)
@@ -210,15 +263,16 @@ def _end_node(session: Session, taxonomy: Taxonomy, node_id: str) -> ThemeGraphN
 
 
 def add_edge(taxonomy: Taxonomy, body: EdgeIn) -> GraphEdge:
+    require_writable(taxonomy)
     with transaction() as session:
-        _require_graph(session, taxonomy)
+        require_graph(session, taxonomy)
         _check_relation(body.relation)
         start, end = _end_node(session, taxonomy, body.from_node_id), _end_node(session, taxonomy, body.to_node_id)
         if start.node_id == end.node_id:
             raise Invalid("self loop")
         _check_kinds(body.relation, start.kind, end.kind)
         twin = session.scalar(select(ThemeGraphEdgeModel.edge_id).where(
-            _in_graph(ThemeGraphEdgeModel, taxonomy), ThemeGraphEdgeModel.relation == body.relation,
+            in_graph(ThemeGraphEdgeModel, taxonomy), ThemeGraphEdgeModel.relation == body.relation,
             ThemeGraphEdgeModel.from_node_id == start.node_id, ThemeGraphEdgeModel.to_node_id == end.node_id))
         if twin:
             raise Conflict("edge exists")

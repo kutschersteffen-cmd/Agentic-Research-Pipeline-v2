@@ -11,7 +11,19 @@ from arp.domains.rd_lab.theme_graph import (
     load_taxonomy,
     read_graph,
 )
-from arp.domains.rd_lab.theme_graph_models import EdgeIn, Graph, GraphEdge, GraphNode, InitResult, NodeIn
+from arp.domains.rd_lab.theme_graph_models import (
+    EdgeIn,
+    EntryIn,
+    Graph,
+    GraphEdge,
+    GraphEntry,
+    GraphNode,
+    InitResult,
+    NodeIn,
+    QueueItem,
+    ReviewIn,
+)
+from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -22,22 +34,29 @@ DOMAIN_NAME = "rd_lab"
 __all__ = [
     "DOMAIN_NAME",
     "EdgeIn",
+    "EntryIn",
     "Graph",
     "GraphEdge",
+    "GraphEntry",
     "GraphNode",
     "InitResult",
     "NodeIn",
+    "QueueItem",
     "RdLabRelationSource",
     "RdLabThemeSource",
+    "ReviewIn",
     "TaxonomyStore",
     "ThemeGraphError",
     "TopicStateStore",
     "add_edge",
+    "add_entry",
     "add_node",
     "create_theme_run",
     "execute_theme_run",
     "init_graph",
     "load_taxonomy",
     "read_graph",
+    "review_item",
+    "review_queue",
     "run_emerging_themes",
 ]
