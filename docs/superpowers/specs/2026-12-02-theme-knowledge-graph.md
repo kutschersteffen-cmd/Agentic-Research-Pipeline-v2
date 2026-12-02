@@ -2,12 +2,13 @@
 
 Status: Approved by the thread on 2026-12-02 after three spec-critic passes (all findings resolved); amended the same
 day at the owner's request ("Nimm es auf", 19:58 Berlin) with external ids on nodes and a Turtle export, AC-57 to
-AC-63. Basis: the owner's
+AC-63, and with an OWL RL and SHACL consistency check ("Dann als konsistenzprüfer", 20:50 Berlin), slice 7,
+AC-64 to AC-71. Basis: the owner's
 standing rule of 2026-11-28 23:37 Berlin, re-confirmed 2026-11-29 12:40 Berlin ("threads approve specs themselves after
 resolving all spec-critic findings").
 Slug: `theme-knowledge-graph`
 Risk: `risk:high` for slice 2 (new tables, Alembic revision); the other slices `risk:normal`.
-Size: L as a feature, delivered as six slices of size S (see `## Slices`).
+Size: L as a feature, delivered as seven slices of size S (see `## Slices`).
 Basis: the owner's draft "Semantic Activity Graph Design" (photos, 2026-12-02) and the review doc
 "Thematic Intelligence System: review and R&D Lab gaps" (https://claude.ai/artifact/VszHKW2QfvKLHtQa2qKec6), sections
 "Graph first", "Research once, store, reuse", "One basis for schemas and agents" and "Review of the Semantic Activity
@@ -48,6 +49,8 @@ semantic layer the agents read ("Damit dient es als input fuer schemas, als sema
    writes its results in this format.
 8. Export the approved graph as RDF Turtle (SKOS labels, OWL classes and properties) for RDF tools, with
    `--format turtle`; it needs the `rdf` extra.
+9. Run a consistency check on the approved graph (`arp theme-graph check`): an OWL RL reasoner plus SHACL rules report
+   cycles, mutual displacement, contradicting edges and unreachable nodes before the taxonomy is ratified.
 
 Next step up (phase 2 and later, not here): the schema generator reads activity nodes instead of the flat list, the
 pre-filter and extractor read node terms, R&D Lab shows the graph, and company-to-activity links (`PERFORMS`,
@@ -87,6 +90,8 @@ pre-filter and extractor read node terms, R&D Lab shows the graph, and company-t
 - G8. Linked-data ready: nodes carry external ids (Wikidata, EuroVoc, ECLASS, ConceptNet, BONSAI) and CPA codes, and the
   approved graph exports as RDF Turtle (SKOS labels, one OWL class per node kind, one property per relation) for RDF
   tools. Phase 2 fills these ids from Wikidata, CPA/NACE and EuroVoc.
+- G9. A reasoner checks the approved graph for consistency (cycles, mutual displacement, contradicting edges,
+  unreachable nodes); it reports, it never adds or changes graph content.
 
 ## Non-goals
 
@@ -97,8 +102,9 @@ pre-filter and extractor read node terms, R&D Lab shows the graph, and company-t
 - Numeric relevance, path relevance or any combined exposure score.
 - Changing how taxonomies are created, versioned or ratified.
 - Neo4j or an RDF triple store. The graph lives in Postgres only; Turtle is an export, not a second store.
-- Turtle import, a SPARQL endpoint, an OWL reasoner or property-chain inference. Distance and pathways stay computed
-  by the server (slices 4 and 5).
+- Turtle import, a SPARQL endpoint, or reasoner inferences stored or served as graph content. The reasoner of slice 7
+  only checks; distance and pathways stay computed by the server (slices 4 and 5).
+- Blocking ratification on a failed check (ratification is unchanged; the check is run by hand or by an agent).
 
 ## Anti-goals (must stay true)
 
@@ -302,8 +308,8 @@ unchanged.
   has a non-rejected node fails with `activity node exists`. On success it prints `imported <n> nodes, <m> edges, <k> entries` and exits 0.
   A file whose `format` is not `arp-theme-graph/1` exits 1 with `unsupported format`.
 - `arp theme-graph export <taxonomy_id> <version> --format turtle --out <file>` (`--format` is `json` by default)
-  writes RDF Turtle of the approved graph with `rdflib`, a new optional extra `rdf = ["rdflib>=7.1,<8"]` that is also
-  part of `all`. Without it the command exits 1 with `turtle export needs the rdf extra: pip install "arp[rdf]"`; with
+  writes RDF Turtle of the approved graph with `rdflib`, a new optional extra `rdf = ["rdflib>=7.3,<8", "pyshacl>=0.40,<0.41"]`
+  (pyshacl brings `owlrl`) that is also part of `all`. Without it the command exits 1 with `turtle export needs the rdf extra: pip install "arp[rdf]"`; with
   no graph it exits 1 with `no graph`. Content:
   - Prefixes `arp: <urn:arp:ontology:>` and `g: <urn:arp:theme-graph:<taxonomy_id>:<version>:>`, plus `rdf`, `rdfs`,
     `owl`, `skos`. Every literal is plain (no datatype, no language tag) except the per-translation `prefLabel`s.
@@ -317,6 +323,32 @@ unchanged.
   - Every `approved` edge whose two nodes are approved: one triple `g:<from_node_id> arp:<RELATION> g:<to_node_id>`.
   - Nothing else: no proposed or rejected items, no edge attributes, sources, dates or knowledge entries (the JSON
     export stays the complete format).
+
+### Consistency check (slice 7)
+
+`arp theme-graph check <taxonomy_id> <version>` builds the slice 6 Turtle graph of the approved graph in memory and
+validates it with `pyshacl` (`inference="owlrl"`) against an ontology and shapes file in the repo,
+`backend/arp/domains/rd_lab/theme_graph_shapes.ttl`. The ontology part declares `COMPONENT_OF`, `INPUT_TO`,
+`PROCESSED_INTO` and `HAS_SUBTHEME` as `owl:TransitiveProperty` and `DISPLACED_BY` as `owl:AsymmetricProperty`; the
+SHACL part (SPARQL-based constraints allowed) holds the rules below. Findings come only from these four rules; OWL RL
+inconsistency messages are not printed. `cycle` and `unreachable` read the stored edges of the Turtle graph (every
+approved edge whose two nodes are approved, no effective-date filter); `contradiction` and `mutual` compare stored
+edges only, not inferred triples. Slice 7 adds `"arp.domains.rd_lab" = ["theme_graph_shapes.ttl"]` to
+`[tool.setuptools.package-data]` in `backend/pyproject.toml`. The check never writes to the graph or the database.
+
+| Rule | Severity | Finds | Output line |
+|---|---|---|---|
+| `cycle` | violation | nodes that reach themselves over one or more edges of one relation of `COMPONENT_OF`, `INPUT_TO`, `PROCESSED_INTO`, `HAS_SUBTHEME` | `violation cycle <RELATION> <ids>`, one line per strongly connected set of nodes over that relation, listing all of its nodes |
+| `mutual` | violation | `A DISPLACED_BY B` and `B DISPLACED_BY A` | `violation mutual DISPLACED_BY <ids>` |
+| `contradiction` | violation | two nodes joined (either direction) by a negative-family edge (`SUBSTITUTES_FOR`, `DISPLACED_BY`) and by a physical or structural edge | `violation contradiction <negative relation> <other relation> <ids>` |
+| `unreachable` | warning | a node with no distance under the slice 4 rule computed over the stored edges above, and with no negative-family edge, in either direction, joining it to a node that has a distance | `warning unreachable <id>` |
+
+`<ids>` are node ids, sorted and joined with `, `. Each finding line is printed once (duplicates removed), lines sorted
+by text, then a last line `checked <n> nodes, <m> edges; violations: <v>; warnings: <w>`, where `<n>` and `<m>` count
+the approved nodes and edges of the Turtle graph before inference and `<v>`, `<w>` count the printed violation and
+warning lines. Exit 0 when `v=0` (warnings alone keep exit 0), exit 1 when `v>0`. The command first checks that
+`pyshacl` imports (else exit 1 with `consistency check needs the rdf extra: pip install "arp[rdf]"`), then loads the
+graph (exit 1 with `no graph` when there is none).
 
 ## Glossary and decisions
 
@@ -347,6 +379,7 @@ no UI.
 | 4 | `query_theme_graph` with distance and path | AC-24 to AC-28, AC-48, AC-49, AC-53, AC-56 | normal |
 | 5 | Pathways on `query_themes` | AC-29, AC-31, AC-32, AC-51, AC-54, AC-55 | normal |
 | 6 | Export and import CLI, Turtle export, `rdf` extra | AC-33 to AC-36, AC-59, AC-60, AC-62, AC-63 | normal |
+| 7 | Consistency check (`arp theme-graph check`, shapes file) | AC-64 to AC-71 | normal |
 
 ## Acceptance
 
@@ -439,6 +472,14 @@ with reason `out of scope`. That is 11 nodes and 10 edges. Then taxonomy v1 is r
 | AC-60 | ELEC-G built with P1 proposed with `external_ids:[{scheme:"wikidata", id:"Q12345"}, {scheme:"eurovoc", id:"4146"}]` and `industry_codes:[{scheme:"CPA", code:"29.10"}]` | same call | P1's IRI has exactly one `skos:exactMatch`, `<http://www.wikidata.org/entity/Q12345>`, and `skos:notation` plain literals `"CPA:29.10"` and `"eurovoc:4146"` | holdout |
 | AC-62 | ELEC-G | the AC-59 call | exactly 6 subjects have `rdf:type owl:Class`: `urn:arp:ontology:` + `Theme`, `SubTheme`, `BusinessActivity`, `ProductTechnology`, `InputMaterial`, `Application`; exactly 14 subjects have `rdf:type owl:ObjectProperty`, the 14 V1 relations | holdout |
 | AC-63 | `rdflib` not importable (its import patched to fail), ELEC-G | `arp theme-graph export tax_elec 1 --format turtle --out g.ttl` | exit 1; output contains `turtle export needs the rdf extra: pip install "arp[rdf]"`; no `g.ttl` written | unit |
+| AC-64 | ELEC-G | `arp theme-graph check tax_elec 1` | exit 0; output is exactly one line, `checked 8 nodes, 8 edges; violations: 0; warnings: 0` | holdout |
+| AC-65 | ELEC-G built with an extra `COMPONENT_OF` P1→P2 approved before the ratify step | `arp theme-graph check tax_elec 1` | exit 1; output has `violation cycle COMPONENT_OF <P1 and P2 ids>` and last line `checked 8 nodes, 9 edges; violations: 1; warnings: 0` | holdout |
+| AC-66 | ELEC-G built with an extra `DISPLACED_BY` P1→P3 approved before the ratify step | same call | exit 1; output has `violation mutual DISPLACED_BY <P1 and P3 ids>` and last line `checked 8 nodes, 9 edges; violations: 1; warnings: 0` | holdout |
+| AC-67 | ELEC-G built with an extra `SUBSTITUTES_FOR` P2→P1 approved before the ratify step | same call | exit 1; output has `violation contradiction SUBSTITUTES_FOR COMPONENT_OF <P1 and P2 ids>` and last line `checked 8 nodes, 9 edges; violations: 1; warnings: 0` | holdout |
+| AC-68 | ELEC-G built with an extra InputMaterial `M4` (Copper wire), no edges, approved before the ratify step | same call | exit 0; output is exactly `warning unreachable <M4 id>` and `checked 9 nodes, 8 edges; violations: 0; warnings: 1`; P3 is not reported | holdout |
+| AC-69 | ELEC, no graph for v1 | `arp theme-graph check tax_elec 1` | exit 1; output contains `no graph` | holdout |
+| AC-70 | `pyshacl` not importable (its import patched to fail), ELEC with no graph for v1 | `arp theme-graph check tax_elec 1` | exit 1; output contains `consistency check needs the rdf extra: pip install "arp[rdf]"` and not `no graph` | unit |
+| AC-71 | AC-65 | `arp theme-graph export tax_elec 1 --out a.json`, then `arp theme-graph check tax_elec 1`, then `arp theme-graph export tax_elec 1 --out b.json` | `a.json` and `b.json` are byte-identical | holdout |
 
 Must not change: AC-5 (existing ontology entries), AC-51 (existing `query_themes` exposure fields), AC-52
 (`traverse_relations`).
