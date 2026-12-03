@@ -45,17 +45,22 @@ _ITEMS = {
 _RESULT_STATUS = {"approve": "approved", "reject": "rejected"}
 
 
+def insert_entry(session: Session, taxonomy: Taxonomy, body: EntryIn) -> ThemeKnowledgeEntryModel:
+    """The checks and the row of an entry proposal, inside the caller's transaction (also used by the JSON import)."""
+    _check_entry_target(session, taxonomy, body)
+    entry = ThemeKnowledgeEntryModel(
+        entry_id=new_id("tgk"), taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version,
+        status="proposed", proposed_at=datetime.now(UTC), **body.model_dump())
+    session.add(entry)
+    session.flush()
+    return entry
+
+
 def add_entry(taxonomy: Taxonomy, body: EntryIn) -> GraphEntry:
     require_writable(taxonomy)
     with transaction() as session:
         require_graph(session, taxonomy)
-        _check_entry_target(session, taxonomy, body)
-        entry = ThemeKnowledgeEntryModel(
-            entry_id=new_id("tgk"), taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version,
-            status="proposed", proposed_at=datetime.now(UTC), **body.model_dump())
-        session.add(entry)
-        session.flush()
-        return GraphEntry.model_validate(entry)
+        return GraphEntry.model_validate(insert_entry(session, taxonomy, body))
 
 
 def _check_entry_target(session: Session, taxonomy: Taxonomy, body: EntryIn) -> None:
