@@ -169,11 +169,32 @@ def test_without_a_value_chain_the_activities_are_anchored_on_the_sample_sectors
     sample = Path(theme_catalog_draft.__file__).parents[2] / "research/indirect_exposure/sample_data/nodes.csv"
     sectors = {row["sector"] for row in csv.DictReader(sample.open(encoding="utf-8"))}
     sector = next(s for s in sorted(sectors) if "(" not in s)  # nodes.csv also holds suffixed names the anchor list lacks
-    standins("_AnchoredActivityDraftList", {"output": activities(1, sector=sector)})
+    outside = "Not an industry of the reference list"
+    two = activities(2, sector=sector)
+    two["activities"][1]["core_sectors"] = [sector, outside]
+    standins("_AnchoredActivityDraftList", {"output": two})
     run("import", csv="A,,S,,\n")
     run("draft", "--limit", "1")
     (taxonomy,) = TaxonomyStore(dsn=pg).list_all()
-    assert {s for a in taxonomy.theme.activities for s in a.core_sectors} == {sector} <= sectors
+    assert [a.core_sectors for a in taxonomy.theme.activities] == [[sector], [sector]]  # the entry outside the list is dropped
+    assert {sector} <= sectors
+
+
+def test_a_candidate_merged_while_it_drafts_stays_merged_ac22(run, standins, pg, monkeypatch):
+    standins("_AnchoredActivityDraftList", {"output": activities(2)})
+    run("import", csv="A,,S,,\n")
+    real = theme_catalog_draft.draft_one
+
+    async def merged_meanwhile(record, drafter):
+        result = await real(record, drafter)
+        JsonDocumentRepo(pg, NAMESPACE).update(record["candidate_id"], lambda s: {**s, "status": "merged", "merged_into": "tc_other"})
+        return result
+
+    monkeypatch.setattr(theme_catalog_draft, "draft_one", merged_meanwhile)
+    run("draft", "--limit", "1")
+    (cid,) = ids_in_list_order(run)
+    record = JsonDocumentRepo(pg, NAMESPACE).get(cid)
+    assert (record["status"], record["merged_into"]) == ("merged", "tc_other") and record["taxonomy_id"].startswith("tax_")
 
 
 def test_llm_draft_method_is_recorded_ac29(run, standins, pg):

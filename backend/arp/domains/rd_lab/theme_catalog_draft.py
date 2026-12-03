@@ -2,7 +2,7 @@
 
 Owns `arp theme-catalog draft`: which candidates a batch takes, building one theme, saving the taxonomy, starting its
 graph and writing the outcome back to the candidate record. The record is changed with `update` (only the draft's own
-fields), so an `import` or `merge` that ran meanwhile is kept.
+fields), so an `import` that ran meanwhile is kept, and a candidate merged meanwhile stays `merged`.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.domains.rd_lab.theme_catalog import CANDIDATE, DRAFTED, FAILED, NAMESPACE, CatalogError, load_records, sort_key
+from arp.domains.rd_lab.theme_catalog import CANDIDATE, DRAFTED, FAILED, MERGED, NAMESPACE, CatalogError, load_records, sort_key
 from arp.domains.rd_lab.theme_graph import GraphExists, init_graph
 from arp.llm.factory import build_llm_client
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
@@ -98,26 +98,35 @@ async def draft_one(record: dict, drafter: Drafter) -> tuple[dict, str]:
     return {"status": DRAFTED, "error": None, "taxonomy_id": taxonomy.taxonomy_id}, line
 
 
+def keep_merged(updated: dict, stored: dict) -> dict:
+    """A candidate merged away while it was drafting stays merged; it keeps the taxonomy the draft made."""
+    return {**updated, "status": MERGED} if stored["status"] == MERGED else updated
+
+
 async def draft_batch(dsn: str, drafter: Drafter, picked: list[dict], say: Callable[[str], None]) -> int:
     """Drafts the `picked` candidates, saying one line each; returns how many were drafted."""
     repo = JsonDocumentRepo(dsn, NAMESPACE)
     drafted = 0
     for record in picked:
         changes, line = await draft_one(record, drafter)
-        repo.update(record["candidate_id"], lambda stored, changes=changes: {**stored, **changes})
+        repo.update(record["candidate_id"], lambda stored, changes=changes: keep_merged({**stored, **changes}, stored))
         drafted += changes["status"] == DRAFTED
         say(line)
     return drafted
 
 
-def run_draft(dsn: str, store: TaxonomyStore, settings: Settings, method: DerivationMethod,
-              limit: int, retry_failed: bool, say: Callable[[str], None]) -> None:
+def make_drafter(store: TaxonomyStore, settings: Settings, method: DerivationMethod) -> Callable[[], Drafter]:
+    """A call that builds the Drafter; `run_draft` makes it only once a candidate is picked (model client, anchor list)."""
+    return lambda: Drafter(store, theme_builder(method, settings), method)
+
+
+def run_draft(dsn: str, make: Callable[[], Drafter], limit: int, retry_failed: bool, say: Callable[[str], None]) -> None:
     """The CLI entry: checks `limit`, picks the candidates, drafts them on one event loop and says the summary."""
     if not 1 <= limit <= MAX_LIMIT:
         raise CatalogError(f"limit must be 1..{MAX_LIMIT}")
     picked = pick_candidates(load_records(dsn), limit, retry_failed)
     drafted = 0
     if picked:
-        drafted = asyncio.run(draft_batch(dsn, Drafter(store, theme_builder(method, settings), method), picked, say))
+        drafted = asyncio.run(draft_batch(dsn, make(), picked, say))
     left = sum(r["status"] == CANDIDATE for r in load_records(dsn).values())
     say(f"drafted {drafted}, failed {len(picked) - drafted}, left {left}")

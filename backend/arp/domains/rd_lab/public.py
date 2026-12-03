@@ -22,6 +22,7 @@ from arp.domains.rd_lab.theme_catalog_draft import (
     DRAFT_METHODS as CATALOG_DRAFT_METHODS,
 )
 from arp.domains.rd_lab.theme_catalog_draft import (
+    make_drafter,
     run_draft,
 )
 from arp.domains.rd_lab.theme_graph import (
@@ -91,6 +92,7 @@ __all__ = [
     "init_graph",
     "list_lines",
     "load_records",
+    "make_drafter",
     "load_taxonomy",
     "parse_csv",
     "radar_rows",

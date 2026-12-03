@@ -80,8 +80,7 @@ def draft_candidates(
     """Draft candidates into draft taxonomies with theme graphs; one failing candidate does not stop the rest."""
     settings = get_settings()
     try:
-        rd_lab.run_draft(
-            require_dsn(settings), _taxonomy_store(), settings, DerivationMethod(method.value), limit, retry_failed, typer.echo
-        )
+        make = rd_lab.make_drafter(_taxonomy_store(), settings, DerivationMethod(method.value))
+        rd_lab.run_draft(require_dsn(settings), make, limit, retry_failed, typer.echo)
     except rd_lab.CatalogError as e:
         raise _fail(str(e)) from e
