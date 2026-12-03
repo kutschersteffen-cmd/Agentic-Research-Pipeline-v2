@@ -18,6 +18,12 @@ from arp.domains.rd_lab.theme_catalog import (
 from arp.domains.rd_lab.theme_catalog import (
     Row as CatalogRow,
 )
+from arp.domains.rd_lab.theme_catalog_draft import (
+    DRAFT_METHODS as CATALOG_DRAFT_METHODS,
+)
+from arp.domains.rd_lab.theme_catalog_draft import (
+    run_draft,
+)
 from arp.domains.rd_lab.theme_graph import (
     ThemeGraphError,
     add_edge,
@@ -51,6 +57,7 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "CATALOG_DRAFT_METHODS",
     "CATALOG_STATUSES",
     "DOMAIN_NAME",
     "CatalogError",
@@ -90,6 +97,7 @@ __all__ = [
     "read_graph",
     "review_item",
     "review_queue",
+    "run_draft",
     "run_emerging_themes",
     "taxonomy_rows",
 ]
