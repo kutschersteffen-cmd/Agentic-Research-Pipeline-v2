@@ -156,7 +156,7 @@ It counts as "added to existing" whether or not the pair was new.
   `failed`, `error` = `str(exc)[:300]`, `taxonomy_id` = the created taxonomy's id if one was created, prints
   `failed <candidate_id>: <error>` with the same text. Last line `drafted <d>, failed <f>, left <r>` (`r` = candidates
   with status `candidate` afterwards). Exit 0 even when some fail.
-- `gaps`: `t` = the distinct `exiobase_sector` values of `exiobase_nace.csv`. Covered = those equal (exact string) to a
+- `gaps`: `t` = the distinct `exiobase_sector` values of `exiobase_nace.csv`. Covered = those equal, after removing a trailing ` (NN)` suffix from both sides as `sector_name` does, to a
   `core_sectors` entry of an activity in the latest version of any taxonomy in the store; other `core_sectors` names are
   ignored. One line per uncovered sector, sorted: `<sector>  NACE <nace2 codes, comma-separated, sorted, distinct>`;
   last line `covered <c> of <t> sectors` with `c = t − uncovered lines`. Exit 0.

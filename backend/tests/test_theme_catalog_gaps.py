@@ -4,7 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli import app
-from arp.core.nace import exiobase_sector_codes
+from arp.core.nace import exiobase_sector_codes, sector_name
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -55,3 +55,11 @@ def test_only_the_latest_version_counts(store):
     lines = _gaps()
     assert any(line.startswith(S1) for line in lines)
     assert not any(line.startswith(S2) for line in lines)
+
+
+def test_suffix_free_name_covers_a_suffixed_sector(store):
+    suffixed = next(s for s in SECTORS if sector_name(s) != s)
+    store.create("T", _theme(sector_name(suffixed)), DerivationMethod.MANUAL)
+    lines = _gaps()
+    assert not any(line.startswith(suffixed) for line in lines)
+    assert lines[-1] == f"covered 1 of {len(SECTORS)} sectors"
