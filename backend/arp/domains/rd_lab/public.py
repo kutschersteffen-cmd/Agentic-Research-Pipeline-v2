@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
+from arp.domains.rd_lab.theme_catalog import sector_gaps
 from arp.domains.rd_lab.theme_graph import (
     ThemeGraphError,
     add_edge,
@@ -68,4 +69,5 @@ __all__ = [
     "review_item",
     "review_queue",
     "run_emerging_themes",
+    "sector_gaps",
 ]

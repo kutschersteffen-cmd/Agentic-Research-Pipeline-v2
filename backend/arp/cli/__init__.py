@@ -29,6 +29,7 @@ from arp.cli.showcase import showcase_app
 from arp.cli.stewardship import stewardship_app
 from arp.cli.taxonomy import taxonomy_app
 from arp.cli.theme import theme_app
+from arp.cli.theme_catalog import theme_catalog_app
 from arp.cli.theme_graph import theme_graph_app
 from arp.cli.transition_alignment import transition_alignment_app
 from arp.cli.transition_barrier import transition_barrier_app
@@ -111,6 +112,7 @@ def preflight_cmd(base_url: str = typer.Option("http://127.0.0.1:8000", help="Wh
 
 
 app.add_typer(theme_app, name="theme")
+app.add_typer(theme_catalog_app, name="theme-catalog")
 app.add_typer(theme_graph_app, name="theme-graph")
 app.add_typer(authority_library_app, name="authority-library")
 app.add_typer(taxonomy_app, name="taxonomy")
