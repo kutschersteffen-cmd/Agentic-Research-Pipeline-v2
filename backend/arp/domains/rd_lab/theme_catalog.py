@@ -58,6 +58,16 @@ def sort_key(record: dict) -> tuple[str, str]:
     return normalise(record["name"]), record["candidate_id"]
 
 
+def _row_problem(name: str, source: str, wikidata: str) -> str | None:
+    if not name:
+        return "missing name"
+    if not source:
+        return "missing source"
+    if wikidata and not _WIKIDATA_ID.match(wikidata):
+        return "bad wikidata id"
+    return None
+
+
 def parse_csv(text: str) -> list[Row]:
     """The rows of a catalog CSV; the first bad row raises `CatalogError("row <k>: <reason>")`."""
     reader = csv.reader(io.StringIO(text))
@@ -66,14 +76,8 @@ def parse_csv(text: str) -> list[Row]:
     rows = []
     for k, cells in enumerate((c for c in reader if c), start=1):  # blank lines are not rows
         name, description, source, url, wikidata = (c.strip() for c in (cells + [""] * 5)[:5])
-        reason = (
-            "missing name" if not name
-            else "missing source" if not source
-            else "bad wikidata id" if wikidata and not _WIKIDATA_ID.match(wikidata)
-            else None
-        )
-        if reason:
-            raise CatalogError(f"row {k}: {reason}")
+        if problem := _row_problem(name, source, wikidata):
+            raise CatalogError(f"row {k}: {problem}")
         rows.append(Row(name, source, url, description, wikidata or None))
     return rows
 
@@ -100,12 +104,9 @@ class Catalog:
 
     def add(self, row: Row) -> bool:
         """Applies one row; True when it made a new candidate."""
-        record = self._find(row)
-        is_new = record is None
-        if record is None:
-            record = self._create(row)
-        self._merge_row(record, row)
-        return is_new
+        existing = self._find(row)
+        self._merge_row(existing or self._create(row), row)
+        return existing is None
 
     def _find(self, row: Row) -> dict | None:
         """The candidate a row belongs to (a merged one hands it on to its `merged_into`), or None."""
@@ -149,9 +150,9 @@ def load_records(dsn: str) -> dict[str, dict]:
 
 def import_rows(dsn: str, rows: list[Row]) -> ImportResult:
     """Matches every row against the catalog in memory, then writes the changed candidates."""
-    catalog = Catalog(load_records(dsn))
-    new = sum(catalog.add(row) for row in rows)
     repo = JsonDocumentRepo(dsn, NAMESPACE)
+    catalog = Catalog(dict(repo.list_items()))
+    new = sum(catalog.add(row) for row in rows)
     for cid in sorted(catalog.dirty):
         repo.put(cid, catalog.records[cid])
     return ImportResult(new=new, added=len(rows) - new)
