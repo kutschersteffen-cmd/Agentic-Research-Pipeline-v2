@@ -41,7 +41,10 @@ def export_graph(
             text = json.dumps(rd_lab.export_json(taxonomy), indent=2, ensure_ascii=False) + "\n"
     except rd_lab.ThemeGraphError as e:
         raise _fail(str(e)) from e
-    out.write_text(text, encoding="utf-8")
+    try:
+        out.write_text(text, encoding="utf-8")
+    except OSError as e:
+        raise _fail(f"cannot write {out}: {e}") from e
 
 
 @theme_graph_app.command("import")
@@ -53,6 +56,6 @@ def import_graph(taxonomy_id: str, version: int, file: Path) -> None:
         counts = rd_lab.import_json(taxonomy, data, created_by="cli")
     except rd_lab.ThemeGraphError as e:
         raise _fail(str(e)) from e
-    except (OSError, ValueError, KeyError, TypeError) as e:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         raise _fail(f"cannot import {file}: {e}") from e
     typer.echo(f"imported {counts.nodes} nodes, {counts.edges} edges, {counts.entries} entries")
