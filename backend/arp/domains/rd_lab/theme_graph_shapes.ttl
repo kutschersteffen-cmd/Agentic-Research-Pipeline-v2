@@ -6,13 +6,10 @@
 
 @prefix arp:  <urn:arp:ontology:> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
-@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-
-# --- Ontology -------------------------------------------------------------------------------------------------------
 
 arp:COMPONENT_OF  a owl:TransitiveProperty .
 arp:INPUT_TO      a owl:TransitiveProperty .
@@ -22,8 +19,8 @@ arp:DISPLACED_BY  a owl:AsymmetricProperty .
 
 # Every relation outside the negative family links two nodes for the distance rule; the negative family has its own
 # super-property. Only these two helper properties are inferred from them.
-arp:links rdf:type owl:ObjectProperty .
-arp:negativeLink rdf:type owl:ObjectProperty .
+arp:links a owl:ObjectProperty .
+arp:negativeLink a owl:ObjectProperty .
 arp:HAS_SUBTHEME rdfs:subPropertyOf arp:links .
 arp:INCLUDES_ACTIVITY rdfs:subPropertyOf arp:links .
 arp:PRODUCES rdfs:subPropertyOf arp:links .
@@ -39,8 +36,7 @@ arp:DRIVES_DEMAND_FOR rdfs:subPropertyOf arp:links .
 arp:SUBSTITUTES_FOR rdfs:subPropertyOf arp:negativeLink .
 arp:DISPLACED_BY rdfs:subPropertyOf arp:negativeLink .
 
-# --- Rules (the violations share one shape; the prefixes of every query are declared on it) ----------------------------------------------------------------------------------------------------------
-
+# The three violation rules share one shape, which also declares the prefixes that ReachabilityShape reuses.
 arp:ConceptShape
     a sh:NodeShape ;
     sh:targetClass skos:Concept ;

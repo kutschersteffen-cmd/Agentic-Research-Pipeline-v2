@@ -34,9 +34,17 @@ def _import_extras():
     return pyshacl, rdflib
 
 
+def _only_inferred(rule: str, focus, value, stored: set, ontology) -> bool:
+    """True for a `contradiction` that rests on an edge OWL RL inferred: both of its edges must be stored ones."""
+    if not rule.startswith("contradiction"):
+        return False
+    return any((focus, ontology[r], value) not in stored and (value, ontology[r], focus) not in stored
+               for r in rule.split()[1:])
+
+
 def _findings(rdflib, results, stored: set, node_prefix: str) -> list[str]:
-    """The sorted, de-duplicated finding lines of a SHACL result graph. `stored` holds the triples as written, before
-    inference: a `contradiction` only counts when both of its edges are among them."""
+    """The sorted, de-duplicated finding lines of a SHACL result graph; `stored` holds the triples as written, before
+    inference."""
     shacl = rdflib.Namespace(SH)
     ontology = rdflib.Namespace(ONTOLOGY_NS)
     members: dict[tuple[str, str, object], set] = defaultdict(set)  # (severity, rule, focus) -> node ids of the line
@@ -45,10 +53,8 @@ def _findings(rdflib, results, stored: set, node_prefix: str) -> list[str]:
         value = results.value(result, shacl.value)
         severity = "violation" if results.value(result, shacl.resultSeverity) == shacl.Violation else "warning"
         rule = str(results.value(result, shacl.resultMessage))
-        relations = rule.split()[1:] if rule.startswith("contradiction") else []
-        if any((focus, ontology[r], value) not in stored and (value, ontology[r], focus) not in stored
-               for r in relations):
-            continue  # OWL RL inferred one of the two edges; it is not a stored one
+        if _only_inferred(rule, focus, value, stored, ontology):
+            continue
         members[severity, rule, focus] |= {focus} if value is None else {focus, value}
     return sorted({f"{severity} {rule} {', '.join(sorted(str(n).removeprefix(node_prefix) for n in nodes))}"
                    for (severity, rule, _focus), nodes in members.items()})
