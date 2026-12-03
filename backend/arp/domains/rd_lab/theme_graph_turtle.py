@@ -67,12 +67,12 @@ def build_rdf_graph(graph: Graph):
         g.add((ARP[kind], rdflib.RDF.type, rdflib.OWL.Class))
     for relation in (r for r, pairs in OPEN_PAIRS.items() if pairs):
         g.add((ARP[relation], rdflib.RDF.type, rdflib.OWL.ObjectProperty))
-    approved = {n.node_id for n in graph.nodes if n.status == "approved"}
-    for node in graph.nodes:
-        if node.node_id in approved:
-            _describe_node(g, rdflib, node, G[node.node_id])
+    approved_nodes = [n for n in graph.nodes if n.status == "approved"]
+    for node in approved_nodes:
+        _describe_node(g, rdflib, node, G[node.node_id])
+    approved_ids = {n.node_id for n in approved_nodes}
     for edge in graph.edges:
-        if edge.status == "approved" and {edge.from_node_id, edge.to_node_id} <= approved:
+        if edge.status == "approved" and {edge.from_node_id, edge.to_node_id} <= approved_ids:
             g.add((G[edge.from_node_id], ARP[edge.relation], G[edge.to_node_id]))
     return g
 

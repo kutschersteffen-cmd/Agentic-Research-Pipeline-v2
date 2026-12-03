@@ -76,9 +76,12 @@ def _import_nodes(session: Session, taxonomy: Taxonomy, nodes: list[dict]) -> tu
 
 
 def _repoint(new_ids: dict[str, str], node_id: str | None) -> str | None:
-    if node_id is not None and node_id not in new_ids:
+    """The new id of a file node id (None stays None); a node the file does not define is an error."""
+    if node_id is None:
+        return None
+    if node_id not in new_ids:
         raise Invalid("unknown node")
-    return None if node_id is None else new_ids[node_id]
+    return new_ids[node_id]
 
 
 def import_json(taxonomy: Taxonomy, data: dict, created_by: str) -> ImportCounts:
