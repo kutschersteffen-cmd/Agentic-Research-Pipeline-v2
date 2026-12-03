@@ -82,9 +82,15 @@ graph = [
 embeddings = [
     "fastembed>=0.9,<1.0",
 ]
+# Theme knowledge graph (arp/domains/rd_lab/theme_graph_turtle.py): Turtle export, and the consistency check's
+# OWL RL + SHACL validation (pyshacl brings owlrl).
+rdf = [
+    "rdflib>=7.3,<8",
+    "pyshacl>=0.40,<0.41",
+]
 # Convenience bundle installing all standard optional feature stacks (excluding GPU/PyTorch models).
 all = [
-    "arp[parsing,reporting,graph,embeddings]",
+    "arp[parsing,reporting,graph,embeddings,rdf]",
 ]
 # Emerging Themes Scanner (arp/emerging_themes/): embedding-based
 # clustering with lineage tracking across an entire investment universe's

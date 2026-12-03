@@ -67,18 +67,18 @@ def _open_pairs() -> dict[str, set[tuple[str, str]]]:
     return pairs
 
 
-_OPEN_PAIRS = _open_pairs()
+OPEN_PAIRS = _open_pairs()
 
 
 def _check_relation(relation: str) -> None:
-    if relation not in _OPEN_PAIRS:
+    if relation not in OPEN_PAIRS:
         raise Invalid("unknown relation")
-    if not _OPEN_PAIRS[relation]:
+    if not OPEN_PAIRS[relation]:
         raise Invalid(f"relation {relation} is not in V1")
 
 
 def _check_kinds(relation: str, from_kind: str, to_kind: str) -> None:
-    if (from_kind, to_kind) not in _OPEN_PAIRS[relation]:
+    if (from_kind, to_kind) not in OPEN_PAIRS[relation]:
         raise Invalid(f"{relation} does not allow {from_kind} -> {to_kind}")
 
 
@@ -245,19 +245,24 @@ def _check_external_ids(body: NodeIn) -> None:
         raise Invalid("duplicate external id")
 
 
+def insert_node(session: Session, taxonomy: Taxonomy, body: NodeIn) -> ThemeGraphNodeModel:
+    """The checks and the row of a node proposal, inside the caller's transaction (also used by the JSON import)."""
+    _check_external_ids(body)
+    if body.activity_id is not None:
+        _check_activity_id(session, taxonomy, body.activity_id)
+    node = ThemeGraphNodeModel(node_id=new_id("tgn"), **_proposal_columns(taxonomy), **body.model_dump())
+    session.add(node)
+    session.flush()
+    return node
+
+
 def add_node(taxonomy: Taxonomy, body: NodeIn) -> GraphNode:
     require_writable(taxonomy)
     with transaction() as session:
         require_graph(session, taxonomy)
         if body.kind == "Theme":
             raise Invalid("graph has a theme node")
-        _check_external_ids(body)
-        if body.activity_id is not None:
-            _check_activity_id(session, taxonomy, body.activity_id)
-        node = ThemeGraphNodeModel(node_id=new_id("tgn"), **_proposal_columns(taxonomy), **body.model_dump())
-        session.add(node)
-        session.flush()
-        return GraphNode.model_validate(node)
+        return GraphNode.model_validate(insert_node(session, taxonomy, body))
 
 
 def _end_node(session: Session, taxonomy: Taxonomy, node_id: str) -> ThemeGraphNodeModel:
@@ -267,21 +272,26 @@ def _end_node(session: Session, taxonomy: Taxonomy, node_id: str) -> ThemeGraphN
     return node
 
 
+def insert_edge(session: Session, taxonomy: Taxonomy, body: EdgeIn) -> ThemeGraphEdgeModel:
+    """The checks and the row of an edge proposal, inside the caller's transaction (also used by the JSON import)."""
+    _check_relation(body.relation)
+    start, end = _end_node(session, taxonomy, body.from_node_id), _end_node(session, taxonomy, body.to_node_id)
+    if start.node_id == end.node_id:
+        raise Invalid("self loop")
+    _check_kinds(body.relation, start.kind, end.kind)
+    twin = session.scalar(select(ThemeGraphEdgeModel.edge_id).where(
+        in_graph(ThemeGraphEdgeModel, taxonomy), ThemeGraphEdgeModel.relation == body.relation,
+        ThemeGraphEdgeModel.from_node_id == start.node_id, ThemeGraphEdgeModel.to_node_id == end.node_id))
+    if twin:
+        raise Conflict("edge exists")
+    edge = ThemeGraphEdgeModel(edge_id=new_id("tge"), **_proposal_columns(taxonomy), **body.model_dump())
+    session.add(edge)
+    session.flush()
+    return edge
+
+
 def add_edge(taxonomy: Taxonomy, body: EdgeIn) -> GraphEdge:
     require_writable(taxonomy)
     with transaction() as session:
         require_graph(session, taxonomy)
-        _check_relation(body.relation)
-        start, end = _end_node(session, taxonomy, body.from_node_id), _end_node(session, taxonomy, body.to_node_id)
-        if start.node_id == end.node_id:
-            raise Invalid("self loop")
-        _check_kinds(body.relation, start.kind, end.kind)
-        twin = session.scalar(select(ThemeGraphEdgeModel.edge_id).where(
-            in_graph(ThemeGraphEdgeModel, taxonomy), ThemeGraphEdgeModel.relation == body.relation,
-            ThemeGraphEdgeModel.from_node_id == start.node_id, ThemeGraphEdgeModel.to_node_id == end.node_id))
-        if twin:
-            raise Conflict("edge exists")
-        edge = ThemeGraphEdgeModel(edge_id=new_id("tge"), **_proposal_columns(taxonomy), **body.model_dump())
-        session.add(edge)
-        session.flush()
-        return GraphEdge.model_validate(edge)
+        return GraphEdge.model_validate(insert_edge(session, taxonomy, body))

@@ -1,21 +1,26 @@
 """theme-knowledge-graph slices 2 and 3: `init`, read, propose, review, queue, entries, ratified lock, copy-forward
-(rows AC-6 to AC-23, AC-37 to AC-46, AC-50) and slice 4, the agent tool `query_theme_graph` (AC-24 to AC-28, AC-48,
-AC-49, AC-53, AC-56) and slice 5, pathways on `query_themes` (AC-29, AC-31, AC-32, AC-51, AC-54, AC-55).
+(rows AC-6 to AC-23, AC-37 to AC-46, AC-50), slice 4, the agent tool `query_theme_graph` (AC-24 to AC-28, AC-48,
+AC-49, AC-53, AC-56), slice 5, pathways on `query_themes` (AC-29, AC-31, AC-32, AC-51, AC-54, AC-55) and slice 6,
+the `arp theme-graph` export and import (AC-33 to AC-36, AC-59, AC-60, AC-62, AC-63).
 
 Real Postgres through the app's router, with the taxonomy fixture ELEC from the spec on a file-backed TaxonomyStore.
 """
 
 from __future__ import annotations
 
+import json
+import sys
 import threading
 import time
 
 import pytest
 from fastapi.testclient import TestClient
+from typer.testing import CliRunner
 
 from arp.api import deps
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
+from arp.cli.theme_graph import theme_graph_app
 from arp.config import get_settings
 from arp.db.models import Company
 from arp.db.postgres_models import ThemeGraphNodeModel
@@ -639,3 +644,171 @@ def test_an_activity_node_that_cannot_reach_the_theme_still_gets_a_pathway(clien
     _, [c], _ = themes(1, C_MATCHES)
     assert [(p["activity_id"], p["node_id"], p["distance"], p["path"]) for p in c["pathways"]] == [
         ("act_ev", ids["A"], None, [])]
+
+
+# --- slice 6: `arp theme-graph` export and import --------------------------------------------------------------------
+
+V1_RELATIONS = {"HAS_SUBTHEME", "INCLUDES_ACTIVITY", "PRODUCES", "PROVIDES_SERVICE", "USES_TECHNOLOGY", "INPUT_TO",
+                "COMPONENT_OF", "PROCESSED_INTO", "USED_IN", "ENABLES", "CONTRIBUTES_TO", "DRIVES_DEMAND_FOR",
+                "SUBSTITUTES_FOR", "DISPLACED_BY"}
+
+
+@pytest.fixture
+def cli(elec, monkeypatch, tmp_path):
+    """Runs `arp theme-graph <args>` on the test's taxonomy store; returns the result."""
+    store = app.dependency_overrides[deps.get_taxonomy_store]()
+    monkeypatch.setattr("arp.cli.theme_graph._taxonomy_store", lambda: store)
+    return lambda *args: CliRunner().invoke(theme_graph_app, [str(a) for a in args])
+
+
+def _v2(elec):
+    """Taxonomy version 2 (a draft) with the activities of version 1 and no graph."""
+    return _next_version(elec, app.dependency_overrides[deps.get_taxonomy_store]().get(elec, 1).theme.activities)
+
+
+def _export(cli, elec, out, *extra):
+    res = cli("export", elec, 1, "--out", out, *extra)
+    assert res.exit_code == 0, res.output
+    return out
+
+
+def test_export_writes_every_item_with_its_stored_status(client, elec, cli, tmp_path):  # AC-33
+    _build_elec_g(client, elec)
+    data = json.loads(_export(cli, elec, tmp_path / "g.json").read_text())
+    assert data["format"] == "arp-theme-graph/1" and (data["taxonomy_id"], data["version"]) == (elec, 1)
+    assert (len(data["nodes"]), len(data["edges"])) == (11, 10)
+    status = {n["name"]: n["status"] for n in data["nodes"]}
+    assert (status["Hydrogen truck"], status["Copper"]) == ("rejected", "proposed")
+    assert [n["node_id"] for n in data["nodes"]] == sorted(n["node_id"] for n in data["nodes"])
+
+
+def test_export_of_a_version_without_a_graph_says_no_graph(elec, cli, tmp_path):
+    res = cli("export", elec, 1, "--out", tmp_path / "g.json")
+    assert res.exit_code == 1 and "no graph" in res.output and not (tmp_path / "g.json").exists()
+
+
+def test_import_adds_everything_as_proposed_with_new_ids(client, elec, cli, tmp_path):  # AC-34
+    ids, edges = _build_elec_g(client, elec)
+    path = _export(cli, elec, tmp_path / "g.json")
+    _v2(elec)
+    res = cli("import", elec, 2, path)
+    assert (res.exit_code, res.output.strip()) == (0, "imported 11 nodes, 10 edges, 0 entries")
+    assert len(client.get(f"{_base(elec, 2)}/queue").json()) == 21
+    v2 = client.get(_base(elec, 2)).json()
+    assert not {n["node_id"] for n in v2["nodes"]} & set(ids.values())
+    assert not {e["edge_id"] for e in v2["edges"]} & set(edges.values())
+    assert {n["status"] for n in v2["nodes"]} == {"proposed"}
+
+
+def test_import_repoints_entries_to_the_new_node_ids(client, elec, cli, tmp_path):
+    ids, _ = _build_elec_g(client, elec, p4_entry=True)
+    path = _export(cli, elec, tmp_path / "g.json")
+    _v2(elec)
+    assert cli("import", elec, 2, path).output.strip() == "imported 11 nodes, 10 edges, 1 entries"
+    v2 = client.get(_base(elec, 2)).json()
+    hydrogen = next(n["node_id"] for n in v2["nodes"] if n["name"] == "Hydrogen truck")
+    assert [e["node_id"] for e in v2["entries"]] == [hydrogen] and hydrogen != ids["P4"]
+
+
+def test_a_bad_relation_writes_nothing(client, elec, cli, tmp_path):  # AC-35
+    _build_elec_g(client, elec)
+    path = _export(cli, elec, tmp_path / "g.json")
+    data = json.loads(path.read_text())
+    data["edges"][-1]["relation"] = "SELLS_TO"
+    path.write_text(json.dumps(data))
+    _v2(elec)
+    res = cli("import", elec, 2, path)
+    assert res.exit_code == 1 and "unknown relation" in res.output
+    missing = client.get(_base(elec, 2))
+    assert (missing.status_code, missing.json()["detail"]) == (404, "no graph")
+
+
+def test_a_file_of_another_format_is_refused(client, elec, cli, tmp_path):  # AC-36
+    path = tmp_path / "other.json"
+    path.write_text(json.dumps({"format": "other/1", "nodes": []}))
+    _v2(elec)
+    res = cli("import", elec, 2, path)
+    assert res.exit_code == 1 and "unsupported format" in res.output
+
+
+def test_import_into_a_started_graph_maps_the_theme_node_and_refuses_taken_activities(client, elec, cli, tmp_path):
+    _build_elec_g(client, elec)
+    path = _export(cli, elec, tmp_path / "g.json")
+    _v2(elec)
+    assert client.post(f"{_base(elec, 2)}/init").status_code == 201
+    before = client.get(_base(elec, 2)).json()
+    res = cli("import", elec, 2, path)
+    assert res.exit_code == 1 and "activity node exists" in res.output
+    assert client.get(_base(elec, 2)).json() == before  # all or nothing
+
+    data = json.loads(path.read_text())
+    theme, = (n for n in data["nodes"] if n["kind"] == "Theme")
+    sub = next(n for n in data["nodes"] if n["kind"] == "SubTheme")
+    edge = next(e for e in data["edges"] if e["relation"] == "HAS_SUBTHEME")
+    path.write_text(json.dumps({"format": "arp-theme-graph/1", "nodes": [theme, sub], "edges": [edge], "entries": []}))
+    assert cli("import", elec, 2, path).output.strip() == "imported 1 nodes, 1 edges, 0 entries"
+    after = client.get(_base(elec, 2)).json()
+    assert [n["kind"] for n in after["nodes"]].count("Theme") == 1
+    new_sub = next(n for n in after["nodes"] if n["kind"] == "SubTheme")
+    assert any(e["relation"] == "HAS_SUBTHEME" and e["to_node_id"] == new_sub["node_id"] for e in after["edges"])
+
+
+def test_import_into_a_ratified_version_is_refused(client, elec, cli, tmp_path):
+    _build_elec_g(client, elec)
+    path = _export(cli, elec, tmp_path / "g.json")
+    res = cli("import", elec, 1, path)
+    assert res.exit_code == 1 and "is ratified; its graph is read-only" in res.output
+
+
+def _turtle(cli, elec, tmp_path):
+    from rdflib import Graph
+
+    g = Graph()
+    g.parse(_export(cli, elec, tmp_path / "g.ttl", "--format", "turtle"), format="turtle")
+    return g
+
+
+def test_turtle_holds_the_approved_graph_only(client, elec, cli, tmp_path):  # AC-59, AC-62
+    from rdflib import OWL, RDF, SKOS, Literal, URIRef
+
+    ids, _ = _build_elec_g(client, elec)
+    g = _turtle(cli, elec, tmp_path)
+    iri = lambda short: URIRef(f"urn:arp:theme-graph:{elec}:1:{ids[short]}")  # noqa: E731
+    concepts = set(g.subjects(RDF.type, SKOS.Concept))
+    assert concepts == {iri(k) for k in ("T", "S", "A", "P1", "P2", "M1", "M2", "P3")}
+    relations = [(s, p, o) for s, p, o in g if str(p).removeprefix("urn:arp:ontology:") in V1_RELATIONS]
+    assert len(relations) == 8
+    assert (iri("P2"), URIRef("urn:arp:ontology:COMPONENT_OF"), iri("P1")) in g
+    assert (iri("P1"), SKOS.prefLabel, Literal("Battery electric vehicle")) in g
+    left_out = {iri(k) for k in ("B", "M3", "P4")}
+    assert not left_out & (set(g.subjects()) | set(g.objects()))
+    classes = {str(s).removeprefix("urn:arp:ontology:") for s in g.subjects(RDF.type, OWL.Class)}
+    assert classes == {"Theme", "SubTheme", "BusinessActivity", "ProductTechnology", "InputMaterial", "Application"}
+    properties = {str(s).removeprefix("urn:arp:ontology:") for s in g.subjects(RDF.type, OWL.ObjectProperty)}
+    assert properties == V1_RELATIONS
+
+
+def test_turtle_carries_labels_codes_and_external_ids(client, elec, cli, tmp_path):  # AC-60
+    from rdflib import SKOS, Literal, URIRef
+
+    client.post(f"{_base(elec)}/init")
+    node = _node(client, elec, name="Electric vehicle", synonyms=["EV"], abbreviations=["BEV"],
+                 translations={"de": "Elektrofahrzeug"}, definition="A car with a battery.",
+                 external_ids=[{"scheme": "wikidata", "id": "Q12345"}, {"scheme": "eurovoc", "id": "4146"}],
+                 industry_codes=[{"scheme": "CPA", "code": "29.10"}], **QUOTED).json()["node_id"]
+    _approve(client, elec, node)
+    g = _turtle(cli, elec, tmp_path)
+    iri = URIRef(f"urn:arp:theme-graph:{elec}:1:{node}")
+    assert list(g.objects(iri, SKOS.exactMatch)) == [URIRef("http://www.wikidata.org/entity/Q12345")]
+    assert set(g.objects(iri, SKOS.notation)) == {Literal("CPA:29.10"), Literal("eurovoc:4146")}
+    assert set(g.objects(iri, SKOS.prefLabel)) == {Literal("Electric vehicle"), Literal("Elektrofahrzeug", lang="de")}
+    assert set(g.objects(iri, SKOS.altLabel)) == {Literal("EV"), Literal("BEV")}
+    assert list(g.objects(iri, SKOS.definition)) == [Literal("A car with a battery.")]
+
+
+def test_turtle_export_without_rdflib_says_which_extra_to_install(client, elec, cli, tmp_path, monkeypatch):  # AC-63
+    _build_elec_g(client, elec)
+    monkeypatch.setitem(sys.modules, "rdflib", None)  # an import now raises ImportError
+    res = cli("export", elec, 1, "--format", "turtle", "--out", tmp_path / "g.ttl")
+    assert res.exit_code == 1 and 'turtle export needs the rdf extra: pip install "arp[rdf]"' in res.output
+    assert not (tmp_path / "g.ttl").exists()
