@@ -13,6 +13,7 @@ import io
 import re
 from bisect import insort
 from dataclasses import dataclass
+from importlib.resources import files
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import new_id, now_iso
@@ -81,6 +82,11 @@ def parse_csv(text: str) -> list[Row]:
             raise CatalogError(f"row {k}: {problem}")
         rows.append(Row(name, source, url, description, wikidata or None))
     return rows
+
+
+def seed_rows() -> list[Row]:
+    """The rows of the bundled seed file `data/catalog_seed.csv`."""
+    return parse_csv((files("arp.domains.rd_lab") / "data" / "catalog_seed.csv").read_text(encoding="utf-8"))
 
 
 def taxonomy_rows(taxonomies: list[Taxonomy]) -> list[Row]:
