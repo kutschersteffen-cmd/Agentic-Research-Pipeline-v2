@@ -219,10 +219,10 @@ def _merge_prompt(batch: list[dict]) -> str:
 def _suggestion_lines(batch: list[dict], pairs: list[MergePair]) -> list[str]:
     """`merge?` lines for the pairs inside the batch; a pair named twice (either way round) keeps its first reason."""
     names = {r["candidate_id"]: r["name"] for r in batch}
-    inside = [p for p in pairs if p.a != p.b and p.a in names and p.b in names]
     kept: dict[tuple[str, str], str] = {}
-    for pair in inside:
-        kept.setdefault(tuple(sorted((pair.a, pair.b))), pair.reason)
+    for pair in pairs:
+        if pair.a != pair.b and pair.a in names and pair.b in names:
+            kept.setdefault(tuple(sorted((pair.a, pair.b))), pair.reason)
     return [f'merge? {a} "{names[a]}" + {b} "{names[b]}": {reason}' for (a, b), reason in kept.items()]
 
 
@@ -257,9 +257,10 @@ def merge_candidates(dsn: str, keep_id: str, drop_id: str) -> None:
     leaves only extra sources on `keep` and the merge can be run again."""
     repo = JsonDocumentRepo(dsn, NAMESPACE)
     keep, drop = repo.get(keep_id), repo.get(drop_id)
-    for cid, record in ((keep_id, keep), (drop_id, drop)):
-        if record is None:
-            raise CatalogError(f"unknown candidate {cid}")
+    if keep is None:
+        raise CatalogError(f"unknown candidate {keep_id}")
+    if drop is None:
+        raise CatalogError(f"unknown candidate {drop_id}")
     check_mergeable(keep, drop)
 
     def add_sources(stored: dict) -> dict:

@@ -75,7 +75,8 @@ def list_candidates(status: Status | None = typer.Option(None, "--status", help=
 def suggest_merges() -> None:
     """Ask a model which open candidates look like the same theme; writes nothing."""
     records = rd_lab.load_records(require_dsn(get_settings()))
-    typer.echo("\n".join(asyncio.run(rd_lab.suggest_merges(records, build_llm_client(get_settings())))))
+    lines = asyncio.run(rd_lab.suggest_merges(records, build_llm_client(get_settings())))
+    typer.echo("\n".join(lines))
 
 
 @theme_catalog_app.command("merge")
