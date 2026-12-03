@@ -3,7 +3,22 @@
 from __future__ import annotations
 
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
-from arp.domains.rd_lab.theme_catalog import sector_gaps
+from arp.domains.rd_lab.theme_catalog import (
+    STATUSES as CATALOG_STATUSES,
+)
+from arp.domains.rd_lab.theme_catalog import (
+    CatalogError,
+    import_rows,
+    list_lines,
+    load_records,
+    parse_csv,
+    radar_rows,
+    sector_gaps,
+    taxonomy_rows,
+)
+from arp.domains.rd_lab.theme_catalog import (
+    Row as CatalogRow,
+)
 from arp.domains.rd_lab.theme_graph import (
     ThemeGraphError,
     add_edge,
@@ -37,7 +52,10 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "CATALOG_STATUSES",
     "DOMAIN_NAME",
+    "CatalogError",
+    "CatalogRow",
     "EdgeIn",
     "EntryIn",
     "Graph",
@@ -63,11 +81,17 @@ __all__ = [
     "export_json",
     "export_turtle",
     "import_json",
+    "import_rows",
     "init_graph",
+    "list_lines",
+    "load_records",
     "load_taxonomy",
+    "parse_csv",
+    "radar_rows",
     "read_graph",
     "review_item",
     "review_queue",
     "run_emerging_themes",
     "sector_gaps",
+    "taxonomy_rows",
 ]

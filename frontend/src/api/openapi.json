@@ -12028,7 +12028,8 @@
        "SIC",
        "GICS",
        "CPC",
-       "CPA"
+       "CPA",
+       "HS"
       ],
       "title": "Scheme",
       "type": "string"
