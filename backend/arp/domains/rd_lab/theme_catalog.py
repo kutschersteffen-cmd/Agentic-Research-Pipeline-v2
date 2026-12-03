@@ -13,11 +13,6 @@ class SectorGaps(NamedTuple):
     covered: int
     total: int
 
-    @property
-    def lines(self) -> list[str]:
-        gap_lines = [f"{sector}  NACE {', '.join(codes)}" for sector, codes in self.uncovered.items()]
-        return [*gap_lines, f"covered {self.covered} of {self.total} sectors"]
-
 
 def sector_gaps(taxonomies: list[Taxonomy]) -> SectorGaps:
     """A sector is covered when an activity of a taxonomy's latest version names it, with the exact table spelling, in

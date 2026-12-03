@@ -13,4 +13,6 @@ theme_catalog_app = typer.Typer(help="Collect, draft and review candidate themes
 @theme_catalog_app.command("gaps")
 def gaps() -> None:
     """List the EXIOBASE sectors that no taxonomy's latest version covers."""
-    typer.echo("\n".join(rd_lab.sector_gaps(_taxonomy_store().list_all()).lines))
+    report = rd_lab.sector_gaps(_taxonomy_store().list_all())
+    lines = [f"{sector}  NACE {', '.join(codes)}" for sector, codes in report.uncovered.items()]
+    typer.echo("\n".join([*lines, f"covered {report.covered} of {report.total} sectors"]))

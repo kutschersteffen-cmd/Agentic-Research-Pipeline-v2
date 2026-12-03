@@ -121,7 +121,7 @@ def exiobase_sector_codes() -> dict[str, list[str]]:
     """Every EXIOBASE sector of the table, exactly as written in it, with its sorted distinct NACE 2 codes."""
     out: dict[str, set[str]] = {}
     for r in _sector_rows():
-        out.setdefault(r["exiobase_sector"], set())
+        codes = out.setdefault(r["exiobase_sector"], set())
         if r["nace2_code"]:
-            out[r["exiobase_sector"]].add(r["nace2_code"])
+            codes.add(r["nace2_code"])
     return {sector: sorted(codes) for sector, codes in out.items()}
