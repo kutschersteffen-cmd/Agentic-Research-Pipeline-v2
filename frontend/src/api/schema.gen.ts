@@ -17891,6 +17891,12 @@ export interface components {
             issuer_key: string;
             /** Name */
             name: string;
+            /**
+             * Pathways
+             * @description Approved theme-graph paths of the activities the run included; see provenance.warnings.
+             * @default []
+             */
+            pathways: components["schemas"]["ThemePathway"][];
             /** Run Id */
             run_id: string;
             /**
@@ -18024,6 +18030,26 @@ export interface components {
             status: string;
             /** Taxonomy Version */
             taxonomy_version: number;
+        };
+        /**
+         * ThemePathway
+         * @description Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph.
+         */
+        ThemePathway: {
+            /** Activity Id */
+            activity_id: string;
+            /**
+             * Distance
+             * @description Least weight to the theme node; None when the node cannot reach it.
+             */
+            distance: number | null;
+            /** Node Id */
+            node_id: string;
+            /**
+             * Path
+             * @description Edge ids from the activity node to the theme node; empty when distance is None.
+             */
+            path: string[];
         };
         /** Threshold */
         Threshold: {

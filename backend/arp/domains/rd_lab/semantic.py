@@ -22,7 +22,7 @@ from arp.db.companies import company_for, lookup, normalise_identifier
 from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
-from arp.domains.rd_lab.theme_graph_query import query_graph
+from arp.domains.rd_lab.theme_graph_query import activity_pathways, query_graph
 from arp.emerging_themes.pipeline import load_candidates_with_status
 from arp.platform.semantic.ontology import NEO4J_NOT_CONFIGURED, VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
 from arp.platform.semantic.query_engine import (
@@ -43,6 +43,7 @@ from arp.platform.semantic.query_engine import (
     ThemeDossierSummary,
     ThemeExposure,
     ThemeNoteSummary,
+    ThemePathway,
     TraverseRelationsRequest,
     TraverseRelationsResponse,
     UnknownEntityError,
@@ -417,6 +418,7 @@ def _run_exposures(settings: Settings, run_store: RunStore, run: RunManifest, s:
     refs = {c.company_id: c for c in run_store.load_companies(run.run_id) or []}
     exposed = [refs.get(k) or CompanyRef(company_id=k, name=ms[0].get("name") or k) for k, ms in matches.items()]
     supply = _supply_chain(settings, run_store, run.run_id, prov)
+    graph_paths = _run_graph_paths(settings, run, prov)
     out = []
     for ref in exposed:
         key, name, l1 = run_company_l1([ref], rows)[0]
@@ -427,7 +429,7 @@ def _run_exposures(settings: Settings, run_store: RunStore, run: RunManifest, s:
         out.append((ThemeExposure(
             company_id=_str(cid), company_key=ref.company_id, issuer_key=key, name=name, taxonomy_id=run.params["taxonomy_id"],
             run_id=run.run_id, exposure_tier=_best_tier(ms), direct=l1, supply_chain=supply.get(key),
-            io_indirect=_io_indirect(ms),
+            io_indirect=_io_indirect(ms), pathways=_pathways(ms, graph_paths, prov),
         ), cid))
     return out
 
@@ -437,11 +439,44 @@ def _supply_chain(settings: Settings, run_store: RunStore, run_id: str, prov: Pr
     try:
         _params, layers = load_run_layers(settings, run_store, run_id, datetime.now(UTC).date())
     except (CompanyGraphError, LayerSettingsError) as exc:
-        warning = f"supply_chain_unavailable: {exc}"
-        if warning not in prov.warnings:
-            prov.warnings.append(warning)
+        _warn_once(prov, f"supply_chain_unavailable: {exc}")
         return {}
     return {r.issuer_key: r.l2 for r in layers if r.l2 is not None}
+
+
+def _warn_once(prov: ProvenanceEnvelope, warning: str) -> None:
+    if warning not in prov.warnings:
+        prov.warnings.append(warning)
+
+
+def _run_graph_paths(settings: Settings, run: RunManifest, prov: ProvenanceEnvelope) -> dict[str, ThemePathway] | None:
+    """The approved graph's activity pathways for the taxonomy version the run used; None, with a warning, when the
+    run has no version or that version has no graph (spec theme-knowledge-graph, slice 5)."""
+    taxonomy_id, version = run.params["taxonomy_id"], run.params.get("taxonomy_version")
+    if version is None:
+        _warn_once(prov, f"run {run.run_id} has no taxonomy version; no pathways")
+        return None
+    store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    try:
+        return activity_pathways(store, taxonomy_id, version, datetime.now(UTC).date())
+    except NotFound:
+        _warn_once(prov, f"taxonomy {taxonomy_id} v{version} has no graph; no pathways")
+        return None
+
+
+def _pathways(matches: list[dict], graph_paths: dict[str, ThemePathway] | None,
+              prov: ProvenanceEnvelope) -> list[ThemePathway]:
+    """One pathway per activity the company was included on, ordered by activity id."""
+    if graph_paths is None:
+        return []
+    included = {mt["activity_id"] for mt in matches if mt.get("verdict") == "include" and mt.get("activity_id")}
+    out = []
+    for activity_id in sorted(included):
+        if activity_id in graph_paths:
+            out.append(graph_paths[activity_id])
+        else:
+            _warn_once(prov, f"activity {activity_id} has no approved node; no pathway")
+    return out
 
 
 def _best_tier(matches: list[dict]) -> str:
