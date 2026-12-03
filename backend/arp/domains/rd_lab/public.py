@@ -11,6 +11,7 @@ from arp.domains.rd_lab.theme_graph import (
     load_taxonomy,
     read_graph,
 )
+from arp.domains.rd_lab.theme_graph_io import export_json, import_json
 from arp.domains.rd_lab.theme_graph_models import (
     EdgeIn,
     EntryIn,
@@ -25,6 +26,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     ReviewIn,
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
+from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -55,6 +57,9 @@ __all__ = [
     "add_node",
     "create_theme_run",
     "execute_theme_run",
+    "export_json",
+    "export_turtle",
+    "import_json",
     "init_graph",
     "load_taxonomy",
     "read_graph",

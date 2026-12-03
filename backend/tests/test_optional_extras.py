@@ -66,9 +66,9 @@ def test_pyproject_moves_optional_stacks_out_of_core_dependencies() -> None:
         pkg = dep.split("[", 1)[0].split(">", 1)[0].split("<", 1)[0].split("=", 1)[0].strip().lower()
         assert not pkg.startswith(moved_prefixes), f"optional dependency left in core dependencies: {dep}"
 
-    for extra_name in ("parsing", "reporting", "graph", "embeddings", "all"):
+    for extra_name in ("parsing", "reporting", "graph", "embeddings", "rdf", "all"):
         assert extra_name in extras and extras[extra_name], f"missing optional extra: {extra_name}"
-    assert extras["all"] == ["arp[parsing,reporting,graph,embeddings]"]
+    assert extras["all"] == ["arp[parsing,reporting,graph,embeddings,rdf]"]
 
 
 def test_core_entrypoints_import_without_optional_extras() -> None:
