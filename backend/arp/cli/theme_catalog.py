@@ -1,4 +1,4 @@
-"""`arp theme-catalog`: import theme candidates from a CSV file, the taxonomies or the radar, and list them
+"""`arp theme-catalog`: import theme candidates from a CSV file, the bundled seed, the taxonomies or the radar, and list them
 (spec theme-catalog, slice 1)."""
 
 from __future__ import annotations
