@@ -43,7 +43,7 @@ class Proposer(_Request):
 
 
 class IndustryCode(_Request):
-    scheme: Literal["ISIC", "NACE", "NAICS", "SIC", "GICS", "CPC", "CPA"]
+    scheme: Literal["ISIC", "NACE", "NAICS", "SIC", "GICS", "CPC", "CPA", "HS"]
     code: str
 
 

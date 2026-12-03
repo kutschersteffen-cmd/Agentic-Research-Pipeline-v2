@@ -226,6 +226,13 @@ def test_a_node_keeps_its_external_ids_and_cpa_code(client, elec):
     assert node["industry_codes"] == [{"scheme": "CPA", "code": "27.11"}]
 
 
+def test_a_node_keeps_its_hs_code(client, elec):
+    client.post(f"{_base(elec)}/init")
+    assert _node(client, elec, industry_codes=[{"scheme": "HS", "code": "7110.41"}]).status_code == 201
+    [node] = [n for n in client.get(_base(elec)).json()["nodes"] if n["name"] == "Inverter"]
+    assert node["industry_codes"] == [{"scheme": "HS", "code": "7110.41"}]
+
+
 @pytest.mark.parametrize("external_id", [
     {"scheme": "wikidata", "id": "lithium"}, {"scheme": "wikidata", "id": "Q0"}, {"scheme": "wikidata", "id": "Q12\n"},
     {"scheme": "eurovoc", "id": "  "}, {"scheme": "dbpedia", "id": "x"}])

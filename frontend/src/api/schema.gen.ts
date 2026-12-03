@@ -12740,7 +12740,7 @@ export interface components {
              * Scheme
              * @enum {string}
              */
-            scheme: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS" | "CPC" | "CPA";
+            scheme: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS" | "CPC" | "CPA" | "HS";
         };
         /** InitResult */
         InitResult: {
