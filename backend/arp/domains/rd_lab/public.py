@@ -13,6 +13,7 @@ from arp.domains.rd_lab.theme_catalog import (
     load_records,
     parse_csv,
     radar_rows,
+    sector_gaps,
     taxonomy_rows,
 )
 from arp.domains.rd_lab.theme_catalog import (
@@ -91,5 +92,6 @@ __all__ = [
     "review_item",
     "review_queue",
     "run_emerging_themes",
+    "sector_gaps",
     "taxonomy_rows",
 ]

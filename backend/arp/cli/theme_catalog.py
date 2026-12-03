@@ -67,3 +67,11 @@ def list_candidates(status: Status | None = typer.Option(None, "--status", help=
     """One line per candidate, then the count."""
     records = rd_lab.load_records(require_dsn(get_settings()))
     typer.echo("\n".join(rd_lab.list_lines(records, status.value if status else None)))
+
+
+@theme_catalog_app.command("gaps")
+def gaps() -> None:
+    """List the EXIOBASE sectors that no taxonomy's latest version covers."""
+    report = rd_lab.sector_gaps(_taxonomy_store().list_all())
+    lines = [f"{sector}  NACE {', '.join(codes)}" for sector, codes in report.uncovered.items()]
+    typer.echo("\n".join([*lines, f"covered {report.covered} of {report.total} sectors"]))
