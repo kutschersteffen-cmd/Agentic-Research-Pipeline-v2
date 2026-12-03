@@ -61,6 +61,12 @@ def test_suggest_merges_prints_sorted_valid_pairs_and_writes_nothing_ac16(run, i
     assert run("list") == before
 
 
+def test_a_reason_with_line_breaks_stays_on_one_line(run, ids, monkeypatch, tmp_path):
+    stand_in(monkeypatch, tmp_path, [{"a": ids["Alpha"], "b": ids["Beta"], "reason": "same\n theme,\r\nsame  words"}])
+    out = run("suggest-merges")[1]
+    assert len(out) == 2 and out[0].endswith(": same theme, same words")
+
+
 def test_a_pair_named_both_ways_keeps_the_first_reason_ac55(run, ids, monkeypatch, tmp_path):
     a, b = ids["Alpha"], ids["Beta"]
     stand_in(monkeypatch, tmp_path, [{"a": a, "b": b, "reason": "x"}, {"a": b, "b": a, "reason": "y"}])

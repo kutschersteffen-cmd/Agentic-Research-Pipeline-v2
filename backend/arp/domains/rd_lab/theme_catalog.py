@@ -121,7 +121,9 @@ class Catalog:
         cid = self._by_wikidata.get(row.wikidata_id) if row.wikidata_id else None
         if cid is None:
             cid = next((c for c in self._by_name.get(normalise(row.name), []) if self._same_theme(c, row)), None)
-        while cid and self.records[cid]["status"] == MERGED:
+        seen = set()
+        while cid and self.records[cid]["status"] == MERGED and cid not in seen:  # two merges at once can point at each other
+            seen.add(cid)
             cid = self.records[cid]["merged_into"]
         return self.records[cid] if cid else None
 
@@ -222,7 +224,7 @@ def _suggestion_lines(batch: list[dict], pairs: list[MergePair]) -> list[str]:
     kept: dict[tuple[str, str], str] = {}
     for pair in pairs:
         if pair.a != pair.b and pair.a in names and pair.b in names:
-            kept.setdefault(tuple(sorted((pair.a, pair.b))), pair.reason)
+            kept.setdefault(tuple(sorted((pair.a, pair.b))), " ".join(pair.reason.split()))  # one line per pair
     return [f'merge? {a} "{names[a]}" + {b} "{names[b]}": {reason}' for (a, b), reason in kept.items()]
 
 
