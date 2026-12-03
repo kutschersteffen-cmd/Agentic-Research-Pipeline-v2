@@ -11,6 +11,7 @@ from arp.domains.rd_lab.theme_graph import (
     load_taxonomy,
     read_graph,
 )
+from arp.domains.rd_lab.theme_graph_check import check_graph
 from arp.domains.rd_lab.theme_graph_io import export_json, import_json
 from arp.domains.rd_lab.theme_graph_models import (
     EdgeIn,
@@ -55,6 +56,7 @@ __all__ = [
     "add_edge",
     "add_entry",
     "add_node",
+    "check_graph",
     "create_theme_run",
     "execute_theme_run",
     "export_json",

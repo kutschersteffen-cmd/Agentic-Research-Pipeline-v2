@@ -1,6 +1,6 @@
 """theme-knowledge-graph slices 2 and 3: `init`, read, propose, review, queue, entries, ratified lock, copy-forward
 (rows AC-6 to AC-23, AC-37 to AC-46, AC-50), slice 4, the agent tool `query_theme_graph` (AC-24 to AC-28, AC-48,
-AC-49, AC-53, AC-56) and slice 6, the `arp theme-graph` export and import (AC-33 to AC-36, AC-59, AC-60, AC-62, AC-63).
+AC-49, AC-53, AC-56) and slice 6, the `arp theme-graph` export and import (AC-33 to AC-36, AC-59, AC-60, AC-62, AC-63) and slice 7, `arp theme-graph check` (AC-64 to AC-71).
 
 Real Postgres through the app's router, with the taxonomy fixture ELEC from the spec on a file-backed TaxonomyStore.
 """
@@ -437,8 +437,9 @@ def _approve(client, elec, item_id):
     return item_id
 
 
-def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False):
-    """The spec's ELEC-G: returns node ids by short name (T, S, A, B, P1..P4, M1..M3) and edge ids by label."""
+def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False, extra_edges=(), m4=False):
+    """The spec's ELEC-G: returns node ids by short name (T, S, A, B, P1..P4, M1..M3) and edge ids by label.
+    `extra_edges` are approved (relation, from, to) edges; `m4` adds an approved InputMaterial with no edges."""
     assert client.post(f"{_base(elec)}/init").status_code == 201
     ids = {"T": None}
     for n in client.get(_base(elec)).json()["nodes"]:
@@ -456,6 +457,8 @@ def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False
     node("P3", "ICE powertrain", "ProductTechnology")
     node("M3", "Copper", "InputMaterial", approve=False)
     node("P4", "Hydrogen truck", "ProductTechnology", approve=False)
+    if m4:
+        node("M4", "Copper wire", "InputMaterial")
     edges = {}
 
     def edge(label, relation, start, end, approve=True, **fields):
@@ -475,6 +478,8 @@ def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False
     edge("M3-P2", "INPUT_TO", "M3", "P2", approve=False)
     if p4_edge:
         edge("P4-P1", "COMPONENT_OF", "P4", "P1", approve=False)
+    for relation, start, end in extra_edges:
+        edge(f"{start}-{end}-{relation}", relation, start, end)
     if p4_entry:
         _entry(client, elec, kind="boundary_case", node_id=ids["P4"], body=QUERY_BOUNDARY)
     assert _review(client, elec, ids["P4"], "reject", "out of scope").status_code == 200
@@ -737,3 +742,87 @@ def test_turtle_export_without_rdflib_says_which_extra_to_install(client, elec, 
     res = cli("export", elec, 1, "--format", "turtle", "--out", tmp_path / "g.ttl")
     assert res.exit_code == 1 and 'turtle export needs the rdf extra: pip install "arp[rdf]"' in res.output
     assert not (tmp_path / "g.ttl").exists()
+
+
+# --- slice 7: `arp theme-graph check` -------------------------------------------------------------------------------
+
+
+def _check(cli, elec):
+    res = cli("check", elec, 1)
+    return res.exit_code, [line for line in res.output.splitlines() if line.strip()]
+
+
+def _ids(ids, *shorts):
+    return ", ".join(sorted(ids[s] for s in shorts))
+
+
+def test_a_consistent_graph_passes_with_one_summary_line(client, elec, cli):  # AC-64
+    _build_elec_g(client, elec)
+    assert _check(cli, elec) == (0, ["checked 8 nodes, 8 edges; violations: 0; warnings: 0"])
+
+
+def test_a_cycle_over_one_relation_is_a_violation(client, elec, cli):  # AC-65
+    ids, _ = _build_elec_g(client, elec, extra_edges=[("COMPONENT_OF", "P1", "P2")])
+    assert _check(cli, elec) == (1, [f"violation cycle COMPONENT_OF {_ids(ids, 'P1', 'P2')}",
+                                     "checked 8 nodes, 9 edges; violations: 1; warnings: 0"])
+
+
+def test_a_cycle_lists_every_node_of_its_strongly_connected_set_once(client, elec, cli):
+    ids, _ = _build_elec_g(client, elec, extra_edges=[("INPUT_TO", "M1", "M2"), ("INPUT_TO", "M2", "M1"),
+                                                      ("COMPONENT_OF", "P1", "P2")])
+    code, lines = _check(cli, elec)
+    assert code == 1 and f"violation cycle INPUT_TO {_ids(ids, 'M1', 'M2')}" in lines
+    assert sum(line.startswith("violation cycle") for line in lines) == 2
+
+
+def test_two_nodes_displacing_each_other_are_a_violation(client, elec, cli):  # AC-66
+    ids, _ = _build_elec_g(client, elec, extra_edges=[("DISPLACED_BY", "P1", "P3")])
+    assert _check(cli, elec) == (1, [f"violation mutual DISPLACED_BY {_ids(ids, 'P1', 'P3')}",
+                                     "checked 8 nodes, 9 edges; violations: 1; warnings: 0"])
+
+
+def test_a_negative_edge_beside_a_physical_one_is_a_contradiction(client, elec, cli):  # AC-67
+    ids, _ = _build_elec_g(client, elec, extra_edges=[("SUBSTITUTES_FOR", "P2", "P1")])
+    assert _check(cli, elec) == (1, [f"violation contradiction SUBSTITUTES_FOR COMPONENT_OF {_ids(ids, 'P1', 'P2')}",
+                                     "checked 8 nodes, 9 edges; violations: 1; warnings: 0"])
+
+
+def test_an_edge_the_reasoner_infers_is_not_a_contradiction(client, elec, cli):
+    """P3 COMPONENT_OF P2 and P2 COMPONENT_OF P1 make OWL RL infer P3 COMPONENT_OF P1, but P3 and P1 are joined by a
+    stored negative edge only (P3 DISPLACED_BY P1)."""
+    _build_elec_g(client, elec, extra_edges=[("COMPONENT_OF", "P3", "P2")])
+    assert _check(cli, elec) == (0, ["checked 8 nodes, 9 edges; violations: 0; warnings: 0"])
+
+
+def test_an_approved_node_with_no_distance_is_a_warning(client, elec, cli):  # AC-68
+    ids, _ = _build_elec_g(client, elec, m4=True)
+    assert _check(cli, elec) == (0, [f"warning unreachable {ids['M4']}",
+                                     "checked 9 nodes, 8 edges; violations: 0; warnings: 1"])
+
+
+def test_unreachable_agrees_with_the_distance_of_the_graph_query(client, elec, cli):
+    ids, _ = _build_elec_g(client, elec, m4=True)
+    nodes = client.post("/api/semantic/query/theme-graph", json={"taxonomy_id": elec, "version": 1}).json()["nodes"]
+    no_distance = {n["node_id"] for n in nodes if n["distance"] is None}
+    _, lines = _check(cli, elec)
+    assert {line.split()[-1] for line in lines if line.startswith("warning unreachable")} == no_distance - {ids["P3"]}
+
+
+def test_a_version_without_a_graph_says_no_graph(elec, cli):  # AC-69
+    res = cli("check", elec, 1)
+    assert res.exit_code == 1 and "no graph" in res.output
+
+
+def test_check_without_pyshacl_says_which_extra_to_install(elec, cli, monkeypatch):  # AC-70
+    monkeypatch.setitem(sys.modules, "pyshacl", None)  # an import now raises ImportError
+    res = cli("check", elec, 1)
+    assert res.exit_code == 1 and 'consistency check needs the rdf extra: pip install "arp[rdf]"' in res.output
+    assert "no graph" not in res.output
+
+
+def test_the_check_changes_nothing(client, elec, cli, tmp_path):  # AC-71
+    _build_elec_g(client, elec, extra_edges=[("COMPONENT_OF", "P1", "P2")])
+    _export(cli, elec, tmp_path / "a.json")
+    assert _check(cli, elec)[0] == 1
+    _export(cli, elec, tmp_path / "b.json")
+    assert (tmp_path / "a.json").read_bytes() == (tmp_path / "b.json").read_bytes()
