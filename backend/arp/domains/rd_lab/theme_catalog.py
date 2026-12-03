@@ -1,8 +1,9 @@
-"""The theme catalog: candidates for themes with their sources, kept free of duplicates (spec theme-catalog, slice 1).
+"""The theme catalog: candidates for themes with their sources, kept free of duplicates (spec theme-catalog, slices 1 and 3).
 
 One JSON document per candidate in `app_documents`, namespace `theme_catalog`. A row (from a CSV file, a taxonomy or
 the radar) is matched to an existing candidate by Wikidata id, then by normalised name; no match makes a new candidate.
-`Catalog` holds the candidates in memory and decides; `import_rows` is the only function that reads or writes the store.
+`Catalog` holds the candidates in memory and decides; `import_rows` and `merge_candidates` write the store, and
+`suggest_merges` asks a model which candidates look like one theme (it writes nothing).
 """
 
 from __future__ import annotations
@@ -14,7 +15,10 @@ import re
 from bisect import insort
 from dataclasses import dataclass
 
+from pydantic import BaseModel
+
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.platform.llm.base import LLMClient
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.taxonomy import Taxonomy
 
@@ -23,6 +27,7 @@ CANDIDATE, DRAFTED, FAILED, MERGED = "candidate", "drafted", "failed", "merged"
 STATUSES = (CANDIDATE, DRAFTED, FAILED, MERGED)
 CSV_HEADER = ["name", "description", "source", "source_url", "wikidata_id"]
 _WIKIDATA_ID = re.compile(r"^Q[1-9][0-9]*$")
+MERGE_BATCH = 300
 
 
 class CatalogError(Exception):
@@ -116,7 +121,9 @@ class Catalog:
         cid = self._by_wikidata.get(row.wikidata_id) if row.wikidata_id else None
         if cid is None:
             cid = next((c for c in self._by_name.get(normalise(row.name), []) if self._same_theme(c, row)), None)
-        while cid and self.records[cid]["status"] == MERGED:
+        seen = set()
+        while cid and self.records[cid]["status"] == MERGED and cid not in seen:  # two merges at once can point at each other
+            seen.add(cid)
             cid = self.records[cid]["merged_into"]
         return self.records[cid] if cid else None
 
@@ -188,3 +195,83 @@ def list_lines(records: dict[str, dict], status: str | None = None) -> list[str]
         for r in shown
     ]
     return [*lines, f"{len(shown)} candidates"]
+
+
+class MergePair(BaseModel):
+    a: str
+    b: str
+    reason: str
+
+
+class CatalogMergeSuggestions(BaseModel):
+    pairs: list[MergePair]
+
+
+_MERGE_SYSTEM = (
+    "You curate a catalog of investment-theme candidates. Name the pairs of candidates that describe the same theme "
+    "and should become one. Only pair candidates from the list, by their ids, and give a short reason for each pair."
+)
+
+
+def _merge_prompt(batch: list[dict]) -> str:
+    lines = [f"{r['candidate_id']} | {r['name']} | {r['description'][:200]}" for r in batch]
+    return "Candidates (id | name | description):\n" + "\n".join(lines)
+
+
+def _suggestion_lines(batch: list[dict], pairs: list[MergePair]) -> list[str]:
+    """`merge?` lines for the pairs inside the batch; a pair named twice (either way round) keeps its first reason."""
+    names = {r["candidate_id"]: r["name"] for r in batch}
+    kept: dict[tuple[str, str], str] = {}
+    for pair in pairs:
+        if pair.a != pair.b and pair.a in names and pair.b in names:
+            kept.setdefault(tuple(sorted((pair.a, pair.b))), " ".join(pair.reason.split()))  # one line per pair
+    return [f'merge? {a} "{names[a]}" + {b} "{names[b]}": {reason}' for (a, b), reason in kept.items()]
+
+
+async def suggest_merges(records: dict[str, dict], llm: LLMClient) -> list[str]:
+    """One model call per batch of candidates (`candidate` and `failed`, in list order); the lines sorted, then the count."""
+    open_records = sorted((r for r in records.values() if r["status"] in (CANDIDATE, FAILED)), key=sort_key)
+    lines: list[str] = []
+    for start in range(0, len(open_records), MERGE_BATCH):
+        batch = open_records[start : start + MERGE_BATCH]
+        out, _usage = await llm.complete_structured(
+            system=_MERGE_SYSTEM, prompt=_merge_prompt(batch), output_model=CatalogMergeSuggestions
+        )
+        lines += _suggestion_lines(batch, out.pairs)
+    return [*sorted(lines), f"{len(lines)} suggestions"]
+
+
+def check_mergeable(keep: dict, drop: dict) -> None:
+    """Raises the `CatalogError` a merge of `drop` into `keep` deserves, checked in the order the spec gives."""
+    if keep["candidate_id"] == drop["candidate_id"]:
+        raise CatalogError("same candidate")
+    if keep["status"] == MERGED:
+        raise CatalogError("cannot merge into a merged candidate")
+    if drop["status"] == DRAFTED:
+        raise CatalogError("cannot merge a drafted candidate")
+    if drop["status"] == MERGED:
+        raise CatalogError("already merged")
+
+
+def merge_candidates(dsn: str, keep_id: str, drop_id: str) -> None:
+    """`drop` becomes `merged` into `keep`, which gets its sources. Each write re-checks the stored record, so a
+    draft or merge that finished since the read is not overwritten; `keep` goes first, so a failure in between
+    leaves only extra sources on `keep` and the merge can be run again."""
+    repo = JsonDocumentRepo(dsn, NAMESPACE)
+    keep, drop = repo.get(keep_id), repo.get(drop_id)
+    if keep is None:
+        raise CatalogError(f"unknown candidate {keep_id}")
+    if drop is None:
+        raise CatalogError(f"unknown candidate {drop_id}")
+    check_mergeable(keep, drop)
+
+    def add_sources(stored: dict) -> dict:
+        check_mergeable(stored, drop)
+        return _replay(stored, [Row(stored["name"], pair["source"], pair["url"]) for pair in drop["sources"]])
+
+    def mark_merged(stored: dict) -> dict:
+        check_mergeable(keep, stored)
+        return {**stored, "status": MERGED, "merged_into": keep_id}
+
+    repo.update(keep_id, add_sources)
+    repo.update(drop_id, mark_merged)
