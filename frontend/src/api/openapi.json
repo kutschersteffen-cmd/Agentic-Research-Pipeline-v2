@@ -26230,6 +26230,15 @@
       "title": "Name",
       "type": "string"
      },
+     "pathways": {
+      "default": [],
+      "description": "Approved theme-graph paths of the activities the run included; see provenance.warnings.",
+      "items": {
+       "$ref": "#/components/schemas/ThemePathway"
+      },
+      "title": "Pathways",
+      "type": "array"
+     },
      "run_id": {
       "title": "Run Id",
       "type": "string"
@@ -26687,6 +26696,47 @@
      "citations"
     ],
     "title": "ThemeNoteSummary",
+    "type": "object"
+   },
+   "ThemePathway": {
+    "description": "Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "distance": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Least weight to the theme node; None when the node cannot reach it.",
+      "title": "Distance"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "path": {
+      "description": "Edge ids from the activity node to the theme node; empty when distance is None.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Path",
+      "type": "array"
+     }
+    },
+    "required": [
+     "activity_id",
+     "node_id",
+     "distance",
+     "path"
+    ],
+    "title": "ThemePathway",
     "type": "object"
    },
    "Threshold": {

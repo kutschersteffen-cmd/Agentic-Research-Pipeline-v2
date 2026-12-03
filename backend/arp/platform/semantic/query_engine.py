@@ -882,6 +882,15 @@ class IndirectExposure(BaseModel):
     downstream: float
 
 
+class ThemePathway(BaseModel):
+    """Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph."""
+
+    activity_id: str
+    node_id: str
+    distance: int | None = Field(description="Least weight to the theme node; None when the node cannot reach it.")
+    path: list[str] = Field(description="Edge ids from the activity node to the theme node; empty when distance is None.")
+
+
 class ThemeExposure(BaseModel):
     company_id: str | None = Field(description="Canonical company UUID; None when the run company does not bridge.")
     company_key: str = Field(description="The company's id in the theme run.")
@@ -893,6 +902,8 @@ class ThemeExposure(BaseModel):
     direct: float | None = Field(description="Layer 1: direct revenue share (percent).")
     supply_chain: float | None = Field(description="Layer 2: revenue from exposed customers via SUPPLIES_TO.")
     io_indirect: IndirectExposure | None = Field(description="Layer 3: input-output (Leontief/Ghosh) exposure.")
+    pathways: list[ThemePathway] = Field(
+        [], description="Approved theme-graph paths of the activities the run included; see provenance.warnings.")
 
 
 class QueryThemesResponse(BaseModel):

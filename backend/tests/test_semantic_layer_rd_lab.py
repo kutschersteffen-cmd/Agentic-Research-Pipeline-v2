@@ -333,7 +333,8 @@ def test_themes_reads_the_whole_dossier(dossier):  # AC-13
     assert (g2["company_id"], g2["io_indirect"]) == (None, None)
     prov = body["provenance"]
     assert prov["unmapped_keys"] == ["g2"]
-    assert prov["warnings"] == ["supply_chain_unavailable: company graph not configured: set ARP_NEO4J_URI"]
+    assert prov["warnings"] == ["supply_chain_unavailable: company graph not configured: set ARP_NEO4J_URI",
+                                f"taxonomy {tid} v1 has no graph; no pathways"]
 
 
 def test_themes_filters_and_floors(dossier):
