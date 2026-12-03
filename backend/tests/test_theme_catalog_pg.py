@@ -7,7 +7,9 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli.theme_catalog import theme_catalog_app
-from arp.domains.rd_lab.theme_catalog import Catalog, Row
+from arp.config import get_settings
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.domains.rd_lab.theme_catalog import NAMESPACE, Catalog, Row
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -153,4 +155,30 @@ def test_a_row_naming_a_merged_candidate_goes_to_the_one_it_merged_into():
     catalog = Catalog({"tc_a": record("tc_a", "Alpha"), "tc_b": record("tc_b", "Beta", status="merged", merged_into="tc_a")})
     assert catalog.add(Row("beta", "S3")) is False
     assert catalog.records["tc_a"]["sources"] == [{"source": "S3", "url": ""}]
-    assert catalog.records["tc_b"]["sources"] == [] and catalog.dirty == {"tc_a"}
+    assert catalog.records["tc_b"]["sources"] == [] and set(catalog.applied) == {"tc_a"}
+
+
+def test_nul_bytes_in_a_cell_are_dropped_so_the_write_cannot_fail(run):
+    assert imported(run, "Hy\x00drogen,,S\x001,,")[1] == ["imported 1 rows: 1 new, 0 added to existing"]
+    assert "  Hydrogen  (1 sources)" in run("list")[1][0]
+
+
+def test_import_keeps_a_record_changed_since_it_was_read(run, monkeypatch):
+    imported(run, "Hydrogen,,S1,,")
+    repo = JsonDocumentRepo(get_settings().postgres_dsn, NAMESPACE)
+    stale = dict(repo.list_items())  # what the import reads
+    (cid, record), = stale.items()
+    repo.put(cid, {**record, "status": "drafted", "taxonomy_id": "tax_x"})  # a draft finishes meanwhile
+    monkeypatch.setattr(JsonDocumentRepo, "list_items", lambda self: list(stale.items()))
+    imported(run, "Hydrogen,,S2,,")
+    stored = repo.get(cid)
+    assert (stored["status"], stored["taxonomy_id"], len(stored["sources"])) == ("drafted", "tax_x", 2)
+
+
+def test_a_row_that_changes_nothing_writes_nothing(run):
+    imported(run, "Hydrogen,,S1,https://u1,")
+    repo = JsonDocumentRepo(get_settings().postgres_dsn, NAMESPACE)
+    (cid,) = repo.list_keys()
+    version = repo.get_with_version(cid)[1]
+    imported(run, "Hydrogen,,S1,https://u1,")
+    assert repo.get_with_version(cid)[1] == version

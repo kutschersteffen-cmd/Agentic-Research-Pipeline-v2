@@ -7,6 +7,7 @@ the radar) is matched to an existing candidate by Wikidata id, then by normalise
 
 from __future__ import annotations
 
+import copy
 import csv
 import io
 import re
@@ -75,7 +76,7 @@ def parse_csv(text: str) -> list[Row]:
         raise CatalogError("bad header")
     rows = []
     for k, cells in enumerate((c for c in reader if c), start=1):  # blank lines are not rows
-        name, description, source, url, wikidata = (c.strip() for c in (cells + [""] * 5)[:5])
+        name, description, source, url, wikidata = (c.replace("\x00", "").strip() for c in (cells + [""] * 5)[:5])  # Postgres refuses NUL
         if problem := _row_problem(name, source, wikidata):
             raise CatalogError(f"row {k}: {problem}")
         rows.append(Row(name, source, url, description, wikidata or None))
@@ -92,11 +93,13 @@ def radar_rows(radar: dict) -> list[Row]:
 
 
 class Catalog:
-    """The candidates in memory with the indexes matching needs; `dirty` holds the ids to write back."""
+    """The candidates in memory with the indexes matching needs. `applied` holds, per candidate id, the rows that
+    changed it, to be replayed on the stored record; `created` holds the blank records of the new candidates."""
 
     def __init__(self, records: dict[str, dict]) -> None:
         self.records = records
-        self.dirty: set[str] = set()
+        self.applied: dict[str, list[Row]] = {}
+        self.created: dict[str, dict] = {}
         self._by_wikidata = {r["wikidata_id"]: cid for cid, r in records.items() if r["wikidata_id"]}
         self._by_name: dict[str, list[str]] = {}
         for record in sorted(records.values(), key=sort_key):
@@ -129,19 +132,28 @@ class Catalog:
             "created_at": now_iso(),
         }
         self.records[record["candidate_id"]] = record
+        self.created[record["candidate_id"]] = copy.deepcopy(record)
         insort(self._by_name.setdefault(normalise(row.name), []), record["candidate_id"])
         return record
 
     def _merge_row(self, record: dict, row: Row) -> None:
-        pair = {"source": row.source, "url": row.url}
-        if pair not in record["sources"]:
-            record["sources"].append(pair)
-        if row.wikidata_id and not record["wikidata_id"]:
-            record["wikidata_id"] = row.wikidata_id
-            self._by_wikidata[row.wikidata_id] = record["candidate_id"]
-        if row.taxonomy_id and record["status"] in (CANDIDATE, FAILED):
-            record.update(status=DRAFTED, taxonomy_id=row.taxonomy_id, error=None)
-        self.dirty.add(record["candidate_id"])
+        if apply_row(record, row):
+            self.applied.setdefault(record["candidate_id"], []).append(row)
+        if row.wikidata_id and record["wikidata_id"] == row.wikidata_id:
+            self._by_wikidata.setdefault(row.wikidata_id, record["candidate_id"])
+
+
+def apply_row(record: dict, row: Row) -> bool:
+    """Adds what `row` knows to `record`; True when that changed it."""
+    before = copy.deepcopy(record)
+    pair = {"source": row.source, "url": row.url}
+    if pair not in record["sources"]:
+        record["sources"].append(pair)
+    if row.wikidata_id and not record["wikidata_id"]:
+        record["wikidata_id"] = row.wikidata_id
+    if row.taxonomy_id and record["status"] in (CANDIDATE, FAILED):
+        record.update(status=DRAFTED, taxonomy_id=row.taxonomy_id, error=None)
+    return record != before
 
 
 def load_records(dsn: str) -> dict[str, dict]:
@@ -149,13 +161,22 @@ def load_records(dsn: str) -> dict[str, dict]:
 
 
 def import_rows(dsn: str, rows: list[Row]) -> ImportResult:
-    """Matches every row against the catalog in memory, then writes the changed candidates."""
+    """Matches every row against the catalog in memory, then replays the rows that changed a candidate on its stored
+    record, one `update` each, so a write that happened since the read (a draft) is kept."""
     repo = JsonDocumentRepo(dsn, NAMESPACE)
     catalog = Catalog(dict(repo.list_items()))
     new = sum(catalog.add(row) for row in rows)
-    for cid in sorted(catalog.dirty):
-        repo.put(cid, catalog.records[cid])
+    for cid, changing_rows in sorted(catalog.applied.items()):
+        repo.update(cid, lambda stored, cid=cid, rows=changing_rows: _replay(stored or catalog.created[cid], rows))
     return ImportResult(new=new, added=len(rows) - new)
+
+
+def _replay(stored: dict, rows: list[Row]) -> dict:
+    """A changed copy of `stored`: `update` shallow-copies it, so changing it in place would hide the change from SQLAlchemy."""
+    record = copy.deepcopy(stored)
+    for row in rows:
+        apply_row(record, row)
+    return record
 
 
 def list_lines(records: dict[str, dict], status: str | None = None) -> list[str]:
