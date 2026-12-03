@@ -47,7 +47,7 @@ def _findings(rdflib, results, stored: set, node_prefix: str) -> list[str]:
     inference."""
     shacl = rdflib.Namespace(SH)
     ontology = rdflib.Namespace(ONTOLOGY_NS)
-    members: dict[tuple[str, str, object], set] = defaultdict(set)  # (severity, rule, focus) -> node ids of the line
+    members: dict[tuple[str, str, object], set] = defaultdict(set)  # (severity, rule, key) -> node ids of the line
     for result in results.subjects(rdflib.RDF.type, shacl.ValidationResult):
         focus = results.value(result, shacl.focusNode)
         value = results.value(result, shacl.value)
@@ -55,9 +55,12 @@ def _findings(rdflib, results, stored: set, node_prefix: str) -> list[str]:
         rule = str(results.value(result, shacl.resultMessage))
         if _only_inferred(rule, focus, value, stored, ontology):
             continue
-        members[severity, rule, focus] |= {focus} if value is None else {focus, value}
+        nodes = {focus} if value is None else {focus, value}
+        # A cycle is one line per node of it; a pair rule is one line per pair, however many pairs a node is in.
+        pair = rule.startswith(("mutual", "contradiction"))
+        members[severity, rule, frozenset(nodes) if pair else focus] |= nodes
     return sorted({f"{severity} {rule} {', '.join(sorted(str(n).removeprefix(node_prefix) for n in nodes))}"
-                   for (severity, rule, _focus), nodes in members.items()})
+                   for (severity, rule, _key), nodes in members.items()})
 
 
 def check_graph(taxonomy: Taxonomy) -> CheckResult:

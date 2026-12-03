@@ -863,6 +863,28 @@ def test_a_negative_edge_beside_a_physical_one_is_a_contradiction(client, elec, 
                                      "checked 8 nodes, 9 edges; violations: 1; warnings: 0"])
 
 
+def test_a_node_in_two_mutual_pairs_gives_one_line_per_pair(client, elec, cli):
+    """P1 displaces and is displaced by P3 and by P2; P2 is also a component of P1, so P1-P2 contradicts as well."""
+    ids, _ = _build_elec_g(client, elec, extra_edges=[("DISPLACED_BY", "P1", "P3"), ("DISPLACED_BY", "P1", "P2"),
+                                                      ("DISPLACED_BY", "P2", "P1")])
+    assert _check(cli, elec) == (1, sorted([
+        f"violation contradiction DISPLACED_BY COMPONENT_OF {_ids(ids, 'P1', 'P2')}",
+        f"violation mutual DISPLACED_BY {_ids(ids, 'P1', 'P2')}",
+        f"violation mutual DISPLACED_BY {_ids(ids, 'P1', 'P3')}",
+    ]) + ["checked 8 nodes, 11 edges; violations: 3; warnings: 0"])
+
+
+def test_a_node_in_two_contradicting_pairs_gives_one_line_per_pair(client, elec, cli):
+    """P1 is a whole of P2 and P3 and is substituted for by both; P3 is also displaced by P1."""
+    ids, _ = _build_elec_g(client, elec, extra_edges=[("SUBSTITUTES_FOR", "P2", "P1"), ("COMPONENT_OF", "P3", "P1"),
+                                                      ("SUBSTITUTES_FOR", "P3", "P1")])
+    assert _check(cli, elec) == (1, sorted([
+        f"violation contradiction DISPLACED_BY COMPONENT_OF {_ids(ids, 'P1', 'P3')}",
+        f"violation contradiction SUBSTITUTES_FOR COMPONENT_OF {_ids(ids, 'P1', 'P2')}",
+        f"violation contradiction SUBSTITUTES_FOR COMPONENT_OF {_ids(ids, 'P1', 'P3')}",
+    ]) + ["checked 8 nodes, 11 edges; violations: 3; warnings: 0"])
+
+
 def test_an_edge_the_reasoner_infers_is_not_a_contradiction(client, elec, cli):
     """P3 COMPONENT_OF P2 and P2 COMPONENT_OF P1 make OWL RL infer P3 COMPONENT_OF P1, but P3 and P1 are joined by a
     stored negative edge only (P3 DISPLACED_BY P1)."""
