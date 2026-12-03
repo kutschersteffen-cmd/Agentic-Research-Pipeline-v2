@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -26,6 +27,15 @@ MAX_LIMIT = 50
 DRAFT_METHODS = (DerivationMethod.INDUSTRY_ANCHORED, DerivationMethod.LLM_DRAFT)
 CREATED_BY = "theme-catalog"
 BuildTheme = Callable[[str, str], Awaitable[ThemeDefinition]]
+
+
+@dataclass(frozen=True)
+class Drafter:
+    """What drafting a candidate needs: the taxonomy library, the theme builder and the derivation method."""
+
+    store: TaxonomyStore
+    build: BuildTheme
+    method: DerivationMethod
 
 
 def theme_builder(method: DerivationMethod, settings: Settings) -> BuildTheme:
@@ -63,22 +73,22 @@ def start_graph(taxonomy: Taxonomy) -> None:
         init_graph(taxonomy, CREATED_BY)
 
 
-async def draft_taxonomy(record: dict, store: TaxonomyStore, build: BuildTheme, method: DerivationMethod) -> Taxonomy:
+async def draft_taxonomy(record: dict, drafter: Drafter) -> Taxonomy:
     """The taxonomy of a failed candidate that already got one, else a new draft taxonomy (v1) of the candidate."""
     if record["taxonomy_id"]:
-        stored = store.get(record["taxonomy_id"])
+        stored = drafter.store.get(record["taxonomy_id"])
         if stored is None:
             raise LookupError(f"unknown taxonomy {record['taxonomy_id']}")
         return stored
-    theme = await build(record["name"], record["description"])
-    return store.create(record["name"], theme, method, source_notes(record))
+    theme = await drafter.build(record["name"], record["description"])
+    return drafter.store.create(record["name"], theme, drafter.method, source_notes(record))
 
 
-async def draft_one(record: dict, store: TaxonomyStore, build: BuildTheme, method: DerivationMethod) -> tuple[dict, str]:
+async def draft_one(record: dict, drafter: Drafter) -> tuple[dict, str]:
     """Drafts one candidate; returns the record fields to change and the line to say. Never raises: a failure is a result."""
     taxonomy = None
     try:
-        taxonomy = await draft_taxonomy(record, store, build, method)
+        taxonomy = await draft_taxonomy(record, drafter)
         start_graph(taxonomy)
     except Exception as exc:  # noqa: BLE001 - any failure is recorded on the candidate, the batch goes on (spec: G4)
         error = str(exc)[:300]
@@ -88,14 +98,12 @@ async def draft_one(record: dict, store: TaxonomyStore, build: BuildTheme, metho
     return {"status": DRAFTED, "error": None, "taxonomy_id": taxonomy.taxonomy_id}, line
 
 
-async def draft_batch(
-    dsn: str, store: TaxonomyStore, build: BuildTheme, method: DerivationMethod, picked: list[dict], say: Callable[[str], None],
-) -> int:
+async def draft_batch(dsn: str, drafter: Drafter, picked: list[dict], say: Callable[[str], None]) -> int:
     """Drafts the `picked` candidates, saying one line each; returns how many were drafted."""
     repo = JsonDocumentRepo(dsn, NAMESPACE)
     drafted = 0
     for record in picked:
-        changes, line = await draft_one(record, store, build, method)
+        changes, line = await draft_one(record, drafter)
         repo.update(record["candidate_id"], lambda stored, changes=changes: {**stored, **changes})
         drafted += changes["status"] == DRAFTED
         say(line)
@@ -108,6 +116,8 @@ def run_draft(dsn: str, store: TaxonomyStore, settings: Settings, method: Deriva
     if not 1 <= limit <= MAX_LIMIT:
         raise CatalogError(f"limit must be 1..{MAX_LIMIT}")
     picked = pick_candidates(load_records(dsn), limit, retry_failed)
-    drafted = asyncio.run(draft_batch(dsn, store, theme_builder(method, settings), method, picked, say)) if picked else 0
+    drafted = 0
+    if picked:
+        drafted = asyncio.run(draft_batch(dsn, Drafter(store, theme_builder(method, settings), method), picked, say))
     left = sum(r["status"] == CANDIDATE for r in load_records(dsn).values())
     say(f"drafted {drafted}, failed {len(picked) - drafted}, left {left}")
