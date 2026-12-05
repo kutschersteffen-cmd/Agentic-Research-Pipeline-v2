@@ -3849,9 +3849,14 @@
    },
    "CapabilityOut": {
     "properties": {
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
      "effect": {
       "enum": [
        "read",
+       "propose",
        "run"
       ],
       "title": "Effect",
@@ -3882,6 +3887,7 @@
     "required": [
      "id",
      "summary",
+     "domain",
      "effect",
      "lane",
      "input_schema"

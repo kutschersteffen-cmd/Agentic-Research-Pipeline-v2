@@ -213,14 +213,19 @@ def test_resolve_entities_exact_by_identifier_name_and_uuid(pg, client):
     assert _post(client, "resolve-entities", {"query": "Nothing Like It"}).json() == {"status": "not_found", "candidates": []}
 
 
-def test_resolve_entities_portfolio_and_unbuilt_kinds(pg, client, engine):
+def test_resolve_entities_portfolio_and_unbuilt_kinds(pg, client, engine, monkeypatch, tmp_path):
+    from arp.config import get_settings
     from arp.schemas.portfolio import Portfolio
+
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tmp_path / "tax"))
+    get_settings.cache_clear()
 
     engine.save_portfolio(Portfolio(portfolio_id="p_eq", name="Global Equity"))
     body = _post(client, "resolve-entities", {"query": "p_eq", "kind": "portfolio"}).json()
     assert body["status"] == "exact" and body["candidates"][0]["id"] == "p_eq"
-    resp = _post(client, "resolve-entities", {"query": "x", "kind": "taxonomy"})
-    assert resp.status_code == 422
+    resp = _post(client, "resolve-entities", {"query": "x", "kind": "taxonomy"})  # the R&D Lab adapter answers (spec agent-catalog D3)
+    assert (resp.status_code, resp.json()) == (200, {"status": "not_found", "candidates": []})
 
 
 # --- query_facts (AC-6, AC-29, AC-37, AC-38, AC-46, AC-54, AC-55, AC-69) --------------------------------------

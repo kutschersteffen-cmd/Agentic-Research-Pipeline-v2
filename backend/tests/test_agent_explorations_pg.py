@@ -74,7 +74,7 @@ def test_runs_entry_one_and_stores_the_row(pg, client, standins, sandbox_service
     [(url, sent)] = sandbox_service["requests"]
     assert url == "http://sandbox.test/execute"
     assert sent["code"] == "return 1"
-    assert sent["capabilities"] == sorted(sandbox.SANDBOX_CAPABILITIES)
+    assert sent["capabilities"] == sorted(sandbox.sandbox_capabilities())
     assert sandbox.execution_for(sent["token"]) is None  # released once the execution ends
     logged = [json.loads(line) for line in (standins / "calls.jsonl").read_text().splitlines()]
     assert logged == [{"kind": "model", "name": "ExplorationCode", "question": "q1"}]
@@ -186,10 +186,10 @@ def test_real_model_gets_the_declarations_and_the_parse_error(pg, sandbox_servic
 def test_declarations_cover_the_sandbox_lane_only():
     import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
     from arp.agent.explorations import declarations
-    from arp.orchestration.capabilities import CATALOG
+    from arp.platform.agent.catalog import catalog
 
     text = declarations()
-    for cap in CATALOG:
+    for cap in catalog():
         assert (f"  {cap.id}(args:" in text) == (cap.lane == "sandbox")
 
 

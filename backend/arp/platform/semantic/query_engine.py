@@ -348,8 +348,9 @@ def resolve_entities(req: ResolveEntitiesRequest) -> ResolveEntitiesResponse:
     """Exact when exactly one candidate matches by id, typed identifier or normalised name; a fuzzy match is always
     `ambiguous`, never silently one company (anti-goal)."""
     if req.kind in ("taxonomy", "dossier"):
-        raise SemanticQueryError(f"resolve_entities kind '{req.kind}' needs the R&D Lab adapter, not registered yet")
-    hits = registry.get("EntityResolver").search(req.query, req.kind, req.limit)
+        hits = registry.get("ThemeSource").find(req.kind, req.query, req.limit)
+    else:
+        hits = registry.get("EntityResolver").search(req.query, req.kind, req.limit)
     exact = [h for h in hits if h.exact]
     if len(exact) == 1:
         return ResolveEntitiesResponse(status="exact", candidates=[_candidate(exact[0], req.kind)])
