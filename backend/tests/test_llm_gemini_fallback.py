@@ -20,6 +20,7 @@ from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm
 from arp.llm.gemini_client import GeminiClient
 from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.platform.llm.base import LLMUsage
+from arp.runtime import schedulers
 from tests.conftest import PRINCIPAL
 from tests.test_langchain_client_retry import _message
 
@@ -119,7 +120,7 @@ def test_ac5_api_returns_503(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(authority_taxonomy.router)
     app.add_exception_handler(RuntimeError, runtime_error_handler)
-    app.dependency_overrides.update({current_user: lambda: PRINCIPAL, deps.get_run_store: lambda: None, deps.get_web_search_client: lambda: None})
+    app.dependency_overrides.update({current_user: lambda: PRINCIPAL, deps.get_run_store: lambda: None, schedulers.get_web_search_client: lambda: None})
     res = TestClient(app).post("/api/authority-taxonomy/runs", json={"theme_name": "t"})
     assert (res.status_code, res.json()["detail"]) == (503, NO_ANTHROPIC)
 

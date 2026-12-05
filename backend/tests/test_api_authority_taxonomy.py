@@ -10,6 +10,7 @@ from arp.api.routers import authority_taxonomy as authority_router
 from arp.research.authority_taxonomy import run
 from arp.research.authority_taxonomy.discovery import Candidate
 from arp.research.authority_taxonomy.extract import SourceExtraction
+from arp.runtime import schedulers
 from arp.storage.run_store import LegacyRunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.test_authority_taxonomy_consolidate import _act, _fake, _settings
@@ -38,7 +39,7 @@ def client(monkeypatch, tmp_path):
     store, tax, settings = LegacyRunStore(tmp_path / "runs"), TaxonomyStore(tmp_path / "tax"), _settings(tmp_path)
     app.dependency_overrides.update({
         deps.get_run_store: lambda: store, deps.get_taxonomy_store: lambda: tax, deps.settings_dep: lambda: settings,
-        deps.get_llm_client: lambda: _fake(10), deps.get_web_search_client: lambda: None,
+        deps.get_llm_client: lambda: _fake(10), schedulers.get_web_search_client: lambda: None,
     })
     jobs: list = []
 

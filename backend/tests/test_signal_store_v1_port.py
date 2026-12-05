@@ -158,9 +158,10 @@ async def test_full_scan_without_fetch_reads_the_window_up_to_the_cap(tmp_path, 
 def test_post_run_without_fetch_calls_no_source(pg, store, monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
-    from arp.api.deps import get_llm_client, get_signal_store, get_xbrl_source
+    from arp.api.deps import get_llm_client, get_xbrl_source
     from arp.api.main import app
     from arp.api.routers import emerging_themes as router
+    from arp.runtime.schedulers import get_signal_store
 
     monkeypatch.setenv("ARP_EMERGING_THEMES_STATE_DIR", str(tmp_path / "et"))
     source = _Source([item("x", "X", "x")])

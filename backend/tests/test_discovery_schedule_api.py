@@ -3,17 +3,17 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from arp.api import deps
 from arp.api.routers import discovery
 from arp.config import Settings
 from arp.discovery.scheduler import DiscoveryScheduler
+from arp.runtime import schedulers
 
 
 def test_schedule_defaults_when_nothing_saved(tmp_path):
     settings = Settings(anthropic_api_key="unused", discovery_state_dir=tmp_path)
     app = FastAPI()
     app.include_router(discovery.router)
-    app.dependency_overrides[deps.get_scheduler] = lambda: DiscoveryScheduler(settings, run_store=None)
+    app.dependency_overrides[schedulers.get_scheduler] = lambda: DiscoveryScheduler(settings, run_store=None)
 
     res = TestClient(app).get("/api/discovery/schedule")
 

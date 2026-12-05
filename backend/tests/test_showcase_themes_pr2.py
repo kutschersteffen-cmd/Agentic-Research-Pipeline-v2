@@ -3,13 +3,13 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from arp.api import deps
 from arp.api.auth import Principal, authorize, current_user
 from arp.api.main import app
 from arp.api.routers import emerging_themes as emerging_router
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes.pipeline import create_emerging_themes_run, execute_emerging_themes_run
 from arp.platform.llm.base import LLMUsage
+from arp.runtime import schedulers
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.taxonomy import DerivationMethod
 from arp.storage.run_store import RunStore
@@ -66,7 +66,7 @@ def test_emerging_schedule_refuses_a_non_positive_interval(tmp_path):  # AC-57
 
     api = FastAPI()
     api.include_router(emerging_router.router)
-    api.dependency_overrides[deps.get_emerging_themes_scheduler] = lambda: _Scheduler()
+    api.dependency_overrides[schedulers.get_emerging_themes_scheduler] = lambda: _Scheduler()
     c = TestClient(api)
     for hours in (0, -1):
         assert c.put("/api/emerging-themes/schedule", json={"enabled": True, "interval_hours": hours}).status_code == 422

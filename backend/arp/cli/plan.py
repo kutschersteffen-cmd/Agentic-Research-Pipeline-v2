@@ -124,8 +124,8 @@ def approve(plan_id: str, user: str = typer.Option(..., "--user", help="Who appr
 
 
 def _runtime():
-    from arp.api.routers.plans import build_runtime
     from arp.config import get_settings
+    from arp.orchestration.plan_worker import build_runtime
 
     return build_runtime(get_settings())
 
