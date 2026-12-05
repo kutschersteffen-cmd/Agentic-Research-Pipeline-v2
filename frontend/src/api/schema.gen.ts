@@ -6665,7 +6665,7 @@ export interface paths {
         };
         /**
          * Get Theme Layers
-         * @description Layer 1 (direct revenue share), Layer 2 (value chain, from the company graph's supply edges
+         * @description Layer 1 (direct revenue share), Layer 2 (value chain, from the supply relations
          *     known at `as_of`), Layer 3 (no data yet) and score S per company; computed on read.
          */
         get: operations["get_theme_layers_api_themes_runs__run_id__layers_get"];
