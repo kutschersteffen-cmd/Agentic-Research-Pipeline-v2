@@ -28,6 +28,10 @@ class UnreleasedFieldError(ClientInputError):
     """A run was asked for on a schema that is not released."""
 
 
+class SchemaVersionConflict(ClientInputError):
+    """The schema changed after its editor opened the draft."""
+
+
 class FieldVersionError(ClientInputError):
     """A released field's content changed without a higher field version."""
 
@@ -196,6 +200,15 @@ class SchemaRegistry:
         with transaction(self.dsn) as s:
             return DataPointSchema.model_validate(self._row(s, schema_id, version).body)
 
+    def latest_released(self, schema_id: str) -> DataPointSchema:
+        with transaction(self.dsn) as s:
+            row = s.scalar(select(m.DataSchema).where(
+                m.DataSchema.schema_id == schema_id, m.DataSchema.release_flag.is_(True),
+            ).order_by(m.DataSchema.version.desc()).limit(1))
+            if row is None:
+                raise KeyError(schema_id)
+            return DataPointSchema.model_validate(row.body)
+
     def list_index(self) -> list[dict]:
         with transaction(self.dsn) as s:
             rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.saved_at)).all()
@@ -205,7 +218,7 @@ class SchemaRegistry:
                 for r in rows
             ]
 
-    def save(self, schema: DataPointSchema) -> DataPointSchema:
+    def save(self, schema: DataPointSchema, *, base_version: int | None = None) -> DataPointSchema:
         """Registers `schema` as a new version (or returns the latest when
         nothing changed). Release metadata (release_flag, released_by,
         released_at) from the caller is always discarded; only `release`
@@ -215,13 +228,20 @@ class SchemaRegistry:
         """
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
-            _check_released_rows(s, schema)
             try:
                 latest = DataPointSchema.model_validate(self._row(s, schema.schema_id, None).body)
             except KeyError:
+                if base_version is not None:
+                    raise SchemaVersionConflict("This schema was removed. Reload the workbench.") from None
+                _check_released_rows(s, schema)
                 first = schema.model_copy(update={"version": 1, **_UNRELEASED})
                 self._write(s, first)
                 return first
+            if base_version is not None and latest.version != base_version:
+                if _content(schema) == _content(latest):
+                    return latest
+                raise SchemaVersionConflict(f"{latest.name} now has version {latest.version}. Reload before saving.")
+            _check_released_rows(s, schema)
             old = {f.field_id: f for f in latest.fields}
             for f in schema.fields:
                 prev = old.get(f.field_id)

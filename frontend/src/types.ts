@@ -307,7 +307,10 @@ export interface FieldDefinition {
   status?: "draft" | "released" | "retired";
   version?: number;
   rules?: FieldRule[];
+  document_routing?: S["DocumentRouting"] | null;
 }
+
+export type SchemaRef = S["SchemaRef"];
 
 export interface DataPointSchema {
   schema_id: string;

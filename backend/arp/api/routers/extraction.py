@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
@@ -21,7 +21,7 @@ from arp.argus.profiles import RunParams
 from arp.argus.run_review import review_after_run
 from arp.config import Settings
 from arp.db.company_view import results_by_company
-from arp.db.fields import SchemaRegistry
+from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.session import transaction
 from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
@@ -38,7 +38,7 @@ from arp.review.context import run_field_names, similar_decisions, visible_histo
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
 from arp.schemas.common import CompanyRef
-from arp.schemas.datapoints import DataPointSchema, FieldQuality
+from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
@@ -78,8 +78,12 @@ def _registry_for(settings: Settings = Depends(settings_dep)) -> SchemaRegistry:
 def register_schema(
     schema: DataPointSchema, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("analyst")),
+    base_version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DataPointSchema:
-    return registry.save(schema)
+    try:
+        return registry.save(schema, base_version=base_version) if base_version is not None else registry.save(schema)
+    except SchemaVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.get("/schemas")
@@ -155,7 +159,8 @@ def first_audit(
 
 class RunRequest(BaseModel):
     batch: bool = Field(default=False, description="Run through the Message Batches API: 50% cheaper, slower.")
-    datapoint_schema: DataPointSchema
+    datapoint_schema: DataPointSchema | None = None
+    schema_ref: SchemaRef | None = None
     trial: bool = Field(default=False, description="Allow a schema with draft fields; the run is marked as a trial.")
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
@@ -177,9 +182,19 @@ async def start_extraction_run(
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
     schema = req.datapoint_schema
+    if req.schema_ref is not None:
+        if schema is not None:
+            raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
+        try:
+            schema = _registry_for(settings).get(req.schema_ref.schema_id, req.schema_ref.version)
+        except KeyError:
+            raise HTTPException(404, "Schema version not found.") from None
+    if schema is None:
+        raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
 
     def _create() -> str:
         return create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
+                                     already_registered=req.schema_ref is not None,
                                      extra_params=req.profile_params.model_dump() if req.profile_params else None)
 
     async def _run(run_id: str, llm, verifier_llm) -> None:
@@ -206,6 +221,7 @@ class StartRequest(BaseModel):
 
     profile: ExtractionProfile
     datapoint_schema: DataPointSchema | None = Field(default=None, description="custom: the schema to extract.")
+    schema_ref: SchemaRef | None = Field(default=None, description="custom: use a saved schema version by reference.")
     as_of: str | None = Field(default=None, description="tnfd: the reporting period the run covers, e.g. FY2025.")
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
@@ -248,13 +264,18 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         "batch": req.batch,
     }
     stores = {"settings": settings, "run_store": run_store, "registry": registry, "principal": principal}
+    schema = req.datapoint_schema
     if req.profile == "transition_plan":  # the preset, installed (a no-op when saved) and run like a custom schema
+        if req.schema_ref is not None:
+            raise HTTPException(400, "schema_ref is for the custom profile.")
         schema = install_preset(TRANSITION_PLAN_SCHEMA_ID, _registry_for(settings))
-    elif req.datapoint_schema is None:
+    elif schema is None and req.schema_ref is None:
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
-    else:
-        schema = req.datapoint_schema
-    started, run_type = await start_extraction_run(RunRequest(datapoint_schema=schema, trial=req.trial, profile_params=req.profile_params, **common), **stores, xbrl_source=xbrl_source), "extraction"
+    started = await start_extraction_run(
+        RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial,
+                   profile_params=req.profile_params, **common),
+        **stores, xbrl_source=xbrl_source,
+    )
     run_dir = run_store.run_dir(started["run_id"])
     # What the run used, overrides or not, for its step view; and what it
     # was started with, companies resolved, so it can be restarted.
@@ -263,7 +284,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
     (run_dir / "start_request.json").write_text(saved.model_dump_json())
     if req.universe_path:  # the saved universe it read: the output catalog's "used by" link
         (run_dir / "inputs.json").write_text(json.dumps({"universe_path": req.universe_path}))
-    return {**started, "run_type": run_type}
+    return {**started, "run_type": "extraction"}
 
 
 @router.get("/pipeline")

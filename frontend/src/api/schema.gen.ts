@@ -9573,7 +9573,10 @@ export interface components {
         Body_create_project_api_rfp_projects_post: {
             /** Due Date */
             due_date?: string | null;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /** Investor */
             investor: string;
@@ -9585,34 +9588,52 @@ export interface components {
         };
         /** Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post */
         Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post */
         Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_raw_upload_api_universe_raw_upload_post */
         Body_raw_upload_api_universe_raw_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_research_upload_api_transition_projects__project_id__research_upload_post */
         Body_research_upload_api_transition_projects__project_id__research_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /** Session Id */
             session_id?: string | null;
         };
         /** Body_universe_from_holdings_api_universe_from_holdings_post */
         Body_universe_from_holdings_api_universe_from_holdings_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_api_authority_taxonomy_uploads_post */
         Body_upload_api_authority_taxonomy_uploads_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_api_holdings_upload_post */
@@ -9624,7 +9645,10 @@ export interface components {
              * @description Overrides the provider mapping's decimal separator.
              */
             decimal?: ("." | ",") | null;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /** Holder Id */
             holder_id: string;
@@ -9648,17 +9672,26 @@ export interface components {
         };
         /** Body_upload_api_security_master_upload_post */
         Body_upload_api_security_master_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_companies_api_argus_flows__flow_id__companies_upload_post */
         Body_upload_companies_api_argus_flows__flow_id__companies_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_dataset_api_reports_datasets_upload_post */
         Body_upload_dataset_api_reports_datasets_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_document_api_documents_upload_post */
@@ -9666,7 +9699,10 @@ export interface components {
             /** Company Id */
             company_id: string;
             doc_type: components["schemas"]["DocType"];
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_document_api_rfp_documents_post */
@@ -9676,7 +9712,10 @@ export interface components {
              * Format: date
              */
             document_date: string;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /**
              * Priority
@@ -9690,7 +9729,10 @@ export interface components {
         };
         /** Body_upload_esg_api_portfolio_esg_upload_post */
         Body_upload_esg_api_portfolio_esg_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /** Month */
             month: string;
@@ -9705,22 +9747,34 @@ export interface components {
             /** Company Id */
             company_id: string;
             doc_type: components["schemas"]["DocType"];
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_image_api_reports_images_post */
         Body_upload_image_api_reports_images_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post */
         Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_template_api_reports_templates_post */
         Body_upload_template_api_reports_templates_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /**
              * Fonts
@@ -9732,7 +9786,10 @@ export interface components {
         };
         /** Body_upload_universe_api_universe_upload_post */
         Body_upload_universe_api_universe_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
@@ -16532,12 +16589,24 @@ export interface components {
              * @constant
              */
             kind: "schema";
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
             /** Profile */
             profile?: null;
             /** Schema Id */
             schema_id?: string | null;
             /** Version */
             version?: number | null;
+        };
+        /** SchemaRef */
+        SchemaRef: {
+            /** Schema Id */
+            schema_id: string;
+            /** Version */
+            version: number;
         };
         /** ScoreChange */
         ScoreChange: {
@@ -17462,6 +17531,8 @@ export interface components {
             profile: "custom" | "transition_plan";
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description custom: use a saved schema version by reference. */
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Per-run step settings from the node editor. */
             step_settings?: components["schemas"]["StepSettings"] | null;
             /**
@@ -19314,9 +19385,10 @@ export interface components {
             batch: boolean;
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
-            datapoint_schema: components["schemas"]["DataPointSchema"];
+            datapoint_schema?: components["schemas"]["DataPointSchema"] | null;
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
             /**
              * Trial
              * @description Allow a schema with draft fields; the run is marked as a trial.
@@ -19372,6 +19444,11 @@ export interface components {
              * @description Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping).
              */
             revenue_catalogue_path?: string | null;
+            /**
+             * Schema Version
+             * @description Exact released schema revision within this taxonomy version.
+             */
+            schema_version?: number | null;
             /**
              * Taxonomy Id
              * @description The saved taxonomy to run; its version's schema must be released.
@@ -24303,7 +24380,9 @@ export interface operations {
     };
     register_schema_api_extraction_schemas_post: {
         parameters: {
-            query?: never;
+            query?: {
+                base_version?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -31353,7 +31432,9 @@ export interface operations {
     };
     get_taxonomy_schema_api_taxonomies__taxonomy_id__versions__version__schema_get: {
         parameters: {
-            query?: never;
+            query?: {
+                released?: boolean;
+            };
             header?: never;
             path: {
                 taxonomy_id: string;
