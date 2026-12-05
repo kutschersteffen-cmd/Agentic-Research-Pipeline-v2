@@ -31,7 +31,7 @@ from arp.platform.semantic.metrics import InvalidAggregationError
 SANDBOX_CAPABILITIES = {c.id: c for c in CATALOG if c.lane == "sandbox"}
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
-SANDBOX_TIMEOUT_SECONDS = 45  # a /check
+CHECK_TIMEOUT_SECONDS = 45
 # Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
@@ -68,13 +68,11 @@ def _engine(settings: Settings | None = None):
 
 
 def mint_token(capabilities: list[str], principal: Principal, settings: Settings | None = None,
-               tier: str = "js", *, exploration_id: uuid.UUID | None = None, call_limit: int | None = None) -> str:
-    """A fresh token for `capabilities`, valid `sandbox_token_seconds` (Tier A) or `sandbox_py_token_seconds` (Tier B,
-    `tier="python"`), allowing `call_limit` calls (default CALL_LIMIT); prunes released and long-expired rows. A
+               *, exploration_id: uuid.UUID | None = None, call_limit: int | None = None) -> str:
+    """A fresh token for `capabilities`, valid `sandbox_py_token_seconds`, allowing `call_limit` calls (default CALL_LIMIT); prunes released and long-expired rows. A
     multi-turn turn passes its `exploration_id`: its rows are kept for EXPLORATION_KEEP, so the exploration's call
     count spans its turns."""
     settings = settings or get_settings()
-    seconds = settings.sandbox_py_token_seconds if tier == "python" else settings.sandbox_token_seconds
     token = secrets.token_urlsafe(32)
     with _engine(settings).begin() as conn:
         conn.execute(text(
@@ -84,7 +82,7 @@ def mint_token(capabilities: list[str], principal: Principal, settings: Settings
             "INSERT INTO sandbox_executions (token_sha256, principal_json, capabilities, expires_at, exploration_id, "
             "call_limit) VALUES (:k, CAST(:p AS jsonb), :caps, now() + make_interval(secs => :secs), :eid, :lim)"
         ), {"k": _key(token), "p": principal.model_dump_json(), "caps": list(capabilities),
-            "secs": seconds, "eid": exploration_id, "lim": call_limit})
+            "secs": settings.sandbox_py_token_seconds, "eid": exploration_id, "lim": call_limit})
     return token
 
 
@@ -208,7 +206,7 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
     then reports that it did not answer."""
     settings = settings or get_settings()
     try:
-        async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
+        async with httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS) as client:
             res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": "python"},
                                     headers=_headers(settings))
         res.raise_for_status()
@@ -229,7 +227,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     settings = settings or get_settings()
     from starlette.concurrency import run_in_threadpool
 
-    token = await run_in_threadpool(lambda: mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, "python",
+    token = await run_in_threadpool(lambda: mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings,
                                                        exploration_id=exploration_id, call_limit=call_limit))
     body = {"code": code, "tier": "python", "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES),
             "sdk": openapi_sdk.artifacts()["am_sdk"]}

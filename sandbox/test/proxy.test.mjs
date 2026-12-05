@@ -1,5 +1,6 @@
 // node --test: the Tool Proxy (spec hardened-execution-sandbox, Slice 1; agent-catalog-python-code-mode D4): backend
-// names (AC-26), only tier "python" runs (AC-23 to AC-23b), and the memory-limit notice.
+// names (AC-26), only tier "python" runs (the HTTP order, secret then tier then busy, is in secret.test.mjs and the e2e
+// stack test), and the memory-limit notice.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { test } from "node:test";
@@ -29,7 +30,7 @@ test("AC-26: the reserved and unbuilt backend names make the proxy exit non-zero
   assert.match(crj.err, /sandbox backend cloud-run-jobs is not built yet; use deno/);
 });
 
-test("any tier but python is refused with HTTP 200, after the secret check and before the busy check", async () => {
+test("check() and execute() refuse any tier but python without touching a backend", async () => {
   const { execute, check } = await import("../server.mjs");
   const wrong = 'tier must be "python"';
   for (const tier of [undefined, "js", "ruby"]) {

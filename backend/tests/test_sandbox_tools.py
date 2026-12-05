@@ -35,7 +35,7 @@ def client(pg, monkeypatch):
 
 
 def _token(seconds: float = 60) -> str:
-    return sandbox.mint_token(sorted(sandbox.SANDBOX_CAPABILITIES), ALICE, Settings(sandbox_token_seconds=seconds))
+    return sandbox.mint_token(sorted(sandbox.SANDBOX_CAPABILITIES), ALICE, Settings(sandbox_py_token_seconds=seconds))
 
 
 def _post(client, capability_id, token, body=None):
@@ -142,6 +142,6 @@ def test_a_refused_primitive_answers_with_its_rule(pg):  # the isolate sees the 
 def test_settings_cap_the_token_lifetime():  # AC-65
     from pydantic import ValidationError
 
-    with pytest.raises(ValidationError, match="sandbox_token_seconds"):
-        Settings(sandbox_token_seconds=121)
-    assert Settings(sandbox_token_seconds=120).sandbox_token_seconds == 120
+    with pytest.raises(ValidationError, match="sandbox_py_token_seconds"):
+        Settings(sandbox_py_token_seconds=121)
+    assert Settings(sandbox_py_token_seconds=120).sandbox_py_token_seconds == 120
