@@ -371,7 +371,7 @@ def _r4(x: float | None) -> float | None:
 def get_theme_layers(
     run_id: str, as_of: str | None = None, run_store: RunStore = Depends(get_run_store),
 ) -> ThemeLayers:
-    """Layer 1 (direct revenue share), Layer 2 (value chain, from the company graph's supply edges
+    """Layer 1 (direct revenue share), Layer 2 (value chain, from the supply relations
     known at `as_of`), Layer 3 (no data yet) and score S per company; computed on read."""
     settings = Settings()  # the layer and graph settings as they are now, not as first cached
     try:

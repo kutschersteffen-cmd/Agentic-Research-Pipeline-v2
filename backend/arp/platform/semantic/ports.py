@@ -164,7 +164,7 @@ class ThemeSource(Protocol):
 
 @runtime_checkable
 class RelationSource(Protocol):
-    """Typed edges from the stores that own them (optional Neo4j `SUPPLIES_TO`, optional EXIOBASE `FLOWS_TO`)."""
+    """Typed edges from the stores that own them (`SUPPLIES_TO` from company relations, optional EXIOBASE `FLOWS_TO`)."""
 
     traversable: frozenset[RelationKind]
 

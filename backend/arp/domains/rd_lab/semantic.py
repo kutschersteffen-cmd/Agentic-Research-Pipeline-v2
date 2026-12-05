@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from arp.company_graph import edges_at
 from arp.config import Settings, get_settings
 from arp.db import models as m
-from arp.db.companies import company_for, lookup, normalise_identifier
+from arp.db.companies import company_for, lookup
 from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
@@ -53,7 +53,7 @@ from arp.platform.semantic.trust import ProvenanceEnvelope
 from arp.research.exposure_layers import LayerSettingsError, load_run_layers, run_company_l1
 from arp.research.value_chain.model import NotBuilt, UnknownNode, load_value_chain
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
-from arp.schemas.issuer import ARP_NAMESPACE, lei_is_valid, normalise_lei
+from arp.schemas.issuer import normalise_lei
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -88,33 +88,9 @@ def resolve_company_id(s: Session, raw: str) -> uuid.UUID | None:
     return lookup(s, scheme, value)
 
 
-def _norm_key(key: str) -> str:
-    """A graph issuer key compared the way `company_identifiers` stores values: no whitespace, upper case."""
-    return normalise_identifier("UNIVERSE", key)
-
-
-def _graph_keys(s: Session, company_id: uuid.UUID) -> set[str]:
-    """Every issuer key the company graph may hold for the company, normalised: its UUID, its LEIs, its universe
-    and legacy (security-master) keys as `arp theme edges import` stores them, and their provisional ARP keys."""
-    keys = {_norm_key(str(company_id))}
-    rows = s.execute(select(m.CompanyIdentifier.scheme, m.CompanyIdentifier.value).where(
-        m.CompanyIdentifier.company_id == company_id, m.CompanyIdentifier.valid_to.is_(None)))
-    for scheme, value in rows:
-        if scheme in ("LEI", "UNIVERSE", "INTERNAL"):
-            keys.add(_norm_key(value))
-        if scheme == "UNIVERSE":
-            keys.add(_norm_key(f"ARP:{uuid.uuid5(ARP_NAMESPACE, value)}"))
-    return keys
-
-
 def _key_company(s: Session, key: str) -> uuid.UUID | None:
-    """The company a graph issuer key names: a registry UUID, else an active LEI, universe key or legacy key."""
-    found = company_for(s, issuer_key=key, issuer_scheme="INTERNAL")
-    if found is None and lei_is_valid(_norm_key(key)):
-        found = company_for(s, issuer_key=_norm_key(key), issuer_scheme="LEI")
-    if found is None:
-        found = company_for(s, universe_id=key) or lookup(s, m.IdScheme.INTERNAL, key)
-    return found
+    """The company an edge key (a registry company id) names, following merges; None when it names none."""
+    return company_for(s, issuer_key=key, issuer_scheme="INTERNAL")
 
 
 def _ref_company(s: Session, ref: CompanyRef) -> uuid.UUID | None:
@@ -168,7 +144,7 @@ class RdLabRelationSource:
                     prov.missing_count += 1
                 else:
                     companies.add(cid)
-                    start_keys |= _graph_keys(s, cid)
+                    start_keys.add(str(cid))
             hops = _walk(start_keys, edges, req.depth)
             canonical = {k: _key_company(s, k) for hop in hops for k in (hop[1].supplier_key, hop[1].customer_key)}
         prov.unmapped_keys += [k for k, cid in canonical.items() if cid is None]
@@ -232,7 +208,7 @@ def _walk(start_keys: set[str], edges: list, depth: int) -> list[tuple[int, obje
     """(hop, edge) for every supplier -> customer edge reached from `start_keys` in at most `depth` hops."""
     out: dict[str, list] = defaultdict(list)
     for e in edges:
-        out[_norm_key(e.supplier_key)].append(e)
+        out[e.supplier_key].append(e)
     found: list[tuple[int, object]] = []
     seen, frontier = set(start_keys), sorted(start_keys)
     for hop in range(1, depth + 1):
@@ -240,9 +216,9 @@ def _walk(start_keys: set[str], edges: list, depth: int) -> list[tuple[int, obje
         for key in frontier:
             for e in sorted(out.get(key, ()), key=lambda e: e.customer_key):
                 found.append((hop, e))
-                if (customer := _norm_key(e.customer_key)) not in seen:
-                    seen.add(customer)
-                    nxt.append(customer)
+                if e.customer_key not in seen:
+                    seen.add(e.customer_key)
+                    nxt.append(e.customer_key)
         frontier = nxt
     return found
 
