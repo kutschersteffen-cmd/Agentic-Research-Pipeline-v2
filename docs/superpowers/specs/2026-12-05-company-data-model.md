@@ -81,8 +81,8 @@ it is barely used. Measured on the demo database (arp-demo-data, imported on v2 
 - `backend/arp/research/standards_mapping/sample_data/gics_reference_sample.csv` (`code,label,level`): GICS 2018
   labels; 8 of STRATA's 72 industry names are GICS 2023 names it lacks.
 - `arp discover run --universe <file>`: finds and registers filings via EDGAR and ESEF.
-- Alembic head `0008_theme_graph`. `0009` and `0010` are reserved for this spec; `0011` is to be agreed with the
-  architecture thread.
+- Alembic head `0008_theme_graph`. `0009` and `0010` are reserved for this spec, `0011` for the extraction pipeline
+  (`0011_document_index`); slice 2b takes `0012`. Each revision chains onto main's head at merge time (one head).
 - STRATA snapshot (`kutschersteffen-cmd/global-filings-intelligence`, `output/dataset.json`, generated
   2026-12-05T08:24:49Z): `msci_world.constituents` (1,200 rows: `isin`, `name`, `country`, `weight_pct`, `sector`,
   `industry` (GICS industry name), `nace21`, `sec_cik`, `ticker`, `live_company_id`, `fin`), `fin` on 822 rows
@@ -211,7 +211,7 @@ and CIK become identifiers and its `nace_code`, `isic_code`, `gics_code` become 
 from the registry and `list_companies()` keeps its fields. The migration refuses (exit 1) rather than drop a row it
 cannot match. Rows come in an amendment; one of them: the demo pack imported on `0009` upgrades and the app starts.
 
-### Slice 2b (sketch): one company key, StewardIQ, votes, Transition (Alembic `0011`, to agree)
+### Slice 2b (sketch): one company key, StewardIQ, votes, Transition (Alembic `0012`)
 
 `stw_companies`, `stw_engagements`, `stw_contacts`, `stw_events`, `stw_evidence_suggestions`, `vote_meetings`,
 `vote_items`, `vote_decisions`, `stw_programme_assessments`, `stw_selection_reviews`,
@@ -287,7 +287,7 @@ The provider metrics appear in the semantic layer as metrics `prov:strata_*:<cod
 |---|---|---|---|---|
 | 1 | Two tables, `classify`, `show`, supply edges in Postgres | AC-1..AC-27, AC-51, AC-52 | high | 0009 |
 | 2a | One key, portfolio side | amendment | high | 0010 |
-| 2b | One key, StewardIQ, votes, Transition | amendment | high | 0011 (to agree) |
+| 2b | One key, StewardIQ, votes, Transition | amendment | high | 0012 |
 | 3 | `strata_extract.py`, `import-strata` | AC-28..AC-50, AC-53..AC-58 | normal | – |
 | 4 | Universe export, filings found for MSCI World, coverage report | amendment | normal | – |
 | 5 | `enrich`: SIC, mapped codes, GLEIF parents, grounded STRATA edges | amendment | normal | – |
