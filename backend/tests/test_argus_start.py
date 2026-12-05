@@ -167,6 +167,21 @@ def test_an_older_schema_version_is_refused(client, fid, calls, settings):
     assert calls == []
 
 
+def test_pinned_schema_starts_after_a_newer_draft(client, fid, calls, settings):
+    schema = _schema(settings, released=True)
+    reg = SchemaRegistry(settings.postgres_dsn)
+    reg.save(schema.model_copy(update={"fields": schema.fields[:3]}))
+    response = client.patch(f"/api/argus/flows/{fid}", json={"schema_choice": {
+        "kind": "schema", "schema_id": schema.schema_id, "version": schema.version, "pinned": True,
+    }})
+    assert response.status_code == 200
+    response = client.post(f"/api/argus/flows/{fid}/start")
+    assert response.status_code == 200, response.text
+    request = calls[0][1]
+    assert request.datapoint_schema is None and not request.trial
+    assert request.schema_ref.model_dump() == {"schema_id": schema.schema_id, "version": schema.version}
+
+
 def test_a_skip_for_a_company_not_listed_is_ignored(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=True))
     client.patch(f"/api/argus/flows/{fid}", json={"repeat": {"msft": "skip"}})  # stale: msft is not in the warning

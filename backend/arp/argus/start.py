@@ -8,7 +8,7 @@ from arp.argus.profiles import ProfileSettings, run_params, step_overrides
 from arp.argus.repeat import RepeatRow, kept_content
 from arp.core.errors import ClientInputError
 from arp.extraction.steps import StepSettings
-from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.datapoints import DataPointSchema, SchemaRef
 
 
 class StartError(ClientInputError):
@@ -43,5 +43,9 @@ def start_request(
                 "profile_params": run_params(*profile)}
     trial = not schema.release_flag  # a draft runs as a trial on one company and writes no facts
     companies = companies[:1] if trial else companies
-    body |= {"profile": "custom", "datapoint_schema": schema, "trial": trial}
+    body |= {"profile": "custom", "trial": trial}
+    if choice.pinned:
+        body["schema_ref"] = SchemaRef(schema_id=schema.schema_id, version=schema.version)
+    else:
+        body["datapoint_schema"] = schema
     return {**body, "companies": companies}, {c.company_id: kept[c.company_id] for c in companies}

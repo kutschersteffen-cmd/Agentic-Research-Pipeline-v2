@@ -271,11 +271,13 @@ def generate_taxonomy_schema(
 @router.get("/{taxonomy_id}/versions/{version}/schema", response_model=DataPointSchema)
 def get_taxonomy_schema(
     taxonomy_id: str, version: int, store: TaxonomyStore = Depends(get_taxonomy_store),
-    settings: Settings = Depends(settings_dep),
+    settings: Settings = Depends(settings_dep), released: bool = False,
 ) -> DataPointSchema:
     _ratified_version(store, taxonomy_id, version)
+    registry = SchemaRegistry(settings.postgres_dsn)
+    schema_id = schema_id_for(taxonomy_id, version)
     try:
-        return SchemaRegistry(settings.postgres_dsn).get(schema_id_for(taxonomy_id, version))
+        return registry.latest_released(schema_id) if released else registry.get(schema_id)
     except KeyError:
         raise HTTPException(404, f"No schema for {taxonomy_id} v{version}") from None
 
