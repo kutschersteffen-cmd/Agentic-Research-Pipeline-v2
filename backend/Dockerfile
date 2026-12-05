@@ -57,6 +57,8 @@ FROM python:${PYTHON_VERSION} AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libatomic1 \
         libgomp1 \
+    # Base image ships openssl 3.5.9 (CVE-2026-107494, CVE-2026-124709); Debian fixed it in 3.5.10-1~deb13u1.
+    && apt-get install -y --only-upgrade openssl libssl3t64 openssl-provider-legacy \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 --shell /usr/sbin/nologin arp
 
