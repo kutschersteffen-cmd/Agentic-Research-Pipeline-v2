@@ -6462,6 +6462,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Candidates */
+        get: operations["list_candidates_api_theme_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-catalog/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sector Gaps */
+        get: operations["sector_gaps_api_theme_catalog_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-graph/{taxonomy_id}/{version}": {
         parameters: {
             query?: never;
@@ -10031,6 +10065,45 @@ export interface components {
             /** Share Used Shown */
             share_used_shown: string | null;
         };
+        /** CatalogCandidate */
+        CatalogCandidate: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Created At */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Error */
+            error: string | null;
+            /** Merged Into */
+            merged_into: string | null;
+            /** Name */
+            name: string;
+            /** Sources */
+            sources: components["schemas"]["CatalogSource"][];
+            status: components["schemas"]["CatalogStatus"];
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+            /** Wikidata Id */
+            wikidata_id: string | null;
+        };
+        /** CatalogCandidateList */
+        CatalogCandidateList: {
+            /** Candidates */
+            candidates: components["schemas"]["CatalogCandidate"][];
+        };
+        /** CatalogSource */
+        CatalogSource: {
+            /** Source */
+            source: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * CatalogStatus
+         * @enum {string}
+         */
+        CatalogStatus: "candidate" | "drafted" | "failed" | "merged";
         /** CellProposal */
         CellProposal: {
             /** Confidence */
@@ -16825,6 +16898,15 @@ export interface components {
              */
             system: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS";
         };
+        /** SectorGapReport */
+        SectorGapReport: {
+            /** Covered */
+            covered: number;
+            /** Total */
+            total: number;
+            /** Uncovered */
+            uncovered: components["schemas"]["UncoveredSector"][];
+        };
         /** SelAction */
         SelAction: {
             /**
@@ -18437,6 +18519,13 @@ export interface components {
             tool_calls: components["schemas"]["ToolCall"][];
             /** Turn Index */
             turn_index: number;
+        };
+        /** UncoveredSector */
+        UncoveredSector: {
+            /** Nace2 Codes */
+            nace2_codes: string[];
+            /** Sector */
+            sector: string;
         };
         /** UniverseRequest */
         UniverseRequest: {
@@ -31592,6 +31681,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_candidates_api_theme_catalog_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CatalogStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCandidateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sector_gaps_api_theme_catalog_gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectorGapReport"];
                 };
             };
         };
