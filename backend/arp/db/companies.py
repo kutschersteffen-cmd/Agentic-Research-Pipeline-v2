@@ -73,6 +73,15 @@ def company_for(
     return None
 
 
+def company_for_ref(session: Session, ref: CompanyRef) -> UUID | None:
+    """The registry company a run company names, or None: its `entity_id` (followed through a merge), else its
+    LEI, universe id or ISIN alias. Never creates one."""
+    if ref.entity_id and (found := company_for(session, issuer_key=str(ref.entity_id), issuer_scheme="INTERNAL")):
+        return found
+    lei = normalise_identifier(IdScheme.LEI, ref.lei or "")
+    return company_for(session, issuer_key=lei or None, issuer_scheme="LEI", universe_id=ref.company_id, isin=ref.isin)
+
+
 def resolve(
     session: Session, ids: list[tuple[IdScheme, str]], *, name: str, allow_create: bool, attrs: dict | None = None
 ) -> Resolution:

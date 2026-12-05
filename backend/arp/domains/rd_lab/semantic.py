@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from arp.company_graph import edges_at
 from arp.config import Settings, get_settings
 from arp.db import models as m
-from arp.db.companies import company_for, lookup
+from arp.db.companies import company_for, company_for_ref, lookup
 from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
@@ -53,7 +53,6 @@ from arp.platform.semantic.trust import ProvenanceEnvelope
 from arp.research.exposure_layers import LayerSettingsError, load_run_layers, run_company_l1
 from arp.research.value_chain.model import NotBuilt, UnknownNode, load_value_chain
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
-from arp.schemas.issuer import normalise_lei
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -91,14 +90,6 @@ def resolve_company_id(s: Session, raw: str) -> uuid.UUID | None:
 def _key_company(s: Session, key: str) -> uuid.UUID | None:
     """The company an edge key (a registry company id) names, following merges; None when it names none."""
     return company_for(s, issuer_key=key, issuer_scheme="INTERNAL")
-
-
-def _ref_company(s: Session, ref: CompanyRef) -> uuid.UUID | None:
-    """The company a theme-run company names: its registry UUID, else its LEI, universe id or ISIN alias."""
-    if ref.entity_id and (found := company_for(s, issuer_key=str(ref.entity_id), issuer_scheme="INTERNAL")):
-        return found
-    lei = normalise_lei(ref.lei or "")
-    return company_for(s, issuer_key=lei or None, issuer_scheme="LEI", universe_id=ref.company_id, isin=ref.isin)
 
 
 # --- RelationSource --------------------------------------------------------------------------------------------
@@ -391,7 +382,7 @@ def _run_exposures(settings: Settings, run_store: RunStore, run: RunManifest, s:
     for ref in exposed:
         key, name, l1 = run_company_l1([ref], rows, s)[0]
         ms = matches[ref.company_id]
-        cid = _ref_company(s, ref)
+        cid = company_for_ref(s, ref)
         if cid is None:
             prov.unmapped_keys.append(ref.company_id)
         out.append((ThemeExposure(

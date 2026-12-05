@@ -15,9 +15,9 @@ from sqlalchemy.orm import Session
 from arp.company_graph import Edge, edges_at
 from arp.config import Settings
 from arp.core.errors import ClientInputError
-from arp.db.companies import company_for
+from arp.db.companies import company_for_ref
 from arp.schemas.common import CompanyRef
-from arp.schemas.issuer import issuer_key, normalise_lei
+from arp.schemas.issuer import issuer_key
 
 
 class LayerSettingsError(ClientInputError):
@@ -76,12 +76,8 @@ def _l1(matches: list[dict]) -> float | None:
 
 def _company_key(ref: CompanyRef, session: Session | None) -> str:
     """The registry company id when `ref` names a registered company (read-only: nothing is created), else its issuer key."""
-    if session is not None and not ref.entity_id:
-        lei = normalise_lei(ref.lei or "")
-        found = company_for(session, issuer_key=lei or None, issuer_scheme="LEI", universe_id=ref.company_id, isin=ref.isin)
-        if found:
-            return str(found)
-    return issuer_key(ref)[0]
+    found = company_for_ref(session, ref) if session is not None else None
+    return str(found) if found else issuer_key(ref)[0]
 
 
 def run_company_l1(

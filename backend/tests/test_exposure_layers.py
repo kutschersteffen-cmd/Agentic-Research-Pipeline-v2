@@ -222,3 +222,16 @@ def test_run_company_key_is_the_registry_id_when_registered_and_creates_nothing(
         keys = [k for k, _n, _l in run_company_l1([registered, unknown], [], session)]
         assert keys[0] == str(cid) and keys[1] != str(cid)
         assert session.scalar(select(func.count()).select_from(m.Company)) == 1
+
+
+def test_run_company_key_follows_a_merge_of_its_entity_id(pg):
+    from arp.db import models as m
+    from arp.db.companies import merge, resolve
+    from arp.db.session import transaction
+
+    with transaction(pg) as session:
+        keep = resolve(session, [(m.IdScheme.ISIN, "DE0000000002")], name="K", allow_create=True).company_id
+        drop = resolve(session, [(m.IdScheme.ISIN, "DE0000000003")], name="D", allow_create=True).company_id
+        merge(session, keep, drop)
+        ref = CompanyRef(company_id="d", entity_id=drop, name="D")
+        assert [k for k, _n, _l in run_company_l1([ref], [], session)] == [str(keep)]

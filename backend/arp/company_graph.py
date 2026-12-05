@@ -21,6 +21,7 @@ from arp.db.companies import company_for
 from arp.db.company_data import company_names, relations_at
 from arp.db.company_view import resolve_ref
 
+# supplier_name and customer_name are accepted for the old file layout but ignored: names live in `companies`.
 COLUMNS = (
     "supplier_key", "supplier_name", "customer_key", "customer_name", "revenue_share",
     "source_doc", "source_passage", "effective_date", "published_at",
