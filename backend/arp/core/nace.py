@@ -115,3 +115,13 @@ def sector_nace2_codes(sector: str) -> list[str]:
     return sorted(
         {r["nace2_code"] for r in _sector_rows() if sector_name(r["exiobase_sector"]) == sector and r["nace2_code"]}
     )
+
+
+def exiobase_sector_codes() -> dict[str, list[str]]:
+    """Every EXIOBASE sector of the table, exactly as written in it, with its sorted distinct NACE 2 codes."""
+    out: dict[str, set[str]] = {}
+    for r in _sector_rows():
+        codes = out.setdefault(r["exiobase_sector"], set())
+        if r["nace2_code"]:
+            codes.add(r["nace2_code"])
+    return {sector: sorted(codes) for sector, codes in out.items()}
