@@ -19,7 +19,6 @@
 #   docker compose up --build                        # everything
 #   docker compose up backend frontend --build        # just the app (starts `sandbox` too: Agent explorations)
 #   docker compose up -d postgres                      # required; then: arp db init-postgres
-#   docker compose up -d minio                         # optional; then: arp db init-object-store
 #   docker compose up -d neo4j                         # optional: company graph for theme exposure layers
 #   docker compose --profile compute up -d compute     # optional: compute service (rerank, embeddings, ...)
 #
@@ -79,8 +78,6 @@ services:
       - arp_portfolios:/app/portfolios
       - arp_documents:/app/data/documents
       - arp_blobs:/app/data/blobs
-      - arp_engagements:/app/engagements
-      - arp_ballots:/app/ballots
       - arp_cache:/app/backend/.cache
       - arp_discovery_state:/app/backend/.discovery_state
       - arp_document_store:/app/backend/.document_store
@@ -116,8 +113,6 @@ services:
       - arp_portfolios:/app/portfolios
       - arp_documents:/app/data/documents
       - arp_blobs:/app/data/blobs
-      - arp_engagements:/app/engagements
-      - arp_ballots:/app/ballots
       - arp_cache:/app/backend/.cache
       - arp_discovery_state:/app/backend/.discovery_state
       - arp_document_store:/app/backend/.document_store
@@ -179,10 +174,9 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     # Loopback-only, like the app containers above. These dev services ship
-    # with fixed throwaway credentials (arp/arp here, arp/arp12345 for minio)
-    # and OpenSearch runs with its security plugin off, so publishing them on
-    # 0.0.0.0 hands anyone on the network an open database, search cluster and
-    # object store. Reach them from the host as 127.0.0.1 exactly as before;
+    # with fixed throwaway credentials (arp/arp), so publishing them on 0.0.0.0
+    # hands anyone on the network an open database. Reach them from the host as
+    # 127.0.0.1 exactly as before;
     # container-to-container traffic goes over the compose network and is
     # unaffected by this.
     environment:
@@ -210,23 +204,6 @@ services:
     volumes:
       - arp_neo4j_data:/data
 
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: arp
-      MINIO_ROOT_PASSWORD: arp12345
-    ports:
-      - "127.0.0.1:9000:9000"   # S3 API
-      - "127.0.0.1:9001:9001"   # Web console
-    volumes:
-      - arp_minio_data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
 volumes:
   arp_runs:
   arp_schemas:
@@ -234,11 +211,8 @@ volumes:
   arp_portfolios:
   arp_documents:
   arp_blobs:
-  arp_engagements:
-  arp_ballots:
   arp_cache:
   arp_discovery_state:
   arp_document_store:
   arp_postgres_data:
   arp_neo4j_data:
-  arp_minio_data:
