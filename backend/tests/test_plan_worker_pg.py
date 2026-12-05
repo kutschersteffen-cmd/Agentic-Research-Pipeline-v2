@@ -153,7 +153,7 @@ def test_cli_worker_once_runs_the_plan(client, store):  # AC-9
     assert store.get(plan_id)["status"] == "done"
 
 
-def test_api_worker_scans_on_its_interval(store, monkeypatch):  # D1: the lifespan scheduler's loop
+def test_api_worker_scans_on_its_interval(store, monkeypatch):  # D1: the worker process's plan loop
     stubs = P3Stubs()
     monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (stubs.steps(), lambda c: True))
     plan_id = _running(store)

@@ -3,7 +3,6 @@ instantiate those on another universe."""
 from __future__ import annotations
 
 import asyncio
-import logging
 import math
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -16,7 +15,6 @@ from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
 from arp.orchestration.plan_store import PlanNotFound, PlanNotReplannable, PlanNotTemplatable, PlanStore, TemplateNotFound
 from arp.orchestration.plan_worker import plan_store
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/plans", tags=["plans"])
 templates_router = APIRouter(prefix="/api/plan-templates", tags=["plans"])
 

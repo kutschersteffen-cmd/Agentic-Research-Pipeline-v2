@@ -1,8 +1,8 @@
 """The plan worker: finds plans that need a worker and runs them (spec agent-panel-code-mode, D1).
 
-`POST /api/plans/{id}/run` only claims a plan; `scan()` runs it. The API runs `scan()` every
-`ARP_PLAN_WORKER_SECONDS`, and `arp plan worker` runs the same loop in its own process. The plan lease keeps one
-worker per plan across both, so a plan left behind by a restart is picked up by the next scan.
+`POST /api/plans/{id}/run` only claims a plan; `scan()` runs it. `arp worker run` runs `scan()` every
+`ARP_PLAN_WORKER_SECONDS` (`start_plan_worker` below), and `arp plan worker` runs the same loop on its own.
+The plan lease keeps one worker per plan across both, so a plan left behind by a restart is picked up by the next scan.
 """
 from __future__ import annotations
 
