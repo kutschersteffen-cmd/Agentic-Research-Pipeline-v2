@@ -311,6 +311,16 @@ field per id (`None` when none). `extract_schema_fields` stays in `revenue_expos
 signature, calls `request_fields` through the facade and keeps `to_exposure`; so neither resolver imports
 `arp.extraction` and Argus never imports R&D Lab code.
 
+### Theme Builder "No evidence" group (slice 4)
+
+Owner's choice of 2026-12-05 23:49 Berlin (decision card): companies without any matching passage get their own
+group instead of flooding "Needs me". In `frontend/src/lib/themeSteps.ts` a row is *no-evidence* when its `verdict` is
+`uncertain`, `flagged_for_review` is false and `evidence_status` is `no_matching_chunks` or `no_documents`. A new chip
+`No evidence` (key `no_evidence`, after `Excluded`, before `All`) counts the companies whose every row is no-evidence
+and shows all their rows; those companies are left out of `Needs me` and of the step bar's Review "waiting" test.
+`resultCounts` gains `no_evidence` and stops counting those companies under `uncertain`. Rows with `not_assessed` or
+`flagged_for_review` stay in `Needs me`.
+
 ### Model diversity (slice 1)
 
 After verification, a field whose provenance has both `extractor_model` and `verifier_model` set gets a check
@@ -328,7 +338,7 @@ usages whose model is `stand-in` are not compared (no check).
    `arp/extraction` (golden set runs).
 2. **Stored index** (`risk:high`): AC-7 to AC-14, AC-46, AC-51.
 3. **Evidence service + Argus**: AC-15 to AC-24, AC-49, AC-50, AC-54.
-4. **R&D Lab on the service, funnel as order, deep-check budget**: AC-1, AC-2, AC-25 to AC-28, AC-45, AC-47, AC-48. After the Schema Workbench PR.
+4. **R&D Lab on the service, funnel as order, deep-check budget**: AC-1, AC-2, AC-25 to AC-28, AC-45, AC-47, AC-48, AC-55 to AC-57. After the Schema Workbench PR.
 5. **Research Desk and StewardIQ on the service**: AC-29, AC-30, AC-32.
 6. **Section-map learning**: AC-33 to AC-36, AC-44.
 7. **Budgeted field requests**: AC-37 to AC-39, AC-42, AC-53.
@@ -397,6 +407,9 @@ starts with `Company: <company name>` and contains `Activity (IN SCOPE): <activi
 | AC-42 | Slice 7 | read `frontend/src/api/openapi.json` | `MetricExposure.source` enum includes `budget_exhausted` | unit |
 | AC-39 | Slice 7 | read the code | `arp.domains.argus.public` exports `request_fields`; neither `arp/research/revenue_exposure/resolver.py` nor `arp/research/rd_exposure/resolver.py` imports from `arp.extraction` | unit |
 | AC-53 | Slice 7; a theme run with a revenue catalogue, `field_request_budget` 1, one company missing the revenue field, the requested field resolving to a revenue share | the run finishes | there is no advocate call for that pair, and its `revenue_exposure.revenue.source` is `extracted` | holdout |
+| AC-55 | Slice 4; results: company A one row `uncertain`/`no_matching_chunks`, company B one row `uncertain`/`no_documents`, company C one row `uncertain`/`selected`, company D one row `uncertain`/`no_matching_chunks` with `flagged_for_review` true | `chipCount(results, "no_evidence")` and `chipCount(results, "needs")` | 2 and 2 (A, B in no evidence; C, D in needs) | unit |
+| AC-56 | Slice 4; results where every uncertain row is no-evidence and none is flagged | compute the step states | the Review step is `done`, not `active` | unit |
+| AC-57 | Slice 4; a finished theme run with at least one no-evidence company, opened at `#/theme/<run>` | look at the chip row | a chip `No evidence` with that company count sits between `Excluded` and `All`; clicking it lists those companies; `Needs me` does not count them | evaluator |
 | AC-40 | Any slice | `python3 .github/scripts/arch_guard.py --strict` | exit 0 | unit |
 
 Must not change: AC-3, AC-4 (verdicts with no documents and with revenue evidence), AC-43 and AC-52 (stand-in runs without model
