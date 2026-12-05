@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
-from arp.orchestration.plan_api import BUILTINS, STEPS
+from arp.orchestration.plan_api import BUILTINS, steps
 from arp.orchestration.plan_check import MAX_LINES
 from arp.orchestration.plan_store import PlanNotReplannable, PlanStore
 from arp.platform.cost_tracker import estimate_cost_usd
@@ -26,7 +26,7 @@ class PlanRejected(ClientInputError):
 def step_stubs() -> str:
     """The step functions as Python signatures, the way the planner sees them."""
     lines = []
-    for kind, model in STEPS.items():
+    for kind, model in steps().items():
         args = ", ".join(
             f"{name}: {_type(f.annotation)}" + ("" if f.is_required() else f" = {f.default!r}")
             for name, f in model.model_fields.items())

@@ -10016,11 +10016,13 @@ export interface components {
         };
         /** CapabilityOut */
         CapabilityOut: {
+            /** Domain */
+            domain: string;
             /**
              * Effect
              * @enum {string}
              */
-            effect: "read" | "run";
+            effect: "read" | "propose" | "run";
             /** Id */
             id: string;
             /** Input Schema */

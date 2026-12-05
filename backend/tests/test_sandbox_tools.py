@@ -35,7 +35,7 @@ def client(pg, monkeypatch):
 
 
 def _token(seconds: float = 60) -> str:
-    return sandbox.mint_token(sorted(sandbox.SANDBOX_CAPABILITIES), ALICE, Settings(sandbox_token_seconds=seconds))
+    return sandbox.mint_token(sorted(sandbox.sandbox_capabilities()), ALICE, Settings(sandbox_token_seconds=seconds))
 
 
 def _post(client, capability_id, token, body=None):
@@ -43,7 +43,7 @@ def _post(client, capability_id, token, body=None):
 
 
 def test_sandbox_lane_is_the_ten_semantic_primitives():
-    assert sorted(sandbox.SANDBOX_CAPABILITIES) == sorted(sandbox.PRIMITIVES) == [
+    assert sorted(sandbox.sandbox_capabilities()) == sorted(sandbox.PRIMITIVES) == [
         "aggregate_holdings", "describe_ontology", "query_facts", "query_operations", "query_stewardship",
         "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
 

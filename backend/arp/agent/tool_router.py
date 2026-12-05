@@ -24,7 +24,7 @@ def _unauthorized() -> HTTPException:
 
 @router.post("/{capability_id}", include_in_schema=False)
 async def call_tool(capability_id: str, request: Request) -> Any:
-    capability = sandbox.SANDBOX_CAPABILITIES.get(capability_id)
+    capability = sandbox.sandbox_capabilities().get(capability_id)
     if capability is None:
         raise HTTPException(404, "Not Found")
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")

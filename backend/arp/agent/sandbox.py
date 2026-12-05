@@ -23,12 +23,11 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
-from arp.orchestration.capabilities import CATALOG
+from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic.metrics import InvalidAggregationError
 
-SANDBOX_CAPABILITIES = {c.id: c for c in CATALOG if c.lane == "sandbox"}
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
 SANDBOX_TIMEOUT_SECONDS = 45  # above the sandbox's 30 s wall time, which answers `timeout` itself
@@ -45,6 +44,10 @@ class Execution:
     principal: Principal
     tool_calls: list[dict] = field(default_factory=list)  # [{capability_id, args, result_bytes}], filled by release
     breach: str | None = None
+
+
+def sandbox_capabilities() -> dict[str, Capability]:
+    return {c.id: c for c in catalog() if c.lane == "sandbox"}
 
 
 class TokenGone(LookupError):
@@ -229,9 +232,10 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     settings = settings or get_settings()
     from starlette.concurrency import run_in_threadpool
 
-    token = await run_in_threadpool(lambda: mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, tier,
+    ids = sorted(sandbox_capabilities())
+    token = await run_in_threadpool(lambda: mint_token(ids, principal, settings, tier,
                                                        exploration_id=exploration_id, call_limit=call_limit))
-    body = {"code": code, "tier": tier, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)}
+    body = {"code": code, "tier": tier, "token": token, "capabilities": ids}
     if max_result_bytes:
         body["max_result_bytes"] = max_result_bytes
     if tier == "python":
