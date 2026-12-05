@@ -94,6 +94,12 @@ async def test_model_output_that_does_not_match(on):  # AC-30
     assert str(exc.value).startswith("stand-in model/X.json does not match X:")
 
 
+async def test_fixture_may_name_the_model(on):
+    _write(on, "model/X.json", {"output": {"answer": "42"}, "model": "gemini-3.8-flash"})
+    _, usage = await build_llm_client(_settings(on)).complete_structured(system="s", prompt="p", output_model=X)
+    assert usage.model == "gemini-3.8-flash"
+
+
 async def test_model_list_answers_call_by_call(on):  # agent-board "Fixtures": stand-in lists
     async def answer() -> str:
         out, _ = await build_llm_client(_settings(on)).complete_structured(system="s", prompt="p", output_model=X)

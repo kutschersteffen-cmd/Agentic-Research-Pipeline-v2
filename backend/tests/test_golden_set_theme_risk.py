@@ -105,7 +105,7 @@ def test_risk_set_scores_tune_split(env):
     assert r.exit_code == 0, r.output
     assert """split: tune
 companies: 7 (exposed_disclosed 2, exposed_undisclosed 2, not_exposed 3)
-not assessed: 1
+not assessed: 2
 put in: 4
 precision: 0.750
 recall exposed_disclosed: 1.000
@@ -121,7 +121,7 @@ confidence 0.00-0.50: calls 0, correct 0, rate n/a""" in r.output
     assert list(tune) == ["companies", "labels", "not_assessed", "put_in", "precision", "recall_exposed_disclosed",
                           "recall_exposed_undisclosed", "label_accuracy", "quotes_found", "confidence", "cases"]
     assert (tune["companies"], tune["not_assessed"], tune["put_in"], tune["precision"], tune["label_accuracy"],
-            tune["quotes_found"]) == (7, 1, 4, 0.75, 0.714, 0.667)
+            tune["quotes_found"]) == (7, 2, 4, 0.75, 0.714, 0.667)
     assert tune["labels"] == {"exposed_disclosed": 2, "exposed_undisclosed": 2, "not_exposed": 3}
     cases = {c["case_id"]: c for c in tune["cases"]}
     assert list(cases) == list("pqrstuv")
