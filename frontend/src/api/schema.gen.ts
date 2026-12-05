@@ -5026,7 +5026,7 @@ export interface paths {
         put?: never;
         /**
          * Traverse Relations
-         * @description Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an
+         * @description Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an
          *     unconfigured store answers `available: false` with its `unavailable_reason`.
          */
         post: operations["traverse_relations"];
@@ -15443,7 +15443,7 @@ export interface components {
             source: string | null;
             /**
              * Source Key
-             * @description The key in the backing store (Neo4j issuer key, EXIOBASE node id).
+             * @description The key in the backing store (company id, EXIOBASE node id).
              */
             source_key: string;
             source_kind: components["schemas"]["EntityKind"];

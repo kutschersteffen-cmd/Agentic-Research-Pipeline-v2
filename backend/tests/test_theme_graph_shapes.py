@@ -16,7 +16,7 @@ ARP = rdflib.Namespace("urn:arp:ontology:")
 
 def _v1_relations_by_family() -> dict[str, set[str]]:
     by_family: dict[str, set[str]] = {}
-    for r in build_ontology(neo4j_configured=False, value_chain_built=False).relation_kinds:
+    for r in build_ontology(value_chain_built=False).relation_kinds:
         if r.store == THEME_GRAPH_EDGE_STORE and r.available:
             by_family.setdefault(r.family, set()).add(r.kind.value)
     return by_family

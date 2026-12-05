@@ -14,8 +14,6 @@ from unittest.mock import patch
 
 import pytest
 
-from arp import company_graph
-from arp.config import Settings
 from arp.reporting import browser, chart_data, vega
 from arp.schemas.reporting import ChartSpec, ChartType
 
@@ -106,13 +104,6 @@ assert not loaded, f"unexpected optional modules loaded: {{loaded}}"
     assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
 
 
-def test_company_graph_requires_graph_extra(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(company_graph, "GraphDatabase", None)
-    settings = Settings(neo4j_uri="bolt://localhost:7687", neo4j_user="neo4j", neo4j_password="pw")
-    with pytest.raises(company_graph.CompanyGraphError, match=r"arp\[graph\]"):
-        company_graph.open_graph(settings)
-
-
 @pytest.mark.asyncio
 async def test_reporting_browser_requires_reporting_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(builtins, "__import__", _blocked_import({"playwright"}))
@@ -137,7 +128,6 @@ def test_chart_data_is_native_independent_of_pptx() -> None:
 @pytest.mark.parametrize(
     ("module_name", "blocked_pkg", "expected_attr"),
     [
-        ("arp.company_graph", "neo4j", "GraphDatabase"),
         ("arp.ingestion.pdf_page", "docling", "pypdfium2_lock"),
         ("arp.reporting.chart_data", "pptx", "_XL_CHART_TYPE"),
         ("arp.reporting.template_frame", "pptx", "PP_PLACEHOLDER"),
@@ -158,7 +148,3 @@ def test_optional_module_fallbacks_import_cleanly(module_name: str, blocked_pkg:
     finally:
         sys.modules.pop(probe_name, None)
     assert hasattr(probe, expected_attr)
-    if module_name == "arp.company_graph":
-        settings = Settings(neo4j_uri="bolt://localhost:7687", neo4j_user="neo4j", neo4j_password="pw")
-        with pytest.raises(probe.CompanyGraphError, match=r"arp\[graph\]"):
-            probe.open_graph(settings)

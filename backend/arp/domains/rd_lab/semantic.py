@@ -1,8 +1,8 @@
 """R&D Lab adapters of the semantic layer (spec agent-semantic-layer-ontology, Slice 3, D18).
 
 `RdLabThemeSource` reads Theme Dossiers, Emerging Theme candidates, ratified taxonomies, approved research notes and
-the 3-layer exposure of the newest completed theme run. `RdLabRelationSource` traverses the optional Neo4j company
-graph (`SUPPLIES_TO`) and the optional EXIOBASE value chain (`FLOWS_TO`). Store keys are bridged to canonical company
+the 3-layer exposure of the newest completed theme run. `RdLabRelationSource` traverses the company relations
+(`SUPPLIES_TO`) and the optional EXIOBASE value chain (`FLOWS_TO`). Store keys are bridged to canonical company
 UUIDs through `company_identifiers`; keys that do not bridge are listed in `provenance.unmapped_keys`."""
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.company_graph import CompanyGraphError, edges_at, open_graph
+from arp.company_graph import edges_at
 from arp.config import Settings, get_settings
 from arp.db import models as m
 from arp.db.companies import company_for, lookup, normalise_identifier
@@ -24,7 +24,7 @@ from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
 from arp.domains.rd_lab.theme_graph_query import activity_pathways, query_graph
 from arp.emerging_themes.pipeline import load_candidates_with_status
-from arp.platform.semantic.ontology import NEO4J_NOT_CONFIGURED, VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
+from arp.platform.semantic.ontology import VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
 from arp.platform.semantic.query_engine import (
     EXPOSURE_TIER_ORDER,
     MAX_EDGES_PER_RELATION,
@@ -60,7 +60,6 @@ from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import Dossier, DossierStore
 from arp.themes.research import ResearchRecord, ResearchStore
 
-NEO4J_UNAVAILABLE = "neo4j_unavailable"
 _UNREVIEWED_FLOORS = frozenset({"include_unreviewed", "include_proxies", "include_simulated"})
 _COMPLETED = (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED)
 _VALUE_CHAIN_FANOUT = 10  # customers per node per hop
@@ -130,7 +129,7 @@ def _ref_company(s: Session, ref: CompanyRef) -> uuid.UUID | None:
 
 
 class RdLabRelationSource:
-    """`SUPPLIES_TO` from Neo4j (`ARP_NEO4J_URI`) and `FLOWS_TO` from EXIOBASE (`ARP_VALUE_CHAIN_DIR`), both optional."""
+    """`SUPPLIES_TO` from `company_relations` and `FLOWS_TO` from EXIOBASE (`ARP_VALUE_CHAIN_DIR`), both optional."""
 
     traversable = frozenset({RelationKind.SUPPLIES_TO, RelationKind.FLOWS_TO})
 
@@ -157,18 +156,11 @@ class RdLabRelationSource:
 
     def _supplies_to(self, req: TraverseRelationsRequest, settings: Settings, as_of: date, prov: ProvenanceEnvelope,
                      companies: set[uuid.UUID]) -> RelationResult:
-        if not settings.neo4j_uri:
-            return RelationResult(available=False, unavailable_reason=NEO4J_NOT_CONFIGURED)
         if req.start_kind != EntityKind.COMPANY:
             prov.warnings.append(f"SUPPLIES_TO starts at {EntityKind.COMPANY}, not {req.start_kind}")
             return RelationResult(available=True)
-        try:
-            with open_graph(settings) as driver:
-                edges, _names = edges_at(driver, as_of)
-        except CompanyGraphError as exc:
-            prov.warnings.append(f"{NEO4J_UNAVAILABLE}: {exc}")
-            return RelationResult(available=False, unavailable_reason=NEO4J_UNAVAILABLE)
         with transaction(settings.postgres_dsn) as s:
+            edges, _names = edges_at(s, as_of)
             start_keys: set[str] = set()
             for raw in req.start_ids:
                 if (cid := resolve_company_id(s, raw)) is None:
@@ -417,11 +409,11 @@ def _run_exposures(settings: Settings, run_store: RunStore, run: RunManifest, s:
             matches.setdefault(row.get("_key") or ms[0].get("company_id"), []).extend(ms)
     refs = {c.company_id: c for c in run_store.load_companies(run.run_id) or []}
     exposed = [refs.get(k) or CompanyRef(company_id=k, name=ms[0].get("name") or k) for k, ms in matches.items()]
-    supply = _supply_chain(settings, run_store, run.run_id, prov)
+    supply = _supply_chain(settings, s, run_store, run.run_id, prov)
     graph_paths = _run_graph_paths(settings, run, prov)
     out = []
     for ref in exposed:
-        key, name, l1 = run_company_l1([ref], rows)[0]
+        key, name, l1 = run_company_l1([ref], rows, s)[0]
         ms = matches[ref.company_id]
         cid = _ref_company(s, ref)
         if cid is None:
@@ -434,11 +426,11 @@ def _run_exposures(settings: Settings, run_store: RunStore, run: RunManifest, s:
     return out
 
 
-def _supply_chain(settings: Settings, run_store: RunStore, run_id: str, prov: ProvenanceEnvelope) -> dict[str, float]:
-    """Layer 2 by issuer key; empty with a warning when the company graph is not configured or not reachable."""
+def _supply_chain(settings: Settings, s: Session, run_store: RunStore, run_id: str, prov: ProvenanceEnvelope) -> dict[str, float]:
+    """Layer 2 by company key; empty with a warning when a layer setting is out of range."""
     try:
-        _params, layers = load_run_layers(settings, run_store, run_id, datetime.now(UTC).date())
-    except (CompanyGraphError, LayerSettingsError) as exc:
+        _params, layers = load_run_layers(settings, s, run_store, run_id, datetime.now(UTC).date())
+    except LayerSettingsError as exc:
         _warn_once(prov, f"supply_chain_unavailable: {exc}")
         return {}
     return {r.issuer_key: r.l2 for r in layers if r.l2 is not None}

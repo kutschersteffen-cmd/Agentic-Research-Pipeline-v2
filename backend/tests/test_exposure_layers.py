@@ -206,3 +206,19 @@ def test_layer_params_accepts_range_edges(monkeypatch):
 def test_supplier_with_a_null_graph_name_shows_its_key():
     rows = compute_layers([("A", "A", 0.6)], [Edge("S1", "A", 0.4)], {"S1": None, "A": "A"}, DEFAULT)
     assert _by_key(rows)["S1"].name == "S1"
+
+
+def test_run_company_key_is_the_registry_id_when_registered_and_creates_nothing(pg):
+    from sqlalchemy import func, select
+
+    from arp.db import models as m
+    from arp.db.companies import resolve
+    from arp.db.session import transaction
+
+    registered = CompanyRef(company_id="x1", name="X", isin="DE0000000002")
+    unknown = CompanyRef(company_id="x2", name="Y", isin="DE0000000003")
+    with transaction(pg) as session:
+        cid = resolve(session, [(m.IdScheme.ISIN, "DE0000000002")], name="X", allow_create=True).company_id
+        keys = [k for k, _n, _l in run_company_l1([registered, unknown], [], session)]
+        assert keys[0] == str(cid) and keys[1] != str(cid)
+        assert session.scalar(select(func.count()).select_from(m.Company)) == 1

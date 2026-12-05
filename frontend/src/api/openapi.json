@@ -19364,7 +19364,7 @@
       "title": "Source"
      },
      "source_key": {
-      "description": "The key in the backing store (Neo4j issuer key, EXIOBASE node id).",
+      "description": "The key in the backing store (company id, EXIOBASE node id).",
       "title": "Source Key",
       "type": "string"
      },
@@ -44233,7 +44233,7 @@
   },
   "/api/semantic/query/traverse-relations": {
    "post": {
-    "description": "Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an\nunconfigured store answers `available: false` with its `unavailable_reason`.",
+    "description": "Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an\nunconfigured store answers `available: false` with its `unavailable_reason`.",
     "operationId": "traverse_relations",
     "requestBody": {
      "content": {

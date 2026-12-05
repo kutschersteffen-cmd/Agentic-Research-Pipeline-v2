@@ -159,8 +159,7 @@ def record_result_bytes(call_id: int, nbytes: int) -> None:
 def _describe_ontology(args, _principal):
     settings = get_settings()
     vc = settings.value_chain_dir
-    return qe.describe_ontology(args, neo4j_configured=bool(settings.neo4j_uri),
-                                value_chain_built=vc is not None and (vc / "manifest.json").is_file())
+    return qe.describe_ontology(args, value_chain_built=vc is not None and (vc / "manifest.json").is_file())
 
 
 # operation_id -> the query_engine handler its `agent-semantic` route calls, as (args, principal) -> response model
