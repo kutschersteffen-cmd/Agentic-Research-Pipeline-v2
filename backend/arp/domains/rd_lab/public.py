@@ -11,9 +11,11 @@ from arp.domains.rd_lab.theme_catalog import (
     import_rows,
     list_lines,
     load_records,
+    merge_candidates,
     parse_csv,
     radar_rows,
     seed_rows,
+    suggest_merges,
     taxonomy_rows,
 )
 from arp.domains.rd_lab.theme_catalog import (
@@ -86,6 +88,7 @@ __all__ = [
     "list_lines",
     "load_records",
     "load_taxonomy",
+    "merge_candidates",
     "parse_csv",
     "radar_rows",
     "read_graph",
@@ -93,5 +96,6 @@ __all__ = [
     "review_queue",
     "run_emerging_themes",
     "seed_rows",
+    "suggest_merges",
     "taxonomy_rows",
 ]

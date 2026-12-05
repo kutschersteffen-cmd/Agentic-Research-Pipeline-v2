@@ -182,3 +182,11 @@ def test_a_row_that_changes_nothing_writes_nothing(run):
     version = repo.get_with_version(cid)[1]
     imported(run, "Hydrogen,,S1,https://u1,")
     assert repo.get_with_version(cid)[1] == version
+
+
+def test_merged_candidates_pointing_at_each_other_do_not_hang_the_import():
+    def record(cid, name, other):
+        return {"candidate_id": cid, "name": name, "wikidata_id": None, "sources": [], "status": "merged", "merged_into": other}
+
+    catalog = Catalog({"tc_a": record("tc_a", "Alpha", "tc_b"), "tc_b": record("tc_b", "Beta", "tc_a")})
+    assert catalog.add(Row("alpha", "S1")) is False

@@ -1,8 +1,9 @@
-"""`arp theme-catalog`: import theme candidates from a CSV file, the bundled seed, the taxonomies or the radar, and list them
-(spec theme-catalog, slice 1)."""
+"""`arp theme-catalog`: import theme candidates from a CSV file, the bundled seed, the taxonomies or the radar, list
+them, and merge duplicates (spec theme-catalog, slices 1 to 3)."""
 
 from __future__ import annotations
 
+import asyncio
 from enum import StrEnum
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from arp.config import get_settings
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.emerging_themes.radar import build_radar
+from arp.llm.factory import build_llm_client
 from arp.storage.topic_store import TopicStateStore
 
 theme_catalog_app = typer.Typer(help="Collect theme candidates with their sources, without duplicates.")
@@ -70,3 +72,21 @@ def list_candidates(status: Status | None = typer.Option(None, "--status", help=
     """One line per candidate, then the count."""
     records = rd_lab.load_records(require_dsn(get_settings()))
     typer.echo("\n".join(rd_lab.list_lines(records, status.value if status else None)))
+
+
+@theme_catalog_app.command("suggest-merges")
+def suggest_merges() -> None:
+    """Ask a model which open candidates look like the same theme; writes nothing."""
+    records = rd_lab.load_records(require_dsn(get_settings()))
+    lines = asyncio.run(rd_lab.suggest_merges(records, build_llm_client(get_settings())))
+    typer.echo("\n".join(lines))
+
+
+@theme_catalog_app.command("merge")
+def merge(keep_id: str = typer.Argument(...), drop_id: str = typer.Argument(...)) -> None:
+    """Merge the second candidate into the first: it gets the sources and the second becomes `merged`."""
+    try:
+        rd_lab.merge_candidates(require_dsn(get_settings()), keep_id, drop_id)
+    except rd_lab.CatalogError as e:
+        raise _fail(str(e)) from e
+    typer.echo(f"merged {drop_id} into {keep_id}")
