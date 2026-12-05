@@ -36,17 +36,21 @@ export function ThemeCatalogView() {
         {candidates.data?.length === 0 && <p className="help-text">No candidates yet. Import some with <code>arp theme-catalog import --seed</code>.</p>}
         {candidates.data && candidates.data.length > 0 && (
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table stack-on-phone">
               <thead>
                 <tr><th>Name</th><th>Status</th><th>Sources</th><th></th></tr>
               </thead>
               <tbody>
                 {candidates.data.map((c) => (
                   <tr key={c.candidate_id}>
-                    <td>{c.name}</td>
-                    <td><span className="status-dot" data-state={c.status}>{c.status}</span></td>
-                    <td>{c.sources.length}</td>
-                    <td>{c.taxonomy_id && <a href={`#/taxonomy/open/${encodeURIComponent(c.taxonomy_id)}`}>Open taxonomy</a>}</td>
+                    <td data-label="Name">{c.name}</td>
+                    <td data-label="Status"><span className="status-dot" data-state={c.status}>{c.status}</span></td>
+                    <td data-label="Sources">{c.sources.length}</td>
+                    <td>
+                      {c.status === "drafted" && c.taxonomy_id && (
+                        <a href={`#/taxonomy/open/${encodeURIComponent(c.taxonomy_id)}`} aria-label={`Open taxonomy ${c.name}`}>Open taxonomy</a>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

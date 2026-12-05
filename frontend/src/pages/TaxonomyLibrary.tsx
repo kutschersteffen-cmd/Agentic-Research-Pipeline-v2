@@ -175,11 +175,14 @@ function LibraryView({
     setMappedLine(null);
   }
 
-  // `#/taxonomy/open/<id>`: expand that row as soon as the list has it.
+  // `#/taxonomy/open/<id>`: expand that row once, as soon as the list has it.
+  const [routedShown, setRoutedShown] = useState<string | null>(null);
   const routed = taxonomies.find((t) => t.taxonomy_id === routedOpenId);
-  useEffect(() => {
-    if (routed && openId !== routed.taxonomy_id) open(routed);
-  }, [routed?.taxonomy_id]);
+  if (routed && routed.taxonomy_id !== routedShown) {
+    setRoutedShown(routed.taxonomy_id);
+    setOpenId(routed.taxonomy_id);
+    setActivities(routed.theme.activities);
+  }
 
   async function saveVersion(t: Taxonomy) {
     setBusy(true);
