@@ -11876,10 +11876,10 @@ export interface components {
             source_ask_id?: string | null;
             /**
              * Tier
-             * @default js
-             * @enum {string}
+             * @default python
+             * @constant
              */
-            tier: "js" | "python";
+            tier: "python";
         };
         /** Exposure */
         Exposure: {

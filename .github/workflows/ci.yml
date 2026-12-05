@@ -301,7 +301,7 @@ jobs:
       - name: Start the app stack
         run: bash backend/scripts/e2e_stack.sh up
 
-      - name: Sandbox tests (sandbox/, installed by the stack)
+      - name: Sandbox tests (sandbox/)
         working-directory: sandbox
         run: |
           npm test

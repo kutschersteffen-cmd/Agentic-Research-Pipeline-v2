@@ -67,6 +67,12 @@ test("the pre-check refuses blocked imports and reports parse errors; /check and
   assert.equal((await python("import socket")).error, "import of 'socket' is not allowed");
 });
 
+test("a run's result is capped at 256 KB, a multi-turn turn's at 2 MB", async () => {
+  const big = "RESULT = 'a' * 300000";
+  assert.equal((await python(big)).error, "result exceeds 256 KB");
+  assert.equal((await python(big, { max_result_bytes: 2097152 })).status, "done");
+});
+
 test("missing RESULT and output over 2 MB fail with their messages", async () => {
   assert.equal((await python("x = 1")).error, "code did not assign RESULT");
   assert.equal((await python("RESULT = 'x' * (3 * 2**20)")).error, "output exceeds 2 MB");

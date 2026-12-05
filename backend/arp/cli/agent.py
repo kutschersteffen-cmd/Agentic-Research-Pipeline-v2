@@ -41,7 +41,7 @@ def explore_golden(
 ) -> None:
     """Explore each case once with the real model in the real sandbox; a case passes when its code runs to done and
     calls each expected capability. Starts sandbox/ itself when ARP_SANDBOX_URL does not answer."""
-    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the codemode declarations come from)
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the am_sdk comes from)
     from arp.agent import golden
     from arp.llm.factory import build_llm_client
 
@@ -50,7 +50,7 @@ def explore_golden(
     rows = golden.load_cases(cases)
     with golden.tool_route() as origin, golden.sandbox_service(settings, origin):
         async def run() -> list[str | None]:
-            return [await golden.run_case(settings, llm, c) for c in rows]  # one at a time: one workerd each
+            return [await golden.run_case(settings, llm, c) for c in rows]  # one at a time: one Pyodide run each
 
         results = asyncio.run(run())
     for case, why in zip(rows, results, strict=True):

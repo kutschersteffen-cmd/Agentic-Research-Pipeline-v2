@@ -31,8 +31,8 @@ from arp.platform.semantic.metrics import InvalidAggregationError
 SANDBOX_CAPABILITIES = {c.id: c for c in CATALOG if c.lane == "sandbox"}
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
-SANDBOX_TIMEOUT_SECONDS = 45  # above the sandbox's 30 s wall time, which answers `timeout` itself
-# Tier B (spec hardened-execution-sandbox): above its 60 s wall time plus a cold Pyodide start when no warm one waits.
+SANDBOX_TIMEOUT_SECONDS = 45  # a /check
+# Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
 EXPLORATION_KEEP = "1 day"  # a multi-turn turn's rows are kept this long: they count toward its exploration's budget
@@ -203,13 +203,13 @@ def _headers(settings: Settings) -> dict[str, str]:
     return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
 
 
-async def check(code: str, settings: Settings | None = None, tier: str = "js") -> dict[str, Any]:
+async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
     """The sandbox's code check, `{ok, error}`; a sandbox that does not answer passes the code on to `execute`, which
     then reports that it did not answer."""
     settings = settings or get_settings()
     try:
         async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": tier},
+            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": "python"},
                                     headers=_headers(settings))
         res.raise_for_status()
         out = res.json()
@@ -218,30 +218,28 @@ async def check(code: str, settings: Settings | None = None, tier: str = "js") -
         return {"ok": True, "error": None}
 
 
-async def execute(code: str, principal: Principal, settings: Settings | None = None, tier: str = "js", *,
+async def execute(code: str, principal: Principal, settings: Settings | None = None, *,
                   exploration_id: uuid.UUID | None = None, call_limit: int | None = None,
                   max_result_bytes: int | None = None) -> dict[str, Any]:
-    """Runs `code` in the sandbox tier (`js` or `python`) with a fresh token for the sandbox lane. Returns
-    {status, result, error, tool_calls, warnings, breach}; Tier B code gets the generated `am_sdk.py` with it.
+    """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
+    {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
     there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
     replaces the sandbox's 256 KB result cap."""
     settings = settings or get_settings()
     from starlette.concurrency import run_in_threadpool
 
-    token = await run_in_threadpool(lambda: mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, tier,
+    token = await run_in_threadpool(lambda: mint_token(sorted(SANDBOX_CAPABILITIES), principal, settings, "python",
                                                        exploration_id=exploration_id, call_limit=call_limit))
-    body = {"code": code, "tier": tier, "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES)}
+    body = {"code": code, "tier": "python", "token": token, "capabilities": sorted(SANDBOX_CAPABILITIES),
+            "sdk": openapi_sdk.artifacts()["am_sdk"]}
     if max_result_bytes:
         body["max_result_bytes"] = max_result_bytes
-    if tier == "python":
-        body["sdk"] = openapi_sdk.artifacts()["am_sdk"]
     warnings: list[str] = []
     breach = None
     try:
         try:
-            timeout = PY_SANDBOX_TIMEOUT_SECONDS if tier == "python" else SANDBOX_TIMEOUT_SECONDS
-            async with httpx.AsyncClient(timeout=timeout) as client:
+            async with httpx.AsyncClient(timeout=PY_SANDBOX_TIMEOUT_SECONDS) as client:
                 res = await client.post(f"{settings.sandbox_url.rstrip('/')}/execute", headers=_headers(settings),
                                         json=body)
             res.raise_for_status()

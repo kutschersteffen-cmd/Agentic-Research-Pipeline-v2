@@ -500,7 +500,7 @@ build: if `check` shows `operator torchvision::nms does not exist` in the
 `model cache docling` line, reinstall both from one index, e.g.
 `pip install --force-reinstall torch torchvision --index-url <artifactory mirror of https://download.pytorch.org/whl/cpu>`.
 
-`up` runs `npm ci` in `sandbox/` the first time. The frontend needs no build
+The sandbox has no npm dependencies, so `up` installs nothing for it. The frontend needs no build
 there: download `arp-frontend-<tag>.tar.gz` from the GitHub release of the tag
 you run and unpack it with `tar -xzf arp-frontend-<tag>.tar.gz -C frontend`.
 A `frontend/dist` with its `RELEASE` file is served as it is (`up` says so when

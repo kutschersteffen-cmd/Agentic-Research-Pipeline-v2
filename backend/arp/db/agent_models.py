@@ -52,7 +52,7 @@ class AgentArtifact(Base):
     exploration_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("agent_explorations.id", ondelete="CASCADE"), nullable=True, index=True)
     turn_index: Mapped[int] = mapped_column(Integer)
-    sandbox_tier: Mapped[str] = mapped_column(Text)  # js | python
+    sandbox_tier: Mapped[str] = mapped_column(Text)  # python; js on rows stored before spec agent-catalog-python-code-mode
     kind: Mapped[str] = mapped_column(Text)  # table | json | chart_spec
     payload_json: Mapped[object] = mapped_column(JSONB)
     summary_json: Mapped[object] = mapped_column(JSONB)

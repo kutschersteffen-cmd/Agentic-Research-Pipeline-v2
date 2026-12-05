@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from arp import standins
 from arp.agent import sandbox
-from arp.agent.explorations import ExplorationStore, declarations
+from arp.agent.explorations import ExplorationStore
 from arp.agent.narrative_check import unverified_numbers
 from arp.config import Settings
 from arp.core.auth import Principal
@@ -25,7 +25,6 @@ from arp.platform.llm.base import LLMClient
 from arp.platform.semantic import openapi_sdk
 from arp.platform.semantic.ontology import compact_skeleton
 
-Tier = Literal["js", "python"]
 MAX_TURNS = 5
 TURN_CALL_LIMIT = 25
 SESSION_CALL_LIMIT = 50
@@ -40,7 +39,7 @@ PREVIEW_CHARS = 4000
 
 class QuantTurnAction(BaseModel):
     action: Literal["run_code", "finish"]
-    tier: Tier | None = Field(default=None, description="The tier this turn's code runs in; default: the last one.")
+    tier: Literal["python"] | None = Field(default=None, description="The language of this turn's code: always python.")
     code: str | None = Field(default=None, description="run_code: the code to run.")
     final_artifact_id: str | None = Field(default=None, description="finish: the artifact that answers the question.")
     narrative: str | None = Field(default=None, description="finish: a short answer; every number from the artifact.")
@@ -50,9 +49,8 @@ QUANT_SYSTEM = """You answer a question over ARP's data in turns. Each turn you 
 (`finish`). After each run you see a compact summary of its output (columns, row count, the first rows), never the
 full output; the output is stored as an artifact under the `artifact_id` in that summary.
 
-- `run_code` with `tier="js"`: `code` is the body of an async JavaScript function that `return`s JSON and reads ARP's
-  data only through the global `codemode` object. With `tier="python"`: `code` is Python that reads ARP's data only
-  through the `am_sdk` module and assigns its output to `RESULT`. Neither tier has network, files or secrets.
+- `run_code`: `code` is Python that reads ARP's data only through the `am_sdk` module and assigns its output to
+  `RESULT`. It has no network, files or secrets.
 - Prefer a table: a list of flat objects, one per row. Each turn may make at most 25 tool calls, the whole
   exploration 50; each output is at most 2 MB.
 - If a run failed, read its error and fix the code. When an artifact answers the question, `finish` with its
@@ -62,21 +60,14 @@ ARP's ontology:
 """ + compact_skeleton()
 
 
-def _sdk(tier: Tier) -> str:
-    if tier == "js":
-        return f"Tier js, the `codemode` methods:\n```ts\n{declarations()}\n```"
-    am_sdk = openapi_sdk.artifacts().get("am_sdk")
-    return f"Tier python, the `am_sdk` module:\n```python\n{am_sdk}\n```" if am_sdk else ""
-
-
-def build_prompt(question: str, tier: Tier, turns: list[dict], max_turns: int) -> str:
-    """The prompt of the next turn: the SDK of both tiers, the question and each earlier turn's code and summary,
+def build_prompt(question: str, turns: list[dict], max_turns: int) -> str:
+    """The prompt of the next turn: the `am_sdk` module, the question and each earlier turn's code and summary,
     the summary as `json.dumps(summary_json, sort_keys=True)`."""
-    parts = [s for s in (_sdk("js"), _sdk("python")) if s]
-    parts.append(f"Question: {question}\nTier of the last turn: {tier}. Turns left, this one included: "
-                 f"{max_turns - len(turns)}.")
+    am_sdk = openapi_sdk.artifacts().get("am_sdk")
+    parts = [f"The `am_sdk` module:\n```python\n{am_sdk}\n```"] if am_sdk else []
+    parts.append(f"Question: {question}\nTurns left, this one included: {max_turns - len(turns)}.")
     for t in turns:
-        parts.append(f"Turn {t['turn_index'] + 1} ({t['tier']}), status {t['status']}:\n```\n{t['code']}\n```\n"
+        parts.append(f"Turn {t['turn_index'] + 1}, status {t['status']}:\n```\n{t['code']}\n```\n"
                      f"Summary: {json.dumps(t['summary'], sort_keys=True)}")
     return "\n\n".join(parts)
 
@@ -218,21 +209,21 @@ def _provenance(tool_calls: list[dict]) -> dict:
 
 # --- the loop ------------------------------------------------------------------------------------------------------
 
-def _turn(index: int, tier: Tier, code: str, status: str, cost: float, *, error: str | None = None,
+def _turn(index: int, code: str, status: str, cost: float, *, error: str | None = None,
           tool_calls: list | None = None, summary: dict | None = None) -> dict:
-    return {"turn_index": index, "tier": tier, "code": code, "status": status, "artifact_id": None,
+    return {"turn_index": index, "tier": "python", "code": code, "status": status, "artifact_id": None,
             "summary": summary or failure_summary(status, error), "error": error, "tool_calls": tool_calls or [],
             "cost_usd": cost, "warnings": []}
 
 
-async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID, index: int, tier: Tier, code: str,
+async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID, index: int, code: str,
                    cost: float, used: int) -> tuple[dict, dict | None, Any, tuple | None]:
     """Runs one `run_code` turn: (turn, artifact or None, raw output, stop or None). `stop` is (status, error, breach)
     when the exploration ends here: an unlisted operation, or the exploration's 50th call refused."""
     limit = min(TURN_CALL_LIMIT, SESSION_CALL_LIMIT - used)
-    run = await sandbox.execute(code, principal, settings, tier, exploration_id=eid, call_limit=limit,
+    run = await sandbox.execute(code, principal, settings, exploration_id=eid, call_limit=limit,
                                 max_result_bytes=ARTIFACT_BYTES)
-    turn = _turn(index, tier, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
+    turn = _turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
     turn["warnings"] = list(run.get("warnings") or [])
     if run.get("breach"):
         return turn, None, None, ("failed", run["error"], run["breach"])
@@ -248,7 +239,7 @@ async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID, ind
     artifact_id = f"art_{uuid.uuid4()}"
     provenance = _provenance(run["tool_calls"])
     summary = summarize(artifact_id, kind, payload, provenance)
-    artifact = {"artifact_id": artifact_id, "turn_index": index, "sandbox_tier": tier, "kind": kind,
+    artifact = {"artifact_id": artifact_id, "turn_index": index, "sandbox_tier": "python", "kind": kind,
                 "payload_json": payload, "summary_json": summary, "provenance_json": provenance,
                 "row_count": row_count, "byte_size": size, "created_by": principal.user_id}
     turn |= {"artifact_id": artifact_id, "summary": summary}
@@ -287,7 +278,7 @@ def _stopped(stop: tuple, turns: list[dict], artifacts: dict, outputs: dict) -> 
 
 
 async def run_loop(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
-                   tier: Tier, llm: LLMClient | None = None) -> dict:
+                   llm: LLMClient | None = None) -> dict:
     """Runs up to `max_turns` turns and returns the exploration's end state with its turns, artifacts, model and cost."""
     turns: list[dict] = []
     artifacts: dict[str, dict] = {}
@@ -296,7 +287,7 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
     end = None
     for index in range(max_turns):
         try:
-            action, model, cost = await next_action(settings, build_prompt(question, tier, turns, max_turns), llm)
+            action, model, cost = await next_action(settings, build_prompt(question, turns, max_turns), llm)
         except RuntimeError as exc:
             if not turns:
                 raise  # nothing ran yet: the route answers 502 as on the single-turn path
@@ -307,16 +298,16 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
         if action.action == "finish":
             end = _finish(action, turns, artifacts, outputs)
             break
-        tier, code = action.tier or tier, action.code or ""
+        code = action.code or ""
         stop = None
         if total > cap:
             stop = ("stopped", f"cost limit reached (${cap:.2f})", None)
         elif (used := sandbox.exploration_call_count(eid)) >= SESSION_CALL_LIMIT:
             stop = ("stopped", f"session call limit reached ({SESSION_CALL_LIMIT})", "session_call_limit")
         if stop:
-            turns.append(_turn(index, tier, code, "stopped", cost, error=stop[1]))
+            turns.append(_turn(index, code, "stopped", cost, error=stop[1]))
         else:
-            turn, artifact, output, stop = await run_turn(settings, principal, eid, index, tier, code, cost, used)
+            turn, artifact, output, stop = await run_turn(settings, principal, eid, index, code, cost, used)
             turns.append(turn)
             if artifact:
                 artifacts[artifact["artifact_id"]], outputs[artifact["artifact_id"]] = artifact, output
@@ -349,8 +340,8 @@ def store(es: ExplorationStore, eid: uuid.UUID, question: str, out: dict, source
 
 
 async def explore(es: ExplorationStore, settings: Settings, question: str, principal: Principal, *, max_turns: int,
-                  tier: Tier = "js", llm: LLMClient | None = None, source_ask_id: str | None = None) -> dict:
+                  llm: LLMClient | None = None, source_ask_id: str | None = None) -> dict:
     """A multi-turn exploration (`max_turns` 2..5), stored whatever its outcome."""
     eid = uuid.uuid4()
-    out = await run_loop(settings, question, principal, eid, max_turns, tier, llm)
+    out = await run_loop(settings, question, principal, eid, max_turns, llm)
     return store(es, eid, question, out, source_ask_id)
