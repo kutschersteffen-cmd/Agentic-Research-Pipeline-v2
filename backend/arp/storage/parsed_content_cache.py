@@ -191,6 +191,20 @@ class ParsedContentCache:
         finally:
             conn.close()
 
+    def latest(self, content_key: str) -> tuple[str, ParsedContent] | None:
+        """The newest parse of a content key under any parser version, with that version."""
+        if not self.enabled:
+            return None
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT parser_version FROM parsed_content WHERE content_key=? ORDER BY id DESC LIMIT 1", (content_key,)
+            ).fetchone()
+            parsed = self._lookup_parsed(conn, content_key, row[0]) if row else None
+            return (row[0], parsed) if parsed else None
+        finally:
+            conn.close()
+
     def store(
         self,
         content_key: str,

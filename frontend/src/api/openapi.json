@@ -8022,6 +8022,62 @@
     "title": "DocumentRouting",
     "type": "object"
    },
+   "DocumentSectionOut": {
+    "properties": {
+     "char_end": {
+      "title": "Char End",
+      "type": "integer"
+     },
+     "char_start": {
+      "title": "Char Start",
+      "type": "integer"
+     },
+     "chunk_count": {
+      "title": "Chunk Count",
+      "type": "integer"
+     },
+     "confirmed_hits": {
+      "title": "Confirmed Hits",
+      "type": "integer"
+     },
+     "heading_path": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Heading Path",
+      "type": "array"
+     },
+     "page_end": {
+      "title": "Page End",
+      "type": "integer"
+     },
+     "page_start": {
+      "title": "Page Start",
+      "type": "integer"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "section_id": {
+      "title": "Section Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section_id",
+     "role",
+     "heading_path",
+     "page_start",
+     "page_end",
+     "char_start",
+     "char_end",
+     "chunk_count",
+     "confirmed_hits"
+    ],
+    "title": "DocumentSectionOut",
+    "type": "object"
+   },
    "DossierCreate": {
     "properties": {
      "name": {
@@ -35039,6 +35095,53 @@
      }
     },
     "summary": "Get Document Raw",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/documents/{doc_id}/sections": {
+   "get": {
+    "description": "A document's sections from the stored index, in ordinal order. A registered document nobody indexed yet has none.",
+    "operationId": "document_sections_api_documents__doc_id__sections_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DocumentSectionOut"
+         },
+         "title": "Response Document Sections Api Documents  Doc Id  Sections Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Document Sections",
     "tags": [
      "documents"
     ]

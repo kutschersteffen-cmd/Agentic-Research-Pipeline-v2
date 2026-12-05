@@ -76,6 +76,29 @@ def documents_warm(
 
 
 
+@documents_app.command("index")
+def documents_index(
+    company: list[str] = typer.Option([], "--company", help="Company UUID, universe id or ticker; repeatable."),
+    all_documents: bool = typer.Option(False, "--all", help="Every document in the registry."),
+    embed: bool = typer.Option(True, "--embed/--no-embed", help="Also store a MiniLM vector per new chunk."),
+) -> None:
+    """Cuts registered documents into sections and chunks once and stores them in Postgres (stored document index).
+    A document that is already indexed under its parser and chunker version is skipped."""
+    from arp.retrieval.index import index_registry, resolve_company
+
+    if not company and not all_documents:
+        typer.echo("Name a company with --company, or index everything with --all.", err=True)
+        raise typer.Exit(2)
+    settings = get_settings()
+    resolved = [resolve_company(settings, ref) for ref in company]
+    unknown = [ref for ref, found in zip(company, resolved, strict=True) if found is None]
+    if unknown:
+        typer.echo(f"Unknown company: {', '.join(unknown)}", err=True)
+        raise typer.Exit(2)
+    scope = None if all_documents else [found for found in resolved if found is not None]
+    typer.echo(index_registry(settings, _document_content_store(), companies=scope, embed=embed).summary())
+
+
 @documents_app.command("tree")
 def documents_tree(
     doc_id: str = typer.Argument(..., help="Document whose stored tree to print."),
