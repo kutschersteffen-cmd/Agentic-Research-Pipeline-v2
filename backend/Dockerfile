@@ -85,7 +85,7 @@ COPY --from=builder /app/backend ./backend
 # would otherwise be created owned by root, which the arp user can't write
 # to (see docs/CORPORATE_READINESS_PLAN.md Phase 1 notes).
 RUN mkdir -p /app/runs /app/schemas /app/taxonomies /app/portfolios /app/data/documents /app/data/blobs \
-        /app/engagements /app/ballots /app/backend/.cache \
+        /app/backend/.cache \
         /app/backend/.discovery_state /app/backend/.document_store \
     && chown -R arp:arp /app
 
