@@ -5,7 +5,10 @@ import os
 import pytest
 
 from arp.api.auth import Principal
+from arp.runtime.container import wire
 from arp.transition_barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES  # before any test patches it
+
+wire()  # the capability catalog is empty until wire() ran
 
 PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver")
 

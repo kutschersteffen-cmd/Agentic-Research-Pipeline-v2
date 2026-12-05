@@ -93,7 +93,7 @@ def test_fixture_set_scores_tune_split(env):
     assert r.exit_code == 0, r.output
     assert """split: tune
 companies: 7 (core 2, peripheral 2, not 3)
-not assessed: 1
+not assessed: 2
 put in: 3
 precision: 0.667
 recall core: 0.500

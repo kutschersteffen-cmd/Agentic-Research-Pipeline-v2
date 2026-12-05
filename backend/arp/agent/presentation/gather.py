@@ -142,7 +142,7 @@ def _chart_values(source: Any) -> list[dict] | None:
 
 async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     try:
-        model = sandbox.SANDBOX_CAPABILITIES[capability_id].input_model.model_validate(args)
+        model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(args)
         return await sandbox.call_capability(capability_id, model, principal)
     except ValidationError as exc:
         return f"(read not run: {exc.errors(include_input=False)[0]['msg']})"

@@ -5,9 +5,14 @@ and the planner prompt only need the input models.
 """
 from __future__ import annotations
 
-from arp.orchestration.capabilities import CATALOG
+from pydantic import BaseModel
 
-STEPS = {c.id: c.input_model for c in CATALOG if c.lane == "plan"}
+from arp.platform.agent.catalog import catalog
+
+
+def steps() -> dict[str, type[BaseModel]]:
+    return {c.id: c.input_model for c in catalog() if c.lane == "plan"}
+
 
 # Fields a step result exposes to the script. Each company carries id, name, included (bool) and exposure
 # (pure_play | significant | minor | none, the best across the theme's activities).

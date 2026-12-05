@@ -50,11 +50,11 @@ def test_artifacts_cover_exactly_the_ten_agent_semantic_routes():  # AC-28, AC-1
 
 def test_the_app_registers_its_schema_and_the_catalog_matches_it():
     from arp.api.main import app
-    from arp.orchestration.capabilities import CATALOG
+    from arp.platform.agent.catalog import catalog
 
     openapi_sdk.register_openapi(app.openapi)
     ops = [o["operation_id"] for o in openapi_sdk.operations(app.openapi())]
-    assert ops == sorted(c.id for c in CATALOG if c.lane == "sandbox")
+    assert ops == sorted(c.id for c in catalog() if c.lane == "sandbox")
     assert openapi_sdk.artifacts()["allowed_paths"] == TEN
 
 
