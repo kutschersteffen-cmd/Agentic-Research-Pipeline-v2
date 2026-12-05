@@ -194,9 +194,14 @@ def _replay(stored: dict, rows: list[Row]) -> dict:
     return record
 
 
+def listed(records: dict[str, dict], status: str | None = None) -> list[dict]:
+    """The candidates with `status` (all when None) in list order: normalised name, then candidate id."""
+    return sorted((r for r in records.values() if status in (None, r["status"])), key=sort_key)
+
+
 def list_lines(records: dict[str, dict], status: str | None = None) -> list[str]:
     """One line per candidate in list order, then the count."""
-    shown = sorted((r for r in records.values() if status in (None, r["status"])), key=sort_key)
+    shown = listed(records, status)
     lines = [
         f"{r['candidate_id']}  {r['status']}  {r['name']}  ({len(r['sources'])} sources)"
         + (f"  -> {r['taxonomy_id']}" if r["taxonomy_id"] else "")

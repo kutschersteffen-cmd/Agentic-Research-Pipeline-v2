@@ -17,6 +17,7 @@ import type {
   ThemeDefinition,
 } from "../types";
 import { activatable } from "../lib/activatable";
+import { ThemeCatalogView } from "../components/ThemeCatalogView";
 import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { TaxonomySchemaLine } from "../components/TaxonomySchemaLine";
 import { errorDetail } from "../lib/themeLayers";
@@ -43,6 +44,7 @@ const CREATABLE_METHODS: DerivationMethod[] = [
 
 const SUB_TABS = [
   { id: "library", label: "Library" },
+  { id: "catalog", label: "Theme catalog" },
   { id: "new", label: "New taxonomy" },
   { id: "compare", label: "Compare & merge" },
   { id: "universe", label: "Universe builder" },
@@ -52,12 +54,16 @@ const SUB_TABS = [
 interface Props {
   onUseInTheme?: (taxonomyId: string) => void;
   canAsk?: boolean;
+  /** `#/taxonomy/catalog` shows the theme catalog. */
+  catalog?: boolean;
+  /** `#/taxonomy/open/<id>` shows the library with that taxonomy expanded. */
+  openId?: string | null;
 }
 
 const ASK = ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"];
 
-export function TaxonomyLibrary({ onUseInTheme, canAsk = false }: Props = {}) {
-  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("library");
+export function TaxonomyLibrary({ onUseInTheme, canAsk = false, catalog = false, openId = null }: Props = {}) {
+  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(catalog ? "catalog" : "library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -76,6 +82,17 @@ export function TaxonomyLibrary({ onUseInTheme, canAsk = false }: Props = {}) {
     refreshLibrary();
   }, [sub]);
 
+  // The address follows the Library and Theme catalog tabs; leaving the catalog for another tab moves it back to the Library.
+  useEffect(() => {
+    setSub((s) => (catalog ? "catalog" : s === "catalog" ? "library" : s));
+  }, [catalog]);
+
+  function chooseTab(id: (typeof SUB_TABS)[number]["id"]) {
+    setSub(id);
+    if (id === "catalog") window.location.hash = "#/taxonomy/catalog";
+    else if (catalog) window.location.hash = "#/taxonomy";
+  }
+
   return (
     <div className="page">
       <RdLabHead title="Taxonomies" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
@@ -85,13 +102,14 @@ export function TaxonomyLibrary({ onUseInTheme, canAsk = false }: Props = {}) {
       </div>
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
-          <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>
+          <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => chooseTab(t.id)}>
             {t.label}
           </button>
         ))}
       </nav>
       {listError && <p className="error-text" role="alert">{listError}</p>}
-      {sub === "library" && <LibraryView taxonomies={taxonomies} onChange={refreshLibrary} onUseInTheme={onUseInTheme} />}
+      {sub === "library" && <LibraryView taxonomies={taxonomies} onChange={refreshLibrary} onUseInTheme={onUseInTheme} routedOpenId={openId} />}
+      {sub === "catalog" && <ThemeCatalogView />}
       {sub === "new" && <NewTaxonomyWizard onCreated={refreshLibrary} />}
       {sub === "compare" && <CompareMergeView taxonomies={taxonomies} onSaved={refreshLibrary} />}
       {sub === "universe" && <UniverseBuilderView />}
@@ -133,10 +151,12 @@ function LibraryView({
   taxonomies,
   onChange,
   onUseInTheme,
+  routedOpenId,
 }: {
   taxonomies: Taxonomy[];
   onChange: () => void;
   onUseInTheme?: (taxonomyId: string) => void;
+  routedOpenId: string | null;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [activities, setActivities] = useState<ActivityDefinition[]>([]);
@@ -148,12 +168,18 @@ function LibraryView({
   const [error, setError] = useState<string | null>(null);
   const [mappedLine, setMappedLine] = useState<string | null>(null);
 
-  function open(t: Taxonomy) {
-    setOpenId(openId === t.taxonomy_id ? null : t.taxonomy_id);
+  function open(t: Taxonomy, expand = false) {
+    setOpenId(openId === t.taxonomy_id && !expand ? null : t.taxonomy_id);
     setActivities(t.theme.activities);
     setError(null);
     setMappedLine(null);
   }
+
+  // `#/taxonomy/open/<id>`: expand that row as soon as the list has it.
+  const routed = taxonomies.find((t) => t.taxonomy_id === routedOpenId);
+  useEffect(() => {
+    if (routed) open(routed, true);
+  }, [routed?.taxonomy_id]);
 
   async function saveVersion(t: Taxonomy) {
     setBusy(true);
