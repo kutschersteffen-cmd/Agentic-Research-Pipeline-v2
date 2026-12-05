@@ -98,7 +98,7 @@ def test_header_must_match_and_a_header_only_file_is_fine_ac43_ac44(run):
 
 
 def test_import_needs_exactly_one_source_of_rows(run):
-    assert run("import") == (1, ["give exactly one of a CSV file, --from-taxonomies or --from-radar"])
+    assert run("import") == (1, ["give exactly one of a CSV file, --seed, --from-taxonomies or --from-radar"])
 
 
 def make_taxonomy(store: TaxonomyStore, name: str) -> str:

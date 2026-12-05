@@ -1,5 +1,5 @@
-"""`arp theme-catalog`: import theme candidates from a CSV file, the taxonomies or the radar, list them, and merge
-duplicates (spec theme-catalog, slices 1 and 3)."""
+"""`arp theme-catalog`: import theme candidates from a CSV file, the bundled seed, the taxonomies or the radar, list
+them, and merge duplicates (spec theme-catalog, slices 1 to 3)."""
 
 from __future__ import annotations
 
@@ -45,15 +45,18 @@ def _file_rows(file: Path) -> list[rd_lab.CatalogRow]:
 @theme_catalog_app.command("import")
 def import_candidates(
     file: Path | None = typer.Argument(None, help="CSV with the header name,description,source,source_url,wikidata_id."),
+    seed: bool = typer.Option(False, "--seed", help="The bundled list of candidates from four public theme lists."),
     from_taxonomies: bool = typer.Option(False, "--from-taxonomies", help="One row per taxonomy in the library."),
     from_radar: bool = typer.Option(False, "--from-radar", help="One row per theme on the emerging-themes radar."),
 ) -> None:
     """Add rows to the catalog; a row that matches a candidate adds its source to it."""
     try:
-        if (file is not None) + from_taxonomies + from_radar != 1:
-            raise rd_lab.CatalogError("give exactly one of a CSV file, --from-taxonomies or --from-radar")
+        if (file is not None) + seed + from_taxonomies + from_radar != 1:
+            raise rd_lab.CatalogError("give exactly one of a CSV file, --seed, --from-taxonomies or --from-radar")
         if file is not None:
             rows = _file_rows(file)
+        elif seed:
+            rows = rd_lab.seed_rows()
         elif from_taxonomies:
             rows = rd_lab.taxonomy_rows(_taxonomy_store().list_all())
         else:
