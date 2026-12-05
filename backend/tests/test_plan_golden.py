@@ -43,9 +43,9 @@ def test_golden_fails_below_threshold(tmp_path, monkeypatch, fake_llm):
 def test_shipped_cases_are_well_formed():
     from pathlib import Path
 
-    from arp.orchestration.plan_api import STEPS
+    from arp.orchestration.plan_api import steps
     from arp.orchestration.plan_golden import load_cases
 
     cases = load_cases(Path(__file__).parent / "golden" / "plans" / "plans.jsonl")
     assert len(cases) == 6
-    assert all(set(c["expected_kinds"]) <= set(STEPS) and c["expected_kinds"][0] == "universe_build" for c in cases)
+    assert all(set(c["expected_kinds"]) <= set(steps()) and c["expected_kinds"][0] == "universe_build" for c in cases)

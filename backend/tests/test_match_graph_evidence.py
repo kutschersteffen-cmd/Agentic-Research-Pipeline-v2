@@ -85,6 +85,8 @@ async def test_evidence_status_tells_no_documents_from_no_passage(fake_llm):
 
     assert (no_docs.evidence_status, no_docs.evidence) == ("no_documents", [])
     assert (no_hit.evidence_status, no_hit.evidence) == ("no_matching_chunks", [])
+    # No evidence is not a "no": both stay uncertain with confidence 0.0.
+    assert [(m.verdict, m.confidence) for m in (no_docs, no_hit)] == [(MatchVerdict.UNCERTAIN, 0.0)] * 2
 
 
 async def test_german_terms_reach_the_matcher(fake_llm):

@@ -3849,9 +3849,14 @@
    },
    "CapabilityOut": {
     "properties": {
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
      "effect": {
       "enum": [
        "read",
+       "propose",
        "run"
       ],
       "title": "Effect",
@@ -3882,6 +3887,7 @@
     "required": [
      "id",
      "summary",
+     "domain",
      "effect",
      "lane",
      "input_schema"
@@ -4040,6 +4046,138 @@
     ],
     "title": "CapexOut",
     "type": "object"
+   },
+   "CatalogCandidate": {
+    "properties": {
+     "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "merged_into": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Merged Into"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogSource"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CatalogStatus"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "wikidata_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wikidata Id"
+     }
+    },
+    "required": [
+     "candidate_id",
+     "name",
+     "description",
+     "wikidata_id",
+     "sources",
+     "status",
+     "taxonomy_id",
+     "merged_into",
+     "error",
+     "created_at"
+    ],
+    "title": "CatalogCandidate",
+    "type": "object"
+   },
+   "CatalogCandidateList": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "candidates"
+    ],
+    "title": "CatalogCandidateList",
+    "type": "object"
+   },
+   "CatalogSource": {
+    "properties": {
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "url"
+    ],
+    "title": "CatalogSource",
+    "type": "object"
+   },
+   "CatalogStatus": {
+    "enum": [
+     "candidate",
+     "drafted",
+     "failed",
+     "merged"
+    ],
+    "title": "CatalogStatus",
+    "type": "string"
    },
    "CellProposal": {
     "properties": {
@@ -23252,6 +23390,32 @@
     "title": "SectorCode",
     "type": "object"
    },
+   "SectorGapReport": {
+    "properties": {
+     "covered": {
+      "title": "Covered",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "uncovered": {
+      "items": {
+       "$ref": "#/components/schemas/UncoveredSector"
+      },
+      "title": "Uncovered",
+      "type": "array"
+     }
+    },
+    "required": [
+     "uncovered",
+     "covered",
+     "total"
+    ],
+    "title": "SectorGapReport",
+    "type": "object"
+   },
    "SelAction": {
     "properties": {
      "action": {
@@ -27622,6 +27786,27 @@
      "cost_usd"
     ],
     "title": "Turn",
+    "type": "object"
+   },
+   "UncoveredSector": {
+    "properties": {
+     "nace2_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace2 Codes",
+      "type": "array"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sector",
+     "nace2_codes"
+    ],
+    "title": "UncoveredSector",
     "type": "object"
    },
    "UniverseRequest": {
@@ -48082,6 +48267,76 @@
     "summary": "Update Schedule",
     "tags": [
      "taxonomy-researcher"
+    ]
+   }
+  },
+  "/api/theme-catalog": {
+   "get": {
+    "operationId": "list_candidates_api_theme_catalog_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/CatalogStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogCandidateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Candidates",
+    "tags": [
+     "theme-catalog"
+    ]
+   }
+  },
+  "/api/theme-catalog/gaps": {
+   "get": {
+    "operationId": "sector_gaps_api_theme_catalog_gaps_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SectorGapReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Sector Gaps",
+    "tags": [
+     "theme-catalog"
     ]
    }
   },

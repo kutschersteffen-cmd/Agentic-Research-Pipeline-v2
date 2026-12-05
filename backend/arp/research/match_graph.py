@@ -271,9 +271,20 @@ def _route_after_funnel(state: MatchState) -> str:
     return "run_advocate" if state["funnel"] is None or state["funnel"].passed else "finalize_screened_out"
 
 
+def _structural_flag(state: MatchState) -> bool:
+    indirect = state["indirect"]
+    return bool(
+        indirect
+        and max(indirect.upstream_exposure, indirect.downstream_exposure)
+        >= state["settings"].indirect_exposure_review_threshold
+    )
+
+
 async def _finalize_screened_out(state: MatchState) -> dict:
     match = (await _finalize_no_evidence(state))["match"]
     return {"match": match.model_copy(update={
+        # Until the funnel only orders pairs (slice 4), a screened-out pair keeps today's "no".
+        "verdict": MatchVerdict.EXCLUDE, "confidence": 0.5 if _structural_flag(state) else 1.0,
         "adjudicator_rationale": "screened out by funnel", "advocate": None, "opposing": None, "funnel": state["funnel"],
         "evidence_status": "selected", "evidence": _evidence_refs(state),
     })}
@@ -282,10 +293,7 @@ async def _finalize_screened_out(state: MatchState) -> dict:
 async def _finalize_no_evidence(state: MatchState) -> dict:
     company, activity, settings = state["company"], state["activity"], state["settings"]
     indirect, revenue_exposure = state["indirect"], state["revenue_exposure"]
-    structural_flag = bool(
-        indirect
-        and max(indirect.upstream_exposure, indirect.downstream_exposure) >= settings.indirect_exposure_review_threshold
-    )
+    structural_flag = _structural_flag(state)
     # No document at all (a filer the sources don't cover, a blocked search) is "not assessed", not a confident "no".
     undocumented = not state["documents"]
     rationale = (
@@ -310,9 +318,9 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         name=company.name,
         activity_id=activity.activity_id,
         activity_name=activity.name,
-        verdict=MatchVerdict.UNCERTAIN if undocumented else MatchVerdict.EXCLUDE,
+        verdict=MatchVerdict.UNCERTAIN,  # no evidence is not evidence of absence: only a revenue band says "no"
         exposure_estimate=ExposureEstimate.NONE,
-        confidence=0.0 if undocumented else 0.5 if structural_flag else 1.0,
+        confidence=0.0,
         advocate=_no_evidence_opinion(),
         opposing=_no_evidence_opinion(),
         adjudicator_rationale=rationale,

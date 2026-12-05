@@ -95,7 +95,8 @@ class StandInLLMClient:
             first = exc.errors()[0]
             where = ".".join(str(p) for p in first["loc"]) or "(root)"
             raise RuntimeError(f"stand-in model/{name}.json does not match {name}: {where}: {first['msg']}") from None
-        return output, LLMUsage(provider="stand-in", model="stand-in")
+        model = entry.get("model") if isinstance(entry, dict) else None  # optional: lets a test say which model "answered"
+        return output, LLMUsage(provider="stand-in", model=model or "stand-in")
 
 
 class StandInSearchClient(WebSearchClient):

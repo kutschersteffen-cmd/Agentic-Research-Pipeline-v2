@@ -11,6 +11,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import UTC, date, datetime
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -25,6 +26,7 @@ from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
 from arp.domains.rd_lab.theme_graph_query import activity_pathways, query_graph
 from arp.emerging_themes.pipeline import load_candidates_with_status
 from arp.platform.semantic.ontology import VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
+from arp.platform.semantic.ports import NameHit
 from arp.platform.semantic.query_engine import (
     EXPOSURE_TIER_ORDER,
     MAX_EDGES_PER_RELATION,
@@ -223,6 +225,24 @@ class RdLabThemeSource:
 
     def __init__(self, settings: Callable[[], Settings] = get_settings) -> None:
         self._settings = settings
+
+    def find(self, kind: Literal["taxonomy", "dossier"], query: str, limit: int) -> list[NameHit]:
+        """Taxonomies (one per id, matched on the latest version's name, any status) or dossiers (any status)."""
+        settings = self._settings()
+        if kind == "taxonomy":
+            store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+            named = [(t.taxonomy_id, t.name) for t in store.list_all()]
+        else:
+            named = [(d.dossier_id, d.name) for d in DossierStore(settings.runs_dir / "_dossiers").list()]
+        wanted = query.casefold()
+        hits = []
+        for ident, name in named:
+            if ident == query or name.casefold() == wanted:
+                hits.append(NameHit(ident, name, True, "id" if ident == query else "name"))
+            elif wanted in name.casefold():
+                hits.append(NameHit(ident, name, False, "name_contains"))
+        hits.sort(key=lambda h: not h.exact)  # exact first, so `limit` never cuts one
+        return hits[:limit]
 
     def query_themes(self, req: QueryThemesRequest) -> QueryThemesResponse:
         settings = self._settings()

@@ -5,12 +5,16 @@ from __future__ import annotations
 from types import ModuleType
 
 from arp.domains import DOMAINS
+from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
     register_extraction_runner,
     register_preset_provider,
     register_transition_grade_provider,
 )
 from arp.platform.semantic.registry import register_semantic_adapters
+from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
+
+_capabilities_registered = False
 
 
 def domain_facades() -> dict[str, ModuleType]:
@@ -35,6 +39,7 @@ def domain_facades() -> dict[str, ModuleType]:
 
 def wire() -> None:
     """Register cross-domain runtime hooks via domain public facades (idempotent)."""
+    global _capabilities_registered
     from arp.domains.argus import public as argus
     from arp.domains.data_hub import public as data_hub
     from arp.domains.rd_lab import public as rd_lab
@@ -51,3 +56,6 @@ def wire() -> None:
         StewardshipSource=stewardiq.PostgresStewardshipSource(),
         ThemeSource=rd_lab.RdLabThemeSource(), RelationSource=rd_lab.RdLabRelationSource(),
     )
+    if not _capabilities_registered:
+        register_capabilities(*PLATFORM_CAPABILITIES)
+        _capabilities_registered = True
