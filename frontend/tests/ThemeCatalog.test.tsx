@@ -6,7 +6,7 @@ import { api } from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
 
 const candidate = (candidate_id: string, name: string, status: string, taxonomy_id: string | null, sources: number) => ({
@@ -90,5 +90,44 @@ describe("taxonomy library routes", () => {
     render(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary openId="tax_wind" /></QueryClientProvider>);
     expect(await screen.findByText("From theme catalog tc_2")).toBeTruthy();
     expect(screen.getByLabelText("Version notes")).toBeTruthy();
+  });
+});
+
+describe("catalog states and tabs", () => {
+  it("says so while loading and when the catalog is empty", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) =>
+      json(urlOf(input).includes("/gaps") ? { uncovered: [], covered: 0, total: 0 } : { candidates: [] })));
+    renderCatalog();
+    expect(screen.getByText("Loading the catalog…")).toBeTruthy();
+    expect(screen.getByText("Loading the sector gaps…")).toBeTruthy();
+    expect(await screen.findByText(/No candidates yet/)).toBeTruthy();
+  });
+
+  it("shows an error for each list that fails to load", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => json({ detail: "boom" }, 500)));
+    renderCatalog();
+    expect((await screen.findByText(/The catalog could not be loaded/)).textContent).toContain("boom");
+    expect((await screen.findByText(/The sector gaps could not be loaded/)).textContent).toContain("boom");
+  });
+
+  it("the tabs move the address: Theme catalog to #/taxonomy/catalog, any other tab back to #/taxonomy", async () => {
+    window.location.hash = "#/taxonomy";
+    const view = render(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Theme catalog" }));
+    expect(window.location.hash).toBe("#/taxonomy/catalog");
+    expect(await screen.findByText("Theme candidates")).toBeTruthy();
+    view.rerender(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary catalog /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "New taxonomy" }));
+    expect(window.location.hash).toBe("#/taxonomy");
+    expect(screen.queryByText("Theme candidates")).toBeNull();
+  });
+
+  it("leaving the catalog address (Back) returns to the Library tab", async () => {
+    const tree = (catalog: boolean) => <QueryClientProvider client={createQueryClient()}><TaxonomyLibrary catalog={catalog} /></QueryClientProvider>;
+    const view = render(tree(true));
+    expect(await screen.findByText("Theme candidates")).toBeTruthy();
+    view.rerender(tree(false));
+    await waitFor(() => expect(screen.queryByText("Theme candidates")).toBeNull());
+    expect(screen.getByRole("button", { name: "Library" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
