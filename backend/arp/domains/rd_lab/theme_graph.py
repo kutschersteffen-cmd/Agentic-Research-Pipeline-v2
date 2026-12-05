@@ -52,6 +52,10 @@ class Conflict(ThemeGraphError):
     status_code = 409
 
 
+class GraphExists(Conflict):
+    """`init_graph` found a graph for this taxonomy version already."""
+
+
 class Invalid(ThemeGraphError):
     status_code = 422
 
@@ -190,7 +194,7 @@ def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
     key = taxonomy.taxonomy_id
     with transaction() as session:
         if session.get(ThemeGraphModel, (key, taxonomy.version)):
-            raise Conflict("graph exists")
+            raise GraphExists("graph exists")
         earlier = session.scalar(select(func.max(ThemeGraphModel.taxonomy_version)).where(
             ThemeGraphModel.taxonomy_id == key, ThemeGraphModel.taxonomy_version < taxonomy.version))
         session.add(ThemeGraphModel(taxonomy_id=key, taxonomy_version=taxonomy.version, created_by=created_by,

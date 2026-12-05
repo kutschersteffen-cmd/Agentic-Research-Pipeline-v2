@@ -1,5 +1,5 @@
 """`arp theme-catalog`: import theme candidates from a CSV file, the bundled seed, the taxonomies or the radar, list
-them, and merge duplicates (spec theme-catalog, slices 1 to 3)."""
+them, merge duplicates and draft them into taxonomies (spec theme-catalog, slices 1 to 4)."""
 
 from __future__ import annotations
 
@@ -15,11 +15,13 @@ from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.emerging_themes.radar import build_radar
 from arp.llm.factory import build_llm_client
+from arp.schemas.taxonomy import DerivationMethod
 from arp.storage.topic_store import TopicStateStore
 
 theme_catalog_app = typer.Typer(help="Collect theme candidates with their sources, without duplicates.")
 
 Status = StrEnum("Status", {s: s for s in rd_lab.CATALOG_STATUSES})
+DraftMethod = StrEnum("DraftMethod", {m.value: m.value for m in rd_lab.CATALOG_DRAFT_METHODS})
 
 
 def _fail(message: str) -> typer.Exit:
@@ -72,6 +74,21 @@ def list_candidates(status: Status | None = typer.Option(None, "--status", help=
     """One line per candidate, then the count."""
     records = rd_lab.load_records(require_dsn(get_settings()))
     typer.echo("\n".join(rd_lab.list_lines(records, status.value if status else None)))
+
+
+@theme_catalog_app.command("draft")
+def draft_candidates(
+    limit: int = typer.Option(10, "--limit", help="How many candidates to draft, 1 to 50."),
+    method: DraftMethod = typer.Option(DraftMethod.industry_anchored, "--method", help="How each theme is derived."),
+    retry_failed: bool = typer.Option(False, "--retry-failed", help="Draft the failed candidates again too."),
+) -> None:
+    """Draft candidates into draft taxonomies with theme graphs; one failing candidate does not stop the rest."""
+    settings = get_settings()
+    try:
+        make = rd_lab.make_drafter(_taxonomy_store(), settings, DerivationMethod(method.value))
+        rd_lab.run_draft(require_dsn(settings), make, limit, retry_failed, typer.echo)
+    except rd_lab.CatalogError as e:
+        raise _fail(str(e)) from e
 
 
 @theme_catalog_app.command("suggest-merges")
