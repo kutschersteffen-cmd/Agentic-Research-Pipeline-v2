@@ -168,8 +168,8 @@ function LibraryView({
   const [error, setError] = useState<string | null>(null);
   const [mappedLine, setMappedLine] = useState<string | null>(null);
 
-  function open(t: Taxonomy, expand = false) {
-    setOpenId(openId === t.taxonomy_id && !expand ? null : t.taxonomy_id);
+  function open(t: Taxonomy) {
+    setOpenId(openId === t.taxonomy_id ? null : t.taxonomy_id);
     setActivities(t.theme.activities);
     setError(null);
     setMappedLine(null);
@@ -178,7 +178,7 @@ function LibraryView({
   // `#/taxonomy/open/<id>`: expand that row as soon as the list has it.
   const routed = taxonomies.find((t) => t.taxonomy_id === routedOpenId);
   useEffect(() => {
-    if (routed) open(routed, true);
+    if (routed && openId !== routed.taxonomy_id) open(routed);
   }, [routed?.taxonomy_id]);
 
   async function saveVersion(t: Taxonomy) {
