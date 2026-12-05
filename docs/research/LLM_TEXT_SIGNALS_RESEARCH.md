@@ -806,7 +806,7 @@ Each line gives the control, the source behind it, and its status in this repo.
    - *Repo:* monthly engine only. Use a one-month skip or `characteristic_lag_months ≥ 0` with
      the score dated at event time.
 3. **Point-in-time universe and prices.** Survivorship bias is a separate problem from LLM bias.
-   - *Repo:* known gap, called out in `docs/STRATEGY_REPLICATION_METHODOLOGY.md`. The yfinance
+   - *Repo:* known gap, called out in `docs/archive/STRATEGY_REPLICATION_METHODOLOGY.md`. The yfinance
      source is survivorship-biased.
 
 **Entity and content**
@@ -965,7 +965,7 @@ post-cutoff evidence counts. One corpus, one prompt, one model.
   (`storage/portfolio_store.py`) and/or `documents`. It assigns each item to the month of its
   event time and returns the `{ticker, period_end, text}` manifest that
   `arp replicate score-sentiment` (`backend/arp/cli/replication.py`) already accepts. This is the
-  "natural next step" already noted in `docs/STRATEGY_REPLICATION_METHODOLOGY.md`.
+  "natural next step" already noted in `docs/archive/STRATEGY_REPLICATION_METHODOLOGY.md`.
   - Firm-month aggregation: the mean of grounded scores. `build_sentiment_panel` scores one
     document per cell today; change it to average across a cell's documents.
 - **Training-cutoff map.** `Settings.llm_training_cutoffs: dict[str, str]` in
