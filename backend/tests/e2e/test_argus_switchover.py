@@ -53,7 +53,7 @@ def test_old_extraction_routes_land_on_the_argus_start_page(page):  # AC-62
     for route in ("extraction/companies/auto", "extraction"):
         page.goto(f"{URL}/#/{route}")
         page.wait_for_function("() => location.hash === '#/argus'")
-        page.get_by_role("button", name="Start new extraction").wait_for()
+        page.get_by_role("link", name="New extraction run →").wait_for()
         assert page.evaluate("location.hash") == "#/argus"
     assert page.console_errors == []
 
@@ -76,7 +76,7 @@ def test_transition_plan_opens_step_1_with_the_template_preselected(page):  # AC
 
 def test_back_after_a_redirect_does_not_create_another_flow(page):
     page.goto(f"{URL}/#/argus")
-    page.get_by_role("button", name="Start new extraction").wait_for()
+    page.get_by_role("link", name="New extraction run →").wait_for()
     _lands_on_new_step_1(page, "identity")
     after = _flow_count(page)
     page.go_back()

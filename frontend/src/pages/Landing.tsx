@@ -1,16 +1,10 @@
 import { useState } from "react";
 import { Orb } from "../components/Orb";
 import { useRuns, useWaitingTotal } from "../lib/hubData";
-import { pillText } from "../lib/landing";
+import { PROMISES, pillText } from "../lib/landing";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { useMe } from "../lib/reviewer";
 import { WORKSPACE_ICONS } from "../lib/workspaceIcons";
-
-const PROMISES = [
-  ["01 · Plan", "The LLM plans, code computes", "Models draft the plan; deterministic code does the maths."],
-  ["02 · Cite", "Every citation re-verified", "Each quote is checked against the source document, not trusted from the model."],
-  ["03 · Approve", "Nothing flagged ships", "No flagged item reaches an export until a named person approves it."],
-] as const;
 
 const WORKSPACES = [
   ["Argus", "#/argus", "argus"],

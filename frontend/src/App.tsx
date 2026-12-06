@@ -22,7 +22,7 @@ import { listAllRuns } from "./lib/poll";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusNew, ArgusSettings, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
   IssuerWarRoom,
@@ -305,7 +305,7 @@ function App() {
         {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1] ?? "monitor"} runId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
         {active === "argus" && route.params[0] === "review" && <ReviewQueue key={route.params[1] ?? "review"} pendingReview={route.params[1] ? { kind: "extraction", runId: route.params[1] } : null} waiting={waiting} />}
-        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} /> : <ArgusStart />)}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

@@ -9,7 +9,7 @@ import { triageApi } from "../src/features/stewardiq/triage/triage";
 import { ArgusDetail } from "../src/pages/ArgusDetail";
 import { ArgusLedger } from "../src/pages/ArgusLedger";
 import { ArgusResults } from "../src/pages/ArgusResults";
-import { ArgusStart } from "../src/pages/ArgusStart";
+import { ArgusOverview } from "../src/pages/ArgusOverview";
 import { WorkspaceOverview } from "../src/pages/ProcessHub";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
@@ -76,14 +76,14 @@ describe("context per page", () => {
     expect(await askAndRead("RWE")).toEqual({ workspace: "argus", company_id: "rwe" });
   });
 
-  it("Argus Start: the workspace only", async () => {
+  it("Argus Overview: the workspace only", async () => {
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
       if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
-      return json(path === "/api/runs" ? { runs: [] } : path === "/api/argus/flows" ? { flows: [] } : path === "/api/review/items" ? { items: [] } : []);
+      return json(path === "/api/runs" || path === "/api/argus/runs" ? { runs: [], next_cursor: null } : path === "/api/argus/flows" ? { flows: [] } : path === "/api/review/items" ? { items: [] } : []);
     }));
-    render(<ArgusStart />);
+    render(<QueryClientProvider client={createQueryClient()}><ArgusOverview /></QueryClientProvider>);
     const box = (await screen.findByLabelText("Ask about Argus")) as HTMLInputElement;
     await waitFor(() => expect(box.disabled).toBe(false));
     expect(await askAndRead("Argus")).toEqual({ workspace: "argus" });

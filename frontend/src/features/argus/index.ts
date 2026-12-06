@@ -1,7 +1,8 @@
 import { lazy } from "react";
 
 export const ArgusFlow = lazy(() => import("../../pages/ArgusFlow").then((x) => ({ default: x.ArgusFlow })));
-export { ArgusNew, ArgusStart, openNewFlow } from "../../pages/ArgusStart";
+export { ArgusNew, openNewFlow } from "../../pages/ArgusStart";
+export { ArgusOverview } from "../../pages/ArgusOverview";
 export const ArgusWalkthrough = lazy(() => import("../../pages/ArgusWalkthrough").then((x) => ({ default: x.ArgusWalkthrough })));
 export const DeskStart = lazy(() => import("../../pages/desk/DeskStart").then((x) => ({ default: x.DeskStart })));
 export const DeskChat = lazy(() => import("../../pages/desk/DeskChat").then((x) => ({ default: x.DeskChat })));

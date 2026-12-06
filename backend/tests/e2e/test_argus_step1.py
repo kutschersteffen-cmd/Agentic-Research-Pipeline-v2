@@ -8,6 +8,7 @@ import pytest
 from arp.config import Settings
 
 URL = os.environ.get("ARP_E2E_URL")
+API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
 pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
@@ -35,9 +36,8 @@ def page():
 
 
 def _new_flow(page):
-    page.goto(URL + "/#/argus")
-    page.get_by_role("button", name="Start new extraction").click()
-    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/1$"))
+    flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
+    page.goto(f"{URL}/#/argus/{flow_id}/1")
     page.get_by_role("table", name="Companies").wait_for()
     return page.url.split("#/argus/")[1].split("/")[0]
 
@@ -54,14 +54,15 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
     assert page.get_by_role("navigation", name="Setup steps").count() == 1
-    # the start page lists a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
+    # the Overview lists a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
     page.locator("#argus-one-name").fill("Listed Draft Co")
     page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
-    row = page.get_by_role("table", name="Runs").locator("tbody tr").filter(has=page.locator(f'a[href="#/argus/{flow_id}/1"]'))
+    row = page.get_by_role("region", name="Drafts").get_by_role("listitem").filter(has_text=flow_id)
     row.wait_for()
-    assert "Draft" in row.inner_text() and "1 Companies" in row.inner_text() and "New extraction" in row.inner_text()
+    assert "Listed Draft Co" in row.inner_text()
+    assert row.get_by_role("link", name="Continue setup").get_attribute("href") == f"#/argus/{flow_id}/settings"
     assert page.console_errors == []
 
 
