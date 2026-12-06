@@ -30,7 +30,7 @@ from arp.research.indirect_exposure.criticality import apply_criticality_overlay
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
 from arp.research.lifecycle_classifier import classify_theme_lifecycle_stages
 from arp.research.match_graph import _funnel_content_store
-from arp.research.pipeline import _match_company, run_thematic_universe
+from arp.research.pipeline import Screening, _match_company, run_thematic_universe
 from arp.research.rd_exposure.resolver import RDResolverContext
 from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_company
 from arp.research.revenue_exposure.catalogue import load_catalogue
@@ -481,15 +481,24 @@ class _CountingLLM:
 
 
 async def _compare_arm(theme: ThemeDefinition, cases: list, documents_dir: Path, settings: Settings) -> list[dict]:
-    """Each golden company through the theme run's per-company step; LLM calls counted per company."""
+    """Each golden company through the theme run's per-company step; LLM calls counted per company. With the funnel
+    on, the funnel only orders, so this arm stands for a deep-check budget that fits the pairs passing its thresholds:
+    screen the company, then debate the pairs whose funnel passed."""
     llm = _CountingLLM(build_llm_client(settings))
     verifier = _CountingLLM(build_verifier_llm_client(settings))
     registry = DocumentSourceRegistry([_CaseFiles(documents_dir)])
     rows = []
     for case in cases:
         before = llm.calls + verifier.calls
-        result = await _match_company(CompanyRef(company_id=case.case_id, name=case.company), theme, registry=registry,
-                                      llm=llm, verifier_llm=verifier, settings=settings)
+        company = CompanyRef(company_id=case.case_id, name=case.company)
+        run = {"registry": registry, "llm": llm, "verifier_llm": verifier, "settings": settings}
+        if settings.models_universe_funnel_enabled is False:
+            result = await _match_company(company, theme, **run)
+        else:
+            r = await _match_company(company, theme, budget=0, **run)
+            screen = Screening(company_id=company.company_id, matches=r.matches, isic_code=r.isic_code, usage=r.usage, cost_usd=r.cost_usd)
+            deep = {(m.company_id, m.activity_id) for m in r.matches if m.evidence_status == "not_assessed" and m.funnel and m.funnel.passed}
+            result = await _match_company(company, theme, screen=screen, deep=deep, budget=len(deep), **run)
         included = any(m.verdict == MatchVerdict.INCLUDE for m in result.matches)
         rows.append({"label": case.label, "calls": llm.calls + verifier.calls - before, "include": included})
     return rows

@@ -22,8 +22,8 @@ import { activityOptions, companies as companiesWord, savedDraftLine } from "../
 import { DraftInput } from "../components/DraftInput";
 import { listText, parseList } from "../lib/draftInput";
 
-type Chip = "needs" | "exposed" | "excluded" | "all";
-const CHIPS: [Chip, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["all", "All"]];
+type Chip = "needs" | "exposed" | "excluded" | "no_evidence" | "all";
+const CHIPS: [Chip, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["no_evidence", "No evidence"], ["all", "All"]];
 const EXPOSURE_RANK: Record<string, number> = { pure_play: 3, significant: 2, minor: 1, none: 0 };
 const EXPOSURE_LABEL: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
 

@@ -32,7 +32,7 @@ from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, rel
 from arp.schemas.common import CompanyRef
 from arp.schemas.exposure import upgrade_stored_exposure
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, MetricExposure
-from arp.schemas.thematic import RiskAssessment, ThemeDefinition
+from arp.schemas.thematic import CompanyMatch, RiskAssessment, ThemeDefinition
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.xbrl_store import XbrlStore
@@ -84,6 +84,18 @@ class RunRequest(BaseModel):
             "pre-revenue themes where revenue-percentage scoring doesn't apply. Never short-circuits the "
             "qualitative debate. Off by default."
         ),
+    )
+    deep_check_budget: int | None = Field(
+        default=None, ge=0,
+        description=(
+            "How many company x activity pairs get the full debate. Every pair is screened first (documents, revenue, "
+            "evidence, funnel score); the best-scored pairs still undecided go on, the rest are stored `uncertain` with "
+            "`evidence_status` `not_assessed`. Empty: every pair goes on."
+        ),
+    )
+    field_request_budget: int = Field(
+        default=0, ge=0,
+        description="How many missing metrics the run may ask the Argus extraction for. 0: none; above 0 the run is screened first.",
     )
 
 
@@ -164,6 +176,8 @@ async def start_theme_run(
             taxonomy_id=taxonomy.taxonomy_id,
             taxonomy_version=taxonomy.version,
             extraction_schema=schema,
+            deep_check_budget=req.deep_check_budget,
+            field_request_budget=req.field_request_budget,
         )
 
     async def _run(run_id: str, llm, verifier_llm) -> None:
@@ -255,7 +269,12 @@ class RiskResults(BaseModel):
 
 
 
-@router.get("/runs/{run_id}/results")
+class ThemeResults(BaseModel):
+    total: int
+    results: list[CompanyMatch]
+
+
+@router.get("/runs/{run_id}/results", responses={200: {"model": ThemeResults}})  # documented, not validated: stored rows may be older
 def get_theme_results(
     run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
