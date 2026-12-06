@@ -18,13 +18,27 @@ def learn_sections(session: Session, observation_id: int, field_id: str) -> None
         ValueCitation.observation_id == observation_id, ValueCitation.char_start.is_not(None)))
     seen = set(session.scalars(select(SectionHitModel.section_id).where(SectionHitModel.observation_id == observation_id)))
     for cite in cited:
-        # a re-indexed document has sections of two parser versions: the newest one counts
+        version = _parser_version(session, cite)
+        if version is None:
+            continue
         found = session.execute(
             select(s.section_id, s.role, c.doc_type).join(c, c.section_id == s.section_id)
-            .where(c.doc_id == cite.doc_id, s.char_start <= cite.char_start, cite.char_start < s.char_end)
-            .order_by(s.parser_version.desc()).limit(1)).first()
+            .where(c.doc_id == cite.doc_id, s.parser_version == version,
+                   s.char_start <= cite.char_start, cite.char_start < s.char_end).limit(1)).first()
         if found is None or found.section_id in seen:
             continue
         seen.add(found.section_id)
         session.add(SectionHitModel(field_id=field_id, doc_type=found.doc_type, role=found.role, doc_id=cite.doc_id,
                                     section_id=found.section_id, observation_id=observation_id))
+
+
+def _parser_version(session: Session, cite: ValueCitation) -> str | None:
+    """The parser version whose text the citation's offsets refer to: the one of the chunk it was grounded on, else the
+    document's only one. A document indexed under two versions and a citation without a chunk is ambiguous: None."""
+    c = DocumentChunkModel
+    if cite.passage_id:
+        version = session.scalar(select(c.parser_version).where(c.chunk_id == cite.passage_id, c.doc_id == cite.doc_id))
+        if version is not None:
+            return version
+    versions = session.scalars(select(c.parser_version).where(c.doc_id == cite.doc_id).distinct().limit(2)).all()
+    return versions[0] if len(versions) == 1 else None
