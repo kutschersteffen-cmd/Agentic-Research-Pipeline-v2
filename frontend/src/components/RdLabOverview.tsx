@@ -7,8 +7,9 @@ import { errorDetail } from "../lib/themeLayers";
 import { useRadar } from "../lib/useRadar";
 import type { RunManifest } from "../types";
 
-/** The R&D Lab Overview's cards (spec theme-radar-screen, slice 3): what is gaining momentum, who is acting on it. */
-export function RdLabOverview({ runs }: { runs: RunManifest[] | null }) {
+/** The R&D Lab Overview's cards (spec theme-radar-screen, slice 3): what is gaining momentum, who is acting on it.
+ * `link` is the card's own "Open Theme Radar"; the workspace page leaves it out, its head has that button. */
+export function RdLabOverview({ runs, link = true }: { runs: RunManifest[] | null; link?: boolean }) {
   const radar = useRadar();
   const themes = radar.data?.themes ?? [];
   const companies = radar.data?.companies ?? [];
@@ -39,7 +40,7 @@ export function RdLabOverview({ runs }: { runs: RunManifest[] | null }) {
           <section className="card">
             <div className="rdlab-card-head">
               <h2>What is gaining momentum</h2>
-              <a href="#/emergingThemes">Open Theme Radar</a>
+              {link && <a href="#/emergingThemes">Open Theme Radar</a>}
             </div>
             {radar.isPending ? (
               <p className="muted" role="status">Loading the radar…</p>

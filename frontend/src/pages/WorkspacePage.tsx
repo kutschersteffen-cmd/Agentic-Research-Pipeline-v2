@@ -87,7 +87,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
           {w.processes.map((p) => (
             <Band key={p.id} p={p} runs={runs} flow={flow} activity={activity} />
           ))}
-          {id === "rdLab" && <RdLabOverview runs={runs} />}
+          {id === "rdLab" && <RdLabOverview runs={runs} link={false} />}
         </div>
         <aside className="wsp-side" aria-label={`Needs you in ${w.name}`}>
           <NeedsYou name={w.name} items={items} loaded={itemsQuery.isSuccess} />
