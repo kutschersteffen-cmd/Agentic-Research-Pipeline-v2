@@ -17,6 +17,7 @@ from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
 from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, field_evidence, merge_evidence
+from arp.extraction.model_roles import effective_models
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.routing import route
@@ -29,6 +30,7 @@ from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.history import RunHistory
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.step_tally import record_call_cost
+from arp.llm.factory import build_llm_client
 from arp.normalise.units import convert
 from arp.planning.applicability import plan_fields
 from arp.planning.doc_routing import input_hash, route_documents
@@ -115,6 +117,10 @@ def input_settings(settings: Settings) -> dict:
     return {
         "llm_model": settings.llm_model,
         "llm_verifier_model": settings.llm_verifier_model,
+        # only when they differ from the verifier's model, which they follow by default: a resume restates them
+        **({"adjudicator_model": settings.adjudicator_model} if settings.adjudicator_model not in (None, settings.llm_verifier_model) else {}),
+        **({"vision_model": settings.vision_model}
+           if settings.vision_fallback_enabled and settings.vision_model not in (None, settings.llm_verifier_model) else {}),
         "grounding_fuzzy_threshold": settings.grounding_fuzzy_threshold,
         "confidence_review_threshold": settings.confidence_review_threshold,
         "hybrid_retrieval_enabled": settings.hybrid_retrieval_enabled,
@@ -392,6 +398,15 @@ def _route_and_derive(
     return routed
 
 
+def _role_client(role: str, model: str | None, settings: Settings, fallback: LLMClient | None) -> LLMClient | None:
+    """A recorded client on `model` for a role that names its own; else `fallback` (the verifier's, already recorded)."""
+    if not model:
+        return fallback
+    client = build_llm_client(settings, model=model, verifier=True,
+                              cache_refresh=settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
+    return run_trace.recording(client, role, model)
+
+
 async def _extract_company(
     company: CompanyRef,
     schema: DataPointSchema,
@@ -450,6 +465,8 @@ async def _extract_company(
     reuse = history is not None and not (settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
 
     facts = await _load_fact_source(company, to_extract, kept, xbrl_source, settings)
+    adjudicator_llm = _role_client("adjudicator", settings.adjudicator_model, settings, verifier_llm)
+    vision_llm = _role_client("vision", settings.vision_model, settings, verifier_llm)
     limit = field_limit or asyncio.Semaphore(settings.max_concurrent_llm_calls)
 
     async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
@@ -461,6 +478,8 @@ async def _extract_company(
                 documents_by_id=documents_by_id,
                 llm=llm,
                 verifier_llm=verifier_llm,
+                adjudicator_llm=adjudicator_llm,
+                vision_llm=vision_llm,
                 settings=settings,
                 fuzzy_threshold=settings.grounding_fuzzy_threshold,
                 confidence_review_threshold=settings.confidence_review_threshold,
@@ -601,6 +620,7 @@ def create_extraction_run(
         model=settings.llm_model,
         verifier_model=settings.llm_verifier_model,
         companies=companies,
+        models=effective_models(settings),
     )
     (run_store.run_dir(manifest.run_id) / "schema.json").write_text(registered.model_dump_json(indent=2))
     return manifest.run_id
