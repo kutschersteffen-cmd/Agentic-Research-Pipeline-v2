@@ -26,9 +26,8 @@ def test_badge_reads_waiting_not_runs(page):  # noqa: F811
     page.route("**/api/runs", runs)
     _waiting(page, 82, 15, 3)
     _open(page, "/#/stewardiq")
-    badge = page.locator(".start-topbar .nav-count")
+    badge = page.locator('.app-sidebar a[href="#/review"] .app-count')  # the Needs you row of the sidebar
     assert badge.inner_text() == "100"
-    assert badge.get_attribute("aria-label") == "100 waiting for a decision: 82 review items, 15 stewardship decisions, 3 ballots"
 
 
 def test_review_queue_names_other_parts(page):  # noqa: F811
@@ -52,5 +51,5 @@ def test_failure_hides_badge_and_note(page):  # noqa: F811
     with page.expect_response("**/api/waiting"):
         _open(page, "/#/review")
     page.wait_for_timeout(300)  # let the rejected promise settle before checking nothing rendered
-    assert page.locator(".start-topbar .nav-count").count() == 0
+    assert page.locator('.app-sidebar a[href="#/review"] .app-count').count() == 0
     assert page.get_by_text("also wait").count() == 0

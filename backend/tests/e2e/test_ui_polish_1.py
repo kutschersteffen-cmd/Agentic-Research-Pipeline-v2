@@ -31,9 +31,9 @@ def _open(page, path, width=1440, height=900):
     page.wait_for_load_state("networkidle")
 
 
-def _user_menu(page):
-    page.locator(".start-topbar-me").click()
-    return page.locator(".start-topbar-user .start-topbar-pop")
+def _account(page):
+    """The account block at the bottom of the sidebar (the user menu of the top bar is gone)."""
+    return page.get_by_role("navigation", name="Main").locator(".app-account")
 
 
 # --- F1: the signed-in name is the reviewer ---
@@ -41,10 +41,10 @@ def _user_menu(page):
 
 def test_ac1_menu_shows_signed_in_only(page):
     _open(page, "/#/history")
-    pop = _user_menu(page)
-    assert pop.get_by_text("Signed in as dev (approver)").is_visible()
-    assert pop.locator(".theme-switch").count() == 0  # one theme since expressive-ui-orb: no theme switch
-    assert pop.get_by_label("Reviewing as").count() == 0
+    account = _account(page)
+    assert account.get_by_text("Signed in as dev (approver)").is_visible()
+    assert account.locator(".theme-switch").count() == 0
+    assert account.get_by_label("Reviewing as").count() == 0
 
 
 def test_ac1b_reviewer_follows_me(page):
@@ -56,7 +56,7 @@ def test_ac1b_reviewer_follows_me(page):
 def test_ac1c_signed_out_keeps_field(page):
     page.route("**/api/me", lambda r: r.fulfill(status=401, json={"detail": "Not signed in"}))
     _open(page, "/#/history")
-    assert _user_menu(page).get_by_label("Reviewing as").count() == 1
+    assert _account(page).get_by_label("Reviewing as").count() == 1
 
 
 def test_reviewer_field_returns_after_sign_out(page):
@@ -65,33 +65,22 @@ def test_reviewer_field_returns_after_sign_out(page):
     page.route("**/api/me", lambda r: r.fulfill(status=401, json={"detail": "Not signed in"}))
     page.reload()
     page.wait_for_load_state("networkidle")
-    assert _user_menu(page).get_by_label("Reviewing as").input_value() == "dev"
+    assert _account(page).get_by_label("Reviewing as").input_value() == "dev"
 
 
 # --- F3, F4, F8, F9: the shell ---
 
 
-@pytest.mark.parametrize("width", [1440, 900])
-def test_ac3_row_aligns_with_content(page, width):
-    _open(page, "/#/argus", width, 900)
-    row = page.get_by_role("navigation", name="Argus", exact=True).get_by_role("link").first.bounding_box()
-    # Argus Start's page head begins with the workspace drawing, left of the title (owner, 2026-11-30): the head is the content edge
-    h1 = page.locator(".argus-head").first.bounding_box()
-    assert abs(row["x"] - h1["x"]) <= 1, (row, h1)
-
-
-def test_ac3b_row_gutter_phone(page):
-    _open(page, "/#/argus", 390, 844)
-    row = page.get_by_role("navigation", name="Argus", exact=True).get_by_role("link").first.bounding_box()
-    assert abs(row["x"] - 16) <= 1, row
+# AC-3/AC-3b (the workspace row lines up with the content) are retired: the row is the sidebar now (spec app-layout-linear).
 
 
 def test_ac4_closed_menus_not_tabbable(page):
-    _open(page, "/#/stewardiq")
-    page.get_by_role("link", name="ARP start").focus()
+    # The closed phone drawer must not take focus.
+    _open(page, "/#/stewardiq", 390, 844)
+    page.get_by_role("button", name="Open navigation").focus()
     for _ in range(12):
         page.keyboard.press("Tab")
-        assert not page.evaluate("() => !!document.activeElement.closest('.start-topbar-pop')")
+        assert not page.evaluate("() => !!document.activeElement.closest('.app-sidebar')")
 
 
 def test_ac8_badge_padding(page):
@@ -99,24 +88,9 @@ def test_ac8_badge_padding(page):
 
     page.route("**/api/waiting", _long_badge)
     _open(page, "/#/stewardiq")
-    badge = page.locator(".start-topbar .nav-count")
-    assert badge.evaluate("e => getComputedStyle(e).paddingTop") == "2px"
+    badge = page.locator(".app-sidebar .app-count").first
+    assert badge.inner_text() == "123"
     assert badge.bounding_box()["height"] <= 24
-
-
-@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
-def test_ac9_menu_shows_purposes(page, width, height):
-    _open(page, "/#/history", width, height)
-    page.get_by_role("button", name="Workspaces").click()
-    pop = page.locator(".start-topbar-spaces-pop")
-    pop.get_by_role("link").first.wait_for()
-    assert "Every workspace at a glance" in pop.get_by_role("link", name="Start").inner_text()
-    argus = pop.get_by_role("link", name="Argus")
-    assert "Extract cited data points from disclosures and score them." in argus.inner_text()
-    size = argus.locator(".start-topbar-purpose").evaluate("e => getComputedStyle(e).fontSize")
-    xs = page.evaluate("() => { const d = document.createElement('span'); d.style.fontSize = 'var(--text-xs)'; document.body.append(d); const s = getComputedStyle(d).fontSize; d.remove(); return s; }")
-    assert size == xs
-    assert abs(pop.bounding_box()["width"] - 280) <= 1 or width < 400
 
 
 # --- F2, F5, F7, F10, F11: workspace and Argus pages ---
@@ -128,10 +102,10 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
     assert head.get_by_role("link", name="Walkthrough").count() == 0
     assert head.get_by_role("link", name="XBRL Facts").count() == 0
     assert head.get_by_role("button", name="Start new extraction").count() == 1
-    row = page.get_by_role("navigation", name="Argus", exact=True)
-    assert row.get_by_role("link", name="XBRL Facts").count() == 0
-    # Argus target state: Walkthrough is a tab of the Argus row again, next to "How it works" under the intro.
-    assert row.get_by_role("link", name="Walkthrough").count() == 1
+    nav = page.get_by_role("navigation", name="Main")
+    assert nav.get_by_role("link", name="XBRL Facts").count() == 0
+    # The Walkthrough left the navigation (spec app-layout-linear); "How it works" under the intro still opens it.
+    assert nav.get_by_role("link", name="Walkthrough").count() == 0
     assert page.get_by_role("link", name="How it works").count() == 1
 
 

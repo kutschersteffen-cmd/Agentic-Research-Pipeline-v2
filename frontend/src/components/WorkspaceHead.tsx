@@ -7,26 +7,26 @@ import { WorkspaceDrawing } from "./WorkspaceDrawing";
 export function WorkspaceHead({ id, pill, accent = null, known = true, children }: { id: WorkspaceId; pill?: ReactNode; accent?: Accent | null; known?: boolean; children?: ReactNode }) {
   const w = WORKSPACES.find((x) => x.id === id)!;
   return (
-    <header className="ws-head">
-      <p className="ws-head-crumb">
+    <header className="wk-head">
+      <p className="wk-head-crumb">
         {w.short ?? w.name} <span>/</span> <span>Overview</span>
       </p>
       {pill && (
-        <p className="ws-head-pill">
+        <p className="wk-head-pill">
           <i aria-hidden="true" />
           {pill}
         </p>
       )}
-      <div className="ws-head-main">
-        <div className="ws-head-drawing">
+      <div className="wk-head-main">
+        <div className="wk-head-drawing">
           <WorkspaceDrawing id={id} accent={accent} known={known} fit />
         </div>
         <div>
           <h1>{w.name}</h1>
-          <p className="ws-head-purpose">{w.purpose}</p>
+          <p className="wk-head-purpose">{w.purpose}</p>
         </div>
       </div>
-      {children && <div className="ws-head-actions">{children}</div>}
+      {children && <div className="wk-head-actions">{children}</div>}
     </header>
   );
 }

@@ -60,16 +60,16 @@ describe("WorkspaceHead", () => {
     const w = WORKSPACES.find((x) => x.id === "transitionIntel")!;
     const { container } = render(<WorkspaceHead id="transitionIntel" pill="4 items need you"><button type="button">Run</button></WorkspaceHead>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(w.name);
-    expect(container.querySelector(".ws-head-crumb")!.textContent).toBe("Transition Intel / Overview");
+    expect(container.querySelector(".wk-head-crumb")!.textContent).toBe("Transition Intel / Overview");
     expect(screen.getByText(w.purpose)).toBeTruthy();
-    expect(container.querySelector(".ws-head-pill")!.textContent).toBe("4 items need you");
-    expect(container.querySelector(".ws-head-drawing svg")).toBeTruthy();
+    expect(container.querySelector(".wk-head-pill")!.textContent).toBe("4 items need you");
+    expect(container.querySelector(".wk-head-drawing svg")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Run" })).toBeTruthy();
   });
   it("leaves out the pill and the button row when there are none", () => {
     const { container } = render(<WorkspaceHead id="argus" />);
-    expect(container.querySelector(".ws-head-pill")).toBeNull();
-    expect(container.querySelector(".ws-head-actions")).toBeNull();
+    expect(container.querySelector(".wk-head-pill")).toBeNull();
+    expect(container.querySelector(".wk-head-actions")).toBeNull();
   });
 });
 

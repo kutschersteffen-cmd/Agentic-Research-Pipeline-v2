@@ -146,7 +146,7 @@ def test_plan_step_waiting_links_to_review(page):  # AC-62, AC-64, AC-128
     page.route("**/api/plans", lambda r: r.fulfill(json=[plan]))
     page.route("**/api/plans/p1", lambda r: r.fulfill(json=plan))
     page.goto(f"{URL}/#/plans/p1")
-    links = page.get_by_role("link", name="Review", exact=True)
+    links = page.locator("main").get_by_role("link", name="Review", exact=True)  # not the sidebar's Review row
     links.first.wait_for()
     assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/reporting"]
 

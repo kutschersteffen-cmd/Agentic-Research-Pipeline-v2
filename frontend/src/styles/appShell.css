@@ -84,16 +84,16 @@
 /* Page head shared by the Argus and workspace pages. It spans the page, over the page's own padding. */
 .app-shell-linear { --pad-x: var(--s-8); --pad-y: var(--s-12); }
 @media (max-width: 640px) { .app-shell-linear { --pad-x: var(--s-4); --pad-y: var(--s-8); } }
-.ws-head { margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; padding: 0 40px 16px; }
-.ws-head-crumb { display: flex; align-items: center; gap: 10px; height: 48px; margin: 0 0 36px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font-size: 16px; }
-.ws-head-crumb span { color: var(--arp-ink3); }
-.ws-head-pill { display: inline-flex; align-items: center; gap: 8px; height: 26px; margin: 0 0 20px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; color: var(--arp-ink2); font-size: 13px; line-height: 1; }
-.ws-head-pill i { flex: none; width: 7px; height: 7px; background: var(--arp-run); }
-.ws-head-main { display: flex; align-items: center; gap: 36px; }
-.ws-head-drawing { flex: none; width: 150px; height: 117px; }
-.ws-head h1 { margin: 0; color: var(--arp-ink); font: 600 40px/1 var(--font-mono); letter-spacing: -0.02em; }
-.ws-head-purpose { margin: 12px 0 0; color: var(--arp-ink2); font-size: 18px; line-height: 1.4; }
-.ws-head-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.wk-head { margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; padding: 0 40px 16px; }
+.wk-head-crumb { display: flex; align-items: center; gap: 10px; height: 48px; margin: 0 0 36px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font-size: 16px; }
+.wk-head-crumb span { color: var(--arp-ink3); }
+.wk-head-pill { display: inline-flex; align-items: center; gap: 8px; height: 26px; margin: 0 0 20px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; color: var(--arp-ink2); font-size: 13px; line-height: 1; }
+.wk-head-pill i { flex: none; width: 7px; height: 7px; background: var(--arp-run); }
+.wk-head-main { display: flex; align-items: center; gap: 36px; }
+.wk-head-drawing { flex: none; width: 150px; height: 117px; }
+.wk-head h1 { margin: 0; color: var(--arp-ink); font: 600 40px/1 var(--font-mono); letter-spacing: -0.02em; }
+.wk-head-purpose { margin: 12px 0 0; color: var(--arp-ink2); font-size: 18px; line-height: 1.4; }
+.wk-head-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
 /* The decision panel: one review item decided in place. */
 .decision { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-card); box-shadow: var(--arp-shadow); color: var(--arp-ink); }

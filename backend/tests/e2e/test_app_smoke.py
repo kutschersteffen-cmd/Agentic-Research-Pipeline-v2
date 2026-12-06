@@ -40,8 +40,8 @@ def test_opening_arp_lands_on_the_landing_page(page):
     page.get_by_role("link", name="Open ARP →").click()
     # The app sets the tab title in an effect after it mounts, so wait for it rather than for the network.
     page.wait_for_function("document.title === 'Start · ARP'", timeout=10_000)
-    # The start page has its own top bar instead of the sidebar (spec 2026-11-15-start-page-simplified).
-    assert page.locator(".start-topbar").count() == 1
+    # Every app page has the Linear sidebar (spec app-layout-linear).
+    assert page.locator(".app-sidebar").count() == 1
     assert page.console_errors == []
 
 
@@ -50,20 +50,11 @@ def test_start_page_signs_in_and_loads_without_errors(page):
     page.wait_for_load_state("networkidle")
 
     assert page.title() == "Start · ARP"
-    page.locator(".start-topbar-me").click()  # sign-in details live in the start page's user menu
-    assert page.get_by_text("Signed in as dev (approver)").is_visible()  # /api/me answered
+    assert page.get_by_text("Signed in as dev (approver)").is_visible()  # /api/me answered; the account block sits at the bottom of the sidebar
     assert page.console_errors == []
 
 
-def test_start_page_user_menu_returns_focus_after_an_outside_click(page):
-    # Spec 2026-11-15-start-page-simplified, AC-8d/AC-8e.
-    page.goto(URL + "/#/home")
-    page.wait_for_load_state("networkidle")
-    page.locator(".start-topbar-me").click()
-    page.locator(".hub-hero").click(position={"x": 2, "y": 2})  # outside the menu, on nothing focusable
-    assert not page.locator(".start-topbar-user .start-topbar-pop").is_visible()
-    # Focus returns one tick after the press (the press itself focuses the page first).
-    page.wait_for_function("() => document.activeElement.classList.contains('start-topbar-me')", timeout=2_000)
+# The user menu (and its focus return) is gone: the account block is part of the sidebar (spec app-layout-linear).
 
 
 def test_start_top_bar_never_pushes_a_narrow_phone_sideways(page):
@@ -79,7 +70,7 @@ def test_navigating_to_the_review_queue_loads_it_from_the_api(page):
     page.wait_for_load_state("networkidle")
 
     with page.expect_response(lambda r: "/api/review" in r.url) as resp:
-        page.get_by_role("navigation").get_by_text("Needs you").first.click()  # ui-trim-workspaces: renamed
+        page.get_by_role("navigation", name="Main").get_by_role("link", name="Needs you").click()  # ui-trim-workspaces: renamed
     assert resp.value.ok
 
     page.wait_for_load_state("networkidle")
@@ -101,27 +92,26 @@ def _open(page, path, width=1440, height=900):
 
 
 @pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
-def test_every_route_has_one_banner_and_no_sidebar(page, width, height):
-    # AC-1, AC-1b.
+def test_every_route_has_one_navigation(page, width, height):
+    # AC-1, AC-1b: one sidebar on wide screens, one phone bar with a menu button on a phone, never both.
     for path in ROUTES:
         _open(page, path, width, height)
-        assert page.get_by_role("banner").count() == 1, path
-        assert page.get_by_role("banner").get_by_role("link", name="ARP start").count() == 1, path
-        assert page.locator(".app-sidebar, .app-topbar").count() == 0, path
-        assert page.get_by_role("button", name="Open navigation").count() == 0, path
+        assert page.get_by_role("navigation", name="Main").count() == (1 if width > 640 else 0), path
+        assert page.get_by_role("banner").count() == (0 if width > 640 else 1), path
+        assert page.get_by_role("button", name="Open navigation").count() == (0 if width > 640 else 1), path
+        assert page.locator(".app-topbar, .start-topbar").count() == 0, path
 
 
-def test_workspace_row_on_argus(page):
-    # AC-11.
+def test_sidebar_on_argus(page):
+    # AC-11: the Argus screens are sidebar links; the old workspace row is gone.
     _open(page, "/#/argus")
-    row = page.get_by_role("navigation", name="Argus", exact=True)
-    assert row.count() == 1
-    links = row.get_by_role("link")
-    got = [(links.nth(i).inner_text().strip(), links.nth(i).get_attribute("href")) for i in range(links.count())]
-    # Argus target state: the row is the Argus tab row.
-    assert got == [("Overview", "#/argus"), ("New extraction", "#/argus/new"), ("Research Desk", "#/argus/desk"),
-                   ("Company ledger", "#/argus/ledger"), ("Walkthrough", "#/argusWalkthrough"), ("Extraction settings", "#/argus/settings")]
-    assert links.nth(0).get_attribute("aria-current") == "page"
+    assert page.locator(".ws-row").count() == 0
+    links = page.get_by_role("navigation", name="Main").get_by_role("link")
+    got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
+    assert [got[k] for k in ("Overview", "New extraction", "Monitor", "Review", "Inspector", "Research Desk", "Company ledger")] == [
+        "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger"]
+    assert "Walkthrough" not in got
+    assert page.get_by_role("link", name="Overview", exact=True).get_attribute("aria-current") == "page"
 
 
 def test_no_row_on_review_detail(page):
@@ -136,19 +126,15 @@ def test_top_bar_fits_tablet_widths(page, width):
         assert page.evaluate("() => document.documentElement.scrollWidth") <= width, path
 
 
-def test_top_bar_two_rows_at_360(page):
-    # AC-16, with a long Review Queue badge: 123 waiting for a decision.
+def test_phone_bar_is_one_row_at_360(page):
+    # AC-16, with a long Needs you count (123 waiting): the phone bar stays 52 px, tap targets are 44 px, nothing scrolls sideways.
     page.route("**/api/waiting", _long_badge)
     _open(page, "/#/stewardiq", 360, 800)
-    assert page.locator(".start-topbar .nav-count").get_attribute("aria-label") == (
-        "123 waiting for a decision: 100 review items, 20 stewardship decisions, 3 ballots")
-    boxes = page.evaluate("""() => [...document.querySelectorAll('.start-topbar a, .start-topbar button')]
-        .filter((e) => e.offsetParent !== null && !e.closest('[hidden]')).map((e) => e.getBoundingClientRect())
-        .map((r) => ({top: Math.round(r.top), h: r.height}))""")
-    assert all(b["h"] >= 44 for b in boxes), boxes
-    tops = sorted({b["top"] for b in boxes})
-    rows = [t for i, t in enumerate(tops) if i == 0 or t - tops[i - 1] > 2]
-    assert len(rows) == 2, boxes
+    bar = page.locator("header.app-phonebar")
+    assert bar.bounding_box()["height"] == 52
+    assert page.get_by_role("button", name="Open navigation").bounding_box()["height"] >= 44
+    page.get_by_role("button", name="Open navigation").click()
+    assert page.get_by_role("dialog", name="Main").get_by_role("link", name="Needs you 123").count() == 1
     assert page.evaluate("() => document.documentElement.scrollWidth") <= 360
 
 
@@ -167,18 +153,10 @@ def _long_badge(route):
 
 
 @pytest.mark.parametrize("width", [761, 800, 900])
-def test_top_bar_controls_never_overlap_on_tablets(page, width):
-    # Review fix: between 761px and ~850px the search label spilled over the Ask button.
+def test_compact_sidebar_never_overlaps_the_page(page, width):
+    # Review fix of the top bar, now for the 64 px icon sidebar: it and the page never share pixels, nothing scrolls sideways.
     page.route("**/api/waiting", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
-    overlaps = page.evaluate("""(SEL) => {
-        const els = [...document.querySelectorAll(SEL)].map((e) => [e.className, e.getBoundingClientRect()]);
-        const bad = [];
-        for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
-            const [a, c] = [els[i][1], els[j][1]];
-            if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) bad.push(els[i][0] + ' x ' + els[j][0]);
-        }
-        return bad; }""", ".start-topbar-brand, .start-topbar-search, .start-topbar-ask, .start-topbar-spaces-btn, "
-        ".start-topbar-nav > a, .start-topbar-me")
-    assert overlaps == []
-    assert page.evaluate("() => { const s = document.querySelector('.start-topbar-search'); return s.scrollWidth <= s.clientWidth + 1; }")
+    side, main = page.locator(".app-sidebar").bounding_box(), page.locator("main").bounding_box()
+    assert side["width"] == 64 and side["x"] + side["width"] <= main["x"] + 1
+    assert page.evaluate("() => document.documentElement.scrollWidth") <= width
