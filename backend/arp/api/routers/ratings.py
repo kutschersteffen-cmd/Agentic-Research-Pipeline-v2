@@ -1,17 +1,17 @@
-"""Ratings API (spec rating-builder, slice 1): named, versioned scorecards over Argus fields. Reads need any
-signed-in user, writes role `analyst` (router-level `authorize`), `.../ratify` role `approver`. Domain errors map to
-their status in arp/api/main.py."""
+"""Ratings API (specs rating-builder and rating-builder-2): named, versioned scorecards over Argus fields. Reads,
+`preview` and `what-if` (they store nothing) need any signed-in user, saving a version role `analyst`, `.../ratify`
+role `approver`. Domain errors map to their status in arp/api/main.py."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Body, Depends, Response
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, require_role
 from arp.domains.transition import public as transition
 
 router = APIRouter(prefix="/api/ratings", tags=["ratings"])
 ratings = transition.ratings
-approver = require_role("approver")
+analyst, approver = require_role("analyst"), require_role("approver")
 
 
 @router.get("/fields")
@@ -25,8 +25,13 @@ def preview(body: dict = Body(...)) -> dict:
 
 
 @router.post("", status_code=201)
-def create(body: dict = Body(...), user: Principal = Depends(current_user)) -> dict:
+def create(body: dict = Body(...), user: Principal = Depends(analyst)) -> dict:
     return ratings.create(body, user.user_id)
+
+
+@router.get("/by-company/{issuer_ref}")
+def by_company(issuer_ref: str) -> list[dict]:
+    return ratings.by_company(issuer_ref)
 
 
 @router.get("")
@@ -40,12 +45,12 @@ def get(rating_id: str) -> dict:
 
 
 @router.post("/{rating_id}/versions", status_code=201)
-def new_version(rating_id: str, body: dict | None = Body(None), user: Principal = Depends(current_user)) -> dict:
+def new_version(rating_id: str, body: dict | None = Body(None), user: Principal = Depends(analyst)) -> dict:
     return ratings.new_version(rating_id, body, user.user_id)
 
 
 @router.put("/{rating_id}/versions/{version}")
-def update_version(rating_id: str, version: int, body: dict = Body(...), user: Principal = Depends(current_user)) -> dict:
+def update_version(rating_id: str, version: int, body: dict = Body(...), user: Principal = Depends(analyst)) -> dict:
     return ratings.update_version(rating_id, version, body, user.user_id)
 
 
@@ -63,3 +68,13 @@ def results(rating_id: str, version: int) -> dict:
 def results_csv(rating_id: str, version: int) -> Response:
     headers = {"Content-Disposition": f'attachment; filename="{rating_id}-v{version}.csv"'}
     return Response(ratings.results_csv(rating_id, version), media_type="text/csv", headers=headers)
+
+
+@router.post("/{rating_id}/versions/{version}/what-if")
+def what_if(rating_id: str, version: int, body: dict = Body(...)) -> dict:
+    return ratings.what_if(rating_id, version, body)
+
+
+@router.get("/{rating_id}/versions/{version}/diff")
+def diff(rating_id: str, version: int, against: int) -> dict:
+    return ratings.diff(rating_id, version, against)
