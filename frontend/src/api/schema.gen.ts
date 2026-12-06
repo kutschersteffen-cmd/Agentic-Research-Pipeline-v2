@@ -7172,6 +7172,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-graph/{taxonomy_id}/{version}/schema-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schema Preview */
+        get: operations["schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-graph/{taxonomy_id}/{version}/trace": {
         parameters: {
             query?: never;
@@ -14267,6 +14284,13 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /** LeftOut */
+        LeftOut: {
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+        };
         /** Lever */
         Lever: {
             /** Capex Allocated */
@@ -15365,6 +15389,28 @@ export interface components {
         PresentationStarted: {
             /** Report Id */
             report_id: string;
+        };
+        /** PreviewActivity */
+        PreviewActivity: {
+            /** Field Count */
+            field_count: number;
+            /** Fields */
+            fields: components["schemas"]["PreviewField"][];
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Words */
+            words: string[];
+        };
+        /** PreviewField */
+        PreviewField: {
+            /** Data Type */
+            data_type: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
         };
         /** PriceShockFocus */
         PriceShockFocus: {
@@ -17678,6 +17724,20 @@ export interface components {
             schema_id?: string | null;
             /** Version */
             version?: number | null;
+        };
+        /**
+         * SchemaPreview
+         * @description What the approved graph would give an extraction schema. Nothing is saved.
+         */
+        SchemaPreview: {
+            /** Activities */
+            activities: components["schemas"]["PreviewActivity"][];
+            /** Left Out */
+            left_out: components["schemas"]["LeftOut"][];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
         };
         /** SchemaRef */
         SchemaRef: {
@@ -34221,6 +34281,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphNode"] | components["schemas"]["GraphEdge"] | components["schemas"]["GraphEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPreview"];
                 };
             };
             /** @description Validation Error */

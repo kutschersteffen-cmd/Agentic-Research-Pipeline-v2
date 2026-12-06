@@ -14669,6 +14669,24 @@
     "title": "LedgerRun",
     "type": "object"
    },
+   "LeftOut": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "node_id",
+     "name"
+    ],
+    "title": "LeftOut",
+    "type": "object"
+   },
    "Lever": {
     "properties": {
      "capex_allocated": {
@@ -17786,6 +17804,68 @@
      "report_id"
     ],
     "title": "PresentationStarted",
+    "type": "object"
+   },
+   "PreviewActivity": {
+    "properties": {
+     "field_count": {
+      "title": "Field Count",
+      "type": "integer"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "node_id",
+     "name",
+     "field_count",
+     "words",
+     "fields"
+    ],
+    "title": "PreviewActivity",
+    "type": "object"
+   },
+   "PreviewField": {
+    "properties": {
+     "data_type": {
+      "title": "Data Type",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "data_type"
+    ],
+    "title": "PreviewField",
     "type": "object"
    },
    "PriceShockFocus": {
@@ -24208,6 +24288,41 @@
      }
     },
     "title": "SchemaChoice",
+    "type": "object"
+   },
+   "SchemaPreview": {
+    "description": "What the approved graph would give an extraction schema. Nothing is saved.",
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewActivity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "left_out": {
+      "items": {
+       "$ref": "#/components/schemas/LeftOut"
+      },
+      "title": "Left Out",
+      "type": "array"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "version",
+     "activities",
+     "left_out"
+    ],
+    "title": "SchemaPreview",
     "type": "object"
    },
    "SchemaRef": {
@@ -52428,6 +52543,57 @@
      }
     },
     "summary": "Review",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/schema-preview": {
+   "get": {
+    "operationId": "schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SchemaPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Schema Preview",
     "tags": [
      "theme-graph"
     ]
