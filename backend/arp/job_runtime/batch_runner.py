@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TypeVar
 
+from arp.db.observations import applies_facts
 from arp.db.session import retrying
 from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
@@ -165,8 +166,7 @@ async def run_company_batch(
     manifest = run_store.load_manifest(run_id)
     run_type = manifest.run_type if manifest else ""
     # A trial run, or one whose `outputs` leave out `database`, writes its results and observations but applies no facts.
-    params = manifest.params if manifest else {}
-    trial = bool(params) and (bool(params.get("trial")) or "database" not in params.get("outputs", ["database"]))
+    trial = bool(manifest) and not applies_facts(manifest.params)
 
     def _commit(company: CompanyRef, result: ResultT, row: dict) -> None:
         """The result row, its observations and facts, and its review items, in one transaction

@@ -24,6 +24,7 @@ from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.review import results_field_key
 
 pytestmark = pytest.mark.usefixtures("pg")
 
@@ -142,3 +143,12 @@ async def test_the_manifest_lists_the_documents_read(api, run_store, settings, f
     for d in documents:
         assert d["indexed"] is True and d["chunker_version"] == "1" and d["embed_model"] == "minilm"
         assert d["content_key"] and d["parser_version"] == "none"
+
+
+async def test_a_review_decision_on_a_run_without_database_makes_no_fact(run_store, settings, fake_llm):  # spec: "as for trial runs"
+    run_id = await _run(run_store, settings, fake_llm, ["excel"])
+    for record in run_store.read_results(run_id):
+        for f in record["fields"]:
+            run_store.append_decision_row(run_id, {"item_key": results_field_key(record, f), "decision": "approve",
+                                                   "decided_at": "2026-12-06T20:00:00Z", "user_id": "a"})
+    assert _facts(run_id) == 0
