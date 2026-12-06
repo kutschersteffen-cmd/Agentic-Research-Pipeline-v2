@@ -26,6 +26,7 @@ from arp.api.routers import (
     argus_review,
     ask,
     authority_taxonomy,
+    backbone,
     calibration,
     capabilities,
     climate,
@@ -46,6 +47,7 @@ from arp.api.routers import (
     portfolio,
     presentations,
     publish,
+    ratings,
     refine,
     reporting,
     revenue_catalogue,
@@ -172,6 +174,7 @@ app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
+app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
@@ -184,6 +187,7 @@ app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
 app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
+app.include_router(ratings.router, dependencies=[Depends(authorize)])
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst

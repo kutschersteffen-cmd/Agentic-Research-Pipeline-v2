@@ -59,6 +59,7 @@ class RunRequest(BaseModel):
     theme: ThemeDefinition | None = Field(default=None, description="Refused: theme runs start from a taxonomy version.")
     taxonomy_id: str | None = Field(default=None, description="The saved taxonomy to run; its version's schema must be released.")
     taxonomy_version: int | None = Field(default=None, description="Defaults to the taxonomy's latest version.")
+    schema_version: int | None = Field(default=None, ge=1, description="Exact released schema revision within this taxonomy version.")
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
     use_sample_io: bool = Field(
@@ -109,7 +110,8 @@ async def start_theme_run(
             raise HTTPException(400, CATALOGUE_NOT_UPLOADED)
     try:
         taxonomy, schema = released_run_schema(
-            taxonomy_store, SchemaRegistry(settings.postgres_dsn), req.taxonomy_id, req.taxonomy_version
+            taxonomy_store, SchemaRegistry(settings.postgres_dsn), req.taxonomy_id, req.taxonomy_version,
+            schema_version=req.schema_version,
         )
     except ThemeRunRefused as exc:
         raise HTTPException(exc.status, str(exc)) from exc

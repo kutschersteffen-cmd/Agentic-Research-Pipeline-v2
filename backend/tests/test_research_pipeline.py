@@ -15,6 +15,7 @@ from arp.research.pipeline import _match_company, create_theme_run
 from arp.research.rd_exposure.resolver import RDResolverContext
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, SourceDocument
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, CatalogueDataPoint
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, LifecycleStage, MatchVerdict, ThemeDefinition
 from arp.storage.run_store import RunStore
@@ -91,6 +92,26 @@ async def test_match_company_include_with_grounded_citation(tmp_path, fake_llm):
     assert match.verdict == MatchVerdict.INCLUDE
     assert match.citations[0].grounded is True
     assert match.flagged_for_review is False
+
+
+async def test_match_company_funnel_off_keeps_seed_keywords_even_with_a_schema(tmp_path, monkeypatch, fake_llm):  # schema-workbench AC-41
+    from arp.research import pipeline
+    from arp.research.taxonomy_schema import activity_fields
+
+    theme, activity = _theme()
+    seen = []
+
+    async def match(*_args, funnel_query, **_kwargs):
+        seen.append(funnel_query)
+        return None, []
+
+    monkeypatch.setattr(pipeline, "match_company_activity", match)
+    registry = DocumentSourceRegistry([_FixedDocSource([])])
+    schema = DataPointSchema(name="s", description="", fields=activity_fields(activity, theme.theme_id, 1))
+    settings = _settings(tmp_path).model_copy(update={"models_universe_funnel_enabled": False})
+    company = CompanyRef(company_id="c1", name="Acme Motors", ticker="ACME")
+    await _match_company(company, theme, registry=registry, llm=fake_llm({}), settings=settings, schema=schema)
+    assert seen == [None]
 
 
 async def test_match_company_hallucinated_citation_flags_for_review(tmp_path, fake_llm):

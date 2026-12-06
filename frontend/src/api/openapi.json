@@ -2686,6 +2686,61 @@
     "title": "B02Out",
     "type": "object"
    },
+   "BackboneCode": {
+    "properties": {
+     "children": {
+      "items": {
+       "$ref": "#/components/schemas/CodeRef"
+      },
+      "title": "Children",
+      "type": "array"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "links": {
+      "items": {
+       "$ref": "#/components/schemas/LinkedCode"
+      },
+      "title": "Links",
+      "type": "array"
+     },
+     "parent": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CodeRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "label",
+     "level",
+     "parent",
+     "children",
+     "links"
+    ],
+    "title": "BackboneCode",
+    "type": "object"
+   },
    "BarrierCriterion": {
     "description": "One of the 35 transition-barrier criteria: a sector x pillar pair with a\nmeasurable metric and an explicit H/M/L rubric. Static reference data, not a\nper-run record. See arp/transition_barrier/dataset.py for the loader.",
     "properties": {
@@ -5328,6 +5383,24 @@
      "outcome"
     ],
     "title": "CloseRequest",
+    "type": "object"
+   },
+   "CodeRef": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "label"
+    ],
+    "title": "CodeRef",
     "type": "object"
    },
    "ColumnKind": {
@@ -13866,6 +13939,34 @@
      "parts"
     ],
     "title": "LinkRuleIn",
+    "type": "object"
+   },
+   "LinkedCode": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "scheme",
+     "code",
+     "label"
+    ],
+    "title": "LinkedCode",
     "type": "object"
    },
    "LoadOut": {
@@ -23014,6 +23115,11 @@
       "title": "Kind",
       "type": "string"
      },
+     "pinned": {
+      "default": false,
+      "title": "Pinned",
+      "type": "boolean"
+     },
      "profile": {
       "title": "Profile",
       "type": "null"
@@ -23042,6 +23148,26 @@
      }
     },
     "title": "SchemaChoice",
+    "type": "object"
+   },
+   "SchemaRef": {
+    "properties": {
+     "schema_id": {
+      "minLength": 1,
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "schema_id",
+     "version"
+    ],
+    "title": "SchemaRef",
     "type": "object"
    },
    "ScoreChange": {
@@ -25537,6 +25663,17 @@
        }
       ],
       "description": "Argus: the settings profile the run was started with."
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "custom: use a saved schema version by reference."
      },
      "step_settings": {
       "anyOf": [
@@ -31078,7 +31215,14 @@
       "title": "Companies"
      },
      "datapoint_schema": {
-      "$ref": "#/components/schemas/DataPointSchema"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataPointSchema"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "profile_params": {
       "anyOf": [
@@ -31090,6 +31234,16 @@
        }
       ],
       "description": "Argus: the settings profile the run was started with."
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "trial": {
       "default": false,
@@ -31109,9 +31263,6 @@
       "title": "Universe Path"
      }
     },
-    "required": [
-     "datapoint_schema"
-    ],
     "title": "RunRequest",
     "type": "object"
    },
@@ -31217,6 +31368,19 @@
       ],
       "description": "Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping).",
       "title": "Revenue Catalogue Path"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exact released schema revision within this taxonomy version.",
+      "title": "Schema Version"
      },
      "taxonomy_id": {
       "anyOf": [
@@ -34072,6 +34236,57 @@
     "summary": "Upload",
     "tags": [
      "authority-taxonomy"
+    ]
+   }
+  },
+  "/api/backbone/{scheme}/{code}": {
+   "get": {
+    "operationId": "read_code_api_backbone__scheme___code__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "scheme",
+      "required": true,
+      "schema": {
+       "title": "Scheme",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BackboneCode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Code",
+    "tags": [
+     "backbone"
     ]
    }
   },
@@ -38590,6 +38805,25 @@
    },
    "post": {
     "operationId": "register_schema_api_extraction_schemas_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "base_version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Base Version"
+      }
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -41330,6 +41564,472 @@
     "summary": "Publish",
     "tags": [
      "publish"
+    ]
+   }
+  },
+  "/api/ratings": {
+   "get": {
+    "operationId": "list_ratings_api_ratings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Ratings Api Ratings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Ratings",
+    "tags": [
+     "ratings"
+    ]
+   },
+   "post": {
+    "operationId": "create_api_ratings_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Create Api Ratings Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/fields": {
+   "get": {
+    "operationId": "list_fields_api_ratings_fields_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Fields Api Ratings Fields Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Fields",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/preview": {
+   "post": {
+    "operationId": "preview_api_ratings_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Preview Api Ratings Preview Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}": {
+   "get": {
+    "operationId": "get_api_ratings__rating_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Api Ratings  Rating Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions": {
+   "post": {
+    "operationId": "new_version_api_ratings__rating_id__versions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response New Version Api Ratings  Rating Id  Versions Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "New Version",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}": {
+   "put": {
+    "operationId": "update_version_api_ratings__rating_id__versions__version__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Update Version Api Ratings  Rating Id  Versions  Version  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Version",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/ratify": {
+   "post": {
+    "operationId": "ratify_api_ratings__rating_id__versions__version__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Api Ratings  Rating Id  Versions  Version  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/results": {
+   "get": {
+    "operationId": "results_api_ratings__rating_id__versions__version__results_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Results Api Ratings  Rating Id  Versions  Version  Results Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Results",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/results.csv": {
+   "get": {
+    "operationId": "results_csv_api_ratings__rating_id__versions__version__results_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Results Csv",
+    "tags": [
+     "ratings"
     ]
    }
   },
@@ -48557,6 +49257,16 @@
       "schema": {
        "title": "Version",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "released",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Released",
+       "type": "boolean"
       }
      }
     ],
