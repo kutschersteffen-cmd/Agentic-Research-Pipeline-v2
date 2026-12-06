@@ -112,18 +112,16 @@ def _value_by_company(holdings, companies: dict[str, str]) -> dict[str, float]:
 
 
 def fill_observation_cache(store: PortfolioStore) -> None:
-    """Fills the per-file observation cache: from `observations_latest.json` first, then every entry is checked
-    against its file and the changed ones read. If any file had to be read (compact file missing, damaged or out of
-    date), the compact file is written again. One thread: on the showcase house 8 threads made the check 3x and a
-    cold read 5x slower (the GIL)."""
+    """Warms the observations. File store: the per-file cache, from `observations_latest.json` first, then every
+    entry is checked against its file and the changed ones read; if any file had to be read, the compact file is
+    written again. Postgres store: runs the one-time import of the old observation files. One
+    thread: on the showcase house 8 threads made the check 3x and a cold read 5x slower (the GIL)."""
     seeded = store.seed_latest_observations()
     dates = store.all_snapshot_dates()
     if not dates:
         return
-    keys = store.list_observation_keys()
-    for company_id, field_id in keys:
-        store.latest_observation(company_id, field_id, dates[-1])
-    store.save_latest_observations(keys, unchanged_from=seeded)
+    store.warm_observations(dates[-1])
+    store.save_latest_observations(store.list_observation_keys(), unchanged_from=seeded)
 
 
 def start_fill(store: PortfolioStore) -> None:
@@ -134,7 +132,7 @@ def start_fill(store: PortfolioStore) -> None:
     def run() -> None:
         try:
             fill_observation_cache(store)
-            gc.freeze()  # the ~81k cached observations live as long as the process: spare them every collector pass
+            gc.freeze()  # what start-up loaded lives as long as the process: spare it every collector pass
         except Exception:  # noqa: BLE001 -- a cold cache is only slower, never wrong
             logger.warning("Could not fill the observation cache", exc_info=True)
         finally:
@@ -158,9 +156,8 @@ def latest_observations(store: PortfolioStore, as_of: str | None = None) -> dict
     if not dates:
         return {}
     out: dict[str, dict[str, DataPointObservation]] = defaultdict(dict)
-    for company_id, field_id in store.list_observation_keys():
-        if (obs := store.latest_observation(company_id, field_id, as_of or dates[-1])) is not None:
-            out[company_id][field_id] = obs
+    for (company_id, field_id), obs in store.latest_observations(as_of or dates[-1]).items():
+        out[company_id][field_id] = obs
     return dict(out)
 
 
@@ -234,6 +231,7 @@ _VERSION_SQL = (
         f"(SELECT count(*) FROM {t}), (SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM {t} r)" for t in _VERSION_TABLES
     )
     + ", (SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM app_documents r WHERE namespace = 'issuer_sectors')"
+    + ", (SELECT count(*) FROM portfolio_observations), (SELECT coalesce(max(id), 0) FROM portfolio_observations)"
 )
 
 
@@ -256,33 +254,6 @@ def _identity(path: Path) -> tuple | None:
     return (st.st_ino, st.st_ctime_ns, st.st_mtime_ns, st.st_size)
 
 
-def _observation_files(portfolios_dir: Path) -> dict[tuple[str, str], tuple]:
-    """(company folder, file name) -> identity of every observation file (`*.jsonl`, as list_observation_keys),
-    following links as latest_observation does. A folder or file removed while the walk lists it counts as gone."""
-    out: dict[tuple[str, str], tuple] = {}
-    try:
-        companies = os.scandir(portfolios_dir / "datapoints")
-    except FileNotFoundError:
-        return out
-    with companies:
-        for company in companies:
-            if not company.is_dir():
-                continue
-            try:
-                files = os.scandir(company.path)
-            except FileNotFoundError:
-                continue
-            with files:
-                for f in files:
-                    if f.name.endswith(".jsonl"):
-                        try:
-                            st = f.stat()
-                        except FileNotFoundError:
-                            continue
-                        out[(company.name, f.name)] = (st.st_ino, st.st_ctime_ns, st.st_mtime_ns, st.st_size)
-    return out
-
-
 def input_version(settings) -> tuple:
     """Everything the house build reads, in a form that compares equal exactly when the build would be the same."""
     start = time.perf_counter()
@@ -290,7 +261,6 @@ def input_version(settings) -> tuple:
     source = setting.get()["source"]
     paths = (settings.portfolios_dir, settings.stewardship_streams_dir, settings.identifier_map_path, settings.postgres_dsn)
     version: tuple = (paths, source, _identity(setting.path), _identity(settings.identifier_map_path.with_name("issuer_sectors.json")))
-    files: dict = {}
     if source == "sample":
         version += (_identity(SAMPLE_PATH),)
     else:
@@ -300,9 +270,8 @@ def input_version(settings) -> tuple:
 
         with transaction(settings.postgres_dsn) as s:
             version += (tuple(s.execute(text(_VERSION_SQL)).one()),)
-        files = _observation_files(settings.portfolios_dir)
-    logger.debug("Input check: %d observation files in %.2f s", len(files), time.perf_counter() - start)
-    return (*version, files)
+    logger.debug("Input check: %.2f s", time.perf_counter() - start)
+    return version
 
 
 class _SharedCheck:

@@ -117,8 +117,9 @@ def test_holders_response_has_no_user_id(env, tmp_path):
     assert "user_id" not in r.text and PRINCIPAL.user_id not in r.text
 
 
-def test_cli_import_xlsx(env, tmp_path, monkeypatch):
+def test_cli_import_xlsx(env, tmp_path, monkeypatch, pg):
     from arp.cli import holdings as cli
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     users = tmp_path / "users.json"
     users.write_text(json.dumps({"users": [{"user_id": "u_apr", "name": "A", "role": "approver", "token": "ta"}]}))
@@ -134,4 +135,4 @@ def test_cli_import_xlsx(env, tmp_path, monkeypatch):
     env[0].save_holder(HolderConfig(holder_id="P1", kind="portfolio", source="file"))
     res = CliRunner().invoke(cli.holdings_app, ["import", "--file", str(path), "--holder", "P1", "--as-of", "2026-09-30"])
     assert res.exit_code == 0, res.output
-    assert env[0].list_revisions("portfolio", "P1", "2026-09-30") == [1]
+    assert PostgresPortfolioStore(pg, env[0]).list_revisions("portfolio", "P1", "2026-09-30") == [1]  # the CLI's store is Postgres

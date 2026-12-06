@@ -1,8 +1,9 @@
-// Theme graph view (spec theme-graph-view): AC-16 to AC-19, AC-22 to AC-24, AC-26, AC-27, AC-38 to AC-41 against a stubbed API.
+// Theme graph view (spec theme-graph-view): AC-16 to AC-19, AC-22 to AC-24, AC-26, AC-27, AC-38 to AC-41, AC-42 to AC-46 (review box) against a stubbed API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
+import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { columnsOf, countsLine, edgePath, graphUrl, stepsFor } from "../src/lib/themeGraphView";
 import { ThemeGraph } from "../src/pages/ThemeGraph";
@@ -29,6 +30,7 @@ const GRAPH = { taxonomy_id: "tax_e", version: 1, taxonomy_status: "draft", node
 const STEPS: Record<string, Record<string, number>> = {
   th: { th: 0, h2: -1, grid: -1, stack: -2 },
   stack: { stack: 0, ccm: -1, h2: 1, grid: 1, th: 2 },
+  grid: { grid: 0, stack: -1, th: 1 },
 };
 const traceFor = (focus: string, includeProposed: boolean) => {
   const nodes = NODES.filter((n) => n.node_id in STEPS[focus] && (includeProposed || n.status === "approved")).map((n) => ({ ...n, step: STEPS[focus][n.node_id], distance: 1, path_to_theme: [] }));
@@ -47,13 +49,22 @@ const PREVIEW = {
 };
 
 let graphResponse: () => Response;
+let reviewResponse: (body: { item_id: string; decision: string; reason: string }) => Response;
+let reviewed: { item_id: string; decision: string; reason: string }[] = [];
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [{ taxonomy_id: "tax_e", name: "Electrolysers", version: 1, status: "draft" }] } as never);
   graphResponse = () => json(GRAPH);
-  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+  reviewResponse = () => json({ ok: true });
+  reviewed = [];
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(urlOf(input), "http://localhost");
     if (url.pathname.endsWith("/trace")) return json(traceFor(url.searchParams.get("node")!, url.searchParams.get("include_proposed") === "true"));
+    if (url.pathname.endsWith("/review")) {
+      const body = JSON.parse(input instanceof Request ? await input.clone().text() : String(init?.body));
+      reviewed.push(body);
+      return reviewResponse(body);
+    }
     if (url.pathname.endsWith("/schema-preview")) return json(PREVIEW);
     if (url.pathname.endsWith("/graph") || url.pathname === "/api/theme-graph/tax_e/1") return graphResponse();
     return json({ detail: "not found" }, 404);
@@ -61,6 +72,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setMe(null);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -198,5 +210,41 @@ describe("schema preview tab", () => {
     const button = (await screen.findByRole("button", { name: "Create in Schema Workbench" })) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.getByText("Available when the Schema Workbench is released")).toBeTruthy();
+  });
+});
+
+describe("review in the side panel", () => {
+  const signIn = (role: "viewer" | "analyst" | "approver") => setMe({ user_id: "u", name: "U", role });
+  const reason = (about: string) => screen.getByRole("textbox", { name: `Reason for ${about}` });
+
+  it("AC-42, AC-43: an approver needs a reason, then Approve posts the decision", async () => {
+    signIn("approver");
+    renderPage("grid");
+    const approve = (await screen.findByRole("button", { name: "Approve" })) as HTMLButtonElement;
+    expect([approve.disabled, (screen.getByRole("button", { name: "Reject" }) as HTMLButtonElement).disabled]).toEqual([true, true]);
+    fireEvent.change(reason("Grid balancing services"), { target: { value: "checked" } });
+    expect(approve.disabled).toBe(false);
+    fireEvent.click(approve);
+    await waitFor(() => expect(reviewed).toHaveLength(1));
+    expect(reviewed[0]).toEqual({ item_id: "grid", decision: "approve", reason: "checked" });
+  });
+
+  it("AC-44: an analyst sees no review buttons", async () => {
+    signIn("analyst");
+    renderPage("grid");
+    await screen.findByRole("complementary", { name: "Node details" });
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+  });
+
+  it("AC-45, AC-46: a proposed link opens its own box, and an API error is shown as returned", async () => {
+    signIn("approver");
+    reviewResponse = () => json({ detail: "edge needs approved nodes: grid" }, 409);
+    renderPage("grid");
+    fireEvent.click(await screen.findByRole("button", { name: /CONTRIBUTES_TO/ }));
+    fireEvent.change(reason("CONTRIBUTES_TO Electrolysers"), { target: { value: "ok" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Approve" }).at(-1)!);
+    expect((await screen.findByRole("alert")).textContent).toBe("edge needs approved nodes: grid");
+    expect(reviewed[0].item_id).toBe("grid-th");
   });
 });

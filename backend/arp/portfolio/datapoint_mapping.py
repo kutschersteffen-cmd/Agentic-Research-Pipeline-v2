@@ -17,7 +17,10 @@ def resolve_field_value(store: PortfolioStore, company_id: str, field_id: str, a
     observation known by that date. A more recent low-priority observation
     never wins over an older high-priority one.
     """
-    observations = store.load_observations(company_id, field_id)
+    return _resolve(store.load_observations(company_id, field_id), as_of)
+
+
+def _resolve(observations: list[DataPointObservation], as_of: str | None) -> DataPointObservation | None:
     if as_of:
         observations = [o for o in observations if o.observed_at[:10] <= as_of]
     if not observations:
@@ -33,6 +36,12 @@ def resolve_field_value(store: PortfolioStore, company_id: str, field_id: str, a
     return latest_by_source[best_source]
 
 
+def _resolve_all(store: PortfolioStore, company_ids: list[str], field_id: str, as_of: str | None):
+    """(company_id, resolved observation or None) for each company, from one bulk read of the field."""
+    history = store.load_field_observations(company_ids, field_id)
+    return [(cid, _resolve(history.get(cid, []), as_of)) for cid in company_ids]
+
+
 def resolve_field_values_for_universe(
     store: PortfolioStore, company_ids: list[str], field_id: str, as_of: str | None = None
 ) -> dict[str, float]:
@@ -43,8 +52,7 @@ def resolve_field_values_for_universe(
     missing rather than this function silently defaulting them to zero.
     """
     values: dict[str, float] = {}
-    for company_id in company_ids:
-        obs = resolve_field_value(store, company_id, field_id, as_of)
+    for company_id, obs in _resolve_all(store, company_ids, field_id, as_of):
         if obs is not None and isinstance(obs.value, (int, float)) and not isinstance(obs.value, bool):
             values[company_id] = float(obs.value)
     return values
@@ -53,7 +61,7 @@ def resolve_field_values_for_universe(
 def simulated_note(store: PortfolioStore, company_ids: list[str], field_id: str, as_of: str | None = None) -> str:
     """One sentence saying how many of these companies' values are simulated (`arp showcase load`); "" when none
     is. Shown next to a figure built on them: a simulated value must never read as a real one."""
-    sources = [obs.source for cid in company_ids if (obs := resolve_field_value(store, cid, field_id, as_of)) is not None]
+    sources = [obs.source for _cid, obs in _resolve_all(store, company_ids, field_id, as_of) if obs is not None]
     simulated = sources.count("simulated")
     if not simulated:
         return ""
@@ -67,8 +75,7 @@ def coverage_summary(store: PortfolioStore, company_ids: list[str], field_id: st
     """
     counts: dict[str, int] = {source: 0 for source in _SOURCE_PRIORITY}
     counts["missing"] = 0
-    for company_id in company_ids:
-        obs = resolve_field_value(store, company_id, field_id, as_of)
+    for _company_id, obs in _resolve_all(store, company_ids, field_id, as_of):
         if obs is None:
             counts["missing"] += 1
         else:

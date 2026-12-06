@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chipCount, chipRows, currentStep, resultCounts, stepStates } from "../src/lib/themeSteps.ts";
 
-const row = (company_id: string, verdict: string, flagged_for_review = false) => ({ company_id, verdict, flagged_for_review });
+const row = (company_id: string, verdict: string, flagged_for_review = false, evidence_status?: string) => ({
+  company_id, verdict, flagged_for_review, evidence_status,
+});
 const many = (n: number, uncertain: number) => Array.from({ length: n }, (_, i) => row(`c${i}`, i < uncertain ? "uncertain" : "include"));
 const states = (o: Partial<Parameters<typeof stepStates>[0]>) =>
   stepStates({ taxonomyActivities: 1, runId: "r", manifestStatus: "completed", results: [], ...o });
@@ -45,10 +47,10 @@ test("Report is current once everything before it is done", () => {
 
 // A include, B include and exclude (two activities), C uncertain, D exclude
 const results = [row("A", "include"), row("B", "include"), row("B", "exclude"), row("C", "uncertain"), row("D", "exclude")];
-const ids = (chip: "needs" | "exposed" | "excluded" | "all") => chipRows(results, chip).map((r) => `${r.company_id}:${r.verdict}`);
+const ids = (chip: "needs" | "exposed" | "excluded" | "no_evidence" | "all") => chipRows(results, chip).map((r) => `${r.company_id}:${r.verdict}`);
 
 test("AC-25: every company counts once, by its strongest verdict", () => {
-  assert.deepEqual(resultCounts(results), { screened: 4, exposed: 2, excluded: 1, uncertain: 1 });
+  assert.deepEqual(resultCounts(results), { screened: 4, exposed: 2, excluded: 1, uncertain: 1, no_evidence: 0 });
 });
 
 test("AC-26: a chip shows all rows of the companies it counts", () => {
@@ -66,4 +68,33 @@ test("Needs me takes every row of a company with a flagged row", () => {
   const flagged = [row("A", "include", true), row("A", "exclude"), row("B", "include")];
   assert.equal(chipRows(flagged, "needs").length, 2);
   assert.equal(chipCount(flagged, "needs"), 1);
+});
+
+// Central evidence pipeline AC-55, AC-56: a company with nothing to read has its own chip and does not need a person.
+test("AC-55: no-evidence companies have their own chip and stay out of Needs me", () => {
+  const rows = [
+    row("A", "uncertain", false, "no_matching_chunks"), row("B", "uncertain", false, "no_documents"),
+    row("C", "uncertain", false, "selected"), row("D", "uncertain", true, "no_matching_chunks"),
+  ];
+  assert.equal(chipCount(rows, "no_evidence"), 2);
+  assert.equal(chipCount(rows, "needs"), 2);
+  assert.deepEqual(chipRows(rows, "no_evidence").map((r) => r.company_id), ["A", "B"]);
+  assert.deepEqual(chipRows(rows, "needs").map((r) => r.company_id), ["C", "D"]);
+});
+
+test("AC-56: only no-evidence rows left uncertain finishes Review", () => {
+  const rows = [row("A", "uncertain", false, "no_matching_chunks"), row("B", "include")];
+  assert.equal(states({ results: rows })[3], "done");
+});
+
+test("a not-assessed pair still waits for a person, and a company with a result is no 'no evidence' company", () => {
+  assert.equal(chipCount([row("A", "uncertain", false, "not_assessed")], "needs"), 1);
+  const mixed = [row("A", "uncertain", false, "no_matching_chunks"), row("A", "include")];
+  assert.equal(chipCount(mixed, "no_evidence"), 0);
+});
+
+test("the summary counts no-evidence companies apart from uncertain ones", () => {
+  const rows = [row("A", "uncertain", false, "no_matching_chunks"), row("B", "uncertain", false, "no_documents"),
+    row("C", "uncertain", false, "selected"), row("D", "uncertain", true, "no_matching_chunks"), row("E", "include")];
+  assert.deepEqual(resultCounts(rows), { screened: 5, exposed: 1, excluded: 0, uncertain: 2, no_evidence: 2 });
 });

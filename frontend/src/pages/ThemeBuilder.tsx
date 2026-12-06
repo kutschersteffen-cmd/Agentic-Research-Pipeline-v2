@@ -10,7 +10,7 @@ import { ConfidenceBadge, VerdictBadge } from "../components/ConfidenceBadge";
 import { CompanyDetail, type DetailTab } from "../components/CompanyDetail";
 import { RdLabHead } from "../components/RdLabHead";
 import { ThemeStepBar } from "../components/ThemeStepBar";
-import { chipCount, chipRows, resultCounts, stepStates } from "../lib/themeSteps";
+import { chipCount, chipRows, resultCounts, stepStates, type ChipKey } from "../lib/themeSteps";
 import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
 import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, DataPointSchema, RunManifest, RunQuality, SchemaRef, Taxonomy, ThemeDefinition } from "../types";
 import { activatable } from "../lib/activatable";
@@ -22,8 +22,7 @@ import { activityOptions, companies as companiesWord, savedDraftLine } from "../
 import { DraftInput } from "../components/DraftInput";
 import { listText, parseList } from "../lib/draftInput";
 
-type Chip = "needs" | "exposed" | "excluded" | "all";
-const CHIPS: [Chip, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["all", "All"]];
+const CHIPS: [ChipKey, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["no_evidence", "No evidence"], ["all", "All"]];
 const EXPOSURE_RANK: Record<string, number> = { pure_play: 3, significant: 2, minor: 1, none: 0 };
 const EXPOSURE_LABEL: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
 
@@ -62,7 +61,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [catalogueStatus, setCatalogueStatus] = useState("");
   const [catalogueMappings, setCatalogueMappings] = useState<ActivityCatalogueMapping[]>([]);
   const [mappingBusy, setMappingBusy] = useState(false);
-  const [chip, setChip] = useState<Chip>("all");
+  const [chip, setChip] = useState<ChipKey>("all");
   const [activityFilter, setActivityFilter] = useState("all");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"confidence_desc" | "confidence_asc" | "exposure_desc" | "name_asc">("exposure_desc");
@@ -539,7 +538,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       <RdLabHead title="Theme Builder" purpose="Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations." />
       {runId && <ThemeStepBar states={states} />}
       {runId && results.length > 0 && (
-        <p className="theme-counts">{`${counts.screened} screened · ${counts.exposed} exposed · ${counts.excluded} excluded · ${counts.uncertain} uncertain`}</p>
+        <p className="theme-counts">{`${counts.screened} screened · ${counts.exposed} exposed · ${counts.excluded} excluded · ${counts.uncertain} uncertain${counts.no_evidence ? ` · ${counts.no_evidence} no evidence` : ""}`}</p>
       )}
       {runId && errorLine}
 

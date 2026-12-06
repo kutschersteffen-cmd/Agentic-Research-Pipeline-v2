@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 
@@ -29,10 +30,11 @@ from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_mode import build_risk_theme, create_risk_theme_run
 from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, released_run_schema
+from arp.retrieval import sections
 from arp.schemas.common import CompanyRef
 from arp.schemas.exposure import upgrade_stored_exposure
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, MetricExposure
-from arp.schemas.thematic import RiskAssessment, ThemeDefinition
+from arp.schemas.thematic import CompanyMatch, RiskAssessment, ThemeDefinition
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.xbrl_store import XbrlStore
@@ -85,6 +87,18 @@ class RunRequest(BaseModel):
             "qualitative debate. Off by default."
         ),
     )
+    deep_check_budget: int | None = Field(
+        default=None, ge=0,
+        description=(
+            "How many company x activity pairs get the full debate. Every pair is screened first (documents, revenue, "
+            "evidence, funnel score); the best-scored pairs still undecided go on, the rest are stored `uncertain` with "
+            "`evidence_status` `not_assessed`. Empty: every pair goes on."
+        ),
+    )
+    field_request_budget: int = Field(
+        default=0, ge=0,
+        description="How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).",
+    )
 
 
 @router.post("/runs")
@@ -116,6 +130,10 @@ async def start_theme_run(
     except ThemeRunRefused as exc:
         raise HTTPException(exc.status, str(exc)) from exc
     theme = taxonomy.theme
+    try:  # the evidence index counts tokens with a model file that comes with the `embeddings` extra
+        await asyncio.to_thread(sections._tokenizer)
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
 
     if bool(req.revenue_catalogue_path) != bool(req.catalogue_mapping):
         raise HTTPException(400, "Provide both revenue_catalogue_path and catalogue_mapping together, or neither.")
@@ -164,6 +182,8 @@ async def start_theme_run(
             taxonomy_id=taxonomy.taxonomy_id,
             taxonomy_version=taxonomy.version,
             extraction_schema=schema,
+            deep_check_budget=req.deep_check_budget,
+            field_request_budget=req.field_request_budget,
         )
 
     async def _run(run_id: str, llm, verifier_llm) -> None:
@@ -255,7 +275,12 @@ class RiskResults(BaseModel):
 
 
 
-@router.get("/runs/{run_id}/results")
+class ThemeResults(BaseModel):
+    total: int
+    results: list[CompanyMatch]
+
+
+@router.get("/runs/{run_id}/results", responses={200: {"model": ThemeResults}})  # documented, not validated: stored rows may be older
 def get_theme_results(
     run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
