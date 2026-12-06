@@ -13,7 +13,7 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, insert, select, text
+from sqlalchemy import Text, cast, func, insert, select, text
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
@@ -290,12 +290,13 @@ class PortfolioRecords:
         """`latest_observation` of every recorded pair (only `field_ids` when given), in one query."""
         self._ready()
         M = PortfolioObservationModel
-        stmt = select(M.company_id, M.field_id, M.payload).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
+        stmt = select(M.company_id, M.field_id, cast(M.payload, Text)).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
         if field_ids is not None:
             stmt = stmt.where(M.field_id.in_(list(field_ids)))
         stmt = _latest_first(stmt, as_of)
         with self._session() as session:
-            return {(c, f): DataPointObservation.model_validate(p) for c, f, p in session.execute(stmt)}
+            # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation
+            return {(c, f): DataPointObservation.model_validate_json(p) for c, f, p in session.execute(stmt)}
 
     def seed_latest_observations(self) -> dict[tuple[str, str], tuple]:
         """No compact cache file any more; runs the one-time import, which start-up waits for (universe.start_fill)."""
