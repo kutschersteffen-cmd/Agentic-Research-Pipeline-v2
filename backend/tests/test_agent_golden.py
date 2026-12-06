@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from contextlib import contextmanager
+from pathlib import Path
 
 import httpx
 import pytest
@@ -134,3 +135,80 @@ def test_the_shared_secret_reaches_the_sandbox_it_starts(monkeypatch, tmp_path):
     with golden.sandbox_service(Settings(sandbox_url="http://127.0.0.1:8799", sandbox_shared_secret="s3"), "http://a"):
         pass
     assert started["env"]["ARP_SANDBOX_SHARED_SECRET"] == "s3"
+
+
+# Spec code-mode-eval, slice 1: the 15 cases and the expected-answer check.
+
+def test_the_case_file_has_fifteen_cases_five_per_level():  # AC-1
+    from arp.agent import sandbox
+
+    cases = golden.load_cases(Path(__file__).parent / "golden" / "code_mode.jsonl")
+    assert len(cases) == 15 and len({c["id"] for c in cases}) == 15
+    assert sorted(c["level"] for c in cases) == [1] * 5 + [2] * 5 + [3] * 5
+    for c in cases:
+        assert c["question"].strip()
+        assert c["expected_capabilities"] and set(c["expected_capabilities"]) <= set(sandbox.sandbox_capabilities())
+        assert set(c["expect"]) & {"numbers", "texts", "order"}
+
+
+@pytest.mark.parametrize(("result", "expect", "want"), [
+    ({"walk": "38.2 %", "n": 13}, {"numbers": [38.2, 13]}, None),  # AC-2
+    ({"total": "1,234.5"}, {"numbers": [1234.5]}, None),  # AC-3
+    ({"a": "13, 16"}, {"numbers": [13, 16]}, None),
+    ({"n": 51}, {"numbers": [50]}, "result lacks the number 50"),  # AC-4
+    ({"v": 0.3}, {"numbers": [{"value": 0.31, "tol": 0.02}]}, None),  # AC-5
+    ({"v": 0.3}, {"numbers": [{"value": 0.35, "tol": 0.02}]}, "result lacks the number 0.35"),
+    ({"name": "RWE AG"}, {"texts": ["rwe", ["BASF", "E.ON"]]}, "result lacks the text BASF or E.ON"),  # AC-6
+    ([{"s": "Industrials"}, {"s": "Financials"}], {"order": ["industrials", "Financials"]}, None),  # AC-7
+    ([{"s": "Industrials"}, {"s": "Financials"}], {"order": ["Financials", "Industrials"]},
+     "result does not list Financials, Industrials in that order"),
+    ({"2027": "x"}, {"numbers": [2027]}, "result lacks the number 2027"),  # AC-7b: keys are not values
+    ({"n": "Müller"}, {"texts": ["müller"]}, None),
+    ({"r": "30-40", "d": "2026-12-31"}, {"numbers": [40, 12, 31]}, None),  # AC-7c: no minus after a digit
+    ({"d": -5}, {"numbers": [-5]}, None),
+    ({"n": 1}, {"numbers": [1], "texts": ["zzz"], "order": ["a", "b"]}, "result lacks the text zzz"),  # first failure wins
+])
+def test_check_result(result, expect, want):
+    assert golden.check_result(result, expect) == want
+
+
+def _run_cli(monkeypatch, tmp_path, case, result):
+    from arp.cli import agent as cli
+    from arp.llm import factory
+
+    seen = {}
+
+    @contextmanager
+    def nothing(*args):
+        yield "http://tools"
+
+    async def run_question(settings, question, principal, llm=None):
+        seen["principal"] = principal
+        return "code", "m", 0.0, {"status": "done", "result": result, "error": None,
+                                  "tool_calls": [{"capability_id": "query_operations", "args": {}, "result_bytes": 1}]}
+
+    cases = tmp_path / "cases.jsonl"
+    cases.write_text(json.dumps(case))
+    monkeypatch.setattr(factory, "build_llm_client", lambda settings: object())
+    monkeypatch.setattr(golden, "tool_route", nothing)
+    monkeypatch.setattr(golden, "sandbox_service", nothing)
+    monkeypatch.setattr(golden, "run_question", run_question)
+    out = CliRunner().invoke(cli.agent_app, ["golden", "--cases", str(cases), "--min-pass", "1"])
+    return out, seen["principal"]
+
+
+CASE = {"id": "x", "question": "q", "expected_capabilities": ["query_operations"]}
+
+
+def test_cli_applies_expect_after_the_other_checks(monkeypatch, tmp_path):  # AC-8, AC-9b
+    out, principal = _run_cli(monkeypatch, tmp_path, {**CASE, "expect": {"numbers": [93]}}, {"open": 92})
+    assert out.exit_code == 1
+    assert "x: fail: result lacks the number 93" in out.output
+    assert "explore golden: 0/1 passed (min 1)" in out.output
+    assert (principal.role, principal.roles) == ("analyst", ["holdings_reader"])
+
+
+def test_cli_cases_without_expect_behave_as_before(monkeypatch, tmp_path):  # AC-9
+    out, _ = _run_cli(monkeypatch, tmp_path, CASE, {"open": 92})
+    assert out.exit_code == 0
+    assert "x: pass" in out.output and "explore golden: 1/1 passed (min 1)" in out.output
