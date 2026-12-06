@@ -3,6 +3,8 @@
 Status: Approved (self-approved after spec-critic, per the owner's rule of 2026-11-28), 2026-12-05. Amendment 1
 (2026-12-06, slice 3 step 1: ISIN/CIK duplicate pairs are merged; owner decision 05:49 UTC) and amendment 2
 (2026-12-06, rows for slices 2, 4, 5, 6, 7; the owner asked for all slices to be finished today) approved the same way.
+Amendment 3 (2026-12-06, slice 5b: a reviewed drop list removes 12 STRATA edges that are not supply relations; ISIC5
+same-digit rule marked as an approximation) approved the same way.
 Slug: `company-data-model`
 Risk: `risk:high` for slices 1, 2a and 2b (Alembic revisions); `risk:normal` for the others.
 Size: L as a feature, delivered as seven slices of size S or M (see `## Slices`). Slices 1 and 3 are built.
@@ -321,7 +323,8 @@ The provider metrics appear in the semantic layer as metrics `prov:strata_*:<cod
 | 2 | `link`, merge hardening | AC-62..AC-73 | normal | – |
 | 3 | `strata_extract.py`, `import-strata` | AC-28..AC-50, AC-53..AC-61 | normal | – (merged) |
 | 4 | Universe export, filings coverage | AC-74..AC-79 | normal | – |
-| 5 | `enrich`: SIC, ISIC5, GLEIF parents, grounded STRATA edges | AC-80..AC-90, AC-114 | normal | – |
+| 5 | `enrich`: SIC, ISIC5, GLEIF parents, grounded STRATA edges | AC-80..AC-90 | normal | – (merged) |
+| 5b | STRATA edge drop list in `strata_extract.py` | AC-114, AC-115 | normal | – |
 | 6 | Ledger API | AC-91..AC-105 | normal | – |
 | 7 | Ledger page | AC-106..AC-113 | normal | – |
 
@@ -353,7 +356,9 @@ optional, one transaction, idempotent through the classify rules and the relatio
    `source` `sec_sic`. A missing file is skipped.
 2. **ISIC5** (`--isic5`, arp-demo-data `phase2-sources/03-isic5-cpc3/isic_rev5_structure.csv`): for each current
    `NACE2.1` classification `CC.CD`, the ISIC Rev 5 class `CCCD` when it is a code in the file → `ISIC5`, `basis`
-   `mapped`, `source` `nace_isic5`.
+   `mapped`, `source` `nace_isic5`. This same-digit rule is a known-wrong approximation for many classes (NACE 2.1
+   `20.11` industrial gases is not ISIC Rev 5 `2011`); the demo data prep does not run `--isic5` until Eurostat
+   publishes an official NACE 2.1 → ISIC Rev 5 correspondence, which then replaces the rule.
 3. **Parents** (`--gleif-rr`, a CSV `child_lei,parent_lei,relationship_type`): rows with `relationship_type`
    `IS_DIRECTLY_CONSOLIDATED_BY` whose child and parent LEIs are both active registry identifiers → relation
    `parent_of` (subject parent, object child), `source` `gleif`, `effective_date` and `published_at` today.
@@ -368,6 +373,28 @@ optional, one transaction, idempotent through the classify rules and the relatio
    (`backend/arp/storage/document_store.py`); a document without a cached parse is not parsed here. Then `grounded` true, `quote` the matched passage in its original
    case, `source_doc` that `doc_id`, `source` `strata`, `effective_date` and `published_at` the document's
    `published_at`. An edge whose companies don't resolve or whose snippet is not found is dropped.
+
+**Slice 5b: edge drop list.** `backend/scripts/strata_edge_drop.json` is a list of objects `source_ticker`,
+`target_ticker`, `relation`, `reason`; `strata_extract.py` leaves out every `l2_supply_chain.edges` entry whose
+(`source_ticker`, `target_ticker`, `relation`) is in it. The list holds these 12 edges, checked against their snippets
+(competitor lists, biographies, peer groups, general text; none is a supply relation):
+
+| source | target | relation | reason |
+|---|---|---|---|
+| AMD | INTC | CUSTOMER_LINK | competitor pricing text |
+| LRCX | INTC | CUSTOMER_LINK | executive biography |
+| SHEL | SIE.DE | CUSTOMER_LINK | remuneration peer group |
+| META | GOOGL | CUSTOMER_LINK | OS/browser provider limiting ad tracking |
+| ASML | ON | CUSTOMER_LINK | general text on suppliers and customers |
+| TSM | ON | CUSTOMER_LINK | export-restriction risk text |
+| ON | SAMSUNG | SUPPLIER_FOUNDRY | competitor list |
+| ASML | AMAT | SUPPLIER_FOUNDRY | glossary entry |
+| AMAT | KLAC | SUPPLIER_FOUNDRY | executive biography |
+| KLAC | ON | SUPPLIER_FOUNDRY | general industry text |
+| LRCX | ON | SUPPLIER_FOUNDRY | general industry text |
+| SONY | SAMSUNG | SUPPLIER_FOUNDRY | former joint venture, not supply |
+
+The arp-demo-data extract is regenerated with it. Grounding in `enrich` (step 4) is unchanged.
 
 Prints `<sic> sic, <isic> isic5, <parents> parents, <edges> edges (<dropped> dropped)`, counting rows written by this
 run.
@@ -586,7 +613,8 @@ edge file row supplier `ISIN:US0000000001`, customer `ISIN:DE0000000004`, revenu
 | AC-103 | AC-62 done | `…/ledger?tab=stewardship` for `TICKER:AAA` | `votes` has one meeting `M1` with `items` 2; `engagements` has `E1` | holdout |
 | AC-104 | the ledger fixture | `…/ledger?tab=sources` for Alpha | `documents` has one `10-K`; `provider_loads` has `{source_label: "STRATA SEC XBRL", as_of: "2026-12-05"}`; `argus_ledger` null | holdout |
 | AC-105 | a company with a current `pending_review` fact on a `tp_` field | the `transition` tab | that value row has `marks` `["pending_review"]` | unit |
-| AC-114 | the full `dataset.json` at `ARP_STRATA_DATASET` (skipped with that message when unset) | `python backend/scripts/strata_extract.py $ARP_STRATA_DATASET --out x.json` | `x.json` has `l2_supply_chain.edges` with 41 edges (25 `CUSTOMER_LINK`, 13 `SUPPLIER_FOUNDRY`, 3 `PPA_CUSTOMER`) and no other relation | unit |
+| AC-114 | the full `dataset.json` at `ARP_STRATA_DATASET` (skipped with that message when unset) | `python backend/scripts/strata_extract.py $ARP_STRATA_DATASET --out x.json` | `x.json` has `l2_supply_chain.edges` with 29 edges (19 `CUSTOMER_LINK`, 7 `SUPPLIER_FOUNDRY`, 3 `PPA_CUSTOMER`) and no other relation | unit |
+| AC-115 | as AC-114 | the same command | none of the 12 (`source_ticker`, `target_ticker`, `relation`) triples of `strata_edge_drop.json` is among `x.json`'s edges, and every other `CUSTOMER_LINK`, `SUPPLIER_FOUNDRY` or `PPA_CUSTOMER` edge of the dataset is in `x.json` unchanged | unit |
 | AC-106 | the demo pack plus the STRATA extract imported, app at 1440 px | open `#/companies` | a table with column headers `Company`, `Revenue`, `Top segment`, `Capex`, `R&D`; the first row has the highest revenue shown | evaluator |
 | AC-107 | as AC-106 | type `Linde` in the search box, click Linde's row | only rows with `Linde` in the name remain; Linde's head shows to the right; the URL is still `#/companies` | evaluator |
 | AC-108 | as AC-106 | open `#/companies/TICKER:LIN` | the head shows name, `LIN`, sector, country, revenue, capex and R&D with %; the tabs read, in order, `Profile & risks`, `Activities & themes`, `Trends`, `Finances`, `Segments`, `Group & supply chain`, `Transition`, `Stewardship`, `Holdings`, `Sources` | evaluator |
