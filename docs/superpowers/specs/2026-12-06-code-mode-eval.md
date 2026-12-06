@@ -83,6 +83,10 @@ whatever the group's real share is.
   - `query_operations`: every issue it returns is open; an issue row has `source` (`check`, `feed`,
     `security_master`), `severity` (`block` or `warn`), `title`, `detail`, `subject` and `ref`; `subject` is the
     company name for `check` issues, which also carry `run_id`.
+  - `resolve_entities` answers `ambiguous` for any match that is not an exact id or name, even a single one (its
+    anti-goal: never silently one company): the code uses the candidate whose name fits the question (the only
+    one, if there is one) and stops only on `not_found`. Added after the first after-run, where three cases
+    stopped on a single `ambiguous` portfolio candidate (`DAX (public ETF holdings, 2026-11-02)`).
   - Rows carry company UUIDs; `resolve_entities(query=<uuid>)` returns that company's name, sector and country
     (one call each; mind the call limit).
 - **D5 Retry with the error.** Only code sent to `/execute` is retried. A run is retried when its `status` is
@@ -152,7 +156,7 @@ question of the row; each row uses its own question text).
 | AC-8 | `arp agent golden` with `golden.run_question`, `golden.tool_route`, `golden.sandbox_service` and `build_llm_client` replaced; `run_question` returns a `done` run that called `query_operations`, result `{"open": 92}` | cases file with one case `{"id": "x", "question": "q", "expected_capabilities": ["query_operations"], "expect": {"numbers": [93]}}`, `--min-pass 1` | prints `x: fail: result lacks the number 93` and `explore golden: 0/1 passed (min 1)`; exit code 1 | unit |
 | AC-9 | same, the case without `expect` | same | prints `x: pass` and `explore golden: 1/1 passed (min 1)`; exit code 0 (regression) | unit |
 | AC-9b | same | the principal `run_question` receives | has role `analyst` and grants `["holdings_reader"]` | unit |
-| AC-10 | slice 2, a fake LLM recording `system` and `prompt`, no stand-ins | `explorations.run_question` | the system text contains the literal strings `am_sdk.<name>(...)`, `limit=5000`, `SUPPLIES_TO`, `FLOWS_TO`, `filters={"company_id": <uuid>}` (angle brackets included), `severity` and, for each of the 21 built-in metrics, its D4 line, e.g. `- holding_count: Holding count, aggregation count` and `- market_value_eur: Market value (EUR), aggregation sum` | unit |
+| AC-10 | slice 2, a fake LLM recording `system` and `prompt`, no stand-ins | `explorations.run_question` | the system text contains the literal strings `am_sdk.<name>(...)`, `limit=5000`, `SUPPLIES_TO`, `FLOWS_TO`, `filters={"company_id": <uuid>}` (angle brackets included), `severity`, `ambiguous` and, for each of the 21 built-in metrics, its D4 line, e.g. `- holding_count: Holding count, aggregation count` and `- market_value_eur: Market value (EUR), aggregation sum` | unit |
 | AC-11 | slice 2, Quant Loop with a fake LLM recording `system` | one turn | the system text contains the same lines as AC-10 | unit |
 | AC-12 | stand-ins `explore.json` `{"q": [{"code": "raise ValueError('boom')"}, {"code": "RESULT = 7"}]}`, the e2e sandbox | `POST /api/agent/explorations {"question": "q"}` | 200; `status` `done`, `result` 7, `code` `RESULT = 7`; 2 `calls.jsonl` lines | holdout |
 | AC-13 | three entries each `raise ValueError('boom <n>')` (n = 1, 2, 3), a fourth `RESULT = 1` | same | 200; `status` `failed`, `error` starts with `ValueError: boom 3`; exactly 3 `calls.jsonl` lines | holdout |
