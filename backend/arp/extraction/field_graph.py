@@ -25,7 +25,7 @@ from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.retrieval.evidence import EvidenceRequest, Passage, chunk_ids_at, find_evidence, first_passages
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
-from arp.schemas.common import DocumentChunk, ProvenanceInfo, SourceDocument
+from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -319,11 +319,14 @@ async def _aggregate(state: FieldState) -> dict:
 
 def _with_chunk_ids(fields: list[ExtractedField], settings: Settings) -> list[ExtractedField]:
     """Each grounded citation gets the stored chunk its match starts in (Citation.chunk_id)."""
-    cited = [c for f in fields for c in f.citations if c.grounded and c.char_start is not None]
-    ids = chunk_ids_at(settings, [(c.doc_id, c.parser_version, c.char_start) for c in cited])
-    chunk_of = {id(c): chunk_id for c, chunk_id in zip(cited, ids, strict=True)}
+    cited = [c for f in fields for c in f.citations if _is_grounded(c)]
+    chunk_ids = iter(chunk_ids_at(settings, [(c.doc_id, c.parser_version, c.char_start) for c in cited]))
     return [f.model_copy(update={"citations": [
-        c.model_copy(update={"chunk_id": chunk_of[id(c)]}) if id(c) in chunk_of else c for c in f.citations]}) for f in fields]
+        c.model_copy(update={"chunk_id": next(chunk_ids)}) if _is_grounded(c) else c for c in f.citations]}) for f in fields]
+
+
+def _is_grounded(citation: Citation) -> bool:
+    return citation.grounded and citation.char_start is not None
 
 
 # Compiled once and reused across every field invocation -- this graph runs

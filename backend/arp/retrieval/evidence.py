@@ -31,6 +31,7 @@ RRF_K = 60
 RERANK_TOP = 30
 RANKED_SECTIONS = 3  # sections whose best chunk scores highest, when no confirmed hit names a section
 NEAR_MISSES = 5
+CONTEXT_CHARS = 3500  # width of the text shown around a passage
 # shortcut: only the best-scoring matches are candidates; a query whose words every chunk shares stops at this many
 MAX_CANDIDATES = 1000
 BM25_K1, BM25_B = 1.5, 0.75
@@ -55,7 +56,7 @@ class EvidenceRequest(BaseModel):
     section_map: bool = True
     k: int = 8
     profile: Profile | None = None  # None: settings.evidence_profile
-    context_chars: int = 3500
+    context_chars: int = CONTEXT_CHARS
     spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
 
 
@@ -108,7 +109,8 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     profile = req.profile or settings.evidence_profile
     dsn = require_dsn(settings)
     found = _fulltext(dsn, req)
-    stages, fallbacks = (["sections"] if req.section_map else []) + ["fulltext"], []
+    stages = (["sections"] if req.section_map else []) + ["fulltext"]
+    fallbacks: list[str] = []
     ranked = _ranked_sections(dsn, req, found) if req.section_map else None
     order = found
     if profile != "fulltext" and found:
@@ -116,7 +118,7 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         if profile == "rerank" and "fuse" in stages:
             order = _rerank(dsn, req, order, stages, fallbacks)
     picked, near = _select(_spread(order, req.context_chars // 3) if req.spread else order, ranked, req.k)
-    passages = _passages(dsn, req, picked + near)
+    passages = _passages(dsn, req.context_chars, picked + near)
     return EvidencePackage(
         profile=profile, section_map=req.section_map, stages=stages, fallbacks=fallbacks,
         passages=passages[: len(picked)], near_misses=passages[len(picked):], candidates=len(found))
@@ -124,12 +126,13 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
 
 def first_passages(doc_ids: list[str], n: int, settings: Settings) -> list[Passage]:
     """The first `n` chunks of the documents, in the order given: what a field that must be read gets when nothing matched."""
-    c, dsn, ids = DocumentChunkModel, require_dsn(settings), []
+    c, dsn = DocumentChunkModel, require_dsn(settings)
+    chunk_ids: list[str] = []
     with transaction(dsn) as session:
         for doc_id in doc_ids:
             stmt = select(c.chunk_id).where(c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id).order_by(c.char_start)
-            ids += session.scalars(stmt.limit(n - len(ids)))
-    return _passages(dsn, EvidenceRequest(doc_ids=doc_ids, query=""), [_Match(cid, "", "") for cid in ids[:n]])
+            chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
+    return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
 
 
 def chunk_ids_at(settings: Settings, spans: list[tuple[str, str | None, int]]) -> list[str | None]:
@@ -178,6 +181,10 @@ def _term_weights(req: EvidenceRequest) -> dict[str, float]:
     return {w: 1.0 if w in keyword_words else query_weight for w in sorted({*keyword_words, *_content_words(req.query)})}
 
 
+def _matches(tsquery: str) -> ColumnElement[bool]:
+    return DocumentChunkModel.tsv.op("@@")(func.to_tsquery("simple", tsquery))
+
+
 def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
     """The chunks that share a word with the query or keywords, best BM25 first. Only these are ever returned."""
     query = _tsquery(req)
@@ -185,14 +192,17 @@ def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
         return []
     weights = _term_weights(req)
     c, s = DocumentChunkModel, DocumentSectionModel
-    matches = c.tsv.op("@@")(func.to_tsquery("simple", query))
     with transaction(dsn) as session:
         total = session.scalar(select(func.count()).where(*_scope(req)).select_from(c))
-        doc_freq = dict(zip(weights, session.execute(select(*(
-            func.count().filter(c.tsv.op("@@")(func.to_tsquery("simple", w))) for w in weights)).where(*_scope(req)))
-            .one(), strict=True))
+        containing = session.execute(select(*(func.count().filter(_matches(w)) for w in weights)).where(*_scope(req))).one()
         rows = session.execute(select(c.chunk_id, c.section_id, s.role, c.doc_id, c.char_start, c.char_end, c.text)
-                               .join(s, s.section_id == c.section_id).where(*_scope(req), matches)).all()
+                               .join(s, s.section_id == c.section_id).where(*_scope(req), _matches(query))).all()
+    return _bm25(rows, weights, dict(zip(weights, containing, strict=True)), total)
+
+
+def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total: int) -> list[_Match]:
+    """`rows` (chunks that match) scored by BM25 over the weighted words, best first. `doc_freq`: how many of the `total`
+    chunks in scope hold each word."""
     if not rows:
         return []
     counts = [Counter(_words(row.text)) for row in rows]
@@ -325,7 +335,7 @@ def _select(order: list[_Match], ranked: set[str] | None, k: int) -> tuple[list[
     return picked, [m for m in order if m.chunk_id not in taken][:NEAR_MISSES]
 
 
-def _passages(dsn: str, req: EvidenceRequest, matches: list[_Match]) -> list[Passage]:
+def _passages(dsn: str, context_chars: int, matches: list[_Match]) -> list[Passage]:
     c, s = DocumentChunkModel, DocumentSectionModel
     stmt = select(c, s).join(s, s.section_id == c.section_id).where(c.chunk_id.in_([m.chunk_id for m in matches]))
     with transaction(dsn) as session:
@@ -333,7 +343,7 @@ def _passages(dsn: str, req: EvidenceRequest, matches: list[_Match]) -> list[Pas
         out = []
         for m in matches:
             chunk, section = rows[m.chunk_id]
-            start, end = context_window(chunk.char_start, chunk.char_end, section.char_start, section.char_end, req.context_chars)
+            start, end = context_window(chunk.char_start, chunk.char_end, section.char_start, section.char_end, context_chars)
             out.append(Passage(
                 chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, doc_type=chunk.doc_type, section_id=chunk.section_id,
                 role=section.role, heading_path=section.heading_path, page=chunk.page, char_start=chunk.char_start,
