@@ -44,9 +44,12 @@ class JobManager:
         model: str | None = None,
         verifier_model: str | None = None,
         companies: list[CompanyRef] | None = None,
+        models: dict[str, str] | None = None,
     ) -> RunManifest:
         if (key := LAUNCH_KEY.get()) is not None:
             params = {**params, "launch_key": key}
+        if models:
+            params = {**params, "models": models}
         if (slot := BATCH_SLOT.get()) is not None:
             params = {**params, "batch_id": slot.batch_id, "batch_index": slot.index, "batch_size": slot.size}
         manifest = RunManifest(
@@ -126,6 +129,14 @@ class JobManager:
     def set_started_by(self, run_id: str, user_id: str, name: str) -> RunManifest:
         """The id is what Only mine matches on; the name is what the start page shows."""
         return self._update(run_id, lambda m: m.params.update(started_by=user_id, started_by_name=name))
+
+    def mark_batch(self, run_id: str) -> RunManifest:
+        """Marks the run as a batch run, so a resume keeps it in batch mode."""
+        return self._update(run_id, lambda m: m.params.__setitem__("batch", True))
+
+    def add_skipped_slot(self, run_id: str) -> RunManifest:
+        """A scheduled slot that did not start because this run was still going."""
+        return self._update(run_id, lambda m: m.params.update(skipped_slots=m.params.get("skipped_slots", 0) + 1))
 
     def mark_running(self, run_id: str) -> RunManifest:
         """A (re)start: running again, with the last attempt's error and cancel request cleared."""
