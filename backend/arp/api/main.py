@@ -31,6 +31,7 @@ from arp.api.routers import (
     capabilities,
     climate,
     companies,
+    company_ledger,
     desk,
     discovery,
     documents,
@@ -153,6 +154,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
+app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
