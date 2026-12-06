@@ -313,6 +313,41 @@ describe("Turn into a deck…", () => {
   });
 });
 
+describe("Steps tab (declarative-plans slice 2)", () => {
+  const plan = {
+    id: "p1", brief: "Board pack", status: "draft", version: 1, script: '{"steps": [\n{"id": "u", "kind": "universe_build", "args": {}}]}\n',
+    dry_run: [], calls: [], previous_scripts: [], approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z",
+    source_ask: null, source_exploration_id: null,
+  };
+  const routes = () => agentRoutes({
+    "GET /api/plans/p1": () => plan,
+    "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
+    "GET /api/agent/explorations/e1": () => ({
+      id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z",
+      accepted_by: "alice", code: "", result: [], tool_calls: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
+    }),
+    "GET /api/agent/boards/exploration/e1": () => ({ thread_kind: "exploration", thread_id: "e1", blocks: [] }),
+  });
+
+  it("shows the plan's steps read-only on the Steps tab, one numbered line each (AC-20)", async () => {
+    routeFetch(routes());
+    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
+    await waitFor(() => expect(within(stage()).getByRole("tab", { name: "Steps" })).toBeTruthy());
+    tab("Steps");
+    const pre = await screen.findByLabelText("Plan steps, read-only");
+    expect(pre.textContent).toContain('"kind": "universe_build"');
+    expect(within(stage()).queryByRole("tab", { name: "Script" })).toBeNull();
+  });
+
+  it("says an exploration has no steps (AC-20)", async () => {
+    routeFetch(routes());
+    render(<Screen initial={{ kind: "exploration", id: "e1" }} />);
+    await screen.findByRole("button", { name: "Turn into a deck…" });
+    tab("Steps");
+    expect(screen.getByText("An exploration has no steps, changes or audit trail: its code and tool calls are in the stream.")).toBeTruthy();
+  });
+});
+
 it("Report Builder opens the report named in the address", async () => {
   const calls = routeFetch({
     "GET /api/reports/templates": () => ({ templates: [] }),
