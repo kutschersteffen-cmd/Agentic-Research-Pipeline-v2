@@ -395,7 +395,7 @@ class RunStore:
 
     def save_manifest(self, manifest: RunManifest) -> None:
         manifest.updated_at = now_iso()
-        values = manifest.model_dump(mode="json")
+        values = manifest.model_dump(mode="json", exclude={"models"})  # `models` is read from params
         values.update(
             created_at=_ts(manifest.created_at),
             updated_at=_ts(manifest.updated_at),
