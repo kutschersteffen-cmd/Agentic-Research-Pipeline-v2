@@ -9,7 +9,7 @@ import re
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.transition_barrier.extraction import field_for
 from arp.transition_data.data_files import check_rule_book, data_dir
-from arp.transition_data.rule_book import RuleBook, load_rule_book
+from arp.transition_data.rule_book import FactDef, RuleBook, load_rule_book
 
 RULEBOOK_SCHEMA_ID = "sch_transition_rulebook"
 _LIFECYCLE = {"status", "version", "effective_from"}
@@ -20,14 +20,13 @@ def _content(field: FieldDefinition) -> dict:
     return field.model_dump(mode="json", exclude=_LIFECYCLE)
 
 
-def _mirror_field(code: str, fact, conversions: list[dict], version: int) -> FieldDefinition:
+def _mirror_field(code: str, fact: FactDef, conversions: list[dict]) -> FieldDefinition:
     built = field_for(fact, code, conversions)
     return built.model_copy(update={
         "field_id": f"tb_{code.lower().replace('-', '_')}_{fact.id}",
         "name": fact.label,
         "unit": fact.unit,
         "extraction_instructions": _YEAR_SENTENCE.sub(" ", built.extraction_instructions).strip(),
-        "version": version,
     })
 
 
@@ -40,12 +39,13 @@ def build_rulebook_schema(rule_book: RuleBook, released: DataPointSchema | None)
         for fact in criterion.facts:
             if fact.type is None:  # computed facts have no value to extract
                 continue
-            field = _mirror_field(code, fact, rule_book.conversions, rule_book.version)
+            field = _mirror_field(code, fact, rule_book.conversions)
             prev = last.get(field.field_id)
-            if prev is not None and _content(prev) == _content(field.model_copy(update={"version": prev.version})):
-                field = field.model_copy(update={
-                    "version": prev.version, "status": prev.status, "effective_from": prev.effective_from})
-            elif prev is not None:
+            if prev is None:
+                field = field.model_copy(update={"version": rule_book.version})
+            elif _content(prev) == _content(field):
+                field = prev
+            else:
                 field = field.model_copy(update={"version": max(rule_book.version, prev.version + 1)})
             fields.append(field)
     return DataPointSchema(
