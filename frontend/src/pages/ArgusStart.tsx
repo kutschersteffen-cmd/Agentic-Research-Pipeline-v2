@@ -335,7 +335,7 @@ export function ArgusStart() {
         </aside>
       </div>
       </div>
-      <PinnedAsk about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} />
+      <PinnedAsk about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} context={{ workspace: "argus" }} />
       </div>
     </div>
   );

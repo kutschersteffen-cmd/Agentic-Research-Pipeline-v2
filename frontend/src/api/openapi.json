@@ -703,6 +703,75 @@
     "title": "AgentAskRequest",
     "type": "object"
    },
+   "AgentOut": {
+    "properties": {
+     "capabilities": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+     },
+     "human_gate": {
+      "anyOf": [
+       {
+        "enum": [
+         "accept",
+         "approve",
+         "storyline_review"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Human Gate"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "output_models": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Output Models",
+      "type": "array"
+     },
+     "routes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Routes",
+      "type": "array"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary",
+     "routes",
+     "model",
+     "output_models",
+     "capabilities",
+     "human_gate"
+    ],
+    "title": "AgentOut",
+    "type": "object"
+   },
    "AgentTurn": {
     "properties": {
      "capability": {
@@ -33398,6 +33467,32 @@
     "summary": "Get Agent Turn",
     "tags": [
      "agent"
+    ]
+   }
+  },
+  "/api/agents": {
+   "get": {
+    "description": "Sorted by id; `model` is the setting's value now, so a changed `ARP_LLM_MODEL` shows after a restart.",
+    "operationId": "list_agents_api_agents_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AgentOut"
+         },
+         "title": "Response List Agents Api Agents Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Agents",
+    "tags": [
+     "agents"
     ]
    }
   },
