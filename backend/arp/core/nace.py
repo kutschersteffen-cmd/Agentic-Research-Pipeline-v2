@@ -49,6 +49,16 @@ def _headings(rev: str) -> dict[str, str]:
     return out
 
 
+def nace_revision_rows() -> list[dict[str, str]]:
+    """Eurostat's table of NACE Rev. 2 codes and the Rev. 2.1 codes they map to, as written in the CSV."""
+    return _rows(_NACE_REVS)
+
+
+def exiobase_nace_rows() -> list[dict[str, str]]:
+    """The EXIOBASE sector table, one row per sector and NACE code, as written in the CSV."""
+    return _sector_rows()
+
+
 def nace_known(code: str, rev: str) -> bool:
     return code in _headings(rev)
 

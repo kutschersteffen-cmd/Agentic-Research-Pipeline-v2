@@ -975,6 +975,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backbone/{scheme}/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Code */
+        get: operations["read_code_api_backbone__scheme___code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boms/{taxonomy_id}/{version}": {
         parameters: {
             query?: never;
@@ -9570,6 +9587,22 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** BackboneCode */
+        BackboneCode: {
+            /** Children */
+            children: components["schemas"]["CodeRef"][];
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /** Links */
+            links: components["schemas"]["LinkedCode"][];
+            parent: components["schemas"]["CodeRef"] | null;
+            /** Scheme */
+            scheme: string;
+        };
         /**
          * BarrierCriterion
          * @description One of the 35 transition-barrier criteria: a sector x pillar pair with a
@@ -10696,6 +10729,13 @@ export interface components {
              * @enum {string}
              */
             status: "resolved" | "closed";
+        };
+        /** CodeRef */
+        CodeRef: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
         };
         /**
          * ColumnKind
@@ -13655,6 +13695,17 @@ export interface components {
             parts: {
                 [key: string]: unknown;
             }[];
+        };
+        /** LinkedCode */
+        LinkedCode: {
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Scheme */
+            scheme: string;
         };
         /** LoadOut */
         LoadOut: {
@@ -21795,6 +21846,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_code_api_backbone__scheme___code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheme: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackboneCode"];
                 };
             };
             /** @description Validation Error */

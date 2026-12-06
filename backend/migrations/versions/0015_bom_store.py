@@ -4,7 +4,7 @@ Spec: docs/superpowers/specs/2026-12-06-strata-electrolyser-pilot.md. Idempotent
 exists is left alone. Imports nothing from `arp`, so later model changes cannot change this revision.
 
 Revision ID: 0015_bom_store
-Revises: 0011_document_index
+Revises: 0014_classification_backbone
 Create Date: 2026-12-06
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision: str = "0015_bom_store"
-down_revision: str | Sequence[str] | None = "0011_document_index"
+down_revision: str | Sequence[str] | None = "0014_classification_backbone"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
