@@ -113,6 +113,11 @@ def on_company(company_id: str) -> Iterator[None]:
         _company.reset(token)
 
 
+def current_company() -> str | None:
+    """The company the code runs for (`on_company`); None outside one."""
+    return _company.get()
+
+
 async def run_graph(graph: Any, state: dict) -> dict:
     """`graph.ainvoke(state)`, counting each node the item visits. A node's
     time is measured from the previous node's finish, which holds because
