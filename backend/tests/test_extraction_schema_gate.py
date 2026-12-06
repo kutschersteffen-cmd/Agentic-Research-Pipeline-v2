@@ -136,6 +136,29 @@ def test_schema_routes_register_list_get(settings, monkeypatch, pg):
     assert c.get(f"/api/extraction/schemas/{s['schema_id']}", params={"version": 1}).json()["version"] == 1
 
 
+def test_workbench_save_conflict_and_referenced_run_snapshot(settings, monkeypatch, pg):
+    store = RunStore(pg, settings.runs_dir)
+    registry = SchemaRegistry(pg)
+    released = _released(pg)
+    client = _client(settings, store, "analyst", monkeypatch)
+    draft = released.model_copy(update={"name": "Draft revision"})
+    save_url = "/api/extraction/schemas?base_version=1"
+    saved = client.post(save_url, json=draft.model_dump(mode="json"))
+    assert saved.status_code == 200 and saved.json()["version"] == 2
+    assert client.post(save_url, json=draft.model_dump(mode="json")).json()["version"] == 2
+    other = draft.model_copy(update={"name": "Conflicting revision"})
+    assert client.post(save_url, json=other.model_dump(mode="json")).status_code == 409
+    response = client.post("/api/extraction/start", json={
+        "profile": "custom", "schema_ref": {"schema_id": released.schema_id, "version": released.version},
+        "companies": [ACME.model_dump(mode="json")],
+    })
+    assert response.status_code == 200, response.text
+    from arp.extraction.pipeline import load_run_schema
+
+    assert load_run_schema(store, response.json()["run_id"]) == released
+    assert registry.get(released.schema_id).version == 2
+
+
 def _fid(reg) -> str:
     return reg.save(_schema()).fields[0].field_id
 

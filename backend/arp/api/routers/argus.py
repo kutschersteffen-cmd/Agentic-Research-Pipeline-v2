@@ -601,10 +601,13 @@ async def start_flow(
     files = view.files(flow)
     schema = None
     if flow.schema_choice and flow.schema_choice.kind == "schema":
+        choice = flow.schema_choice
+        if choice.pinned and (not choice.schema_id or not choice.version):
+            raise HTTPException(400, "A pinned selection needs a schema ID and version.")
         registry_s = SchemaRegistry(settings.postgres_dsn)
         try:
-            schema = registry_s.get(flow.schema_choice.schema_id, flow.schema_choice.version)
-            newest = registry_s.get(flow.schema_choice.schema_id).version
+            schema = registry_s.get(choice.schema_id, choice.version)
+            newest = schema.version if choice.pinned else registry_s.get(choice.schema_id).version
         except KeyError:
             raise HTTPException(400, "That schema version does not exist.") from None
         if schema.version != newest:  # a run saves its schema: an older body would be stored as a new version

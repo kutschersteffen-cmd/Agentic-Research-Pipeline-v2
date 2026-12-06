@@ -17,6 +17,8 @@ from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.resume import NotResumable, check_resumable
+from arp.research import pipeline
+from arp.research.funnel import funnel_query
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, resolve_company_activity_exposure
 from arp.research.taxonomy_schema import EVIDENCE_KEYS, _evidence_field, activity_fields, build_taxonomy_schema
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
@@ -55,6 +57,45 @@ def _expected(t):  # every per-activity field (percentages, then stage evidence 
 def test_schema_without_kpis_is_activity_fields_only():  # AC-40
     t = _taxonomy()
     assert build_taxonomy_schema(t).fields == _expected(t)
+
+
+async def test_workbench_release_drives_the_saved_runs_search(api, monkeypatch):
+    client, tid, registry, run_store = api
+    url = f"/api/taxonomies/{tid}/versions/1/schema"
+    initial = DataPointSchema.model_validate(client.post(url).json())
+    field = initial.fields[0].model_copy(update={"name": "Transformer sales", "seed_keywords": ["line-current sales"]})
+    saved = registry.save(initial.model_copy(update={"fields": [field, *initial.fields[1:]]}), base_version=1)
+    released = registry.release(saved.schema_id, saved.version)
+    draft_field = released.fields[0].model_copy(update={"seed_keywords": ["new draft keyword"],
+                                                        "version": field.version + 1, "status": field.status})
+    draft = registry.save(released.model_copy(update={"fields": [draft_field, *released.fields[1:]]}), base_version=2)
+    assert client.get(url).json()["version"] == draft.version
+    assert client.get(url, params={"released": True}).json()["version"] == released.version
+    assert _run(client, taxonomy_id=tid, taxonomy_version=1, schema_version=draft.version).status_code == 409
+
+    monkeypatch.setattr(themes, "schedule_llm_run", lambda *, create_fn, **_kw: create_fn())
+    response = _run(client, taxonomy_id=tid, taxonomy_version=1, schema_version=released.version)
+    assert response.status_code == 200
+    run_id = response.json()["run_id"]
+    assert run_store.load_manifest(run_id).params["extraction_schema_version"] == released.version
+
+    seen = []
+
+    async def match(company, theme, *, schema, **_kwargs):
+        seen.append(funnel_query(theme, theme.activities[0], schema))
+
+    async def batch(_run_id, companies, *, worker, **_kwargs):
+        await worker(companies[0])
+
+    monkeypatch.setattr(pipeline, "_match_company", match)
+    monkeypatch.setattr(pipeline, "run_company_batch", batch)
+    settings = client.app.dependency_overrides[deps.settings_dep]()
+    taxonomy = client.app.dependency_overrides[deps.get_taxonomy_store]().get(tid, 1)
+    await pipeline.execute_theme_run(run_id, taxonomy.theme, [CompanyRef(company_id="c1", name="Acme")],
+                                     llm=None, registry=None, settings=settings, run_store=run_store)
+    (query,) = seen
+    assert "line-current sales" in query.keywords and "Transformer sales" in query.rerank_query
+    assert "new draft keyword" not in query.keywords
 
 
 def test_schema_appends_theme_kpis_after_activity_fields():  # AC-41
@@ -300,3 +341,10 @@ def test_registered_schema_unchanged_until_regenerated(api):
     assert got["version"] == old.version and len(got["fields"]) == 8
     regenerated = client.post(f"/api/taxonomies/{tid}/versions/1/schema").json()
     assert len(regenerated["fields"]) == 32 and regenerated["version"] == old.version + 1
+
+
+def test_funnel_query_of_an_unedited_schema_equals_the_one_without_a_schema():
+    t = _taxonomy()
+    schema = build_taxonomy_schema(t)
+    for activity in t.theme.activities:
+        assert funnel_query(t.theme, activity, schema) == funnel_query(t.theme, activity)

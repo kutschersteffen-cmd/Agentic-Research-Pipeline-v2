@@ -123,6 +123,12 @@ def test_no_routed_type_and_no_fallback_gives_nothing():
     assert route_documents(f, [_doc(doc_type=DocType.ANNUAL_REPORT_10K)]) == []
 
 
+def test_sections_only_keeps_documents_available_for_filtering():
+    f = _field(routing=DocumentRouting(sections=["business"], fallback=False))
+    sources = [_doc(doc_type=DocType.ANNUAL_REPORT_10K), _doc(doc_type=DocType.SUSTAINABILITY_REPORT)]
+    assert route_documents(f, sources) == sources
+
+
 def test_section_filter_with_fallback():
     def chunk(sec):
         return DocumentChunk(doc_id="d", company_id="c", doc_type=DocType.ANNUAL_REPORT_10K, section=sec, text="t", char_start=0, char_end=1)

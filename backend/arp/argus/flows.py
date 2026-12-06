@@ -49,6 +49,7 @@ class SchemaChoice(BaseModel):
     schema_id: str | None = None
     version: int | None = None
     profile: None = None
+    pinned: bool = False
 
 
 class DeskOrigin(BaseModel):

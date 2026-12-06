@@ -1,6 +1,6 @@
 // Theme Builder result first (spec rd-lab-target-state D5 to D8): step bar, counts, chips and the company panel.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ThemeBuilder } from "../src/pages/ThemeBuilder";
 import { ThemeStepBar } from "../src/components/ThemeStepBar";
@@ -16,12 +16,12 @@ function match(name: string, verdict: CompanyMatch["verdict"], extra: Partial<Co
 const opinion = (stance: string) => ({ stance, rationale: `${stance} because`, citations: [], exposure_estimate: "minor" as const });
 const manifest = { run_id: "r1", run_type: "theme", status: "completed", params: {}, company_count: 3, completed_count: 3, failed_count: 0, review_count: 1, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 };
 
-function setup(results: CompanyMatch[], onSendToArgus?: (path: string) => Promise<void>) {
+function setup(results: CompanyMatch[], onSendToArgus?: (path: string) => Promise<void>, params: Record<string, unknown> = {}) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
   vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
   vi.spyOn(api, "getThemeLayers").mockRejectedValue(new Error("500 no layers"));
   vi.spyOn(api, "getThemeQuality").mockRejectedValue(new Error("404 none"));
-  vi.spyOn(api, "getRun").mockResolvedValue(manifest as never);
+  vi.spyOn(api, "getRun").mockResolvedValue({ ...manifest, params } as never);
   vi.spyOn(api, "getThemeResults").mockResolvedValue({ results } as never);
   render(<ThemeBuilder initialRunId="r1" onSendToArgus={onSendToArgus} />);
 }
@@ -142,7 +142,16 @@ describe("Theme Builder result first", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save 1 company as a universe" }));
     expect(await screen.findByText("Saved 1 company as a universe.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Argus/ }));
-    expect(send).toHaveBeenCalledWith("u.json");
+    await waitFor(() => expect(send).toHaveBeenCalledWith("u.json"));
+  });
+
+  it("hands Argus the schema revision of the run that produced the shortlist", async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(api, "universeFromCompanies").mockResolvedValue({ path: "u.json", company_count: 1, sample: [] } as never);
+    setup([match("A", "include")], send, { extraction_schema_id: "sch_grid_v1", extraction_schema_version: 2 });
+    fireEvent.click(await screen.findByRole("button", { name: "Save 1 company as a universe" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Argus/ }));
+    await waitFor(() => expect(send).toHaveBeenCalledWith("u.json", { schema_id: "sch_grid_v1", version: 2 }));
   });
 
   it("AC-34: with no run the page is the form, with no step bar and no details", () => {

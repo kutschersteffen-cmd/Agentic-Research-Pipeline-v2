@@ -15,6 +15,7 @@ from arp import models
 from arp.ingestion.parsing import chunk_document
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
 from arp.schemas.common import DocumentChunk, SourceDocument
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.thematic import ActivityDefinition, FunnelRecord, ThemeDefinition
 
 # Stage words (spec amendment B): early-stage evidence must reach the funnel, not only revenue language.
@@ -36,10 +37,14 @@ class FunnelQuery:
     positives: list[str]
 
 
-def funnel_query(theme: ThemeDefinition | None, activity: ActivityDefinition) -> FunnelQuery:
-    from arp.research.taxonomy_schema import activity_fields  # taxonomy_schema imports the storage layer
+def funnel_query(
+    theme: ThemeDefinition | None, activity: ActivityDefinition, schema: DataPointSchema | None = None,
+) -> FunnelQuery:
+    # deferred: taxonomy_schema imports the storage layer
+    from arp.research.taxonomy_schema import activity_fields, schema_fields_for_activity
 
-    fields = activity_fields(activity, theme.theme_id if theme else "", 0)  # names and keywords only; ids unused
+    fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None
+              else activity_fields(activity, theme.theme_id if theme else "", 0))
     keywords: list[str] = []
     for kw in [*activity.seed_keywords, *(k for f in fields for k in f.seed_keywords), *STAGE_WORDS]:
         if kw.lower() not in {k.lower() for k in keywords}:

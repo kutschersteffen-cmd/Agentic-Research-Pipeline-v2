@@ -103,7 +103,7 @@ def _cli_run(tmp_path, pg, monkeypatch, *extra):
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
     monkeypatch.setattr(cli_theme, "_registry", lambda: DocumentSourceRegistry([]))
     monkeypatch.setattr(cli_theme, "_taxonomy_store", lambda: None)
-    monkeypatch.setattr(cli_theme, "released_run_schema", lambda *_a: (taxonomy, released_schema(A)))
+    monkeypatch.setattr(cli_theme, "released_run_schema", lambda *_a, **_k: (taxonomy, registered_schema(A)))
     monkeypatch.setattr(cli_theme, "build_llm_client", lambda s: llm)
     monkeypatch.setattr(cli_theme, "build_verifier_llm_client", lambda s: llm)
     universe = tmp_path / "universe.csv"
@@ -186,7 +186,7 @@ def test_api_run_with_setting_on_and_no_catalogue(tmp_path, pg, monkeypatch):
     settings = _settings(tmp_path).model_copy(update={"xbrl_dir": tmp_path / "xbrl", "theme_revenue_share_enabled": True})
     run_store = RunStore(pg, settings.runs_dir)
     taxonomy = Taxonomy(taxonomy_id="tax_t", name="T", theme=THEME, derivation_method=DerivationMethod.MANUAL, status=TaxonomyStatus.RATIFIED)
-    monkeypatch.setattr(themes, "released_run_schema", lambda *_a: (taxonomy, released_schema(A)))
+    monkeypatch.setattr(themes, "released_run_schema", lambda *_a, **_k: (taxonomy, registered_schema(A)))
     monkeypatch.setattr(themes, "schedule_llm_run", lambda *, create_fn, **_k: create_fn())
     app = FastAPI()
     app.include_router(themes.router)

@@ -1,6 +1,78 @@
-import type { FieldDefinition } from "../types";
+import type { DocType, FieldDefinition } from "../types";
 import { DraftInput } from "./DraftInput";
 import { listText, parseList } from "../lib/draftInput";
+
+const DOCUMENT_TYPES: { value: DocType; label: string }[] = [
+  { value: "10-K", label: "SEC annual report (10-K)" },
+  { value: "DEF-14A", label: "SEC proxy (DEF-14A)" },
+  { value: "sustainability_report", label: "Sustainability report" },
+  { value: "earnings_transcript", label: "Earnings transcript" },
+  { value: "investor_presentation", label: "Investor presentation" },
+  { value: "product_page", label: "Product page" },
+  { value: "research_paper", label: "Research paper" },
+  { value: "transition_plan", label: "Transition plan" },
+  { value: "other", label: "Other" },
+];
+
+function SourceRouting({ field, onChange }: { field: FieldDefinition; onChange: (patch: Partial<FieldDefinition>) => void }) {
+  const routing = field.document_routing;
+  const types = routing?.doc_types ?? [];
+  const setTypes = (doc_types: DocType[]) => onChange({
+    document_routing: { ...routing, doc_types, fallback: routing?.fallback ?? true },
+  });
+  function move(index: number, offset: number) {
+    const reordered = [...types];
+    [reordered[index], reordered[index + offset]] = [reordered[index + offset], reordered[index]];
+    setTypes(reordered);
+  }
+  return (
+    <details>
+      <summary>Source routing</summary>
+      <label className="checkbox-label">
+        <input type="checkbox" checked={!!routing} onChange={(e) => onChange({
+          document_routing: e.target.checked ? { doc_types: field.source_doc_types, sections: [], fallback: true } : null,
+        })} />
+        Set document and section preferences
+      </label>
+      {routing && (
+        <>
+          {types.length > 0 && (
+            <ol>
+              {types.map((type, index) => {
+                const label = DOCUMENT_TYPES.find((option) => option.value === type)?.label ?? type;
+                return (
+                  <li key={type}>
+                    {label}{" "}
+                    <button type="button" className="secondary" aria-label={`Search ${label} earlier`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>{" "}
+                    <button type="button" className="secondary" aria-label={`Search ${label} later`} disabled={index === types.length - 1} onClick={() => move(index, 1)}>↓</button>{" "}
+                    <button type="button" className="secondary" aria-label={`Remove ${label}`} onClick={() => setTypes(types.filter((t) => t !== type))}>Remove</button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <label className="field-label">
+            Add preferred document type
+            <select value="" onChange={(e) => setTypes([...types, e.target.value as DocType])}>
+              <option value="" disabled>Choose a document type</option>
+              {DOCUMENT_TYPES.filter(({ value }) => !types.includes(value)).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            Preferred section headings (comma-separated)
+            <DraftInput value={listText(routing.sections ?? [])}
+              onText={(text) => onChange({ document_routing: { ...routing, sections: parseList(text) } })} />
+          </label>
+          <label className="checkbox-label">
+            <input type="checkbox" checked={routing.fallback ?? true}
+              onChange={(e) => onChange({ document_routing: { ...routing, fallback: e.target.checked } })} />
+            Broaden the search if a preferred source or section is unavailable
+          </label>
+        </>
+      )}
+    </details>
+  );
+}
 
 /** `markers`: a read-only rules note per field id (from the Rules list); clicking one calls `onMarkerClick`. */
 export function SchemaFieldsEditor({
@@ -56,6 +128,7 @@ export function SchemaFieldsEditor({
             onText={(t) => update(idx, { seed_keywords: parseList(t) })}
           />
         </label>
+        <SourceRouting field={f} onChange={(patch) => update(idx, patch)} />
       </div>
     ))}
     </>

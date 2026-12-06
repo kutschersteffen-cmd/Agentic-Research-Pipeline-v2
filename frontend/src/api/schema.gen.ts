@@ -16871,12 +16871,24 @@ export interface components {
              * @constant
              */
             kind: "schema";
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
             /** Profile */
             profile?: null;
             /** Schema Id */
             schema_id?: string | null;
             /** Version */
             version?: number | null;
+        };
+        /** SchemaRef */
+        SchemaRef: {
+            /** Schema Id */
+            schema_id: string;
+            /** Version */
+            version: number;
         };
         /** ScoreChange */
         ScoreChange: {
@@ -17821,6 +17833,8 @@ export interface components {
             profile: "custom" | "transition_plan";
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description custom: use a saved schema version by reference. */
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Per-run step settings from the node editor. */
             step_settings?: components["schemas"]["StepSettings"] | null;
             /**
@@ -19708,9 +19722,10 @@ export interface components {
             batch: boolean;
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
-            datapoint_schema: components["schemas"]["DataPointSchema"];
+            datapoint_schema?: components["schemas"]["DataPointSchema"] | null;
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
             /**
              * Trial
              * @description Allow a schema with draft fields; the run is marked as a trial.
@@ -19766,6 +19781,11 @@ export interface components {
              * @description Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping).
              */
             revenue_catalogue_path?: string | null;
+            /**
+             * Schema Version
+             * @description Exact released schema revision within this taxonomy version.
+             */
+            schema_version?: number | null;
             /**
              * Taxonomy Id
              * @description The saved taxonomy to run; its version's schema must be released.
@@ -24844,7 +24864,9 @@ export interface operations {
     };
     register_schema_api_extraction_schemas_post: {
         parameters: {
-            query?: never;
+            query?: {
+                base_version?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -31894,7 +31916,9 @@ export interface operations {
     };
     get_taxonomy_schema_api_taxonomies__taxonomy_id__versions__version__schema_get: {
         parameters: {
-            query?: never;
+            query?: {
+                released?: boolean;
+            };
             header?: never;
             path: {
                 taxonomy_id: string;
