@@ -58,8 +58,8 @@
 .tg-table th { text-align: left; font-weight: 400; color: var(--muted); font-size: var(--text-sm); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--panel-border); }
 .tg-table td { vertical-align: middle; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--panel-border); font-family: var(--font-mono, ui-monospace, monospace); }
 .tg-table td:first-child { font-family: inherit; }
-.tg-table td button:hover:not(:disabled) { background: transparent; text-decoration: underline; }
 .tg-table td button { background: transparent; border: 0; padding: 0; color: var(--text); font-weight: 500; text-align: left; }
+.tg-table td button:hover:not(:disabled) { background: transparent; text-decoration: underline; }
 .tg-table tr[data-selected] { background: var(--accent-tint); }
 .tg-workbench { display: flex; gap: var(--s-3); align-items: center; }
 .tg-workbench span { color: var(--muted); font-size: var(--text-sm); }

@@ -118,6 +118,7 @@ __all__ = [
     "merge_candidates",
     "parse_csv",
     "parse_file",
+    "preview_schema",
     "radar_rows",
     "read_graph",
     "review_item",
@@ -130,6 +131,5 @@ __all__ = [
     "show_bom",
     "suggest_merges",
     "taxonomy_rows",
-    "preview_schema",
     "trace_graph",
 ]

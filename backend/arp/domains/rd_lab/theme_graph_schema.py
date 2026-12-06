@@ -31,26 +31,23 @@ def _by_name(nodes: list[GraphNode]) -> list[GraphNode]:
     return sorted(nodes, key=lambda n: (n.name.casefold(), n.node_id))
 
 
-def _words(activity: GraphNode, graph: Graph) -> list[str]:
-    nodes = {n.node_id: n for n in graph.nodes}
+def _words(activity: GraphNode, graph: Graph, nodes: dict[str, GraphNode]) -> list[str]:
     own = {e.to_node_id for e in graph.edges if e.relation in _OWN and e.from_node_id == activity.node_id}
     fed = {e.from_node_id for e in graph.edges if e.relation in _FEEDS and e.to_node_id in own}
     groups = [[activity], _by_name([nodes[i] for i in own]), _by_name([nodes[i] for i in fed - own - {activity.node_id}])]
-    seen: set[str] = set()
-    words: list[str] = []
+    first_spelling: dict[str, str] = {}  # casefolded term -> the spelling met first
     for node in (n for group in groups for n in group):
         for term in _terms(node):
-            if term.casefold() not in seen:
-                seen.add(term.casefold())
-                words.append(term)
-    return words[:MAX_WORDS]
+            first_spelling.setdefault(term.casefold(), term)
+    return list(first_spelling.values())[:MAX_WORDS]
 
 
 def preview_schema(graph: Graph, taxonomy_id: str, version: int, today: date) -> SchemaPreview:
     approved = select_items(graph, include_proposed=False, as_of=today)
+    nodes = {n.node_id: n for n in approved.nodes}
     activities = []
     for node in _by_name([n for n in approved.nodes if n.kind == "BusinessActivity"]):
-        words = _words(node, approved)
+        words = _words(node, approved, nodes)
         definition = ActivityDefinition(
             activity_id=node.activity_id or node.node_id, name=node.name, in_scope_description=node.definition,
             out_of_scope_description="", seed_keywords=words,
