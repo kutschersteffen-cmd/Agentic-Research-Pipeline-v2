@@ -27,6 +27,7 @@ from arp.api.routers import (
     ask,
     authority_taxonomy,
     backbone,
+    bom,
     calibration,
     capabilities,
     climate,
@@ -176,6 +177,7 @@ app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
