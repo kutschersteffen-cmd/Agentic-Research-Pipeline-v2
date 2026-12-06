@@ -1,12 +1,12 @@
 // Landing in the Linear layout (spec landing-linear): the pill, the "Needs you" count, the signed-in name, the workspace row.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { RunManifest } from "../src/types";
 
 const hub = vi.hoisted(() => ({ runs: null as RunManifest[] | null, waiting: null as number | null, me: null as { name: string } | null }));
 vi.mock("../src/lib/hubData", () => ({ useRuns: () => ({ runs: hub.runs }), useWaitingTotal: () => hub.waiting }));
 vi.mock("../src/lib/reviewer", () => ({ useMe: () => hub.me }));
-vi.mock("../src/components/Orb", () => ({ Orb: () => <div data-testid="orb" /> }));
+vi.mock("../src/components/Orb", () => ({ Orb: ({ speaking }: { speaking?: boolean }) => <div data-testid="orb" data-speaking={String(!!speaking)} /> }));
 import { Landing } from "../src/pages/Landing";
 
 const run = (status: string) => ({ run_id: status, status }) as unknown as RunManifest;
@@ -74,5 +74,20 @@ describe("Landing", () => {
   it("opens each promise with its number (AC-11)", () => {
     const { container } = render(<Landing />);
     expect([...container.querySelectorAll(".landing-n")].map((e) => e.textContent)).toEqual(["01 · Plan", "02 · Cite", "03 · Approve"]);
+  });
+
+  it("makes the Orb speak while Open ARP is hovered or focused", () => {
+    const { container, getByTestId } = render(<Landing />);
+    const open = container.querySelector(".landing-open")!;
+    const speaking = () => getByTestId("orb").getAttribute("data-speaking");
+    expect(speaking()).toBe("false");
+    fireEvent.pointerEnter(open);
+    expect(speaking()).toBe("true");
+    fireEvent.pointerLeave(open);
+    expect(speaking()).toBe("false");
+    fireEvent.focus(open);
+    expect(speaking()).toBe("true");
+    fireEvent.blur(open);
+    expect(speaking()).toBe("false");
   });
 });
