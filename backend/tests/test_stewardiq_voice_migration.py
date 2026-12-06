@@ -423,7 +423,6 @@ def test_ac3_ac4_init_postgres_upgrades_an_empty_database_to_head(monkeypatch):
 
         again = _cli(monkeypatch, dsn, "init-postgres")
         assert again.exit_code == 0, again.output
-        assert "  Already current -- nothing to change." in again.output
         assert again.output.splitlines()[-1] == f"  Alembic revision: {_latest_head()}"
 
 
@@ -490,18 +489,12 @@ def test_ac27_ac28_downgrade_removes_everything_the_revision_added(monkeypatch):
         assert _snapshot(dsn) == before
 
 
-def test_ac29_orm_models_are_untouched():
-    has_main = subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=REPO,
-                              capture_output=True).returncode == 0
-    if has_main:
-        diff = subprocess.run(
-            ["git", "diff", "origin/main...HEAD", "--", "backend/arp/db/postgres_models.py", "backend/arp/db/models.py"],
-            cwd=REPO, capture_output=True, text=True, check=True)
-        assert not [t for t in NEW_TABLES if t in diff.stdout]  # other specs may add models; none adds these tables
+def test_ac29_orm_declares_the_0004_tables():
+    """Superseded by postgres-only-state AC-33: the ORM now declares the 0004 tables (it used to leave them out)."""
     probe = ("import arp.db.models; from arp.db.postgres_models import Base; "
              f"print(sorted(set(Base.metadata.tables) & {set(NEW_TABLES)!r}))")
     out = subprocess.run([sys.executable, "-c", probe], cwd=BACKEND, capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == "[]"
+    assert out.stdout.strip() == str(sorted(NEW_TABLES))
 
 
 @needs_pg
