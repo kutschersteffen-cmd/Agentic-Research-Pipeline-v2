@@ -25,7 +25,6 @@ export function CompanyList() {
   const [q, setQ] = useState("");
   const [country, setCountry] = useState("");
   const [limit, setLimit] = useState(PAGE);
-  const [countries, setCountries] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [tab, setTab] = useState<LedgerTab>("profile");
 
@@ -40,10 +39,6 @@ export function CompanyList() {
   const filters = { q, country, limit };
   const list = useQuery({ queryKey: ["company-list", filters], queryFn: () => companyList(filters), placeholderData: keepPreviousData });
   const rows = list.data?.rows;
-  useEffect(() => {
-    // Countries seen so far stay pickable after narrowing to one.
-    if (rows) setCountries((known) => [...new Set([...known, ...rows.flatMap((r) => (r.country ? [r.country] : []))])].sort());
-  }, [rows]);
 
   function select(e: React.MouseEvent, row: Row) {
     e.preventDefault();
@@ -67,7 +62,7 @@ export function CompanyList() {
           Country
           <select value={country} onChange={(e) => { setCountry(e.target.value); setLimit(PAGE); }}>
             <option value="">All</option>
-            {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+            {(list.data?.countries ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
       </form>

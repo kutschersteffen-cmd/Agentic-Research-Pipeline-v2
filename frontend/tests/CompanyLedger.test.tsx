@@ -86,7 +86,7 @@ beforeEach(() => {
       const q = (url.searchParams.get("q") ?? "").toLowerCase();
       const country = url.searchParams.get("country");
       const rows = LIST.rows.filter((r) => r.name.toLowerCase().includes(q) && (!country || r.country === country));
-      return json({ total: rows.length, rows });
+      return json({ total: rows.length, rows, countries: ["France", "Ireland", "Japan"] }); // Japan: a country no loaded row has
     }
     if (url.pathname.endsWith("/ledger")) {
       if (url.pathname.includes("missing")) return json({ detail: "Company not found" }, 404);
@@ -153,7 +153,8 @@ describe("company list", () => {
   it("the country filter sends the country, and Show more asks for another page", async () => {
     renderAt("/companies");
     await screen.findByRole("table");
-    await waitFor(() => expect(screen.getByRole("option", { name: "France" })).toBeTruthy());
+    expect(screen.getByRole("option", { name: "Japan" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "France" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Country"), { target: { value: "France" } });
     await waitFor(() => expect(calls.some((c) => c.includes("country=France"))).toBe(true));
     await waitFor(() => expect(screen.queryByText("Linde plc")).toBeNull());

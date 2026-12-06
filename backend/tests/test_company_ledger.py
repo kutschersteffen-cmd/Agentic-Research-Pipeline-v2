@@ -97,6 +97,13 @@ def test_list_filters(ledger_fixture):  # AC-94, AC-95
     assert _get(ledger_fixture, "/api/company-list", q="supply").json()["total"] == 1
 
 
+def test_list_offers_every_country_the_other_filters_leave(ledger_fixture):
+    everything = _get(ledger_fixture, "/api/company-list").json()["countries"]
+    assert everything == ["France", "Germany", "United States"]
+    assert _get(ledger_fixture, "/api/company-list", country="Germany").json()["countries"] == everything  # not narrowed by itself
+    assert _get(ledger_fixture, "/api/company-list", nace="20").json()["countries"] == ["United States"]
+
+
 def test_list_pages_keep_the_total(ledger_fixture):
     page = _get(ledger_fixture, "/api/company-list", limit=1, offset=1).json()
     assert (page["total"], [x["name"] for x in page["rows"]]) == (3, ["Epsilon SE"])

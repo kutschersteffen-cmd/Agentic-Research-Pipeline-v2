@@ -6164,6 +6164,13 @@
    },
    "CompanyList": {
     "properties": {
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
      "rows": {
       "items": {
        "$ref": "#/components/schemas/CompanyListRow"
@@ -6178,7 +6185,8 @@
     },
     "required": [
      "total",
-     "rows"
+     "rows",
+     "countries"
     ],
     "title": "CompanyList",
     "type": "object"

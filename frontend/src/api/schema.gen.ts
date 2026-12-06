@@ -11032,6 +11032,8 @@ export interface components {
         };
         /** CompanyList */
         CompanyList: {
+            /** Countries */
+            countries: string[];
             /** Rows */
             rows: components["schemas"]["CompanyListRow"][];
             /** Total */
