@@ -1,7 +1,7 @@
 """The portfolio store (arp/storage/portfolio_store_factory.py builds it): portfolios, securities,
-companies (`legacy_companies`), holdings snapshots and security resolutions in Postgres; observations,
-news, flags, analytics and monitoring rules/alerts delegate to the wrapped file-based PortfolioStore
-(see postgres_models.py).
+companies (`legacy_companies`), holdings snapshots and security resolutions in Postgres, and the side records
+(groups, alert rules, holders, event logs, holdings revisions, observations: arp/storage/postgres_portfolio_records.py);
+the wrapped file-based PortfolioStore only supplies the folder of the one-time file import (see postgres_models.py).
 """
 
 from __future__ import annotations
@@ -9,30 +9,23 @@ from __future__ import annotations
 from arp.db.postgres import get_engine
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import (
-    DataPointObservation,
-    HolderConfig,
     Holding,
     HoldingKind,
-    NewsItem,
-    NewsRiskFlag,
     Portfolio,
-    PortfolioGroup,
     SecurityRef,
     SecurityResolution,
 )
-from arp.schemas.portfolio_monitoring import AlertRule
 from arp.schemas.value_chain import LinkRule
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master, apply_master_all
 from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_records import PortfolioRecords
 
 
-class PostgresPortfolioStore:
+class PostgresPortfolioStore(PortfolioRecords):
     """A genuine drop-in for PortfolioStore: portfolios/securities/
     companies/holdings-snapshots/resolutions are relational (Postgres),
-    everything else (observations, news, flags, analytics,
-    monitoring rules/alerts -- none of which have the multi-way join
-    access pattern that justifies a relational engine) delegates to a wrapped file-based PortfolioStore,
-    so every caller of get_portfolio_store() keeps working unmodified
+    the side records (groups, rules, holders, logs, revisions, observations) are
+    Postgres tables too, so every caller of get_portfolio_store() keeps working unmodified
     regardless of which backend is configured.
 
     "Drop-in" is enforced by tests/test_portfolio_store_parity.py, which
@@ -57,97 +50,6 @@ class PostgresPortfolioStore:
 
     def _session(self):
         return self._Session(self._engine)
-
-    # --- delegated to the file store: no relational join access pattern ---
-
-    def append_observation(self, obs: DataPointObservation) -> None:
-        self._files.append_observation(obs)
-
-    def load_observations(self, company_id: str, field_id: str) -> list[DataPointObservation]:
-        return self._files.load_observations(company_id, field_id)
-
-    def latest_observation(self, company_id: str, field_id: str, as_of: str | None = None) -> DataPointObservation | None:
-        return self._files.latest_observation(company_id, field_id, as_of)
-
-    def list_observation_keys(self) -> list[tuple[str, str]]:
-        """Every (company_id, field_id) with a recorded observation."""
-        return self._files.list_observation_keys()
-
-    def seed_latest_observations(self) -> dict[tuple[str, str], tuple]:
-        return self._files.seed_latest_observations()
-
-    def save_latest_observations(self, keys, unchanged_from: dict | None = None) -> bool:
-        return self._files.save_latest_observations(keys, unchanged_from)
-
-    def append_news(self, item: NewsItem) -> None:
-        self._files.append_news(item)
-
-    def list_news(self, company_id: str | None = None) -> list[NewsItem]:
-        return self._files.list_news(company_id)
-
-    def append_flag(self, flag: NewsRiskFlag) -> None:
-        self._files.append_flag(flag)
-
-    def list_flags(self, company_id: str | None = None) -> list[NewsRiskFlag]:
-        return self._files.list_flags(company_id)
-
-
-    def save_group(self, group: PortfolioGroup) -> None:
-        self._files.save_group(group)
-
-    def list_groups(self) -> list[PortfolioGroup]:
-        return self._files.list_groups()
-
-    def get_group(self, group_id: str) -> PortfolioGroup | None:
-        return self._files.get_group(group_id)
-
-    def save_rule(self, rule: AlertRule) -> None:
-        self._files.save_rule(rule)
-
-    def delete_rule(self, rule_id: str) -> bool:
-        return self._files.delete_rule(rule_id)
-
-    def get_rule(self, rule_id: str) -> AlertRule | None:
-        return self._files.get_rule(rule_id)
-
-    def list_rules(self, enabled_only: bool = False) -> list[AlertRule]:
-        return self._files.list_rules(enabled_only)
-
-    def append_alert_event(self, scope_id: str, event_type: str, payload: dict) -> None:
-        self._files.append_alert_event(scope_id, event_type, payload)
-
-    def list_alert_events(self, scope_id: str) -> list[dict]:
-        return self._files.list_alert_events(scope_id)
-
-    def list_all_alert_scope_ids(self) -> list[str]:
-        return self._files.list_all_alert_scope_ids()
-
-    def append_governance_event(self, event_type: str, payload: dict) -> None:
-        self._files.append_governance_event(event_type, payload)
-
-    def list_governance_events(self) -> list[dict]:
-        return self._files.list_governance_events()
-
-    def save_revision(self, kind: HoldingKind, holder_id: str, as_of_date: str, revision: int, holdings: list[Holding]) -> None:
-        self._files.save_revision(kind, holder_id, as_of_date, revision, holdings)
-
-    def load_revision(self, kind: HoldingKind, holder_id: str, as_of_date: str, revision: int) -> list[Holding]:
-        return self._files.load_revision(kind, holder_id, as_of_date, revision)
-
-    def list_revisions(self, kind: HoldingKind, holder_id: str, as_of_date: str) -> list[int]:
-        return self._files.list_revisions(kind, holder_id, as_of_date)
-
-    def save_holder(self, cfg: HolderConfig) -> None:
-        self._files.save_holder(cfg)
-
-    def get_holder(self, kind: HoldingKind, holder_id: str) -> HolderConfig | None:
-        return self._files.get_holder(kind, holder_id)
-
-    def list_holders(self) -> list[HolderConfig]:
-        return self._files.list_holders()
-
-    def append_holdings_audit(self, row: dict) -> None:
-        self._files.append_holdings_audit(row)
 
     # --- portfolios -----------------------------------------------------
 

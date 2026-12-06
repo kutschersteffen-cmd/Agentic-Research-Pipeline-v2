@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import filecmp
 import hashlib
 import json
 import os
@@ -39,10 +38,11 @@ FOLDERS = (
     "portfolios_dir",
 )
 TEXT_SUFFIXES = {".json", ".jsonl", ".csv", ".md", ".txt", ".yaml", ".yml"}
-# `arp showcase load` writes one observation file per company and field from this dataset; a package whose files
-# match it leaves them out and the import writes them again (about 30 s instead of 100 MB in the package)
+# `arp showcase load` writes the observations from this dataset; a package made before they moved into the database
+# (`simulated_observations`) has them left out, and the import writes them again
 SIMULATED_DATASET = Path(__file__).resolve().parents[2] / "data" / "simulated" / "esg_simulated.csv"
-SIMULATED_FILES = ("datapoints", "observations_latest.json")
+# The observation files of the old portfolio store: the database holds them now, so a package leaves them out
+OBSERVATION_FILES = ("datapoints", "observations_latest.json")
 # Tables the checks count; a demo needs rows in each
 COUNTS = ("companies", "runs", "run_results", "review_items", "review_decisions", "documents")
 
@@ -58,41 +58,15 @@ def _psql(dsn: str, sql: str) -> str:
     return done.stdout.strip()
 
 
-def _write_simulated(settings: Settings, portfolios_dir: Path) -> int:
-    """The simulated observations of `arp showcase load` (climate and score values, then the cache file)."""
+def _write_simulated(settings: Settings) -> int:
+    """The simulated observations of `arp showcase load` (climate and score values); one already stored is skipped."""
     from arp.showcase.load import _esg, _scores
-    from arp.stewardship.universe import fill_observation_cache
     from arp.storage.portfolio_store_factory import build_portfolio_store
 
-    store = build_portfolio_store(settings.model_copy(update={"portfolios_dir": portfolios_dir}))
+    store = build_portfolio_store(settings)
     with SIMULATED_DATASET.open(newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
-    written = _esg(store, rows, SIMULATED_DATASET) + _scores(store, rows, SIMULATED_DATASET)
-    fill_observation_cache(store)
-    return written
-
-
-def _same_tree(a: Path, b: Path) -> bool:
-    cmp = filecmp.dircmp(a, b)
-    if cmp.left_only or cmp.right_only or cmp.funny_files:
-        return False
-    if filecmp.cmpfiles(a, b, cmp.common_files, shallow=False)[1:] != ([], []):
-        return False
-    return all(_same_tree(a / d, b / d) for d in cmp.common_dirs)
-
-
-def _leave_out_simulated(settings: Settings, pack: Path, tmp: Path) -> bool:
-    """Drops the portfolio observation files from the package when the dataset reproduces them byte for byte."""
-    packed = pack / "folders" / "portfolios_dir"
-    if not (packed / "datapoints").is_dir() or not SIMULATED_DATASET.is_file():
-        return False
-    again = tmp / "simulated"
-    _write_simulated(settings, again)
-    if not _same_tree(packed / "datapoints", again / "datapoints"):
-        return False
-    shutil.rmtree(packed / "datapoints")
-    (packed / "observations_latest.json").unlink(missing_ok=True)
-    return True
+    return _esg(store, rows, SIMULATED_DATASET) + _scores(store, rows, SIMULATED_DATASET)
 
 
 def _leave_out_blob_copies(pack: Path) -> dict[str, str]:
@@ -113,6 +87,9 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     if pyodide is not None and not pyodide.is_file():
         print(f"FAIL pyodide: {pyodide} is not a file")
         return 1
+    from arp.storage.portfolio_store_factory import build_portfolio_store
+
+    build_portfolio_store(settings).import_files()  # old portfolio files into the database first: the dump carries them
     with tempfile.TemporaryDirectory() as tmp:
         pack = Path(tmp) / "demo-pack"
         (pack / "folders").mkdir(parents=True)
@@ -129,16 +106,15 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         for field in FOLDERS:
             src = Path(getattr(settings, field)).resolve()
             if src.is_dir() and any(src.iterdir()):
-                shutil.copytree(src, pack / "folders" / field)
+                skip = shutil.ignore_patterns(*OBSERVATION_FILES) if field == "portfolios_dir" else None
+                shutil.copytree(src, pack / "folders" / field, ignore=skip)
                 folders[field] = str(src)
-        simulated = _leave_out_simulated(settings, pack, Path(tmp))
         blob_copies = _leave_out_blob_copies(pack)
         manifest = {
             "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "alembic_revision": _psql(dsn, "select version_num from alembic_version"),
             "git_commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
             "folders": folders,
-            "simulated_observations": simulated,
             "documents_from_blobs": blob_copies,
             "counts": {t: int(_psql(dsn, f"select count(*) from {t}")) for t in COUNTS},
         }
@@ -194,6 +170,10 @@ def import_pack(settings: Settings, archive: Path) -> int:
             print(f"FAIL restore: {done.stderr.strip()[-2000:]}")
             return 1
         print(f"ok restore: database at revision {manifest['alembic_revision']}")
+        up = subprocess.run([sys.executable, "-m", "arp", "db", "upgrade"], capture_output=True, text=True)
+        print(f"{'ok' if up.returncode == 0 else 'FAIL'} upgrade: {(up.stdout + up.stderr).strip().splitlines()[-1:]}")
+        if up.returncode:
+            return 1  # the folders below and the observations need the new tables
         for field in manifest["folders"]:
             src, dest = pack / "folders" / field, Path(getattr(settings, field))
             for f in src.rglob("*"):
@@ -209,15 +189,13 @@ def import_pack(settings: Settings, archive: Path) -> int:
         if manifest.get("documents_from_blobs"):
             print(f"ok documents from blobs: {len(manifest['documents_from_blobs'])} files")
         if manifest.get("simulated_observations"):
-            print(f"ok simulated observations: {_write_simulated(settings, Path(settings.portfolios_dir))} written")
+            print(f"ok simulated observations: {_write_simulated(settings)} written")
         for tarball in sorted(pack.glob("pyodide/*.tar.bz2")):
             home = _launch_home() / "pyodide"
             home.mkdir(parents=True, exist_ok=True)
             shutil.copy2(tarball, home / tarball.name)
             print(f"ok pyodide: {home / tarball.name}")
-    up = subprocess.run([sys.executable, "-m", "arp", "db", "upgrade"], capture_output=True, text=True)
-    print(f"{'ok' if up.returncode == 0 else 'FAIL'} upgrade: {(up.stdout + up.stderr).strip().splitlines()[-1:]}")
-    failed = up.returncode != 0
+    failed = False
     for table, expected in manifest["counts"].items():
         n = int(_psql(dsn, f"select count(*) from {table}"))
         ok = n == expected and n > 0

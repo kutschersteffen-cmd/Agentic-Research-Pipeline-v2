@@ -609,10 +609,10 @@ def latest_observations(store, issuer_ids: list[str]) -> dict[str, dict]:
     dates = store.all_snapshot_dates()
     if not dates:
         return {}
-    wanted, keys = set(issuer_ids), {*OBSERVED.values(), NORMS, EVIC, *EXTRA}
+    wanted = set(issuer_ids)
     out: dict[str, dict] = {}
-    for cid, fid in store.list_observation_keys():
-        if cid in wanted and fid in keys and (obs := store.latest_observation(cid, fid, dates[-1])) is not None:
+    for (cid, fid), obs in store.latest_observations(dates[-1], {*OBSERVED.values(), NORMS, EVIC, *EXTRA}).items():
+        if cid in wanted:
             out.setdefault(cid, {})[fid] = obs
     return out
 

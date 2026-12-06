@@ -51,10 +51,10 @@ def test_ac1_upgrading_twice_reaches_the_backbone_revision_and_creates_both_tabl
                 assert runner.invoke(cli_app, ["db", "upgrade"]).exit_code == 0
             current = runner.invoke(cli_app, ["db", "current"])
             assert current.exit_code == 0
-            assert current.output.strip() == "0015_bom_store"  # head; 0014 is its parent
+            assert current.output.strip() == "0016_portfolio_records"  # head
         finally:
             get_settings.cache_clear()
-        assert current_revision(dsn) == "0015_bom_store"
+        assert current_revision(dsn) == "0016_portfolio_records"
         engine = create_engine(dsn, poolclass=pool.NullPool)
         try:
             assert {"backbone_codes", "backbone_links"} <= set(inspect(engine).get_table_names())
