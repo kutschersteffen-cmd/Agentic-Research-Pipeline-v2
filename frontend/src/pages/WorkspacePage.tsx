@@ -1,5 +1,5 @@
 import "../styles/workspacePage.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
@@ -9,10 +9,11 @@ import { WorkspaceHead } from "../components/WorkspaceHead";
 import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
-import { canResumeRun } from "../lib/runs";
-import { stepState } from "../lib/workspaceCard";
-import { headPill, itemsOf, kindPills, oldestFirst, percentDone, shortDate, workspaceActivity, workspaceKpis, type KpiId } from "../lib/workspacePage";
-import type { ReviewItem, RunManifest, TurnContext } from "../types";
+import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
+import { useResume } from "../lib/useResume";
+import { stepState, type Activity as StepActivity } from "../lib/workspaceCard";
+import { headPill, itemsOf, kindPills, oldestFirst, percentDone, workspaceActivity, workspaceKpis, type Kpi, type KpiId } from "../lib/workspacePage";
+import type { ReviewItem, RunManifest, StewardshipFlow, TurnContext } from "../types";
 import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./ProcessHub";
 
 // A workspace's page (spec app-layout-linear, slice 4): its head, four pills, one band per process and, beside them, what needs you.
@@ -48,8 +49,8 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
 
   const stepsRunning = w.processes.flatMap((p) => p.steps).filter((s) => !s.planned && runs && stepState(s, runs, flow, activity) === "now").length;
   const kpis = runs ? workspaceKpis(w, runs, allItems, new Date()) : null;
-  const running = runs ? workspaceActivity(w, runs).running.length : 0;
-  const accent = items.length > 0 ? "wait" : running > 0 ? "now" : null;
+  const activityNow = runs ? workspaceActivity(w, runs) : null;
+  const accent = items.length > 0 ? "wait" : activityNow?.running.length ? "now" : null;
   const [primary, ghost] = HEAD_BUTTONS[id];
 
   return (
@@ -91,7 +92,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
         </div>
         <aside className="wsp-side" aria-label={`Needs you in ${w.name}`}>
           <NeedsYou name={w.name} items={items} loaded={itemsQuery.isSuccess} />
-          <Activity runs={runs} id={id} onResumed={retry} />
+          {activityNow && <Activity {...activityNow} onResumed={retry} />}
         </aside>
       </div>
     </div>
@@ -115,7 +116,7 @@ function AskPopover({ id, about, onClose }: { id: WorkspaceId; about: string; on
 }
 
 /** The pressed pill's box: its title and number, its first three rows and the way to all of them. */
-function KpiBox({ kpi }: { kpi: ReturnType<typeof workspaceKpis>[number] }) {
+function KpiBox({ kpi }: { kpi: Kpi }) {
   return (
     <section className="wsp-box" aria-label={kpi.label}>
       <div className="wsp-box-head">
@@ -144,7 +145,7 @@ function KpiBox({ kpi }: { kpi: ReturnType<typeof workspaceKpis>[number] }) {
 }
 
 /** One process: its title, cadence, Run button and "done when", then a card per step. */
-function Band({ p, runs, flow, activity }: { p: Process; runs: RunManifest[] | null; flow: Parameters<typeof stepView>[2]; activity: Parameters<typeof stepView>[3] }) {
+function Band({ p, runs, flow, activity }: { p: Process; runs: RunManifest[] | null; flow: StewardshipFlow | null; activity: StepActivity | null }) {
   return (
     <section className="wsp-band" aria-labelledby={`band-${p.id}`}>
       <div className="wsp-band-head">
@@ -221,25 +222,8 @@ function NeedsYou({ name, items, loaded }: { name: string; items: ReviewItem[]; 
 }
 
 /** Running runs with a bar, failed runs with Resume, and the newest run that finished. */
-function Activity({ runs, id, onResumed }: { runs: RunManifest[] | null; id: WorkspaceId; onResumed: () => void }) {
-  const w = WORKSPACES.find((x) => x.id === id)!;
-  const [error, setError] = useState<string | null>(null);
-  const resuming = useRef(false);
-  if (!runs) return null;
-  const { running, failed, finished } = workspaceActivity(w, runs);
-  async function resume(r: RunManifest) {
-    if (resuming.current) return;
-    resuming.current = true;
-    setError(null);
-    try {
-      await api.resumeRun(r.run_id);
-      onResumed();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      resuming.current = false;
-    }
-  }
+function Activity({ running, failed, finished, onResumed }: ReturnType<typeof workspaceActivity> & { onResumed: () => void }) {
+  const { busyId, error, resume } = useResume();
   return (
     <section className="wsp-activity">
       <h2>Activity</h2>
@@ -250,7 +234,7 @@ function Activity({ runs, id, onResumed }: { runs: RunManifest[] | null; id: Wor
           return (
             <li key={r.run_id} className="wsp-run">
               <span className="wsp-run-line">
-                <span>{r.run_type.replace(/_/g, " ")}</span>
+                <span>{runTypeLabel(r.run_type)}</span>
                 {p !== null && <span>{p} %</span>}
               </span>
               <span className="wsp-bar"><i style={{ width: `${p ?? 0}%` }} /></span>
@@ -259,18 +243,18 @@ function Activity({ runs, id, onResumed }: { runs: RunManifest[] | null; id: Wor
         })}
         {failed.slice(0, 3).map((r) => (
           <li key={r.run_id} className="wsp-failed">
-            <span>{r.run_type.replace(/_/g, " ")} failed · {shortDate(r.created_at)}</span>
-            {canResumeRun(r.run_type, r.status) && <button type="button" className="secondary" onClick={() => void resume(r)}>Resume</button>}
+            <span>{runTypeLabel(r.run_type)} failed · {dayMonth(r.created_at)}</span>
+            {canResumeRun(r.run_type, r.status) && <button type="button" className="secondary" disabled={busyId !== null} onClick={() => void resume(r.run_id, onResumed)}>Resume</button>}
           </li>
         ))}
         {finished && (
           <li className="wsp-finished">
-            <span>{finished.run_type.replace(/_/g, " ")} finished</span>
-            <span className="wsp-note">{shortDate(finished.created_at)}</span>
+            <span>{runTypeLabel(finished.run_type)} finished</span>
+            <span className="wsp-note">{dayMonth(finished.created_at)}</span>
           </li>
         )}
       </ul>
-      {error && <p className="error-text" role="alert">{error}</p>}
+      {error && <p className="error-text" role="alert">{error.message}</p>}
     </section>
   );
 }
