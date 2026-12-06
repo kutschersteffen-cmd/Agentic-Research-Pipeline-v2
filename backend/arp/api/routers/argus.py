@@ -344,11 +344,11 @@ def _with_identity_result(flow: ArgusFlow | None, store: FlowStore, view: Viewer
     if m is None or m.run_type != "identity" or m.status in ("pending", "running"):
         return flow
     found = {c.company_id: c for c in enriched_universe(view.run_store, run_id)}
+    with_files = {x.company_id for x in view.files(flow) if x.duplicate_of is None} if found else set()  # before the update holds a connection
 
     def apply(f: ArgusFlow) -> None:
         if f.identity_applied == run_id or f.run_id or is_starting(f):
             return
-        with_files = {x.company_id for x in view.files(f) if x.duplicate_of is None} if found else set()
         with transaction(require_dsn(view.settings)) as session:
             for i, old in enumerate(f.companies):
                 hit = found.get(old.company_id)
@@ -827,7 +827,8 @@ def edit_company(
     settings: Settings = Depends(settings_dep), edgar: EdgarDocumentSource = Depends(get_edgar_source), view: Viewer = Depends(),
 ) -> ArgusFlowView:
     """Registers the row again with the form's values and replaces it in place."""
-    _unstarted(store.get(flow_id), company_id)
+    current = _unstarted(store.get(flow_id), company_id)
+    has_files = any(x.company_id == company_id and x.duplicate_of is None for x in view.files(current))  # before the update holds a connection
     changes = req.model_dump()
     # on the app's event loop: the shared SEC source has one lock, and a loop of this thread's own could wait on it for ever
     ticker_problem = from_thread.run(ticker_ciks, [changes], edgar).get(0)
@@ -835,7 +836,6 @@ def edit_company(
     def apply(f: ArgusFlow) -> None:
         _unstarted(f, company_id)
         index = next(i for i, c in enumerate(f.companies) if c.company_id == company_id)
-        has_files = any(x.company_id == company_id and x.duplicate_of is None for x in view.files(f))
         try:
             with transaction(require_dsn(settings)) as session:
                 new = reregister(session, f, f.companies[index], changes, has_files=has_files)

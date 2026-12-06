@@ -114,7 +114,8 @@ _CHECKED: set[tuple[str, Path]] = set()  # (dsn, import_dir) pairs whose one-tim
 
 class FlowStore:
     """Draft flows as rows of `app_documents` (namespace `argus_flows`, key `flow_id`), so every API process
-    sees the same flows. Flow files left in `import_dir` by older versions are imported once per database."""
+    sees the same flows. Flow files left in `import_dir` by older versions are imported once per database (the marker
+    is per database, not per folder)."""
 
     def __init__(self, dsn: str, import_dir: Path) -> None:
         self.dsn = dsn
