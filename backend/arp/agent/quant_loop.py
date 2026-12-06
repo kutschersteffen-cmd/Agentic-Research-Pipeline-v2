@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from arp import standins
 from arp.agent import sandbox
-from arp.agent.explorations import ExplorationStore
+from arp.agent.explorations import SDK_RULES, ExplorationStore
 from arp.agent.narrative_check import unverified_numbers
 from arp.config import Settings
 from arp.core.auth import Principal
@@ -55,6 +55,8 @@ full output; the output is stored as an artifact under the `artifact_id` in that
   exploration 50; each output is at most 2 MB.
 - If a run failed, read its error and fix the code. When an artifact answers the question, `finish` with its
   `final_artifact_id` and a short `narrative`; every number in the narrative must appear in that artifact.
+
+""" + SDK_RULES + """
 
 ARP's ontology:
 """ + compact_skeleton()

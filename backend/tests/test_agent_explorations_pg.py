@@ -351,3 +351,160 @@ def test_real_model_writes_python_against_am_sdk(pg, sandbox_service, fake_llm):
     assert "```python\n" in prompt and "def resolve_entities(" in prompt and prompt.endswith("Question: corr?")
     assert "RESULT" in PYTHON_SYSTEM and "am_sdk" in PYTHON_SYSTEM
     assert sandbox_service["checked"] == ["RESULT = 2"]
+
+
+# Spec code-mode-eval, slice 2: the SDK rules in the prompt and the retry with the run's error.
+
+def _builtin_metric_lines() -> list[str]:
+    from arp.platform.semantic.metrics import BUILTIN_METRICS
+
+    return [f"- {m.field_id}: {m.name}" + (f" ({m.unit})" if m.unit else "") + f", aggregation {m.aggregation_policy.value}"
+            for m in BUILTIN_METRICS]
+
+
+def test_the_system_prompt_carries_the_sdk_rules_and_the_metric_lines():  # AC-10
+    from arp.agent.explorations import PYTHON_SYSTEM
+
+    lines = _builtin_metric_lines()
+    assert len(lines) == 21
+    assert "- holding_count: Holding count, aggregation count" in lines
+    assert "- market_value_eur: Market value (EUR), aggregation sum" in lines
+    for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}',
+                 "severity", *lines]:
+        assert want in PYTHON_SYSTEM
+    assert PYTHON_SYSTEM.index("am_sdk.<name>(...)") < PYTHON_SYSTEM.index(lines[0]) < PYTHON_SYSTEM.index("limit=5000")
+
+
+def _ask_model(fake_llm, *codes, settings=None, llm=None):
+    """run_question with a fake model that answers each of `codes` in turn; (run, llm, cost)."""
+    import asyncio
+
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
+    from arp.agent.explorations import PythonExplorationCode, run_question
+
+    llm = llm or fake_llm({"PythonExplorationCode": [PythonExplorationCode(code=c) for c in codes]})
+    settings = settings or Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
+    code, _model, cost, run = asyncio.run(run_question(settings, "q", Principal(user_id="a", name="a", role="analyst"), llm=llm))
+    return code, cost, run, llm
+
+
+def _fail_when_code_has(sandbox_service, *words):
+    """A run fails with `ValueError: <word>` when its code mentions the word, else it is done with 1."""
+    def reply(body):
+        for w in words:
+            if w in body["code"]:
+                return {"status": "failed", "result": None, "error": f"ValueError: {w}"}
+        return {"status": "done", "result": 1, "error": None}
+
+    sandbox_service["reply"] = reply
+
+
+def test_a_failed_run_is_rewritten_with_the_code_and_the_error(pg, sandbox_service, fake_llm):  # AC-15
+    _fail_when_code_has(sandbox_service, "first")
+    code, _, run, llm = _ask_model(fake_llm, "raise ValueError('first')", "RESULT = 1")
+    assert (code, run["status"]) == ("RESULT = 1", "done")
+    assert "raise ValueError('first')" in llm.prompts[1]
+    assert "Your previous code failed when it ran:\nValueError: first" in llm.prompts[1]
+    assert "failed when it ran" not in llm.prompts[0]
+
+
+def test_only_the_last_error_is_sent_and_every_call_is_priced(pg, sandbox_service, fake_llm):  # AC-15b
+    _fail_when_code_has(sandbox_service, "'a'", "'b'")
+    _, cost, run, llm = _ask_model(fake_llm, "raise ValueError('a')", "raise ValueError('b')", "RESULT = 1")
+    assert run["status"] == "done"
+    assert "ValueError: 'b'" in llm.prompts[2] and "ValueError: 'a'" not in llm.prompts[2]
+    _, one_cost, _, _ = _ask_model(fake_llm, "RESULT = 1")
+    assert cost == pytest.approx(3 * one_cost)
+
+
+def test_at_most_two_rewrites_and_the_last_failed_run_stays(pg, sandbox_service, fake_llm):
+    _fail_when_code_has(sandbox_service, "1", "2", "3")
+    code, _, run, llm = _ask_model(fake_llm, "x = 1", "x = 2", "x = 3", "RESULT = 1 # never asked")
+    assert (code, run["status"], run["error"], len(llm.calls)) == ("x = 3", "failed", "ValueError: 3", 3)
+    assert len(sandbox_service["requests"]) == 3
+
+
+def test_a_sandbox_that_does_not_answer_is_not_retried(pg, monkeypatch, fake_llm):  # AC-17
+    def refuse(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(sandbox.httpx, "AsyncClient", lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(refuse), **kw))
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert (run["status"], run["error"]) == ("failed", "sandbox at http://sandbox.test did not answer: ConnectError")
+    assert len(llm.calls) == 1
+
+
+def test_a_busy_sandbox_is_not_retried(pg, monkeypatch, fake_llm):  # AC-17b
+    busy = httpx.MockTransport(lambda request: httpx.Response(429, json={"detail": "busy"}))
+    monkeypatch.setattr(sandbox.httpx, "AsyncClient", lambda **kw: REAL_CLIENT(transport=busy, **kw))
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert run["status"] == "failed" and run["error"].startswith("sandbox at http://sandbox.test is busy")
+    assert len(llm.calls) == 1
+
+
+def test_a_breach_is_not_retried(pg, sandbox_service, fake_llm):  # AC-17c
+    sandbox_service["reply"] = lambda body: {"status": "failed", "result": None, "error": "operation not allowed",
+                                             "breach": "operation not allowed"}
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert run["status"] == "failed" and len(llm.calls) == 1
+
+
+def test_a_timeout_is_not_retried(pg, sandbox_service, fake_llm):
+    sandbox_service["reply"] = lambda body: {"status": "timeout", "result": None, "error": "execution exceeded 60 s"}
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert run["status"] == "timeout" and len(llm.calls) == 1
+
+
+def test_a_rewrite_that_does_not_parse_keeps_the_failed_run(pg, sandbox_service, fake_llm):  # AC-17d
+    _fail_when_code_has(sandbox_service, "x")
+    sandbox_service["check"] = _parse_check
+    code, _, run, llm = _ask_model(fake_llm, "raise ValueError('x')", "RESULT = (", "RESULT = 1")
+    assert (code, run["status"], run["error"].startswith("ValueError: ")) == ("raise ValueError('x')", "failed", True)
+    assert len(llm.calls) == 2 and len(sandbox_service["requests"]) == 1
+
+
+@pytest.mark.parametrize("error", [httpx.ReadTimeout("slow"), RuntimeError("down")])  # AC-17i, AC-17e
+def test_a_rewrite_whose_model_call_raises_keeps_the_failed_run(pg, sandbox_service, fake_llm, error):
+    from arp.agent.explorations import PythonExplorationCode
+
+    _fail_when_code_has(sandbox_service, "first")
+
+    class Llm:
+        calls = 0
+
+        async def complete_structured(self, *, system, prompt, output_model, **kw):
+            from arp.platform.llm.base import LLMUsage
+
+            self.calls += 1
+            if self.calls > 1:
+                raise error
+            return PythonExplorationCode(code="raise ValueError('first')"), LLMUsage(input_tokens=1, output_tokens=1, provider="fake")
+
+    _, _, run, llm = _ask_model(fake_llm, llm=Llm())
+    assert (run["status"], run["error"]) == ("failed", "ValueError: first") and llm.calls == 2
+
+
+def test_two_parse_failures_end_the_question_without_a_run(sandbox_service, fake_llm):  # AC-17f
+    sandbox_service["check"] = _parse_check
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = (", "RESULT = (", "RESULT = 1")
+    assert run["status"] == "failed" and run["error"].startswith("code does not parse")
+    assert len(llm.calls) == 2 and sandbox_service["requests"] == []
+
+
+@pytest.mark.parametrize("error", ["capability call limit 50 exceeded",  # AC-17g
+                                   "ToolError: tp_* metrics need company_ids (line 3)",  # AC-17h
+                                   "code exceeds 500 lines"])
+def test_run_errors_the_model_can_fix_are_retried(pg, sandbox_service, fake_llm, error):
+    sandbox_service["reply"] = lambda body: ({"status": "done", "result": 1, "error": None} if "good" in body["code"]
+                                             else {"status": "failed", "result": None, "error": error, "breach": None})
+    _, _, run, llm = _ask_model(fake_llm, "bad", "good")
+    assert (run["status"], run["result"], len(llm.calls)) == ("done", 1, 2)
+
+
+def test_stand_in_entry_n_answers_the_nth_model_call(client, standins, sandbox_service):
+    sandbox_service["reply"] = lambda body: ({"status": "done", "result": 7, "error": None} if body["code"] == "RESULT = 7"
+                                             else {"status": "failed", "result": None, "error": "ValueError: boom"})
+    sandbox_service["check"] = _parse_check
+    body = _explore(client, standins, "qn", "RESULT = (", "raise ValueError('boom')", "RESULT = 7").json()
+    assert (body["status"], body["result"], body["code"]) == ("done", 7, "RESULT = 7")
+    assert [s["code"] for _, s in sandbox_service["requests"]] == ["raise ValueError('boom')", "RESULT = 7"]
