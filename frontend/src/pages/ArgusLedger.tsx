@@ -146,11 +146,9 @@ function LedgerRuns({ ledger }: { ledger: Ledger }) {
   );
 }
 
-const KPI_GAP = "—";
-
 /** Approved values, Runs and Last run, as the ledger serves them. */
 function LedgerKpis({ ledger }: { ledger: Ledger }) {
-  const cells = [["Approved values", String(ledger.rows.length)], ["Runs", String(ledger.runs.length)], ["Last run", ledger.runs[0]?.date ?? KPI_GAP]];
+  const cells = [["Approved values", String(ledger.rows.length)], ["Runs", String(ledger.runs.length)], ["Last run", ledger.runs[0]?.date ?? "—"]];
   return (
     <div className="argus-ledger-kpis">
       {cells.map(([name, value]) => (
@@ -171,6 +169,7 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
   const [startError, setStartError] = useState<string | null>(null);
   const [tab, setTab] = useState<"values" | "runs">("values");
   const me = useMe();
+  const canEdit = !!me && me.role !== "viewer";
   // the chart shows the picked field, else the first with numbers in two years; the Ask suggestion is about it
   const chartField = ledger ? (ledger.rows.find((r) => r.field === picked) ?? ledger.rows.find((r) => series(r, ledgerYears(ledger))))?.field ?? null : null;
 
@@ -188,7 +187,6 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
     return () => { live = false; };
   }, [companyId]);
 
-  const name = ledger ? ledger.name : null;
   const startExtraction = () => {
     if (!ledger) return;
     const { name, ticker, isin, lei, cik } = ledger;
@@ -200,18 +198,18 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
     <div className="page hub argus-ledger">
       <header className="wk-head">
         <div className="wk-head-crumb">
-          Company ledger {name && <><span>/</span> <span>{name}</span></>}
+          Company ledger {ledger && <><span>/</span> <span>{ledger.name}</span></>}
           <CompanySwitch />
         </div>
         <div className="argus-ledger-title">
           <div>
-            <h1>{name ?? (companyId ? "Company ledger" : "Choose a company")}</h1>
+            <h1>{ledger?.name ?? (companyId ? "Company ledger" : "Choose a company")}</h1>
             {ledger && <p className="mono argus-ledger-meta">{metaLine(ledger)}</p>}
           </div>
           {ledger && (
             <div className="argus-ledger-actions">
               <button type="button" className="secondary" onClick={() => download(ledger)}>Download CSV</button>
-              {me && me.role !== "viewer" && <button type="button" onClick={startExtraction}>New extraction for {ledger.name}</button>}
+              {canEdit && <button type="button" onClick={startExtraction}>New extraction for {ledger.name}</button>}
             </div>
           )}
         </div>
@@ -233,7 +231,7 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
               <LedgerTable ledger={ledger} picked={picked} onPick={setPicked} />
               <div className="argus-ledger-side">
                 <LedgerChart ledger={ledger} field={chartField} />
-                <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} context={{ workspace: "argus", company_id: companyId }} />
+                <PinnedAsk about={ledger.name} canAsk={canEdit} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} context={{ workspace: "argus", company_id: companyId }} />
               </div>
             </div>
           )}
