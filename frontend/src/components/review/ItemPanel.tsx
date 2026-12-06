@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { aroundQuote, passageLines, type ReviewRow } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext } from "../../types";
@@ -12,6 +12,13 @@ function SourcePane({ ctx }: { ctx: ItemContext }) {
   const [zoom, setZoom] = useState(ZOOM.start);
   const line = lines[at];
   const [before, after] = line ? aroundQuote(line.evidence) : ["", ""];
+  // A page is longer than the pane: scroll the marked quote into view, a third from the top.
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = page.current;
+    const mark = box?.querySelector<HTMLElement>(".rv-mark");
+    if (box && mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
+  }, [at, zoom]);
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar">
@@ -23,7 +30,7 @@ function SourcePane({ ctx }: { ctx: ItemContext }) {
         <span aria-live="polite">{zoom} %</span>
         <button type="button" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.step)}>+</button>
       </div>
-      <div className="rv-page" style={{ fontSize: `${zoom}%` }}>
+      <div ref={page} className="rv-page" style={{ fontSize: `${zoom}%` }}>
         {line ? (
           <p>
             {before}
