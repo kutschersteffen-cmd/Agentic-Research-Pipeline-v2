@@ -5202,6 +5202,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/search-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Sections
+         * @description Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,
+         *     optional company and document-type filters; each hit is a chunk with its section heading and page.
+         */
+        post: operations["search_sections"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/stewardship": {
         parameters: {
             query?: never;
@@ -5275,8 +5296,9 @@ export interface paths {
         put?: never;
         /**
          * Traverse Relations
-         * @description Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an
-         *     unconfigured store answers `available: false` with its `unavailable_reason`.
+         * @description Multi-hop typed traversal (`depth <= 3`) over the company relations `SUPPLIES_TO`, `PPA_SUPPLIES_TO` and
+         *     `PARENT_OF` and optional EXIOBASE `FLOWS_TO`; an unconfigured store answers `available: false` with its
+         *     `unavailable_reason`.
          */
         post: operations["traverse_relations"];
         delete?: never;
@@ -15893,7 +15915,7 @@ export interface components {
          * RelationKind
          * @enum {string}
          */
-        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON";
+        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON";
         /** RelationResult */
         RelationResult: {
             /** Available */
@@ -17224,6 +17246,65 @@ export interface components {
          * @enum {string}
          */
         SearchResultType: "company" | "document" | "taxonomy";
+        /** SearchSectionsRequest */
+        SearchSectionsRequest: {
+            /**
+             * Company Ids
+             * @description Company UUIDs or typed ids (ISIN:...); null or [] = all.
+             */
+            company_ids?: string[] | null;
+            /**
+             * Doc Types
+             * @description Only these document types; null or [] = all.
+             */
+            doc_types?: components["schemas"]["DocType"][] | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+            /**
+             * Query
+             * @description Web-search syntax: quotes, OR, -word.
+             */
+            query: string;
+        };
+        /** SearchSectionsResponse */
+        SearchSectionsResponse: {
+            /** Hits */
+            hits: components["schemas"]["SectionHit"][];
+            /**
+             * Unmapped Ids
+             * @description Requested company ids that name no company; they match nothing.
+             */
+            unmapped_ids: string[];
+        };
+        /** SectionHit */
+        SectionHit: {
+            /** Chunk Id */
+            chunk_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Doc Type */
+            doc_type: string;
+            /** Heading */
+            heading: string;
+            /** Heading Path */
+            heading_path: string[];
+            /** Page */
+            page: number;
+            /** Rank */
+            rank: number;
+            /** Section Id */
+            section_id: string;
+            /**
+             * Text
+             * @description The chunk, not the whole section.
+             */
+            text: string;
+        };
         /**
          * SectionLayoutHint
          * @enum {string}
@@ -29669,6 +29750,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchMetricsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_sections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchSectionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSectionsResponse"];
                 };
             };
             /** @description Validation Error */
