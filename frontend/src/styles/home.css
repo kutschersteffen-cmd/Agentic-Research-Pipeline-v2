@@ -20,8 +20,9 @@
 .home .error-text { margin: 12px 0 0; }
 
 .home-body { display: flex; flex-direction: column; gap: 32px; margin-top: 16px; min-width: 0; }
-.home h2 { margin: 0 0 14px; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
-.home h2 span { margin-left: 8px; color: var(--arp-ink2); font-size: 14px; font-weight: 400; }
+.home-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 14px; }
+.home-title h2 { margin: 0; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
+.home-title p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
 
 /* The workspaces band */
 .home-band { padding: 22px 22px 24px; border-radius: 12px; background: var(--arp-wash); min-width: 0; }
@@ -68,7 +69,8 @@
   .home-head { margin-top: 0; }
   .home-crumb { display: none; }
   .home-head h1 { font-size: 32px; }
-  .home h2 span { display: block; margin: 4px 0 0; }
+  .home-title { display: block; }
+  .home-title p { margin-top: 4px; }
   .home-lead-row { display: block; }
   .home-actions { margin-top: 16px; }
   .home-button { flex: 1; height: 44px; }

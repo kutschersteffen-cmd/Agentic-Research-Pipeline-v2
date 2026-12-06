@@ -103,9 +103,10 @@ export function HomePage() {
 
       <div className="home-body">
         <section className="home-band" aria-labelledby="home-ws-title">
-          <h2 id="home-ws-title">
-            Workspaces <span>Each runs its own processes. Amber means a person must act.</span>
-          </h2>
+          <div className="home-title">
+            <h2 id="home-ws-title">Workspaces</h2>
+            <p>Each runs its own processes. Amber means a person must act.</p>
+          </div>
           <div className="home-cards">
             {ORDERED_WORKSPACES.map((w) => {
               const tone = runs ? cardView(w, runs, flow, opened).status.tone : null;
@@ -129,9 +130,10 @@ export function HomePage() {
         </section>
 
         <section className="home-needs" aria-labelledby="home-needs-title">
-          <h2 id="home-needs-title">
-            Needs you first <span>Oldest first, across all workspaces.</span>
-          </h2>
+          <div className="home-title">
+            <h2 id="home-needs-title">Needs you first</h2>
+            <p>Oldest first, across all workspaces.</p>
+          </div>
           <div className="home-pills">
             <button type="button" className="home-chip" aria-pressed={filter === null} onClick={() => setFilter(null)}>
               All <span>{items.length}</span>
