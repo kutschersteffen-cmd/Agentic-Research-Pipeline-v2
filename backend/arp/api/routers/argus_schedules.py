@@ -4,9 +4,10 @@ starts the run when it is due (`arp.argus.scheduled_runs`)."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, field_validator
+from pydantic import AfterValidator, BaseModel
 
 from arp.api.auth import Principal, require_role
 from arp.api.deps import settings_dep
@@ -21,29 +22,21 @@ from arp.schemas.common import new_id
 
 router = APIRouter(prefix="/api/argus/schedules", tags=["argus schedules"])
 
+ScheduleStr = Annotated[str, AfterValidator(check_schedule)]
+
 
 class ScheduleCreate(BaseModel):
     name: str
     start_request: StartRequest
-    schedule: str
+    schedule: ScheduleStr
     enabled: bool = True
-
-    @field_validator("schedule")
-    @classmethod
-    def _valid_schedule(cls, v: str) -> str:
-        return check_schedule(v)
 
 
 class SchedulePatch(BaseModel):
     name: str | None = None
     start_request: StartRequest | None = None
-    schedule: str | None = None
+    schedule: ScheduleStr | None = None
     enabled: bool | None = None
-
-    @field_validator("schedule")
-    @classmethod
-    def _valid_schedule(cls, v: str | None) -> str | None:
-        return v if v is None else check_schedule(v)
 
 
 class Schedule(BaseModel):
@@ -66,7 +59,7 @@ def _resolved(req: StartRequest, settings: Settings) -> dict:
 
 
 def _row(s, schedule_id: str) -> ScheduledRun:
-    row = schedule_store.get_schedule(s, schedule_id)
+    row = s.get(ScheduledRun, schedule_id)
     if row is None:
         raise HTTPException(404, "Schedule not found")
     return row

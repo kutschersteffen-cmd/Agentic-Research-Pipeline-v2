@@ -44,8 +44,9 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
     )
     JobManager(run_store).set_started_by(run_id, f"schedule:{schedule.schedule_id}", schedule.name)
     run_dir = run_store.run_dir(run_id)
-    (run_dir / "step_settings.json").write_text(StepSettings.effective(settings).model_dump_json())
-    saved = req.model_copy(update={"step_settings": StepSettings.effective(settings)})
+    effective = StepSettings.effective(settings)
+    (run_dir / "step_settings.json").write_text(effective.model_dump_json())
+    saved = req.model_copy(update={"step_settings": effective})
     (run_dir / "start_request.json").write_text(saved.model_dump_json())
 
     async def job() -> None:

@@ -5,17 +5,15 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from arp.db.trace_models import ScheduledRun
 
 
 def list_schedules(s: Session) -> list[ScheduledRun]:
-    return list(s.scalars(select(ScheduledRun).order_by(ScheduledRun.name, ScheduledRun.schedule_id)))
-
-
-def get_schedule(s: Session, schedule_id: str) -> ScheduledRun | None:
-    return s.get(ScheduledRun, schedule_id)
+    """Without `start_request`: the list does not show it, and it holds the whole resolved company list."""
+    query = select(ScheduledRun).options(defer(ScheduledRun.start_request)).order_by(ScheduledRun.name, ScheduledRun.schedule_id)
+    return list(s.scalars(query))
 
 
 def due_schedules(s: Session, now: datetime) -> list[ScheduledRun]:
