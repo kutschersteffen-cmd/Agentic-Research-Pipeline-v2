@@ -302,6 +302,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Agent Turn
+         * @description Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
+         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.
+         */
+        post: operations["post_agent_turn_api_agent_turns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns/{turn_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agent Turn */
+        get: operations["get_agent_turn_api_agent_turns__turn_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows": {
         parameters: {
             query?: never;
@@ -988,7 +1026,7 @@ export interface paths {
         };
         /**
          * List Capabilities
-         * @description Sandbox lane first, then plan lane, each sorted by id; `input_schema` is the input model's JSON schema.
+         * @description Sandbox lane first, then plan lane, then router lane, each sorted by id; `input_schema` is the input model's JSON schema.
          */
         get: operations["list_capabilities_api_capabilities_get"];
         put?: never;
@@ -8665,6 +8703,59 @@ export interface components {
             /** Thread Id */
             thread_id?: string | null;
         };
+        /** AgentTurn */
+        AgentTurn: {
+            /** Capability */
+            capability: string | null;
+            /** Desk Chat Id */
+            desk_chat_id?: number | null;
+            /** Desk Turn Id */
+            desk_turn_id?: number | null;
+            /** Error */
+            error?: string | null;
+            /** Exploration Id */
+            exploration_id?: string | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Question */
+            question: string;
+            /** Reason */
+            reason: string;
+            /** Refine Turn Id */
+            refine_turn_id?: number | null;
+            /** Result */
+            result?: unknown;
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "read" | "code" | "documents" | "plan" | "edit";
+            /** Standalone Question */
+            standalone_question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "running" | "draft" | "failed";
+            /** Thread Id */
+            thread_id: string;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /** AgentTurnRequest */
+        AgentTurnRequest: {
+            context: components["schemas"]["TurnContext"];
+            /** Question */
+            question: string;
+            /** Thread Id */
+            thread_id?: string | null;
+            /**
+             * Trust Floor
+             * @default accepted
+             * @enum {string}
+             */
+            trust_floor: "published" | "accepted" | "include_unreviewed" | "include_proxies" | "include_simulated";
+        };
         /** AggregateGroup */
         AggregateGroup: {
             /** Key */
@@ -10033,7 +10124,7 @@ export interface components {
              * Lane
              * @enum {string}
              */
-            lane: "plan" | "sandbox";
+            lane: "sandbox" | "plan" | "router";
             /** Summary */
             summary: string;
         };
@@ -18522,6 +18613,34 @@ export interface components {
             /** Turn Index */
             turn_index: number;
         };
+        /**
+         * TurnContext
+         * @description What the person is looking at; ids are passed on as given, in the id space the screen uses.
+         */
+        TurnContext: {
+            /** Company Id */
+            company_id?: string | null;
+            document?: components["schemas"]["TurnDocument"] | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Taxonomy Id */
+            taxonomy_id?: string | null;
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "home" | "argus" | "rd_lab" | "transition" | "stewardiq" | "data_hub";
+        };
+        /** TurnDocument */
+        TurnDocument: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deck" | "rfp" | "storyline";
+        };
         /** UncoveredSector */
         UncoveredSector: {
             /** Nace2 Codes */
@@ -20118,6 +20237,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresentationSources"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_agent_turn_api_agent_turns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agent_turn_api_agent_turns__turn_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"];
                 };
             };
             /** @description Validation Error */

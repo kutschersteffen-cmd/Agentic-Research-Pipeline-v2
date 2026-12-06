@@ -20,9 +20,10 @@ def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
     resp = TestClient(app).get("/api/capabilities")
     assert resp.status_code == 200
     body = resp.json()
-    assert [c["id"] for c in body] == SANDBOX + PLAN
+    assert [c["id"] for c in body] == SANDBOX + PLAN + ["query_transition_plan"]  # agent-turn-router AC-1
     assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:10])
-    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[10:])
+    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[10:16])
+    assert body[16]["lane"] == "router"
     ext = next(c for c in body if c["id"] == "extraction")
     assert ext["input_schema"]["required"] == ["universe_run_id", "schema_id"]
     facts = next(c for c in body if c["id"] == "query_facts")
