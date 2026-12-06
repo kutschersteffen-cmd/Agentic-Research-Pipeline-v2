@@ -120,7 +120,7 @@ def test_workspace_row_on_argus(page):
     got = [(links.nth(i).inner_text().strip(), links.nth(i).get_attribute("href")) for i in range(links.count())]
     # Argus target state: the row is the Argus tab row.
     assert got == [("Overview", "#/argus"), ("New extraction", "#/argus/new"), ("Research Desk", "#/argus/desk"),
-                   ("Company ledger", "#/argus/ledger"), ("Walkthrough", "#/argusWalkthrough"), ("Extraction settings", "#/argus/settings")]
+                   ("Company ledger", "#/argus/ledger"), ("Ratings", "#/argus/ratings"), ("Walkthrough", "#/argusWalkthrough"), ("Extraction settings", "#/argus/settings")]
     assert links.nth(0).get_attribute("aria-current") == "page"
 
 
