@@ -40,6 +40,7 @@ class FunnelQuery:
 def funnel_query(
     theme: ThemeDefinition | None, activity: ActivityDefinition, schema: DataPointSchema | None = None,
 ) -> FunnelQuery:
+    # deferred: taxonomy_schema imports the storage layer
     from arp.research.taxonomy_schema import activity_fields, schema_fields_for_activity
 
     fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None

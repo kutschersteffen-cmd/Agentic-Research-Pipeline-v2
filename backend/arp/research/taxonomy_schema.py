@@ -139,9 +139,8 @@ def activity_fields(activity: ActivityDefinition, taxonomy_id: str, version: int
 
 
 def schema_fields_for_activity(schema: DataPointSchema, activity_id: str) -> list[FieldDefinition]:
-    """The named fields for this activity, taken from the saved schema body."""
+    """The four percentage fields of this activity, taken from the saved schema body (what `activity_fields` builds)."""
     identifiers = {field_id_for(schema, activity_id, metric) for metric in METRICS}
-    identifiers.update(f"{_taxonomy_id(schema)}_{activity_id}_{key}" for key in EVIDENCE_KEYS)
     return [field for field in schema.fields if field.field_id in identifiers]
 
 
@@ -176,7 +175,8 @@ def released_run_schema(
     store: TaxonomyStore, registry: SchemaRegistry, taxonomy_id: str, version: int | None,
     *, schema_version: int | None = None,
 ) -> tuple[Taxonomy, DataPointSchema]:
-    """Resolve the ratified taxonomy and released schema version for a theme run."""
+    """The one gate every theme run passes: a ratified taxonomy version and a released version of its generated
+    schema, `schema_version` or else the latest. Returns that taxonomy version and that schema."""
     taxonomy = store.get(taxonomy_id, version)
     if taxonomy is None:
         raise ThemeRunRefused(404, f"Taxonomy not found: {taxonomy_id}")
@@ -186,7 +186,7 @@ def released_run_schema(
         )
     schema_id = schema_id_for(taxonomy_id, taxonomy.version)
     try:
-        schema = registry.get(schema_id, schema_version) if schema_version is not None else registry.get(schema_id)
+        schema = registry.get(schema_id, schema_version)
     except KeyError:
         schema = None
     if schema is None or not schema.release_flag:

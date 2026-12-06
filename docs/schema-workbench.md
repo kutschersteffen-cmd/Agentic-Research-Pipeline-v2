@@ -1,24 +1,20 @@
 # Schema Workbench
 
-Der Schema Workbench verwaltet die Felddefinitionen, die R&D Lab und Argus verwenden. Für eine ratifizierte Taxonomie erzeugt ARP die Startfelder pro Aktivität. Analysten prüfen und bearbeiten diese Felder in der Taxonomie-Bibliothek. Argus verwendet denselben Feldeditor für eigene Extraktionsschemata.
+The Schema Workbench edits the field definitions that R&D Lab and Argus use. For a ratified taxonomy, ARP generates the starting fields per activity. Analysts review and edit them in the taxonomy library; Argus uses the same field editor for its own extraction schemas.
 
-## Ein Feld definieren
+## Defining a field
 
-| Einstellung | Zweck |
+| Setting | Purpose |
 |---|---|
-| Bedeutung, Datentyp und Einheit | Legen fest, welcher Wert gemeint ist und wie er dargestellt wird. |
-| Extraktionsanweisung und Suchbegriffe | Beschreiben zulässige Belege sowie Formulierungen, die in Berichten auf das Feld hinweisen. |
-| Dokumenttypen, Abschnitte und Fallback | Bestimmen, wo Argus zuerst sucht und ob die Suche bei fehlenden bevorzugten Quellen ausgeweitet werden darf. |
-| Prüfregeln und Beleg | Werte und Zitate durchlaufen die vorhandenen Typ-, Plausibilitäts- und Quellenprüfungen. |
+| Meaning, data type, unit | What value is meant and how it is shown. |
+| Extraction instructions, search terms | What counts as evidence, and the wording that points to the field in reports. |
+| Document types, sections, fallback | Where Argus looks first, and whether it may widen the search when a preferred source is missing. |
+| Checks and evidence | Values and quotes pass the existing type, plausibility and source checks. |
 
-Ein Beispiel für **Energy Value Chain & Electrification** ist der Anteil des Konzernumsatzes aus Ladetechnik für Elektrofahrzeuge. Der Nenner ist der Konzernumsatz derselben Periode. Die bevorzugte Quelle ist der 10-K und dort die Segmentberichterstattung. „EV charging revenue“ und „charging equipment sales“ sind Suchbegriffe. Die Definition verlangt einen ausdrücklich ausgewiesenen Anteil mit Beleg. Eine Beteiligung am Geschäft und ein offengelegter Umsatzanteil sind getrennte Befunde.
+## From draft to run
 
-## Vom Entwurf zum Lauf
-
-1. In der Taxonomie-Bibliothek die ratifizierte Version öffnen und den **Schema Workbench** aufrufen. Das Feld auswählen, Bedeutung, Suchbegriffe und Quellen bearbeiten und als neue Revision speichern.
-2. Mit **Try in Argus** einen Extraktionsentwurf mit dieser Schema-Version öffnen und an einer Firma testen. Ein Approver kann anschließend die Version freigeben. Die bereits freigegebene Revision bleibt im Theme Builder verfügbar, während die neue bearbeitet wird.
-3. R&D Lab speichert die genaue Schema-ID und Version beim Start. Der Funnel nimmt die Suchbegriffe und Feldnamen aus den Feldern der jeweiligen Aktivität dieser Version. Die Taxonomie liefert die Aktivitätsdefinitionen.
-4. Die gewünschten Firmen aus der Ergebnisansicht als Universum speichern und über **Argus →** weitergeben. Argus übernimmt die freigegebene Schema-Referenz des Quelllaufs. In Argus kann der Analyst die Quellen für die Firmen prüfen und den Extraktionslauf starten.
-5. Argus verwendet die Feldvorgaben für die Suche in Dokumenten und Abschnitten. Der Lauf speichert den genauen Schema-Stand. Quellbelege bleiben mit ihren Dokument- und Textpositionen nachvollziehbar.
-
-Die Modellwahl gehört zum Such- und Laufprofil. Das gemeinsame Profil verwendet Volltext und MiniLM für die erste Suche und kann BGE für die spätere Auswahl der Belegpassagen einsetzen. Felddefinitionen bleiben bei einem Wechsel der Suchkomponenten wiederverwendbar.
+1. In the taxonomy library open the ratified version, open **Schema Workbench**, edit a field and save it as a new draft version. A save made from an older version is refused with a conflict message.
+2. **Try in Argus** opens an extraction with that exact schema version for a test on one company. An approver can then release the version; the released version stays available in Theme Builder while the next one is edited.
+3. A theme run stores the exact schema version it started with. With the funnel on, the funnel takes its search terms and field names from that version's activity fields; with the funnel off, evidence search keeps the activity's seed keywords.
+4. Save companies from the results as a universe and send them to Argus with **Argus →**. Argus starts with the schema version of the source run.
+5. The run stores the exact schema version it used.
