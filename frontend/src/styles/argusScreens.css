@@ -1,0 +1,81 @@
+/* The Argus screens in the Linear look (spec app-layout-linear): Monitor, Inspector, the setup chain, Overview.
+   Colours come from the --arp-* palette only. */
+.scr { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* The head spans the page, over the page's own padding, like .wk-head. */
+.scr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; padding: 0 var(--pad-x); border-bottom: 1px solid var(--arp-line); }
+.scr-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; color: var(--arp-ink); font-size: 16px; font-weight: 500; line-height: 1.3; }
+.scr-crumb > span { color: var(--arp-ink3); }
+.scr-run { color: var(--arp-teal); }
+.scr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.scr-actions .button-link, .scr-actions button { margin: 0; padding: 5px 12px; font-size: 14px; }
+button.scr-stop { color: var(--arp-red); border-color: var(--arp-red); }
+.scr-empty { margin: 24px 0; color: var(--arp-ink2); }
+.mono { font-family: var(--font-mono); }
+
+/* A table with a fixed height that scrolls inside: thin scrollbar, thumb --arp-segEdge, no track. */
+.scr-table { min-height: 120px; max-height: clamp(220px, 48vh, 560px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.scr-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.scr-table th, .scr-table td { padding: 0 8px; text-align: left; color: var(--arp-ink2); }
+.scr-table thead th { position: sticky; top: 0; z-index: 1; height: 36px; background: var(--arp-ground); color: var(--arp-ink3); font-weight: 400; font-size: 13px; }
+.scr-table tbody tr { height: 44px; border-top: 1px solid var(--arp-line); cursor: pointer; }
+.scr-table tbody tr:hover { background: var(--arp-hover); }
+.scr-table tbody tr.on { background: var(--arp-sel); }
+.scr-table tbody th { color: var(--arp-ink); font-weight: 400; }
+
+/* Monitor */
+.mon-kpis { display: flex; flex-wrap: wrap; align-items: center; border-block: 1px solid var(--arp-line); }
+.mon-kpi { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 20px; border-left: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
+.mon-kpi:first-child { padding-left: 0; border-left: 0; }
+.mon-kpi b { color: var(--arp-ink); font: 500 15px var(--font-mono); }
+.mon-kpi b.mon-red { color: var(--arp-red); }
+.mon-kpi b.mon-amber { color: var(--arp-amber); }
+.mon-elapsed { margin-left: auto; color: var(--arp-ink3); font: 13px var(--font-mono); }
+.mon-bar { display: inline-flex; gap: 2px; }
+.mon-bar i { width: 10px; height: 10px; background: var(--arp-segEdge); opacity: 0.45; }
+.mon-bar i.on { background: var(--arp-teal); opacity: 1; }
+.mon-company { margin: 8px 0 0; color: var(--arp-ink); font-size: 16px; font-weight: 500; }
+.mon-company span { color: var(--arp-ink3); font-weight: 400; }
+.mon-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.mon-stage { display: flex; flex-direction: column; gap: 6px; min-height: 118px; padding: 14px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-card); box-shadow: var(--arp-shadow); }
+.mon-stage p { margin: 0; }
+.mon-stage-top { display: flex; justify-content: space-between; color: var(--arp-ink); }
+.mon-stage-top span { color: var(--arp-ink3); font-size: 13px; }
+.mon-stage-status { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.mon-stage-status i { width: 7px; height: 7px; background: var(--arp-segLine); }
+.mon-stage-line { color: var(--arp-ink2); font-size: 14px; }
+.mon-done .mon-stage-status { color: var(--arp-green); }
+.mon-done .mon-stage-status i { background: var(--arp-green); }
+.mon-running .mon-stage-status { color: var(--arp-run); }
+.mon-running .mon-stage-status i { background: var(--arp-run); }
+.mon-failed { border-color: var(--arp-red); }
+.mon-failed .mon-stage-status { color: var(--arp-red); }
+.mon-failed .mon-stage-status i { background: var(--arp-red); }
+.mon-stage button { align-self: flex-start; margin: 0; padding: 4px 10px; font-size: 13px; }
+.mon-attempt { margin: 0; color: var(--arp-ink3); font-size: 13px; }
+.mon-glyph { font-size: 14px; }
+.mon-g-done { color: var(--arp-green); }
+.mon-g-running { color: var(--arp-run); }
+.mon-g-failed { color: var(--arp-red); }
+.mon-g-skipped, .mon-g-not_reached { color: var(--arp-ink3); }
+.mon-word { font-size: 13px; }
+.mon-w-failed { color: var(--arp-red); }
+.mon-w-running { color: var(--arp-run); }
+.mon-w-completed { color: var(--arp-green); }
+.mon-w-queued { color: var(--arp-ink3); }
+.mon-pct { font: 13px var(--font-mono); white-space: nowrap; }
+.mon-pct .mon-bar { margin-right: 8px; }
+.mon-need { text-align: right; }
+.mon-need a, .mon-need button { margin: 0; padding: 0; line-height: 1.2; color: var(--arp-amber); font-size: 14px; vertical-align: baseline; }
+.mon-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--arp-ink3); font-size: 13px; }
+
+@media (max-width: 1279px) { .mon-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .scr-head { flex-wrap: wrap; padding-block: 8px; }
+  .scr-crumb { flex: 1 1 100%; }
+  .scr-actions { margin-left: 0; width: 100%; }
+  .scr-actions .button-link, .scr-actions button { min-height: 44px; display: inline-flex; align-items: center; }
+  .mon-stages { grid-template-columns: minmax(0, 1fr); }
+  .mon-kpi { padding: 8px 0; border-left: 0; width: 100%; }
+  .mon-elapsed { margin-left: 0; }
+  .scr-table th, .scr-table td { white-space: nowrap; }
+}
