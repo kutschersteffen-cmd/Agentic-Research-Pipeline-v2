@@ -111,6 +111,11 @@ const letterIndex = (scale: Scale, letter: string | null | undefined): number =>
 // ---- structure edits ----
 
 export type Target = { theme: [number, number] } | { newTheme: number } | { newPillar: true };
+const nextName = (prefix: string, taken: string[]) => {
+  let n = taken.length + 1;
+  while (taken.includes(`${prefix} ${n}`)) n++;
+  return `${prefix} ${n}`;
+};
 const nextId = (prefix: string, taken: string[]) => {
   let n = taken.length + 1;
   while (taken.includes(`${prefix}${n}`)) n++;
@@ -148,11 +153,11 @@ function placeMetric(d: Draft, metric: Metric, to: Target): Draft {
   else if ("newTheme" in to) {
     const p = next.pillars[to.newTheme];
     const weight = p.themes.length ? take(p.themes, 25) : 100;
-    p.themes.push({ id: nextId("T", next.pillars.flatMap((x) => x.themes.map((t) => t.id))), name: "New theme", weight, combine: "weighted", metrics: [metric] });
+    p.themes.push({ id: nextId("T", next.pillars.flatMap((x) => x.themes.map((t) => t.id))), name: nextName("Theme", next.pillars.flatMap((x) => x.themes.map((t) => t.name))), weight, combine: "weighted", metrics: [metric] });
   } else {
     const weight = next.pillars.length ? take(next.pillars, 20) : 100;
-    next.pillars.push({ id: nextId("P", next.pillars.map((x) => x.id)), name: "New pillar", weight, combine: "weighted",
-      themes: [{ id: nextId("T", next.pillars.flatMap((x) => x.themes.map((t) => t.id))), name: "New theme", weight: 100, combine: "weighted", metrics: [metric] }] });
+    next.pillars.push({ id: nextId("P", next.pillars.map((x) => x.id)), name: nextName("Pillar", next.pillars.map((x) => x.name)), weight, combine: "weighted",
+      themes: [{ id: nextId("T", next.pillars.flatMap((x) => x.themes.map((t) => t.id))), name: nextName("Theme", next.pillars.flatMap((x) => x.themes.map((t) => t.name))), weight: 100, combine: "weighted", metrics: [metric] }] });
   }
   return next;
 }
@@ -295,7 +300,10 @@ export function movedBetween(scale: Scale, before: PreviewResult | null, after: 
   });
 }
 
-/** Companies for which rule number `i` (from 0) changed the letter. */
+/** The rule's number among the complete rules (the only ones the preview gets), or null while it is incomplete. */
+export const completeIndex = (rules: RuleBlock[], i: number): number | null => (ruleComplete(rules[i]) ? rules.slice(0, i).filter(ruleComplete).length : null);
+
+/** Companies for which rule number `i` (from 0, among the complete rules) changed the letter. */
 export const hitsOf = (result: PreviewResult | null, i: number): number =>
   result ? result.companies.filter((c) => c.rules_applied.some((r) => r.rule === i + 1)).length : 0;
 
@@ -309,11 +317,13 @@ let pendingName = "";
 export const setPendingRatingName = (name: string): void => { pendingName = name; };
 export const pendingRatingName = (): string => pendingName || "Untitled rating";
 
-/** The colour of a letter: the best third of the scale is green, the middle yellow, the rest red. */
-export function tier(scale: Scale, letter: string | null | undefined): "high" | "mid" | "low" | "none" {
+/** The fill of a letter: red at the bottom of the scale through yellow to green at the top, one step per letter. */
+export function letterFill(scale: Scale, letter: string | null | undefined): string | undefined {
   const i = letterIndex(scale, letter);
-  if (i < 0) return "none";
-  const f = scale.bands.length > 1 ? i / (scale.bands.length - 1) : 0;
-  return f < 0.34 ? "high" : f < 0.67 ? "mid" : "low";
+  if (i < 0) return undefined;
+  const best = scale.bands.length > 1 ? 1 - i / (scale.bands.length - 1) : 1;
+  return best >= 0.5
+    ? `color-mix(in oklab, var(--high-fill) ${Math.round((best - 0.5) * 200)}%, var(--mid-fill))`
+    : `color-mix(in oklab, var(--mid-fill) ${Math.round(best * 200)}%, var(--low-fill))`;
 }
 

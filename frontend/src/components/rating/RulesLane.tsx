@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { hitsOf, newRule, ruleComplete, withField, type Op, type PreviewResult, type RatingField, type RuleBlock } from "../../lib/ratingBoard";
+import { completeIndex, hitsOf, newRule, ruleComplete, withField, type Op, type PreviewResult, type RatingField, type RuleBlock } from "../../lib/ratingBoard";
 import { Draggable, DropZone, useBoard } from "./dnd";
 import type { Edit } from "./shared";
 
@@ -35,7 +35,8 @@ export function RulesLane({ edit, fields, result }: { edit: Edit; fields: Rating
       <h2 className="rb-h2"><span>Rules on top of the score</span><span className="rb-dim">notches first, then caps</span></h2>
       {edit.draft.rules.map((r, i) => {
         const field = byId.get(r.field_id);
-        const hits = hitsOf(result, i);
+        const k = completeIndex(edit.draft.rules, i);
+        const hits = k === null ? 0 : hitsOf(result, k);
         const kind = r.type === "cap" ? "Cap" : "Notch";
         return (
           <div key={i} className="rb-rule" role="group" aria-label={`${kind} rule ${i + 1}`} data-incomplete={ruleComplete(r) ? undefined : ""}>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { tier, type Draft, type Scale } from "../../lib/ratingBoard";
+import { letterFill, type Draft, type Scale } from "../../lib/ratingBoard";
 
 /** How the board changes the draft: `set` is one undo step, `begin` + `tweak` a drag that undoes as one. */
 export interface Edit {
@@ -12,7 +12,7 @@ export interface Edit {
 }
 
 export function Letter({ scale, letter }: { scale: Scale; letter: string | null | undefined }) {
-  return <span className="rb-letter" data-tier={tier(scale, letter)}>{letter ?? "–"}</span>;
+  return <span className="rb-letter" style={{ background: letterFill(scale, letter) }}>{letter ?? "–"}</span>;
 }
 
 export function Panel({ title, hint, children, className }: { title: string; hint?: string; children: ReactNode; className?: string }) {

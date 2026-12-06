@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   SCALES, addField, addThreshold, awaitingThresholds, blocker, findMetric, flipBetter, fromApi, hitsOf, mapMetric, moveMetric, moveTargets, movedBetween,
   moveThreshold, newDraft, newRule, previewBody, removeMetric, ruleComplete, setSplit, snapTo, stepFor, sumsOk, pendingRatingName, setPendingRatingName,
-  tier, toApi, usedFields, weightSum, withField, type Draft, type PreviewResult, type RatingField,
+  letterFill, completeIndex, toApi, usedFields, weightSum, withField, type Draft, type PreviewResult, type RatingField, type RuleBlock,
 } from "../src/lib/ratingBoard.ts";
 
 // Rating builder 2, slice 3 (docs/superpowers/specs/2026-12-06-rating-builder-2.md): the Boards builder's pure edits.
@@ -84,7 +84,7 @@ test("removing the last metric leaves a draft with no pillar; the next field sta
 
 test("the Move to menu lists every theme, a new theme per pillar and a new pillar", () => {
   const labels = moveTargets(three()).map((t) => t.label);
-  assert.deepEqual(labels, ["Pillar 1 › Theme 1", "New pillar › New theme", "New theme in Pillar 1", "New theme in New pillar", "New pillar"]);
+  assert.deepEqual(labels, ["Pillar 1 › Theme 1", "Pillar 2 › Theme 2", "New theme in Pillar 1", "New theme in Pillar 2", "New pillar"]);
 });
 
 test("a divider moves whole-number weight between its two neighbours only", () => {
@@ -237,10 +237,22 @@ test("a rule's hits are the companies whose letter it changed", () => {
   assert.equal(hitsOf(null, 0), 0);
 });
 
-test("a letter's colour follows its place on the scale", () => {
+test("every letter of the scale has its own colour, from green at the top to red at the bottom", () => {
   const s = SCALES["7_band"];
-  assert.deepEqual(["AAA", "AA", "A", "BBB", "BB", "CCC", "x", null].map((l) => tier(s, l)), ["high", "high", "high", "mid", "mid", "low", "none", "none"]);
-  assert.equal(tier({ bands: [{ letter: "Only", min: null, stewardiq_grade: "A" }] }, "Only"), "high");
+  const fills = s.bands.map((b) => letterFill(s, b.letter));
+  assert.equal(new Set(fills).size, 7);
+  assert.match(fills[0]!, /var\(--high-fill\) 100%/);
+  assert.match(fills[3]!, /var\(--high-fill\) 0%/);
+  assert.match(fills[6]!, /var\(--mid-fill\) 0%/);
+  assert.equal(letterFill(s, "x"), undefined);
+  assert.equal(letterFill(s, null), undefined);
+  assert.match(letterFill({ bands: [{ letter: "Only", min: null, stewardiq_grade: "A" }] }, "Only")!, /100%/);
+});
+
+test("a rule's number among the complete rules skips the ones the preview never gets", () => {
+  const rule = (field_id: string, value: RuleBlock["value"]): RuleBlock => ({ type: "cap", field_id, op: "=", value, at_most: "BB", bands: 1 });
+  const rules = [rule("a", false), rule("", null), rule("b", true)];
+  assert.deepEqual([0, 1, 2].map((i) => completeIndex(rules, i)), [0, null, 1]);
 });
 
 test("the name typed on New rating stays until the board is saved", () => {

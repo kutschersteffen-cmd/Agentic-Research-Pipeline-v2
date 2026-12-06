@@ -12,6 +12,7 @@ const FIELDS: RatingField[] = [
   { field_id: "f_bool", name: "Net-zero target", data_type: "boolean", unit: null, allowed_values: null, companies_with_value: 3, suggested_rule: { type: "yes_no" } },
   { field_id: "f_pct", name: "Green CapEx share", data_type: "percentage", unit: "%", allowed_values: null, companies_with_value: 3, suggested_rule: { type: "scale", bands: [] } },
   { field_id: "f_num", name: "Scope 1+2 intensity", data_type: "number", unit: "t/m€", allowed_values: null, companies_with_value: 2, suggested_rule: { type: "scale", bands: [] } },
+  { field_id: "f_year", name: "Target year", data_type: "number", unit: null, allowed_values: null, companies_with_value: 3, suggested_rule: { type: "scale", bands: [] } },
   { field_id: "f_enum", name: "SBTi status", data_type: "enum", unit: null, allowed_values: ["committed", "validated"], companies_with_value: 3, suggested_rule: { type: "enum", map: { committed: 1, validated: 2 } } },
 ];
 
@@ -21,7 +22,7 @@ const COMPANIES = ["Ørsted", "Enel", "BASF"];
 function preview(_name: string, def: unknown): Promise<PreviewResult> {
   const d = def as { pillars: { themes: { metrics: { field_id: string }[] }[] }[]; rules: unknown[] };
   const ids = d.pillars.flatMap((p) => p.themes.flatMap((t) => t.metrics.map((m) => m.field_id)));
-  const value = (id: string, i: number) => (id === "f_bool" ? i !== 2 : id === "f_enum" ? (i === 0 ? "validated" : i === 1 ? "committed" : null) : id === "f_pct" ? [40, 20, 5][i] : [3, 9][i] ?? null);
+  const value = (id: string, i: number) => (id === "f_bool" ? i !== 2 : id === "f_enum" ? (i === 0 ? "validated" : i === 1 ? "committed" : null) : id === "f_pct" ? [40, 20, 5][i] : id === "f_year" ? 2030 + i * 10 : [3, 9][i] ?? null);
   const better = ids.length > 1;
   const ruled = d.rules.length > 0;
   return Promise.resolve({
@@ -221,7 +222,7 @@ describe("Boards builder: building", () => {
     renderRoute(["new"]);
     await addVia("Net-zero target");
     pick("Add SBTi status to…", "New pillar");
-    const divider = "Weight between Pillar 1 and New pillar";
+    const divider = "Weight between Pillar 1 and Pillar 2";
     expect(now(divider)).toBe("80");
     fireEvent.keyDown(screen.getByRole("slider", { name: divider }), { key: "ArrowLeft" });
     expect(now(divider)).toBe("79");
@@ -362,6 +363,17 @@ describe("Boards builder: thresholds", () => {
     expect(screen.queryByRole("region", { name: "Metric Net-zero target" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Net-zero target/ }));
     expect(screen.getByRole("region", { name: "Metric Net-zero target" })).toBeTruthy();
+  });
+
+  it("fits the strip to the values when they are far from 0, as for years", async () => {
+    setup();
+    renderRoute(["new"]);
+    await addVia("Target year");
+    const detail = await screen.findByRole("region", { name: "Metric Target year" });
+    await within(detail).findByText(/Click the strip/);
+    const axis = detail.querySelector(".rb-axis")!;
+    expect(Number(axis.children[0].textContent)).toBeGreaterThan(1900);
+    expect(Number(axis.children[2].textContent)).toBeGreaterThan(2050);
   });
 
   it("names the unit of a number field on its strip", async () => {

@@ -35,8 +35,10 @@ function NumericStrip({ edit, at, m, name, unit, withValue, known, follow }: {
   const bands = rule.type === "scale" ? rule.bands : [];
   const all = [...values, ...bands.map((b) => b.value)];
   const step = stepFor(values);
-  const pad = (Math.max(...all, 1) - Math.min(...all, 0)) * 0.08 || 1;
-  const lo = Math.floor(Math.min(...all, 0) - (all.length ? pad : 0)), hi = Math.ceil(Math.max(...all, 1) + pad);
+  // the strip starts at 0 unless every value is far from it (years): then it fits the values
+  const top = Math.max(...all, 1), bottom = all.length && Math.min(...all) > top * 0.5 ? Math.min(...all) : Math.min(...all, 0);
+  const pad = (top - bottom) * 0.08 || 1;
+  const lo = Math.floor(bottom - (all.length ? pad : 0)), hi = Math.ceil(top + pad);
   const pos = (x: number) => `${Math.max(0, Math.min(100, ((x - lo) / (hi - lo)) * 100))}%`;
   const median = values.length ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : (lo + hi) / 2;
   const better = betterOf(bands);

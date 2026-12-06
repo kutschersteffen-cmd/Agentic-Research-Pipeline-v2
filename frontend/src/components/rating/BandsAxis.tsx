@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { tier, type CompanyResult } from "../../lib/ratingBoard";
+import { letterFill, type CompanyResult } from "../../lib/ratingBoard";
 import { Slider } from "./Slider";
 import { useBoard } from "./dnd";
 import type { Edit } from "./shared";
@@ -21,7 +21,7 @@ export function BandsAxis({ edit, companies, follow }: { edit: Edit; companies: 
     <div className="rb-axis-wrap">
       <div className="rb-baxis" ref={track}>
         {regions.map((r) => (
-          <span key={r.letter} className="rb-region" data-tier={tier(scale, r.letter)} style={{ left: `${r.lo}%`, width: `${r.width}%` }}>{r.width > 5 ? r.letter : ""}</span>
+          <span key={r.letter} className="rb-region" style={{ left: `${r.lo}%`, width: `${r.width}%`, background: letterFill(scale, r.letter) }}>{r.width > 5 ? r.letter : ""}</span>
         ))}
         {scale.bands.map((b, i) => b.min === null ? null : (
           <Slider key={b.letter} className="rb-bh" style={{ left: `${b.min}%` }} label={`Minimum score for ${b.letter}`} value={b.min}
@@ -29,11 +29,11 @@ export function BandsAxis({ edit, companies, follow }: { edit: Edit; companies: 
             onBegin={edit.begin} onChange={(v) => edit.tweak((d) => { d.scale.bands[i].min = v; })}><span>{b.min}</span></Slider>
         ))}
         {scored.map((c, k) => (
-          <span key={c.issuer_ref} className="rb-dot" data-tier={tier(scale, c.letter)} data-ruled={c.rules_applied.length ? "" : undefined} data-me={c.issuer_ref === follow ? "" : undefined}
-            style={{ left: `${c.score}%`, top: 40 + (k % 4) * 17 }} title={`${c.company}: ${c.score} → ${c.letter}${c.rules_applied.length ? " (moved by a rule)" : ""}`} />
+          <span key={c.issuer_ref} className="rb-dot" data-ruled={c.rules_applied.length ? "" : undefined} data-me={c.issuer_ref === follow ? "" : undefined}
+            style={{ left: `${c.score}%`, top: 40 + (k % 4) * 17, background: letterFill(scale, c.letter) }} title={`${c.company}: ${c.score} → ${c.letter}${c.rules_applied.length ? " (moved by a rule)" : ""}`} />
         ))}
       </div>
-      <p className="rb-dim rb-note">Ring: a rule moved this company away from the band its score falls in.</p>
+      <p className="rb-dim rb-note">Dashed ring: a rule moved this company away from the band its score falls in. Solid ring: the company you follow.</p>
     </div>
   );
 }
