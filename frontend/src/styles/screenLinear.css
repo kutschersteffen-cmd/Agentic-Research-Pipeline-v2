@@ -45,12 +45,12 @@
 /* Pills */
 .scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
 .scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver):hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .ti-ver[aria-pressed="true"]),
-.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
+.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .view-toggle button.active, .ti-ver[aria-pressed="true"]),
+.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .view-toggle button.active, .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
 .scr-page .sub-nav { gap: 4px; margin: 0 0 16px; }
 
 /* Buttons */
-.scr-page :is(button, a.button-link):not(.nav-tab, .link-button, .ti-ver, [role="tab"], .sub-nav button, .view-toggle button) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: 14px; font-weight: 500; text-decoration: none; }
+.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, .ti-ver, [role="tab"], .sub-nav button, .view-toggle button)) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: 14px; font-weight: 500; text-decoration: none; }
 .scr-page :is(button.secondary, button.danger-outline) { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .scr-page button.danger-outline { color: var(--arp-red); }
 .scr-page :is(button.secondary, button.danger-outline):hover:not(:disabled) { background: var(--arp-hover); border-color: var(--arp-ghostEdge); }
