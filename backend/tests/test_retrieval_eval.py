@@ -80,6 +80,7 @@ def test_gold_spans_take_final_approvals_and_grounded_corrections_only():
     ]
 
 
+@pytest.mark.usefixtures("pg")
 def test_run_replays_field_evidence_and_reports_recall(tmp_path, monkeypatch):
     filler = "Our revenue grew strongly this year. " * 300  # several chunks with no keyword in them
     text = filler + "Scope 1 emissions were 1,234 tonnes CO2e in 2025. " + filler

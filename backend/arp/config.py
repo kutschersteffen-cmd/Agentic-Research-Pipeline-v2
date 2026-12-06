@@ -310,6 +310,11 @@ class Settings(BaseSettings):
         default=None, description="Absolute path to the arp-client service-account JSON key."
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
+    evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
+        default="lean",
+        description="Stages of the evidence service (arp/retrieval/evidence.py): fulltext = section map + Postgres "
+        "full-text; lean = plus MiniLM vectors fused with it (no PyTorch); rerank = plus the BGE reranker.",
+    )
     evidence_gate_enabled: bool = Field(
         default=False,
         description="Evidence gate (arp/extraction/evidence_gate.py): a cheap model drops retrieved passages that cannot "

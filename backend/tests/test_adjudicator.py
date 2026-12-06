@@ -12,6 +12,8 @@ from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 from arp.schemas.review import ReasonCode
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 _TEXT = "Acme Corp annual report 2024. Total revenues were $383,285 million in fiscal 2024."
 _DOC = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="Annual report 2024", full_text=_TEXT)
 _FIELD = FieldDefinition(

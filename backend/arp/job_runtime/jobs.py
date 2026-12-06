@@ -109,6 +109,33 @@ class LocalJobLauncher:
     def __init__(self, run_store: Callable[[], RunStore]) -> None:
         self._run_store = run_store
         self._tasks: set[asyncio.Task] = set()  # strong refs: a running task is never garbage-collected
+        self._queued: dict[str, dict[int, tuple[str, Callable[[], Awaitable[None]]]]] = {}  # batch id -> index -> run, job
+
+    def enqueue(self, batch_id: str, index: int, run_id: str, job: Callable[[], Awaitable[None]]) -> None:
+        """Holds a batch's sub-run (stored `pending`) until `start_next` reaches it."""
+        self._queued.setdefault(batch_id, {})[index] = (run_id, job)
+
+    def start_next(self, batch_id: str) -> str | None:
+        """Starts the batch's next sub-run that is still `pending`, lowest index first; a cancelled one is dropped.
+        Returns its run id, or None when none is left."""
+        queue = self._queued.get(batch_id, {})
+        store = self._run_store()
+        while queue:
+            run_id, job = queue.pop(min(queue))
+            if JobManager(store).start_if_pending(run_id):
+                self.launch(run_id, job)
+                return run_id
+        self._queued.pop(batch_id, None)
+        return None
+
+    def _start_batch_successor(self, run_store: RunStore, run_id: str) -> None:
+        """A sub-run ended, whatever its status: the batch moves on."""
+        try:
+            manifest = run_store.load_manifest(run_id)
+            if manifest and (batch_id := manifest.params.get("batch_id")):
+                self.start_next(batch_id)
+        except Exception:  # noqa: BLE001 - nobody awaits the task
+            logger.exception("Could not start the batch run after %s", run_id)
 
     def launch(self, run_id: str, job: Callable[[], Awaitable[None]], *, run_store: RunStore | None = None) -> None:
         """`run_store`, when given, is where the lease is taken (the caller's
@@ -120,6 +147,7 @@ class LocalJobLauncher:
                     await job()
             except Exception:  # noqa: BLE001 - nobody awaits the task
                 logger.exception("Job for run %s failed", run_id)
+            self._start_batch_successor(run_store or self._run_store(), run_id)  # after the lease is free
 
         task = asyncio.create_task(_leased(), name=run_id)
         self._tasks.add(task)

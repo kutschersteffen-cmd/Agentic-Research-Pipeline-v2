@@ -144,12 +144,10 @@ async def test_extract_company_no_evidence_skips_llm_and_not_flagged(tmp_path, f
     assert llm.calls == []
 
 
-async def test_hybrid_retrieval_setting_reaches_evidence_selection(tmp_path, fake_llm, monkeypatch):
-    """settings.hybrid_retrieval_enabled must actually reach
-    select_relevant_chunks inside field_graph.py's _gather_evidence, not
-    just exist on the Settings object -- proven by asserting the local
-    embedding model is invoked when it's on, and never invoked when it's
-    off (the conftest.py-wide default for this whole suite)."""
+async def test_evidence_profile_setting_reaches_evidence_selection(tmp_path, fake_llm, monkeypatch):
+    """settings.evidence_profile must actually reach the evidence service inside field_graph.py's
+    _gather_evidence, not just exist on the Settings object -- proven by asserting the local
+    embedding model is invoked for `lean` (the default), and never invoked for `fulltext`."""
     import numpy as np
 
     from arp.retrieval import embeddings as embeddings_module
@@ -178,18 +176,18 @@ async def test_hybrid_retrieval_setting_reaches_evidence_selection(tmp_path, fak
     monkeypatch.setattr(embeddings_module, "embed_texts", fake_embed)
     registry = DocumentSourceRegistry([_FixedDocSource([doc])])
 
-    settings_off = _settings(tmp_path)
+    settings_off = _settings(tmp_path).model_copy(update={"evidence_profile": "fulltext"})
     llm_off = fake_llm({"ExtractionDraft": [draft], "VerifierOutput": [verifier]})
     await _extract_company(company, schema, registry=registry, llm=llm_off, settings=settings_off)
-    assert embed_calls == []  # default-off in this suite (see conftest.py) -- no embedding call at all
+    assert embed_calls == []  # `fulltext` ranks with Postgres alone -- no embedding call at all
 
     settings_on = Settings(
         anthropic_api_key="unused", runs_dir=tmp_path / "runs2", documents_dir=tmp_path / "docs2",
-        cache_dir=tmp_path / "cache2", discovery_state_dir=tmp_path / "disc2", hybrid_retrieval_enabled=True,
+        cache_dir=tmp_path / "cache2", discovery_state_dir=tmp_path / "disc2", evidence_profile="lean",
     )
     llm_on = fake_llm({"ExtractionDraft": [draft], "VerifierOutput": [verifier]})
     await _extract_company(company, schema, registry=registry, llm=llm_on, settings=settings_on)
-    assert embed_calls != []  # explicit constructor kwarg wins over the env-var default -- hybrid actually ran
+    assert embed_calls != []  # the vector stage embedded the document and the query
 
 
 async def test_a_run_counts_the_items_through_each_step(pg, tmp_path, fake_llm):
@@ -377,23 +375,17 @@ async def test_review_key_uses_period_end(pg, tmp_path, fake_llm):
     ]
 
 
-async def test_field_graph_grounds_only_against_passages_shown_to_the_model(fake_llm, monkeypatch):
+async def test_field_graph_grounds_only_against_passages_shown_to_the_model(fake_llm):
     # The quote is in the document, but in a passage evidence selection did not show the model:
     # through the real field_graph path it must not ground.
+    from arp.config import get_settings
     from arp.extraction import field_graph
-    from arp.schemas.common import DocumentChunk
 
-    shown_text = "In fiscal 2025, we invested $120 million in green capex."
+    shown_text = "In fiscal 2025, we invested $120 million in green capex. Green capex is our focus."
     hidden_text = "In fiscal 2024, we invested $999 million in green capex."
-    doc = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="r", full_text=f"{shown_text}\n\n{hidden_text}")
-    hidden_start = len(shown_text) + 2
-    chunks = [
-        DocumentChunk(doc_id=doc.doc_id, company_id="c1", doc_type=doc.doc_type, text=shown_text, char_start=0, char_end=len(shown_text)),
-        DocumentChunk(doc_id=doc.doc_id, company_id="c1", doc_type=doc.doc_type, text=hidden_text,
-                      char_start=hidden_start, char_end=len(doc.full_text)),
-    ]
-    monkeypatch.setattr(field_graph, "chunk_document", lambda d, keywords=None: chunks)
-    monkeypatch.setattr(field_graph, "select_relevant_chunks", lambda all_chunks, *a, **k: all_chunks[:1])
+    filler = "\n\n" + "Nothing else is worth reporting here. " * 200 + "\n\n"
+    doc = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="r", full_text=f"{shown_text}{filler}{hidden_text}")
+    settings = get_settings().model_copy(update={"evidence_max_chunks": 1})  # only the best passage is shown
 
     def _value(v, period, quote):
         return PeriodValue(value=v, raw_value_text=f"${v} million", unit_text="USD million", period_text=period,
@@ -403,7 +395,7 @@ async def test_field_graph_grounds_only_against_passages_shown_to_the_model(fake
                                     _value(999.0, "FY2024", "invested $999 million in green capex")], confidence=0.9)
     llm = fake_llm({"ExtractionDraft": [draft], "VerifierOutput": [VerifierOutput(agrees=True, confidence=0.9, notes="")]})
     fields, _, _ = await field_graph.extract_one_field(
-        "Acme", _schema().fields[0], documents=[doc], documents_by_id={doc.doc_id: doc}, llm=llm,
+        "Acme", _schema().fields[0], documents=[doc], documents_by_id={doc.doc_id: doc}, llm=llm, settings=settings,
         fuzzy_threshold=0.9, confidence_review_threshold=0.6,
     )
     by_value = {f.value: f for f in fields}

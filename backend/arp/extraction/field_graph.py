@@ -8,7 +8,7 @@ from typing import TypedDict
 
 from pydantic import ValidationError
 
-from arp.config import Settings
+from arp.config import Settings, get_settings
 from arp.extraction.adjudicator import AdjudicatorOutput, adjudicate, disagreement
 from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.evidence_gate import GateResult, current_gate
@@ -16,17 +16,16 @@ from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract
 from arp.extraction.graph_shape import build_extract_verify_graph
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import check_on_page
-from arp.ingestion.parsing import chunk_document, piece_parents, small_pieces
 from arp.ingestion.xbrl import FactSource, XbrlFact
 from arp.job_runtime import run_trace, trace
 from arp.job_runtime.step_tally import run_graph
 from arp.normalise.value import typed_value
-from arp.planning.doc_routing import route_documents, section_filter
+from arp.planning.doc_routing import route_documents
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.retrieval.index_text import index_texts as index_texts_for
+from arp.retrieval.evidence import EvidenceRequest, Passage, chunk_ids_at, find_evidence, first_passages
+from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
-from arp.retrieval.select_evidence import select_relevant_chunks
-from arp.schemas.common import DocumentChunk, ProvenanceInfo, SourceDocument
+from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -132,73 +131,40 @@ def field_evidence(
     field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None, on_unranked_fallback=None,
     explain: dict | None = None,
 ) -> list[DocumentChunk]:
-    """The ranked evidence one field's extraction sees. Blocking (BM25/embedding/rerank are
-    CPU-bound); `golden-set retrieval` replays it, so the eval measures exactly this path."""
-    keywords = with_german(field.seed_keywords)
-    # small-to-big: rank small pieces (and table passages), return their parents; in-memory BM25 only
-    small_to_big = bool(settings is not None and settings.small_to_big_enabled and keywords)
-    all_chunks: list[DocumentChunk] = []
-    ranked_units: list[DocumentChunk] = []
-    parents: dict[str, DocumentChunk] = {}
-    index_texts: dict[str, str] = {}
-    for doc in route_documents(field, documents):
-        doc_chunks = chunk_document(doc, keywords=keywords)
-        all_chunks.extend(doc_chunks)
-        pieces: list[DocumentChunk] = []
-        if small_to_big:
-            pieces = small_pieces(doc, settings)
-            parents.update(piece_parents(doc, pieces, doc_chunks, settings))
-            ranked_units.extend(pieces + [c for c in doc_chunks if c.table_id is not None])
-        if settings is not None and settings.context_headers_enabled:
-            units = doc_chunks + pieces
-            index_texts.update(zip((c.chunk_id for c in units), index_texts_for(units, doc, settings), strict=True))
-    all_chunks = section_filter(field, all_chunks)
+    """The ranked evidence one field's extraction sees: the documents are indexed once (arp/retrieval/index.py), then
+    `find_evidence` ranks their stored chunks. Blocking (database and model calls); `golden-set retrieval` replays it,
+    so the eval measures exactly this path. Each passage comes with its context window, which is what the prompt shows."""
+    settings = settings or get_settings()
+    index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
+    routed = route_documents(field, documents)
+    doc_ids = [d.doc_id for d in routed]
+    versions = {d.doc_id: d.parser_version or "none" for d in routed}  # how index_documents keys a document without one
+    package = find_evidence(EvidenceRequest(
+        doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}", keywords=with_german(field.seed_keywords),
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True), settings)
+    passages = package.passages
+    if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
+        passages = first_passages(versions, settings.evidence_max_chunks, settings)
+        if on_unranked_fallback:
+            on_unranked_fallback()
+    by_id = {d.doc_id: d for d in routed}
+    if explain is not None:
+        explain.update(
+            method=package.profile, reranked="rerank" in package.stages, candidates=package.candidates,
+            fallbacks=package.fallbacks, near_misses=[p.chunk_id for p in package.near_misses],
+            near_miss_chunks=[_prompt_chunk(p, by_id[p.doc_id]) for p in package.near_misses],
+            scores={p.chunk_id: p.scores.model_dump(exclude_none=True) for p in [*passages, *package.near_misses]})
+    return [_prompt_chunk(p, by_id[p.doc_id]) for p in passages]
 
-    content_store = None
-    if settings is not None and settings.hybrid_retrieval_enabled:
-        from arp.retrieval.content_store_factory import build_hybrid_content_store
 
-        content_store = build_hybrid_content_store(settings)
-
-    limits = {}
-    if settings is not None:
-        limits = {
-            "max_chunks": settings.evidence_max_chunks,
-            "rerank_candidates": settings.rerank_candidates if settings.rerank_enabled else None,
-            "embed_model": settings.embed_model,
-            "rerank_model": settings.rerank_model,
-            "rerank_pieces": settings.small_chunk_chars if settings.rerank_small_pieces_enabled else None,
-            "drop_overlaps": settings.evidence_overlap_removal_enabled,
-        }
-        if settings.retrieval_field_query_enabled:
-            parts = (field.name, field.description, field.extraction_instructions)
-            limits["dense_query"] = "\n".join(s.strip() for s in parts if s.strip()) or None
-
-    def select(candidates: list[DocumentChunk], unit_parents: dict[str, DocumentChunk] | None) -> list[DocumentChunk]:
-        return select_relevant_chunks(
-            candidates,
-            keywords,
-            doc_type_filter=None if field.document_routing else field.source_doc_types or None,
-            hybrid_retrieval_enabled=settings is not None and settings.hybrid_retrieval_enabled,
-            content_store=content_store,
-            fallback_to_all=field.high_risk and unit_parents is None,
-            on_unranked_fallback=on_unranked_fallback,
-            index_texts=index_texts or None,
-            explain=explain,
-            parents=unit_parents,
-            **limits,
-        )
-
-    picked = select(section_filter(field, ranked_units), parents) if small_to_big else []
-    if small_to_big and (picked or not field.high_risk):
-        if explain is not None:
-            explain["small_to_big"] = True
-    else:  # off, or a high-risk field with no hit: today's chunks, as with the setting off
-        picked = select(all_chunks, None)
-    if explain is not None:  # the walkthrough shows the near-misses' text, so keep their positions
-        by_id = {c.chunk_id: c for c in [*all_chunks, *parents.values()]}
-        explain["near_miss_chunks"] = [by_id[cid] for cid in explain.get("near_misses", []) if cid in by_id]
-    return picked
+def _prompt_chunk(passage: Passage, doc: SourceDocument) -> DocumentChunk:
+    """The passage as the prompts and grounding see it: its context window of the document text, the table's unit caption."""
+    table = next((t for t in doc.table_spans if t.char_start <= passage.char_start < t.char_end), None)
+    return DocumentChunk(
+        chunk_id=passage.chunk_id, doc_id=passage.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
+        section=" > ".join(passage.heading_path) or None, unit_note=table.unit_note if table else None, page=passage.page,
+        text=doc.full_text[passage.context_char_start:passage.context_char_end],
+        char_start=passage.context_char_start, char_end=passage.context_char_end)
 
 
 def merge_evidence(rankings: list[list[DocumentChunk]], cap: int, source_out: dict[str, int] | None = None) -> list[DocumentChunk]:
@@ -350,7 +316,20 @@ async def _aggregate(state: FieldState) -> dict:
                     seen["vision_usage"] = usage
             checked.append(f)
         extracted = checked
+    extracted = _with_chunk_ids(extracted, state["settings"] or get_settings())
     return {"extracted": extracted, "needs_review": any(f.review_reasons for f in extracted), "usages": usages}
+
+
+def _with_chunk_ids(fields: list[ExtractedField], settings: Settings) -> list[ExtractedField]:
+    """Each grounded citation gets the stored chunk its match starts in (Citation.chunk_id)."""
+    cited = [c for f in fields for c in f.citations if _is_grounded(c)]
+    chunk_ids = iter(chunk_ids_at(settings, [(c.doc_id, c.parser_version, c.char_start) for c in cited]))
+    return [f.model_copy(update={"citations": [
+        c.model_copy(update={"chunk_id": next(chunk_ids)}) if _is_grounded(c) else c for c in f.citations]}) for f in fields]
+
+
+def _is_grounded(citation: Citation) -> bool:
+    return citation.grounded and citation.char_start is not None
 
 
 # Compiled once and reused across every field invocation -- this graph runs

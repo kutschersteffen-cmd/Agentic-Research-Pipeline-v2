@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from anyio import from_thread
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -37,6 +37,7 @@ from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
+from arp.argus.run_list import RunListStatus, run_list
 from arp.argus.run_walkthrough import run_walkthrough
 from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
@@ -463,6 +464,18 @@ def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Pri
     if bundle is None:
         raise HTTPException(404, "Review item not found")
     return bundle
+
+
+@router.get("/runs", dependencies=[Depends(current_user)])
+def list_argus_runs(
+    status: RunListStatus | None = None, limit: int = Query(50, ge=1, le=200), cursor: int = Query(0, ge=0),
+    run_store: RunStore = Depends(get_run_store),
+) -> dict:
+    """Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.
+    `cursor` is the `next_cursor` of the page before."""
+    rows = run_list(run_store.list_runs("extraction"), status)
+    end = cursor + limit
+    return {"runs": rows[cursor:end], "next_cursor": end if end < len(rows) else None}
 
 
 @router.get("/runs/{run_id}/walkthrough")
