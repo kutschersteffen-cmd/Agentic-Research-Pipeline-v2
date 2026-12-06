@@ -168,3 +168,12 @@ export function pixelRatio(q: OrbQuality, dpr: number, w: number, h: number): nu
   if (q === "medium") return 1;
   return Math.min(dpr || 1, 2, Math.sqrt(3.4e6 / Math.max(1, w * h)));
 }
+
+/** Bloom strength gain, bloom radius and glow sprite scale. The Orb on white (light theme) glows softer than on the dark ground. */
+export const orbGlow = (light: boolean) => (light ? { gain: 0.65, radius: 0.5, sprite: 2.5 } : { gain: 1, radius: 0.62, sprite: 3.2 });
+
+/** "#RRGGBB" as raw 0-1 components (no sRGB decoding), or null when it is not that. */
+export function hexRgb(hex: string): [number, number, number] | null {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : null;
+}

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { RunManifest, StewardshipFlow, StewardshipStage } from "../types";
-import { ACTIVE_STATUSES, REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
-import { listAllRuns, usePoll } from "../lib/poll";
+import { REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
 import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
 import { useMe, useToken } from "../lib/reviewer";
 import { triageApi } from "../features/stewardiq/triage/triage";
@@ -14,37 +13,11 @@ import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
 import { RdLabOverview } from "../components/RdLabOverview";
+import { useRuns, useWaitingTotal } from "../lib/hubData";
 
 // The start page, the five workspace pages and the process bar. Workspaces and
 // their processes live in lib/processes.ts; this file draws them and reads
 // their live state from the runs list and the house stewardship flow.
-
-
-/** Runs, refreshed every 3 s while one is live, every 15 s otherwise. Null
- * until the first answer: a count nobody received is unknown, never zero. */
-export function useRuns() {
-  const [runs, setRuns] = useState<RunManifest[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    try {
-      setRuns(await listAllRuns());
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }, []);
-  usePoll(load, runs?.some((r) => ACTIVE_STATUSES.has(r.status)) ? 3000 : 15000);
-  // Signing in (or switching user) answers a 401 at once instead of waiting for Retry.
-  const [token] = useToken();
-  const lastToken = useRef(token);
-  useEffect(() => {
-    if (lastToken.current !== token) {
-      lastToken.current = token;
-      void load();
-    }
-  }, [token, load]);
-  return { runs, error, retry: load };
-}
 
 
 /** StewardIQ pending outreach drafts shaped as the drafting stage so card/menu states settle cleanly. */
@@ -142,15 +115,6 @@ function WorkspaceCard({ w, runs, flow, known }: { w: Workspace; runs: RunManife
       </span>
     </a>
   );
-}
-
-/** `GET /api/waiting`'s total, loaded once; null until it answers or when it fails. */
-function useWaitingTotal() {
-  const [total, setTotal] = useState<number | null>(null);
-  useEffect(() => {
-    api.getWaiting().then((w) => setTotal(w.total), () => setTotal(null));
-  }, []);
-  return total;
 }
 
 export function StartPage() {
