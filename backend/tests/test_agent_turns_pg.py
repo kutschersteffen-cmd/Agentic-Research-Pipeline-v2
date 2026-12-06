@@ -1,0 +1,257 @@
+"""POST /api/agent/turns: one question with context, routed to a typed read, code, the Research Desk, a plan or an edit
+(spec agent-turn-router). The routing model is scripted; the reads run against the empty test database."""
+from __future__ import annotations
+
+import json
+import uuid
+from dataclasses import replace
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from arp.agent.explorations import ExplorationStore
+from arp.agent.router import TurnRouting, TurnStore
+from arp.api.auth import Principal, authorize, current_user
+from arp.api.deps import get_llm_client, settings_dep
+from arp.api.main import app as main_app
+from arp.api.routers import agent, plans
+from arp.config import Settings
+from arp.db.engine import get_engine
+from arp.db.models import AppDocument
+from arp.orchestration.plan_planner import PlanScript
+from arp.orchestration.plan_store import PlanStore
+from arp.platform.agent import catalog as cat
+from arp.platform.semantic import query_engine as qe
+from tests.test_agent_explorations_pg import sandbox_service, standins  # noqa: F401  (fixtures)
+
+FACTS = {"field_ids": ["scope1_emissions"]}
+
+
+def routing(route="read", capability=None, args=None, standalone="s") -> TurnRouting:
+    return TurnRouting(route=route, capability=capability, args=args, standalone_question=standalone, reason="r")
+
+
+class ScriptedRouter:
+    """Answers TurnRouting from a queue and PlanScript from `plans`; keeps every routing call's system and prompt."""
+
+    def __init__(self) -> None:
+        self.routings: list[TurnRouting] = []
+        self.plans: list[PlanScript] = []
+        self.calls: list[tuple[str, str]] = []
+
+    async def complete_structured(self, *, system, prompt, output_model, **_kw):
+        from arp.platform.llm.base import LLMUsage
+
+        if output_model is TurnRouting:
+            self.calls.append((system, prompt))
+            if not self.routings:
+                raise RuntimeError("no routing scripted")
+            return self.routings.pop(0), LLMUsage(input_tokens=1, output_tokens=1, provider="fake")
+        return self.plans.pop(0), LLMUsage(input_tokens=1, output_tokens=1, provider="fake")
+
+
+@pytest.fixture
+def llm():
+    return ScriptedRouter()
+
+
+@pytest.fixture
+def client(pg, standins, llm, monkeypatch):  # noqa: F811
+    settings = Settings(standins_dir=standins, anthropic_api_key=None, gemini_api_key=None, sandbox_url="http://sandbox.test")
+    monkeypatch.setattr(plans, "_context", lambda: "")
+    monkeypatch.setattr(plans, "_check_sources", lambda steps: [])
+    app = FastAPI()
+    app.include_router(agent.router)
+    app.dependency_overrides[agent.exploration_store] = lambda: ExplorationStore(pg)
+    app.dependency_overrides[agent.turn_store] = lambda: TurnStore(pg)
+    app.dependency_overrides[agent.plan_store] = lambda: PlanStore(pg)
+    app.dependency_overrides[settings_dep] = lambda: settings
+    app.dependency_overrides[get_llm_client] = lambda: llm
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="analyst")
+    return TestClient(app)
+
+
+def ask(client, question="q", context=None, **extra):
+    return client.post("/api/agent/turns", json={"question": question, "context": context or {"workspace": "home"}, **extra})
+
+
+def test_a_read_returns_what_the_typed_endpoint_returns(client, llm):
+    llm.routings = [routing(capability="query_facts", args=FACTS)]
+    turn = ask(client, "scope 1?").json()
+    assert (turn["route"], turn["capability"], turn["status"], turn["error"]) == ("read", "query_facts", "done", None)
+    assert turn["thread_id"] == turn["turn_id"]
+    expected = qe.query_facts(qe.QueryFactsRequest(**FACTS), Principal(user_id="alice", name="alice", role="analyst"))
+    assert turn["result"] == expected.model_dump(mode="json")
+
+
+def test_the_context_company_and_the_trust_floor_fill_the_arguments(client, llm, monkeypatch):
+    seen = []
+    facts = next(c for c in cat.catalog() if c.id == "query_facts")
+    monkeypatch.setitem(cat._CATALOG, "query_facts", replace(facts, handler=lambda req, who: seen.append(req.model_dump()) or {}))
+    llm.routings = [routing(capability="query_facts", args=FACTS), routing(capability="query_facts", args={**FACTS, "company_ids": ["X"]})]
+    ask(client, context={"workspace": "argus", "company_id": "C1"}, trust_floor="published")
+    ask(client, context={"workspace": "argus", "company_id": "C1"})
+    assert [(s["company_ids"], s["trust_floor"]) for s in seen] == [(["C1"], "published"), (["X"], "accepted")]
+
+
+@pytest.mark.parametrize("capability, error", [
+    ("universe_build", "universe_build is not a read capability"),
+    (None, "None is not a read capability"),
+    ("nope", "nope is not a read capability"),
+])
+def test_only_read_capabilities_run(client, llm, capability, error):
+    llm.routings = [routing(capability=capability, args={})]
+    turn = ask(client).json()
+    assert (turn["status"], turn["error"], turn["result"]) == ("failed", error, None)
+
+
+def test_invalid_arguments_name_the_first_field(client, llm):
+    llm.routings = [routing(capability="aggregate_holdings", args={})]
+    turn = ask(client).json()
+    assert turn["status"] == "failed"
+    assert turn["error"].startswith("aggregate_holdings: metric_id:")
+
+
+def test_a_refused_read_fails_with_the_endpoints_detail(client, llm):
+    llm.routings = [routing(capability="aggregate_holdings", args={"portfolio_ids": ["p"], "metric_id": "no_such_metric"})]
+    turn = ask(client).json()
+    assert turn["status"] == "failed" and turn["error"]
+
+
+def test_a_transition_plan_read_without_a_plan_says_so(client, llm):
+    token = uuid.uuid4().hex
+    llm.routings = [routing(capability="query_transition_plan", args={"company": f"zzz-{token}"})]
+    turn = ask(client).json()
+    assert turn["result"] == {"answer_text": f"No completed transition plan assessment includes zzz-{token}."}
+
+
+def test_the_transition_plan_handler_returns_the_card_and_the_sentence(monkeypatch):  # AC-10
+    from arp.ask import TransitionPlanCard
+    from arp.platform.agent.catalog import catalog
+    from arp.runtime.container import wire
+    from arp.runtime.platform_capabilities import TransitionPlanQuery
+    from arp.storage import factories
+
+    wire()
+    card = TransitionPlanCard.model_construct(company="Acme", run_id="r1")
+    monkeypatch.setattr(factories, "get_run_store", lambda: "store")
+    monkeypatch.setattr("arp.ask.newest_transition_plan",
+                        lambda store, who, company: (card, f"{company}: newest transition plan assessment from x ({store})."))
+    handler = next(c for c in catalog() if c.id == "query_transition_plan").handler
+    got = handler(TransitionPlanQuery(company="Acme"), Principal(user_id="a", name="a", role="analyst"))
+    assert (got["company"], got["run_id"]) == ("Acme", "r1")
+    assert got["answer_text"].startswith("Acme: newest transition plan assessment")
+
+
+def test_a_code_route_runs_the_standalone_question(client, llm, standins, sandbox_service):  # noqa: F811
+    (standins / "explore.json").write_text(json.dumps({"s": [{"code": 'RESULT = {"n": 1}'}]}))
+    sandbox_service["reply"] = lambda body: {"status": "done", "result": {"n": 1}, "error": None}
+    llm.routings = [routing("code")]
+    turn = ask(client, "how many?").json()
+    assert (turn["route"], turn["capability"], turn["status"], turn["result"]) == ("code", None, "done", {"n": 1})
+    assert client.get(f"/api/agent/explorations/{turn['exploration_id']}").json()["result"] == {"n": 1}
+
+
+def test_a_code_route_without_code_fails_the_turn(client, llm, standins):  # noqa: F811
+    (standins / "explore.json").write_text("{}")
+    llm.routings = [routing("code")]
+    turn = ask(client).json()
+    assert turn["status"] == "failed" and turn["exploration_id"] is None
+    assert turn["error"].startswith("no code was written for this question:")
+
+
+def test_documents_needs_a_company_and_an_unknown_one_fails_with_the_desks_detail(client, llm):
+    llm.routings = [routing("documents"), routing("documents")]
+    assert ask(client).json()["error"] == "documents needs context.company_id"
+    turn = ask(client, context={"workspace": "argus", "company_id": "NoSuchCo"}).json()
+    assert (turn["status"], turn["error"], turn["desk_turn_id"]) == ("failed", "Unknown company: NoSuchCo", None)
+
+
+def test_a_plan_route_stores_a_draft_and_a_rejected_script_fails(client, llm, pg):
+    llm.routings = [routing("plan"), routing("plan")]
+    llm.plans = [PlanScript(script='u = universe_build(taxonomy_id="t", source="u.csv")\n')] + [PlanScript(script="x = (")] * 3
+    ok = ask(client).json()
+    assert ok["status"] == "draft" and PlanStore(pg).get(ok["plan_id"])["status"] == "draft"
+    bad = ask(client).json()
+    assert (bad["status"], bad["plan_id"]) == ("failed", None) and bad["error"]
+
+
+def test_edit_needs_a_document_and_an_unknown_one_fails_with_refines_detail(client, llm):
+    llm.routings = [routing("edit"), routing("edit")]
+    assert ask(client).json()["error"] == "edit needs context.document"
+    turn = ask(client, context={"workspace": "home", "document": {"kind": "deck", "id": "nope"}}).json()
+    assert (turn["status"], turn["error"], turn["refine_turn_id"]) == ("failed", "Report not found", None)
+
+
+def test_the_edit_route_is_offered_only_with_a_document(client, llm):
+    llm.routings = [routing("code")] * 2
+    ask(client)
+    ask(client, context={"workspace": "home", "document": {"kind": "deck", "id": "d"}})
+    first, second = (system.splitlines() for system, _ in llm.calls)
+    assert "Routes: read, code, documents, plan" in first and "Routes: read, code, documents, plan, edit" not in first
+    assert "Routes: read, code, documents, plan, edit" in second
+
+
+def test_the_prompt_lists_read_capabilities_and_the_context(client, llm):
+    llm.routings = [routing("code")]
+    ask(client, "qR", context={"workspace": "argus", "company_id": "C-R"})
+    [(system, prompt)] = llm.calls
+    lines = system.splitlines()
+    assert any(line.startswith("query_facts: ") for line in lines)
+    assert any(line.startswith("query_transition_plan: ") for line in lines)
+    assert not any(line.startswith("universe_build: ") for line in lines)
+    assert "qR" in prompt and '"company_id": "C-R"' in prompt
+
+
+def test_turns_are_stored_per_user_and_threads_carry_the_last_five(client, llm):
+    llm.routings = [routing("code", standalone=f"s{i}") for i in range(1, 8)]
+    first = ask(client, "q1 R").json()
+    for i in range(2, 7):
+        ask(client, f"q{i} R", thread_id=first["thread_id"])
+    seventh = ask(client, "q7 R", thread_id=first["thread_id"]).json()
+    assert seventh["thread_id"] == first["thread_id"]
+    prompt = llm.calls[-1][1]
+    assert all(f"Q: q{i} R ->" in prompt for i in range(2, 7)) and "Q: q1 R ->" not in prompt
+    assert client.get(f"/api/agent/turns/{first['turn_id']}").json() == first
+
+
+def test_another_user_sees_neither_the_turn_nor_the_thread(client, llm):
+    llm.routings = [routing("code")]
+    turn = ask(client).json()
+    client.app.dependency_overrides[current_user] = lambda: Principal(user_id="bob", name="bob", role="analyst")
+    assert client.get(f"/api/agent/turns/{turn['turn_id']}").json() == {"detail": "turn not found"}
+    assert ask(client, thread_id=turn["thread_id"]).json() == {"detail": "thread not found"}
+    assert ask(client, thread_id=str(uuid.uuid4())).status_code == 404
+    assert client.get(f"/api/agent/turns/{uuid.uuid4()}").status_code == 404
+
+
+def test_a_failing_routing_model_is_502_and_stores_nothing(client, llm, pg):
+    turn = ask(client)
+    assert (turn.status_code, turn.json()) == (502, {"detail": "router model failed"})
+    with Session(get_engine(pg)) as s:
+        assert s.scalar(select(func.count()).select_from(AppDocument).where(AppDocument.namespace.in_(["agent_turn", "agent_thread"]))) == 0
+
+
+@pytest.mark.parametrize("body", [
+    {"question": "x" * 1001, "context": {"workspace": "home"}},
+    {"question": "q", "context": {"workspace": "x"}},
+    {"question": "q", "context": {"workspace": "home"}, "trust_floor": "x"},
+    {"question": "q", "context": {"workspace": "home"}, "foo": 1},
+])
+def test_bad_bodies_are_422(client, body):
+    assert client.post("/api/agent/turns", json=body).status_code == 422
+
+
+def test_a_viewer_is_refused_before_any_routing(pg, llm):
+    main_app.dependency_overrides.pop(authorize, None)
+    main_app.dependency_overrides[current_user] = lambda: Principal(user_id="v", name="v", role="viewer")
+    main_app.dependency_overrides[get_llm_client] = lambda: llm
+    try:
+        res = TestClient(main_app).post("/api/agent/turns", json={"question": "q", "context": {"workspace": "home"}})
+    finally:
+        for dep in (current_user, get_llm_client):
+            main_app.dependency_overrides.pop(dep, None)
+    assert res.status_code == 403 and llm.calls == []

@@ -12,7 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from arp.core.errors import ClientInputError, NotConfigured
-from arp.orchestration.plan_api import BUILTINS, STEPS
+from arp.orchestration.plan_api import BUILTINS, steps
 from arp.orchestration.plan_check import check_script, placeholder
 
 MAX_STEPS = 500
@@ -195,7 +195,7 @@ class _Interp:
         seq = self.first_seq + len(self.calls)
         found = [v.seq for v in _flatten(kwargs.values()) if isinstance(v, Unknown)]
         depends_on = (self.deps[-1] if self.deps else None) or (found[0] if found else None)
-        model = STEPS[name]
+        model = steps()[name]
         # A value only the real run knows is checked by type here and for real when the step runs.
         model.model_validate({k: placeholder(model, k) if isinstance(v, Unknown) else _jsonable(v)
                               for k, v in kwargs.items()})
@@ -243,4 +243,4 @@ def _placeholder(kind: str) -> Callable[..., Any]:
 
 def dry_run(source: str, previous: list[dict] | None = None, first_seq: int = 1) -> list[dict]:
     """The calls a script will make, without reading the database or starting any run."""
-    return run_script(source, {kind: _placeholder(kind) for kind in STEPS}, previous, first_seq)
+    return run_script(source, {kind: _placeholder(kind) for kind in steps()}, previous, first_seq)

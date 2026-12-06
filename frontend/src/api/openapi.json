@@ -703,6 +703,186 @@
     "title": "AgentAskRequest",
     "type": "object"
    },
+   "AgentTurn": {
+    "properties": {
+     "capability": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capability"
+     },
+     "desk_chat_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Desk Chat Id"
+     },
+     "desk_turn_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Desk Turn Id"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "exploration_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exploration Id"
+     },
+     "plan_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Id"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "refine_turn_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refine Turn Id"
+     },
+     "result": {
+      "title": "Result"
+     },
+     "route": {
+      "enum": [
+       "read",
+       "code",
+       "documents",
+       "plan",
+       "edit"
+      ],
+      "title": "Route",
+      "type": "string"
+     },
+     "standalone_question": {
+      "title": "Standalone Question",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "done",
+       "running",
+       "draft",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "thread_id": {
+      "title": "Thread Id",
+      "type": "string"
+     },
+     "turn_id": {
+      "title": "Turn Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "turn_id",
+     "thread_id",
+     "route",
+     "capability",
+     "question",
+     "standalone_question",
+     "reason",
+     "status"
+    ],
+    "title": "AgentTurn",
+    "type": "object"
+   },
+   "AgentTurnRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "context": {
+      "$ref": "#/components/schemas/TurnContext"
+     },
+     "question": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "thread_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thread Id"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "context"
+    ],
+    "title": "AgentTurnRequest",
+    "type": "object"
+   },
    "AggregateGroup": {
     "properties": {
      "key": {
@@ -3849,9 +4029,14 @@
    },
    "CapabilityOut": {
     "properties": {
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
      "effect": {
       "enum": [
        "read",
+       "propose",
        "run"
       ],
       "title": "Effect",
@@ -3868,8 +4053,9 @@
      },
      "lane": {
       "enum": [
+       "sandbox",
        "plan",
-       "sandbox"
+       "router"
       ],
       "title": "Lane",
       "type": "string"
@@ -3882,6 +4068,7 @@
     "required": [
      "id",
      "summary",
+     "domain",
      "effect",
      "lane",
      "input_schema"
@@ -4040,6 +4227,138 @@
     ],
     "title": "CapexOut",
     "type": "object"
+   },
+   "CatalogCandidate": {
+    "properties": {
+     "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "merged_into": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Merged Into"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogSource"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CatalogStatus"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "wikidata_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wikidata Id"
+     }
+    },
+    "required": [
+     "candidate_id",
+     "name",
+     "description",
+     "wikidata_id",
+     "sources",
+     "status",
+     "taxonomy_id",
+     "merged_into",
+     "error",
+     "created_at"
+    ],
+    "title": "CatalogCandidate",
+    "type": "object"
+   },
+   "CatalogCandidateList": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "candidates"
+    ],
+    "title": "CatalogCandidateList",
+    "type": "object"
+   },
+   "CatalogSource": {
+    "properties": {
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "url"
+    ],
+    "title": "CatalogSource",
+    "type": "object"
+   },
+   "CatalogStatus": {
+    "enum": [
+     "candidate",
+     "drafted",
+     "failed",
+     "merged"
+    ],
+    "title": "CatalogStatus",
+    "type": "string"
    },
    "CellProposal": {
     "properties": {
@@ -9412,11 +9731,8 @@
       "title": "Source Ask Id"
      },
      "tier": {
-      "default": "js",
-      "enum": [
-       "js",
-       "python"
-      ],
+      "const": "python",
+      "default": "python",
       "title": "Tier",
       "type": "string"
      }
@@ -19420,7 +19736,7 @@
       "title": "Source"
      },
      "source_key": {
-      "description": "The key in the backing store (Neo4j issuer key, EXIOBASE node id).",
+      "description": "The key in the backing store (company id, EXIOBASE node id).",
       "title": "Source Key",
       "type": "string"
      },
@@ -23306,6 +23622,32 @@
      "origin"
     ],
     "title": "SectorCode",
+    "type": "object"
+   },
+   "SectorGapReport": {
+    "properties": {
+     "covered": {
+      "title": "Covered",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "uncovered": {
+      "items": {
+       "$ref": "#/components/schemas/UncoveredSector"
+      },
+      "title": "Uncovered",
+      "type": "array"
+     }
+    },
+    "required": [
+     "uncovered",
+     "covered",
+     "total"
+    ],
+    "title": "SectorGapReport",
     "type": "object"
    },
    "SelAction": {
@@ -27680,6 +28022,117 @@
     "title": "Turn",
     "type": "object"
    },
+   "TurnContext": {
+    "additionalProperties": false,
+    "description": "What the person is looking at; ids are passed on as given, in the id space the screen uses.",
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TurnDocument"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "workspace": {
+      "enum": [
+       "home",
+       "argus",
+       "rd_lab",
+       "transition",
+       "stewardiq",
+       "data_hub"
+      ],
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workspace"
+    ],
+    "title": "TurnContext",
+    "type": "object"
+   },
+   "TurnDocument": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "deck",
+       "rfp",
+       "storyline"
+      ],
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ],
+    "title": "TurnDocument",
+    "type": "object"
+   },
+   "UncoveredSector": {
+    "properties": {
+     "nace2_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace2 Codes",
+      "type": "array"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sector",
+     "nace2_codes"
+    ],
+    "title": "UncoveredSector",
+    "type": "object"
+   },
    "UniverseRequest": {
     "properties": {
      "source": {
@@ -31633,6 +32086,90 @@
     ]
    }
   },
+  "/api/agent/turns": {
+   "post": {
+    "description": "Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a\nplan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.",
+    "operationId": "post_agent_turn_api_agent_turns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentTurnRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}": {
+   "get": {
+    "operationId": "get_agent_turn_api_agent_turns__turn_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/argus/flows": {
    "get": {
     "operationId": "list_flows_api_argus_flows_get",
@@ -33607,7 +34144,7 @@
   },
   "/api/capabilities": {
    "get": {
-    "description": "Sandbox lane first, then plan lane, each sorted by id; `input_schema` is the input model's JSON schema.",
+    "description": "Sandbox lane first, then plan lane, then router lane, each sorted by id; `input_schema` is the input model's JSON schema.",
     "operationId": "list_capabilities_api_capabilities_get",
     "responses": {
      "200": {
@@ -44336,7 +44873,7 @@
   },
   "/api/semantic/query/traverse-relations": {
    "post": {
-    "description": "Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an\nunconfigured store answers `available: false` with its `unavailable_reason`.",
+    "description": "Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an\nunconfigured store answers `available: false` with its `unavailable_reason`.",
     "operationId": "traverse_relations",
     "requestBody": {
      "content": {
@@ -48188,6 +48725,76 @@
     ]
    }
   },
+  "/api/theme-catalog": {
+   "get": {
+    "operationId": "list_candidates_api_theme_catalog_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/CatalogStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogCandidateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Candidates",
+    "tags": [
+     "theme-catalog"
+    ]
+   }
+  },
+  "/api/theme-catalog/gaps": {
+   "get": {
+    "operationId": "sector_gaps_api_theme_catalog_gaps_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SectorGapReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Sector Gaps",
+    "tags": [
+     "theme-catalog"
+    ]
+   }
+  },
   "/api/theme-graph/{taxonomy_id}/{version}": {
    "get": {
     "operationId": "read_api_theme_graph__taxonomy_id___version__get",
@@ -48771,7 +49378,7 @@
   },
   "/api/themes/runs/{run_id}/layers": {
    "get": {
-    "description": "Layer 1 (direct revenue share), Layer 2 (value chain, from the company graph's supply edges\nknown at `as_of`), Layer 3 (no data yet) and score S per company; computed on read.",
+    "description": "Layer 1 (direct revenue share), Layer 2 (value chain, from the supply relations\nknown at `as_of`), Layer 3 (no data yet) and score S per company; computed on read.",
     "operationId": "get_theme_layers_api_themes_runs__run_id__layers_get",
     "parameters": [
      {

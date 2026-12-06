@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
 from arp.platform.semantic.metrics import MetricDef, MetricOverlay
 from arp.platform.semantic.ontology import RelationKind
@@ -157,6 +157,10 @@ class OperationsSource(Protocol):
 class ThemeSource(Protocol):
     """R&D Lab: dossiers, emerging-theme candidates, ratified taxonomies, approved notes and 3-layer exposures."""
 
+    def find(self, kind: Literal["taxonomy", "dossier"], query: str, limit: int) -> list[NameHit]:
+        """Taxonomies (latest version's name) or dossiers whose id or name matches `query`."""
+        ...
+
     def query_themes(self, req: Any) -> Any: ...  # QueryThemesRequest -> QueryThemesResponse
 
     def query_theme_graph(self, req: Any) -> Any: ...  # QueryThemeGraphRequest -> the rd_lab QueryThemeGraphResponse
@@ -164,7 +168,7 @@ class ThemeSource(Protocol):
 
 @runtime_checkable
 class RelationSource(Protocol):
-    """Typed edges from the stores that own them (optional Neo4j `SUPPLIES_TO`, optional EXIOBASE `FLOWS_TO`)."""
+    """Typed edges from the stores that own them (`SUPPLIES_TO` from company relations, optional EXIOBASE `FLOWS_TO`)."""
 
     traversable: frozenset[RelationKind]
 

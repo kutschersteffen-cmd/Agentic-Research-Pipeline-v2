@@ -2,19 +2,21 @@
 Phase 3), explorations and the plans drafted from them (Phases 4 and 6), and ask threads (Phase 7)."""
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
 from arp.agent import quant_loop
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
+from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, user_prompt
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_reporting_store, get_run_store, settings_dep
-from arp.api.routers import plans
+from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, settings_dep
+from arp.api.routers import desk, plans, refine
 from arp.api.routers.ask import ERROR_DETAIL, AskDeps, answer, ask_deps
 from arp.api.routers.plans import plan_store
 from arp.config import Settings
@@ -24,6 +26,8 @@ from arp.db.session import require_dsn
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore
+from arp.platform.llm.base import LLMClient
+from arp.platform.semantic.trust import TrustFloor
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
@@ -154,8 +158,7 @@ def list_ask_threads(asks: AskStore = Depends(ask_store)) -> list[dict]:
 
 class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
-    tier: Literal["js", "python"] = "js"  # spec hardened-execution-sandbox: Tier A (workerd) or Tier B (Pyodide);
-    # with max_turns >= 2 the tier of turn 1, later turns follow the model
+    tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
     max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
 
@@ -222,8 +225,8 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     try:
         if req.max_turns > 1:
             return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            tier=req.tier, source_ask_id=req.source_ask_id)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, tier=req.tier)
+                                            source_ask_id=req.source_ask_id)
+        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id)
     except NotConfigured:
         raise
     except RuntimeError as exc:
@@ -302,3 +305,150 @@ async def plan_from_exploration(exploration_id: str, req: ExplorationPlanRequest
     except PlanRejected as exc:
         raise HTTPException(422, str(exc)) from exc
     return await run_in_threadpool(plans.get_plan, plan_id, plan_store_)
+
+
+# --- One turn with context: `POST /api/agent/turns` (spec agent-turn-router) -----------------------------------------
+
+
+class TurnDocument(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["deck", "rfp", "storyline"]
+    id: str
+
+
+class TurnContext(BaseModel):
+    """What the person is looking at; ids are passed on as given, in the id space the screen uses."""
+
+    model_config = ConfigDict(extra="forbid")
+    workspace: Literal["home", "argus", "rd_lab", "transition", "stewardiq", "data_hub"]
+    company_id: str | None = None
+    run_id: str | None = None
+    taxonomy_id: str | None = None
+    document: TurnDocument | None = None
+
+
+class AgentTurnRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    context: TurnContext
+    thread_id: str | None = None
+    trust_floor: TrustFloor = "accepted"
+
+
+class AgentTurn(BaseModel):
+    turn_id: str
+    thread_id: str
+    route: Literal["read", "code", "documents", "plan", "edit"]
+    capability: str | None
+    question: str
+    standalone_question: str
+    reason: str
+    status: Literal["done", "running", "draft", "failed"]
+    result: Any = None
+    error: str | None = None
+    exploration_id: str | None = None
+    desk_chat_id: int | None = None
+    desk_turn_id: int | None = None
+    plan_id: str | None = None
+    refine_turn_id: int | None = None
+
+
+def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
+    return TurnStore(require_dsn(settings))
+
+
+async def _code(question: str, store: ExplorationStore, settings: Settings, principal: Principal) -> dict:
+    try:
+        found = await explore(store, settings, question, principal)
+    except NotConfigured:
+        raise
+    except RuntimeError as exc:
+        return failed(f"no code was written for this question: {exc}")
+    if found["status"] != "done":
+        return {**failed(found["error"]), "exploration_id": found["id"]}
+    return {"status": "done", "result": found["result"], "exploration_id": found["id"]}
+
+
+async def _documents(question: str, company_id: str | None, user: Principal) -> dict:
+    """A Research Desk chat scoped to the company with a quick turn started; the caller is an analyst (`authorize`)."""
+    if not company_id:
+        return failed("documents needs context.company_id")
+    try:
+        chat = await run_in_threadpool(desk.create_chat, desk.DeskChatIn(title=question[:80]), user)
+        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=company_id)])
+        await run_in_threadpool(desk.put_scope, chat["id"], scope, user)
+        started = await desk.post_turn(chat["id"], desk.DeskTurnIn(question=question, mode="quick"), user)
+    except HTTPException as exc:
+        return failed(str(exc.detail))
+    return {"status": "running", "desk_chat_id": chat["id"], "desk_turn_id": started.turn_id}
+
+
+async def _plan(question: str, llm: LLMClient, store: PlanStore) -> dict:
+    try:
+        plan_id = await draft_plan(question, llm, store, await run_in_threadpool(plans._context), check=plans._check_sources)
+    except PlanRejected as exc:
+        return failed(str(exc))
+    return {"status": "draft", "plan_id": plan_id}
+
+
+async def _edit(message: str, document: TurnDocument | None, user: Principal, reports: ReportingStore,
+                run_store: RunStore) -> dict:
+    """Refine's own checks run: viewer, unknown document, a document that is not ready, a busy document."""
+    if document is None:
+        return failed("edit needs context.document")
+    try:
+        kind = refine._kind(document.kind)
+        started = await refine.post_turn(refine.RefineTurnIn(message=message), kind=kind, user=await refine._editor(user),
+                                         doc_id=refine._doc(document.id, kind), store=reports, run_store=run_store)
+    except HTTPException as exc:
+        return failed(str(exc.detail))
+    return {"status": "running", "refine_turn_id": started.turn_id}
+
+
+@router.post("/turns", response_model=AgentTurn)
+async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
+                          llm: LLMClient = Depends(get_llm_client), settings: Settings = Depends(settings_dep),
+                          principal: Principal = Depends(current_user),
+                          explorations: ExplorationStore = Depends(exploration_store),
+                          plan_store_: PlanStore = Depends(plan_store), reports: ReportingStore = Depends(get_reporting_store),
+                          run_store: RunStore = Depends(get_run_store)) -> dict:
+    """Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
+    plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed."""
+    history = []
+    if req.thread_id is not None:
+        history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)
+        if history is None:
+            raise HTTPException(404, "thread not found")
+    context = req.context.model_dump(exclude_none=True)
+    try:
+        routing, _usage = await llm.complete_structured(
+            system=system_prompt(req.context.document is not None), prompt=user_prompt(req.question, context, history),
+            output_model=TurnRouting)
+    except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
+        raise HTTPException(502, "router model failed") from exc
+    question = routing.standalone_question
+    if routing.route == "read":
+        outcome = await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
+    elif routing.route == "code":
+        outcome = await _code(question, explorations, settings, principal)
+    elif routing.route == "documents":
+        outcome = await _documents(question, req.context.company_id, principal)
+    elif routing.route == "plan":
+        outcome = await _plan(question, llm, plan_store_)
+    else:
+        outcome = await _edit(req.question, req.context.document, principal, reports, run_store)
+    turn_id = str(uuid.uuid4())
+    turn = AgentTurn(
+        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
+        capability=routing.capability if routing.route == "read" else None, question=req.question,
+        standalone_question=question, reason=routing.reason, **outcome).model_dump(mode="json")
+    await run_in_threadpool(turns.add, turn, principal.user_id, context)
+    return turn
+
+
+@router.get("/turns/{turn_id}", response_model=AgentTurn)
+def get_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> dict:
+    found = turns.get(turn_id, principal.user_id)
+    if found is None:
+        raise HTTPException(404, "turn not found")
+    return found

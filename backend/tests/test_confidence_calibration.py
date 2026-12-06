@@ -115,7 +115,7 @@ def test_no_calibration_file_keeps_raw_routing(tmp_path, monkeypatch):
 
 def test_no_evidence_match_has_no_calibrated_confidence(tmp_path, monkeypatch, ac20_file):
     match = _match(tmp_path, monkeypatch, ac20_file, text="We make cement.")
-    assert (match.verdict, match.confidence, match.calibrated_confidence) == ("exclude", 1.0, None)
+    assert (match.verdict, match.confidence, match.calibrated_confidence) == ("uncertain", 0.0, None)
 
 
 def test_unreadable_calibration_file_warns(tmp_path, monkeypatch, caplog):

@@ -107,3 +107,11 @@ def merge(keep_id: str = typer.Argument(...), drop_id: str = typer.Argument(...)
     except rd_lab.CatalogError as e:
         raise _fail(str(e)) from e
     typer.echo(f"merged {drop_id} into {keep_id}")
+
+
+@theme_catalog_app.command("gaps")
+def gaps() -> None:
+    """List the EXIOBASE sectors that no taxonomy's latest version covers."""
+    report = rd_lab.sector_gaps(_taxonomy_store().list_all())
+    lines = [f"{sector}  NACE {', '.join(codes)}" for sector, codes in report.uncovered.items()]
+    typer.echo("\n".join([*lines, f"covered {report.covered} of {report.total} sectors"]))

@@ -135,8 +135,8 @@ services:
     depends_on:
       - backend
 
-  # Runs the Agent's exploration code (sandbox/server.mjs, one workerd isolate per run, no network in the
-  # isolate). No published port: only the backend calls it, over the compose network. Its tool calls go
+  # Runs the Agent's exploration code (sandbox/server.mjs, Python in Pyodide, one process per run, no network in
+  # the process). No published port: only the backend calls it, over the compose network. Its tool calls go
   # back to the backend with a per-run token.
   sandbox:
     build: ./sandbox

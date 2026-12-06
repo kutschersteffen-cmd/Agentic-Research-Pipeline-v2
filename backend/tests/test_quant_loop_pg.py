@@ -166,7 +166,7 @@ def test_max_turns_out_of_range_is_422(client, standins, sent, n):  # AC-40
 
 
 def test_an_unlisted_operation_ends_the_exploration(pg, client, standins, sent):  # AC-41 (proxy side in sandbox/test)
-    body = _run(client, standins, [_code("breach", tier="python"), _code("rows:1")], max_turns=3, tier="python").json()
+    body = _run(client, standins, [_code("breach", tier="python"), _code("rows:1")], max_turns=3).json()
     assert (body["status"], body["breach"], len(body["turns"])) == ("failed", "unlisted_operation:universe_build", 1)
     with ExplorationStore(pg).engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM research_plans")).scalar_one() == 0
@@ -179,13 +179,17 @@ def test_narrative_numbers_are_checked_against_the_final_artifact(pg, client, st
     assert client.get(f"/api/agent/explorations/{body['id']}").json()["narrative_unverified"] == [99999.0]
 
 
-def test_each_turn_runs_in_the_tier_it_names(pg, client, standins, sent):  # AC-64
-    body = _run(client, standins, [_code("rows:1", tier="js"), _code("rows:2", tier="python"), FINISH],
-                max_turns=3).json()
-    assert [t["tier"] for t in body["turns"]] == ["js", "python"]
-    assert [b["tier"] for b in sent] == ["js", "python"]
-    assert [_artifact(pg, t["artifact_id"])["sandbox_tier"] for t in body["turns"]] == ["js", "python"]
+def test_every_turn_runs_in_python(pg, client, standins, sent):  # AC-64, AC-17
+    body = _run(client, standins, [_code("rows:1"), _code("rows:2", tier="python"), FINISH], max_turns=3).json()
+    assert [t["tier"] for t in body["turns"]] == ["python", "python"]
+    assert [b["tier"] for b in sent] == ["python", "python"]
+    assert [_artifact(pg, t["artifact_id"])["sandbox_tier"] for t in body["turns"]] == ["python", "python"]
     assert all(b["max_result_bytes"] == 2 * 1024 * 1024 for b in sent)
+
+
+def test_a_turn_that_asks_for_js_is_refused_before_anything_runs(client, standins, sent):
+    assert _run(client, standins, [_code("rows:1", tier="js")], max_turns=3).status_code == 502
+    assert sent == []
 
 
 def test_a_board_live_table_renders_the_artifact_rows(pg, client, standins, sent):  # AC-11

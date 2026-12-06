@@ -15,9 +15,11 @@ import re
 from bisect import insort
 from dataclasses import dataclass
 from importlib.resources import files
+from typing import NamedTuple
 
 from pydantic import BaseModel
 
+from arp.core.nace import exiobase_sector_codes, sector_name
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.platform.llm.base import LLMClient
 from arp.schemas.common import new_id, now_iso
@@ -192,9 +194,14 @@ def _replay(stored: dict, rows: list[Row]) -> dict:
     return record
 
 
+def listed(records: dict[str, dict], status: str | None = None) -> list[dict]:
+    """The candidates with `status` (all when None) in list order: normalised name, then candidate id."""
+    return sorted((r for r in records.values() if status in (None, r["status"])), key=sort_key)
+
+
 def list_lines(records: dict[str, dict], status: str | None = None) -> list[str]:
     """One line per candidate in list order, then the count."""
-    shown = sorted((r for r in records.values() if status in (None, r["status"])), key=sort_key)
+    shown = listed(records, status)
     lines = [
         f"{r['candidate_id']}  {r['status']}  {r['name']}  ({len(r['sources'])} sources)"
         + (f"  -> {r['taxonomy_id']}" if r["taxonomy_id"] else "")
@@ -281,3 +288,19 @@ def merge_candidates(dsn: str, keep_id: str, drop_id: str) -> None:
 
     repo.update(keep_id, add_sources)
     repo.update(drop_id, mark_merged)
+
+
+class SectorGaps(NamedTuple):
+    uncovered: dict[str, list[str]]  # sector -> its NACE 2 codes, sorted by sector
+    covered: int
+    total: int
+
+
+def sector_gaps(taxonomies: list[Taxonomy]) -> SectorGaps:
+    """A sector is covered when an activity of a taxonomy's latest version names it in `core_sectors`, ignoring the
+    trailing " (NN)" the table adds to some names (`core_sectors` hold the suffix-free name). `taxonomies` holds the
+    latest version of each taxonomy."""
+    named = {sector_name(s) for t in taxonomies for a in t.theme.activities for s in a.core_sectors}
+    sectors = exiobase_sector_codes()
+    uncovered = {s: sectors[s] for s in sorted(sectors) if sector_name(s) not in named}
+    return SectorGaps(uncovered, len(sectors) - len(uncovered), len(sectors))

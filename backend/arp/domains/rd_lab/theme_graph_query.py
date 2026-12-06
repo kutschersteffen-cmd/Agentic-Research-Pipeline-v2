@@ -31,7 +31,7 @@ NodePath = tuple[int, list[str]]  # (distance, edge ids from the node to the the
 
 _FREE_RELATION = "HAS_SUBTHEME"  # a sub-theme is the theme itself, one step down: distance 0
 _NEGATIVE_RELATIONS = {
-    r.kind.value for r in build_ontology(neo4j_configured=False, value_chain_built=False).relation_kinds
+    r.kind.value for r in build_ontology(value_chain_built=False).relation_kinds
     if r.store == THEME_GRAPH_EDGE_STORE and r.family == "negative"
 }
 

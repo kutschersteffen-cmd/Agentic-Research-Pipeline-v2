@@ -63,7 +63,7 @@ class Invalid(ThemeGraphError):
 def _open_pairs() -> dict[str, set[tuple[str, str]]]:
     """Every theme graph relation, with the (from kind, to kind) pairs open in V1 (none: the relation is not in V1)."""
     pairs: dict[str, set[tuple[str, str]]] = {}
-    for r in build_ontology(neo4j_configured=False, value_chain_built=False).relation_kinds:
+    for r in build_ontology(value_chain_built=False).relation_kinds:
         if r.store == THEME_GRAPH_EDGE_STORE:
             pairs.setdefault(r.kind.value, set())
             if r.available:

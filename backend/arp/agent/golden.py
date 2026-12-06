@@ -95,19 +95,16 @@ def sandbox_service(settings: Settings, api_origin: str) -> Iterator[None]:
     if _answers(settings.sandbox_url):
         yield
         return
-    npm = shutil.which("npm")
-    if npm is None:
-        raise RuntimeError(f"nothing answers at {settings.sandbox_url} and npm is not installed to start sandbox/")
+    if shutil.which("node") is None:
+        raise RuntimeError(f"nothing answers at {settings.sandbox_url} and node is not installed to start sandbox/")
     port = urlparse(settings.sandbox_url).port or 8790
-    # An empty environment apart from PATH and HOME, as e2e_stack.sh starts it, so no secret reaches the install,
-    # the build (npm lifecycle scripts) or the service.
+    # An empty environment apart from PATH and HOME, as e2e_stack.sh starts it, so no secret reaches the Pyodide
+    # download or the service. The node backend, because the golden job has Node and no Deno.
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "ARP_API_URL": api_origin,
-           "ARP_SANDBOX_PORT": str(port)}
+           "ARP_SANDBOX_PORT": str(port), "ARP_SANDBOX_BACKEND": "node"}
     if settings.sandbox_shared_secret:  # the same secret the API sends as X-Sandbox-Secret
         env["ARP_SANDBOX_SHARED_SECRET"] = settings.sandbox_shared_secret
-    if not (SANDBOX_DIR / "node_modules").is_dir():
-        subprocess.run([npm, "ci", "--no-audit", "--no-fund"], cwd=SANDBOX_DIR, env=env, check=True, capture_output=True)
-    subprocess.run([npm, "run", "build"], cwd=SANDBOX_DIR, env=env, check=True, capture_output=True)
+    subprocess.run(["node", "fetch_pyodide.mjs"], cwd=SANDBOX_DIR / "py", env=env, check=True, capture_output=True)
     proc = subprocess.Popen(["node", "server.mjs"], cwd=SANDBOX_DIR, env=env, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL)
     try:

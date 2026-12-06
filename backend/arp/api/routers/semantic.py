@@ -28,10 +28,7 @@ router = APIRouter(prefix="/api/semantic", tags=["semantic"])
 def get_ontology(settings: Settings = Depends(settings_dep)) -> OntologySpec:
     """Entity kinds, relation kinds (optional ones with `available`) and trust tiers, highest first."""
     vc = settings.value_chain_dir
-    return build_ontology(
-        neo4j_configured=bool(settings.neo4j_uri),
-        value_chain_built=vc is not None and (vc / "manifest.json").is_file(),
-    )
+    return build_ontology(value_chain_built=vc is not None and (vc / "manifest.json").is_file())
 
 
 @router.get("/metrics", response_model=list[MetricDef])
@@ -66,8 +63,7 @@ def describe_ontology(
 ) -> qe.DescribeOntologyResponse:
     """Compact entity, edge and trust-tier schema, optionally for one entity kind."""
     vc = settings.value_chain_dir
-    return qe.describe_ontology(req, neo4j_configured=bool(settings.neo4j_uri),
-                                value_chain_built=vc is not None and (vc / "manifest.json").is_file())
+    return qe.describe_ontology(req, value_chain_built=vc is not None and (vc / "manifest.json").is_file())
 
 
 @query_router.post("/search-metrics", operation_id="search_metrics", response_model=qe.SearchMetricsResponse)
@@ -112,7 +108,7 @@ def query_operations(req: qe.QueryOperationsRequest) -> qe.QueryOperationsRespon
 
 @query_router.post("/traverse-relations", operation_id="traverse_relations", response_model=qe.TraverseRelationsResponse)
 def traverse_relations(req: qe.TraverseRelationsRequest) -> qe.TraverseRelationsResponse:
-    """Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an
+    """Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an
     unconfigured store answers `available: false` with its `unavailable_reason`."""
     return _run(qe.traverse_relations, req, registry.get("RelationSource"))
 

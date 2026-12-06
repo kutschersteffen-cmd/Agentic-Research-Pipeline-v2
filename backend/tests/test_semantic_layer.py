@@ -52,7 +52,7 @@ def _settings(**kw) -> Settings:
 
 
 def test_ontology_route_lists_kinds_relations_and_tiers(client, tmp_path):  # AC-1
-    app.dependency_overrides[settings_dep] = lambda: _settings(neo4j_uri="bolt://localhost:7687", value_chain_dir=None)
+    app.dependency_overrides[settings_dep] = lambda: _settings(value_chain_dir=None)
     resp = client.get("/api/semantic/ontology")
     assert resp.status_code == 200
     body = resp.json()
@@ -66,17 +66,17 @@ def test_ontology_route_lists_kinds_relations_and_tiers(client, tmp_path):  # AC
     assert "artifact_kinds" not in body and "gate_kinds" not in body
 
 
-def test_ontology_optional_relations_follow_configuration(client, tmp_path):
+def test_ontology_supplies_to_is_available_and_flows_to_follows_configuration(client, tmp_path):  # AC-26
     (tmp_path / "manifest.json").write_text("{}")
     app.dependency_overrides[settings_dep] = lambda: _settings(neo4j_uri=None, value_chain_dir=tmp_path)
     relations = client.get("/api/semantic/ontology").json()["relation_kinds"]
     rel = {r["kind"]: r for r in relations if r["store"] != "theme_graph_edges"}
-    assert rel["SUPPLIES_TO"] == {**rel["SUPPLIES_TO"], "available": False, "unavailable_reason": "neo4j_not_configured"}
+    assert rel["SUPPLIES_TO"]["available"] is True and rel["SUPPLIES_TO"]["unavailable_reason"] is None
     assert rel["FLOWS_TO"]["available"] is True and rel["FLOWS_TO"]["unavailable_reason"] is None
 
 
 def test_compact_skeleton_names_every_kind():
-    spec = build_ontology(neo4j_configured=False, value_chain_built=False)
+    spec = build_ontology(value_chain_built=False)
     text = compact_skeleton()
     assert all(str(e.kind) in text for e in spec.entity_kinds)
     assert all(str(r.kind) in text for r in spec.relation_kinds if r.unavailable_reason != "not_in_v1")

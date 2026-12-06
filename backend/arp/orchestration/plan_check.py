@@ -5,7 +5,7 @@ import ast
 
 from pydantic import ValidationError
 
-from arp.orchestration.plan_api import BUILTINS, STEPS
+from arp.orchestration.plan_api import BUILTINS, steps
 
 MAX_LINES = 200
 
@@ -57,12 +57,13 @@ def _check_call(node: ast.Call, where: str) -> list[str]:
     func = node.func.id if isinstance(node.func, ast.Name) else None
     if func in BUILTINS:
         return []
-    if func not in STEPS:
+    plan_steps = steps()
+    if func not in plan_steps:
         label = func or ast.unparse(node.func)
         return [f"{where}call to {label} not allowed"]
     if node.args:
         return [f"{where}{func}: use keyword arguments only"]
-    model = STEPS[func]
+    model = plan_steps[func]
     errors = [f"{where}{func}: unexpected argument {k.arg}" for k in node.keywords if k.arg not in model.model_fields]
     if errors:
         return errors

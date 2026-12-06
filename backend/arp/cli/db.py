@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import csv
+from datetime import date
+from pathlib import Path
+
 import typer
 
 from arp.config import get_settings
@@ -95,6 +99,38 @@ def companies_merge(keep: str, drop: str) -> None:
     with transaction() as session:
         merge(session, UUID(keep), UUID(drop))
     typer.echo(f"Merged {drop} into {keep}.")
+
+
+@companies_app.command("classify")
+def companies_classify(
+    csv_path: Path = typer.Option(..., "--csv", help="Header ref,scheme,code,share_pct,basis,source; share_pct may be empty."),
+) -> None:
+    """Adds the CSV's classifications (a changed row closes the current one); all rows or none."""
+    from arp.db.company_data import parse_classification_csv, write_classifications
+    from arp.db.session import transaction
+
+    try:
+        with transaction(require_dsn(get_settings())) as session:
+            rows = parse_classification_csv(session, csv_path)
+            new, changed = write_classifications(session, rows, date.today())
+    except (ValueError, csv.Error, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{len(rows)} rows, {new} new, {changed} changed")
+
+
+@companies_app.command("show")
+def companies_show(ref: str) -> None:
+    """Prints a company's name, current classifications and supply or parent relations. REF: a UUID or SCHEME:value."""
+    from arp.db.company_data import show_lines
+    from arp.db.company_view import resolve_ref
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        if (company_id := resolve_ref(session, ref)) is None:
+            typer.echo(f"unknown company {ref}", err=True)
+            raise typer.Exit(1)
+        typer.echo("\n".join(show_lines(session, company_id, date.today())))
 
 
 @db_app.command("upgrade")
