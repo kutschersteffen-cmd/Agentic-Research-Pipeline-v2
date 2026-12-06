@@ -3,10 +3,7 @@ indicator columns side by side, and a priority score from 0 to 100 that is one c
 
 Everything is computed on read from what the app already stores: holdings in the house universe, confirmed or
 proposed coverage tiers, stored triggers, engagement records, the vote ledger's meetings and the portfolio
-observations. No score is stored. One thing is cached (owner decision, 15 Nov 2026): the latest value of each
-portfolio observation file, per process, re-read whenever the file's modification time or size changes
-(`PortfolioStore.latest_observation`), so it is never stale. At start-up the cache is filled from
-`observations_latest.json`; each entry is still checked against its file's modification time and size before use.
+observations (one bulk read of the latest value per company and field, `latest_observations`). No score is stored.
 Holdings, tiers, triggers, engagements, selections, notes, programmes and the vote ledger are read fresh on every
 request.
 

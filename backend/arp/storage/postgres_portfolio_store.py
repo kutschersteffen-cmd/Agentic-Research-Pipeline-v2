@@ -35,8 +35,7 @@ class PostgresPortfolioStore(PortfolioRecords):
     relationalizes (`registry_path`, `securities_path`, `companies_path`,
     `resolutions_path`, `snapshot_path`) there is no file behind them --
     returning the wrapped file store's path would hand a caller an empty or
-    nonexistent file and call it the data. For concerns that stay
-    file-backed, only the file store itself reads its paths.
+    nonexistent file and call it the data.
     """
 
     def __init__(self, dsn: str, file_store: PortfolioStore, sectors: IssuerSectorStore | None = None) -> None:

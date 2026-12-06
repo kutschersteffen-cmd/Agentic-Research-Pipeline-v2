@@ -8,18 +8,19 @@ The first call of any of these methods imports the old files under `portfolios_d
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, insert, select, text
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from arp.core.safe_path import safe_id
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import HoldingsRevisionModel, PortfolioEventModel, PortfolioObservationModel
+from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.portfolio import (
     DataPointObservation,
@@ -35,12 +36,30 @@ from arp.schemas.portfolio_monitoring import AlertRule
 logger = logging.getLogger(__name__)
 
 _CHECKED: set[tuple[str, str]] = set()  # (dsn, portfolios_dir) whose import has run or been found done in this process
-_IMPORT_LOCK = "SELECT pg_advisory_lock(hashtext('portfolio_import'))"
-_IMPORT_UNLOCK = "SELECT pg_advisory_unlock(hashtext('portfolio_import'))"
+_BATCH = 5000  # rows per bulk insert
 
 
 def _json(model) -> dict:
-    return json.loads(model.model_dump_json())
+    return model.model_dump(mode="json")
+
+
+def _pair(obs: DataPointObservation) -> tuple[str, str]:
+    """The observation's (company_id, field_id), both checked by safe_id."""
+    return safe_id(obs.company_id, label="company_id"), safe_id(obs.field_id, label="field_id")
+
+
+def _obs_row(company_id: str, field_id: str, payload: dict) -> dict:
+    return {"company_id": company_id, "field_id": field_id, "observed_at": str(payload.get("observed_at", "")),
+            "source": str(payload.get("source", "")), "payload": payload}
+
+
+def _latest_first(stmt, as_of: str | None):
+    """`stmt` over portfolio_observations limited to `as_of` (None or "" = no limit), each pair's pick first:
+    real before simulated, then the last appended."""
+    M = PortfolioObservationModel
+    if as_of:
+        stmt = stmt.where(func.left(M.observed_at, 10) <= as_of)
+    return stmt.order_by(M.source == "simulated", M.id.desc())
 
 
 class PortfolioRecords:
@@ -211,10 +230,7 @@ class PortfolioRecords:
     def append_observation(self, obs: DataPointObservation) -> None:
         self._ready()
         with self._session() as session:
-            session.add(PortfolioObservationModel(
-                company_id=safe_id(obs.company_id, label="company_id"), field_id=safe_id(obs.field_id, label="field_id"),
-                observed_at=obs.observed_at, source=obs.source, payload=_json(obs),
-            ))
+            session.execute(insert(PortfolioObservationModel), [_obs_row(*_pair(obs), _json(obs))])
             session.commit()
 
     def append_new_observations(self, new: list[DataPointObservation]) -> int:
@@ -223,14 +239,14 @@ class PortfolioRecords:
         self._ready()
         M = PortfolioObservationModel
         for obs in new:
-            safe_id(obs.company_id, label="company_id"), safe_id(obs.field_id, label="field_id")
+            _pair(obs)
+        stored = select(M.company_id, M.field_id, M.source, func.coalesce(M.payload["period"].astext, ""), M.payload["value"])
         with self._session() as session:
-            have = {(c, f, p.get("source"), p.get("period", ""), p.get("value")) for c, f, p in session.execute(
-                select(M.company_id, M.field_id, M.payload).where(M.field_id.in_({o.field_id for o in new})))}
+            have = {tuple(row) for row in session.execute(stored.where(M.field_id.in_({o.field_id for o in new})))}
             fresh = [o for o in new if (o.company_id, o.field_id, o.source, o.period, o.value) not in have]
-            rows = [{"company_id": o.company_id, "field_id": o.field_id, "observed_at": o.observed_at, "source": o.source, "payload": _json(o)} for o in fresh]
-            for start in range(0, len(rows), 5000):
-                session.execute(insert(M), rows[start:start + 5000])
+            rows = [_obs_row(o.company_id, o.field_id, _json(o)) for o in fresh]
+            for start in range(0, len(rows), _BATCH):
+                session.execute(insert(M), rows[start:start + _BATCH])
             session.commit()
         return len(fresh)
 
@@ -251,14 +267,10 @@ class PortfolioRecords:
     def latest_observation(self, company_id: str, field_id: str, as_of: str | None = None) -> DataPointObservation | None:
         """The latest observation on or before `as_of` (None or "" = no limit), a real one before a simulated one."""
         self._ready()
-        stmt = select(PortfolioObservationModel.payload).where(
-            PortfolioObservationModel.company_id == company_id, PortfolioObservationModel.field_id == field_id
-        )
-        if as_of:
-            stmt = stmt.where(func.left(PortfolioObservationModel.observed_at, 10) <= as_of)
-        stmt = stmt.order_by(PortfolioObservationModel.source == "simulated", PortfolioObservationModel.id.desc()).limit(1)
+        M = PortfolioObservationModel
+        stmt = select(M.payload).where(M.company_id == company_id, M.field_id == field_id)
         with self._session() as session:
-            payload = session.scalar(stmt)
+            payload = session.scalar(_latest_first(stmt, as_of).limit(1))
         return None if payload is None else DataPointObservation.model_validate(payload)
 
     def latest_observations(
@@ -267,12 +279,10 @@ class PortfolioRecords:
         """`latest_observation` of every recorded pair (only `field_ids` when given), in one query."""
         self._ready()
         M = PortfolioObservationModel
-        stmt = select(M.company_id, M.field_id, M.payload).distinct(M.company_id, M.field_id)
-        if as_of:
-            stmt = stmt.where(func.left(M.observed_at, 10) <= as_of)
+        stmt = select(M.company_id, M.field_id, M.payload).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
         if field_ids is not None:
             stmt = stmt.where(M.field_id.in_(list(field_ids)))
-        stmt = stmt.order_by(M.company_id, M.field_id, M.source == "simulated", M.id.desc())
+        stmt = _latest_first(stmt, as_of)
         with self._session() as session:
             return {(c, f): DataPointObservation.model_validate(p) for c, f, p in session.execute(stmt)}
 
@@ -290,28 +300,26 @@ class PortfolioRecords:
         """Reads the old files under `portfolios_dir` into Postgres where no record exists yet, once per database.
         Returns the records written per kind, or None when the marker says it already ran."""
         marker = self._docs("portfolio_import")
-        with self._session() as session:
-            session.execute(text(_IMPORT_LOCK))
-            try:
-                if marker.exists("done"):
-                    return None
-                counts = {
-                    "groups": self._import_documents("portfolio_groups", self._group_docs()),
-                    "alert_rules": self._import_documents("alert_rules", self._files._read_json(self._files.rules_path())),
-                    "holders": self._import_documents("holders", self._files._read_json(self._files.holders_path())),
-                    "alert": self._import_alert_events(),
-                    "governance": self._import_stream("governance", self._files.governance_events_path()),
-                    "holdings_audit": self._import_stream("holdings_audit", self._files.holdings_audit_path()),
-                    "news": self._import_stream("news", self._files.news_path()),
-                    "risk_flag": self._import_stream("risk_flag", self._files.flags_path()),
-                    "holdings_revisions": self._import_revisions(),
-                    "observations": self._import_observations(),
-                }
-                marker.put_if_absent("done", {"imported_at": now_iso(), "counts": counts})
-                return counts
-            finally:
-                session.execute(text(_IMPORT_UNLOCK))
-                session.commit()
+        if marker.exists("done"):
+            return None
+        with transaction(self._dsn) as session:  # one importer at a time; the lock ends with the transaction
+            session.execute(text("SELECT pg_advisory_xact_lock(hashtext('portfolio_import'))"))
+            if marker.exists("done"):
+                return None
+            counts = {
+                "groups": self._import_documents("portfolio_groups", self._group_docs()),
+                "alert_rules": self._import_documents("alert_rules", self._files._read_json(self._files.rules_path())),
+                "holders": self._import_documents("holders", self._files._read_json(self._files.holders_path())),
+                "alert": self._import_alert_events(),
+                "governance": self._import_stream("governance", self._files.governance_events_path()),
+                "holdings_audit": self._import_stream("holdings_audit", self._files.holdings_audit_path()),
+                "news": self._import_stream("news", self._files.news_path(), by_company=True),
+                "risk_flag": self._import_stream("risk_flag", self._files.flags_path(), by_company=True),
+                "holdings_revisions": self._import_revisions(),
+                "observations": self._import_observations(),
+            }
+            marker.put_if_absent("done", {"imported_at": now_iso(), "counts": counts})
+            return counts
 
     def _group_docs(self) -> dict[str, dict]:
         return {gid: {"versions": versions} for gid, versions in self._files._read_json(self._files.groups_path()).items()}
@@ -320,24 +328,24 @@ class PortfolioRecords:
         repo = self._docs(namespace)
         return sum(repo.put_if_absent(key, doc) for key, doc in docs.items())
 
-    def _import_stream(self, stream: str, path: Path, *, scope_id: str | None = None) -> int:
+    def _import_stream(self, stream: str, path: Path, *, scope_id: str | None = None, by_company: bool = False) -> int:
+        """The file's lines as `stream` rows, unless that stream (and scope) has rows already."""
+        E = PortfolioEventModel
         with self._session() as session:
-            if session.scalar(select(func.count()).select_from(PortfolioEventModel).where(
-                PortfolioEventModel.stream == stream, PortfolioEventModel.scope_id.is_(None) if scope_id is None else PortfolioEventModel.scope_id == scope_id,
-            )):
+            if session.scalar(select(func.count()).where(E.stream == stream, E.scope_id.is_not_distinct_from(scope_id))):
                 return 0
             rows = self._files._read_jsonl(path)
             session.add_all(
-                PortfolioEventModel(stream=stream, scope_id=scope_id, company_id=row.get("company_id") if stream in ("news", "risk_flag") else None, payload=row)
+                E(stream=stream, scope_id=scope_id, company_id=row.get("company_id") if by_company else None, payload=row)
                 for row in rows
             )
             session.commit()
             return len(rows)
 
     def _import_alert_events(self) -> int:
-        monitoring = self._files.portfolios_dir / "monitoring"
-        scopes = sorted(p for p in monitoring.iterdir() if p.is_dir()) if monitoring.is_dir() else []
-        return sum(self._import_stream("alert", scope / "events.jsonl", scope_id=scope.name) for scope in scopes)
+        files = self._files
+        return sum(self._import_stream("alert", files.alert_events_path(scope), scope_id=scope)
+                   for scope in files.list_all_alert_scope_ids())
 
     def _import_observations(self) -> int:
         """Pairs whose file has no row yet, each file's lines in order; 5,000 rows per insert."""
@@ -358,13 +366,12 @@ class PortfolioRecords:
             if (company_id, field_id) in have:
                 continue
             rows = [r for r in self._files._read_jsonl(self._files.observations_path(company_id, field_id)) if isinstance(r, dict)]
-            batch += [{"company_id": company_id, "field_id": field_id, "observed_at": str(r.get("observed_at", "")),
-                       "source": str(r.get("source", "")), "payload": r} for r in rows]
+            batch += [_obs_row(company_id, field_id, r) for r in rows]
             if rows:
                 pairs += 1
                 if pairs % 10_000 == 0:
                     logger.info("Imported the observations of %d pairs", pairs)
-            if len(batch) >= 5000:
+            if len(batch) >= _BATCH:
                 flush()
         flush()
         return pairs

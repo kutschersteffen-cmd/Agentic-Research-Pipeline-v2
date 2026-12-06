@@ -132,7 +132,7 @@ def start_fill(store: PortfolioStore) -> None:
     def run() -> None:
         try:
             fill_observation_cache(store)
-            gc.freeze()  # the ~81k cached observations live as long as the process: spare them every collector pass
+            gc.freeze()  # what start-up loaded lives as long as the process: spare it every collector pass
         except Exception:  # noqa: BLE001 -- a cold cache is only slower, never wrong
             logger.warning("Could not fill the observation cache", exc_info=True)
         finally:
