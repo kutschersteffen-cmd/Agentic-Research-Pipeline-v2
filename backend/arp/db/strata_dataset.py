@@ -52,18 +52,20 @@ _SUPPLY_RELATIONS = ("CUSTOMER_LINK", "SUPPLIER_FOUNDRY", "PPA_CUSTOMER")
 _EDGE_KEYS = ("source_company_id", "source_ticker", "target_company_id", "target_ticker", "relation", "evidence_snippet")
 
 
-def supply_edges(d: dict) -> list[dict]:
-    """Decision 3: the customer, foundry and PPA edges, without co-mentions, partners and competitors."""
-    return [{k: e[k] for k in _EDGE_KEYS} for e in d.get("l2_supply_chain", {}).get("edges", []) if e["relation"] in _SUPPLY_RELATIONS]
+def supply_edges(d: dict, drop: frozenset[tuple[str, str, str]] = frozenset()) -> list[dict]:
+    """Decision 3: the customer, foundry and PPA edges, without co-mentions, partners and competitors, and without
+    the (source_ticker, target_ticker, relation) triples in `drop` (slice 5b: snippets that are no supply relation)."""
+    return [{k: e[k] for k in _EDGE_KEYS} for e in d.get("l2_supply_chain", {}).get("edges", [])
+            if e["relation"] in _SUPPLY_RELATIONS and (e["source_ticker"], e["target_ticker"], e["relation"]) not in drop]
 
 
-def trim_dataset(d: dict) -> dict:
+def trim_dataset(d: dict, drop_edges: frozenset[tuple[str, str, str]] = frozenset()) -> dict:
     """The extract: the same shape as `dataset.json`, holding only what `import-strata` reads."""
     return {
         "generated_at": d["generated_at"],
         "msci_world": {"constituents": [trim_constituent(c) for c in d["msci_world"]["constituents"]]},
         "companies": [trim_company(x) for x in d.get("companies", [])],
-        "l2_supply_chain": {"edges": supply_edges(d)},
+        "l2_supply_chain": {"edges": supply_edges(d, drop_edges)},
     }
 
 
