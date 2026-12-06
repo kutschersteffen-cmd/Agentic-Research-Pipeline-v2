@@ -1,6 +1,7 @@
 # Sandbox deployment
 
-How the exploration sandbox (`sandbox/`) is built and run. Spec: `docs/superpowers/specs/2026-11-28-hardened-execution-sandbox.md`.
+How the exploration sandbox (`sandbox/`) is built and run. Specs: `docs/superpowers/specs/2026-11-28-hardened-execution-sandbox.md`, and
+`2026-12-05-agent-catalog-python-code-mode.md`, after which code mode is Python only (no JavaScript, no `workerd`).
 No step needs a Docker daemon, Docker Compose or `/var/run/docker.sock`.
 
 ## Pieces
@@ -11,21 +12,16 @@ No step needs a Docker daemon, Docker Compose or `/var/run/docker.sock`.
   run's operation list and relays allowed calls to `ARP_API_URL` (default `http://127.0.0.1:8000`) at
   `/api/sandbox/tools/<op_id>` with the token.
 - **The backend**, `sandbox/backends/<ARP_SANDBOX_BACKEND>.mjs`, which runs the workers. Its interface is `start()`,
-  `dispatch(tier, request)`, `runtime()`, `stop()`. Built: `deno` (the default) and `node` (no Deno, see below).
-- **Tier A (`tier="js"`)**: one `workerd` process per run (`sandbox/sandbox.capnp`, `globalOutbound = "deny"`), started
-  with an empty environment. Its only reachable address is that run's tool socket,
-  `$ARP_SANDBOX_SOCK_DIR/tool-<128-bit hex>` (default directory `$TMPDIR/arp-sock-<proxy pid>`, mode 0700, removed
-  when the proxy exits; each socket is deleted when its run ends). The proxy keeps one such process started ahead of
-  the next run, so a run does not wait for `workerd` to boot; each process still serves exactly one run.
-- **Tier B (`tier="python"`)**: Python in Pyodide inside one Deno process per run (`sandbox/py/runner.ts`, Python part
+  `dispatch(request)`, `runtime()`, `stop()`. Built: `deno` (the default) and `node` (no Deno, see below).
+- **Python (`tier="python"`, the only tier)**: Pyodide inside one Deno process per run (`sandbox/py/runner.ts`, Python part
   `sandbox/py/harness.py`, Node side `sandbox/py/tier_b.mjs`), started as
   `deno run --no-prompt --cached-only --allow-read=<repo>/sandbox/py/pyodide --v8-flags=--max-old-space-size=256
   sandbox/py/runner.ts` in an empty temporary directory. Its environment holds only `PATH=/usr/bin:/bin` (no secret;
   without it Deno cannot resolve a command name and fails before its permission check). No network, env, write, run,
   FFI or sys permission, and `Deno.dlopen` is removed before user code runs. The proxy sends `harness.py`, the
   generated `am_sdk.py` (the `/execute` body's `sdk`) and the code as one JSON line on stdin; each
-  `_bridge.invoke_op(op, args)` / `am_sdk.<op>(...)` call comes back as a JSON line on stdout, goes through the same
-  relay as Tier A and is answered on stdin. The code assigns its answer to `RESULT` (DataFrame to records, numpy to
+  `_bridge.invoke_op(op, args)` / `am_sdk.<op>(...)` call comes back as a JSON line on stdout, goes through the proxy's
+  relay (it refuses operations outside the run's list) and is answered on stdin. The code assigns its answer to `RESULT` (DataFrame to records, numpy to
   Python, dates to ISO strings, NaN/Inf to `null` with the warning `non_finite_values_coerced_to_null`), at most 2 MB
   (`output exceeds 2 MB`) and, for a single run, 256 KB (`result exceeds 256 KB`); stdout is kept up to 32 KB.
   A pre-check refuses more than 500 lines, code that does not parse, and imports of `ctypes`, `cffi`, `subprocess`,
@@ -34,17 +30,19 @@ No step needs a Docker daemon, Docker Compose or `/var/run/docker.sock`.
   The proxy keeps one warm process with Pyodide and the 5 packages loaded (about 650-700 MB RSS); a run takes it and a
   new one starts. `/check` with `tier="python"` runs the pre-check in a long-lived process that runs no code.
 
-The proxy logs each worker start to stderr as `spawn tier=<tier> argv=<json>`. On `SIGTERM` or `SIGINT` it stops its
+`/check` and `/execute` answer any other `tier`, or none, with HTTP 200 and `tier must be "python"` (`{status: "failed",
+error}` and `{ok: false, error}`), after the secret check and before the busy check. The proxy logs each worker start to
+stderr as `spawn tier=<tier> argv=<json>`. On `SIGTERM` or `SIGINT` it stops its
 workers and exits 0.
 
 ## Backend names
 
 | `ARP_SANDBOX_BACKEND` | Result |
 |---|---|
-| `deno` (default) | Built: Tier A `workerd`, Tier B Deno + Pyodide, as child processes of the proxy. |
-| `node` | Built: Tier A as in `deno`, Tier B Pyodide under Node 22 behind a seccomp launcher. See "Backend `node` (no Deno)". |
+| `deno` (default) | Built: Deno + Pyodide, as child processes of the proxy. |
+| `node` | Built: Pyodide under Node 22 behind a seccomp launcher. See "Backend `node` (no Deno)". |
 | `gke-gvisor` | Exits 1: `sandbox backend gke-gvisor is not built yet; use deno`. Planned: GKE Sandbox (`runtimeClassName: gvisor`) for native or heavy packages. |
-| `cloud-run-jobs` | Exits 1: `sandbox backend cloud-run-jobs is not built yet; use deno`. Planned: one Cloud Run job per run, Tier B only. |
+| `cloud-run-jobs` | Exits 1: `sandbox backend cloud-run-jobs is not built yet; use deno`. Planned: one Cloud Run job per run. |
 | `cloudflare-sandbox` | Exits 1: `sandbox backend cloudflare-sandbox is reserved; no decision to send data to a third party`. |
 
 The optional production backends get their own spec.
@@ -53,13 +51,9 @@ The optional production backends get their own spec.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `ARP_SANDBOX_WALL_MS` | 30000 | Tier A wall time, then `SIGKILL` and `execution exceeded <n> s`. |
-| `ARP_SANDBOX_MEMORY_MB` | 512 | Tier A RSS limit, read from `/proc/<pid>/status`, then `SIGKILL`. |
 | `ARP_SANDBOX_MAX_PARALLEL` | 4 | Concurrent `/execute` requests; more get HTTP 429. |
-| `ARP_SANDBOX_WORKERD` | the `workerd` npm binary | Path to `workerd`. |
-| `ARP_SANDBOX_SOCK_DIR` | `$TMPDIR/arp-sock-<pid>` | Directory for the per-run tool sockets. |
-| `ARP_SANDBOX_PY_WALL_MS` | 60000 | Tier B wall time, then `SIGKILL` and `execution exceeded <n> s`. |
-| `ARP_SANDBOX_PY_MEMORY_MB` | 1024 | Tier B RSS limit, read every 100 ms (`/proc/<pid>/status`, else `ps -o rss=`), then `SIGKILL` and `execution exceeded the <n> MB memory limit`; a `MemoryError` reads the same. |
+| `ARP_SANDBOX_PY_WALL_MS` | 60000 | Wall time of a run, then `SIGKILL` and `execution exceeded <n> s`. |
+| `ARP_SANDBOX_PY_MEMORY_MB` | 1024 | RSS limit of a run, read every 100 ms (`/proc/<pid>/status`, else `ps -o rss=`), then `SIGKILL` and `execution exceeded the <n> MB memory limit`; a `MemoryError` reads the same. |
 | `ARP_SANDBOX_DENO` | `deno` on `PATH` | Path to `deno`. |
 | `ARP_SANDBOX_PYTHON` | `python3` on `PATH` | Backend `node`: the Python that runs the `no_net.py` launcher. |
 | `ARP_SANDBOX_SHARED_SECRET` | none | Required by the API with `ARP_AUTH_MODE=local`; the API sends it as `X-Sandbox-Secret`. |
@@ -71,18 +65,17 @@ The optional production backends get their own spec.
 `$TMPDIR/arp-e2e/sandbox_secret`, reused by `restart-api`), and `down` stops it and its workers. By hand:
 
 ```
-cd sandbox && npm ci && npm run build
-(cd py && deno task fetch-pyodide)   # once; needs network, about 400 MB download, 45 MB kept
-ARP_SANDBOX_SHARED_SECRET=... node server.mjs
+(cd sandbox/py && deno task fetch-pyodide)   # once; needs network, about 400 MB download, 45 MB kept
+cd sandbox && ARP_SANDBOX_SHARED_SECRET=... node server.mjs   # no npm install: the proxy has no npm dependencies
 ```
 
-Without `deno` on `PATH`, or without the vendored Pyodide, the proxy still starts and serves Tier A; it logs
-`tier python off: ...` and answers Python runs with that message.
+Without `deno` on `PATH`, or without the vendored Pyodide, the proxy still starts; it logs `tier python off: ...` and
+answers every run with that message.
 
 ## Backend `node` (no Deno)
 
 For hosts that have Node 22 but no Deno (spec Phase 1.3, D12). Set `ARP_SANDBOX_BACKEND=node` for the proxy;
-everything except Tier B's worker process is the same as `deno`.
+everything except the worker process is the same as `deno`.
 
 **Requirements:** Linux on x86_64 or aarch64 with seccomp (no root needed), Node 22 at or above 22.13.1
 (`node` and `node_min` in `sandbox/py/versions.json`; another major or an older 22.x stops the proxy with
@@ -101,7 +94,7 @@ function table in V8's heap.
 
 **Fail closed:** at start the proxy runs the worker command line once as `runner.mjs selftest <port>`, which tries a
 socket to the proxy's own port. Only `EPERM` turns Tier B on (`tier python ready (backend=node)` once the warm worker
-is loaded). Otherwise, or when `python3` is missing, Tier B is off, Tier A still serves, and Python runs answer
+is loaded). Otherwise, or when `python3` is missing, Python is off and runs answer
 `tier python off: kernel network filter not in effect (<reason>)` or
 `tier python off: <python> is not on PATH (needed for the network filter)`.
 
@@ -111,19 +104,18 @@ argument or in `ARP_PYODIDE_SOURCE`: a local path makes no network request, an `
 downloaded with Node's `fetch`, which does not use `HTTPS_PROXY`; behind a proxy download it first:
 
 ```
-cd sandbox && npm ci && npm run build
-(cd py && node fetch_pyodide.mjs /path/to/pyodide-0.29.3.tar.bz2)
-ARP_SANDBOX_BACKEND=node ARP_SANDBOX_SHARED_SECRET=... node server.mjs
+(cd sandbox/py && node fetch_pyodide.mjs /path/to/pyodide-0.29.3.tar.bz2)
+cd sandbox && ARP_SANDBOX_BACKEND=node ARP_SANDBOX_SHARED_SECRET=... node server.mjs
 ```
 
 `ARP_SANDBOX_BACKEND=node bash backend/scripts/e2e_stack.sh up` needs no `deno`: it vendors Pyodide with
 `node fetch_pyodide.mjs` (passing `ARP_PYODIDE_SOURCE` on) and starts the proxy with the `node` backend, passing
 `ARP_SANDBOX_PYTHON` through when it is set. Tests: `ARP_SANDBOX_BACKEND=node ARP_SANDBOX_PYTHON=/usr/bin/python3
-node --test test/node*.test.mjs` in `sandbox/`; under plain `npm test` they skip.
+node --test test/node*.test.mjs` in `sandbox/`; under plain `npm test` they skip. `npm test` also needs `deno` and the vendored Pyodide for `test/python.test.mjs`.
 
 ## Building the image with BuildKit
 
-`sandbox/Dockerfile` (Node 22, `workerd`, Deno from `denoland/deno:bin-<pin>`, and Pyodide vendored at build time)
+`sandbox/Dockerfile` (Node 22, Deno from `denoland/deno:bin-<pin>`, and Pyodide vendored at build time)
 builds with BuildKit alone:
 
 ```

@@ -3,14 +3,12 @@
 //   POST /check   {code, tier}                        -> {ok, error}
 //   POST /execute {code, tier, token, capabilities}   -> {status: "done"|"failed"|"timeout", result, error[, breach]}
 //   GET  /health                                      -> {ok: true}
-// `tier` is "js" (default) or "python". With ARP_SANDBOX_SHARED_SECRET set, /check and /execute need a matching
+// `tier` must be "python" (spec agent-catalog-python-code-mode D4). With ARP_SANDBOX_SHARED_SECRET set, /check and /execute need a matching
 // X-Sandbox-Secret header (else 401). The proxy keeps the execution token; workers run in the backend named by
 // ARP_SANDBOX_BACKEND (default deno; or node, for hosts without Deno; sandbox/backends/<name>.mjs) and reach tools only through the proxy.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-
-import { checkCode } from "./check.mjs";
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);
 const BACKEND = process.env.ARP_SANDBOX_BACKEND || "deno";
@@ -46,14 +44,14 @@ export function secretMatches(header, secret = SECRET) {
   return typeof header === "string" && timingSafeEqual(digest(header), digest(secret));
 }
 
-export async function check({ code, tier = "js" } = {}) {
-  if (tier === "js") return checkCode(code);
-  if (tier === "python") return backend.checkPython(code);
-  return { ok: false, error: 'tier must be "js" or "python"' };
+const WRONG_TIER = 'tier must be "python"';
+
+export async function check({ code, tier } = {}) {
+  return tier === "python" ? backend.checkPython(code) : { ok: false, error: WRONG_TIER };
 }
 
 export async function execute(request = {}) {
-  return backend.dispatch(request.tier ?? "js", request);
+  return request.tier === "python" ? backend.dispatch(request) : { status: "failed", result: null, error: WRONG_TIER };
 }
 
 async function readJson(req) {
@@ -81,14 +79,15 @@ export function createSandboxServer() {
         for await (const _ of req); // read and discard the body
         return send(res, 401, { detail: "missing or wrong X-Sandbox-Secret" });
       }
-      if (req.url === "/check") return send(res, 200, await check((await readJson(req)) ?? {}));
+      const body = (await readJson(req)) ?? {};
+      if (req.url === "/check") return send(res, 200, await check(body));
+      if (body.tier !== "python") return send(res, 200, await execute(body)); // before the busy check: nothing runs
       if (running >= Number(MAX_PARALLEL)) {
-        for await (const _ of req); // read and discard the body
         return send(res, 429, { detail: `sandbox busy: ${MAX_PARALLEL} of ${MAX_PARALLEL} executions running` });
       }
       running++;
       try {
-        return send(res, 200, await execute((await readJson(req)) ?? {}));
+        return send(res, 200, await execute(body));
       } finally {
         running--;
       }
@@ -108,7 +107,7 @@ if (isMain) {
   const port = Number(process.env.ARP_SANDBOX_PORT ?? 8790);
   const host = process.env.ARP_SANDBOX_HOST || "127.0.0.1";
   if (backend.rssMb("self") === null) {
-    console.error("memory limit off: cannot read process memory on this system, so ARP_SANDBOX_MEMORY_MB is not enforced");
+    console.error("memory limit off: cannot read process memory on this system, so ARP_SANDBOX_PY_MEMORY_MB is not enforced");
   }
   const shutdown = () => {  // e2e_stack.sh down: no worker outlives the proxy
     backend.stop();

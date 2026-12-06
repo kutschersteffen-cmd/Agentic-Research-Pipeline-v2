@@ -11,7 +11,6 @@ from typer.testing import CliRunner
 
 from arp.agent import golden
 from arp.config import Settings
-from arp.platform.semantic.openapi_sdk import ts_type
 
 
 def test_load_cases_skips_blank_lines(tmp_path):
@@ -45,10 +44,10 @@ def test_an_answering_sandbox_is_used_as_it_is(monkeypatch):
         pass
 
 
-def test_no_npm_and_no_sandbox_is_an_error(monkeypatch):
+def test_no_node_and_no_sandbox_is_an_error(monkeypatch):
     monkeypatch.setattr(golden, "_answers", lambda url: False)
     monkeypatch.setattr(golden.shutil, "which", lambda name: None)
-    with pytest.raises(RuntimeError, match="npm is not installed"), \
+    with pytest.raises(RuntimeError, match="node is not installed"), \
             golden.sandbox_service(Settings(sandbox_url="http://127.0.0.1:9"), "http://api"):
         pass
 
@@ -70,15 +69,15 @@ def test_starts_the_sandbox_with_an_empty_environment(monkeypatch, tmp_path):
     monkeypatch.setattr(golden, "SANDBOX_DIR", tmp_path)
     monkeypatch.setattr(golden, "_answers", lambda url: False)
     monkeypatch.setattr(golden, "_wait", lambda url, what: None)
-    monkeypatch.setattr(golden.shutil, "which", lambda name: "/bin/npm")
+    monkeypatch.setattr(golden.shutil, "which", lambda name: "/bin/node")
     monkeypatch.setattr(golden.subprocess, "run", lambda cmd, env, **kw: ran.append((cmd, set(env))))
     monkeypatch.setattr(golden.subprocess, "Popen", popen)
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "secret")
     with golden.sandbox_service(Settings(sandbox_url="http://127.0.0.1:8799"), "http://127.0.0.1:5555"):
         assert started["cmd"] == ["node", "server.mjs"]
-    stripped = {"PATH", "HOME", "ARP_API_URL", "ARP_SANDBOX_PORT"}  # no ARP_ANTHROPIC_API_KEY anywhere
-    assert ran == [(["/bin/npm", "ci", "--no-audit", "--no-fund"], stripped), (["/bin/npm", "run", "build"], stripped)]
-    assert set(started["env"]) == stripped
+    stripped = {"PATH", "HOME", "ARP_API_URL", "ARP_SANDBOX_PORT", "ARP_SANDBOX_BACKEND"}  # no ARP_ANTHROPIC_API_KEY
+    assert ran == [(["node", "fetch_pyodide.mjs"], stripped)]  # the node backend: the golden job has Node, not Deno
+    assert (started["env"]["ARP_SANDBOX_BACKEND"], set(started["env"])) == ("node", stripped)
     assert (started["env"]["ARP_API_URL"], started["env"]["ARP_SANDBOX_PORT"]) == ("http://127.0.0.1:5555", "8799")
     assert started["terminated"]
 
@@ -116,14 +115,6 @@ def test_cli_prints_each_case_and_gates_on_min_pass(monkeypatch, tmp_path, fails
     assert f"explore golden: {10 - fails}/10 passed (min 8)" in out.output
 
 
-def test_ts_writes_enums_and_constants():
-    assert ts_type({"enum": ["a", 1]}) == '"a" | 1'
-    assert ts_type({"const": "x"}) == '"x"'
-    assert ts_type({"const": 2}) == "2"
-    assert ts_type({"type": "array", "items": {"anyOf": [{"type": "string"}, {"type": "null"}]}}) == "(string | null)[]"
-    assert ts_type({"type": "object"}) == "Record<string, unknown>"
-
-
 def test_the_shared_secret_reaches_the_sandbox_it_starts(monkeypatch, tmp_path):
     started = {}
 
@@ -135,10 +126,9 @@ def test_the_shared_secret_reaches_the_sandbox_it_starts(monkeypatch, tmp_path):
             return 0
 
     monkeypatch.setattr(golden, "SANDBOX_DIR", tmp_path)
-    (tmp_path / "node_modules").mkdir()
     monkeypatch.setattr(golden, "_answers", lambda url: False)
     monkeypatch.setattr(golden, "_wait", lambda url, what: None)
-    monkeypatch.setattr(golden.shutil, "which", lambda name: "/bin/npm")
+    monkeypatch.setattr(golden.shutil, "which", lambda name: "/bin/node")
     monkeypatch.setattr(golden.subprocess, "run", lambda cmd, env, **kw: None)
     monkeypatch.setattr(golden.subprocess, "Popen", lambda cmd, cwd, env, **kw: started.update(env=env) or Proc())
     with golden.sandbox_service(Settings(sandbox_url="http://127.0.0.1:8799", sandbox_shared_secret="s3"), "http://a"):

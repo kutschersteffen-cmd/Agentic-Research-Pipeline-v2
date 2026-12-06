@@ -160,37 +160,36 @@ def test_a_line_limit_breach_is_not_retried(client, standins, sandbox_service):
     assert [sent["code"] for _, sent in sandbox_service["requests"]] == ["x"]  # execute reports the breach itself
 
 
-def test_real_model_gets_the_declarations_and_the_parse_error(pg, sandbox_service, fake_llm):
+def test_real_model_gets_the_am_sdk_and_the_parse_error(pg, sandbox_service, fake_llm):
     import asyncio
 
-    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
-    from arp.agent.explorations import SYSTEM, ExplorationCode, explore
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
+    from arp.agent.explorations import PYTHON_SYSTEM, PythonExplorationCode, explore
     from arp.platform.semantic.ontology import compact_skeleton
 
     sandbox_service["check"] = _parse_check
-    llm = fake_llm({"ExplorationCode": [ExplorationCode(code="return ("), ExplorationCode(code="return 2")]})
+    llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="return ("), PythonExplorationCode(code="return 2")]})
     settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
     principal = Principal(user_id="alice", name="alice", role="analyst")
     row = asyncio.run(explore(ExplorationStore(pg), settings, "weights?", principal, llm=llm))
     assert (row["status"], row["result"], row["model"]) == ("done", 1, "claude-sonnet-5-5")
     assert row["cost_usd"] > 0  # both attempts are priced
     first, second = llm.prompts
-    assert "  resolve_entities(args: ResolveEntitiesRequest): Promise<ResolveEntitiesResponse>;" in first
-    assert "type ResolveEntitiesRequest = {" in first
-    assert compact_skeleton() in SYSTEM  # the ontology skeleton is always in the prompt
+    assert "def resolve_entities(args: 'ResolveEntitiesRequest | None' = None" in first
+    assert compact_skeleton() in PYTHON_SYSTEM  # the ontology skeleton is always in the prompt
     assert "universe_build" not in first
     assert first.endswith("Question: weights?")
     assert "return (" in second and "code does not parse: Unexpected token (3:0)" in second
 
 
-def test_declarations_cover_the_sandbox_lane_only():
-    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
-    from arp.agent.explorations import declarations
+def test_the_am_sdk_covers_the_sandbox_lane_only():
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
     from arp.platform.agent.catalog import catalog
+    from arp.platform.semantic import openapi_sdk
 
-    text = declarations()
+    text = openapi_sdk.artifacts()["am_sdk"]
     for cap in catalog():
-        assert (f"  {cap.id}(args:" in text) == (cap.lane == "sandbox")
+        assert (f"def {cap.id}(" in text) == (cap.lane == "sandbox")
 
 
 def test_list_newest_first_and_get(client, standins, sandbox_service):
@@ -309,7 +308,7 @@ def test_exploration_from_unknown_ask_is_404(pg, client, standins, sandbox_servi
     assert sandbox_service["requests"] == []
 
 
-def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, client, standins, sandbox_service):
+def test_the_run_sends_tier_python_and_am_sdk_and_returns_the_warnings(pg, client, standins, sandbox_service):
     import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
 
     seen = {}
@@ -322,8 +321,7 @@ def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, clie
                 "warnings": ["non_finite_values_coerced_to_null"]}
 
     sandbox_service["reply"] = reply
-    (standins / "explore.json").write_text(json.dumps({"qp": [{"code": "RESULT = 1"}]}))
-    body = client.post("/api/agent/explorations", json={"question": "qp", "tier": "python"}).json()
+    body = _explore(client, standins, "qp", "RESULT = 1").json()  # no tier in the request: python is the default
     assert (body["status"], body["result"], body["warnings"]) == ("done", [{"v": None}], ["non_finite_values_coerced_to_null"])
     [(_, sent)] = sandbox_service["requests"]
     assert (sent["tier"], sent["code"]) == ("python", "RESULT = 1")
@@ -332,19 +330,13 @@ def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, clie
     assert client.get(f"/api/agent/explorations/{body['id']}").json()["warnings"] == []  # not stored
 
 
-def test_js_tier_is_the_default_and_sends_no_sdk(client, standins, sandbox_service):
-    body = _explore(client, standins, "qj", "return 1").json()
-    [(_, sent)] = sandbox_service["requests"]
-    assert sent["tier"] == "js" and "sdk" not in sent
-    assert body["warnings"] == []
-
-
-def test_an_unknown_tier_is_422(client, standins, sandbox_service):
-    assert client.post("/api/agent/explorations", json={"question": "q", "tier": "ruby"}).status_code == 422
+def test_a_tier_other_than_python_is_422(client, standins, sandbox_service):  # AC-13
+    for tier in ("js", "ruby"):
+        assert client.post("/api/agent/explorations", json={"question": "q", "tier": tier}).status_code == 422
     assert sandbox_service["requests"] == []
 
 
-def test_real_model_writes_python_against_am_sdk_for_tier_python(pg, sandbox_service, fake_llm):
+def test_real_model_writes_python_against_am_sdk(pg, sandbox_service, fake_llm):
     import asyncio
 
     import arp.api.main  # noqa: F401
@@ -353,7 +345,7 @@ def test_real_model_writes_python_against_am_sdk_for_tier_python(pg, sandbox_ser
     llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="RESULT = 2")]})
     settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
     principal = Principal(user_id="alice", name="alice", role="analyst")
-    row = asyncio.run(explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm, tier="python"))
+    row = asyncio.run(explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm))
     assert (row["status"], row["code"]) == ("done", "RESULT = 2")
     [prompt] = llm.prompts
     assert "```python\n" in prompt and "def resolve_entities(" in prompt and prompt.endswith("Question: corr?")

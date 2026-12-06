@@ -1,6 +1,6 @@
 """The stack with the sandbox's `node` backend (spec hardened-execution-sandbox, Slice 4, AC-88): after
 `ARP_SANDBOX_BACKEND=node e2e_stack.sh up` with no Deno, a Python exploration runs in Tier B, and `down` leaves no
-proxy, workerd, runner.mjs or no_net.py process. Runs in CI's "Sandbox (node backend)" job; skips elsewhere. Calls
+proxy, runner.mjs or no_net.py process. Runs in CI's "Sandbox (node backend)" job; skips elsewhere. Calls
 `down` itself, so it runs last and alone."""
 
 import json
@@ -45,5 +45,5 @@ def test_a_python_exploration_runs_on_the_node_backend_and_down_leaves_no_worker
     subprocess.run(["bash", str(SCRIPT), "down"], check=True, timeout=60)
     assert not _alive(proxy)
     args = subprocess.run(["ps", "-ww", "-eo", "args="], capture_output=True, text=True, check=True).stdout
-    left = [line for line in args.splitlines() if any(name in line for name in ("workerd", "runner.mjs", "no_net.py"))]
+    left = [line for line in args.splitlines() if any(name in line for name in ("runner.mjs", "no_net.py"))]
     assert left == []

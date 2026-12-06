@@ -312,7 +312,8 @@ def test_up_keeps_a_release_build(launcher):
     (launcher.copy / "frontend" / "src" / "main.tsx").write_text("newer than the build")
     r = launcher.launch("up", ARP_AUTH_MODE="local")
     assert r.returncode == 0, r
-    assert "frontend" not in launcher.npm_calls.read_text()  # only sandbox/ ran npm
+    calls = launcher.npm_calls.read_text() if launcher.npm_calls.exists() else ""  # sandbox/ no longer runs npm
+    assert "frontend" not in calls
 
 
 def test_up_rejects_an_unknown_postgres_mode(launcher):

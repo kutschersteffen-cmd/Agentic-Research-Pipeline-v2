@@ -154,8 +154,7 @@ def list_ask_threads(asks: AskStore = Depends(ask_store)) -> list[dict]:
 
 class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
-    tier: Literal["js", "python"] = "js"  # spec hardened-execution-sandbox: Tier A (workerd) or Tier B (Pyodide);
-    # with max_turns >= 2 the tier of turn 1, later turns follow the model
+    tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
     max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
 
@@ -222,8 +221,8 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     try:
         if req.max_turns > 1:
             return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            tier=req.tier, source_ask_id=req.source_ask_id)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, tier=req.tier)
+                                            source_ask_id=req.source_ask_id)
+        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id)
     except NotConfigured:
         raise
     except RuntimeError as exc:

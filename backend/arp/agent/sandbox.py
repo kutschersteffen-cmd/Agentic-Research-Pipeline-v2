@@ -30,8 +30,8 @@ from arp.platform.semantic.metrics import InvalidAggregationError
 
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
-SANDBOX_TIMEOUT_SECONDS = 45  # above the sandbox's 30 s wall time, which answers `timeout` itself
-# Tier B (spec hardened-execution-sandbox): above its 60 s wall time plus a cold Pyodide start when no warm one waits.
+CHECK_TIMEOUT_SECONDS = 45
+# Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
 EXPLORATION_KEEP = "1 day"  # a multi-turn turn's rows are kept this long: they count toward its exploration's budget
@@ -71,13 +71,11 @@ def _engine(settings: Settings | None = None):
 
 
 def mint_token(capabilities: list[str], principal: Principal, settings: Settings | None = None,
-               tier: str = "js", *, exploration_id: uuid.UUID | None = None, call_limit: int | None = None) -> str:
-    """A fresh token for `capabilities`, valid `sandbox_token_seconds` (Tier A) or `sandbox_py_token_seconds` (Tier B,
-    `tier="python"`), allowing `call_limit` calls (default CALL_LIMIT); prunes released and long-expired rows. A
+               *, exploration_id: uuid.UUID | None = None, call_limit: int | None = None) -> str:
+    """A fresh token for `capabilities`, valid `sandbox_py_token_seconds`, allowing `call_limit` calls (default CALL_LIMIT); prunes released and long-expired rows. A
     multi-turn turn passes its `exploration_id`: its rows are kept for EXPLORATION_KEEP, so the exploration's call
     count spans its turns."""
     settings = settings or get_settings()
-    seconds = settings.sandbox_py_token_seconds if tier == "python" else settings.sandbox_token_seconds
     token = secrets.token_urlsafe(32)
     with _engine(settings).begin() as conn:
         conn.execute(text(
@@ -87,7 +85,7 @@ def mint_token(capabilities: list[str], principal: Principal, settings: Settings
             "INSERT INTO sandbox_executions (token_sha256, principal_json, capabilities, expires_at, exploration_id, "
             "call_limit) VALUES (:k, CAST(:p AS jsonb), :caps, now() + make_interval(secs => :secs), :eid, :lim)"
         ), {"k": _key(token), "p": principal.model_dump_json(), "caps": list(capabilities),
-            "secs": seconds, "eid": exploration_id, "lim": call_limit})
+            "secs": settings.sandbox_py_token_seconds, "eid": exploration_id, "lim": call_limit})
     return token
 
 
@@ -206,13 +204,13 @@ def _headers(settings: Settings) -> dict[str, str]:
     return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
 
 
-async def check(code: str, settings: Settings | None = None, tier: str = "js") -> dict[str, Any]:
+async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
     """The sandbox's code check, `{ok, error}`; a sandbox that does not answer passes the code on to `execute`, which
     then reports that it did not answer."""
     settings = settings or get_settings()
     try:
-        async with httpx.AsyncClient(timeout=SANDBOX_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": tier},
+        async with httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS) as client:
+            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": "python"},
                                     headers=_headers(settings))
         res.raise_for_status()
         out = res.json()
@@ -221,11 +219,11 @@ async def check(code: str, settings: Settings | None = None, tier: str = "js") -
         return {"ok": True, "error": None}
 
 
-async def execute(code: str, principal: Principal, settings: Settings | None = None, tier: str = "js", *,
+async def execute(code: str, principal: Principal, settings: Settings | None = None, *,
                   exploration_id: uuid.UUID | None = None, call_limit: int | None = None,
                   max_result_bytes: int | None = None) -> dict[str, Any]:
-    """Runs `code` in the sandbox tier (`js` or `python`) with a fresh token for the sandbox lane. Returns
-    {status, result, error, tool_calls, warnings, breach}; Tier B code gets the generated `am_sdk.py` with it.
+    """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
+    {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
     there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
     replaces the sandbox's 256 KB result cap."""
@@ -233,19 +231,17 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     from starlette.concurrency import run_in_threadpool
 
     ids = sorted(sandbox_capabilities())
-    token = await run_in_threadpool(lambda: mint_token(ids, principal, settings, tier,
+    token = await run_in_threadpool(lambda: mint_token(ids, principal, settings,
                                                        exploration_id=exploration_id, call_limit=call_limit))
-    body = {"code": code, "tier": tier, "token": token, "capabilities": ids}
+    body = {"code": code, "tier": "python", "token": token, "capabilities": ids,
+            "sdk": openapi_sdk.artifacts()["am_sdk"]}
     if max_result_bytes:
         body["max_result_bytes"] = max_result_bytes
-    if tier == "python":
-        body["sdk"] = openapi_sdk.artifacts()["am_sdk"]
     warnings: list[str] = []
     breach = None
     try:
         try:
-            timeout = PY_SANDBOX_TIMEOUT_SECONDS if tier == "python" else SANDBOX_TIMEOUT_SECONDS
-            async with httpx.AsyncClient(timeout=timeout) as client:
+            async with httpx.AsyncClient(timeout=PY_SANDBOX_TIMEOUT_SECONDS) as client:
                 res = await client.post(f"{settings.sandbox_url.rstrip('/')}/execute", headers=_headers(settings),
                                         json=body)
             res.raise_for_status()

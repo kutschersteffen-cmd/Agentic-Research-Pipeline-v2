@@ -121,37 +121,11 @@ class ExplorationStore:
         return self.get(exploration_id)
 
 
-class ExplorationCode(BaseModel):
-    code: str = Field(description="The body of an async JavaScript function that returns the answer as JSON.")
-
-
-SYSTEM = """You write JavaScript that answers a question over ARP's data. Your code is the body of an async function:
-use `await`, and `return` the answer. It runs in an isolate with no network, no file system and no secrets, so `fetch`,
-`require` and `process` are unavailable. ARP's data comes only from the methods of the global `codemode` object
-declared below; each takes one argument object and returns a Promise of JSON. Call only those methods.
-
-`codemode` exists only inside the sandbox when your code runs. It is not a tool: never call `codemode` or any of its
-methods as a tool while answering. Your only output is the code, which calls them when it runs.
-
-Rules:
-- Return a JSON value. Prefer a list of flat objects (one row each, plain strings, numbers or booleans) so it shows as
-  a table; keep the result under 256 KB.
-- At most 400 lines and 50 `codemode` calls. Do not loop forever: the run stops after 30 seconds.
-- A method resolves to null when ARP has nothing for the arguments; handle null.
-- Never invent figures: every number you return comes from a `codemode` result or arithmetic on one.
-- The methods compute nothing with a model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical
-  methods; call `resolve_entities` first to turn a name into one. A refused call (an aggregation the metric does not
-  allow, a bare name) throws with the rule it broke.
-
-ARP's ontology:
-""" + compact_skeleton()
-
-
 class PythonExplorationCode(BaseModel):
     code: str = Field(description="A Python script that assigns the answer to RESULT.")
 
 
-PYTHON_SYSTEM = """You write Python that answers a question over ARP's data (spec hardened-execution-sandbox, Tier B). It
+PYTHON_SYSTEM = """You write Python that answers a question over ARP's data (spec hardened-execution-sandbox). It
 runs in Pyodide with no network, no file system outside memory and no secrets, and with numpy, pandas, scipy,
 statsmodels and pydantic available. ARP's data comes only from the functions of the module `am_sdk` (already imported)
 declared below; each takes one dict of arguments (or keywords) and returns JSON-like dicts and lists. Call only those.
@@ -170,35 +144,26 @@ ARP's ontology:
 """ + compact_skeleton()
 
 
-def declarations() -> str:
-    """The sandbox lane as TypeScript declarations, generated from the `agent-semantic` routes' OpenAPI schema (D14)."""
-    return openapi_sdk.artifacts()["declarations"]
-
-
-def build_prompt(question: str, retry: tuple[str, str] | None = None, tier: str = "js") -> str:
-    lang = "python" if tier == "python" else "js"
-    sdk = f"```python\n{openapi_sdk.artifacts()['am_sdk']}```" if tier == "python" else f"```ts\n{declarations()}\n```"
-    prompt = f"{'Functions' if tier == 'python' else 'Methods'} available to your code:\n{sdk}\n\nQuestion: {question}"
+def build_prompt(question: str, retry: tuple[str, str] | None = None) -> str:
+    prompt = f"Functions available to your code:\n```python\n{openapi_sdk.artifacts()['am_sdk']}```\n\nQuestion: {question}"
     if retry:
         code, error = retry
-        prompt += f"\n\nYour previous code did not parse:\n```{lang}\n{code}\n```\nError: {error}\nWrite it again so it parses."
+        prompt += f"\n\nYour previous code did not parse:\n```python\n{code}\n```\nError: {error}\nWrite it again so it parses."
     return prompt
 
 
 async def write_code(settings: Settings, question: str, *, llm: LLMClient | None = None,
-                     retry: tuple[str, str] | None = None, tier: str = "js") -> tuple[str, str, float]:
+                     retry: tuple[str, str] | None = None) -> tuple[str, str, float]:
     """(code, model, cost) for the question from one model call; `retry` is the (code, error) that did not parse.
-    With stand-ins, entry 1 of explore.json answers the first attempt and entry 2 the retry (Python for tier python)."""
+    With stand-ins, entry 1 of explore.json answers the first attempt and entry 2 the retry."""
     if settings.standins_dir is not None:
         return standins.exploration_code(settings.standins_dir, question, 2 if retry else 1), "stand-in", 0.0
     from arp.llm.factory import build_llm_client
     from arp.platform.cost_tracker import estimate_cost_usd
 
     llm = llm or build_llm_client(settings)
-    python = tier == "python"
-    out, usage = await llm.complete_structured(system=PYTHON_SYSTEM if python else SYSTEM,
-                                               prompt=build_prompt(question, retry, tier),
-                                               output_model=PythonExplorationCode if python else ExplorationCode)
+    out, usage = await llm.complete_structured(system=PYTHON_SYSTEM, prompt=build_prompt(question, retry),
+                                               output_model=PythonExplorationCode)
     model = usage.model or settings.llm_model
     return out.code, model, estimate_cost_usd(model, usage)
 
@@ -209,25 +174,25 @@ def _parse_error(checked: dict) -> str | None:
 
 
 async def run_question(settings: Settings, question: str, principal: Principal, *,
-                       llm: LLMClient | None = None, tier: str = "js") -> tuple[str, str, float, dict[str, Any]]:
-    """Writes code for the question (one retry when it does not parse) and runs it in the sandbox tier:
+                       llm: LLMClient | None = None) -> tuple[str, str, float, dict[str, Any]]:
+    """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox:
     (code, model, cost, run), `run` as `sandbox.execute` returns it."""
-    code, model, cost = await write_code(settings, question, llm=llm, tier=tier)
-    error = _parse_error(await sandbox.check(code, settings, tier))
+    code, model, cost = await write_code(settings, question, llm=llm)
+    error = _parse_error(await sandbox.check(code, settings))
     if error:
-        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), tier=tier)
+        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error))
         cost += retry_cost
-        error = _parse_error(await sandbox.check(code, settings, tier))
+        error = _parse_error(await sandbox.check(code, settings))
     if error:
         return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": [], "warnings": []}
-    return code, model, cost, await sandbox.execute(code, principal, settings, tier)
+    return code, model, cost, await sandbox.execute(code, principal, settings)
 
 
 async def explore(store: ExplorationStore, settings: Settings, question: str, principal: Principal, *,
-                  llm: LLMClient | None = None, source_ask_id: str | None = None, tier: str = "js") -> dict:
-    """Answers the question in the sandbox tier and stores the outcome, whatever it is. The run's `warnings` come
+                  llm: LLMClient | None = None, source_ask_id: str | None = None) -> dict:
+    """Answers the question in the sandbox and stores the outcome, whatever it is. The run's `warnings` come
     with the answer only; they are not stored."""
-    code, model, cost, run = await run_question(settings, question, principal, llm=llm, tier=tier)
+    code, model, cost, run = await run_question(settings, question, principal, llm=llm)
     stored = store.add(question=question, code=code, run=run, model=model, cost_usd=cost, source_ask_id=source_ask_id)
     return {**stored, "warnings": run.get("warnings", [])}
 

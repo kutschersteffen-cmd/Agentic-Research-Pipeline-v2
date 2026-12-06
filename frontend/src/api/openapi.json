@@ -9494,11 +9494,8 @@
       "title": "Source Ask Id"
      },
      "tier": {
-      "default": "js",
-      "enum": [
-       "js",
-       "python"
-      ],
+      "const": "python",
+      "default": "python",
       "title": "Tier",
       "type": "string"
      }

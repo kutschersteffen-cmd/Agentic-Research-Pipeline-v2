@@ -180,10 +180,6 @@ start_sandbox() {  # sandbox/server.mjs with an empty environment apart from wha
   alive sandbox server.mjs && return 0
   port_busy "$sandbox_port" && fail "port $sandbox_port (sandbox) is in use by another process, $off"
   cd "$root/sandbox"
-  if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
-    npm ci --no-audit --no-fund >"$state/sandbox-install.log" 2>&1 || fail "npm ci in sandbox/ failed, $off:" "$state/sandbox-install.log"
-  fi
-  npm run build >"$state/sandbox-build.log" 2>&1 || fail "sandbox build failed:" "$state/sandbox-build.log"
   local python=${ARP_SANDBOX_PYTHON:-}
   nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL="http://127.0.0.1:$port" ARP_SANDBOX_BACKEND="$sandbox_backend" \
     ${python:+ARP_SANDBOX_PYTHON="$python"} ARP_SANDBOX_PORT="$sandbox_port" \

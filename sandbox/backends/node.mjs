@@ -1,8 +1,8 @@
 // The `node` execution backend (spec hardened-execution-sandbox, D12 and Phase 1.3), for hosts with Node 22 and no
-// Deno. Tier A as in `deno`; Tier B runs Pyodide in a Node process under the permission model, started through
-// py/no_net.py, whose seccomp filter is the network wall (Node's permission model has no network permission).
-// Fail closed: Tier B starts only after a self-test proved, through the exact worker command line, that the kernel
-// refuses a socket to the proxy's own port; otherwise it is off and Tier A still serves.
+// Deno. Pyodide runs in a Node process under the permission model, started through py/no_net.py, whose seccomp
+// filter is the network wall (Node's permission model has no network permission).
+// Fail closed: Python starts only after a self-test proved, through the exact worker command line, that the kernel
+// refuses a socket to the proxy's own port; otherwise it is off and every run fails with the reason.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,7 +42,7 @@ function below(a, b) {
   return false;
 }
 
-// A Node that differs from versions.json stops the proxy; a missing Pyodide or launcher Python only turns Tier B off.
+// A Node that differs from versions.json stops the proxy; a missing Pyodide or launcher Python only turns Python off.
 function runtimeProblem() {
   const pin = pins();
   const found = process.versions.node;
