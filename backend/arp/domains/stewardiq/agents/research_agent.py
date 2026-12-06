@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import asyncio
+
 from pydantic import BaseModel, Field
 
+from arp.config import Settings, get_settings
 from arp.domains.argus.public import format_evidence
 from arp.grounding import ground_citations
-from arp.ingestion.parsing import chunk_document
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.retrieval.select_evidence import select_relevant_chunks
-from arp.schemas.common import Citation, CompanyRef, DocumentChunk
+from arp.retrieval.evidence import EvidenceRequest, Passage, chunk_ids_at, find_evidence
+from arp.retrieval.index import index_documents
+from arp.schemas.common import Citation, CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.engagement import EngagementIssue, EngagementRecord, ResearchDossier
 
 _SYSTEM_PROMPT = """\
@@ -97,6 +100,28 @@ class NoDocuments(ValueError):
         )
 
 
+def _find_passages(documents: list[SourceDocument], keywords: list[str], k: int, settings: Settings) -> list[Passage]:
+    """Indexes the documents (a document already in the index is skipped), then asks the evidence service for the keywords."""
+    index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
+    versions = {d.doc_id: d.parser_version or "none" for d in documents}  # how index_documents keys a document without one
+    return find_evidence(EvidenceRequest(
+        doc_ids=list(versions), parser_versions=versions, query=" ".join(keywords), keywords=keywords, k=k), settings).passages
+
+
+def _prompt_chunk(passage: Passage, doc: SourceDocument) -> DocumentChunk:
+    return DocumentChunk(
+        chunk_id=passage.chunk_id, doc_id=passage.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
+        section=" > ".join(passage.heading_path) or None, page=passage.page, text=passage.text,
+        char_start=passage.char_start, char_end=passage.char_end)
+
+
+def _with_chunk_ids(citations: list[Citation], settings: Settings) -> list[Citation]:
+    """Each grounded citation gets the stored chunk its match starts in."""
+    grounded = [c for c in citations if c.grounded and c.char_start is not None]
+    ids = iter(chunk_ids_at(settings, [(c.doc_id, c.parser_version, c.char_start) for c in grounded]))
+    return [c.model_copy(update={"chunk_id": next(ids)}) if c in grounded else c for c in citations]
+
+
 async def research_company_issue(
     company: CompanyRef,
     issue: EngagementIssue,
@@ -108,6 +133,7 @@ async def research_company_issue(
     confidence_review_threshold: float,
     max_chunks: int = 12,
     documents: list | None = None,
+    settings: Settings | None = None,
 ) -> tuple[ResearchDossier, bool, LLMUsage]:
     """Fetches the company's available disclosures, prefilters evidence by
     the issue's theme, and drafts a grounded dossier -- the Research Agent
@@ -118,15 +144,15 @@ async def research_company_issue(
     if not documents:  # no evidence to ground on: say so instead of asking the model
         raise NoDocuments(company)
     documents_by_id = {d.doc_id: d for d in documents}
+    settings = settings or get_settings()
     keywords = [issue.theme.replace("_", " ")]
-    all_chunks: list[DocumentChunk] = []
-    for doc in documents:
-        all_chunks.extend(chunk_document(doc, keywords=keywords))
-    evidence = select_relevant_chunks(all_chunks, keywords, max_chunks=max_chunks, fallback_to_all=True)
+    passages = await asyncio.to_thread(_find_passages, documents, keywords, max_chunks, settings)
+    evidence = [_prompt_chunk(p, documents_by_id[p.doc_id]) for p in passages]
 
     draft, usage = await draft_dossier(company.name, issue, record, evidence, llm)
     dossier, needs_review = build_dossier(
         company.company_id, issue.issue_id, draft, documents_by_id, fuzzy_threshold, confidence_review_threshold
     )
+    dossier = dossier.model_copy(update={"citations": await asyncio.to_thread(_with_chunk_ids, dossier.citations, settings)})
     dossier = dossier.model_copy(update={"engagement_history_summary": _format_engagement_history(record, issue)})
     return dossier, needs_review, usage

@@ -293,3 +293,12 @@ def test_a_reparsed_document_is_searched_in_the_version_in_hand_only(settings):
 def test_the_section_map_never_returns_more_than_k_passages(settings):
     indexed(settings, source("d1", wide_section("Business", "a", 6) + wide_section("Other", "b", 6)))
     assert len(search(settings, query="gas stations", profile="fulltext", k=1).passages) == 1
+
+
+def test_callers_of_the_service_no_longer_cut_documents_themselves():  # central-evidence-pipeline AC-32 (slice 4 adds match_graph, funnel)
+    from pathlib import Path
+
+    import arp
+    root = Path(arp.__file__).parent
+    for name in ("extraction/field_graph.py", "research_desk/turn.py", "domains/stewardiq/agents/research_agent.py"):
+        assert "chunk_document(" not in (root / name).read_text(), name

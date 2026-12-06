@@ -19,14 +19,14 @@ from arp.db import models as m
 from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
 from arp.db.session import require_dsn, transaction
-from arp.grounding import _page_for_offset
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
-from arp.ingestion.parsing import chunk_document
 from arp.ingestion.xbrl import _ANNUAL_FORMS
 from arp.ingestion.xbrl_models import _full_year
 from arp.platform.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
 from arp.retrieval.content_store_factory import content_store_for
+from arp.retrieval.evidence import EvidenceRequest, Passage, find_evidence
+from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.storage.run_store import RunStore
@@ -264,38 +264,36 @@ def _save(turn_id: int, **values) -> None:
                   .values(**values, updated_at=func.now()))
 
 
-def _pick_sources(keys: list[str]) -> tuple[list, dict[str, SourceDocument]]:
-    store = content_store_for(get_settings())
+def _pick_sources(keys: list[str]) -> dict[str, SourceDocument]:
+    """The scope's report files, parsed and indexed (a document already in the index is skipped), by `doc_id`."""
+    settings = get_settings()
+    store = content_store_for(settings)
     files = sorted(((k, t, f) for k in keys for t, f in report_files(k)), key=lambda x: x[2].stat().st_mtime,
                    reverse=True)[:MAX_FILES]
-    chunks, docs = [], {}
+    docs = {}
     for key, doc_type, path in files:
         parsed = store.get_or_parse(path, parser_version=parser_version(), parse=parse_file_to_text_with_pages)
         doc = SourceDocument(
             doc_id=derive_doc_id(key, doc_type.value, parsed.content_key), company_id=key, doc_type=doc_type,
             title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=parsed.page_breaks,
-            table_spans=parsed.table_spans, content_key=parsed.content_key)
+            table_spans=parsed.table_spans, content_key=parsed.content_key,
+            parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
         docs[doc.doc_id] = doc
-        chunks += chunk_document(doc)
-    return chunks, docs
+    index_documents(list(docs.values()), settings, embed=settings.evidence_profile != "fulltext")
+    return docs
 
 
-def _search(chunks: list, questions: list[str], thorough: bool) -> tuple[list[list], dict, bool]:
+def _search(docs: dict[str, SourceDocument], questions: list[str], thorough: bool) -> tuple[list[list[Passage]], int, bool]:
+    """One `find_evidence` call per question: the passages of each, how many chunks matched in all, whether any was reranked."""
     settings = get_settings()
-    content_store = content_store_for(settings)
-    rerank = {"rerank_candidates": settings.rerank_candidates, "rerank_model": settings.rerank_model} \
-        if thorough and settings.rerank_enabled else {}
-    lists, scores, reranked = [], {}, False
-    for q in questions:
-        explain: dict = {}
-        lists.append(select_relevant_chunks(
-            chunks, q.split(), max_chunks=THOROUGH_PASSAGES if thorough else QUICK_PASSAGES, require_hit=True,
-            fallback_to_all=True, hybrid_retrieval_enabled=settings.hybrid_retrieval_enabled,
-            content_store=content_store, explain=explain, **rerank))
-        for cid, s in explain.get("scores", {}).items():
-            scores.setdefault(cid, s)
-        reranked = reranked or bool(explain.get("reranked"))
-    return lists, scores, reranked
+    versions = {d.doc_id: d.parser_version or "none" for d in docs.values()}  # how index_documents keys a document without one
+    # a thorough turn reranks when the setting is on; a quick one never does, whatever the profile
+    profile = "rerank" if thorough and settings.rerank_enabled else "lean" if settings.evidence_profile == "rerank" else None
+    packages = [find_evidence(EvidenceRequest(
+        doc_ids=list(docs), parser_versions=versions, query=q, profile=profile,
+        k=THOROUGH_PASSAGES if thorough else QUICK_PASSAGES), settings) for q in questions]
+    return ([p.passages for p in packages], sum(p.candidates for p in packages),
+            any("rerank" in p.stages for p in packages))
 
 
 def _prompt(question: str, history: list[tuple[str, dict]], sources: list[dict]) -> str:
@@ -316,14 +314,14 @@ def _round_robin_passages(lists: list[list]) -> list:
     return list(merged.values())[:THOROUGH_PASSAGES]
 
 
-def _build_turn_sources(passages: list, docs: dict[str, SourceDocument], scores: dict[str, dict]) -> list[dict]:
+def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument]) -> list[dict]:
     names = company_names()
     return [
         {
             "n": n, "kind": "report", "company_id": doc.company_id,
             "company_name": names.get(doc.company_id.upper(), doc.company_id), "filename": doc.title,
             "doc_type": doc.doc_type.value, "chunk_id": c.chunk_id, "text": c.text,
-            "page": _page_for_offset(doc.page_breaks, c.char_start), "scores": scores.get(c.chunk_id, {}),
+            "page": c.page, "scores": c.scores.model_dump(exclude_none=True),
             "used": False,
         }
         for n, c in enumerate(passages, 1)
@@ -366,11 +364,11 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         start("pick_sources")
         pairs = [(k, ref if kind == "run" else None) for kind, ref in scope for k in scope_companies(kind, ref)]
         keys = list(dict.fromkeys(k for k, _ in pairs))
-        chunks, docs = await asyncio.to_thread(_pick_sources, keys)
+        docs = await asyncio.to_thread(_pick_sources, keys)
         saved = await asyncio.to_thread(_saved_sources, pairs, question)
         saved += await asyncio.to_thread(_risk_sources, keys, question)
         done({"companies": len(keys), "documents": len(docs), "saved_rows": len(saved)})
-        if not chunks and not saved:
+        if not docs and not saved:
             for n in ("split", "search", "rank", "write"):
                 stages[n]["status"] = "skipped"
             stages["check"].update(status="done", ms=0, detail={"found": 0, "calculated": 0, "to_check": 1})
@@ -389,9 +387,9 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
             stages["split"]["status"] = "skipped"
 
         start("search")
-        lists, scores, reranked = await asyncio.to_thread(_search, chunks, questions, thorough)
+        lists, matched, reranked = await asyncio.to_thread(_search, docs, questions, thorough)
         kept = list({c.chunk_id: c for picked in lists for c in picked}.values())
-        done({"matched": len(chunks), "kept": len(kept)})
+        done({"matched": matched, "kept": len(kept)})
 
         passages = lists[0]
         if thorough:
@@ -401,7 +399,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         else:
             stages["rank"]["status"] = "skipped"
 
-        sources.extend(_build_turn_sources(passages, docs, scores))
+        sources.extend(_build_turn_sources(passages, docs))
         sources += [{"n": n, **r} for n, r in enumerate(saved, len(sources) + 1)]
 
         start("write")
