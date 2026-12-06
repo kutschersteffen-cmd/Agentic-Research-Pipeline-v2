@@ -47,6 +47,7 @@ from arp.db.fields import FieldVersionError, SchemaRegistry
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
+from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.registry import (
     KEPT_NAMES,
@@ -619,7 +620,9 @@ async def start_flow(
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     try:
-        body, only = start_request(flow, files, view.repeats(flow, files), schema, chosen)
+        by_reference = bool(flow.schema_choice and (
+            flow.schema_choice.pinned or flow.schema_choice.schema_id == RULEBOOK_SCHEMA_ID))
+        body, only = start_request(flow, files, view.repeats(flow, files), schema, chosen, by_reference=by_reference)
     except StartError as exc:
         raise HTTPException(400, str(exc)) from exc
 

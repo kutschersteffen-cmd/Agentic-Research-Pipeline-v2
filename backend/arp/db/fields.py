@@ -261,6 +261,18 @@ class SchemaRegistry:
             self._write(s, new)
             return new
 
+    def release_builtin(self, built: DataPointSchema, released_by: str) -> tuple[DataPointSchema, bool]:
+        """Saves and releases a schema the code ships, unless its content equals the latest released version.
+        Returns that version and whether it was just released; an analyst draft above it stays as it is."""
+        try:
+            released = self.latest_released(built.schema_id)
+        except KeyError:
+            released = None
+        if released is not None and _content(built) == _content(released):
+            return released, False
+        saved = self.save(built)
+        return self.release(saved.schema_id, saved.version, released_by=released_by), True
+
     def release(self, schema_id: str, version: int, released_by: str | None = None) -> DataPointSchema:
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
