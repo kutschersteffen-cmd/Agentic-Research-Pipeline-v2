@@ -60,7 +60,7 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     if (!chosen || !ctx || busy) return;
     setBusy(true);
     setError(null);
-    const evidence = ctx.evidence[0];
+    const evidence = ctx.evidence?.[0];
     const body: ItemDecisionBody = {
       decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: null, context_etag: ctx.etag, ...extra,
     };

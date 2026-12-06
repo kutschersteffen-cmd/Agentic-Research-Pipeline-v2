@@ -61,7 +61,7 @@ export interface PassageLine { page: number | null; chunk: string | null; score:
 
 export function passageLines(ctx: ItemContext): PassageLine[] {
   const citations = ctx.value?.citations ?? [];
-  return ctx.evidence.map((e) => {
+  return (ctx.evidence ?? []).map((e) => {
     const c = citations.find((x) => x.doc_id === e.doc_id && (x.page ?? null) === e.page);
     return { page: e.page, chunk: c?.passage_id ?? null, score: c?.match_score ?? null, evidence: e };
   });
@@ -70,8 +70,9 @@ export function passageLines(ctx: ItemContext): PassageLine[] {
 /** What the page text says before and after the quote, so the quote sits in its paragraph. */
 export function aroundQuote(evidence: EvidenceSpan): [before: string, after: string] {
   const text = evidence.page_text ?? "";
+  const quote = evidence.quote ?? "";
   // The span's own offsets place a quote that occurs twice on the page; the first match is the fallback.
   const offset = evidence.char_start - (evidence.page_start ?? 0);
-  const at = text.slice(offset, offset + evidence.quote.length) === evidence.quote && offset >= 0 ? offset : text.indexOf(evidence.quote);
-  return at < 0 ? ["", ""] : [text.slice(0, at), text.slice(at + evidence.quote.length)];
+  const at = text.slice(offset, offset + quote.length) === quote && offset >= 0 ? offset : text.indexOf(quote);
+  return at < 0 ? ["", ""] : [text.slice(0, at), text.slice(at + quote.length)];
 }

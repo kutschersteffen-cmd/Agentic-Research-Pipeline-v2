@@ -22,7 +22,7 @@ const context = (item: ReviewItem) => ({
   field_definition: { field_id: `f_${item.item_key}`, name: "Scope 1 emissions", description: "Direct GHG emissions", extraction_instructions: "Take the group total", unit: "tCO2e", rules: [] },
 }) as unknown as ItemContext;
 
-function stub(items: ReviewItem[] = ITEMS) {
+function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown = context) {
   const decisions: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
@@ -31,7 +31,7 @@ function stub(items: ReviewItem[] = ITEMS) {
     if (path === "/api/runs") return json({ runs: [run] });
     if (path === "/api/review/items") return json({ items });
     const m = /^\/api\/review\/runs\/[^/]+\/items\/([^/]+)\/(context|decision)$/.exec(path);
-    if (m && m[2] === "context") return json(context(items.find((i) => i.item_key === m[1])!));
+    if (m && m[2] === "context") return json(contextOf(items.find((i) => i.item_key === m[1])!));
     if (m && m[2] === "decision") {
       decisions.push(JSON.parse(String(init?.body)));
       return json({ state: "first_done", snapshot_id: "s", second_reasons: [] });
@@ -127,6 +127,16 @@ describe("Review decisions", () => {
     const mark = await screen.findByText(/Scope 1 was 61.4 \(a\)/, { selector: "mark" });
     expect(mark.className).toBe("rv-mark");
     expect(screen.getByRole("region", { name: "Source" }).textContent).toContain("Before.");
+  });
+});
+
+describe("Review with a thin context answer", () => {
+  it("keeps the table when the answer has no evidence, no value and no field definition", async () => {
+    stub(ITEMS, (item) => ({ item, etag: "e" }));
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    await waitFor(() => expect(screen.getByRole("region", { name: "Source" })).toBeTruthy());
+    expect(rows()).toHaveLength(4);
   });
 });
 
