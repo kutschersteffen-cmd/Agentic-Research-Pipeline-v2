@@ -552,7 +552,7 @@ jobs:
 
   # --- Corporate Readiness Plan, Phase 1 ---
 
-  # Builds each image with BuildKit into an OCI archive and scans the archive: no Docker daemon is involved, so the same
+  # Builds each image with BuildKit into a docker-format archive (Trivy reads that, not an OCI tar) and scans it: no Docker daemon is involved, so the same
   # two steps run on a machine with only BuildKit (docs/DEPLOY_WITH_DOCKER.md). On a PR it runs only when a Dockerfile or
   # the dependencies an image installs changed; a nightly scan of the published images (container-scan.yml) covers the rest.
   container-scan:
@@ -570,7 +570,7 @@ jobs:
         with:
           context: .
           file: backend/Dockerfile
-          outputs: type=oci,dest=${{ runner.temp }}/arp-backend.tar
+          outputs: type=docker,dest=${{ runner.temp }}/arp-backend.tar
           cache-from: type=gha,scope=backend-amd64
           provenance: false
 
@@ -579,7 +579,7 @@ jobs:
         with:
           context: frontend
           file: frontend/Dockerfile
-          outputs: type=oci,dest=${{ runner.temp }}/arp-frontend.tar
+          outputs: type=docker,dest=${{ runner.temp }}/arp-frontend.tar
           cache-from: type=gha,scope=frontend-amd64
           provenance: false
 

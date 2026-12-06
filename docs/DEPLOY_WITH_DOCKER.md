@@ -140,14 +140,14 @@ that PR shows whether the new base is clean. The Debian and Alpine packages are 
 Three scans cover the images, none of them needs a Docker daemon:
 
 - **On a PR** that changes a Dockerfile, an install manifest (`pyproject.toml`, `package*.json`), `nginx.conf` or the
-  allow-list: the CI job *Container image scan (Trivy)* builds both images with BuildKit into an OCI archive and scans it.
+  allow-list: the CI job *Container image scan (Trivy)* builds both images with BuildKit into an image archive and scans it.
 - **Nightly** (`.github/workflows/container-scan.yml`): scans `arp-backend`, `arp-frontend` and `arp-compute`, tag
   `main`, straight from ghcr.io. A HIGH or CRITICAL finding that has a fix opens an issue; the run summary also lists
   the findings without a fix, which Artifactory Xray would still flag.
 - **By hand**, the same way CI does it:
 
   ```bash
-  docker buildx build -f backend/Dockerfile --output type=oci,dest=arp-backend.tar .   # or: buildctl build ... type=oci
+  docker buildx build -f backend/Dockerfile --output type=docker,dest=arp-backend.tar .   # or: buildctl build ... --output type=docker,name=arp-backend,dest=arp-backend.tar
   trivy image --input arp-backend.tar --severity HIGH,CRITICAL --ignore-unfixed \
       --ignorefile .github/allowlists/trivy.ignore
   ```
