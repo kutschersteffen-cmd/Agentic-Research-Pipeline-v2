@@ -5,10 +5,15 @@ run, never at import, so `catalog()` is empty until `wire()` has run.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel
+
+from arp.core.auth import Principal
+
+Lane = Literal["sandbox", "plan", "router"]  # "router": only the agent turn router calls it (spec agent-turn-router D1)
 
 
 @dataclass(frozen=True)
@@ -17,9 +22,10 @@ class Capability:
     summary: str
     domain: str
     effect: Literal["read", "propose", "run"]  # "propose": a draft a person approves
-    lane: Literal["sandbox", "plan"]
+    lane: Lane
     input_model: type[BaseModel]
     output_note: str
+    handler: Callable[[BaseModel, Principal], dict] | None = None  # what the router runs; None for plan steps
 
 
 _CATALOG: dict[str, Capability] = {}
