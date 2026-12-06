@@ -15953,6 +15953,52 @@
     "title": "MetricRelation",
     "type": "object"
    },
+   "ModelRole": {
+    "properties": {
+     "default": {
+      "title": "Default",
+      "type": "string"
+     },
+     "independent_of": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Independent Of",
+      "type": "array"
+     },
+     "inputs": {
+      "title": "Inputs",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "setting": {
+      "title": "Setting",
+      "type": "string"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "stage",
+     "setting",
+     "default",
+     "inputs",
+     "independent_of",
+     "note"
+    ],
+    "title": "ModelRole",
+    "type": "object"
+   },
    "MomentumSignals": {
     "properties": {
      "capex": {
@@ -25056,6 +25102,135 @@
     "title": "ScenarioOut",
     "type": "object"
    },
+   "Schedule": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "last_run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run Id"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "next_run_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Run At"
+     },
+     "schedule": {
+      "title": "Schedule",
+      "type": "string"
+     },
+     "schedule_id": {
+      "title": "Schedule Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schedule_id",
+     "name",
+     "schedule",
+     "enabled",
+     "next_run_at",
+     "last_run_id"
+    ],
+    "title": "Schedule",
+    "type": "object"
+   },
+   "ScheduleCreate": {
+    "properties": {
+     "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "schedule": {
+      "title": "Schedule",
+      "type": "string"
+     },
+     "start_request": {
+      "$ref": "#/components/schemas/StartRequest"
+     }
+    },
+    "required": [
+     "name",
+     "start_request",
+     "schedule"
+    ],
+    "title": "ScheduleCreate",
+    "type": "object"
+   },
+   "SchedulePatch": {
+    "properties": {
+     "enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enabled"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "schedule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schedule"
+     },
+     "start_request": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StartRequest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "SchedulePatch",
+    "type": "object"
+   },
    "SchemaChoice": {
     "description": "What step 3 extracts: a saved schema version.",
     "properties": {
@@ -28022,6 +28197,18 @@
    "StepSettings": {
     "description": "Per-run overrides; a field left out keeps the app's setting.",
     "properties": {
+     "adjudicator_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adjudicator Model"
+     },
      "confidence_review_threshold": {
       "anyOf": [
        {
@@ -28034,6 +28221,18 @@
        }
       ],
       "title": "Confidence Review Threshold"
+     },
+     "evidence_gate_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Gate Model"
      },
      "evidence_max_chunks": {
       "anyOf": [
@@ -28164,6 +28363,18 @@
       ],
       "title": "Rerank Enabled"
      },
+     "tree_summary_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tree Summary Model"
+     },
      "vision_fallback_enabled": {
       "anyOf": [
        {
@@ -28174,6 +28385,18 @@
        }
       ],
       "title": "Vision Fallback Enabled"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      },
      "xbrl_facts_enabled": {
       "anyOf": [
@@ -36211,6 +36434,32 @@
     ]
    }
   },
+  "/api/argus/model-roles": {
+   "get": {
+    "description": "The model roles of an extraction run and the model each would use now.",
+    "operationId": "list_model_roles_api_argus_model_roles_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ModelRole"
+         },
+         "title": "Response List Model Roles Api Argus Model Roles Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Model Roles",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/profiles": {
    "get": {
     "operationId": "list_profiles_api_argus_profiles_get",
@@ -36770,6 +37019,155 @@
     "summary": "Run Wide Walkthrough",
     "tags": [
      "argus"
+    ]
+   }
+  },
+  "/api/argus/schedules": {
+   "get": {
+    "operationId": "list_schedules_api_argus_schedules_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Schedule"
+         },
+         "title": "Response List Schedules Api Argus Schedules Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Schedules",
+    "tags": [
+     "argus schedules"
+    ]
+   },
+   "post": {
+    "operationId": "create_schedule_api_argus_schedules_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScheduleCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Schedule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Schedule",
+    "tags": [
+     "argus schedules"
+    ]
+   }
+  },
+  "/api/argus/schedules/{schedule_id}": {
+   "delete": {
+    "operationId": "delete_schedule_api_argus_schedules__schedule_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schedule_id",
+      "required": true,
+      "schema": {
+       "title": "Schedule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Schedule",
+    "tags": [
+     "argus schedules"
+    ]
+   },
+   "patch": {
+    "operationId": "patch_schedule_api_argus_schedules__schedule_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schedule_id",
+      "required": true,
+      "schema": {
+       "title": "Schedule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SchedulePatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Schedule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Schedule",
+    "tags": [
+     "argus schedules"
     ]
    }
   },
