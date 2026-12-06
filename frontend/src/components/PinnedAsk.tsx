@@ -2,14 +2,16 @@ import "./pinnedAsk.css";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { askErrorText } from "../lib/askError";
-import type { AgentAsk } from "../types";
-import { AskCard } from "./AskCards";
+import type { AgentSkill, AgentTurn, TurnContext } from "../types";
+import { TurnCard } from "./TurnCard";
 
 /** Ask ARP pinned beside a page: one thread, questions at the bottom, and an answer window that is always there
- * (empty it says what to ask). Answers are the Agent screen's `/api/agent/asks`, so every question also appears
- * there as a thread. */
-export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: string; canAsk: boolean; suggestions: string[]; prefill?: { text: string } }) {
-  const [asks, setAsks] = useState<AgentAsk[]>([]);
+ * (empty it says what to ask). Each question goes to the agent turn router with `context`, what the page shows
+ * (spec agent-panel); an answer says which route it took and why. */
+export function PinnedAsk({ about, canAsk, suggestions, prefill, context }: { about: string; canAsk: boolean; suggestions: string[]; prefill?: { text: string }; context: TurnContext }) {
+  const [turns, setTurns] = useState<AgentTurn[]>([]);
+  const [skills, setSkills] = useState<AgentSkill[]>([]);
+  const [skill, setSkill] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [text, setText] = useState("");
@@ -20,12 +22,15 @@ export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: stri
     setText(prefill.text);
     field.current?.focus();
   }, [prefill]);
-  const threadId = asks.at(-1)?.thread_id ?? null;
+  useEffect(() => {
+    if (canAsk) api.listAgentSkills().then(setSkills, () => undefined);
+  }, [canAsk]);
+  const threadId = turns.at(-1)?.thread_id;
 
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [asks, asking]);
+  }, [turns, asking]);
 
   async function ask(question: string) {
     const q = question.trim();
@@ -33,8 +38,8 @@ export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: stri
     setAsking(q);
     setError(null);
     try {
-      const a = await api.agentPost<AgentAsk>("/api/agent/asks", threadId ? { question: q, thread_id: threadId } : { question: q });
-      setAsks((xs) => [...xs, a]);
+      const turn = await api.postAgentTurn({ question: q, context, thread_id: threadId, skill: skill || undefined });
+      setTurns((xs) => [...xs, turn]);
       setText("");
     } catch (e) {
       setError({ question: q, text: askErrorText(e) });
@@ -51,10 +56,9 @@ export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: stri
           <h2>Ask ARP</h2>
           <p className="muted">about {about}</p>
         </div>
-        {threadId && <a href={`#/agent/ask/${encodeURIComponent(threadId)}`}>Open thread</a>}
       </header>
       <div ref={log} className="ask-panel-window" role="log" aria-live="polite" aria-label="Answers" tabIndex={0}>
-        {asks.length === 0 && asking === null && (
+        {turns.length === 0 && asking === null && (
           <div className="ask-panel-empty">
             <p className="muted">{canAsk ? `Answers appear here, with their sources. Ask about ${about}.` : "Your role can read answers but not ask questions."}</p>
             {canAsk && (
@@ -68,10 +72,10 @@ export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: stri
             )}
           </div>
         )}
-        {asks.map((a) => (
-          <div key={a.id} className="ask-turn">
-            <p className="ask-question">{a.question}</p>
-            {a.error ? <p className="ask-card error-text">{a.error}</p> : a.response && <AskCard response={a.response} />}
+        {turns.map((t) => (
+          <div key={t.turn_id} className="ask-turn">
+            <p className="ask-question">{t.question}</p>
+            <TurnCard turn={t} />
           </div>
         ))}
         {asking !== null && (
@@ -94,6 +98,15 @@ export function PinnedAsk({ about, canAsk, suggestions, prefill }: { about: stri
           void ask(text);
         }}
       >
+        {skills.length > 0 && (
+          <label className="ask-panel-skill">
+            Skill
+            <select value={skill} onChange={(e) => setSkill(e.target.value)}>
+              <option value="">No skill</option>
+              {skills.map((s) => <option key={s.id} value={s.id}>{s.id}</option>)}
+            </select>
+          </label>
+        )}
         <input ref={field} type="text" aria-label={`Ask about ${about}`} placeholder={`Ask about ${about}`} value={text} disabled={!canAsk} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
         <button type="submit" disabled={!canAsk || asking !== null || !text.trim()}>Ask</button>
       </form>

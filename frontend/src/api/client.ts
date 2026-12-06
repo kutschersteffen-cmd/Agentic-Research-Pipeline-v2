@@ -6,6 +6,8 @@ import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
 import type { Me } from "../lib/reviewKeys";
 import type {
+  AgentSkill,
+  AgentTurn,
   ArgusDraft,
   ArgusFlow,
   ArgusProfile,
@@ -249,6 +251,10 @@ export const api = {
   // Present threads (spec presentation-agent): a house-deck report made from a brief, gathered and planned in the background.
   createPresentation: (body: PresentationIn) =>
     typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
+  /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
+  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
+    typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
     typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),

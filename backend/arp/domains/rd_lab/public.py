@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arp.domains.rd_lab.bom import import_boms, list_boms, parse_file, review_line, show_bom
+from arp.domains.rd_lab.bom_models import Bom, BomLine
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
@@ -52,8 +54,11 @@ from arp.domains.rd_lab.theme_graph_models import (
     QueryThemeGraphResponse,
     QueueItem,
     ReviewIn,
+    Status,
+    TraceResponse,
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
+from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -63,11 +68,14 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "Bom",
+    "BomLine",
     "CATALOG_DRAFT_METHODS",
     "CATALOG_STATUSES",
     "DOMAIN_NAME",
     "CatalogError",
     "CatalogRow",
+    "Direction",
     "EdgeIn",
     "EntryIn",
     "Graph",
@@ -81,9 +89,11 @@ __all__ = [
     "RdLabRelationSource",
     "RdLabThemeSource",
     "ReviewIn",
+    "Status",
     "TaxonomyStore",
     "ThemeGraphError",
     "TopicStateStore",
+    "TraceResponse",
     "add_edge",
     "add_entry",
     "add_node",
@@ -92,9 +102,11 @@ __all__ = [
     "execute_theme_run",
     "export_json",
     "export_turtle",
+    "import_boms",
     "import_json",
     "import_rows",
     "init_graph",
+    "list_boms",
     "list_lines",
     "listed",
     "load_records",
@@ -102,14 +114,18 @@ __all__ = [
     "load_taxonomy",
     "merge_candidates",
     "parse_csv",
+    "parse_file",
     "radar_rows",
     "read_graph",
     "review_item",
+    "review_line",
     "review_queue",
     "run_draft",
     "run_emerging_themes",
     "sector_gaps",
     "seed_rows",
+    "show_bom",
     "suggest_merges",
     "taxonomy_rows",
+    "trace_graph",
 ]

@@ -93,12 +93,28 @@ def companies_merge(keep: str, drop: str) -> None:
     """Moves DROP's identifiers and every row that references it onto KEEP (both company UUIDs)."""
     from uuid import UUID
 
+    from sqlalchemy.exc import DBAPIError
+
     from arp.db.companies import merge
     from arp.db.session import transaction
 
-    with transaction() as session:
-        merge(session, UUID(keep), UUID(drop))
+    try:
+        with transaction() as session:
+            merge(session, UUID(keep), UUID(drop))
+    except DBAPIError as exc:  # a table the merge does not know refuses the re-point; nothing was changed
+        typer.echo(f"merge failed: {str(exc.orig).splitlines()[0]}", err=True)
+        raise typer.Exit(1) from exc
     typer.echo(f"Merged {drop} into {keep}.")
+
+
+@companies_app.command("link")
+def companies_link() -> None:
+    """Fills the empty company reference of vote, security, holding and engagement rows from their ISIN or parent row."""
+    from arp.db.company_link import link_references
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        typer.echo(link_references(session))
 
 
 @companies_app.command("classify")
@@ -137,6 +153,86 @@ def companies_import_strata(
         typer.echo(f"cannot import {dataset}: {exc!r}", err=True)
         raise typer.Exit(1) from exc
     typer.echo("\n".join([*report.notes, report.line()]))
+
+
+@companies_app.command("export-universe")
+def companies_export_universe(
+    portfolio: str = typer.Option(..., "--portfolio", help="Portfolio id; its latest holdings date decides."),
+    out: Path = typer.Option(..., "--out", help="The universe CSV `arp discover run --universe` reads."),
+) -> None:
+    """Writes the registry companies a portfolio holds as a universe CSV."""
+    from arp.db.company_universe import UnknownPortfolio, write_universe
+    from arp.db.session import transaction
+
+    try:
+        with transaction(require_dsn(get_settings())) as session:
+            count = write_universe(session, portfolio, out)
+    except (UnknownPortfolio, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{count} companies written to {out}")
+
+
+@companies_app.command("filings-coverage")
+def companies_filings_coverage(
+    portfolio: str = typer.Option(..., "--portfolio", help="Portfolio id; its latest holdings date decides."),
+    as_of: str = typer.Option("", "--as-of", help="YYYY-MM-DD; default today."),
+    missing: Path | None = typer.Option(None, "--missing", help="Write name,isin,country of companies without a recent annual filing."),
+) -> None:
+    """Counts, per country, the portfolio's companies with an annual filing from the last 548 days."""
+    from arp.db.company_universe import UnknownPortfolio, filings_coverage, write_missing
+    from arp.db.session import transaction
+
+    try:
+        day = date.fromisoformat(as_of) if as_of else date.today()
+    except ValueError as exc:
+        typer.echo(f"--as-of must be YYYY-MM-DD, got {as_of}", err=True)
+        raise typer.Exit(1) from exc
+    try:
+        with transaction(require_dsn(get_settings())) as session:
+            lines, without = filings_coverage(session, portfolio, day)
+            if missing is not None:
+                write_missing(session, without, missing)
+    except (UnknownPortfolio, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo("\n".join(lines))
+
+
+@companies_app.command("enrich")
+def companies_enrich(
+    sec_submissions: Path | None = typer.Option(None, "--sec-submissions", help="Folder of SEC CIK##########.json files."),
+    gleif_rr: Path | None = typer.Option(None, "--gleif-rr", help="CSV child_lei,parent_lei,relationship_type."),
+    isic5: Path | None = typer.Option(None, "--isic5", help="ISIC Rev 5 structure CSV (isic_rev5_structure.csv)."),
+    strata: Path | None = typer.Option(None, "--strata", help="The extract of strata_extract.py."),
+) -> None:
+    """Adds SIC and ISIC5 codes, GLEIF parents and STRATA supply edges that a stored filing confirms."""
+    import json
+
+    from arp.db import company_enrich as enrich
+    from arp.db.session import transaction
+    from arp.storage.document_store import DocumentContentStore
+
+    settings = get_settings()
+    today = date.today()
+    sic = isic = parents = edges = dropped = 0
+    try:
+        with transaction(require_dsn(settings)) as session:
+            if sec_submissions:
+                sic = enrich.enrich_sic(session, sec_submissions, today)
+            if isic5:
+                isic = enrich.enrich_isic5(session, isic5, today)
+            if gleif_rr:
+                parents = enrich.enrich_parents(session, gleif_rr, today)
+            if strata:
+                store = DocumentContentStore(settings.document_store_dir, dsn=require_dsn(settings))
+                edges, dropped = enrich.enrich_edges(
+                    session, json.loads(strata.read_text(encoding="utf-8")),
+                    lambda key: (found := store.latest(key)) and found[1].full_text)
+    except (OSError, ValueError, KeyError, csv.Error) as exc:
+        typer.echo(f"cannot enrich: {exc!r:.300}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{sic} sic, {isic} isic5, {parents} parents, {edges} edges ({dropped} dropped)")
 
 
 @companies_app.command("show")

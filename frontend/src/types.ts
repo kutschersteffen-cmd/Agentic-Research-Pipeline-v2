@@ -28,6 +28,9 @@ export type WaitingCounts = Served<S["WaitingCounts"]>;
 export type InboxRow = Served<S["InboxRow"]>;
 /** One ask in an Agent screen ask thread (`GET /api/agent/asks`, `POST /api/agent/asks`). */
 export type AgentAsk = Served<S["AgentAsk"]>;
+export type AgentTurn = Served<S["AgentTurn"]>;
+export type AgentSkill = S["SkillOut"];
+export type TurnContext = S["TurnContext"];
 /** One ask thread in the Agent screen's list (`GET /api/agent/ask-threads`). */
 export type AskThread = Served<S["AskThread"]>;
 /** One exploration (`GET /api/agent/explorations`, `POST /api/agent/explorations`). */

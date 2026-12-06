@@ -72,7 +72,7 @@ def _run(run_store, status, created_at="2026-11-10T14:02:00+00:00", **counts):
 
 def _flow(client, settings, run_id="extraction_p"):
     fid = client.post("/api/argus/flows").json()["flow_id"]
-    FlowStore(settings.runs_dir / "_flows").update(fid, lambda f: (setattr(f, "run_id", run_id), setattr(f, "step", 4)))
+    FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: (setattr(f, "run_id", run_id), setattr(f, "step", 4)))
     return fid
 
 

@@ -242,7 +242,7 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
             <LedgerChart ledger={ledger} field={chartField} />
             <LedgerRatings ledger={ledger} />
             <LedgerRuns ledger={ledger} />
-            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} />
+            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} context={{ workspace: "argus", company_id: companyId }} />
           </div>
         </div>
       )}

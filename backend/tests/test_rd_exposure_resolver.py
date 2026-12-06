@@ -1,3 +1,5 @@
+import pytest
+
 from arp.config import Settings
 from arp.discovery.site_finder import SearchResult, WebSearchClient
 from arp.extraction.extractor_agent import ExtractionDraft
@@ -14,6 +16,8 @@ from arp.research.rd_exposure.resolver import (
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, LifecycleStage
 from tests.taxonomy_schema_helpers import released_schema
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 
 class _FixedDocSource(DocumentSource):

@@ -6,6 +6,8 @@ from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.golden_set.runner import load_cases, run_golden_set
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 
 @pytest.mark.asyncio
 async def test_bundled_golden_set_loads_and_matches_case_count():

@@ -55,3 +55,12 @@ def test_unknown_unit_and_needs_fx():
     got = convert(1.0, "EUR m", "USD")
     assert got.reason == "needs_fx" and got.value is None and got.from_canonical == "EUR"
     assert convert(2.0, "USD millions", "USD thousand").value == 2000.0
+
+
+def test_german_scale_words_convert_company_report_units():
+    # "Mio tCO2eq" (Heidelberg Materials), "Mio. EUR", "Mrd. EUR", "Tsd. t"
+    assert convert(61.3, "Mio tCO2eq", "tCO2e").value == pytest.approx(61_300_000.0)
+    assert convert(21_460.2, "Mio. EUR", "EUR").value == pytest.approx(21_460_200_000.0)
+    assert convert(1.5, "Mrd. EUR", "EUR").value == pytest.approx(1_500_000_000.0)
+    assert convert(12.0, "Tsd. t", "t").value == pytest.approx(12_000.0)
+    assert convert(2.0, "Milliarden EUR", "EUR").scale_applied == 1e9

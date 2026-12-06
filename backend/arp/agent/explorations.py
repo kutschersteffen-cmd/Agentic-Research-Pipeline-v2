@@ -145,7 +145,9 @@ SDK rules:
   `group_by="portfolio_id"`. A filter takes one value per dimension.
 - `query_facts` returns at most `limit` rows (default 500, up to 5000): pass `limit=5000` to read a field for all
   companies. `tp_*` metrics are the newest transition plan assessment per company.
-- `traverse_relations`: only `SUPPLIES_TO` and `FLOWS_TO` can be traversed. Read holdings, sectors and themes with
+- `search_sections`: filing passages as `hits` (`heading`, `page`, `doc_type`); `text` is the chunk, not the whole section.
+  `query` takes web-search syntax (quotes, `-word`).
+- `traverse_relations`: only `SUPPLIES_TO`, `PPA_SUPPLIES_TO`, `PARENT_OF` and `FLOWS_TO` can be traversed. Read holdings, sectors and themes with
   `aggregate_holdings`, `resolve_entities` and `query_themes`.
 - `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),
   `severity` (`block` or `warn`), `title`, `detail`, `subject` and `ref`; `subject` is the company name for `check`

@@ -27,9 +27,9 @@ Each must hold before you start. If one does not, stop and report which one.
    prints nothing. Only `git clone` reaches GitHub from the workspace: `git clone --depth 1 --branch <tag or branch you were given>`
    this repository and, for the demo, `git clone --depth 1 https://github.com/kutschersteffen-cmd/arp-demo-data.git`
    into the same parent folder.
-2. The conda environment exists and is active: `conda env create -f environment.jupyter.yml` then
-   `conda activate arp-jupyter` (conda, pip and npm already point at the package mirror; see the Jupyter section
-   of `docs/INSTALLATION.md`).
+2. A Python environment exists and is active (a venv, `python -m venv ~/arp-venv && source ~/arp-venv/bin/activate`;
+   conda is not needed), with Node 22 and Postgres 16 with pgvector on `PATH`. pip and npm already point at the package
+   mirror; see the Jupyter section of `docs/INSTALLATION.md`.
 3. The backend is installed **with pip, not uv**: `pip install -c backend/constraints.txt -e "backend[all,postgres,models]"`
    finished without error. `python -V` is 3.12 or 3.14.x, but not 3.14.1. uv installs files as hard links, and nltk then refuses
    them during a live extraction (`refusing multiply-linked file`), which `check` does not catch. This must print nothing:
@@ -87,7 +87,7 @@ ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-4-argon-eu
 ARP_EMBED_MODEL=gemini
 ARP_GEMINI_EMBED_MODEL=gemini-embedding-001-eu
 
-# Postgres started by the launcher (data in ~/.arp, Unix socket only)
+# Postgres started by the launcher (data in ~/.arp, Unix socket only); `conda` here only means: initdb, pg_ctl and psql from PATH
 ARP_LAUNCH_POSTGRES=conda
 
 # With the demo package (section 5a): the database the import fills, absolute path of ~/.arp/pgdata

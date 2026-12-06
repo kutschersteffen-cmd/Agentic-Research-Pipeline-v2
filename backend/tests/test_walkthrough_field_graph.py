@@ -6,13 +6,15 @@ from reportlab.pdfgen import canvas
 from arp.config import Settings
 from arp.extraction.adjudicator import AdjudicatorOutput
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
-from arp.extraction.field_graph import extract_one_field
+from arp.extraction.field_graph import extract_one_field, field_evidence
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.extraction.vision_check import PageReading
 from arp.ingestion.parsing import chunk_document
 from arp.ingestion.xbrl import CompanyFactsSource
 from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 _TEXT = "Acme annual report. Scope 1 emissions were 120 tonnes in 2024. Intensity was 2.8 per unit."
 _DOC = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG", full_text=_TEXT)
@@ -157,7 +159,8 @@ def pdf_doc(tmp_path) -> SourceDocument:
 
 
 async def _vision_entry(fake_llm, pdf_doc, *, enabled):
-    [chunk] = [c for c in chunk_document(pdf_doc) if "Spills" in c.text]
+    settings = Settings(hybrid_retrieval_enabled=False, vision_fallback_enabled=enabled)
+    [chunk] = [c for c in field_evidence(_field(field_id="spills", seed_keywords=["spills"]), [pdf_doc], settings) if "Spills" in c.text]
     draft = ExtractionDraft(values=[PeriodValue(
         value=7, raw_value_text="7", period_text="FY2024",
         citations=[Citation(doc_id=pdf_doc.doc_id, doc_type=pdf_doc.doc_type, quote="Spills total seven",
@@ -172,8 +175,7 @@ async def _vision_entry(fake_llm, pdf_doc, *, enabled):
     await extract_one_field(
         "Acme", _field(field_id="spills", seed_keywords=["spills"]), documents=[pdf_doc],
         documents_by_id={pdf_doc.doc_id: pdf_doc}, llm=llm, verifier_llm=llm,
-        settings=Settings(hybrid_retrieval_enabled=False, vision_fallback_enabled=enabled),
-        fuzzy_threshold=0.92, confidence_review_threshold=0.6, trace_sink=sink,
+        settings=settings, fuzzy_threshold=0.92, confidence_review_threshold=0.6, trace_sink=sink,
     )
     return sink["spills"], reading
 
@@ -206,16 +208,15 @@ async def test_entry_records_retrieval(fake_llm):  # AC-14, AC-15
     sink = {}
     await _run(_agreeing_llm(fake_llm), _field(), sink=sink)
     e = sink["scope1"]
-    assert set(e["retrieval"]) == {"method", "reranked", "candidates", "embed_model", "rerank_model"}
+    assert set(e["retrieval"]) == {"method", "reranked", "candidates"}
     assert all(isinstance(p["scores"], dict) for p in e["passages"])
 
 
-async def test_entry_records_three_near_misses(fake_llm):  # AC-16
-    assert len(chunk_document(_LONG_DOC, keywords=["emissions"])) > 13
+async def test_entry_records_five_near_misses(fake_llm):  # AC-16, now the five passages ranked just below the evidence
     sink = {}
     await _run_long(_agreeing_llm(fake_llm), sink)
     near = sink["scope1"]["near_misses"]
-    assert len(near) == 3
+    assert len(near) == 5
     assert all(set(n) == _KEYS for n in near)
 
 
@@ -243,13 +244,9 @@ def test_merge_evidence_records_each_chunks_source():  # AC-17: the ranking a sh
     assert {c.chunk_id: source[c.chunk_id] for c in merged} == {**{c.chunk_id: 0 for c in a}, **{c.chunk_id: 1 for c in b}}
 
 
-async def test_recording_changes_no_value(fake_llm, monkeypatch):  # AC-34
-    from arp.extraction import field_graph
-
+async def test_recording_changes_no_value(fake_llm):  # AC-34
     recorded, _, _ = await _run_long(_agreeing_llm(fake_llm), {})
-    real = field_graph.select_relevant_chunks
-    monkeypatch.setattr(field_graph, "select_relevant_chunks", lambda *a, **kw: real(*a, **{**kw, "explain": None}))
-    plain, _, _ = await _run_long(_agreeing_llm(fake_llm), {})
+    plain, _, _ = await _run_long(_agreeing_llm(fake_llm), None)
     assert [f.model_dump() for f in recorded] == [f.model_dump() for f in plain]
 
 

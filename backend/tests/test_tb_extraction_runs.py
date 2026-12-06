@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from datetime import date
 
@@ -42,7 +43,7 @@ pytestmark = pytest.mark.usefixtures("pg")
 D1, D2, D3, D4 = (DOCS[d][0] for d in ("D1", "D2", "D3", "D4"))
 SETTINGS = Settings(
     second_review_sample_rate=0.0, bulk_accept_sample_rate=0.0, transition_barrier_refresh_enabled=True,
-    hybrid_retrieval_enabled=False,
+    hybrid_retrieval_enabled=False, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN"),
 )
 AC7 = (
     "H: Effective carbon price >= 50 USD/tCO2 and Border levy in force is Yes. Effective carbon price = 72 USD/tCO2 "

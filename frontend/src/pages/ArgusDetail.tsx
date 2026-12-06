@@ -202,7 +202,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
             <SourcePanel zoomable source={{ ...source, fullHref: sourceHref(flow.flow_id, itemKey) }} onClose={() => setSource(null)} />
           </>
         )}
-        {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} />}
+        {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} context={{ workspace: "argus", run_id: row.runId, company_id: row.companyId }} />}
       </div>
     </section>
   );
