@@ -15,8 +15,6 @@ from collections import Counter
 from pathlib import Path
 
 PROPOSER = {"kind": "user", "id": "strata-pilot"}
-# Kinds whose HS codes are exported: products from the pack, materials from the curation.
-HS_KINDS = ("ProductTechnology", "InputMaterial")
 
 
 class ExportError(Exception):
@@ -27,16 +25,18 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _triple(edge: dict) -> tuple[str, str, str]:
-    return edge["strata"][0], edge["strata"][1], edge["strata"][2]
+def _triple(edge: dict) -> tuple[str, ...]:
+    return tuple(edge["strata"])
 
 
 def _check_edges(pack: dict, curation: dict) -> None:
     in_pack = {(e["source"], e["target"], e["predicate"]) for e in pack["edges"]}
-    curated = [_triple(e) for e in curation["edges"]]
-    for triple in curated:
+    curated = Counter(_triple(e) for e in curation["edges"])
+    for triple, count in curated.items():
         if triple not in in_pack:
             raise ExportError("edge not in pack: " + " ".join(triple))
+        if count > 1:
+            raise ExportError("edge curated twice: " + " ".join(triple))
     for edge in pack["edges"]:
         triple = (edge["source"], edge["target"], edge["predicate"])
         if triple not in curated:
@@ -94,9 +94,10 @@ def _industry_codes(node_id: str, spec: dict, pack_activity: dict | None, crossw
         nace = _nace(node_id, pack_activity, spec.get("nace21"), crosswalk, report)
         if nace:
             codes.append({"scheme": "NACE", "code": nace})
-    if spec["kind"] in HS_KINDS:
-        hs = pack_activity["hs_codes"] if pack_activity is not None else spec.get("hs", [])
-        codes += [{"scheme": "HS", "code": code} for code in hs]
+    if spec["kind"] == "ProductTechnology" and pack_activity is not None:
+        codes += [{"scheme": "HS", "code": code} for code in pack_activity["hs_codes"]]
+    elif spec["kind"] == "InputMaterial":
+        codes += [{"scheme": "HS", "code": code} for code in spec.get("hs", [])]
     return codes
 
 

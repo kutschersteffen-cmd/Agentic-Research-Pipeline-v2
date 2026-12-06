@@ -127,6 +127,8 @@ def edge(c, a, b):
     (lambda c: c["edges"].append({"strata": ["TECH_AWE_ELECTROLYSER", "MAT_COPPER", "REQUIRES_INPUT"], "relation": None,
                                   "skip": "no_quote", "reason": "x"}),
      "edge not in pack: TECH_AWE_ELECTROLYSER MAT_COPPER REQUIRES_INPUT"),
+    (lambda c: c["edges"].append(copy.deepcopy(edge(c, "TECH_AWE_ELECTROLYSER", "MAT_NICKEL"))),
+     "edge curated twice: TECH_AWE_ELECTROLYSER MAT_NICKEL REQUIRES_INPUT"),
     (lambda c: edge(c, "TECH_PEM_ELECTROLYSER", "MAT_IRIDIUM")["sources"][0].update(quote=""),
      "blank quote: TECH_PEM_ELECTROLYSER MAT_IRIDIUM REQUIRES_INPUT"),
     (lambda c: c["boms"][0]["lines"][0]["source"].update(quote=""), "blank quote: TECH_PEM_ELECTROLYSER line 1"),
