@@ -12,6 +12,7 @@ from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.argus.flows import safe_key
 from arp.config import Settings
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company, CompanyIdentifier
 from arp.db.session import engine
 
@@ -180,10 +181,8 @@ def test_an_unsafe_own_id_becomes_a_safe_key(client, fid, pg):
 
 
 def test_a_stored_flow_with_an_unsafe_key_reads_back_safe(client, fid, settings):
-    path = settings.runs_dir / "_flows" / f"{fid}.json"
-    data = json.loads(path.read_text())
-    data["companies"] = [{"company_id": "Siemens AG", "name": "Siemens AG"}]
-    path.write_text(json.dumps(data))
+    JsonDocumentRepo(settings.postgres_dsn, "argus_flows").update(
+        fid, lambda d: {**d, "companies": [{"company_id": "Siemens AG", "name": "Siemens AG"}]})
     c = client.get(f"/api/argus/flows/{fid}").json()["companies"][0]
     assert c["name"] == "Siemens AG" and c["company_id"] == safe_key("Siemens AG")
 
