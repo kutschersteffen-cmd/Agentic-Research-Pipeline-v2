@@ -136,9 +136,8 @@ def _check_rule(number: int, rule: Any, fields_by_id: dict[str, dict], letters: 
     kind = entry["data_type"]
     if kind in ("boolean", "enum") and rule.op != "=":
         raise Invalid(f'rule {number}: only "=" works for a yes/no or list field')
-    right = isinstance(rule.value, bool) if kind == "boolean" else isinstance(rule.value, str) if kind == "enum" \
-        else not isinstance(rule.value, bool | str)
-    if not right:
+    expected = {"boolean": bool, "enum": str}.get(kind, float)  # pydantic has already made a number a float
+    if type(rule.value) is not expected:
         raise Invalid(f"rule {number}: the value does not fit the field's type ({kind})")
     if rule.type == "cap" and rule.at_most not in letters:
         raise Invalid(f"letter {rule.at_most} is not on this rating's scale")
@@ -150,6 +149,13 @@ def _checked2(raw: dict, *, for_save: bool) -> Definition2:
     _check_weights(definition)
     if any(b.min is not None and not float(b.min).is_integer() for b in sorted_bands(definition.rating_scale)):
         raise Invalid("band minimums must be whole numbers")
+    pillar_ids = [p.id for p in definition.pillars]
+    if dup := next((i for i in pillar_ids if pillar_ids.count(i) > 1), None):
+        raise Invalid(f"pillar id {dup} is used more than once")
+    for p in definition.pillars:
+        theme_ids = [t.id for t in p.themes]
+        if dup := next((i for i in theme_ids if theme_ids.count(i) > 1), None):
+            raise Invalid(f"theme id {dup} is used more than once in pillar {p.id}")
     seen: set[str] = set()
     for metric in metrics_of(definition):
         if metric.field_id in seen:

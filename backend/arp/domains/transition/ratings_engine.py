@@ -100,10 +100,13 @@ def _rank_points(metric: Metric, companies: dict[str, dict[str, Any]]) -> dict[s
     numbers = {ref: x for ref, v in companies.items() if (x := ast.number(v.get(metric.field_id))) is not None}
     ordered = sorted(numbers.values())
     n = len(ordered)
-    higher = metric.rule.better == "higher"
-    return {ref: RANK_MAX / 2 if n < 2 else round(
-        RANK_MAX * (bisect_left(ordered, x) if higher else n - bisect_right(ordered, x)) / (n - 1), 1)
-        for ref, x in numbers.items()}
+    if n < 2:
+        return dict.fromkeys(numbers, RANK_MAX / 2)
+    points = {}
+    for ref, x in numbers.items():
+        beaten = bisect_left(ordered, x) if metric.rule.better == "higher" else n - bisect_right(ordered, x)
+        points[ref] = round(RANK_MAX * beaten / (n - 1), 1)
+    return points
 
 
 def _theme_score(theme: Theme, points: dict[str, float | None], tops: dict[str, float]) -> float | None:

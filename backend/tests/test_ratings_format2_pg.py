@@ -182,6 +182,13 @@ def test_bad_definitions_are_422_with_exact_details(api, f_facts):  # AC-16 to A
     fractional = base()
     fractional["pillars"][0]["themes"][0]["metrics"][0]["weight"] = 1.5
     assert detail(api, fractional) == "weights must be whole numbers"
+    twin_pillars = base()
+    twin_pillars["pillars"][1]["id"] = "P1"
+    assert detail(api, twin_pillars) == "pillar id P1 is used more than once"
+    twin_themes = base()
+    twin_themes["pillars"][0]["themes"].append(theme("T1", metric("f_a", YES_NO)))
+    twin_themes["pillars"][0]["themes"][0]["weight"] = twin_themes["pillars"][0]["themes"][1]["weight"] = 50
+    assert detail(api, twin_themes) == "theme id T1 is used more than once in pillar P1"
 
 
 def test_preview_skips_the_weight_sums_and_is_open_to_viewers(api, f_facts):  # AC-67, AC-77
