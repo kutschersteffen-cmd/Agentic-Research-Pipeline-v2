@@ -128,8 +128,9 @@ def _rows_of(session: Session, i: Imported, deep: dict[str, dict]) -> list[Provi
     c = i.constituent
     company = deep.get(c.get("live_company_id") or "")
     if company and (end := company["totals"]["period_end"]):
-        year_end = date.fromisoformat(end).strftime("%m-%d")
-        return financial_rows(c, lambda fy: period_end_in(fy, year_end)) + segment_rows(c, company)
+        year_end = date.fromisoformat(end)
+        shift = year_end.year - c["fin"]["fy"]  # a year that ends on 1 January belongs to the year before
+        return financial_rows(c, lambda fy: period_end_in(fy + shift, year_end.strftime("%m-%d"))) + segment_rows(c, company)
     fiscal_year_end = session.get(m.Company, i.company_id).fiscal_year_end
     return financial_rows(c, lambda fy: period_end_in(fy, fiscal_year_end))
 

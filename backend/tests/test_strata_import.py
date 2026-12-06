@@ -2,10 +2,14 @@
 
 import copy
 import json
+import os
 import re
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
+import pytest
 from sqlalchemy import select
 from typer.testing import CliRunner
 
@@ -42,6 +46,80 @@ DATASET = {
             {"name": "Grid", "value_usd": 300_000_000}, {"name": "Drives", "value_usd": 100_000_000}]},
         {"metric": "capex", "axis_kind": "segment", "items": [{"name": "Grid", "value_usd": 5_000_000}]}]}],
 }
+INDUSTRIES = (
+    'Aerospace & Defense',
+    'Air Freight & Logistics',
+    'Airlines',
+    'Automobile Components',
+    'Automobiles',
+    'Banks',
+    'Beverages',
+    'Biotechnology',
+    'Broadline Retail',
+    'Building Products',
+    'Capital Markets',
+    'Chemicals',
+    'Commercial Services & Supplies',
+    'Communications Equipment',
+    'Construction & Engineering',
+    'Construction Materials',
+    'Consumer Finance',
+    'Consumer Staples Distribution & Retail',
+    'Containers & Packaging',
+    'Distributors',
+    'Diversified Consumer Services',
+    'Diversified Reits',
+    'Diversified Telecommunication Services',
+    'Electric Utilities',
+    'Electrical Equipment',
+    'Electronic Equipment Instruments & Components',
+    'Energy Equipment & Services',
+    'Entertainment',
+    'Financial Services',
+    'Food Products',
+    'Gas Utilities',
+    'Ground Transportation',
+    'Health Care Equipment & Supplies',
+    'Health Care Providers & Services',
+    'Health Care Reits',
+    'Health Care Technology',
+    'Hotels Restaurants & Leisure',
+    'Household Durables',
+    'Household Products',
+    'Independent Power And Renewable Electricity Producers',
+    'Industrial Conglomerates',
+    'Industrial Reits',
+    'Insurance',
+    'Interactive Media & Services',
+    'It Services',
+    'Leisure Products',
+    'Life Sciences Tools & Services',
+    'Machinery',
+    'Marine Transportation',
+    'Media',
+    'Metals & Mining',
+    'Multi-Utilities',
+    'Oil Gas & Consumable Fuels',
+    'Paper & Forest Products',
+    'Passenger Airlines',
+    'Personal Care Products',
+    'Pharmaceuticals',
+    'Professional Services',
+    'Real Estate Management & Development',
+    'Residential Reits',
+    'Retail Reits',
+    'Semiconductors & Semiconductor Equipment',
+    'Software',
+    'Specialized Reits',
+    'Specialty Retail',
+    'Technology Hardware Storage & Peripherals',
+    'Textiles Apparel & Luxury Goods',
+    'Tobacco',
+    'Trading Companies & Distributors',
+    'Transportation Infrastructure',
+    'Water Utilities',
+    'Wireless Telecommunication Services',
+)
 EXPECTED = "3 companies (3 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics"
 
 
@@ -95,6 +173,16 @@ def test_financials_become_provider_facts_by_source(pg, tmp_path):  # AC-32, AC-
         ("prov:strata_esef_xbrl:revenue", date(2025, 9, 30), "segment:Drives", 100.0),
         ("prov:strata_esef_xbrl:revenue", date(2025, 9, 30), "segment:Grid", 300.0)]
     assert _facts(pg, "FR0000000005") == [("prov:strata_jrc:revenue", date(2024, 12, 31), "", 500.0)]
+
+
+def test_a_deep_company_year_ending_next_january_keeps_its_total_and_segments_together(pg, tmp_path):
+    data = copy.deepcopy(DATASET)
+    delta = data["msci_world"]["constituents"][1]
+    delta["fin"]["history"] = [{"fy": 2024, "rev_m": 350}]
+    data["companies"][0]["totals"]["period_end"] = "2026-01-01"  # fy 2025 ends 1 January 2026
+    _import(tmp_path, data)
+    assert [(p, b) for _f, p, b, _v in _facts(pg, "DE0000000004")] == [
+        (date(2025, 1, 1), ""), (date(2026, 1, 1), ""), (date(2026, 1, 1), "segment:Drives"), (date(2026, 1, 1), "segment:Grid")]
 
 
 def test_a_registered_fiscal_year_end_dates_the_values(pg, tmp_path):
@@ -155,7 +243,12 @@ def test_a_changed_industry_replaces_the_old_code(pg, tmp_path):  # AC-58
     assert "GICS 151020 -% reported (strata_msci_world)" in out and "151010" not in out
 
 
-def test_gics_2023_names_map_to_their_codes():  # AC-46
+def test_every_industry_of_the_snapshot_maps_to_a_six_digit_code():  # AC-46
+    codes = gics_codes()
+    assert all(re.fullmatch(r"\d{6}", gics_code(codes, n) or "") for n in INDUSTRIES), INDUSTRIES
+
+
+def test_gics_2023_names_map_to_their_codes():
     codes = gics_codes()
     assert gics_code(codes, "Passenger Airlines") == "203020"
     assert gics_code(codes, "Consumer Staples Distribution & Retail") == "301010"
@@ -170,6 +263,15 @@ def test_the_extract_drops_valuations_and_unread_keys():  # AC-45
     assert not set(VALUATIONS) & set(alpha["fin"]) and "themes" not in alpha
     assert extract["companies"] == [{"company_id": "ESEF:DDD", "totals": {"period_end": "2025-09-30"},
                                      "breakdowns": DATASET["companies"][0]["breakdowns"]}]
+
+
+@pytest.mark.skipif(not os.environ.get("ARP_STRATA_DATASET"), reason="ARP_STRATA_DATASET is not set")
+def test_the_script_extracts_the_real_snapshot(tmp_path):  # AC-45
+    out = tmp_path / "x.json"
+    script = Path(__file__).parent.parent / "scripts" / "strata_extract.py"
+    subprocess.run([sys.executable, str(script), os.environ["ARP_STRATA_DATASET"], "--out", str(out)], check=True)
+    constituents = json.loads(out.read_text())["msci_world"]["constituents"]
+    assert len(constituents) == 1200 and not any(set(VALUATIONS) & set(c.get("fin") or {}) for c in constituents)
 
 
 def test_only_the_observation_ledger_writes_company_facts():  # AC-50
