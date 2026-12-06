@@ -67,6 +67,12 @@ describe("Inspector page", () => {
     await waitFor(() => expect(screen.getByTestId("hash").textContent).toBe("/argus/inspector/R/C/F"));
   });
 
+  it("with a company but no field it picks that company's first value", async () => {
+    stub();
+    mount("/argus/inspector/R/C", ["R", "C", null]);
+    await waitFor(() => expect(screen.getByTestId("hash").textContent).toBe("/argus/inspector/R/C/F"));
+  });
+
   it("AC-69: a viewer sees Hidden for your role and no prompt", async () => {
     stub(true);
     mount("/argus/inspector/R/C/F", ["R", "C", "F"]);

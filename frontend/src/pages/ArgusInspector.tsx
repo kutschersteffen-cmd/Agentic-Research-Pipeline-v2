@@ -34,11 +34,14 @@ function InspectorRun({ run, companyId, fieldId }: { run: RunManifest; companyId
   const attempts = useQuery({ queryKey: ["run", run.run_id, "attempts"], queryFn: () => api.getRunAttempts(run.run_id), refetchInterval: every });
   const all = useQuery({ queryKey: ["run", run.run_id, "calls"], queryFn: () => api.getRunCalls(run.run_id), refetchInterval: every });
 
-  // Without a company and field: the first call with an error, else the first call.
-  const first = useMemo(() => all.data?.find((c) => c.error && c.field_id) ?? all.data?.find((c) => c.field_id), [all.data]);
+  // Without a field: the first call with an error, else the first call (of the chosen company, if any).
+  const first = useMemo(() => {
+    const valueCalls = (all.data ?? []).filter((c) => c.field_id && (!companyId || c.company_id === companyId));
+    return valueCalls.find((c) => c.error) ?? valueCalls[0];
+  }, [all.data, companyId]);
   useEffect(() => {
-    if (!companyId && first) navigate(`/argus/inspector/${encodeURIComponent(run.run_id)}/${encodeURIComponent(first.company_id)}/${encodeURIComponent(first.field_id!)}`, { replace: true });
-  }, [companyId, first, navigate, run.run_id]);
+    if (!fieldId && first) navigate(`/argus/inspector/${encodeURIComponent(run.run_id)}/${encodeURIComponent(first.company_id)}/${encodeURIComponent(first.field_id!)}`, { replace: true });
+  }, [fieldId, first, navigate, run.run_id]);
 
   const stageQueries = useQueries({
     queries: STAGES.map((stage) => ({
@@ -70,7 +73,7 @@ function InspectorRun({ run, companyId, fieldId }: { run: RunManifest; companyId
 
   return (
     <section className="scr">
-      <ScreenHead screen="Inspector" crumbs={<><span className="mono scr-run">{run.run_id}</span> <span>/</span> {companyId ? `${company} · ${fieldId}` : label(run)}</>}>
+      <ScreenHead screen="Inspector" crumbs={<><span className="mono scr-run">{run.run_id}</span> <span>/</span> {companyId ? (fieldId ? `${company} · ${fieldId}` : company) : label(run)}</>}>
         <a className="button-link secondary" href={`#/argus/monitor/${encodeURIComponent(run.run_id)}`}>Run overview</a>
         <a className="button-link secondary" href={review}>Open in review</a>
       </ScreenHead>
