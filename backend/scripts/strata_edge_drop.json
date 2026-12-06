@@ -70,5 +70,65 @@
   "target_ticker": "SAMSUNG",
   "relation": "SUPPLIER_FOUNDRY",
   "reason": "former joint venture, not supply"
+ },
+ {
+  "source_ticker": "NVDA",
+  "target_ticker": "MSFT",
+  "relation": "CUSTOMER_LINK",
+  "reason": "competitor list (internal AI solutions)"
+ },
+ {
+  "source_ticker": "NVDA",
+  "target_ticker": "AMZN",
+  "relation": "CUSTOMER_LINK",
+  "reason": "competitor list (internal AI solutions)"
+ },
+ {
+  "source_ticker": "NVDA",
+  "target_ticker": "GOOGL",
+  "relation": "CUSTOMER_LINK",
+  "reason": "competitor list (internal AI solutions)"
+ },
+ {
+  "source_ticker": "VRT",
+  "target_ticker": "MSFT",
+  "relation": "CUSTOMER_LINK",
+  "reason": "market description"
+ },
+ {
+  "source_ticker": "VRT",
+  "target_ticker": "GOOGL",
+  "relation": "CUSTOMER_LINK",
+  "reason": "market description"
+ },
+ {
+  "source_ticker": "VRT",
+  "target_ticker": "AMZN",
+  "relation": "CUSTOMER_LINK",
+  "reason": "market description"
+ },
+ {
+  "source_ticker": "CEG",
+  "target_ticker": "GOOGL",
+  "relation": "CUSTOMER_LINK",
+  "reason": "general hyperscaler demand text"
+ },
+ {
+  "source_ticker": "CEG",
+  "target_ticker": "AMZN",
+  "relation": "CUSTOMER_LINK",
+  "reason": "general hyperscaler demand text"
+ },
+ {
+  "source_ticker": "AMD",
+  "target_ticker": "MSFT",
+  "relation": "CUSTOMER_LINK",
+  "reason": "platform support (Copilot+ PCs), not a sale"
+ },
+ {
+  "source_ticker": "SONY",
+  "target_ticker": "TSM",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "non-binding MoU, not supply"
  }
 ]

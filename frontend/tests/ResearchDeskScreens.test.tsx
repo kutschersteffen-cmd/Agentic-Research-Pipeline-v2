@@ -50,7 +50,7 @@ const doneTurn = {
   created_at: "2026-01-01T00:00:00Z",
   stages: [stage("search", "done", 1200), stage("split", "skipped"), stage("write", "done", 800), stage("custom", "done", null)],
   sources: [
-    { n: 1, company_name: "Acme", filename: "acme-2025.pdf", text: "Margin was 12%.", scores: { bm25: 3.21, vector_rank: 2 }, used: true },
+    { n: 1, company_name: "Acme", filename: "acme-2025.pdf", text: "Margin was 12%.", scores: { fulltext: 3.21, vector: 0.62 }, used: true },
     { n: 2, company_name: null, filename: "notes.pdf", text: "Revenue rose.", scores: {}, used: true },
     { n: 3, company_name: "Other", filename: "x.pdf", text: "unused", scores: {}, used: false },
   ],

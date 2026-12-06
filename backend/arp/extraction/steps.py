@@ -31,6 +31,10 @@ class StepSettings(BaseModel):
     xbrl_facts_enabled: bool | None = None
     llm_model: str | None = Field(default=None, min_length=1)
     llm_verifier_model: str | None = Field(default=None, min_length=1)
+    adjudicator_model: str | None = Field(default=None, min_length=1)
+    vision_model: str | None = Field(default=None, min_length=1)
+    evidence_gate_model: str | None = Field(default=None, min_length=1)
+    tree_summary_model: str | None = Field(default=None, min_length=1)
     grounding_fuzzy_threshold: float | None = Field(default=None, ge=0.5, le=1.0)
     confidence_review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     evidence_max_chunks: int | None = Field(default=None, ge=1, le=50)
@@ -55,6 +59,10 @@ SETTING_INFO: dict[str, dict] = {
     "xbrl_facts_enabled": {"label": "SEC XBRL facts first", "type": "bool", "help": "Values EDGAR filers tag in SEC's structured data (CapEx and R&D totals, and any field with XBRL tags) come from it, not the LLM."},
     "llm_model": {"label": "Extractor model", "type": "model", "help": "Drafts each answer with quotes from the evidence."},
     "llm_verifier_model": {"label": "Verifier model", "type": "model", "help": "Checks the draft; keep it different from the extractor so the two don't share blind spots."},
+    "adjudicator_model": {"label": "Adjudicator model", "type": "model", "help": "Settles a typed disagreement between extractor and verifier; unset, the verifier's model does."},
+    "vision_model": {"label": "Page image model", "type": "model", "help": "Reads a not-grounded value off the PDF page; unset, the verifier's model does."},
+    "evidence_gate_model": {"label": "Evidence gate model", "type": "model", "help": "Drops passages that cannot help answer a field, when the gate is on."},
+    "tree_summary_model": {"label": "Summary model", "type": "model", "help": "Summarises the document tree's sections."},
     "grounding_fuzzy_threshold": {"label": "Quote match threshold", "type": "number", "min": 0.5, "max": 1.0, "step": 0.01, "help": "How closely a quote must match its source to count as grounded."},
     "confidence_review_threshold": {"label": "Review below confidence", "type": "number", "min": 0.0, "max": 1.0, "step": 0.05, "help": "Answers under this confidence go to the review queue."},
     "evidence_max_chunks": {"label": "Evidence passages", "type": "number", "min": 1, "max": 50, "step": 1, "help": "How many ranked passages each field's extractor sees."},
@@ -102,9 +110,9 @@ STEP_INFO: dict[str, dict[str, str]] = {
 _REVIEW = ["grounding_fuzzy_threshold", "confidence_review_threshold"]
 PROFILES: dict[str, dict] = {
     "custom": {"item": "each field of each company", "settings": {
-        "try_tagged": ["xbrl_facts_enabled"], "gather_evidence": ["hybrid_retrieval_enabled", "evidence_max_chunks", "rerank_enabled"],
-        "extract": ["llm_model", "extraction_group_size"], "verify": ["llm_verifier_model"], "adjudicate": ["llm_verifier_model"],
-        "aggregate": [*_REVIEW, "vision_fallback_enabled"]}},
+        "try_tagged": ["xbrl_facts_enabled"], "gather_evidence": ["hybrid_retrieval_enabled", "evidence_max_chunks", "rerank_enabled", "evidence_gate_model"],
+        "extract": ["llm_model", "extraction_group_size"], "verify": ["llm_verifier_model"], "adjudicate": ["llm_verifier_model", "adjudicator_model"],
+        "aggregate": [*_REVIEW, "vision_fallback_enabled", "vision_model"]}},
 }
 PROFILES["transition_plan"] = PROFILES["custom"]  # the preset runs the field pipeline
 
