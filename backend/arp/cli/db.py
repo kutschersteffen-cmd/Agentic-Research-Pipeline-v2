@@ -119,6 +119,26 @@ def companies_classify(
     typer.echo(f"{len(rows)} rows, {new} new, {changed} changed")
 
 
+@companies_app.command("import-strata")
+def companies_import_strata(
+    dataset: Path = typer.Option(..., "--dataset", help="A STRATA dataset.json or the extract of strata_extract.py."),
+) -> None:
+    """Registers the MSCI World constituents of a STRATA dataset with their GICS/NACE codes and financials."""
+    import json
+
+    from arp.db.session import transaction
+    from arp.db.strata_import import import_strata
+
+    try:
+        data = json.loads(dataset.read_text(encoding="utf-8"))
+        with transaction(require_dsn(get_settings())) as session:
+            report = import_strata(session, data, date.today())
+    except (OSError, ValueError, KeyError) as exc:
+        typer.echo(f"cannot import {dataset}: {exc!r}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(report.line())
+
+
 @companies_app.command("show")
 def companies_show(ref: str) -> None:
     """Prints a company's name, current classifications and supply or parent relations. REF: a UUID or SCHEME:value."""
