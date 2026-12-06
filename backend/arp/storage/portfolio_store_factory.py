@@ -1,5 +1,5 @@
 """Single choke point for building the portfolio store (both the CLI and the API call this): the
-Postgres store, which keeps observations/news/flags/rules in the wrapped file-based PortfolioStore."""
+Postgres store; its wrapped file-based PortfolioStore only feeds the one-time import of the old files."""
 
 from __future__ import annotations
 
