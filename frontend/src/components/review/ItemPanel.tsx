@@ -71,21 +71,21 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
 }
 
 /** The right column: the chosen item's value, its three buttons, the source pane and the passages. */
-export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, busy, error, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, error, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   row: ReviewRow;
   ctx: ItemContext | undefined;
   loadFailed: boolean;
   /** The item's kind needs more than approve, override or reject: it is decided in Needs you. */
   openOnly: boolean;
   overriding: boolean;
-  busy: boolean;
+  /** The context is loaded and no decision is in flight. */
+  ready: boolean;
   error: string | null;
   onDecide: (decision: "approve" | "reject") => void;
   onOpenOverride: () => void;
   onOverride: (value: string) => void;
   onCloseOverride: () => void;
 }) {
-  const ready = !!ctx && !busy;
   return (
     <aside className="rv-side" aria-label="Item">
       <header className="rv-side-head">
@@ -98,13 +98,13 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, busy, er
         <div className="rv-actions">
           <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
           <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-          <button type="button" className="rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
+          <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
         </div>
       )}
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
       {loadFailed && <p className="rv-error" role="alert">Could not load this item.</p>}
-      {ctx ? <SourcePane key={row.key} ctx={ctx} /> : <p className="rv-empty" role="status">Loading…</p>}
+      {ctx ? <SourcePane ctx={ctx} /> : <p className="rv-empty" role="status">Loading…</p>}
     </aside>
   );
 }

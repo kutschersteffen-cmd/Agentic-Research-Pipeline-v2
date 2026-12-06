@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { FieldCard, ItemPanel } from "../components/review/ItemPanel";
@@ -6,11 +6,13 @@ import { announce } from "../lib/announce";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useRuns } from "../lib/hubData";
 import { queryKeys } from "../lib/queryClient";
+import { neighbour } from "../lib/rowFocus";
 import { OPEN_ONLY, itemsFor, reviewRow, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { itemTitle } from "../lib/itemTitle";
 import type { ItemDecisionBody, ReviewItem } from "../types";
 
-const rowKey = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /** #/argus/review[/<run id>[/<item key>]]: the open values of a run (or of every Argus run), one table, one item decided at a time. */
@@ -30,30 +32,29 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
   // Newest run first when there is no run id.
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
   const open = useMemo(
-    () => (list.data ?? []).filter((i) => !done.has(rowKey(i))).sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? "")),
+    () => (list.data ?? []).filter((i) => !done.has(itemKeyOf(i))).sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? "")),
     [list.data, done, created],
   );
   const rows: ReviewRow[] = useMemo(() => itemsFor(open, pill).map(reviewRow), [open, pill]);
-  const at = Math.max(0, rows.findIndex((r) => rowKey(r.item) === picked));
+  const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
-  const chosenKey = chosen ? rowKey(chosen.item) : null;
 
   const context = useQuery({
     queryKey: ["review", "context", chosen?.item.run_id, chosen?.key],
-    queryFn: () => api.getItemContext(chosen!.item.run_id, chosen!.key),
+    queryFn: () => api.getItemContext(chosen!.item.run_id, chosen!.item.item_key),
     enabled: !!chosen,
   });
   const ctx = context.data;
   const openOnly = !!chosen && OPEN_ONLY.includes(chosen.item.kind);
   const canDecide = !!chosen && !!ctx && !busy && !openOnly;
 
-  const choose = useCallback((to: number) => {
+  function choose(to: number) {
     const next = rows[Math.min(Math.max(to, 0), rows.length - 1)];
     if (!next) return;
-    setPicked(rowKey(next.item));
+    setPicked(next.key);
     setOverriding(false);
     setError(null);
-  }, [rows]);
+  }
 
   async function decide(decision: ItemDecisionBody["decision"], extra: Partial<ItemDecisionBody> = {}) {
     if (!chosen || !ctx || busy) return;
@@ -65,11 +66,11 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     };
     if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
     try {
-      await api.decideItem(chosen.item.run_id, chosen.key, body);
+      await api.decideItem(chosen.item.run_id, chosen.item.item_key, body);
       announce(`${{ approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" }[decision]}: ${itemTitle(chosen.item)}`);
-      const next = rows[at + 1] ?? rows[at - 1] ?? null;
-      setDone((d) => new Set(d).add(chosenKey!));
-      setPicked(next ? rowKey(next.item) : null);
+      const next = neighbour(rows, at);
+      setDone((d) => new Set(d).add(chosen.key));
+      setPicked(next?.key ?? null);
       setOverriding(false);
     } catch (err) {
       setError((err as Error).message);
@@ -97,7 +98,6 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
 
   const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
   const count = (p: ReviewPill) => itemsFor(open, p).length;
-  const pills: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
   return (
     <section className="rv" aria-label="Review">
@@ -108,7 +108,7 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
       <div className="rv-body">
         <div className="rv-main">
           <div className="rv-pills">
-            {pills.map(([id, name]) => (
+            {PILLS.map(([id, name]) => (
               <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name} · {count(id)}</button>
             ))}
           </div>
@@ -121,7 +121,7 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
               {list.isPending && <p className="rv-empty" role="status">Loading…</p>}
               {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
               {rows.map((r, i) => (
-                <div key={rowKey(r.item)} className="rv-row" role="button" tabIndex={0} aria-current={i === at}
+                <div key={r.key} className="rv-row" role="button" tabIndex={0} aria-current={i === at}
                   onClick={() => choose(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
                   <span>{r.company}{!runId && <small>{r.item.run_id.slice(0, 8)}</small>}</span>
                   <span className="rv-dim">{r.field}</span>
@@ -137,7 +137,7 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
           <FieldCard ctx={ctx} />
         </div>
         {chosen && (
-          <ItemPanel key={chosenKey} row={chosen} ctx={ctx} loadFailed={context.isError} openOnly={openOnly} overriding={overriding && canDecide} busy={busy} error={error}
+          <ItemPanel key={chosen.key} row={chosen} ctx={ctx} loadFailed={context.isError} openOnly={openOnly} overriding={overriding && canDecide} ready={!!ctx && !busy} error={error}
             onDecide={(d) => void decide(d)} onOpenOverride={() => setOverriding(true)} onCloseOverride={() => setOverriding(false)}
             onOverride={(value) => void decide("correct", { corrected_value: { value } })} />
         )}

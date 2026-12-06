@@ -8,6 +8,7 @@ export const OPEN_ONLY: ReviewItemKind[] = ["conflict", "identity", "security", 
 export type ReviewPill = "needs" | "disagrees" | "failed";
 
 export interface ReviewRow {
+  /** `<run id>/<item key>`: unique across runs. */
   key: string;
   item: ReviewItem;
   company: string;
@@ -42,7 +43,7 @@ export function reviewRow(item: ReviewItem): ReviewRow {
   const verifier = codes.includes("extraction_failed") ? "failed" : codes.includes("verifier_disagrees") ? "disagrees" : typeof field.verifier_confidence === "number" ? "agrees" : "—";
   const value = field.value === null || field.value === undefined ? "—" : [String(field.value), field.unit].filter(Boolean).join(" ");
   return {
-    key: item.item_key,
+    key: `${item.run_id}/${item.item_key}`,
     item,
     company: typeof p.name === "string" ? p.name : "—",
     field: field.field_name ?? (typeof p.field_id === "string" ? p.field_id : item.kind),
