@@ -93,8 +93,7 @@ export const tokenText = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_
 /** `m:ss` between two instants (an open end counts up to `now`). */
 export function clock(from: string | null, to: string | null, now: number): string {
   if (!from) return "–";
-  const s = Math.max(0, Math.round(((to ? Date.parse(to) : now) - Date.parse(from)) / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return secondsText(((to ? Date.parse(to) : now) - Date.parse(from)) / 1000);
 }
 
 /** `m:ss` for a number of seconds. */
