@@ -97,6 +97,9 @@ class DocumentContentStore:
     def lookup(self, content_key: str, parser_version: str) -> ParsedContent | None:
         return self._parsed_content.lookup(content_key, parser_version)
 
+    def latest(self, content_key: str) -> tuple[str, ParsedContent] | None:
+        return self._parsed_content.latest(content_key)
+
     def store(self, content_key: str, **kwargs) -> ParsedContent:
         return self._parsed_content.store(content_key, **kwargs)
 

@@ -1599,6 +1599,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{doc_id}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Sections
+         * @description A document's sections from the stored index, in ordinal order. A registered document nobody indexed yet has none.
+         */
+        get: operations["document_sections_api_documents__doc_id__sections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dossiers": {
         parameters: {
             query?: never;
@@ -11639,6 +11659,27 @@ export interface components {
              * @description Section-heading substrings, case-insensitive.
              */
             sections?: string[];
+        };
+        /** DocumentSectionOut */
+        DocumentSectionOut: {
+            /** Char End */
+            char_end: number;
+            /** Char Start */
+            char_start: number;
+            /** Chunk Count */
+            chunk_count: number;
+            /** Confirmed Hits */
+            confirmed_hits: number;
+            /** Heading Path */
+            heading_path: string[];
+            /** Page End */
+            page_end: number;
+            /** Page Start */
+            page_start: number;
+            /** Role */
+            role: string;
+            /** Section Id */
+            section_id: string;
         };
         /** DossierCreate */
         DossierCreate: {
@@ -22724,6 +22765,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_sections_api_documents__doc_id__sections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentSectionOut"][];
                 };
             };
             /** @description Validation Error */

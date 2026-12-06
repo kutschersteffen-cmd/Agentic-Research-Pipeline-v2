@@ -26,6 +26,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
     Float,
@@ -40,7 +41,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy import text as sql_text
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -849,3 +850,71 @@ class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
     kind: Mapped[str] = mapped_column(String, nullable=False)
     node_id: Mapped[str | None] = mapped_column(String, nullable=True)
     body: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+# Stored document index (arp/retrieval/index.py, spec central-evidence-pipeline slice 2, Alembic 0011_document_index):
+# a document is cut into sections and chunks once. Sections belong to a parsed text (content_key + parser_version),
+# chunks to a document, so two documents with the same bytes share their sections.
+
+
+class DocumentSectionModel(Base):
+    __tablename__ = "document_sections"
+    __table_args__ = (
+        UniqueConstraint("content_key", "parser_version", "ordinal", name="uq_document_sections_ordinal"),
+        CheckConstraint("kind IN ('text', 'table')", name="ck_document_sections_kind"),
+    )
+
+    section_id: Mapped[str] = mapped_column(String, primary_key=True)  # sec_<content_key>_<parser_version>_<ordinal>
+    content_key: Mapped[str] = mapped_column(String, nullable=False)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    heading: Mapped[str] = mapped_column(Text, nullable=False)
+    heading_path: Mapped[list] = mapped_column(JSONB, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    level: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_end: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class DocumentChunkModel(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index("ix_document_chunks_tsv", "tsv", postgresql_using="gin"),
+        Index("ix_document_chunks_doc", "doc_id", "parser_version", "chunker_version"),
+        Index("ix_document_chunks_company", "company_id"),
+        Index("ix_document_chunks_section", "section_id"),
+    )
+
+    chunk_id: Mapped[str] = mapped_column(String, primary_key=True)
+    doc_id: Mapped[str] = mapped_column(String, nullable=False)
+    company_id: Mapped[str] = mapped_column(String, nullable=False)
+    doc_type: Mapped[str] = mapped_column(String, nullable=False)
+    content_key: Mapped[str] = mapped_column(String, nullable=False)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String, nullable=False)
+    section_id: Mapped[str] = mapped_column(ForeignKey("document_sections.section_id"), nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    page: Mapped[int] = mapped_column(Integer, nullable=False)
+    token_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    tsv = mapped_column(TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True))
+
+
+class SectionHitModel(Base):
+    """Insert-only: one confirmed value's citation fell in this section (written from slice 6)."""
+
+    __tablename__ = "section_hits"
+    __table_args__ = (Index("ix_section_hits_field", "field_id", "doc_type", "role"),)
+
+    hit_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    field_id: Mapped[str] = mapped_column(String, nullable=False)
+    doc_type: Mapped[str] = mapped_column(String, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    doc_id: Mapped[str] = mapped_column(String, nullable=False)
+    section_id: Mapped[str] = mapped_column(String, nullable=False)
+    observation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
