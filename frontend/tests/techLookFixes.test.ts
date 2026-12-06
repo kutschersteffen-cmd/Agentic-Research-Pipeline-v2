@@ -33,7 +33,7 @@ test("F11: one date format", () => {
 
 test("F12: a 10-K code reads as an annual report", () => assert.equal(docTypeLabel("10-K"), "Annual report"));
 
-test("F6: the panel border is lighter than the ground (graphite, 2026-11-30)", () => assert.match(css, /--panel-border: #243446;/));
+test("F6: the panel border is lighter than the ground (graphite, 2026-11-30)", () => assert.match(css, /--panel-border: var\(--arp-cardEdge\);/));
 
 test("F7: a press dips the control, and hover lifts wait for a pointer that hovers", () => {
   assert.match(css, /button:active:not\(:disabled\), a\.button-link:active \{ scale: 0\.97; \}/);

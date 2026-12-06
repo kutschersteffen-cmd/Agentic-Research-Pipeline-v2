@@ -27,6 +27,7 @@ from arp.schemas.reporting import (
     SlideContent,
 )
 from arp.storage.reporting_store import ReportingStore
+from tests.plan_fixtures import plan, universe
 from tests.postgres_helpers import replace_results
 
 USERS = {"alice": Principal(user_id="alice", name="alice", role="analyst"),
@@ -37,7 +38,7 @@ STORYLINE = {"title": "Q3 climate update", "slides": [
     {"headline": "A and B compared", "purpose": "compare", "visual": "chart", "chart_kind": "bar", "source_refs": ["d1"]},
     {"headline": "How it works", "purpose": "explain", "visual": "flow", "source_refs": ["d1"]}],
     "closing": [{"text": "Review the numbers"}, {"text": "Agree next steps"}]}
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="u.csv")\n'
+SCRIPT = plan(universe())
 
 
 class Env:

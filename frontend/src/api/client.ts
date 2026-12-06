@@ -6,6 +6,8 @@ import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
 import type { Me } from "../lib/reviewKeys";
 import type {
+  AgentSkill,
+  AgentTurn,
   ArgusDraft,
   ArgusFlow,
   ArgusProfile,
@@ -19,6 +21,7 @@ import type {
   RunReview,
   Ledger,
   LedgerCompany,
+  CompanyRating,
   WorkbenchResponse,
   CaseStudy,
   InteractionType,
@@ -227,6 +230,10 @@ const board = (id: string, rest = "", kind: BoardKind = "plan") => `/api/agent/b
 const boardBlock = (id: string, blockId: string, rest = "", kind: BoardKind = "plan") =>
   board(id, `/blocks/${encodeURIComponent(blockId)}${rest}`, kind);
 
+type FlowPatch = Omit<S["FlowPatch"], "schema_choice"> & {
+  schema_choice?: (Omit<S["SchemaChoice"], "pinned"> & { pinned?: boolean }) | null;
+};
+
 export const api = {
   listPlans: () => request<Plan[]>("/api/plans"),
   getPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}`),
@@ -244,6 +251,10 @@ export const api = {
   // Present threads (spec presentation-agent): a house-deck report made from a brief, gathered and planned in the background.
   createPresentation: (body: PresentationIn) =>
     typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
+  /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
+  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
+    typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
     typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),
@@ -649,7 +660,7 @@ export const api = {
   },
   listArgusFlows: () => request<{ flows: ArgusDraft[] }>("/api/argus/flows"),
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
-  patchArgusFlow: (flowId: string, body: Partial<Pick<ArgusFlow, "identity_run_id" | "reporting_year" | "source" | "step" | "schema_choice" | "settings" | "repeat">>) =>
+  patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
   // Argus settings profiles (#/argus/settings)
   listArgusProfiles: () => request<{ profiles: ArgusProfile[] }>("/api/argus/profiles").then((r) => r.profiles),
@@ -695,6 +706,7 @@ export const api = {
   getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
   startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
+  getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
   searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
   getFlowLog: (flowId: string, after: number) =>
     request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),
@@ -771,16 +783,17 @@ export const api = {
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
     request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
-  getTaxonomySchema: (taxonomyId: string, version: number) =>
-    request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema`),
+  getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
+    request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),
   generateTaxonomySchema: (taxonomyId: string, version: number) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema`, { method: "POST" }),
   listSchemas: () =>
     request<{ schema_id: string; version: number; name: string; release_flag: boolean; saved_at: string; field_count: number }[]>("/api/extraction/schemas"),
-  getSchema: (schemaId: string, version: number) =>
-    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}?version=${version}`),
-  registerSchema: (schema: DataPointSchema) =>
-    request<DataPointSchema>("/api/extraction/schemas", { method: "POST", body: JSON.stringify(schema) }),
+  /** One schema; without `version`, its latest. */
+  getSchema: (schemaId: string, version?: number) =>
+    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),
+  registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
+    request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),

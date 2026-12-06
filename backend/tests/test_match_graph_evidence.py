@@ -1,3 +1,5 @@
+import pytest
+
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import field_evidence
@@ -6,6 +8,8 @@ from arp.research.matcher_agents import AdjudicatorOutput
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldDefinition
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, MatchVerdict
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 _ACTIVITY = ActivityDefinition(
     name="EV manufacturing",
@@ -58,7 +62,7 @@ async def test_evidence_is_recorded_and_the_judge_reads_it(fake_llm):
     assert match.evidence_status == "selected"
     assert [e.chunk_id for e in match.evidence] == [c.chunk_id for c in expected]
     assert [e.rank for e in match.evidence] == list(range(1, len(expected) + 1))
-    assert match.evidence[0].page == 1
+    assert sorted(e.page for e in match.evidence) == [1, 2]  # both sentences match the keyword equally; the order is the ranking's
     block = "Evidence:\n" + format_evidence(expected, ("doc_id", "doc_type", "section", "speaker")) + "\n\nAdvocate opinion:\n"
     assert block in llm.prompts[2]
 
@@ -85,6 +89,8 @@ async def test_evidence_status_tells_no_documents_from_no_passage(fake_llm):
 
     assert (no_docs.evidence_status, no_docs.evidence) == ("no_documents", [])
     assert (no_hit.evidence_status, no_hit.evidence) == ("no_matching_chunks", [])
+    # No evidence is not a "no": both stay uncertain with confidence 0.0.
+    assert [(m.verdict, m.confidence) for m in (no_docs, no_hit)] == [(MatchVerdict.UNCERTAIN, 0.0)] * 2
 
 
 async def test_german_terms_reach_the_matcher(fake_llm):

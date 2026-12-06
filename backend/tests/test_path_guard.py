@@ -14,10 +14,13 @@ INSTANTIATE = ("POST /api/plan-templates/{name}/instantiate", "source")  # the n
 HAND_PICKED = {INSTANTIATE}
 
 LISTED = {
+    ("PATCH /api/argus/schedules/{schedule_id}", "universe_path"): UNIVERSES,
     ("POST /api/argus/flows/{flow_id}/companies", "universe_path"): UNIVERSES,
+    ("POST /api/argus/schedules", "universe_path"): UNIVERSES,
     ("POST /api/discovery/runs", "universe_path"): UNIVERSES,
     ("POST /api/documents/readiness", "universe_path"): UNIVERSES,
     ("POST /api/emerging-themes/runs", "universe_path"): UNIVERSES,
+    ("POST /api/extraction/batches", "universe_path"): UNIVERSES,
     ("POST /api/extraction/runs", "universe_path"): UNIVERSES,
     ("POST /api/extraction/start", "universe_path"): UNIVERSES,
     ("POST /api/identity/runs", "universe_path"): UNIVERSES,
@@ -46,6 +49,11 @@ LISTED = {
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "table_ref"): "not a server path: Citation.table_ref",
     ("POST /api/transition-projects/{project_id}/assessments/{assessment_id}/overrides", "issuer_ref"):
         "not a server path: the StewardIQ issuer id of an assessed company",
+    ("PATCH /api/argus/schedules/{schedule_id}", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/argus/schedules", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/extraction/batches", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/extraction/runs", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/extraction/start", "schema_ref"): "not a server path: a schema id and version in the register",
 }
 
 

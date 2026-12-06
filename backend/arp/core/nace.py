@@ -49,6 +49,16 @@ def _headings(rev: str) -> dict[str, str]:
     return out
 
 
+def nace_revision_rows() -> list[dict[str, str]]:
+    """Eurostat's table of NACE Rev. 2 codes and the Rev. 2.1 codes they map to, as written in the CSV."""
+    return _rows(_NACE_REVS)
+
+
+def exiobase_nace_rows() -> list[dict[str, str]]:
+    """The EXIOBASE sector table, one row per sector and NACE code, as written in the CSV."""
+    return _sector_rows()
+
+
 def nace_known(code: str, rev: str) -> bool:
     return code in _headings(rev)
 
@@ -115,3 +125,13 @@ def sector_nace2_codes(sector: str) -> list[str]:
     return sorted(
         {r["nace2_code"] for r in _sector_rows() if sector_name(r["exiobase_sector"]) == sector and r["nace2_code"]}
     )
+
+
+def exiobase_sector_codes() -> dict[str, list[str]]:
+    """Every EXIOBASE sector of the table, exactly as written in it, with its sorted distinct NACE 2 codes."""
+    out: dict[str, set[str]] = {}
+    for r in _sector_rows():
+        codes = out.setdefault(r["exiobase_sector"], set())
+        if r["nace2_code"]:
+            codes.add(r["nace2_code"])
+    return {sector: sorted(codes) for sector, codes in out.items()}

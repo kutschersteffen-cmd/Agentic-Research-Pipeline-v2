@@ -14,7 +14,8 @@ dependencies = [
     "langchain-core>=0.3,<2.0",
     "langgraph>=0.2,<2.0",
     "llama-index-core>=0.12,<1.0",
-    "llama-index-retrievers-bm25>=0.5,<1.0",
+    "bm25s>=0.3,<1.0",  # arp/retrieval/index_cache.py
+    "pystemmer>=3.0,<4.0",  # its stemmer; 3.x has Python 3.14 wheels, 2.x does not (3.x stems 66 of 355k words differently)
     "pydantic>=2.12,<3.0",  # 2.8: smart-mode unions pick the subclass with the most fields set (value-chain material responses); 2.12: Field(exclude_if=)
     "pydantic-settings>=2.3,<3.0",
     "fastapi>=0.111,<1.0",
@@ -74,17 +75,19 @@ reporting = [
     "vl-convert-python>=1.9,<2",
     "playwright>=1.45,<2.0",
 ]
-# Company graph (arp/company_graph.py): supply edges for theme exposure layers, in Neo4j.
-graph = [
-    "neo4j>=5.28,<6.0",
-]
 # Local dense retrieval embeddings (arp/retrieval/).
 embeddings = [
     "fastembed>=0.9,<1.0",
 ]
+# Theme knowledge graph (arp/domains/rd_lab/theme_graph_turtle.py): Turtle export, and the consistency check's
+# OWL RL + SHACL validation (pyshacl brings owlrl).
+rdf = [
+    "rdflib>=7.3,<8",
+    "pyshacl>=0.40,<0.41",
+]
 # Convenience bundle installing all standard optional feature stacks (excluding GPU/PyTorch models).
 all = [
-    "arp[parsing,reporting,graph,embeddings]",
+    "arp[parsing,reporting,embeddings,rdf]",
 ]
 # Emerging Themes Scanner (arp/emerging_themes/): embedding-based
 # clustering with lineage tracking across an entire investment universe's
@@ -128,7 +131,9 @@ include = ["arp*"]
 [tool.setuptools.package-data]
 "arp.research.indirect_exposure" = ["sample_data/*.csv", "sample_data/*.md", "sample_data/*.json", "sample_data/*.npy", "reference/*.csv", "migrate/*.csv"]
 "arp.golden_set" = ["data/*.json"]
+"arp.agent.skills" = ["*/SKILL.md"]
 "arp.domains.stewardiq" = ["data/*.json"]
+"arp.domains.rd_lab" = ["theme_graph_shapes.ttl", "data/*.csv"]
 "arp.research" = ["data/*.json"]
 "arp.risk_view" = ["data/*.json"]
 "arp.emerging_themes" = ["reference/*.csv"]

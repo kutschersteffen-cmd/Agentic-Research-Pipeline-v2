@@ -56,6 +56,8 @@ phase:
   copied into `.claude/skills/impeccable` (upstream 4.12.0, `89dd7ea`) and `.claude/skills/ui-ux-pro-max`
   (2.15.0, `968fb31`, without its tests), because project-thread sessions start outside the repo and
   never run the plugin hook; there, type `/impeccable audit` (listed as `Agentic-Research-Pipeline-v2:impeccable`).
+  `frontend-design` (Anthropic, Apache-2.0, `.claude/skills/frontend-design`) is for new UI or a reshaped screen: it asks for a
+  design plan before code. Where the spec, the agreed canvas or the existing graphite design already fixes the look, that wins.
 - **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering; `/ponytail-review` where
   the plugin hook did not run) plus
   `/code-review` (correctness). Do not use `superpowers:requesting-code-review` or
@@ -110,7 +112,7 @@ Run it by hand with `python3 .github/scripts/arch_guard.py --strict` (stdlib onl
 
 Layers in `backend/arp/`, each importing only the layers listed after the arrow:
 
-- Entrypoints `arp.api`, `arp.cli`, `arp.worker`, `arp.__main__` → anything.
+- Entrypoints `arp.api`, `arp.cli`, `arp.worker`, `arp.__main__` → anything, except `arp.worker` → `arp.api`.
 - `arp.runtime` (composition root, `runtime/container.py::wire()`) → domains, platform, core, legacy packages; never
   entrypoints. Every entrypoint calls `wire()` at startup.
 - `arp.domains.<x>` and the legacy top-level packages (`arp.extraction`, `arp.research`, `arp.stewardship`, …) →
@@ -134,7 +136,7 @@ Rules:
   a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
   applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through
   `arp/db/json_document_repo.py` (`app_documents` JSONB), not files. DDL and data migrations are `risk:high`.
-- **Extras.** Heavy dependencies are optional extras in `backend/pyproject.toml` (`parsing`, `reporting`, `graph`,
+- **Extras.** Heavy dependencies are optional extras in `backend/pyproject.toml` (`parsing`, `reporting`,
   `embeddings`, `all`, plus `emerging_themes`, `replication`, `models`). Import them lazily and fail with a clear
   message naming the extra; never move one into the core `dependencies`.
 - **Frontend.** One barrel per domain, `frontend/src/features/<domain>/index.ts`, with lazy pages; `HashRouter`;

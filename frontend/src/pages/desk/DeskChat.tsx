@@ -206,8 +206,8 @@ export function DeskChat({ chatId }: { chatId: string }) {
                       <tr key={s.n}>
                         <td>{s.n}</td>
                         <td>{(s.text ?? "").slice(0, 200)}<div className="muted">{s.company_name} · {s.filename ?? SOURCE_KIND_LABEL[s.kind]}</div></td>
-                        <td>{s.scores?.bm25?.toFixed(2) ?? "–"}</td>
-                        <td>{s.scores?.vector_rank ?? "–"}</td>
+                        <td>{s.scores?.fulltext?.toFixed(2) ?? "–"}</td>
+                        <td>{s.scores?.vector?.toFixed(2) ?? "–"}</td>
                         <td>{ordinal(s.n)}</td>
                       </tr>
                     ))}

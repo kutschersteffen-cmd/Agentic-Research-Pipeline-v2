@@ -5,12 +5,15 @@ from typer.core import TyperGroup
 
 from arp.cli.agent import agent_app
 from arp.cli.authority_library import authority_library_app
+from arp.cli.backbone import backbone_app
+from arp.cli.bom import bom_app
 from arp.cli.climate import climate_app
 from arp.cli.compute import compute_app
 from arp.cli.db import db_app
 from arp.cli.discovery import discover_app
 from arp.cli.documents import documents_app
 from arp.cli.engagement import engagement_app
+from arp.cli.evidence import evidence_app
 from arp.cli.extraction import extract_app
 from arp.cli.golden_set import golden_set_app
 from arp.cli.holdings import holdings_app
@@ -29,6 +32,8 @@ from arp.cli.showcase import showcase_app
 from arp.cli.stewardship import stewardship_app
 from arp.cli.taxonomy import taxonomy_app
 from arp.cli.theme import theme_app
+from arp.cli.theme_catalog import theme_catalog_app
+from arp.cli.theme_graph import theme_graph_app
 from arp.cli.transition_alignment import transition_alignment_app
 from arp.cli.transition_barrier import transition_barrier_app
 from arp.cli.transition_intel import transition_intel_app
@@ -110,6 +115,10 @@ def preflight_cmd(base_url: str = typer.Option("http://127.0.0.1:8000", help="Wh
 
 
 app.add_typer(theme_app, name="theme")
+app.add_typer(theme_graph_app, name="theme-graph")
+app.add_typer(bom_app, name="bom")
+app.add_typer(theme_catalog_app, name="theme-catalog")
+app.add_typer(backbone_app, name="backbone")
 app.add_typer(authority_library_app, name="authority-library")
 app.add_typer(taxonomy_app, name="taxonomy")
 app.add_typer(extract_app, name="extract")
@@ -125,6 +134,7 @@ app.add_typer(engagement_app, name="engagement")
 app.add_typer(stewardship_app, name="stewardship")
 app.add_typer(portfolio_app, name="portfolio")
 app.add_typer(documents_app, name="documents")
+app.add_typer(evidence_app, name="evidence")
 app.add_typer(compute_app, name="compute")
 app.add_typer(identity_app, name="identity")
 app.add_typer(golden_set_app, name="golden-set")

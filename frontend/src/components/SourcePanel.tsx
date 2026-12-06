@@ -1,5 +1,5 @@
 import { decodeEntities } from "../lib/entities";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { api } from "../api/client";
 import { safeDecode } from "../lib/nav";
 import { excerptView, highlightParts } from "../lib/sourceText";
@@ -38,6 +38,24 @@ export interface ActiveSource {
 interface Props {
   source: ActiveSource | null;
   onClose: () => void;
+  /** Argus Detail: the header gets zoom buttons for the page image and the excerpt. */
+  zoomable?: boolean;
+}
+
+const ZOOM_STEP = 0.25;
+const ZOOM_MIN = 0.75;
+const ZOOM_MAX = 3;
+
+/** "− 100% +" and "Fit width" in the panel header. */
+function ZoomGroup({ zoom, onZoom }: { zoom: number; onZoom: (z: number) => void }) {
+  return (
+    <div className="source-zoom" role="group" aria-label="Zoom">
+      <button type="button" className="secondary" aria-label="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => onZoom(zoom - ZOOM_STEP)}>−</button>
+      <span>{Math.round(zoom * 100)}%</span>
+      <button type="button" className="secondary" aria-label="Zoom in" disabled={zoom >= ZOOM_MAX} onClick={() => onZoom(zoom + ZOOM_STEP)}>+</button>
+      <button type="button" className="link-button" onClick={() => onZoom(1)}>Fit width</button>
+    </div>
+  );
 }
 
 /**
@@ -63,7 +81,8 @@ function centreMark(el: HTMLElement | null | undefined) {
  * down a results table doesn't lose their place or re-open a modal for
  * every single citation; clicking a different "view source" link just
  * swaps this pane's contents in place. */
-export function SourcePanel({ source, onClose }: Props) {
+export function SourcePanel({ source, onClose, zoomable }: Props) {
+  const [zoom, setZoom] = useState(1);
   if (!source) {
     return (
       <div className="source-panel source-panel-empty">
@@ -71,10 +90,13 @@ export function SourcePanel({ source, onClose }: Props) {
       </div>
     );
   }
+  // the original file in a frame cannot be scaled from here
+  const framed = !source.text && !(source.page && source.quote && isPdfUrl(source.src));
   return (
-    <div className="source-panel">
+    <div className={`source-panel${zoomable ? " source-panel-zoomable" : ""}`} style={{ "--zoom": zoom } as CSSProperties}>
       <div className="source-panel-header">
         <h3 title={source.title}>{source.title}</h3>
+        {zoomable && !framed && <ZoomGroup zoom={zoom} onZoom={setZoom} />}
         <button className="link-button" onClick={onClose}>
           Close
         </button>

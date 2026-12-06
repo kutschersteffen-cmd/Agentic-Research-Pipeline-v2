@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { api } from "../api/client";
 import { CompanyRail } from "../components/argus/CompanyRail";
 import { FieldFlow, type FlowCard } from "../components/argus/FieldFlow";
 import { ItemAskCard } from "../components/argus/ItemAskCard";
 import { ReviewDock } from "../components/argus/ReviewDock";
 import { PinnedAsk } from "../components/PinnedAsk";
+import { ResizeHandle } from "../components/argus/ResizeHandle";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
 import { useMe } from "../lib/reviewer";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
-import { cardLine, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies, sourceHref, takePick } from "../lib/argusDetail";
+import { cardLine, dataTypeLabel, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies, sourceHref, takePick } from "../lib/argusDetail";
 import { flowHref } from "../lib/argusFlow";
 import { appliedChecks, type CheckStep } from "../lib/checkLabels";
 import { citationSource } from "../lib/citationSource";
 import { routedSentences } from "../lib/routeReasons";
-import type { ArgusFlow as Flow, ItemContext } from "../types";
+import { useNumberPref } from "../lib/usePref";
+import type { ArgusFlow as Flow, DataPointSchema, ItemContext } from "../types";
 import { useResultRows } from "./argusResultsData";
 import { decodeEntities } from "../lib/entities";
 
@@ -30,6 +32,9 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   /** The note typed on the Ask ARP card; it travels with the decision. */
   const [note, setNote] = useState("");
   const [ask, setAsk] = useState<{ text: string } | null>(null);
+  /** The schema of this company's values, read once for the page: the cards show each field's question from it. */
+  const [schema, setSchema] = useState<DataPointSchema | null>(null);
+  const [panelW, setPanelW] = useNumberPref("arp.argus.panelW", 460, 320, 820);
   const me = useMe();
   /** A passage chosen on the source page: it opens a correction with that passage as its source. */
   const [picked] = useState(() => takePick(itemKey));
@@ -37,6 +42,17 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   const found = row ? fieldOf(allRecords, row.runId, row.companyId, itemKey) : null;
   const { runId, hasItem, companyLevel } = { runId: row?.runId, hasItem: !!row?.item, companyLevel: !!row?.companyLevel };
   const firstSource = citationSource(row?.citation);
+  const schemaId = found?.record.schema_id;
+
+  useEffect(() => {
+    setSchema(null);
+    if (!schemaId) return;
+    let live = true;
+    api.getSchema(schemaId).then((s) => live && setSchema(s), () => undefined); // without it the cards just leave the question out
+    return () => {
+      live = false;
+    };
+  }, [schemaId]);
 
   // a new value: its own source in the panel, its own context for the checks
   useEffect(() => {
@@ -57,7 +73,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
 
   // moving on must not leave the selected card scrolled out of view
   useEffect(() => {
-    document.querySelector(".field-card[aria-current]")?.scrollIntoView({ block: "nearest" });
+    document.querySelector(".pair[aria-current]")?.scrollIntoView({ block: "nearest" });
   }, [itemKey, !!row, !!source]);
 
   const next = rows ? neighbourKey(rows, itemKey, 1) : null;
@@ -95,12 +111,14 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   const siblings = rows.filter((r) => r.runId === row.runId && r.companyId === row.companyId && !r.companyLevel);
   const cards: FlowCard[] = siblings.map((r) => {
     const f = fieldOf(allRecords, r.runId, r.companyId, r.key)?.field;
+    const def = schema?.fields.find((d) => d.field_id === f?.field_id);
     const c = r.citation;
     const d = decisions[r.runId]?.[r.key];
     return {
-      key: r.key, label: r.period ? `${r.field} · ${r.period}` : r.field, value: r.value, open: !!r.item,
+      key: r.key, code: [f?.field_id ?? r.field, r.period].filter(Boolean).join(" · "), field: r.field, value: r.value, open: !!r.item,
+      question: def?.description || null, schemaLine: schema && def ? `${schema.name} · ${dataTypeLabel(def.data_type)}` : null,
       line: f ? cardLine(f, !!r.item, d ? decisionLabel(d) : "no review needed") : r.item ? "needs you" : "no review needed",
-      passage: c?.quote ? decodeEntities(c.quote) : null, passageLabel: c ? `PASSAGE · ${c.grounded ? (c.page ? `p. ${c.page}` : "no page") : "no grounded page"}` : "PASSAGE",
+      passage: c?.quote ? decodeEntities(c.quote) : null, passageLabel: !c?.grounded ? "No grounded page" : c.page ? `p. ${c.page}` : "No page",
       passageLine: f ? passageLine(f, c) : "", passageBad: !!c && !c.grounded,
     };
   });
@@ -122,12 +140,9 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
         <button type="button" aria-label="Previous value" disabled={!prev} onClick={() => prev && go(detailHref(flow.flow_id, prev))}>↑</button>
         <button type="button" aria-label="Next value" disabled={!next} onClick={() => next && go(detailHref(flow.flow_id, next))}>↓</button>
       </div>
-      <div className={`argus-detail-grid${source ? " argus-detail-grid-source" : ""}`}>
+      <div className={`argus-detail-grid${source ? " argus-detail-grid-source" : ""}`} style={{ "--panel-w": `${panelW}px` } as CSSProperties}>
         <CompanyRail companies={railCompanies(rows, allRecords)} currentId={`${row.runId}/${row.companyId}`} onOpen={(c) => go(detailHref(flow.flow_id, c.firstKey))} />
         <div className="argus-detail-main">
-          <p className="argus-detail-summary">
-            {siblings.length} {siblings.length === 1 ? "value" : "values"} · <span className="await-text">{siblings.filter((r) => r.item).length} need you</span> · click a value to review it here
-          </p>
           <FieldFlow
             company={row.company}
             cards={cards}
@@ -181,10 +196,14 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
             )}
           </ReviewDock>
         </div>
-        {source && <SourcePanel source={{ ...source, fullHref: sourceHref(flow.flow_id, itemKey) }} onClose={() => setSource(null)} />}
-        {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} />}
+        {source && (
+          <>
+            <ResizeHandle label="Resize source panel" className="panel-handle" onDrag={(dx) => setPanelW((w) => w - dx)} onStep={(dir) => setPanelW((w) => w - dir * 20)} />
+            <SourcePanel zoomable source={{ ...source, fullHref: sourceHref(flow.flow_id, itemKey) }} onClose={() => setSource(null)} />
+          </>
+        )}
+        {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} context={{ workspace: "argus", run_id: row.runId, company_id: row.companyId }} />}
       </div>
-      <p className="argus-detail-keys muted">J / K next · A approve · E edit · R reject (then Submit) · Esc closes the panel</p>
     </section>
   );
 }

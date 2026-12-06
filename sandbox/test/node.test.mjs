@@ -49,7 +49,6 @@ function startProxy(env, cwd = SANDBOX) {
 }
 
 const python = (code, extra = {}) => ({ tier: "python", code, token: "t", capabilities: [], ...extra });
-const js = (code) => ({ tier: "js", code, token: "t", capabilities: [] });
 
 function childArgs(pid) {
   return execFileSync("ps", ["-ww", "-o", "pid=,args=", "--ppid", String(pid)], { encoding: "utf8" }).trim().split("\n")
@@ -154,32 +153,29 @@ describe("node backend start-up (fail closed)", { skip }, () => {
     try {
       await waitFor(() => proxy.output().err.includes(message), 30000);
       const py = await proxy.execute(python('RESULT = "ok"'));
-      const one = await proxy.execute(js("return 1"));
-      return { py, one, err: proxy.output().err };
+      return { py, err: proxy.output().err };
     } finally {
       await proxy.stop();
     }
   }
 
-  test("AC-87: Node started without the filter turns Tier B off; Tier A still serves", async () => {
-    const { py, one, err } = await offProxy({ ARP_SANDBOX_PYTHON: script('exec "$4" "${@:5}"') },
+  test("AC-87: Node started without the filter turns Python off", async () => {
+    const { py, err } = await offProxy({ ARP_SANDBOX_PYTHON: script('exec "$4" "${@:5}"') },
       "tier python off: kernel network filter not in effect");
     assert.equal(py.status, "failed");
     assert.ok(py.error.startsWith("tier python off: kernel network filter not in effect"), py.error);
-    assert.deepEqual(one, { status: "done", result: 1, error: null });
     assert.doesNotMatch(err, /spawn tier=python/); // no worker started
   });
 
-  test("AC-91: a missing launcher Python turns Tier B off with its message", async () => {
+  test("AC-91: a missing launcher Python turns Python off with its message", async () => {
     const message = "tier python off: /nonexistent/python3 is not on PATH (needed for the network filter)";
-    const { py, one, err } = await offProxy({ ARP_SANDBOX_PYTHON: "/nonexistent/python3" }, message);
+    const { py, err } = await offProxy({ ARP_SANDBOX_PYTHON: "/nonexistent/python3" }, message);
     assert.ok(err.includes(message));
     assert.equal(py.status, "failed");
     assert.equal(py.error, message);
-    assert.deepEqual(one, { status: "done", result: 1, error: null });
   });
 
-  test("AC-93: seccomp unavailable (launcher exit 3) turns Tier B off with the launcher's reason", async () => {
+  test("AC-93: seccomp unavailable (launcher exit 3) turns Python off with the launcher's reason", async () => {
     const { py } = await offProxy({ ARP_SANDBOX_PYTHON: script("echo 'seccomp unavailable: Operation not permitted' >&2; exit 3") },
       "tier python off: kernel network filter not in effect (");
     assert.equal(py.status, "failed");
@@ -190,11 +186,9 @@ describe("node backend start-up (fail closed)", { skip }, () => {
   function sandboxCopy(versions) {
     const dir = mkdtempSync(join(tmpdir(), "arp-sandbox-copy-"));
     for (const name of readdirSync(SANDBOX)) {
-      if (["node_modules", "dist", "py"].includes(name)) continue;
+      if (name === "py") continue;
       cpSync(join(SANDBOX, name), join(dir, name), { recursive: true });
     }
-    symlinkSync(join(SANDBOX, "node_modules"), join(dir, "node_modules"));
-    symlinkSync(join(SANDBOX, "dist"), join(dir, "dist"));
     cpSync(PY, join(dir, "py"), { recursive: true, filter: (src) => src !== join(PY, "pyodide") });
     symlinkSync(join(PY, "pyodide"), join(dir, "py", "pyodide"));
     const pins = JSON.parse(readFileSync(join(PY, "versions.json"), "utf8"));

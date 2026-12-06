@@ -48,3 +48,22 @@ _Avoid_: current value, golden record
 **Fact ledger**:
 The rules that turn a run's observations, review items, decisions and cosigns into item states and fact versions.
 _Avoid_: fact engine, review applier
+
+### Themes
+
+**Theme graph**:
+The nodes, edges and knowledge entries of one taxonomy version. Draft while the taxonomy version is draft, read-only once it is ratified.
+_Avoid_: theme map, theme network
+
+**Node kind**:
+What a theme graph node is: Theme, SubTheme, BusinessActivity, ProductTechnology, InputMaterial or Application.
+
+**Distance**:
+The least total weight from a node to the theme node over the returned edges outside the negative family; HAS_SUBTHEME weighs 0, every other relation 1.
+_Avoid_: relevance, score
+
+**Specificity**:
+A band on an edge (dedicated, specialised, multi-use, generic) that says how tightly the link ties to the theme; kept apart from distance.
+
+**Pathway**:
+The path from an activity a run included for a company to the theme.

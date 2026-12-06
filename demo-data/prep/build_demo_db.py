@@ -452,21 +452,75 @@ def risk_facts() -> str:
     return out.stdout.strip().splitlines()[-1]
 
 
+RADAR_SCANS = ["2026-11-15T23:59:00+00:00", "2026-11-22T23:59:00+00:00", "2026-11-29T23:59:00+00:00"]  # Sundays of KW46, KW47, KW48
+
+
+def _prefetch_signals() -> None:
+    """Fetch the three radar sources for the scan clock set in `radar_as_of` into the signal store, here and not in the
+    run: GDELT answers a busy address with 429 or a reset, so each source is asked again until it answers every query."""
+    import prep_patches  # noqa: F401 -- the scan clock, GDELT pacing and retry delays
+
+    from arp.config import get_settings
+    from arp.emerging_themes import pipeline
+    from arp.emerging_themes.scheduler import default_sources
+    from arp.runtime.schedulers import get_signal_store
+
+    settings, store = get_settings(), get_signal_store()
+    since = pipeline.datetime.now(pipeline.UTC) - pipeline.timedelta(days=settings.emerging_themes_lookback_days)  # the patched clock
+
+    sources = []
+    for source in default_sources(settings):  # GDELT one query at a time: a reset connection costs one query, not four
+        if source.name == "gdelt":
+            terms = source._query_terms
+            sources += [type(source)(query_terms=[t], max_records=settings.emerging_themes_gdelt_max_records) for t in terms]
+        else:
+            sources.append(source)
+
+    async def fetch_all() -> None:
+        for source in sources:
+            gdelt = source.name == "gdelt"
+            for _ in range(40 if gdelt else 3):
+                items = await source.fetch(since)
+                new = store.add_items(items)
+                print(f"  {source.name} {getattr(source, '_query_terms', '')}: {len(items)} items, {new} new, {source.failed_requests} failed queries", flush=True)
+                if not source.failed_requests:
+                    break
+                await asyncio.sleep(90 if gdelt else 10)
+            else:
+                if gdelt:
+                    raise RuntimeError(f"gdelt query {source._query_terms} still fails after 40 attempts")
+                print(f"  {source.name}: some queries still fail, the scan goes on without them", flush=True)
+
+    asyncio.run(fetch_all())
+
+
 def radar() -> str:
-    """One real Theme Radar scan over the showcase companies (live news, SEC and regulator feeds; needs internet and the
-    `emerging_themes` extra). A second scan a few days later gives the radar a second period and a growth rate."""
+    """Three real Theme Radar scans over the showcase companies, one per ISO week (KW46 to KW48 of 2026), oldest first,
+    so the radar has three periods and shows flags and growth. Each scan reads what GDELT, SEC EDGAR and the regulator
+    feeds really published up to the end of its week: prep_patches.py sets the scan's clock from the file `radar_as_of`.
+    Needs internet and the `emerging_themes` and `embeddings` extras; a scan that returns nothing fails the step."""
     from arp.universe import load_company_universe
 
     companies = [c.model_dump(mode="json") for c in load_company_universe(REPO / "demo" / "showcase" / "companies.csv")]
-    with client() as c:
-        run_id = call(c, "POST", "/api/emerging-themes/runs", json={"companies": companies})["run_id"]
-        while (status := psql(f"select status from runs where run_id = '{run_id}'")) in ("running", "queued", "pending", ""):
-            time.sleep(30)
-        themes = call(c, "GET", "/api/emerging-themes/radar")["themes"]
-    if status not in ("completed", "partially_completed") or not themes:
-        raise RuntimeError(f"scan {run_id} ended {status} with {len(themes)} themes on the radar: check the run's fetch failures")
-    save(radar_run=run_id)
-    return f"run {run_id}, {len(themes)} themes on the radar"
+    marker = Path(os.environ["ARP_DEMO_STATE"]) / "radar_as_of"
+    run_ids = []
+    try:
+        with client() as c:
+            for as_of in RADAR_SCANS:
+                marker.write_text(as_of)
+                _prefetch_signals()
+                run_id = call(c, "POST", "/api/emerging-themes/runs", json={"companies": companies, "fetch": False})["run_id"]
+                if (status := wait_run(run_id)) not in ("completed", "partially_completed"):
+                    raise RuntimeError(f"scan {run_id} (as of {as_of}) ended {status}: check the run's fetch failures")
+                run_ids.append(run_id)
+                print(f"  scan as of {as_of[:10]}: run {run_id}", flush=True)
+            themes = call(c, "GET", "/api/emerging-themes/radar")["themes"]
+    finally:
+        marker.unlink(missing_ok=True)
+    if not themes:
+        raise RuntimeError(f"scans {run_ids} left no themes on the radar: check the runs' fetch failures")
+    save(radar_runs=run_ids)
+    return f"runs {', '.join(run_ids)}, {len(themes)} themes on the radar"
 
 
 STEPS = {"showcase": showcase, "argus": argus, "approve": approve, "capex": capex, "electrolyser": electrolyser,

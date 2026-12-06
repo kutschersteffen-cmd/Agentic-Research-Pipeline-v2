@@ -2,7 +2,7 @@
 // Graph shape (from build_data.py): {nodes: [{id, label, path, community, kind, inferredDeg}], links: [{s, t, inferred}]}.
 // Adjacency is cached by graph object identity: pass a new graph object per filter state.
 
-const REPO = 'https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline/blob/main/';
+const REPO = 'https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline-v2/blob/main/';
 const adjCache = new WeakMap();
 
 function adjacency(graph) {

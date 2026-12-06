@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from arp.db import models as m
 from arp.domains.argus.public import PRESETS
@@ -20,7 +20,7 @@ from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 
 TRANSITION_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch_transition_plan_actions",
                       "sch_transition_delivery_kpis")
-_COUNTED = (m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED)
+COUNTED = (m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED)
 _BOOLS = {"yes": True, "true": True, "no": False, "false": False}
 _US = {"US", "USA", "UNITED STATES"}
 _CN = {"CN", "CHN", "CHINA"}
@@ -37,20 +37,24 @@ def _region(country: str | None) -> str | None:
     return "European Union" if c in _EU else None
 
 
+def _unwrapped(v):
+    return v["value"] if isinstance(v, dict) and "value" in v else v
+
+
 def _value(v):
-    if isinstance(v, dict) and "value" in v:
-        v = v["value"]
+    v = _unwrapped(v)
     if isinstance(v, str) and v.strip().lower() in _BOOLS:
         return _BOOLS[v.strip().lower()]
     return v
 
 
-def argus_companies(field_ids: list[str]) -> dict[str, dict]:
+def argus_companies(field_ids: list[str], raw_fields: frozenset[str] = frozenset()) -> dict[str, dict]:
     """issuer ref -> {company, sector, region, indicators} from the counted current facts of `field_ids`: per field,
-    the latest period, the plain basis first."""
+    the latest period, the plain basis first. A string such as "yes" becomes a bool, except for
+    `raw_fields`, whose values keep their text (an enum value "yes" must stay "yes").""" 
     f = m.CompanyFact
     q = (select(f.company_id, f.field_id, f.value, f.period_end, f.basis, f.status, f.observation_id)
-         .where(f.valid_to.is_(None), f.status.in_(_COUNTED), f.field_id.in_(field_ids)))
+         .where(f.valid_to.is_(None), f.status.in_(COUNTED), f.field_id.in_(field_ids)))
     with tx() as s:
         rows = s.execute(q).all()
         if not rows:
@@ -74,7 +78,7 @@ def argus_companies(field_ids: list[str]) -> dict[str, dict]:
         entry = out.setdefault(ref, {"company": name, "sector": sector_for_isic(bench, isic),
                                      "region": _region(country), "indicators": {}, "levers": [], "origin": "argus",
                                      "argus": {}})
-        entry["indicators"][fid] = _value(r.value)
+        entry["indicators"][fid] = _unwrapped(r.value) if fid in raw_fields else _value(r.value)
         entry["argus"][fid] = {"status": r.status.value, "observation_id": r.observation_id}
     return out
 
@@ -84,14 +88,16 @@ def transition_field_ids() -> list[str]:
     return [f.field_id for pid in TRANSITION_PRESETS for f in PRESETS[pid]().fields]
 
 
-def citations(observation_ids: list[int]) -> dict[int, dict]:
-    """observation id -> its primary citation (quote, page and the filed document the viewer opens)."""
+def citations(observation_ids: list[int], primary_only: bool = False) -> dict[int, dict]:
+    """observation id -> its primary citation (quote, page and the filed document the viewer opens); a fact with
+    none falls back to another citation unless `primary_only`."""
     if not observation_ids:
         return {}
     c, d = m.ValueCitation, m.Document
     q = (select(c.observation_id, c.quote, c.page, d.doc_id, d.title, d.doc_type, d.local_path, d.source_url, d.universe_id,
                 d.company_id)
          .join(d, d.doc_id == c.doc_id).where(c.observation_id.in_(observation_ids))
+         .where(c.role == m.CitationRole.PRIMARY if primary_only else true())
          .order_by(c.role == m.CitationRole.PRIMARY, c.id.desc()))
     out: dict[int, dict] = {}
     with tx() as s:

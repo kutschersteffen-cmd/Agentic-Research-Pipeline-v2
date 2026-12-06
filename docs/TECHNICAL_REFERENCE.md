@@ -331,7 +331,7 @@ While a run waits, its progress shows "Waiting on batch · N requests · submitt
 | `langchain-core` | `>=0.3` | Core LangChain abstractions the app's `LLMClient` interface is built on. |
 | `langgraph` | `>=0.2` | State-graph orchestration for every multi-step agent pipeline. |
 | `llama-index-core` | `>=0.12` | Document chunking (`SentenceSplitter`). |
-| `llama-index-retrievers-bm25` | `>=0.5` | BM25-ranked evidence retrieval. |
+| `bm25s`, `pystemmer` | `>=0.3`, `>=3.0` | BM25-ranked evidence retrieval (`arp/retrieval/index_cache.py`). |
 | `pydantic` | `>=2.7` | Every schema in the system — LLM structured-output shapes, API request/response models, file-backed record shapes. |
 | `pydantic-settings` | `>=2.3` | `ARP_`-prefixed environment/`.env`-driven configuration. |
 | `fastapi` | `>=0.111` | The HTTP API. |
@@ -498,6 +498,8 @@ Notebook library: `arp.signal_lab.lab.Lab` is the same pipeline as the CLI for n
 - Runs whose manifest status is `running` or `pending` are never touched.
 - Stored originals in `blob_store_dir` are deleted once past the originals period; emptied directories are removed.
 - Held, never deleted: any run id that is the `source_run_id` of a `published_facts` row, and any content key cited by one (needs `ARP_POSTGRES_DSN`; without it nothing is held).
+- Model calls of extraction runs (`model_calls`: prompts, answers, chunks) are kept `ARP_TRACE_RETENTION_DAYS` days (default 365, 0 = forever). The worker's `trace_retention` job deletes older rows once a day; `arp retention cleanup` does not touch them. Known API keys and bearer tokens are masked (`***`) before a prompt or answer is stored.
+- Scheduled Argus runs (`scheduled_runs`: a saved `StartRequest` and `daily HH:MM`, `weekly Mon HH:MM` or `monthly D HH:MM` in Berlin time; `/api/argus/schedules`). The worker's `scheduled_runs` job checks every minute and starts due schedules (`arp.argus.scheduled_start`, which mirrors `POST /api/extraction/start` without the API; a schedule's companies are resolved when it is saved). A slot is skipped when the schedule's last run is still going (`params.skipped_slots` on that run); missed slots are never run.
 
 ### Load and cost report (E15)
 

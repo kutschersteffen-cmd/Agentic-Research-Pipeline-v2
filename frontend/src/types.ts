@@ -28,6 +28,9 @@ export type WaitingCounts = Served<S["WaitingCounts"]>;
 export type InboxRow = Served<S["InboxRow"]>;
 /** One ask in an Agent screen ask thread (`GET /api/agent/asks`, `POST /api/agent/asks`). */
 export type AgentAsk = Served<S["AgentAsk"]>;
+export type AgentTurn = Served<S["AgentTurn"]>;
+export type AgentSkill = S["SkillOut"];
+export type TurnContext = S["TurnContext"];
 /** One ask thread in the Agent screen's list (`GET /api/agent/ask-threads`). */
 export type AskThread = Served<S["AskThread"]>;
 /** One exploration (`GET /api/agent/explorations`, `POST /api/agent/explorations`). */
@@ -51,6 +54,8 @@ export type FlowProgress = Served<S["FlowProgress"]>;
 export type RunReview = Served<S["RunReview"]>;
 export type Ledger = Served<S["Ledger"]>;
 export type LedgerCompany = Served<S["LedgerCompany"]>;
+/** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
+export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
 export type CompanyProgress = Served<S["CompanyProgress"]>;
 export type Dossier = Served<S["DossierView"]>;
 export type DossierItem = Served<S["DossierItem"]>;
@@ -88,7 +93,7 @@ export type DeskScopeItem = Served<S["DeskScopeItem"]>;
 export type DeskCompanies = Served<S["DeskCompanies"]>;
 export type DeskTurnStarted = Served<S["DeskTurnStarted"]>;
 export type DeskStage = Served<S["DeskStage"]>;
-export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { bm25?: number; vector_rank?: number }; used: boolean }
+export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }
 export interface DeskCitation { source: number; quote: string; grounded: boolean; page: number | null; source_kind?: string | null }
 export interface DeskSentence { n: number; text: string; status: "found" | "calculated" | "to_check"; citations: DeskCitation[]; calculation: string | null }
 export interface DeskCalculation { id: string; display: string | null; unit: string; formula: string | null; error: string | null }
@@ -307,7 +312,10 @@ export interface FieldDefinition {
   status?: "draft" | "released" | "retired";
   version?: number;
   rules?: FieldRule[];
+  document_routing?: S["DocumentRouting"] | null;
 }
+
+export type SchemaRef = S["SchemaRef"];
 
 export interface DataPointSchema {
   schema_id: string;

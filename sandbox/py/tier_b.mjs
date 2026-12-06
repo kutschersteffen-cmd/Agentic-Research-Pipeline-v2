@@ -57,7 +57,7 @@ function found(read) {
 }
 
 // Startup check: null when Tier B can run; {fatal, message} when a version differs from sandbox/py/versions.json
-// (the proxy exits) or when deno or the vendored Pyodide is missing (Tier B is off, Tier A still serves).
+// (the proxy exits) or when deno or the vendored Pyodide is missing (Python is off).
 export function runtimeProblem() {
   const pin = pins();
   const deno = found(() => execFileSync(DENO, ["--version"], { encoding: "utf8" }).match(/^deno (\S+)/m)?.[1] ?? "?");
@@ -68,7 +68,7 @@ export function runtimeProblem() {
   return pyodideProblem("deno task fetch-pyodide");
 }
 
-// The vendored Pyodide: missing turns Tier B off (`fetch` names the command that vendors it), another version is fatal.
+// The vendored Pyodide: missing turns Python off (`fetch` names the command that vendors it), another version is fatal.
 export function pyodideProblem(fetch) {
   const pin = pins();
   // The version is read from the vendored package.json: pyodide-lock.json's info.version is a dev string in 0.29.x.

@@ -14,7 +14,7 @@ type SavedSchema = { schema_id: string; version: number; name: string; release_f
 type Preset = { preset_id: string; name: string; field_count: number };
 type Choice = NonNullable<Flow["schema_choice"]>;
 
-const asChoice = (c: Partial<Choice> & Pick<Choice, "kind">): Choice => ({ schema_id: null, version: null, profile: null, ...c });
+const asChoice = (c: Partial<Choice> & Pick<Choice, "kind">): Choice => ({ schema_id: null, version: null, profile: null, pinned: false, ...c });
 
 const blankField = (): FieldDefinition => ({
   field_id: newFieldId(), name: "", description: "", data_type: "number", unit: null, extraction_instructions: "", required: false,

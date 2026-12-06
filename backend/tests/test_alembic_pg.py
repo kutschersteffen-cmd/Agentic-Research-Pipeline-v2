@@ -27,7 +27,18 @@ S1_REV = "0003_semantic_layer_slice1"
 SANDBOX_REV = "0006_semantic_sandbox_executions"
 QUANT_REV = "0007_quant_loop_artifacts"
 TRANSITION_REV = "0005_transition_workbench"
-HEAD_REV = "0004_stewardiq_voice"
+VOICE_REV = "0004_stewardiq_voice"
+THEME_GRAPH_REV = "0008_theme_graph"
+COMPANY_CLASS_REV = "0009_company_class_relations"
+DOCUMENT_INDEX_REV = "0011_document_index"
+BACKBONE_REV = "0014_classification_backbone"
+BOM_REV = "0015_bom_store"
+HEAD_REV = "0016_run_trace"
+COMPANY_CLASS_TABLES = {"company_classifications", "company_relations"}
+THEME_GRAPH_TABLES = {"theme_graphs", "theme_graph_nodes", "theme_graph_edges", "theme_knowledge_entries"}
+DOCUMENT_INDEX_TABLES = {"document_sections", "document_chunks", "section_hits"}
+BACKBONE_TABLES = {"backbone_codes", "backbone_links"}
+RUN_TRACE_TABLES = {"run_attempts", "stage_events", "model_calls", "model_call_chunks", "scheduled_runs"}
 SANDBOX_TABLES = {"sandbox_executions", "sandbox_execution_calls"}
 M2_TABLES = {"signal_items", "signal_scans", "desk_uploads"}
 EXPECTED_0004_DRIFT = [  # D1: the 59 columns 0004 adds to existing tables are not on the ORM models
@@ -109,7 +120,13 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == TRANSITION_REV
+    assert head_script.down_revision == BOM_REV
+    assert script.get_revision(BOM_REV).down_revision == BACKBONE_REV
+    assert script.get_revision(BACKBONE_REV).down_revision == DOCUMENT_INDEX_REV
+    assert script.get_revision(DOCUMENT_INDEX_REV).down_revision == COMPANY_CLASS_REV
+    assert script.get_revision(COMPANY_CLASS_REV).down_revision == THEME_GRAPH_REV
+    assert script.get_revision(THEME_GRAPH_REV).down_revision == VOICE_REV
+    assert script.get_revision(VOICE_REV).down_revision == TRANSITION_REV
     assert script.get_revision(TRANSITION_REV).down_revision == QUANT_REV
     assert script.get_revision(QUANT_REV).down_revision == SANDBOX_REV
     assert script.get_revision(SANDBOX_REV).down_revision == S1_REV
@@ -203,6 +220,11 @@ def test_alembic_upgrade_from_unversioned_and_fresh_database(pg):
                     } <= created
                     assert created >= M2_TABLES
                     assert created >= SANDBOX_TABLES
+                    assert created >= THEME_GRAPH_TABLES
+                    assert created >= COMPANY_CLASS_TABLES
+                    assert created >= DOCUMENT_INDEX_TABLES
+                    assert created >= BACKBONE_TABLES
+                    assert created >= RUN_TRACE_TABLES
                     assert {ix["name"] for ix in insp.get_indexes("signal_items")} >= {"ix_signal_items_item_at"}
                     assert {ix["name"] for ix in insp.get_indexes("signal_scans")} >= {"ix_signal_scans_finished_at"}
                     assert {ix["name"] for ix in insp.get_indexes("desk_uploads")} >= {
@@ -257,7 +279,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 

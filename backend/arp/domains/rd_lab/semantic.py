@@ -1,27 +1,35 @@
 """R&D Lab adapters of the semantic layer (spec agent-semantic-layer-ontology, Slice 3, D18).
 
 `RdLabThemeSource` reads Theme Dossiers, Emerging Theme candidates, ratified taxonomies, approved research notes and
-the 3-layer exposure of the newest completed theme run. `RdLabRelationSource` traverses the optional Neo4j company
-graph (`SUPPLIES_TO`) and the optional EXIOBASE value chain (`FLOWS_TO`). Store keys are bridged to canonical company
-UUIDs through `company_identifiers`; keys that do not bridge are listed in `provenance.unmapped_keys`."""
+the 3-layer exposure of the newest completed theme run. `RdLabRelationSource` traverses the company relations
+(`SUPPLIES_TO`, `PPA_SUPPLIES_TO`, `PARENT_OF`) and the optional EXIOBASE value chain (`FLOWS_TO`). Store keys are
+bridged to canonical company UUIDs through `company_identifiers`; keys that do not bridge are listed in
+`provenance.unmapped_keys`."""
 
 from __future__ import annotations
 
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.company_graph import CompanyGraphError, edges_at, open_graph
+from arp.company_graph import edges_at
 from arp.config import Settings, get_settings
 from arp.db import models as m
-from arp.db.companies import company_for, lookup, normalise_identifier
+from arp.db.companies import company_for, company_for_ref, lookup
+from arp.db.company_data import relations_at
 from arp.db.session import require_dsn, transaction
+from arp.domains.rd_lab.theme_graph import NotFound
+from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
+from arp.domains.rd_lab.theme_graph_query import activity_pathways, query_graph
 from arp.emerging_themes.pipeline import load_candidates_with_status
-from arp.platform.semantic.ontology import NEO4J_NOT_CONFIGURED, VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
+from arp.platform.semantic.ontology import VALUE_CHAIN_NOT_BUILT, EntityKind, RelationKind
+from arp.platform.semantic.ports import NameHit
 from arp.platform.semantic.query_engine import (
     EXPOSURE_TIER_ORDER,
     MAX_EDGES_PER_RELATION,
@@ -30,6 +38,7 @@ from arp.platform.semantic.query_engine import (
     IndirectExposure,
     NoteCitationRef,
     NoteItemSummary,
+    QueryThemeGraphRequest,
     QueryThemesRequest,
     QueryThemesResponse,
     RelationEdge,
@@ -39,6 +48,7 @@ from arp.platform.semantic.query_engine import (
     ThemeDossierSummary,
     ThemeExposure,
     ThemeNoteSummary,
+    ThemePathway,
     TraverseRelationsRequest,
     TraverseRelationsResponse,
     UnknownEntityError,
@@ -48,14 +58,12 @@ from arp.platform.semantic.trust import ProvenanceEnvelope
 from arp.research.exposure_layers import LayerSettingsError, load_run_layers, run_company_l1
 from arp.research.value_chain.model import NotBuilt, UnknownNode, load_value_chain
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
-from arp.schemas.issuer import ARP_NAMESPACE, lei_is_valid, normalise_lei
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import Dossier, DossierStore
 from arp.themes.research import ResearchRecord, ResearchStore
 
-NEO4J_UNAVAILABLE = "neo4j_unavailable"
 _UNREVIEWED_FLOORS = frozenset({"include_unreviewed", "include_proxies", "include_simulated"})
 _COMPLETED = (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED)
 _VALUE_CHAIN_FANOUT = 10  # customers per node per hop
@@ -84,50 +92,20 @@ def resolve_company_id(s: Session, raw: str) -> uuid.UUID | None:
     return lookup(s, scheme, value)
 
 
-def _norm_key(key: str) -> str:
-    """A graph issuer key compared the way `company_identifiers` stores values: no whitespace, upper case."""
-    return normalise_identifier("UNIVERSE", key)
-
-
-def _graph_keys(s: Session, company_id: uuid.UUID) -> set[str]:
-    """Every issuer key the company graph may hold for the company, normalised: its UUID, its LEIs, its universe
-    and legacy (security-master) keys as `arp theme edges import` stores them, and their provisional ARP keys."""
-    keys = {_norm_key(str(company_id))}
-    rows = s.execute(select(m.CompanyIdentifier.scheme, m.CompanyIdentifier.value).where(
-        m.CompanyIdentifier.company_id == company_id, m.CompanyIdentifier.valid_to.is_(None)))
-    for scheme, value in rows:
-        if scheme in ("LEI", "UNIVERSE", "INTERNAL"):
-            keys.add(_norm_key(value))
-        if scheme == "UNIVERSE":
-            keys.add(_norm_key(f"ARP:{uuid.uuid5(ARP_NAMESPACE, value)}"))
-    return keys
-
-
 def _key_company(s: Session, key: str) -> uuid.UUID | None:
-    """The company a graph issuer key names: a registry UUID, else an active LEI, universe key or legacy key."""
-    found = company_for(s, issuer_key=key, issuer_scheme="INTERNAL")
-    if found is None and lei_is_valid(_norm_key(key)):
-        found = company_for(s, issuer_key=_norm_key(key), issuer_scheme="LEI")
-    if found is None:
-        found = company_for(s, universe_id=key) or lookup(s, m.IdScheme.INTERNAL, key)
-    return found
-
-
-def _ref_company(s: Session, ref: CompanyRef) -> uuid.UUID | None:
-    """The company a theme-run company names: its registry UUID, else its LEI, universe id or ISIN alias."""
-    if ref.entity_id and (found := company_for(s, issuer_key=str(ref.entity_id), issuer_scheme="INTERNAL")):
-        return found
-    lei = normalise_lei(ref.lei or "")
-    return company_for(s, issuer_key=lei or None, issuer_scheme="LEI", universe_id=ref.company_id, isin=ref.isin)
+    """The company an edge key (a registry company id) names, following merges; None when it names none."""
+    return company_for(s, issuer_key=key, issuer_scheme="INTERNAL")
 
 
 # --- RelationSource --------------------------------------------------------------------------------------------
 
 
 class RdLabRelationSource:
-    """`SUPPLIES_TO` from Neo4j (`ARP_NEO4J_URI`) and `FLOWS_TO` from EXIOBASE (`ARP_VALUE_CHAIN_DIR`), both optional."""
+    """`SUPPLIES_TO`, `PPA_SUPPLIES_TO` and `PARENT_OF` from `company_relations`, `FLOWS_TO` from EXIOBASE
+    (`ARP_VALUE_CHAIN_DIR`), all optional."""
 
-    traversable = frozenset({RelationKind.SUPPLIES_TO, RelationKind.FLOWS_TO})
+    traversable = frozenset({RelationKind.SUPPLIES_TO, RelationKind.PPA_SUPPLIES_TO, RelationKind.PARENT_OF,
+                             RelationKind.FLOWS_TO})
 
     def __init__(self, settings: Callable[[], Settings] = get_settings) -> None:
         self._settings = settings
@@ -139,8 +117,8 @@ class RdLabRelationSource:
         companies: set[uuid.UUID] = set()
         results: dict[str, RelationResult] = {}
         for rel in dict.fromkeys(req.relations):
-            if rel == RelationKind.SUPPLIES_TO:
-                results[rel.value] = self._supplies_to(req, settings, as_of, prov, companies)
+            if rel in _COMPANY_RELATIONS:
+                results[rel.value] = self._company_relation(rel, req, settings, as_of, prov, companies)
             else:
                 results[rel.value] = self._flows_to(req, settings, prov)
         if companies:
@@ -150,20 +128,13 @@ class RdLabRelationSource:
             prov.unmapped_keys = sorted(set(prov.unmapped_keys))
         return TraverseRelationsResponse(relations=results, provenance=prov)
 
-    def _supplies_to(self, req: TraverseRelationsRequest, settings: Settings, as_of: date, prov: ProvenanceEnvelope,
-                     companies: set[uuid.UUID]) -> RelationResult:
-        if not settings.neo4j_uri:
-            return RelationResult(available=False, unavailable_reason=NEO4J_NOT_CONFIGURED)
+    def _company_relation(self, rel: RelationKind, req: TraverseRelationsRequest, settings: Settings, as_of: date,
+                          prov: ProvenanceEnvelope, companies: set[uuid.UUID]) -> RelationResult:
         if req.start_kind != EntityKind.COMPANY:
-            prov.warnings.append(f"SUPPLIES_TO starts at {EntityKind.COMPANY}, not {req.start_kind}")
+            prov.warnings.append(f"{rel} starts at {EntityKind.COMPANY}, not {req.start_kind}")
             return RelationResult(available=True)
-        try:
-            with open_graph(settings) as driver:
-                edges, _names = edges_at(driver, as_of)
-        except CompanyGraphError as exc:
-            prov.warnings.append(f"{NEO4J_UNAVAILABLE}: {exc}")
-            return RelationResult(available=False, unavailable_reason=NEO4J_UNAVAILABLE)
         with transaction(settings.postgres_dsn) as s:
+            edges = _supply_edges(s, as_of) if rel == RelationKind.SUPPLIES_TO else _relation_edges(s, as_of, rel)
             start_keys: set[str] = set()
             for raw in req.start_ids:
                 if (cid := resolve_company_id(s, raw)) is None:
@@ -171,18 +142,18 @@ class RdLabRelationSource:
                     prov.missing_count += 1
                 else:
                     companies.add(cid)
-                    start_keys |= _graph_keys(s, cid)
+                    start_keys.add(str(cid))
             hops = _walk(start_keys, edges, req.depth)
-            canonical = {k: _key_company(s, k) for hop in hops for k in (hop[1].supplier_key, hop[1].customer_key)}
+            canonical = {k: _key_company(s, k) for hop in hops for k in (hop[1].source_key, hop[1].target_key)}
         prov.unmapped_keys += [k for k, cid in canonical.items() if cid is None]
         companies.update(cid for cid in canonical.values() if cid is not None)
         if len(hops) > MAX_EDGES_PER_RELATION:
-            prov.warnings.append(f"edge_cap_reached:{RelationKind.SUPPLIES_TO}")
+            prov.warnings.append(f"edge_cap_reached:{rel}")
         edges_out = [
             RelationEdge(
-                hop=hop, source_kind=EntityKind.COMPANY, source=_str(canonical[e.supplier_key]), source_key=e.supplier_key,
-                target_kind=EntityKind.COMPANY, target=_str(canonical[e.customer_key]), target_key=e.customer_key,
-                attributes={"revenue_share": e.revenue_share},
+                hop=hop, source_kind=EntityKind.COMPANY, source=_str(canonical[e.source_key]), source_key=e.source_key,
+                target_kind=EntityKind.COMPANY, target=_str(canonical[e.target_key]), target_key=e.target_key,
+                attributes=e.attributes,
             )
             for hop, e in hops[:MAX_EDGES_PER_RELATION]
         ]
@@ -227,25 +198,47 @@ class RdLabRelationSource:
         return RelationResult(available=True, edges=edges[:MAX_EDGES_PER_RELATION])
 
 
+@dataclass(frozen=True)
+class _Edge:
+    """One source -> target company edge (supplier -> customer, parent -> child, seller -> offtaker)."""
+
+    source_key: str
+    target_key: str
+    attributes: dict
+
+
+_COMPANY_RELATIONS = {RelationKind.SUPPLIES_TO: "supplier_of", RelationKind.PPA_SUPPLIES_TO: "ppa_supplier_of",
+                      RelationKind.PARENT_OF: "parent_of"}
+
+
+def _supply_edges(s: Session, as_of: date) -> list[_Edge]:
+    return [_Edge(e.supplier_key, e.customer_key, {"revenue_share": e.revenue_share}) for e in edges_at(s, as_of)[0]]
+
+
+def _relation_edges(s: Session, as_of: date, rel: RelationKind) -> list[_Edge]:
+    return [_Edge(str(r.subject_id), str(r.object_id), {"share_pct": None if r.share_pct is None else float(r.share_pct)})
+            for r in relations_at(s, as_of, kind=_COMPANY_RELATIONS[rel])]
+
+
 def _str(value: uuid.UUID | None) -> str | None:
     return str(value) if value is not None else None
 
 
-def _walk(start_keys: set[str], edges: list, depth: int) -> list[tuple[int, object]]:
-    """(hop, edge) for every supplier -> customer edge reached from `start_keys` in at most `depth` hops."""
+def _walk(start_keys: set[str], edges: list[_Edge], depth: int) -> list[tuple[int, _Edge]]:
+    """(hop, edge) for every source -> target edge reached from `start_keys` in at most `depth` hops."""
     out: dict[str, list] = defaultdict(list)
     for e in edges:
-        out[_norm_key(e.supplier_key)].append(e)
-    found: list[tuple[int, object]] = []
+        out[e.source_key].append(e)
+    found: list[tuple[int, _Edge]] = []
     seen, frontier = set(start_keys), sorted(start_keys)
     for hop in range(1, depth + 1):
         nxt: list[str] = []
         for key in frontier:
-            for e in sorted(out.get(key, ()), key=lambda e: e.customer_key):
+            for e in sorted(out.get(key, ()), key=lambda e: e.target_key):
                 found.append((hop, e))
-                if (customer := _norm_key(e.customer_key)) not in seen:
-                    seen.add(customer)
-                    nxt.append(customer)
+                if e.target_key not in seen:
+                    seen.add(e.target_key)
+                    nxt.append(e.target_key)
         frontier = nxt
     return found
 
@@ -259,6 +252,24 @@ class RdLabThemeSource:
 
     def __init__(self, settings: Callable[[], Settings] = get_settings) -> None:
         self._settings = settings
+
+    def find(self, kind: Literal["taxonomy", "dossier"], query: str, limit: int) -> list[NameHit]:
+        """Taxonomies (one per id, matched on the latest version's name, any status) or dossiers (any status)."""
+        settings = self._settings()
+        if kind == "taxonomy":
+            store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+            named = [(t.taxonomy_id, t.name) for t in store.list_all()]
+        else:
+            named = [(d.dossier_id, d.name) for d in DossierStore(settings.runs_dir / "_dossiers").list()]
+        wanted = query.casefold()
+        hits = []
+        for ident, name in named:
+            if ident == query or name.casefold() == wanted:
+                hits.append(NameHit(ident, name, True, "id" if ident == query else "name"))
+            elif wanted in name.casefold():
+                hits.append(NameHit(ident, name, False, "name_contains"))
+        hits.sort(key=lambda h: not h.exact)  # exact first, so `limit` never cuts one
+        return hits[:limit]
 
     def query_themes(self, req: QueryThemesRequest) -> QueryThemesResponse:
         settings = self._settings()
@@ -290,6 +301,14 @@ class RdLabThemeSource:
                 resp.exposures = _exposures(req, settings, run_store, taxonomy_id, s, resp.provenance, companies)
             _finish(resp.provenance, s, companies)
         return resp
+
+    def query_theme_graph(self, req: QueryThemeGraphRequest) -> QueryThemeGraphResponse:
+        settings = self._settings()
+        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        try:
+            return query_graph(store, req, datetime.now(UTC).date())
+        except NotFound as exc:
+            raise UnknownEntityError(str(exc)) from None
 
     @staticmethod
     def _dossier(req: QueryThemesRequest, dossiers: DossierStore) -> tuple[Dossier | None, str | None]:
@@ -404,32 +423,66 @@ def _run_exposures(settings: Settings, run_store: RunStore, run: RunManifest, s:
             matches.setdefault(row.get("_key") or ms[0].get("company_id"), []).extend(ms)
     refs = {c.company_id: c for c in run_store.load_companies(run.run_id) or []}
     exposed = [refs.get(k) or CompanyRef(company_id=k, name=ms[0].get("name") or k) for k, ms in matches.items()]
-    supply = _supply_chain(settings, run_store, run.run_id, prov)
+    supply = _supply_chain(settings, s, run_store, run.run_id, prov)
+    graph_paths = _run_graph_paths(settings, run, prov)
     out = []
     for ref in exposed:
-        key, name, l1 = run_company_l1([ref], rows)[0]
+        key, name, l1 = run_company_l1([ref], rows, s)[0]
         ms = matches[ref.company_id]
-        cid = _ref_company(s, ref)
+        cid = company_for_ref(s, ref)
         if cid is None:
             prov.unmapped_keys.append(ref.company_id)
         out.append((ThemeExposure(
             company_id=_str(cid), company_key=ref.company_id, issuer_key=key, name=name, taxonomy_id=run.params["taxonomy_id"],
             run_id=run.run_id, exposure_tier=_best_tier(ms), direct=l1, supply_chain=supply.get(key),
-            io_indirect=_io_indirect(ms),
+            io_indirect=_io_indirect(ms), pathways=_pathways(ms, graph_paths, prov),
         ), cid))
     return out
 
 
-def _supply_chain(settings: Settings, run_store: RunStore, run_id: str, prov: ProvenanceEnvelope) -> dict[str, float]:
-    """Layer 2 by issuer key; empty with a warning when the company graph is not configured or not reachable."""
+def _supply_chain(settings: Settings, s: Session, run_store: RunStore, run_id: str, prov: ProvenanceEnvelope) -> dict[str, float]:
+    """Layer 2 by company key; empty with a warning when a layer setting is out of range."""
     try:
-        _params, layers = load_run_layers(settings, run_store, run_id, datetime.now(UTC).date())
-    except (CompanyGraphError, LayerSettingsError) as exc:
-        warning = f"supply_chain_unavailable: {exc}"
-        if warning not in prov.warnings:
-            prov.warnings.append(warning)
+        _params, layers = load_run_layers(settings, s, run_store, run_id, datetime.now(UTC).date())
+    except LayerSettingsError as exc:
+        _warn_once(prov, f"supply_chain_unavailable: {exc}")
         return {}
     return {r.issuer_key: r.l2 for r in layers if r.l2 is not None}
+
+
+def _warn_once(prov: ProvenanceEnvelope, warning: str) -> None:
+    if warning not in prov.warnings:
+        prov.warnings.append(warning)
+
+
+def _run_graph_paths(settings: Settings, run: RunManifest, prov: ProvenanceEnvelope) -> dict[str, ThemePathway] | None:
+    """The approved graph's activity pathways for the taxonomy version the run used; None, with a warning, when the
+    run has no version or that version has no graph (spec theme-knowledge-graph, slice 5)."""
+    taxonomy_id, version = run.params["taxonomy_id"], run.params.get("taxonomy_version")
+    if version is None:
+        _warn_once(prov, f"run {run.run_id} has no taxonomy version; no pathways")
+        return None
+    store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    try:
+        return activity_pathways(store, taxonomy_id, version, datetime.now(UTC).date())
+    except NotFound:
+        _warn_once(prov, f"taxonomy {taxonomy_id} v{version} has no graph; no pathways")
+        return None
+
+
+def _pathways(matches: list[dict], graph_paths: dict[str, ThemePathway] | None,
+              prov: ProvenanceEnvelope) -> list[ThemePathway]:
+    """One pathway per activity the company was included on, ordered by activity id."""
+    if graph_paths is None:
+        return []
+    included = {mt["activity_id"] for mt in matches if mt.get("verdict") == "include" and mt.get("activity_id")}
+    out = []
+    for activity_id in sorted(included):
+        if activity_id in graph_paths:
+            out.append(graph_paths[activity_id])
+        else:
+            _warn_once(prov, f"activity {activity_id} has no approved node; no pathway")
+    return out
 
 
 def _best_tier(matches: list[dict]) -> str:

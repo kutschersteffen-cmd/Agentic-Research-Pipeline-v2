@@ -4,6 +4,8 @@ ARPv2 on the bank's Jupyter / AI workspace, Gemini only. 30 minutes architecture
 features on prepared data. Every scene below runs on the demo data package; only A3 (Nucor) starts a model
 call live. Each scene has a fallback.
 
+Live extraction on prepared documents (RWE, Heidelberg Materials, Nucor): `RUN_SHEET_LIVE_EXTRACTION.md`.
+
 Storyline companies: RWE, E.ON, Engie, BASF, thyssenkrupp, Heidelberg Materials, NextEra, Duke Energy, Dow
 (prepared) and Nucor (live). Reports: `documents.csv`, the 2025 annual reports or 10-Ks.
 
@@ -23,7 +25,12 @@ Docling read the prepared reports with its fast table mode; the bank uses the de
        python scripts/demo_pack.py import <path>/arpv2-demo-pack.tar.gz
 
    Every line must read `ok`. It restores the database, puts the runs, reports and parsed text under the
-   folders your settings name, and migrates to the current revision. Then `scripts/launch_jupyter.sh down`
+   folders your settings name, and migrates to the current revision. Then fill the company ledger (about 90 s,
+   ends with `1200 companies (...)`):
+
+       python -m arp db companies import-strata --dataset <path>/arp-demo-data/company-data/strata-msci-world.json
+
+   Then `scripts/launch_jupyter.sh down`
    and `up` again so the API reads the restored data.
 3. Sign in with the first token. Open each scene's page once (below), so nothing is cold in the show.
 

@@ -10,13 +10,14 @@ import math
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
+from uuid import UUID
 
 from sqlalchemy import delete, func, select, true, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from arp.db.fields import ensure_extracted_field
+from arp.db.field_ensure import ensure_extracted_field
 from arp.db.models import (
     CompanyFact,
     DecisionKind,
@@ -39,6 +40,7 @@ from arp.db.models import (
     ValueState,
 )
 from arp.db.observation_types import RULE_NOT_APPLICABLE, CitationIn, ObservationIn  # noqa: F401
+from arp.db.section_hits import learn_sections
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +136,8 @@ def _write_fact(
                 )
                 session.add(new)
                 session.flush()
+                if status in _ACCEPTED:
+                    learn_sections(session, obs.id, obs.field_id)
                 if current is not None:
                     current.superseded_by = new.id
                     session.flush()
@@ -383,6 +387,23 @@ def _at(session: Session, at: datetime | None, current: CompanyFact | None) -> d
     if at is None:
         return session.scalar(select(func.clock_timestamp()))
     return max(at, current.valid_from) if current is not None else at
+
+
+def close_for_merge(session: Session, keep: UUID, drop: UUID) -> None:
+    """Before `drop`'s facts move to `keep`: closes each current fact of `drop` whose (field, period, basis) `keep`
+    also has current, so the kept company's fact wins and `uq_company_facts_current` holds."""
+    kept = aliased(CompanyFact)
+    session.execute(
+        update(CompanyFact)
+        .where(
+            CompanyFact.company_id == drop, CompanyFact.valid_to.is_(None),
+            select(kept.id).where(
+                kept.company_id == keep, kept.field_id == CompanyFact.field_id, kept.basis == CompanyFact.basis,
+                kept.period_end.is_not_distinct_from(CompanyFact.period_end), kept.valid_to.is_(None),
+            ).exists(),
+        )
+        .values(valid_to=func.clock_timestamp())
+    )
 
 
 def _reject(session: Session, obs: FieldObservation, at: datetime | None = None) -> None:

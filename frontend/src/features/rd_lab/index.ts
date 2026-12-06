@@ -7,3 +7,4 @@ export const EmergingThemesDetector = lazy(() => import("../../pages/EmergingThe
 export const DesignStrategy = lazy(() => import("../../pages/DesignStrategy").then((x) => ({ default: x.DesignStrategy })));
 export const ThemeDossiers = lazy(() => import("../../pages/ThemeDossiers").then((x) => ({ default: x.ThemeDossiers })));
 export const ValueChainExplorer = lazy(() => import("../../pages/value-chain/ValueChainExplorer").then((x) => ({ default: x.ValueChainExplorer })));
+export const ThemeGraph = lazy(() => import("../../pages/ThemeGraph").then((x) => ({ default: x.ThemeGraph })));

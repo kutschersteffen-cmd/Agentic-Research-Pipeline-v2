@@ -47,3 +47,10 @@ def tx() -> Iterator[Session]:
 
 def now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def csv_text(value: object) -> str:
+    """A free-text CSV cell, defused against spreadsheet formula injection (OWASP): a leading `=`, `+`, `-`, `@`,
+    tab or CR gets a `'`."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text

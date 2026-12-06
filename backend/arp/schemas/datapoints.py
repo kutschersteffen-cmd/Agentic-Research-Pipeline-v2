@@ -177,6 +177,11 @@ class FieldQuality(BaseModel):
     audited_at: str | None = None
 
 
+class SchemaRef(BaseModel):
+    schema_id: str = Field(min_length=1)
+    version: int = Field(ge=1)
+
+
 class DataPointSchema(BaseModel):
     schema_id: str = Field(default_factory=lambda: new_id("sch"))
     name: str

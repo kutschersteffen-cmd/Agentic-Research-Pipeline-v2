@@ -146,7 +146,7 @@ def test_plan_step_waiting_links_to_review(page):  # AC-62, AC-64, AC-128
     page.route("**/api/plans", lambda r: r.fulfill(json=[plan]))
     page.route("**/api/plans/p1", lambda r: r.fulfill(json=plan))
     page.goto(f"{URL}/#/plans/p1")
-    links = page.get_by_role("link", name="Review", exact=True)
+    links = page.locator("main").get_by_role("link", name="Review", exact=True)  # not the sidebar's Review row
     links.first.wait_for()
     assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/reporting"]
 
@@ -180,7 +180,7 @@ def test_start_names_the_run_and_results_load_when_it_finishes(page):  # AC-78, 
             "indirect_exposure": None, "flagged_for_review": False, "adjudicator_rationale": "r", "citations": []}
     page.route("**/api/taxonomies", lambda r: r.fulfill(json={"taxonomies": [TAXONOMY]}))
     page.route("**/api/taxonomies/tax1/versions", lambda r: r.fulfill(json={"versions": [TAXONOMY]}))
-    page.route("**/api/taxonomies/tax1/versions/1/schema", lambda r: r.fulfill(json={"release_flag": True}))
+    page.route("**/api/taxonomies/tax1/versions/1/schema*", lambda r: r.fulfill(json={"release_flag": True}))
     page.route("**/api/outputs?kind=*", _outputs)
     page.route("**/api/themes/runs", lambda r: r.fulfill(json={"run_id": "run_9", "company_count": 2}))
     Counter(page, "**/api/runs/run_9", lambda n: manifest("running" if n < 2 else "completed", run_id="run_9"))

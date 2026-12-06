@@ -128,3 +128,41 @@ docker login ghcr.io -u <user>
 ```
 
 with a GitHub personal access token (classic) that has the `read:packages` scope as the password.
+
+## Base images and vulnerability scans
+
+Every base image in `backend/Dockerfile`, `backend/Dockerfile.compute`, `frontend/Dockerfile` and
+`sandbox/Dockerfile` is pinned to a digest (`python:3.11-slim@sha256:…`), so a build always starts from the same
+bytes. Dependabot opens one grouped PR a week to move a tag or digest (`.github/dependabot.yml`); the Trivy scan on
+that PR shows whether the new base is clean. The Debian and Alpine packages are upgraded again during the build
+(`apt-get upgrade`, `apk upgrade`), because a security fix reaches the official base image days after the package.
+
+Three scans cover the images, none of them needs a Docker daemon:
+
+- **On a PR** that changes a Dockerfile, an install manifest (`pyproject.toml`, `package*.json`), `nginx.conf` or the
+  allow-list: the CI job *Container image scan (Trivy)* builds both images with BuildKit into an image archive and scans it.
+- **Nightly** (`.github/workflows/container-scan.yml`): scans `arp-backend`, `arp-frontend` and `arp-compute`, tag
+  `main`, straight from ghcr.io. A HIGH or CRITICAL finding that has a fix opens an issue; the run summary also lists
+  the findings without a fix, which Artifactory Xray would still flag.
+- **By hand**, the same way CI does it:
+
+  ```bash
+  docker buildx build -f backend/Dockerfile --output type=docker,dest=arp-backend.tar .   # or: buildctl build ... --output type=docker,name=arp-backend,dest=arp-backend.tar
+  trivy image --input arp-backend.tar --severity HIGH,CRITICAL --ignore-unfixed \
+      --ignorefile .github/allowlists/trivy.ignore
+  ```
+
+Exceptions live in `.github/allowlists/trivy.ignore`, each with an expiry date and a reason. What is allowed today:
+Pillow 12.3.0 (28 findings, fixed only in Pillow 13, which docling's pins do not allow yet; review by 2027-02-28).
+A scanner that does not read this file, such as Xray, flags those until docling allows Pillow 13.
+
+### Behind an Artifactory mirror
+
+Digests are the same in an Artifactory Docker remote repository as on Docker Hub, so the pins hold behind a mirror. Point
+BuildKit's `docker.io` registry at the mirror in its `buildkitd.toml` (`[registry."docker.io"] mirrors = ["<host>"]`),
+or build with the base images already pulled through Artifactory and handed to BuildKit with
+`--build-context <name>=docker-image://<artifactory-host>/<repo>/<image>@sha256:…`, where `<name>` is the image name as the
+Dockerfile's `FROM` line writes it. The exact mirror host form depends on how Artifactory
+is set up (sub-domain or repository path) and has not been tried against the bank's instance. The published images can be
+pulled through a remote repository for `ghcr.io` the same way, and scanned there with
+`trivy image --image-src remote <artifactory-host>/<repo>/arp-backend:main`.

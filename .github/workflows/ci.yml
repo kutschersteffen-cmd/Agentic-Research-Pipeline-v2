@@ -27,6 +27,7 @@ jobs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
       app: ${{ steps.areas.outputs.app }}
+      images: ${{ steps.areas.outputs.images }}
       sandbox_node: ${{ steps.areas.outputs.sandbox_node }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -50,7 +51,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    # Postgres+pgvector and Neo4j service containers so the real-instance
+    # A Postgres+pgvector service container so the real-instance
     # integration suites run in CI instead of skipping.
     services:
       postgres:
@@ -66,21 +67,8 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      neo4j:
-        image: neo4j:5.26-community
-        env:
-          NEO4J_AUTH: neo4j/arp_neo4j_test
-        ports:
-          - 7688:7687  # the test graph's port, as in ensure-deps.sh and check.sh
-        options: >-
-          --health-cmd "cypher-shell -u neo4j -p arp_neo4j_test 'RETURN 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
     env:
       ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-      ARP_TEST_NEO4J_URI: bolt://localhost:7688
-      ARP_TEST_NEO4J_PASSWORD: arp_neo4j_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -147,21 +135,8 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      neo4j:
-        image: neo4j:5.26-community
-        env:
-          NEO4J_AUTH: neo4j/arp_neo4j_test
-        ports:
-          - 7688:7687
-        options: >-
-          --health-cmd "cypher-shell -u neo4j -p arp_neo4j_test 'RETURN 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
     env:
       ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-      ARP_TEST_NEO4J_URI: bolt://localhost:7688
-      ARP_TEST_NEO4J_PASSWORD: arp_neo4j_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -172,8 +147,6 @@ jobs:
           cache: "pip"
           cache-dependency-path: backend/pyproject.toml
 
-      # On 3.14 pip builds pystemmer 2.2 (llama-index-retrievers-bm25 pins <3) from source: the runner has a compiler,
-      # the corporate workspace takes it from conda-forge instead (environment.jupyter.yml).
       - name: Install backend package (dev extras)
         run: pip install -e ".[all,dev,postgres,emerging_themes]"
 
@@ -255,20 +228,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      neo4j:
-        image: neo4j:5.26-community
-        env:
-          NEO4J_AUTH: neo4j/arp_neo4j_test
-        ports:
-          - 7687:7687
-        options: >-
-          --health-cmd "cypher-shell -u neo4j -p arp_neo4j_test 'RETURN 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
-    env:
-      ARP_NEO4J_URI: bolt://localhost:7687
-      ARP_NEO4J_PASSWORD: arp_neo4j_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -301,7 +260,7 @@ jobs:
       - name: Start the app stack
         run: bash backend/scripts/e2e_stack.sh up
 
-      - name: Sandbox tests (sandbox/, installed by the stack)
+      - name: Sandbox tests (sandbox/)
         working-directory: sandbox
         run: |
           npm test
@@ -339,7 +298,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      ARP_NEO4J_URI: ""
       ARP_SANDBOX_BACKEND: node
       ARP_SANDBOX_PYTHON: /usr/bin/python3
       ARP_STANDINS_DIR: /tmp/arp-node-standins
@@ -383,17 +341,6 @@ jobs:
       - name: Stack logs on failure
         if: failure()
         run: tail -n 50 "${TMPDIR:-/tmp}"/arp-e2e/*.log
-
-  # Optional live Superset suite (backend/tests/test_bi_live_superset.py), left
-  # off: it needs a running, bootstrapped Superset (docker compose --env-file
-  # backend/.env up -d postgres superset; arp bi bootstrap), not available on a
-  # plain runner. It reads ARP_TEST_SUPERSET_URL, ARP_POSTGRES_DSN (a DB with
-  # `arp db init-postgres` and the demo seed), ARP_SUPERSET_PASSWORD and
-  # ARP_BI_READER_PASSWORD (plus ARP_BI_SUPERSET_DB_HOST if Superset reaches
-  # Postgres elsewhere than postgres:5432). On a machine with Docker:
-  #   cd backend && ARP_TEST_SUPERSET_URL=http://127.0.0.1:8088 ARP_POSTGRES_DSN=... \
-  #     ARP_SUPERSET_PASSWORD=... ARP_BI_READER_PASSWORD=... pytest -m live_superset
-  # Without ARP_TEST_SUPERSET_URL the suite skips, so the normal pytest job is unaffected.
 
   # --- Corporate Readiness Plan, Phase 0 (docs/CORPORATE_READINESS_PLAN.md) ---
 
@@ -592,25 +539,42 @@ jobs:
 
   # --- Corporate Readiness Plan, Phase 1 ---
 
+  # Builds each image with BuildKit into a docker-format archive (Trivy reads that, not an OCI tar) and scans it: no Docker daemon is involved, so the same
+  # two steps run on a machine with only BuildKit (docs/DEPLOY_WITH_DOCKER.md). On a PR it runs only when a Dockerfile or
+  # the dependencies an image installs changed; a nightly scan of the published images (container-scan.yml) covers the rest.
   container-scan:
     name: Container image scan (Trivy)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.images != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
       - name: Build backend image
-        run: docker build -f backend/Dockerfile -t arp-backend:ci .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: backend/Dockerfile
+          outputs: type=docker,dest=${{ runner.temp }}/arp-backend.tar
+          cache-from: type=gha,scope=backend-amd64
+          provenance: false
 
       - name: Build frontend image
-        run: docker build -f frontend/Dockerfile -t arp-frontend:ci frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          file: frontend/Dockerfile
+          outputs: type=docker,dest=${{ runner.temp }}/arp-frontend.tar
+          cache-from: type=gha,scope=frontend-amd64
+          provenance: false
 
       - name: Scan backend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         with:
-          image-ref: arp-backend:ci
+          input: ${{ runner.temp }}/arp-backend.tar
           severity: "CRITICAL,HIGH"
           ignore-unfixed: true
           scanners: vuln
@@ -621,7 +585,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         with:
-          image-ref: arp-frontend:ci
+          input: ${{ runner.temp }}/arp-frontend.tar
           severity: "CRITICAL,HIGH"
           ignore-unfixed: true
           scanners: vuln

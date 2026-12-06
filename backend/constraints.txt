@@ -11,6 +11,8 @@
 # A constraint only limits a package that gets installed; it never adds one. Packages outside that install
 # (for example the `emerging_themes` extra's extras) stay unpinned. If Artifactory lacks one of these versions, delete
 # that line and tell the owner; do not loosen the rest.
+# pystemmer 3.1.0 is set by hand (cp312 and cp314 wheels; 2.x has no 3.14 wheel and needs a compiler). The BM25 package that
+# pinned pystemmer<3 is gone: arp/retrieval/index_cache.py uses bm25s and pystemmer directly.
 # Refresh: run the same install on a green main, copy the new list in, keep this header's run id in step.
 # tests/test_constraints_file.py fails when a pin falls outside a range in pyproject.toml.
 accelerate==1.16.0
@@ -110,7 +112,6 @@ langsmith==0.16.2
 latex2mathml==3.81.1
 llama-index-core==0.14.26
 llama-index-instrumentation==0.6.0
-llama-index-retrievers-bm25==0.9.0
 llama-index-workflows==2.26.1
 llvmlite==0.50.0
 loguru==0.7.3
@@ -130,7 +131,6 @@ multidict==7.2.1
 multiprocess==0.70.19
 mypy-extensions==1.2.0
 narwhals==2.29.0
-neo4j==5.28.8
 nest-asyncio==1.6.0
 networkx==3.7
 nltk==3.10.4
@@ -187,7 +187,7 @@ pylatexenc==2.11
 pynndescent==0.7.0
 pypdf==6.21.4
 pypdfium2==5.15.2
-pystemmer==2.2.0.3
+pystemmer==3.1.0
 pytest-asyncio==1.5.0
 pytest-cov==7.1.0
 pytest==9.2.0

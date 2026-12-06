@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import arp.domains.transition.ratings as ratings
 from arp.domains.transition.analysis import company_detail, plan_analysis
 from arp.domains.transition.assessments import (
     export_csv,
@@ -129,6 +130,7 @@ __all__ = [
     "propose_pathway",
     "publish_preset",
     "published_presets",
+    "ratings",
     "ratified_grades",
     "ratify_cell",
     "ratify_criterion",

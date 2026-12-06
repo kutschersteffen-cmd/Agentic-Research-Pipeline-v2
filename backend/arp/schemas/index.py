@@ -7,9 +7,9 @@ constraints -> trajectory) is a list or a choice of typed rules, so the UI
 can offer them as pickable, combinable options and the whole composition
 can be saved, versioned and diffed as one `IndexCalibration`.
 
-See `docs/INDEX_METHODOLOGY_LANDSCAPE.md` for the survey of MSCI / ISS
+See `docs/archive/INDEX_METHODOLOGY_LANDSCAPE.md` for the survey of MSCI / ISS
 STOXX / Solactive methodologies these rule types are distilled from, and
-`docs/EQUITY_INDEX_CONSTRUCTION_PLAN.md` for where this sits in the build.
+`docs/archive/EQUITY_INDEX_CONSTRUCTION_PLAN.md` for where this sits in the build.
 """
 
 from __future__ import annotations

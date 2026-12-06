@@ -9,7 +9,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.main import app
-from arp.company_graph import CompanyGraphError, Edge
 from arp.config import get_settings
 from arp.domains.rd_lab import semantic as rd_semantic
 from arp.platform.semantic.query_engine import UNRESOLVED_REFERENCE, check_company_ids
@@ -19,12 +18,11 @@ LEI_C = "529900T8BM49AURSDO55"
 
 
 @pytest.fixture
-def client(monkeypatch, tmp_path):
+def client(pg, monkeypatch, tmp_path):
     from arp.runtime.container import wire
 
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
     monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tmp_path / "tax"))
-    monkeypatch.setenv("ARP_NEO4J_URI", "")
     monkeypatch.delenv("ARP_VALUE_CHAIN_DIR", raising=False)
     get_settings.cache_clear()
     wire()
@@ -39,11 +37,11 @@ def _traverse(client, **body):
 # --- traverse_relations ----------------------------------------------------------------------------------------
 
 
-def test_unconfigured_graph_and_value_chain_answer_unavailable(client):  # AC-11
+def test_no_edges_and_unconfigured_value_chain(client):  # AC-11
     resp = _traverse(client, start_kind="Company", start_ids=[str(uuid.uuid4())], relations=["SUPPLIES_TO", "FLOWS_TO"])
     assert resp.status_code == 200
     rels = resp.json()["relations"]
-    assert rels["SUPPLIES_TO"] == {"available": False, "unavailable_reason": "neo4j_not_configured", "edges": []}
+    assert rels["SUPPLIES_TO"] == {"available": True, "unavailable_reason": None, "edges": []}
     assert rels["FLOWS_TO"] == {"available": False, "unavailable_reason": "value_chain_not_built", "edges": []}
     assert resp.json()["provenance"]["trust_floor"] == "accepted"
 
@@ -56,7 +54,7 @@ def test_traverse_rejects_names_unknown_relations_and_deep_walks(client):
     assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_REFERENCE)
     resp = _traverse(client, start_ids=[], relations=["HELD_IN"])
     assert resp.status_code == 422
-    assert resp.json()["detail"] == "relation 'HELD_IN' is not traversable; traversable: FLOWS_TO, SUPPLIES_TO"
+    assert resp.json()["detail"] == "relation 'HELD_IN' is not traversable; traversable: FLOWS_TO, PARENT_OF, PPA_SUPPLIES_TO, SUPPLIES_TO"
     assert _traverse(client, relations=["SUPPLIES_TO"], depth=4).status_code == 422
     assert _traverse(client, relations=[]).status_code == 422
 
@@ -74,54 +72,60 @@ def _companies(pg) -> tuple[uuid.UUID, uuid.UUID]:
         return a.id, b.id
 
 
-class _Driver:
-    def __enter__(self):
-        return self
+def _supplies(session, supplier, customer, share_pct, *, published="2024-02-01"):
+    from datetime import date
 
-    def __exit__(self, *exc):
-        return False
+    from arp.db import models as m
+
+    session.add(m.CompanyRelation(
+        subject_id=supplier, object_id=customer, kind="supplier_of", share_pct=share_pct, source="csv",
+        effective_date=date(2024, 1, 1), published_at=date.fromisoformat(published)))
 
 
 @pytest.fixture
-def graph(pg, client, monkeypatch):
+def graph(pg, client):
+    from arp.db import models as m
+    from arp.db.session import transaction
+
     a, b = _companies(pg)
-    edges = [Edge(str(a), LEI_B, 0.4), Edge(LEI_B, LEI_C, 0.2), Edge("other", str(a), 0.1)]
-    monkeypatch.setenv("ARP_NEO4J_URI", "bolt://graph.test:7687")
-    get_settings.cache_clear()
-    monkeypatch.setattr(rd_semantic, "open_graph", lambda settings: _Driver())
-    monkeypatch.setattr(rd_semantic, "edges_at", lambda driver, as_of: (edges, {}))
-    return client, a, b
+    with transaction(pg) as s:
+        c = m.Company(name="Company C")
+        s.add(c)
+        s.flush()
+        s.add(m.CompanyIdentifier(company_id=c.id, scheme="LEI", value=LEI_C))
+        c_id = c.id
+        _supplies(s, a, b, 40)
+        _supplies(s, b, c_id, 20)
+    return client, a, b, c_id
 
 
 def test_supplies_to_edge_targets_the_customer_uuid(graph):  # AC-12 (first call)
-    client, a, b = graph
+    client, a, b, _c = graph
     resp = _traverse(client, start_kind="Company", start_ids=[str(a)], relations=["SUPPLIES_TO"])
     assert resp.status_code == 200
     rel = resp.json()["relations"]["SUPPLIES_TO"]
     assert rel["available"] is True and len(rel["edges"]) == 1
     edge = rel["edges"][0]
-    assert (edge["source"], edge["target"], edge["target_key"], edge["hop"]) == (str(a), str(b), LEI_B, 1)
+    assert (edge["source"], edge["target"], edge["target_key"], edge["hop"]) == (str(a), str(b), str(b), 1)
     assert edge["attributes"] == {"revenue_share": 0.4}
     prov = resp.json()["provenance"]
     assert prov["restricted_issuers"] == [str(b)] and prov["unmapped_keys"] == []
 
 
 def test_supplies_to_walks_hops_from_a_typed_id_and_lists_unmapped_keys(graph):
-    client, a, b = graph
+    client, a, b, c = graph
     resp = _traverse(client, start_ids=["ISIN:DE000A0001", "ISIN:XX0000000000"], relations=["SUPPLIES_TO"], depth=2)
     body = resp.json()
     edges = body["relations"]["SUPPLIES_TO"]["edges"]
-    assert [(e["hop"], e["source"], e["target"]) for e in edges] == [(1, str(a), str(b)), (2, str(b), None)]
-    assert body["provenance"]["unmapped_keys"] == sorted(["ISIN:XX0000000000", LEI_C])
+    assert [(e["hop"], e["source"], e["target"]) for e in edges] == [(1, str(a), str(b)), (2, str(b), str(c))]
+    assert body["provenance"]["unmapped_keys"] == ["ISIN:XX0000000000"]
     assert body["provenance"]["missing_count"] == 1
 
 
-def test_supplies_to_follows_edges_imported_by_the_cli_under_universe_and_legacy_keys(pg, client, monkeypatch,
-                                                                                    tmp_path):  # AC-12
+def test_supplies_to_follows_edges_imported_by_the_cli_under_universe_keys(pg, client, tmp_path):  # AC-12
     from typer.testing import CliRunner
 
     from arp.cli import app as cli_app
-    from arp.cli import theme as cli_theme
     from arp.db import models as m
     from arp.db.session import transaction
 
@@ -131,47 +135,24 @@ def test_supplies_to_follows_edges_imported_by_the_cli_under_universe_and_legacy
         s.flush()
         s.add(m.CompanyIdentifier(company_id=a.id, scheme="UNIVERSE", value="ACME-1"))
         s.add(m.CompanyIdentifier(company_id=b.id, scheme="UNIVERSE", value="BETA-2"))
-        s.add(m.CompanyIdentifier(company_id=c.id, scheme="INTERNAL", value="SM-GAMMA"))
+        s.add(m.CompanyIdentifier(company_id=c.id, scheme="UNIVERSE", value="GAMMA-3"))
         a_id, b_id, c_id = a.id, b.id, c.id
     csv_path = tmp_path / "edges.csv"
     csv_path.write_text(
         "supplier_key,supplier_name,customer_key,customer_name,revenue_share,source_doc,source_passage,"
         "effective_date,published_at\n"
         "acme-1,Acme,beta-2,Beta,0.3,ar.pdf,p. 4,2024-01-01,2024-02-01\n"
-        "beta-2,Beta,SM-GAMMA,Gamma,0.1,ar.pdf,p. 5,2024-01-01,2024-02-01\n"
+        "beta-2,Beta,gamma-3,Gamma,0.1,ar.pdf,p. 5,2024-01-01,2024-02-01\n"
     )
-    stored: list = []  # the graph as import_edges writes it: issuer_key is the CSV key verbatim
-    monkeypatch.setenv("ARP_NEO4J_URI", "bolt://graph.test:7687")
-    get_settings.cache_clear()
-    monkeypatch.setattr(cli_theme, "open_graph", lambda settings: _Driver())
-    monkeypatch.setattr(cli_theme, "import_edges", lambda driver, rows: stored.extend(rows) or len(rows))
     assert CliRunner().invoke(cli_app, ["theme", "edges", "import", "--csv", str(csv_path)]).exit_code == 0
-    edges = [Edge(r.supplier_key, r.customer_key, r.revenue_share) for r in stored]
-    monkeypatch.setattr(rd_semantic, "open_graph", lambda settings: _Driver())
-    monkeypatch.setattr(rd_semantic, "edges_at", lambda driver, as_of: (edges, {}))
 
     body = _traverse(client, start_ids=[str(a_id)], relations=["SUPPLIES_TO"], depth=2).json()
     got = [(e["hop"], e["source"], e["target"], e["source_key"], e["target_key"])
            for e in body["relations"]["SUPPLIES_TO"]["edges"]]
-    assert got == [(1, str(a_id), str(b_id), "acme-1", "beta-2"), (2, str(b_id), str(c_id), "beta-2", "SM-GAMMA")]
+    assert got == [(1, str(a_id), str(b_id), str(a_id), str(b_id)), (2, str(b_id), str(c_id), str(b_id), str(c_id))]
     assert body["provenance"]["unmapped_keys"] == []
     typed = _traverse(client, start_ids=["UNIVERSE:ACME-1"], relations=["SUPPLIES_TO"]).json()
     assert [e["target"] for e in typed["relations"]["SUPPLIES_TO"]["edges"]] == [str(b_id)]
-
-
-def test_unreachable_graph_is_unavailable_not_a_500(pg, client, monkeypatch):
-    monkeypatch.setenv("ARP_NEO4J_URI", "bolt://graph.test:7687")
-    get_settings.cache_clear()
-
-    def down(settings):
-        raise CompanyGraphError("company graph unavailable: refused")
-
-    monkeypatch.setattr(rd_semantic, "open_graph", down)
-    resp = _traverse(client, start_ids=[str(uuid.uuid4())], relations=["SUPPLIES_TO"])
-    assert resp.status_code == 200
-    assert resp.json()["relations"]["SUPPLIES_TO"] == {
-        "available": False, "unavailable_reason": "neo4j_unavailable", "edges": []}
-    assert resp.json()["provenance"]["warnings"] == ["neo4j_unavailable: company graph unavailable: refused"]
 
 
 class _Node:
@@ -333,7 +314,7 @@ def test_themes_reads_the_whole_dossier(dossier):  # AC-13
     assert (g2["company_id"], g2["io_indirect"]) == (None, None)
     prov = body["provenance"]
     assert prov["unmapped_keys"] == ["g2"]
-    assert prov["warnings"] == ["supply_chain_unavailable: company graph not configured: set ARP_NEO4J_URI"]
+    assert prov["warnings"] == [f"taxonomy {tid} v1 has no graph; no pathways"]
 
 
 def test_themes_filters_and_floors(dossier):

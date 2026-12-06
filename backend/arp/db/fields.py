@@ -12,11 +12,11 @@ from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
 from arp.db import models as m
+from arp.db.field_ensure import ensure_extracted_field  # noqa: F401  (re-exported)
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
 
-_EXTRACTED_ID = re.compile(r"[a-z][a-z0-9_]*|theme:[^:\s]+|vote:[^:\s]+:[^:\s]+")
 _REGISTRY_LOCK = 7243001  # pg_advisory_xact_lock key serialising schema saves/releases
 
 
@@ -26,6 +26,10 @@ class FieldIdCollision(ClientInputError):
 
 class UnreleasedFieldError(ClientInputError):
     """A run was asked for on a schema that is not released."""
+
+
+class SchemaVersionConflict(ClientInputError):
+    """The schema changed after its editor opened the draft."""
 
 
 class FieldVersionError(ClientInputError):
@@ -41,7 +45,8 @@ def provider_field_id(source_slug: str, code: str) -> str:
 
 
 def register_provider_field(
-    session: Session, source_id: int, provider_code: str, *, name: str, unit: str | None, data_type: str
+    session: Session, source_id: int, provider_code: str, *, name: str, unit: str | None, data_type: str,
+    definition: dict | None = None,
 ) -> str:
     code = session.scalar(
         select(m.ProviderMetricCode).where(
@@ -57,7 +62,7 @@ def register_provider_field(
     session.add(m.Field(field_id=field_id, kind=m.FieldKind.PROVIDER, source_id=source_id))
     session.flush()
     session.add(m.FieldDefinition(
-        field_id=field_id, version=1, name=name, data_type=data_type, unit=unit, definition={"provider_code": provider_code}
+        field_id=field_id, version=1, name=name, data_type=data_type, unit=unit, definition={"provider_code": provider_code, **(definition or {})}
     ))
     session.add(m.ProviderMetricCode(source_id=source_id, provider_code=provider_code, field_id=field_id))
     session.flush()
@@ -74,24 +79,6 @@ def alias_provider_code(session: Session, source_id: int, new_code: str, field_i
         raise ValueError(f"{new_code!r} already maps to {have.field_id!r}")
     if not have:
         session.add(m.ProviderMetricCode(source_id=source_id, provider_code=new_code, field_id=field_id))
-        session.flush()
-
-
-def ensure_extracted_field(session: Session, field_id: str, definition: m.FieldDefinition) -> None:
-    """Inserts the `Field` and this definition version if missing; a version that exists is left as is."""
-    field = session.get(m.Field, field_id)
-    if field is None:
-        if not _EXTRACTED_ID.fullmatch(field_id):
-            raise ValueError(f"invalid field_id {field_id!r}")
-        session.add(m.Field(field_id=field_id, kind=m.FieldKind.EXTRACTED))
-        session.flush()
-    elif field.retired_at is not None:
-        raise ValueError(f"field {field_id!r} is retired")
-    elif field.kind != m.FieldKind.EXTRACTED:
-        raise ValueError(f"field {field_id!r} is not an extracted field")
-    if session.get(m.FieldDefinition, (field_id, definition.version)) is None:
-        definition.field_id = field_id
-        session.add(definition)
         session.flush()
 
 
@@ -196,6 +183,15 @@ class SchemaRegistry:
         with transaction(self.dsn) as s:
             return DataPointSchema.model_validate(self._row(s, schema_id, version).body)
 
+    def latest_released(self, schema_id: str) -> DataPointSchema:
+        with transaction(self.dsn) as s:
+            row = s.scalar(select(m.DataSchema).where(
+                m.DataSchema.schema_id == schema_id, m.DataSchema.release_flag.is_(True),
+            ).order_by(m.DataSchema.version.desc()).limit(1))
+            if row is None:
+                raise KeyError(schema_id)
+            return DataPointSchema.model_validate(row.body)
+
     def list_index(self) -> list[dict]:
         with transaction(self.dsn) as s:
             rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.saved_at)).all()
@@ -205,7 +201,7 @@ class SchemaRegistry:
                 for r in rows
             ]
 
-    def save(self, schema: DataPointSchema) -> DataPointSchema:
+    def save(self, schema: DataPointSchema, *, base_version: int | None = None) -> DataPointSchema:
         """Registers `schema` as a new version (or returns the latest when
         nothing changed). Release metadata (release_flag, released_by,
         released_at) from the caller is always discarded; only `release`
@@ -215,13 +211,20 @@ class SchemaRegistry:
         """
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
-            _check_released_rows(s, schema)
             try:
                 latest = DataPointSchema.model_validate(self._row(s, schema.schema_id, None).body)
             except KeyError:
+                if base_version is not None:
+                    raise SchemaVersionConflict("This schema was removed. Reload the workbench.") from None
+                _check_released_rows(s, schema)
                 first = schema.model_copy(update={"version": 1, **_UNRELEASED})
                 self._write(s, first)
                 return first
+            if base_version is not None and latest.version != base_version:
+                if _content(schema) == _content(latest):
+                    return latest
+                raise SchemaVersionConflict(f"{latest.name} now has version {latest.version}. Reload before saving.")
+            _check_released_rows(s, schema)
             old = {f.field_id: f for f in latest.fields}
             for f in schema.fields:
                 prev = old.get(f.field_id)

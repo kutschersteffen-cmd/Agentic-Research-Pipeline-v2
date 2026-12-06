@@ -314,9 +314,9 @@ def _number(v: Any) -> float | None:
 
 
 def describe_ontology(
-    req: DescribeOntologyRequest, *, neo4j_configured: bool, value_chain_built: bool,
+    req: DescribeOntologyRequest, *, value_chain_built: bool,
 ) -> DescribeOntologyResponse:
-    spec = build_ontology(neo4j_configured=neo4j_configured, value_chain_built=value_chain_built)
+    spec = build_ontology(value_chain_built=value_chain_built)
     if req.entity_kind is not None:
         k = req.entity_kind
         spec = spec.model_copy(update={
@@ -348,8 +348,9 @@ def resolve_entities(req: ResolveEntitiesRequest) -> ResolveEntitiesResponse:
     """Exact when exactly one candidate matches by id, typed identifier or normalised name; a fuzzy match is always
     `ambiguous`, never silently one company (anti-goal)."""
     if req.kind in ("taxonomy", "dossier"):
-        raise SemanticQueryError(f"resolve_entities kind '{req.kind}' needs the R&D Lab adapter, not registered yet")
-    hits = registry.get("EntityResolver").search(req.query, req.kind, req.limit)
+        hits = registry.get("ThemeSource").find(req.kind, req.query, req.limit)
+    else:
+        hits = registry.get("EntityResolver").search(req.query, req.kind, req.limit)
     exact = [h for h in hits if h.exact]
     if len(exact) == 1:
         return ResolveEntitiesResponse(status="exact", candidates=[_candidate(exact[0], req.kind)])
@@ -397,8 +398,6 @@ def _gather(
             snapshot_date=snapshot_date,
         )
     if tp:
-        if uuids is None:
-            raise SemanticQueryError("tp_* metrics need company_ids")
         facts += registry.get("TransitionSource").plan_metrics(uuids, tp)
     return facts
 
@@ -626,10 +625,19 @@ def _latest(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _R
     return res
 
 
-def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+def _weight_pct(holdings: list[HoldingRow], totals: dict[str, float]) -> float | None:
+    """The holdings' share of the market value of all holdings (`totals`: per portfolio, before filters) of the
+    portfolios that hold at least one of them, in percent (spec code-mode-eval D8); None when there are none or the
+    total is 0."""
+    total = sum(totals[p] for p in {h.portfolio_id for h in holdings})
+    return sum(h.market_value_eur for h in holdings) * 100 / total if holdings and total else None
+
+
+def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog, *,
+             totals: dict[str, float]) -> _Result:
     args = (metric, holdings, floor, principal, as_of, catalog)
     if agg == P.SUM and metric.field_id == "portfolio_weight_pct":
-        return _Result(100.0 if holdings else None)
+        return _Result(_weight_pct(holdings, totals))
     if agg == P.SUM:
         return _sum(*args)
     if agg == P.RATIO_OF_SUMS:
@@ -681,9 +689,12 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
-    holdings = source.holdings(pids, req.as_of)
-    holdings = [h for h in holdings if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
-    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog)
+    everything = source.holdings(pids, req.as_of)
+    totals: dict[str, float] = defaultdict(float)
+    for h in everything:
+        totals[h.portfolio_id] += h.market_value_eur
+    holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
+    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, totals=totals)
     groups = None
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
@@ -691,7 +702,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             by_key[h.dimensions.get(req.group_by) or "(unresolved)"].append(h)
         groups = []
         for key in sorted(by_key):
-            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog)
+            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog,
+                         totals=totals)
             groups.append(AggregateGroup(key=key, value=g.value,
                                          provenance=_envelope(g, by_key[key], req.trust_floor, req.as_of)))
     return AggregateHoldingsResponse(
@@ -777,7 +789,7 @@ class RelationEdge(BaseModel):
     hop: int
     source_kind: EntityKind
     source: str | None = Field(description="Canonical id (company UUID, value-chain node id); None when unmapped.")
-    source_key: str = Field(description="The key in the backing store (Neo4j issuer key, EXIOBASE node id).")
+    source_key: str = Field(description="The key in the backing store (company id, EXIOBASE node id).")
     target_kind: EntityKind
     target: str | None
     target_key: str
@@ -882,6 +894,15 @@ class IndirectExposure(BaseModel):
     downstream: float
 
 
+class ThemePathway(BaseModel):
+    """Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph."""
+
+    activity_id: str
+    node_id: str
+    distance: int | None = Field(description="Least weight to the theme node; None when the node cannot reach it.")
+    path: list[str] = Field(description="Edge ids from the activity node to the theme node; empty when distance is None.")
+
+
 class ThemeExposure(BaseModel):
     company_id: str | None = Field(description="Canonical company UUID; None when the run company does not bridge.")
     company_key: str = Field(description="The company's id in the theme run.")
@@ -893,6 +914,8 @@ class ThemeExposure(BaseModel):
     direct: float | None = Field(description="Layer 1: direct revenue share (percent).")
     supply_chain: float | None = Field(description="Layer 2: revenue from exposed customers via SUPPLIES_TO.")
     io_indirect: IndirectExposure | None = Field(description="Layer 3: input-output (Leontief/Ghosh) exposure.")
+    pathways: list[ThemePathway] = Field(
+        [], description="Approved theme-graph paths of the activities the run included; see provenance.warnings.")
 
 
 class QueryThemesResponse(BaseModel):
@@ -903,6 +926,13 @@ class QueryThemesResponse(BaseModel):
     notes: list[ThemeNoteSummary] = []
     exposures: list[ThemeExposure] = []
     provenance: ProvenanceEnvelope
+
+
+class QueryThemeGraphRequest(BaseModel):
+    taxonomy_id: str
+    version: int | None = Field(None, description="Taxonomy version; None is the highest ratified one with a graph.")
+    include_proposed: bool = Field(False, description="Also return proposed (not yet reviewed) nodes, edges and entries.")
+    as_of: date | None = Field(None, description="Keep items whose effective window contains this date; None is today.")
 
 
 def query_themes(req: QueryThemesRequest, source: Any) -> QueryThemesResponse:

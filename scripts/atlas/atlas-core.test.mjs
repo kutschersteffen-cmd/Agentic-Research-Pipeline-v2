@@ -73,7 +73,7 @@ test('github_url_none_for_concept', () => {
   assert.equal(githubUrl(undefined), null);
   assert.equal(githubUrl(null), null);
   assert.equal(githubUrl('backend/arp/grounding.py'),
-    'https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline/blob/main/backend/arp/grounding.py');
+    'https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline-v2/blob/main/backend/arp/grounding.py');
 });
 
 test('escapes_labels', () => {

@@ -22,12 +22,12 @@ test("a thread's title is the brief's first 60 characters", () => {
   assert.equal(threadTitle("short brief"), "short brief");
 });
 
-test("the Script tab numbers every line from 1 to the last (AC-29b)", () => {
-  const script = 'u = universe_build(taxonomy_id="t", source="s.csv")\n\ne = extraction(universe_run_id=u.run_id, schema_id="x")\n';
+test("the Steps tab numbers every line from 1 to the last (AC-29b)", () => {
+  const script = '{"steps": [\n\n{"id": "u", "kind": "universe_build", "args": {}}]}\n';
   assert.deepEqual(scriptLines(script), [
-    { n: 1, text: 'u = universe_build(taxonomy_id="t", source="s.csv")' },
+    { n: 1, text: '{"steps": [' },
     { n: 2, text: "" },
-    { n: 3, text: 'e = extraction(universe_run_id=u.run_id, schema_id="x")' },
+    { n: 3, text: '{"id": "u", "kind": "universe_build", "args": {}}]}' },
   ]);
   assert.deepEqual(scriptLines("one line"), [{ n: 1, text: "one line" }]);
 });

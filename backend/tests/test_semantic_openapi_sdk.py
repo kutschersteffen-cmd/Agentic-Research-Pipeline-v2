@@ -13,13 +13,15 @@ from pydantic import BaseModel
 from arp.api.routers import semantic
 from arp.platform.semantic import openapi_sdk
 
-NINE = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/describe-ontology",
+ELEVEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/describe-ontology",
         "/api/semantic/query/facts", "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
-        "/api/semantic/query/search-metrics", "/api/semantic/query/stewardship", "/api/semantic/query/themes",
+        "/api/semantic/query/search-metrics", "/api/semantic/query/search-sections", "/api/semantic/query/stewardship", "/api/semantic/query/theme-graph",
+        "/api/semantic/query/themes",
         "/api/semantic/query/traverse-relations"]
 PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "DescribeOntology", "query_facts": "QueryFacts",
-         "query_operations": "QueryOperations", "query_stewardship": "QueryStewardship", "query_themes": "QueryThemes",
-         "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics",
+         "query_operations": "QueryOperations", "query_stewardship": "QueryStewardship", "query_theme_graph": "QueryThemeGraph",
+         "query_themes": "QueryThemes",
+         "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics", "search_sections": "SearchSections",
          "traverse_relations": "TraverseRelations"}
 
 
@@ -39,43 +41,24 @@ def _app() -> FastAPI:
     return app
 
 
-def test_artifacts_cover_exactly_the_nine_agent_semantic_routes():  # AC-28
+def test_artifacts_cover_exactly_the_eleven_agent_semantic_routes():  # AC-28, AC-19
     out = openapi_sdk.build_artifacts(_app().openapi())
-    assert set(out) == {"allowed_paths", "declarations", "am_sdk"}
-    assert out["allowed_paths"] == NINE
-    for op, model in PAIRS.items():
-        assert f"  {op}(args: {model}Request): Promise<{model}Response>;" in out["declarations"]
-    assert "/api/x" not in out["allowed_paths"] and "x_op" not in out["declarations"]
-    assert "/api/x" not in out["declarations"]
-
-
-def test_declarations_declare_every_referenced_type_with_its_docs():
-    text = openapi_sdk.build_artifacts(_app().openapi())["declarations"]
-    for model in PAIRS.values():
-        assert f"type {model}Request = " in text and f"type {model}Response = " in text
-    assert "type ProvenanceEnvelope = {" in text  # reached through the responses
-    assert '/** (default: "accepted") */' in text or '(default: "accepted")' in text  # trust_floor default
+    assert set(out) == {"allowed_paths", "am_sdk"}
+    assert out["allowed_paths"] == ELEVEN
+    assert "/api/x" not in out["allowed_paths"] and "x_op" not in out["am_sdk"]
 
 
 def test_the_app_registers_its_schema_and_the_catalog_matches_it():
     from arp.api.main import app
-    from arp.orchestration.capabilities import CATALOG
+    from arp.platform.agent.catalog import catalog
 
     openapi_sdk.register_openapi(app.openapi)
     ops = [o["operation_id"] for o in openapi_sdk.operations(app.openapi())]
-    assert ops == sorted(c.id for c in CATALOG if c.lane == "sandbox")
-    assert openapi_sdk.artifacts()["allowed_paths"] == NINE
+    assert ops == sorted(c.id for c in catalog() if c.lane == "sandbox")
+    assert openapi_sdk.artifacts()["allowed_paths"] == ELEVEN
 
 
-def test_ts_type_names_refs_and_records():
-    refs: list[str] = []
-    assert openapi_sdk.ts_type({"$ref": "#/components/schemas/Foo"}, refs) == "Foo"
-    assert refs == ["Foo"]
-    assert openapi_sdk.ts_type({"type": "object", "additionalProperties": {"type": "integer"}}) == "Record<string, number>"
-    assert openapi_sdk.ts_type({"type": ["string", "null"]}) == "string | null"
-
-
-def test_am_sdk_has_the_same_nine_operations_and_compiles(tmp_path):  # hardened-execution-sandbox AC-4
+def test_am_sdk_has_the_same_eleven_operations_and_compiles(tmp_path):  # hardened-execution-sandbox AC-4
     out = openapi_sdk.build_artifacts(_app().openapi())
     path = tmp_path / "am_sdk.py"
     path.write_text(out["am_sdk"])

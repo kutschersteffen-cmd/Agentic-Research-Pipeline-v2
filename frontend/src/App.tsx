@@ -13,9 +13,9 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
-import { AppTopbar } from "./components/AppTopbar";
-import { WorkspaceRow } from "./components/WorkspaceRow";
-import type { ReviewableRunKind } from "./types";
+import { AppSidebar } from "./components/AppSidebar";
+import { ARGUS_SCREENS } from "./lib/sidebar";
+import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
 import { api } from "./api/client";
 import { listAllRuns } from "./lib/poll";
@@ -40,10 +40,11 @@ import {
   EmergingThemesDetector,
   TaxonomyLibrary,
   ThemeBuilder,
+  ThemeGraph,
   ThemeDossiers,
   ValueChainExplorer,
 } from "./features/rd_lab";
-import { Company, DataLibrary, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
+import { Company, CompanyLedger, DataLibrary, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -180,12 +181,14 @@ function App() {
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
   }, [route, queryClient]);
 
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
       void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
     };
     window.addEventListener("arp:decided", onDecided);
     return () => window.removeEventListener("arp:decided", onDecided);
@@ -245,8 +248,8 @@ function App() {
 
   // A hand-over opens step 1 of a new Argus flow with the companies listed; the Transition Plan one also picks that template.
   // One hand-over at a time: a double click on "Argus →" must not start two flows.
-  const sendToArgus = useRef(singleFlight((to: "argus" | "transitionPlan", path: string) =>
-    openNewFlow({ universePath: path, preset: to === "transitionPlan" ? "transition_plan" : null }))).current;
+  const sendToArgus = useRef(singleFlight((to: "argus" | "transitionPlan", path: string, schema?: SchemaRef) =>
+    openNewFlow({ universePath: path, schema, preset: to === "transitionPlan" ? "transition_plan" : null }))).current;
 
   function sendToTheme(taxonomyId: string) {
     setPendingTaxonomyId(taxonomyId);
@@ -258,7 +261,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell app-shell-start">
+    <div className="app-shell app-shell-linear">
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -272,16 +275,7 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <AppTopbar
-        active={active}
-        canAsk={canAsk}
-        waiting={waiting}
-        onSearch={() => setPaletteOpen(true)}
-      />
-      {/* A company page belongs to Plan Analysis in the workspace row. */}
-      <WorkspaceRow hash={location.pathname.startsWith("/transition/company/") ? "#/transition/plans" : `#${location.pathname}`} />
-      {/* the Research Desk is an R&D Lab screen, and still a tab of the Argus row */}
-      {location.pathname.startsWith("/argus/desk") && <WorkspaceRow argus hash={`#${location.pathname}`} />}
+      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} />
       {paletteOpen && (
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
@@ -307,7 +301,10 @@ function App() {
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
-        {active === "argus" && route.params[0] !== "new" && route.params[0] !== "desk" && route.params[0] !== "ledger" && route.params[0] !== "settings" && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
+        {/* Monitor, Inspector and Review keep their sidebar links until their own screens land: they open the screens that do the job now. */}
+        {active === "argus" && (route.params[0] === "monitor" || route.params[0] === "inspector") && <RunHistory onOpenReview={openReview} focusRunId={route.params[1] ?? null} />}
+        {active === "argus" && route.params[0] === "review" && <ReviewQueue key={route.params[1] ?? "review"} pendingReview={route.params[1] ? { kind: "extraction", runId: route.params[1] } : null} waiting={waiting} />}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
@@ -315,16 +312,17 @@ function App() {
         {active === "issues" && <Issues />}
         {active === "smartSearch" && <SmartSearch />}
         {active === "outputs" && <Outputs />}
-        {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path) => sendToArgus("argus", path)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
+        {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
-        {active === "taxonomy" && route.params[0] !== "authority" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} />}
+        {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
+        {active === "taxonomy" && route.params[0] !== "authority" && route.params[0] !== "graph" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} catalog={route.params[0] === "catalog"} openId={route.params[0] === "open" ? route.params[1] ?? null : null} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
         {active === "designStrategy" && <DesignStrategy canAsk={canAsk} />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
-        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={sendToArgus} />}
+        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "review" && <ReviewQueue key={pendingReview ? `${pendingReview.kind}/${pendingReview.runId}` : "review"} pendingReview={pendingReview} waiting={waiting} />}
         {active === "history" && <RunHistory onOpenReview={openReview} focusRunId={route.params[0] ?? null} />}
         {active === "agent" && (
@@ -342,7 +340,7 @@ function App() {
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
-        {active === "companies" && <Company companyRef={route.params[0]} />}
+        {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>

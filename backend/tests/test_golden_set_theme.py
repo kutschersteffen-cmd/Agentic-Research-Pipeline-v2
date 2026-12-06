@@ -13,6 +13,8 @@ from arp.cli import app
 from arp.config import get_settings
 from arp.storage.taxonomy_store import TaxonomyStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 EXPOSURE = Path(__file__).parent / "golden" / "exposure"
 TAX = json.loads((EXPOSURE / "electrolyser_makers/taxonomies/tax_electrolyser_makers/v1.json").read_text())
 CASES = [  # case, label, document text, adjudicator (verdict, confidence, quote) or None
@@ -93,7 +95,7 @@ def test_fixture_set_scores_tune_split(env):
     assert r.exit_code == 0, r.output
     assert """split: tune
 companies: 7 (core 2, peripheral 2, not 3)
-not assessed: 1
+not assessed: 2
 put in: 3
 precision: 0.667
 recall core: 0.500

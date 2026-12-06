@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
 import { PinnedAsk } from "../components/PinnedAsk";
-import { cellText, changeText, ledgerCsv, ledgerHref, ledgerYears, metaLine, series } from "../lib/argusLedger";
+import { cellText, changeText, issuerRef, ledgerCsv, ledgerHref, ledgerYears, metaLine, series, verdictHref } from "../lib/argusLedger";
 import { flowReviewHref } from "../lib/argusFlow";
 import { useMe } from "../lib/reviewer";
 import { openNewFlow } from "./ArgusStart";
-import type { Ledger, LedgerCompany } from "../types";
+import type { CompanyRating, Ledger, LedgerCompany } from "../types";
 
 const MIN_LETTERS = 2;
 
@@ -100,6 +100,47 @@ function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: strin
             </tbody>
           </table>
         </div>
+      )}
+    </section>
+  );
+}
+
+/** The latest ratified version of every rating that covers this company, each linking to its verdict. */
+function LedgerRatings({ ledger }: { ledger: Ledger }) {
+  const [ratings, setRatings] = useState<CompanyRating[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const ref = issuerRef(ledger);
+
+  useEffect(() => {
+    let live = true;
+    setRatings(null);
+    setError(null);
+    api.getRatingsByCompany(ref).then(
+      (r) => { if (live) setRatings(r); },
+      (err) => { if (live) setError(errorDetail(err as Error)); },
+    );
+    return () => { live = false; };
+  }, [ref]);
+
+  return (
+    <section className="card argus-ledger-ratings" aria-labelledby="ledger-ratings">
+      <h2 id="ledger-ratings">Ratings</h2>
+      {error && <p className="error-text" role="alert">The ratings could not be loaded: {error}.</p>}
+      {!error && !ratings && <p className="muted" role="status">Loading…</p>}
+      {ratings && ratings.length === 0 && <p className="muted">No ratified rating covers this company yet.</p>}
+      {ratings && ratings.length > 0 && (
+        <ul>
+          {ratings.map((r) => (
+            <li key={r.rating_id}>
+              <a href={verdictHref(r, ref)} aria-label={`${r.name} v${r.version}, letter ${r.letter}, score ${r.score}`}>
+                <b className="argus-ledger-letter" aria-hidden="true">{r.letter}</b>
+                <span className="argus-ledger-rating-name">{r.name} <span className="muted mono">v{r.version}</span></span>
+                <span className="mono">{r.score}</span>
+                {r.provisional && <span className="muted mono">provisional</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -199,8 +240,9 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
           <LedgerTable ledger={ledger} picked={picked} onPick={setPicked} />
           <div className="argus-ledger-side">
             <LedgerChart ledger={ledger} field={chartField} />
+            <LedgerRatings ledger={ledger} />
             <LedgerRuns ledger={ledger} />
-            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} />
+            <PinnedAsk about={ledger.name} canAsk={!!me && me.role !== "viewer"} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} context={{ workspace: "argus", company_id: companyId }} />
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -158,15 +159,16 @@ async def test_full_scan_without_fetch_reads_the_window_up_to_the_cap(tmp_path, 
 def test_post_run_without_fetch_calls_no_source(pg, store, monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
-    from arp.api.deps import get_llm_client, get_signal_store, get_xbrl_source
+    from arp.api.deps import get_llm_client, get_xbrl_source
     from arp.api.main import app
     from arp.api.routers import emerging_themes as router
+    from arp.runtime.schedulers import get_signal_store
 
     monkeypatch.setenv("ARP_EMERGING_THEMES_STATE_DIR", str(tmp_path / "et"))
     source = _Source([item("x", "X", "x")])
     tasks = []
     monkeypatch.setattr(router, "default_sources", lambda settings: [source])
-    monkeypatch.setattr(router, "keep_task", tasks.append)
+    monkeypatch.setattr(router, "get_job_launcher", lambda: SimpleNamespace(launch=lambda _id, job, **_: tasks.append(job())))
     app.dependency_overrides.update({get_signal_store: lambda: store, get_llm_client: lambda: None, get_xbrl_source: lambda: None})
     try:
         r = TestClient(app).post("/api/emerging-themes/runs", json={"companies": [{"company_id": "a", "name": "A"}], "fetch": False})

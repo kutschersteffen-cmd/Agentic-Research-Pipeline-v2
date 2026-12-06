@@ -1,9 +1,11 @@
 """Exploration golden set (spec agent-panel-code-mode AC-51): real-model code for each question, run in the real
-`sandbox/` service; a case passes when the run is `done` and called every expected capability at least once."""
+`sandbox/` service; a case passes when the run is `done`, called every expected capability at least once and, when
+the case has `expect`, its result holds the expected numbers and texts (spec code-mode-eval)."""
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -22,7 +24,8 @@ from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient
 
 SANDBOX_DIR = Path(__file__).resolve().parents[3] / "sandbox"
-PRINCIPAL = Principal(user_id="golden", name="golden", role="analyst")
+PRINCIPAL = Principal(user_id="golden", name="golden", role="analyst", roles=["holdings_reader"])
+_NUMBER = re.compile(r"(?<!\d)-?\d+(?:\.\d+)?")
 
 
 def load_cases(path: Path) -> list[dict]:
@@ -39,7 +42,40 @@ async def run_case(settings: Settings, llm: LLMClient, case: dict) -> str | None
         return f"{run['status']}: {run['error']}"
     called = {c["capability_id"] for c in run["tool_calls"]}
     missing = [c for c in case["expected_capabilities"] if c not in called]
-    return f"did not call {', '.join(missing)}" if missing else None
+    if missing:
+        return f"did not call {', '.join(missing)}"
+    return check_result(run["result"], case.get("expect") or {})
+
+
+def _numbers(value) -> list[float]:
+    """Every number in the result, including those written inside strings ("38.2%", "1,234.5")."""
+    if isinstance(value, bool) or value is None:
+        return []
+    if isinstance(value, int | float):
+        return [float(value)]
+    if isinstance(value, str):
+        return [float(n) for n in _NUMBER.findall(re.sub(r"(?<=\d),(?=\d{3}\b)", "", value))]
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return [n for v in items for n in _numbers(v)]
+
+
+def check_result(result, expect: dict) -> str | None:
+    """None when the result holds every expected number (within `tol`, default 0.5 % or 0.05), every text (a list
+    means any one of them; case ignored) and the `order` texts in that order of first appearance; else what is missing."""
+    found = _numbers(result)
+    text = json.dumps(result, ensure_ascii=False, default=str).casefold()
+    for want in expect.get("numbers", []):
+        value, tol = (want["value"], want["tol"]) if isinstance(want, dict) else (want, max(abs(want) * 0.005, 0.05))
+        if not any(abs(n - value) <= tol for n in found):
+            return f"result lacks the number {value}"
+    for want in expect.get("texts", []):
+        options = want if isinstance(want, list) else [want]
+        if not any(o.casefold() in text for o in options):
+            return f"result lacks the text {' or '.join(options)}"
+    positions = [text.find(t.casefold()) for t in expect.get("order", [])]
+    if -1 in positions or positions != sorted(positions):
+        return f"result does not list {', '.join(expect['order'])} in that order"
+    return None
 
 
 def _answers(url: str) -> bool:
@@ -95,19 +131,16 @@ def sandbox_service(settings: Settings, api_origin: str) -> Iterator[None]:
     if _answers(settings.sandbox_url):
         yield
         return
-    npm = shutil.which("npm")
-    if npm is None:
-        raise RuntimeError(f"nothing answers at {settings.sandbox_url} and npm is not installed to start sandbox/")
+    if shutil.which("node") is None:
+        raise RuntimeError(f"nothing answers at {settings.sandbox_url} and node is not installed to start sandbox/")
     port = urlparse(settings.sandbox_url).port or 8790
-    # An empty environment apart from PATH and HOME, as e2e_stack.sh starts it, so no secret reaches the install,
-    # the build (npm lifecycle scripts) or the service.
+    # An empty environment apart from PATH and HOME, as e2e_stack.sh starts it, so no secret reaches the Pyodide
+    # download or the service. The node backend, because the golden job has Node and no Deno.
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "ARP_API_URL": api_origin,
-           "ARP_SANDBOX_PORT": str(port)}
+           "ARP_SANDBOX_PORT": str(port), "ARP_SANDBOX_BACKEND": "node"}
     if settings.sandbox_shared_secret:  # the same secret the API sends as X-Sandbox-Secret
         env["ARP_SANDBOX_SHARED_SECRET"] = settings.sandbox_shared_secret
-    if not (SANDBOX_DIR / "node_modules").is_dir():
-        subprocess.run([npm, "ci", "--no-audit", "--no-fund"], cwd=SANDBOX_DIR, env=env, check=True, capture_output=True)
-    subprocess.run([npm, "run", "build"], cwd=SANDBOX_DIR, env=env, check=True, capture_output=True)
+    subprocess.run(["node", "fetch_pyodide.mjs"], cwd=SANDBOX_DIR / "py", env=env, check=True, capture_output=True)
     proc = subprocess.Popen(["node", "server.mjs"], cwd=SANDBOX_DIR, env=env, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL)
     try:

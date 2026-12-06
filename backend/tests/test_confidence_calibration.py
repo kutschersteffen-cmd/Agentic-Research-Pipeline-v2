@@ -16,6 +16,8 @@ from arp.research.match_graph import match_company_activity
 from arp.schemas.common import CompanyRef, SourceDocument
 from arp.schemas.thematic import ActivityDefinition
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 AC5 = [{"low": 0.9, "high": 1.0, "calls": 2, "correct": 2, "rate": 1.0},
        {"low": 0.7, "high": 0.9, "calls": 1, "correct": 1, "rate": 1.0},
        {"low": 0.5, "high": 0.7, "calls": 2, "correct": 0, "rate": 0.0},
@@ -115,7 +117,7 @@ def test_no_calibration_file_keeps_raw_routing(tmp_path, monkeypatch):
 
 def test_no_evidence_match_has_no_calibrated_confidence(tmp_path, monkeypatch, ac20_file):
     match = _match(tmp_path, monkeypatch, ac20_file, text="We make cement.")
-    assert (match.verdict, match.confidence, match.calibrated_confidence) == ("exclude", 1.0, None)
+    assert (match.verdict, match.confidence, match.calibrated_confidence) == ("uncertain", 0.0, None)
 
 
 def test_unreadable_calibration_file_warns(tmp_path, monkeypatch, caplog):

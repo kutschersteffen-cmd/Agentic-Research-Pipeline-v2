@@ -52,33 +52,76 @@ def _settings(**kw) -> Settings:
 
 
 def test_ontology_route_lists_kinds_relations_and_tiers(client, tmp_path):  # AC-1
-    app.dependency_overrides[settings_dep] = lambda: _settings(neo4j_uri="bolt://localhost:7687", value_chain_dir=None)
+    app.dependency_overrides[settings_dep] = lambda: _settings(value_chain_dir=None)
     resp = client.get("/api/semantic/ontology")
     assert resp.status_code == 200
     body = resp.json()
-    assert len(body["entity_kinds"]) == 17 and "Sector" in {e["kind"] for e in body["entity_kinds"]}
-    assert len(body["relation_kinds"]) == 14
+    assert len(body["entity_kinds"]) == 22 and "Sector" in {e["kind"] for e in body["entity_kinds"]}
+    assert len(body["relation_kinds"]) == 41  # 16 original + 25 theme graph pairs
     assert body["trust_tiers"] == TIERS
-    rel = {r["kind"]: r for r in body["relation_kinds"]}
+    rel = {r["kind"]: r for r in body["relation_kinds"] if r["store"] != "theme_graph_edges"}
     assert rel["SUPPLIES_TO"]["available"] is True
     assert rel["FLOWS_TO"]["available"] is False and rel["FLOWS_TO"]["unavailable_reason"] == "value_chain_not_built"
     assert all(r["available"] for k, r in rel.items() if k not in ("SUPPLIES_TO", "FLOWS_TO"))
     assert "artifact_kinds" not in body and "gate_kinds" not in body
 
 
-def test_ontology_optional_relations_follow_configuration(client, tmp_path):
+def test_ontology_supplies_to_is_available_and_flows_to_follows_configuration(client, tmp_path):  # AC-26
     (tmp_path / "manifest.json").write_text("{}")
     app.dependency_overrides[settings_dep] = lambda: _settings(neo4j_uri=None, value_chain_dir=tmp_path)
-    rel = {r["kind"]: r for r in client.get("/api/semantic/ontology").json()["relation_kinds"]}
-    assert rel["SUPPLIES_TO"] == {**rel["SUPPLIES_TO"], "available": False, "unavailable_reason": "neo4j_not_configured"}
+    relations = client.get("/api/semantic/ontology").json()["relation_kinds"]
+    rel = {r["kind"]: r for r in relations if r["store"] != "theme_graph_edges"}
+    assert rel["SUPPLIES_TO"]["available"] is True and rel["SUPPLIES_TO"]["unavailable_reason"] is None
     assert rel["FLOWS_TO"]["available"] is True and rel["FLOWS_TO"]["unavailable_reason"] is None
 
 
 def test_compact_skeleton_names_every_kind():
-    spec = build_ontology(neo4j_configured=False, value_chain_built=False)
+    spec = build_ontology(value_chain_built=False)
     text = compact_skeleton()
     assert all(str(e.kind) in text for e in spec.entity_kinds)
-    assert all(str(r.kind) in text for r in spec.relation_kinds)
+    assert all(str(r.kind) in text for r in spec.relation_kinds if r.unavailable_reason != "not_in_v1")
+
+
+def _ontology(client) -> dict:
+    return client.post("/api/semantic/query/describe-ontology", json={}).json()
+
+
+def test_theme_graph_vocabulary_is_in_the_ontology(client):  # AC-1
+    kinds = {e["kind"]: e for e in _ontology(client)["ontology"]["entity_kinds"]}
+    for kind in ("Theme", "SubTheme", "ProductTechnology", "InputMaterial", "Application"):
+        assert kinds[kind]["store"] == "theme_graph_nodes"
+
+
+def test_theme_graph_relations_split_by_v1(client):  # AC-2
+    edges = [r for r in _ontology(client)["ontology"]["relation_kinds"] if r["store"] == "theme_graph_edges"]
+    assert len(edges) == 25
+    assert sum(r["available"] for r in edges) == 22
+    off = [r for r in edges if not r["available"]]
+    assert {r["kind"] for r in off} == {"REDUCES_NEED_FOR", "THREATENED_BY", "DEPENDS_ON"}
+    assert {r["unavailable_reason"] for r in off} == {"not_in_v1"}
+
+
+def test_component_of_points_part_to_whole_and_dropped_relations_are_absent(client):  # AC-3
+    relations = _ontology(client)["ontology"]["relation_kinds"]
+    component = [r for r in relations if r["kind"] == "COMPONENT_OF"]
+    assert len(component) == 1
+    assert (component[0]["from_kind"], component[0]["to_kind"], component[0]["family"]) == (
+        "ProductTechnology", "ProductTechnology", "physical")
+    assert not {"SELLS_TO", "PROCESSED_FROM"} & {r["kind"] for r in relations}
+
+
+def test_skeleton_lists_v1_pairs_only(client):  # AC-4
+    skeleton = _ontology(client)["skeleton"]
+    assert "ProductTechnology-[COMPONENT_OF]->ProductTechnology" in skeleton
+    assert "DEPENDS_ON" not in skeleton
+
+
+def test_existing_relations_keep_their_entries(client):  # AC-5, AC-47
+    old = {r["kind"]: r for r in _ontology(client)["ontology"]["relation_kinds"] if r["store"] != "theme_graph_edges"}
+    assert len(old) == 16 and all(r["family"] is None for r in old.values())
+    assert old["SUPPLIES_TO"]["optional"] is True
+    assert old["HELD_IN"]["attributes"] == ["as_of_date", "weight", "market_value_eur"]
+    assert old["EXPOSED_TO_THEME"]["store"] == "derived: theme run include verdicts + theme_graph_edges"
 
 
 # --- trust -----------------------------------------------------------------------------------------------------

@@ -16,25 +16,24 @@ PANEL_PAGES = [
     ("/#/designStrategy", "Ask about Build a thematic universe", ["Which step is waiting on me?", "Which themes have a universe?"]),
 ]
 HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy", "/#/designStrategy", "/#/valueChain"]
-ROW = "R&D Lab screens"
+SIDEBAR = "Main"  # the Linear sidebar replaced the workspace row and its More menu (spec app-layout-linear)
 
 
-def test_row_and_more(page):  # noqa: F811  AC-1, AC-2
+def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: every R&D Lab screen is a sidebar link, in order
     _open(page, "/#/rdLab")
-    row = page.get_by_role("navigation", name=ROW)
-    assert row.locator("> a").all_inner_texts() == ["Overview", "Theme Radar", "Theme Builder", "Research Desk", "Taxonomies"]
-    row.get_by_role("button", name="More").click()
-    assert row.locator(".ws-row-more-pop a").all_inner_texts() == ["Themes", "Build a thematic universe", "Value Chain Explorer"]
+    got = page.get_by_role("navigation", name=SIDEBAR).get_by_role("link").all_inner_texts()
+    screens = ["Overview", "Theme Radar", "Taxonomies", "Theme Builder", "Themes", "Build a thematic universe", "Research Desk", "Value Chain Explorer"]
+    assert [t for t in got if t in screens] == screens
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
     _open(page, "/#/emergingThemes")
-    row = page.get_by_role("navigation", name=ROW)
-    assert row.locator("a[aria-current=page]").all_inner_texts() == ["Theme Radar"]
+    nav = page.get_by_role("navigation", name=SIDEBAR)
+    assert nav.locator("a[aria-current=page]").all_inner_texts() == ["Theme Radar"]
     assert page.locator("main h1").first.inner_text() == "Theme Radar"
     _open(page, "/#/themes")
     expect(page.locator("main h1").first).to_have_text("Theme dossiers")  # a hash-only goto does not reload: wait for the new page
-    assert row.get_by_role("button", name="More").get_attribute("aria-current") == "page"
+    assert nav.locator("a[aria-current=page]").all_inner_texts() == ["Themes"]
     for path in ("/#/themes", "/#/emergingThemes"):
         _open(page, path)
         assert page.get_by_role("navigation", name="Themes", exact=True).count() == 0

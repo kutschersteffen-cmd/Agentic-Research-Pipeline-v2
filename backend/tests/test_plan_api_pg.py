@@ -14,8 +14,9 @@ from arp.api.routers import plans
 from arp.cli import plan as plan_cli
 from arp.orchestration import plan_worker
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, ref, step, universe
 
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="u.csv")\ne = extraction(universe_run_id=u.run_id, schema_id="s")\n'
+SCRIPT = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="s"))
 
 
 @pytest.fixture
@@ -39,7 +40,7 @@ def client(store, gate, monkeypatch):
             return {"id": "e_1", "run_id": "r_1", "companies": []}
         return {"universe_build": universe_build, "extraction": extraction}
 
-    monkeypatch.setattr(plans, "build_runtime", lambda settings: (steps(), lambda c: True))
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (steps(), lambda c: True))
     monkeypatch.setattr(plan_cli, "_runtime", lambda: (steps(), lambda c: True))
     app = FastAPI()
     app.include_router(plans.router)
@@ -52,7 +53,7 @@ def client(store, gate, monkeypatch):
 
 def _scan(store):
     """The plan worker's scan, in the background: the stub extraction waits for `gate`."""
-    steps, reviewed = plans.build_runtime(None)
+    steps, reviewed = plan_worker.build_runtime(None)
     threading.Thread(target=plan_worker.scan, args=(store, steps, reviewed), daemon=True).start()
 
 
@@ -88,7 +89,8 @@ def test_edit_resets_approval(client, store, tmp_path, monkeypatch):  # AC-15, A
     get_settings.cache_clear()
     plan_id = store.create("b", SCRIPT)
     client.post(f"/api/plans/{plan_id}/approve")
-    edited = SCRIPT + 'universe_build(taxonomy_id="t2", source="u.csv")\n'
+    edited = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="s"),
+                  universe("u2", taxonomy_id="t2"))
     client.put(f"/api/plans/{plan_id}", json={"script": edited})
     body = client.get(f"/api/plans/{plan_id}").json()
     assert body["status"] == "draft"
@@ -100,7 +102,7 @@ def test_rejected_edit_is_422(client, store):
     plan_id = store.create("b", SCRIPT)
     res = client.put(f"/api/plans/{plan_id}", json={"script": "import os\n"})
     assert res.status_code == 422
-    assert "line 1: import not allowed" in res.json()["detail"]
+    assert "plan is not valid JSON" in res.json()["detail"]
 
 
 def test_run_then_second_run_refused_then_cancel(client, store, gate):  # AC-30, then cancel via API
@@ -177,7 +179,7 @@ def test_failed_worker_is_logged(caplog):  # mutation gap: a worker failure must
     async def go():
         task = asyncio.ensure_future(boom())
         await asyncio.gather(task, return_exceptions=True)
-        plans._done(task)
+        plan_worker._done(task)
 
     asyncio.run(go())
     assert "plan worker failed" in caplog.text

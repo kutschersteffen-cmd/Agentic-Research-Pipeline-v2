@@ -79,6 +79,12 @@ class Settings(BaseSettings):
         "Adjudicator debate's differing prompts don't fix, because the underlying weights are identical. "
         "Set equal to llm_model to opt back into the old single-model behavior.",
     )
+    adjudicator_model: str | None = Field(
+        default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
+    )
+    vision_model: str | None = Field(
+        default=None, description="Model for the page-image check of a not-grounded value; unset: the verifier's model.",
+    )
     gemini_fallback_model: str = Field(
         default="gemini-3.8-flash",
         description="Gemini model that replaces a Claude model built by build_llm_client when there is no Anthropic key "
@@ -310,6 +316,11 @@ class Settings(BaseSettings):
         default=None, description="Absolute path to the arp-client service-account JSON key."
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
+    evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
+        default="lean",
+        description="Stages of the evidence service (arp/retrieval/evidence.py): fulltext = section map + Postgres "
+        "full-text; lean = plus MiniLM vectors fused with it (no PyTorch); rerank = plus the BGE reranker.",
+    )
     evidence_gate_enabled: bool = Field(
         default=False,
         description="Evidence gate (arp/extraction/evidence_gate.py): a cheap model drops retrieved passages that cannot "
@@ -350,10 +361,10 @@ class Settings(BaseSettings):
     )
     review_analytics_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".review_analytics_state")
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
+    schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
-    sandbox_token_seconds: float = Field(default=60.0, gt=0, le=120, description="Lifetime of an exploration's tool token; at most 120 s.")
-    sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of a Python (Tier B) exploration's tool token, longer than its 60 s run; at most 120 s.")
+    sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of an exploration's tool token, longer than its 60 s run; at most 120 s.")
     exploration_max_cost_usd: float = Field(
         default=0.50, gt=0, description="Model cost cap of one multi-turn exploration (ARP_EXPLORATION_MAX_COST_USD); "
         "a turn that would pass it is recorded as stopped and not run.")
@@ -608,11 +619,6 @@ class Settings(BaseSettings):
         "system of record (companies, runs, review, facts, documents, embeddings, holdings), so the app and CLI "
         "refuse to start without it. Create or upgrade the schema with `arp db init-postgres`.",
     )
-    # Neo4j company graph (arp/company_graph.py): supply edges for theme exposure layers.
-    # Optional: unset (or empty), only the layers and `arp theme edges import` report it.
-    neo4j_uri: str | None = Field(default=None, description="Bolt URI, e.g. bolt://localhost:7687.")
-    neo4j_user: str = Field(default="neo4j")
-    neo4j_password: str | None = Field(default=None)
     postgres_pool_size: int = Field(
         default=10,
         description="Connections each process keeps pooled: a batch writes up to max_concurrent_llm_calls (8) "
@@ -636,6 +642,11 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    trace_retention_days: int = Field(
+        default=365, ge=0,
+        description="Model calls of extraction runs (prompts, answers, chunks) older than this are deleted nightly by the "
+        "worker; 0 keeps them forever.",
     )
 
     @field_validator("model_device", mode="before")

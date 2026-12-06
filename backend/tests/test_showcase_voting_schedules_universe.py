@@ -12,7 +12,9 @@ from fastapi.testclient import TestClient
 from arp.api import deps
 from arp.api.routers import calibration, taxonomy_researcher, universe
 from arp.config import Settings
+from arp.runtime import schedulers
 from arp.schemas.calibration import CalibrationScheduleConfig
+from tests.schedule_store import FakeScheduleStore
 from tests.test_interval_scheduler import _Scheduler, _settings
 
 # --- G13: schedule interval of at least 1 hour (AC-156..161, 172) ---
@@ -23,9 +25,10 @@ def _schedule_client(tmp_path) -> TestClient:
     app = FastAPI()
     app.include_router(calibration.router)
     app.include_router(taxonomy_researcher.router)
-    app.dependency_overrides[deps.get_calibration_scheduler] = lambda: _Scheduler(settings)
-    tax = taxonomy_researcher.TaxonomyResearcherScheduler(settings, None, None, lambda: None, None)
-    app.dependency_overrides[deps.get_taxonomy_researcher_scheduler] = lambda: tax
+    cal = _Scheduler(settings)
+    app.dependency_overrides[schedulers.get_calibration_scheduler] = lambda: cal
+    tax = taxonomy_researcher.TaxonomyResearcherScheduler(settings, None, None, lambda: None, None, config_store=FakeScheduleStore())
+    app.dependency_overrides[schedulers.get_taxonomy_researcher_scheduler] = lambda: tax
     return TestClient(app)
 
 
@@ -53,10 +56,10 @@ def test_stored_zero_interval_loads_and_runs_hourly(tmp_path, monkeypatch):  # A
     s = _Scheduler(_settings(tmp_path))
     app = FastAPI()
     app.include_router(calibration.router)
-    app.dependency_overrides[deps.get_calibration_scheduler] = lambda: s
+    app.dependency_overrides[schedulers.get_calibration_scheduler] = lambda: s
     res = TestClient(app).get("/api/calibration/schedule")
     assert (res.status_code, res.json()["interval_hours"]) == (200, 0)
-    assert json.loads((tmp_path / "schedule.json").read_text())["interval_hours"] == 0
+    assert s._store.rows["calibration-agent-schedule"][0]["interval_hours"] == 0
 
     sleeps, runs = [], []
     real_sleep = asyncio.sleep
@@ -75,7 +78,7 @@ def test_stored_zero_interval_loads_and_runs_hourly(tmp_path, monkeypatch):  # A
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(s._tick(s._interval(s.load_config())))
     assert sleeps[1] >= 3600  # no second run within an hour of the first
-    assert CalibrationScheduleConfig.model_validate_json((tmp_path / "schedule.json").read_text()).interval_hours == 0
+    assert CalibrationScheduleConfig.model_validate(s._store.rows["calibration-agent-schedule"][0]).interval_hours == 0
 
 
 # --- G13: universe upload errors (AC-165..168) ---

@@ -35,8 +35,8 @@ class ResearchPlan(Base):
 
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     brief: Mapped[str] = mapped_column(Text)
-    script: Mapped[str] = mapped_column(Text)
-    dry_run: Mapped[list] = mapped_column(JSONB)  # [{seq, kind, params, depends_on}]
+    script: Mapped[str] = mapped_column(Text)  # the plan JSON {"steps": [...]}; older rows hold a Python script
+    dry_run: Mapped[list] = mapped_column(JSONB)  # [{seq, id, kind, params, depends_on}]
     status: Mapped[str] = mapped_column(Text)  # draft|approved|running|awaiting_review|done|failed|cancelled
     approved_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -45,7 +45,7 @@ class ResearchPlan(Base):
     # Re-planning: rows created before these columns existed read NULL, which PlanStore reads as 1 and [].
     version: Mapped[int | None] = mapped_column(Integer, nullable=True, default=1)
     previous_scripts: Mapped[list | None] = mapped_column(JSONB, nullable=True, default=list)  # [{version, script,
-    # error, replanned_at, replanned_by}]
+    # error, kept, replanned_at, replanned_by}]
     # Set on a plan instantiated from a saved template.
     template_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     template_version: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -26,7 +26,7 @@ after(() => proc.kill());
 
 const post = (path, headers) => fetch(`http://127.0.0.1:${PORT}${path}`, {
   method: "POST", headers: { "content-type": "application/json", ...headers },
-  body: JSON.stringify({ code: "return 1", token: "t", capabilities: [] }),
+  body: JSON.stringify({ code: "RESULT = 1", tier: "js", token: "t", capabilities: [] }),
 });
 
 test("/execute needs the shared secret", async () => {
@@ -34,7 +34,7 @@ test("/execute needs the shared secret", async () => {
   assert.equal((await post("/execute", { "x-sandbox-secret": "wrong" })).status, 401);
   const ok = await post("/execute", { "x-sandbox-secret": "s3" });
   assert.equal(ok.status, 200);
-  assert.deepEqual(await ok.json(), { status: "done", result: 1, error: null });
+  assert.deepEqual(await ok.json(), { status: "failed", result: null, error: 'tier must be "python"' }); // past the secret
 });
 
 test("/check needs it too; /health does not", async () => {

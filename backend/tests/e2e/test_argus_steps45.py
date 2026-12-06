@@ -64,7 +64,7 @@ def seeded(tmp_path):
     docs = settings.documents_dir / A / "10-K"
     docs.mkdir(parents=True, exist_ok=True)
     make_pdf(docs / "a.pdf", ["Applewood Annual Report 2025\nGreen capex was 12", FILLER], n_pages=2)  # the quote on page 1
-    flows = FlowStore(settings.runs_dir / "_flows")
+    flows = FlowStore(DSN, settings.runs_dir / "_flows")
     from arp.api.auth import Principal
 
     flow = flows.create(Principal(user_id="dev", name="dev", role="approver"))
@@ -169,7 +169,7 @@ def conflicted():
     store.append_review_item(run_id, {"item_key": f"{issuer}:capex:2025-12-31", "company_id": A, "issuer_key": issuer,
                                       "field_id": "capex", "period_end": "2025-12-31", "field": field, "kind": "conflict",
                                       "new_value": 14, "accepted": {"value": 12, "fact_id": 1, "status": "approved"}})
-    flows = FlowStore(settings.runs_dir / "_flows")
+    flows = FlowStore(DSN, settings.runs_dir / "_flows")
     from arp.api.auth import Principal
 
     flow = flows.create(Principal(user_id="dev", name="dev", role="approver"))
@@ -219,12 +219,18 @@ def test_leaving_results_with_the_source_text_open_keeps_the_app_alive(page, see
 
 
 def test_a_value_is_reviewed_in_its_detail_and_approving_moves_on(page, seeded):
+    # the detail reads the run's schema for each card's question; the seeded run has none stored, so it is answered here
+    schema = {"schema_id": "sch_g", "name": "Green capex", "description": "", "created_at": "", "fields": [
+        {"field_id": "capex", "name": "Green capex", "description": "How much green capex was planned?", "data_type": "number",
+         "extraction_instructions": "", "required": False, "source_doc_types": [], "seed_keywords": []}]}
+    page.route("**/api/extraction/schemas/sch_g*", lambda route: route.fulfill(json=schema))
     page.goto(f"{URL}/#/argus/{seeded}/5")
     table = page.get_by_role("table", name="Extracted values")
     table.locator("tbody tr:not(.argus-group-head)").first.get_by_role("link", name="Review →").click()
     dock = page.get_by_role("region", name="Review")
     dock.wait_for()
     assert "Is 12 the green capex for 2025-12-31?" in dock.inner_text()
+    page.get_by_text("How much green capex was planned?").wait_for()  # the card's question, from the schema (read after the page opens)
     page.locator(".source-panel .source-page-img").wait_for()  # the value's own page, opened with it
     dock.get_by_role("button", name="Approve").click()
     with page.expect_response(lambda r: "/api/review/runs/" in r.url and r.request.method == "POST") as info:

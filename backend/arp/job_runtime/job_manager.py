@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from dataclasses import dataclass
 
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
@@ -10,6 +11,18 @@ from arp.storage.run_store import RunStore
 # Set by a plan step's `start` around its run type's create call: the run's manifest stores it in
 # `params["launch_key"]`, in the same write that creates the run, so a resumed step finds the run again.
 LAUNCH_KEY: ContextVar[str | None] = ContextVar("launch_key", default=None)
+
+
+@dataclass(frozen=True)
+class BatchSlot:
+    batch_id: str
+    index: int
+    size: int
+
+
+# Set by `POST /api/extraction/batches` around each sub-run's create call: the run is stored `pending` with the
+# slot in its params, and waits for the launcher to start it (see LocalJobLauncher.start_next).
+BATCH_SLOT: ContextVar[BatchSlot | None] = ContextVar("batch_slot", default=None)
 
 
 class JobManager:
@@ -31,13 +44,18 @@ class JobManager:
         model: str | None = None,
         verifier_model: str | None = None,
         companies: list[CompanyRef] | None = None,
+        models: dict[str, str] | None = None,
     ) -> RunManifest:
         if (key := LAUNCH_KEY.get()) is not None:
             params = {**params, "launch_key": key}
+        if models:
+            params = {**params, "models": models}
+        if (slot := BATCH_SLOT.get()) is not None:
+            params = {**params, "batch_id": slot.batch_id, "batch_index": slot.index, "batch_size": slot.size}
         manifest = RunManifest(
             run_id=new_id(run_type),
             run_type=run_type,
-            status=JobStatus.RUNNING,
+            status=JobStatus.PENDING if slot else JobStatus.RUNNING,
             params=params,
             company_count=company_count,
             model=model,
@@ -112,6 +130,14 @@ class JobManager:
         """The id is what Only mine matches on; the name is what the start page shows."""
         return self._update(run_id, lambda m: m.params.update(started_by=user_id, started_by_name=name))
 
+    def mark_batch(self, run_id: str) -> RunManifest:
+        """Marks the run as a batch run, so a resume keeps it in batch mode."""
+        return self._update(run_id, lambda m: m.params.__setitem__("batch", True))
+
+    def add_skipped_slot(self, run_id: str) -> RunManifest:
+        """A scheduled slot that did not start because this run was still going."""
+        return self._update(run_id, lambda m: m.params.update(skipped_slots=m.params.get("skipped_slots", 0) + 1))
+
     def mark_running(self, run_id: str) -> RunManifest:
         """A (re)start: running again, with the last attempt's error and cancel request cleared."""
 
@@ -122,6 +148,32 @@ class JobManager:
             manifest.batch_wait = None  # a hard-killed attempt's wait; a reattach records it afresh
 
         return self._update(run_id, fn)
+
+    def cancel_if_pending(self, run_id: str) -> None:
+        """A batch's sub-run that never started: `cancelled`, so the launcher skips it. A started run is left as it is."""
+
+        def fn(manifest: RunManifest) -> None:
+            if manifest.status == JobStatus.PENDING:
+                manifest.status = JobStatus.CANCELLED
+
+        self._update(run_id, fn)
+
+    def start_if_pending(self, run_id: str) -> bool:
+        """One locked step for a batch's next sub-run: `running` if it is still pending and nobody asked to cancel it,
+        `cancelled` if someone did. False when it was not started."""
+        started = False
+
+        def fn(manifest: RunManifest) -> None:
+            nonlocal started
+            if manifest.status != JobStatus.PENDING:
+                return
+            if manifest.cancel_requested:
+                manifest.status = JobStatus.CANCELLED
+            else:
+                manifest.status, started = JobStatus.RUNNING, True
+
+        self._update(run_id, fn)
+        return started
 
     def stop_for_cost(self, run_id: str) -> RunManifest:
         """The run spent its profile's cost limit: no new item starts; the ones running finish (as a cancel does)."""

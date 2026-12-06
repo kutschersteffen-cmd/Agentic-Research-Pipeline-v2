@@ -3,11 +3,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from arp.agents.calibration_agent import CalibrationAgentScheduler, create_calibration_run, execute_calibration_run
-from arp.api.deps import get_calibration_scheduler, get_registry, settings_dep
-from arp.api.run_scheduling import keep_task
+from arp.api.deps import get_registry, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.jobs import get_job_launcher
+from arp.runtime.schedulers import get_calibration_scheduler
 from arp.schemas.calibration import CalibrationScheduleConfig
 from arp.storage.run_store import RunStore
 
@@ -31,7 +32,7 @@ async def start_calibration_run(
     async def _background() -> None:
         await execute_calibration_run(run_id, registry=registry, run_store=run_store)
 
-    keep_task(_background())
+    get_job_launcher().launch(run_id, _background, run_store=run_store)
     return {"run_id": run_id}
 
 

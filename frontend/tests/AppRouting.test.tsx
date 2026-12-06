@@ -114,6 +114,19 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
+  it("the company routes: the list, one company's ledger, and the facts view of that company (company-data-model AC-106, AC-108)", async () => {
+    renderEntry(["/companies"]);
+    expect(await screen.findByRole("heading", { name: "Companies", level: 1 })).toBeTruthy();
+    cleanup();
+
+    renderEntry(["/companies/c-1/facts"]);
+    expect(await screen.findByRole("heading", { name: "Facts" })).toBeTruthy();
+    cleanup();
+
+    renderEntry(["/companies/c-1"]);
+    expect(await screen.findByText("← All companies")).toBeTruthy();
+  });
+
   it("redirects retired routes and legacy aliases to their target screens", async () => {
     renderEntry(["/extraction"]);
     await waitFor(() => expect(document.title).toContain("Argus"));
@@ -192,5 +205,31 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     );
     expect(screen.getByText("recovered")).toBeTruthy();
     errSpy.mockRestore();
+  });
+});
+
+describe("Taxonomy routes (theme-catalog slice 6)", () => {
+  const taxonomy = { taxonomy_id: "tax_wind", name: "Offshore wind", derivation_method: "manual", version: 1, status: "draft", ratified_by: null, source_notes: "From theme catalog tc_2", theme: { name: "Offshore wind", description: "", activities: [] } };
+
+  beforeEach(() => {
+    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [taxonomy] } as never);
+    const fallback = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = requestUrl(input);
+      if (url.includes("/api/theme-catalog/gaps")) return new Response(JSON.stringify({ uncovered: [], covered: 163, total: 163 }), { status: 200, headers: { "Content-Type": "application/json" } });
+      if (url.includes("/api/theme-catalog")) return new Response(JSON.stringify({ candidates: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return fallback(input, init);
+    });
+  });
+
+  it("#/taxonomy/catalog opens the Theme catalog tab", async () => {
+    renderEntry(["/taxonomy/catalog"]);
+    expect(await screen.findByText("163 of 163 sectors covered")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Theme catalog" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("#/taxonomy/open/<id> expands that taxonomy in the library", async () => {
+    renderEntry(["/taxonomy/open/tax_wind"]);
+    expect(await screen.findByText("From theme catalog tc_2")).toBeTruthy();
   });
 });

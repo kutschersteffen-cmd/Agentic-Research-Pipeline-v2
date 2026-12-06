@@ -15,11 +15,14 @@ from arp.research.pipeline import _match_company, create_theme_run
 from arp.research.rd_exposure.resolver import RDResolverContext
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, SourceDocument
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, CatalogueDataPoint
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, LifecycleStage, MatchVerdict, ThemeDefinition
 from arp.storage.run_store import RunStore
 from tests.postgres_helpers import forget_companies, replace_results
 from tests.taxonomy_schema_helpers import registered_schema, released_schema
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 
 class _FixedDocSource(DocumentSource):
@@ -93,6 +96,26 @@ async def test_match_company_include_with_grounded_citation(tmp_path, fake_llm):
     assert match.flagged_for_review is False
 
 
+async def test_match_company_funnel_off_keeps_seed_keywords_even_with_a_schema(tmp_path, monkeypatch, fake_llm):  # schema-workbench AC-41
+    from arp.research import pipeline
+    from arp.research.taxonomy_schema import activity_fields
+
+    theme, activity = _theme()
+    seen = []
+
+    async def match(*_args, funnel_query, **_kwargs):
+        seen.append(funnel_query)
+        return None, []
+
+    monkeypatch.setattr(pipeline, "match_company_activity", match)
+    registry = DocumentSourceRegistry([_FixedDocSource([])])
+    schema = DataPointSchema(name="s", description="", fields=activity_fields(activity, theme.theme_id, 1))
+    settings = _settings(tmp_path).model_copy(update={"models_universe_funnel_enabled": False})
+    company = CompanyRef(company_id="c1", name="Acme Motors", ticker="ACME")
+    await _match_company(company, theme, registry=registry, llm=fake_llm({}), settings=settings, schema=schema)
+    assert seen == [None]
+
+
 async def test_match_company_hallucinated_citation_flags_for_review(tmp_path, fake_llm):
     doc = SourceDocument(
         company_id="c1",
@@ -139,15 +162,15 @@ async def test_match_company_no_evidence_skips_llm_calls_entirely(tmp_path, fake
     registry = DocumentSourceRegistry([_FixedDocSource([doc])])
 
     result = await _match_company(company, theme, registry=registry, llm=llm, settings=_settings(tmp_path))
-    assert result.matches[0].verdict == MatchVerdict.EXCLUDE
+    assert result.matches[0].verdict == MatchVerdict.UNCERTAIN
     assert llm.calls == []
 
 
 async def test_match_company_no_evidence_with_high_structural_exposure_is_flagged(tmp_path, fake_llm):
     """No direct textual evidence, but the company's own industry IS the
     theme's core sector -- indirect exposure should be high and the
-    no-evidence auto-exclude should be upgraded to a review flag instead
-    of a flat, unreviewed exclude."""
+    no-evidence verdict should carry a review flag instead of sitting
+    unreviewed."""
     doc = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="10-K", full_text="We sell shoes.")
     theme, activity = _theme()
     activity.core_sectors = icio_sectors("C27")
@@ -161,7 +184,7 @@ async def test_match_company_no_evidence_with_high_structural_exposure_is_flagge
         company, theme, registry=registry, llm=llm, settings=_settings(tmp_path), indirect_model=model
     )
     match = result.matches[0]
-    assert match.verdict == MatchVerdict.EXCLUDE
+    assert match.verdict == MatchVerdict.UNCERTAIN
     assert match.indirect_exposure is not None
     assert match.indirect_exposure.core_sector is True
     assert match.flagged_for_review is True
@@ -203,7 +226,7 @@ async def test_match_company_no_evidence_with_low_structural_exposure_not_flagge
     match = result.matches[0]
     assert match.indirect_exposure is not None
     assert match.flagged_for_review is False
-    assert match.confidence == 1.0
+    assert (match.verdict, match.confidence) == (MatchVerdict.UNCERTAIN, 0.0)
 
 
 async def test_match_company_catalogue_hit_skips_qualitative_debate_entirely(tmp_path, fake_llm):
@@ -582,14 +605,15 @@ async def test_evidence_selection_runs_off_the_event_loop(tmp_path, fake_llm, mo
     import threading
 
     from arp.extraction import field_graph
+    from arp.retrieval.evidence import EvidencePackage
 
     ran_on: list[int] = []
 
-    def record(chunks, keywords, **kw):
+    def record(request, settings):
         ran_on.append(threading.get_ident())
-        return []
+        return EvidencePackage(profile="lean", section_map=True, stages=[], fallbacks=[], passages=[])
 
-    monkeypatch.setattr(field_graph, "select_relevant_chunks", record)
+    monkeypatch.setattr(field_graph, "find_evidence", record)
     doc = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="10-K", full_text="We sell shoes.")
     theme, _activity = _theme()
     await _match_company(CompanyRef(company_id="c1", name="Shoe Co"), theme, registry=DocumentSourceRegistry([_FixedDocSource([doc])]),

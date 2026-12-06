@@ -20,17 +20,22 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
+    Computed,
     Date,
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -38,7 +43,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy import text as sql_text
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -741,3 +746,232 @@ class CompanyInputModel(Base):
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     updated_by: Mapped[str | None] = mapped_column(String, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# Theme knowledge graph (arp/domains/rd_lab/theme_graph.py, spec theme-knowledge-graph, Alembic 0008_theme_graph):
+# one graph per taxonomy version. Nodes, edges and knowledge entries share the provenance columns below.
+
+_GRAPH_STATUSES = "status IN ('proposed', 'approved', 'rejected')"
+
+
+class _GraphItemMixin:
+    """What every node, edge and entry carries: sources, status, proposer, reviewer, methodology version, validity window."""
+
+    sources: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    proposer: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    methodology_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class ThemeGraphModel(Base):
+    __tablename__ = "theme_graphs"
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_by: Mapped[str] = mapped_column(String, nullable=False)
+    copied_from_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ThemeGraphNodeModel(_GraphItemMixin, Base):
+    __tablename__ = "theme_graph_nodes"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version"],
+                             ["theme_graphs.taxonomy_id", "theme_graphs.taxonomy_version"]),
+        Index("uq_theme_graph_nodes_activity", "taxonomy_id", "taxonomy_version", "activity_id", unique=True,
+              postgresql_where=sql_text("activity_id IS NOT NULL AND status <> 'rejected'")),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_graph_nodes_status"),
+        CheckConstraint("kind IN ('Theme', 'SubTheme', 'BusinessActivity', 'ProductTechnology', 'InputMaterial', "
+                        "'Application')", name="ck_theme_graph_nodes_kind"),
+    )
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    node_id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)  # the API caps proposals at 200; `init` copies taxonomy names as they are
+    definition: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    synonyms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    abbreviations: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    translations: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    industry_codes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    external_ids: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    activity_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class ThemeGraphEdgeModel(_GraphItemMixin, Base):
+    __tablename__ = "theme_graph_edges"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "from_node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "to_node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        UniqueConstraint("taxonomy_id", "taxonomy_version", "relation", "from_node_id", "to_node_id",
+                         name="uq_theme_graph_edges_triple"),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_graph_edges_status"),
+    )
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    edge_id: Mapped[str] = mapped_column(String, primary_key=True)
+    relation: Mapped[str] = mapped_column(String, nullable=False)
+    from_node_id: Mapped[str] = mapped_column(String, nullable=False)
+    to_node_id: Mapped[str] = mapped_column(String, nullable=False)
+    specificity: Mapped[str | None] = mapped_column(String, nullable=True)
+    dependency: Mapped[str | None] = mapped_column(String, nullable=True)
+    substitutability: Mapped[str | None] = mapped_column(String, nullable=True)
+    geography: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class BomModel(Base):
+    """One bill of materials of a `ProductTechnology` node of a theme graph (spec strata-electrolyser-pilot, slice 2)."""
+
+    __tablename__ = "boms"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        UniqueConstraint("taxonomy_id", "taxonomy_version", "node_id", name="uq_boms_node"),
+    )
+
+    bom_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_by: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class BomLineModel(Base):
+    """One sourced number of a bill of materials: capex, a material quantity or a cost share, reviewed on its own."""
+
+    __tablename__ = "bom_lines"
+    __table_args__ = (
+        UniqueConstraint("bom_id", "position", name="uq_bom_lines_position"),
+        CheckConstraint("kind IN ('capex', 'material', 'cost_share')", name="ck_bom_lines_kind"),
+        CheckConstraint("status IN ('proposed', 'approved', 'rejected')", name="ck_bom_lines_status"),
+        CheckConstraint("low IS NOT NULL OR central IS NOT NULL OR high IS NOT NULL", name="ck_bom_lines_number"),
+        CheckConstraint("(low IS NULL OR central IS NULL OR low <= central) AND "
+                        "(central IS NULL OR high IS NULL OR central <= high) AND "
+                        "(low IS NULL OR high IS NULL OR low <= high)", name="ck_bom_lines_order"),
+    )
+
+    line_id: Mapped[str] = mapped_column(String, primary_key=True)
+    bom_id: Mapped[str] = mapped_column(ForeignKey("boms.bom_id"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    component: Mapped[str | None] = mapped_column(Text, nullable=True)
+    component_node_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    low: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    central: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    high: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    unit: Mapped[str] = mapped_column(Text, nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    source: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="proposed", server_default="proposed")
+    proposed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
+    """A boundary case, metric pattern or reference company next to the graph (written from slice 3)."""
+
+    __tablename__ = "theme_knowledge_entries"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version"],
+                             ["theme_graphs.taxonomy_id", "theme_graphs.taxonomy_version"]),
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_knowledge_entries_status"),
+        CheckConstraint("kind IN ('boundary_case', 'metric_pattern', 'reference_company')",
+                        name="ck_theme_knowledge_entries_kind"),
+    )
+
+    taxonomy_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    node_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    body: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+# Stored document index (arp/retrieval/index.py, spec central-evidence-pipeline slice 2, Alembic 0011_document_index):
+# a document is cut into sections and chunks once. Sections belong to a parsed text (content_key + parser_version),
+# chunks to a document, so two documents with the same bytes share their sections.
+
+
+class DocumentSectionModel(Base):
+    __tablename__ = "document_sections"
+    __table_args__ = (
+        UniqueConstraint("content_key", "parser_version", "ordinal", name="uq_document_sections_ordinal"),
+        CheckConstraint("kind IN ('text', 'table')", name="ck_document_sections_kind"),
+    )
+
+    section_id: Mapped[str] = mapped_column(String, primary_key=True)  # sec_<content_key>_<parser_version>_<ordinal>
+    content_key: Mapped[str] = mapped_column(String, nullable=False)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    heading: Mapped[str] = mapped_column(Text, nullable=False)
+    heading_path: Mapped[list] = mapped_column(JSONB, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    level: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_end: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class DocumentChunkModel(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index("ix_document_chunks_tsv", "tsv", postgresql_using="gin"),
+        Index("ix_document_chunks_doc", "doc_id", "parser_version", "chunker_version"),
+        Index("ix_document_chunks_company", "company_id"),
+        Index("ix_document_chunks_section", "section_id"),
+    )
+
+    chunk_id: Mapped[str] = mapped_column(String, primary_key=True)
+    doc_id: Mapped[str] = mapped_column(String, nullable=False)
+    company_id: Mapped[str] = mapped_column(String, nullable=False)
+    doc_type: Mapped[str] = mapped_column(String, nullable=False)
+    content_key: Mapped[str] = mapped_column(String, nullable=False)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String, nullable=False)
+    section_id: Mapped[str] = mapped_column(ForeignKey("document_sections.section_id"), nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    page: Mapped[int] = mapped_column(Integer, nullable=False)
+    token_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    tsv = mapped_column(TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True))
+
+
+class SectionHitModel(Base):
+    """Insert-only: one confirmed value's citation fell in this section (written from slice 6)."""
+
+    __tablename__ = "section_hits"
+    __table_args__ = (Index("ix_section_hits_field", "field_id", "doc_type", "role"),)
+
+    hit_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    field_id: Mapped[str] = mapped_column(String, nullable=False)
+    doc_type: Mapped[str] = mapped_column(String, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    doc_id: Mapped[str] = mapped_column(String, nullable=False)
+    section_id: Mapped[str] = mapped_column(String, nullable=False)
+    observation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

@@ -9,21 +9,28 @@ import { PinnedAsk } from "../components/PinnedAsk";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { listAllRuns, usePoll } from "../lib/poll";
-import type { ArgusDraft, DeskChatSummary, ReviewItem, RunManifest } from "../types";
+import type { ArgusDraft, DeskChatSummary, ReviewItem, RunManifest, SchemaRef } from "../types";
 
 /** The Transition plan template, preselected for step 3 by #/argus/new/transition_plan and the Transition Plan hand-over. */
 export const PRESETS: Record<string, string> = { transition_plan: "transition_plan_indicators" };
 
 /** Starts a new flow (optionally with a saved universe and a step 3 template) and opens its step 1,
  * replacing the current history entry so Back never lands on the creating route again. */
-export async function openNewFlow({ preset, universePath, company }: { preset?: string | null; universePath?: string; company?: NonNullable<Parameters<typeof api.addFlowCompanies>[1]["company"]> } = {}) {
+export async function openNewFlow({ preset, universePath, company, schema }: {
+  preset?: string | null;
+  universePath?: string;
+  company?: NonNullable<Parameters<typeof api.addFlowCompanies>[1]["company"]>;
+  schema?: SchemaRef;
+} = {}) {
   // A hand-over (universePath) keeps the sending page in history; a redirect replaces the dead route.
   const { flow_id } = await api.createArgusFlow();
   try {
     const presetId = preset ? PRESETS[preset] : undefined;
-    if (presetId) {
-      const s = await api.installPreset(presetId);
-      await api.patchArgusFlow(flow_id, { schema_choice: { kind: "schema", schema_id: s.schema_id, version: s.version, profile: null } });
+    const choice = schema ?? (presetId ? await api.installPreset(presetId) : undefined);
+    if (choice) {
+      await api.patchArgusFlow(flow_id, { schema_choice: {
+        kind: "schema", schema_id: choice.schema_id, version: choice.version, profile: null, ...(schema && { pinned: true }),
+      } });
     }
     if (universePath) await api.addFlowCompanies(flow_id, { universe_path: universePath });
     if (company) await api.addFlowCompanies(flow_id, { company });
@@ -31,7 +38,7 @@ export async function openNewFlow({ preset, universePath, company }: { preset?: 
     await api.deleteArgusFlow(flow_id).catch(() => {}); // leave no empty draft behind; the caller shows the first error
     throw err;
   }
-  if (universePath || company) window.location.hash = flowHref(flow_id, 1);
+  if (universePath || company || schema) window.location.hash = flowHref(flow_id, 1);
   else window.location.replace(flowHref(flow_id, 1));
 }
 
@@ -328,7 +335,7 @@ export function ArgusStart() {
         </aside>
       </div>
       </div>
-      <PinnedAsk about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} />
+      <PinnedAsk about="Argus" canAsk={canDelete} suggestions={ASK_SUGGESTIONS} context={{ workspace: "argus" }} />
       </div>
     </div>
   );

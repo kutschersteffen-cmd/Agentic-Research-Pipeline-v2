@@ -112,7 +112,7 @@ class YFinancePriceSource(PriceDataSource):
     package (opt-in extra: `pip install -e \".[replication]\"`). Adjusted
     close, resampled to month-end. No survivorship-bias handling and no
     point-in-time index-membership reconstruction -- see
-    docs/STRATEGY_REPLICATION_METHODOLOGY.md for exactly what this does and
+    docs/archive/STRATEGY_REPLICATION_METHODOLOGY.md for exactly what this does and
     doesn't correct for; a paid point-in-time vendor is a straightforward
     second PriceDataSource implementation when that matters.
     """

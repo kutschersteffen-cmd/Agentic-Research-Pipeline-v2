@@ -5,11 +5,11 @@
 # fastembed; the CUDA libraries come from the PyTorch wheels, the host provides the driver (NVIDIA
 # Container Toolkit). Either image serves on CPU when no GPU is visible (ARP_COMPUTE_DEVICE=auto).
 # Models are baked in so a cold start downloads nothing. Build context: the repo root.
-FROM python:3.11-slim
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 ARG VARIANT=cpu
 
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 --shell /usr/sbin/nologin arp \
     && mkdir -p /models && chown arp:arp /models

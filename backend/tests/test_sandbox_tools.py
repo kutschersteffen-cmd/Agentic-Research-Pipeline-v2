@@ -1,5 +1,5 @@
 """The sandbox's tool route and its Postgres-backed execution tokens (spec agent-panel-code-mode AC-46, AC-47 and
-limits; agent-semantic-layer-ontology AC-31, AC-74 and the 9 semantic primitives)."""
+limits; agent-semantic-layer-ontology AC-31, AC-74 and the 10 semantic primitives)."""
 from __future__ import annotations
 
 import time
@@ -35,17 +35,18 @@ def client(pg, monkeypatch):
 
 
 def _token(seconds: float = 60) -> str:
-    return sandbox.mint_token(sorted(sandbox.SANDBOX_CAPABILITIES), ALICE, Settings(sandbox_token_seconds=seconds))
+    return sandbox.mint_token(sorted(sandbox.sandbox_capabilities()), ALICE, Settings(sandbox_py_token_seconds=seconds))
 
 
 def _post(client, capability_id, token, body=None):
     return client.post(f"/api/sandbox/tools/{capability_id}", json=body or {}, headers={"Authorization": f"Bearer {token}"})
 
 
-def test_sandbox_lane_is_the_nine_semantic_primitives():
-    assert sorted(sandbox.SANDBOX_CAPABILITIES) == sorted(sandbox.PRIMITIVES) == [
+def test_sandbox_lane_is_the_eleven_primitives():
+    assert sorted(sandbox.sandbox_capabilities()) == sorted(sandbox.PRIMITIVES) == [
         "aggregate_holdings", "describe_ontology", "query_facts", "query_operations", "query_stewardship",
-        "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
+        "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "search_sections",
+        "traverse_relations"]
 
 
 def test_plan_lane_capability_has_no_route(client):  # AC-46
@@ -142,6 +143,6 @@ def test_a_refused_primitive_answers_with_its_rule(pg):  # the isolate sees the 
 def test_settings_cap_the_token_lifetime():  # AC-65
     from pydantic import ValidationError
 
-    with pytest.raises(ValidationError, match="sandbox_token_seconds"):
-        Settings(sandbox_token_seconds=121)
-    assert Settings(sandbox_token_seconds=120).sandbox_token_seconds == 120
+    with pytest.raises(ValidationError, match="sandbox_py_token_seconds"):
+        Settings(sandbox_py_token_seconds=121)
+    assert Settings(sandbox_py_token_seconds=120).sandbox_py_token_seconds == 120

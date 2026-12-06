@@ -25,9 +25,10 @@ GROUPED_G = "flowchart LR\n  a[Find flat]:::Housing --> b[Give notice]:::Berlin\
 def _plan(status="done"):
     """Done plan D: one stored call whose result holds the sector weights."""
     from arp.orchestration.plan_store import PlanStore
+    from tests.plan_fixtures import plan, universe
 
     plans = PlanStore(DSN)
-    pid = plans.create("Board e2e", 'u = universe_build(taxonomy_id="t", source="u.csv")\n')
+    pid = plans.create("Board e2e", plan(universe()))
     plans.set_status(pid, status)
     plans.record_call(pid, seq=1, kind="index_construct", params={}, status="done")
     plans.update_call(pid, 1, result=WEIGHTS)
@@ -67,7 +68,7 @@ def _titles(pg):
 
 def test_board_is_the_first_tab_and_starts_empty(page):  # noqa: F811  AC-54
     board = _board(page, _plan())
-    assert page.get_by_role("tab").all_inner_texts()[:4] == ["Board", "Script", "Diff", "Audit"]
+    assert page.get_by_role("tab").all_inner_texts()[:4] == ["Board", "Steps", "Diff", "Audit"]
     assert page.get_by_role("tab", name="Board").get_attribute("aria-selected") == "true"
     expect(board.get_by_text("Nothing on the board yet. Ask for a chart, diagram, table or checklist.")).to_be_visible()
     assert board.get_by_role("textbox").get_attribute("placeholder") == "Ask the agent to draw something…"

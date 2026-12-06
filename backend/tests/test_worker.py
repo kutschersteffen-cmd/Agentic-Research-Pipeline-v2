@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 from arp.cli.worker import worker_app
 from arp.config import Settings
+from arp.orchestration import plan_worker
 from arp.worker import main as worker_main
 
 
@@ -157,7 +158,7 @@ async def test_run_worker_leader_starts_and_shuts_down_cleanly(tmp_path, monkeyp
             plan_cancelled = True
             raise
 
-    monkeypatch.setattr(worker_main.plans, "start_plan_worker", lambda cfg: asyncio.create_task(_fake_plan_loop()))
+    monkeypatch.setattr(worker_main, "start_plan_worker", lambda cfg: asyncio.create_task(_fake_plan_loop()))
 
     stop = asyncio.Event()
     task = asyncio.create_task(worker_main.run_worker(_settings(tmp_path), stop_event=stop))
@@ -185,7 +186,7 @@ async def test_run_worker_standby_promotes_to_leader_and_skips_disabled_plan_wor
     monkeypatch.setattr(worker_main, "reap_stale_desk_turns", lambda *, now: 0)
     monkeypatch.setattr(worker_main, "_build_schedulers", lambda: [_FakeScheduler("a", log)])
     monkeypatch.setattr(
-        worker_main.plans,
+        worker_main,
         "start_plan_worker",
         lambda cfg: (_ for _ in ()).throw(AssertionError("plan_worker should not start when disabled")),
     )
@@ -283,7 +284,7 @@ async def test_api_lifespan_is_stateless_and_starts_no_schedulers(tmp_path, monk
     monkeypatch.setattr(api_main, "_fill_observations", lambda cfg: None)
     monkeypatch.setattr(api_main, "wait_for_fill", lambda: None)
     monkeypatch.setattr(
-        api_main.plans,
+        plan_worker,
         "start_plan_worker",
         lambda cfg: (_ for _ in ()).throw(AssertionError("API must not start plan_worker")),
     )

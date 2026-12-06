@@ -19,7 +19,14 @@ from functools import lru_cache
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.pool import NullPool
 
-from arp.api.deps import (
+from arp.config import Settings, get_settings
+from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
+from arp.db.session import require_cutover, require_postgres
+from arp.orchestration.plan_worker import start_plan_worker
+from arp.refine.turns import reap_stale_turns
+from arp.research_desk.turn import reap_stale_desk_turns
+from arp.runtime.container import wire as wire_runtime
+from arp.runtime.schedulers import (
     get_calibration_scheduler,
     get_emerging_themes_scheduler,
     get_light_scan_scheduler,
@@ -29,13 +36,8 @@ from arp.api.deps import (
     get_scheduler,
     get_taxonomy_researcher_scheduler,
 )
-from arp.api.routers import plans
-from arp.config import Settings, get_settings
-from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
-from arp.db.session import require_cutover, require_postgres
-from arp.refine.turns import reap_stale_turns
-from arp.research_desk.turn import reap_stale_desk_turns
-from arp.runtime.container import wire as wire_runtime
+from arp.worker.scheduled_runs import scheduled_runs
+from arp.worker.trace_retention import trace_retention
 
 wire_runtime()
 
@@ -114,6 +116,8 @@ async def run_worker(
         logger.info("Acquired arp worker leader lock %s; starting schedulers", ADVISORY_LOCK_KEY)
         started: list = []
         plan_worker: asyncio.Task | None = None
+        retention = asyncio.create_task(trace_retention(cfg))
+        scheduled = asyncio.create_task(scheduled_runs(cfg))
         try:
             now = datetime.now(UTC)
             reap_stale_turns(now=now)
@@ -123,13 +127,14 @@ async def run_worker(
                 sched.start()
                 started.append(sched)
             if cfg.plan_worker_seconds > 0:
-                plan_worker = plans.start_plan_worker(cfg)
+                plan_worker = start_plan_worker(cfg)
             await stop.wait()
         finally:
-            if plan_worker is not None:
-                plan_worker.cancel()
-                with suppress(asyncio.CancelledError):
-                    await plan_worker
+            for task in (plan_worker, retention, scheduled):
+                if task is not None:
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
             for sched in reversed(started):
                 try:
                     sched.shutdown()

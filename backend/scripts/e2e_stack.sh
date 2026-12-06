@@ -4,8 +4,6 @@
 # (the system of record).
 # No OpenSearch, MinIO or Superset. Auth runs in its default dev mode, so local requests are signed in.
 # Postgres: the CI service, or `bash .claude/hooks/ensure-deps.sh postgres` in a cloud session.
-# Neo4j (company graph, theme exposure layers): the CI service, or `ensure-deps.sh neo4j` (the test graph, :7688). Optional:
-# start with ARP_NEO4J_URI= (empty) to see the app without it.
 #
 #   bash backend/scripts/e2e_stack.sh up     # prints ARP_E2E_URL=... once both answer
 #   bash backend/scripts/e2e_stack.sh restart-api  # restarts only the API; returns once /api/health answers
@@ -15,7 +13,6 @@
 # ARP_*_dir settings if parallel runs ever need isolation.
 set -euo pipefail
 export ARP_POSTGRES_DSN=${ARP_POSTGRES_DSN:-postgresql+psycopg://arp:arp@localhost:5432/arp_test}
-export ARP_NEO4J_URI=${ARP_NEO4J_URI-bolt://localhost:7688} ARP_NEO4J_PASSWORD=${ARP_NEO4J_PASSWORD:-arp_neo4j_test}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 # Bearer tokens t_analyst1, t_approver1, t_approver2 sign in as those users even in dev mode (spec transition-intel-workbench D25).
 export ARP_USERS_FILE=${ARP_USERS_FILE:-$root/config/users.e2e.json}
@@ -41,10 +38,8 @@ start_api() {  # from backend/, with the environment exported above plus the san
 
 start_sandbox() {  # the sandbox proxy (sandbox/server.mjs, :8790): an empty environment apart from PATH, HOME, its backend
   # (ARP_SANDBOX_BACKEND: deno, or node for hosts without Deno), ARP_SANDBOX_PYTHON when set, and its own shared secret.
-  # It starts its workerd worker and a warm Tier B (Pyodide) worker itself; no Docker.
+  # It starts its warm Pyodide worker itself; no Docker, no npm dependencies.
   cd "$root/sandbox"
-  [ -d node_modules ] || npm ci --no-audit --no-fund >"$state/sandbox-install.log" 2>&1
-  npm run build >/dev/null
   nohup env -i PATH="$PATH" HOME="$HOME" ARP_API_URL=http://127.0.0.1:8000 ARP_SANDBOX_BACKEND="${ARP_SANDBOX_BACKEND:-deno}" \
     ${ARP_SANDBOX_PYTHON:+ARP_SANDBOX_PYTHON="$ARP_SANDBOX_PYTHON"} ARP_SANDBOX_SHARED_SECRET="$(cat "$state/sandbox_secret")" node server.mjs >"$state/sandbox.log" 2>&1 &
   echo $! >"$state/sandbox.pid"

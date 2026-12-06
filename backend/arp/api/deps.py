@@ -2,34 +2,23 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import lru_cache
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, HTTPException, Request
 from starlette.datastructures import UploadFile
 
-from arp.agents.calibration_agent import CalibrationAgentScheduler
-from arp.agents.taxonomy_researcher import TaxonomyResearcherScheduler
 from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
-from arp.discovery.scheduler import DiscoveryScheduler
-from arp.discovery.site_finder import WebSearchClient, build_web_search_client
-from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler
-from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
-from arp.orchestration.publishing_scheduler import PublishingScheduler
+from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.platform.llm.base import LLMClient
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
-from arp.portfolio.monitoring.scheduler import PortfolioMonitoringScheduler
 from arp.publish.facts import PublishStore
-from arp.review.analytics import ReviewAnalyticsScheduler
 from arp.stewardship.config_store import StreamStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from arp.storage.topic_store import TopicStateStore
 
 if TYPE_CHECKING:
     from arp.schemas.common import CompanyRef
@@ -71,7 +60,7 @@ from arp.storage.factories import (  # noqa: E402, F401
 
 
 def get_flow_store(settings: Settings = Depends(settings_dep)) -> FlowStore:
-    return FlowStore(settings.runs_dir / "_flows")
+    return FlowStore(require_dsn(settings), settings.runs_dir / "_flows")
 
 
 def get_identifier_map(settings: Settings = Depends(settings_dep)) -> IdentifierMapStore:
@@ -105,11 +94,6 @@ def get_xbrl_source() -> XbrlFactSource:
     return XbrlFactSource(get_edgar_source(), settings.cache_dir, ttl_hours=settings.xbrl_facts_ttl_hours)
 
 
-@lru_cache
-def get_web_search_client() -> WebSearchClient:
-    return build_web_search_client(get_settings().discovery_user_agent)
-
-
 def get_llm_client() -> LLMClient:
     """Not cached: constructing raises a clear error if no API key is
     configured, and we want that error surfaced per-request rather than
@@ -123,104 +107,6 @@ def get_verifier_llm_client() -> LLMClient:
     (settings.llm_verifier_model) than get_llm_client()'s extractor model
     -- see arp/llm/factory.py::build_verifier_llm_client."""
     return build_verifier_llm_client(get_settings())
-
-
-@lru_cache
-def get_scheduler() -> DiscoveryScheduler:
-    return DiscoveryScheduler(get_settings(), get_run_store())
-
-
-@lru_cache
-def get_topic_store() -> TopicStateStore:
-    settings = get_settings()
-    return TopicStateStore(settings.emerging_themes_state_dir / "topics", dsn=settings.postgres_dsn)
-
-
-@lru_cache
-def _signal_store_for(dsn: str) -> SignalStore:
-    return SignalStore(dsn)
-
-
-def get_signal_store() -> SignalStore:
-    return _signal_store_for(require_dsn(get_settings()))
-
-
-get_signal_store.cache_clear = _signal_store_for.cache_clear  # type: ignore[attr-defined]
-
-
-@lru_cache
-def _emerging_themes_scheduler_for(state_dir: Path, dsn: str | None, batch_enabled: bool) -> EmergingThemesScheduler:
-    settings = batch_settings(
-        get_settings().model_copy(update={"emerging_themes_state_dir": state_dir}),
-        batch_enabled,
-    )
-    # The factory builds a fresh client per run: a batching client must never be shared across runs.
-    return EmergingThemesScheduler(
-        settings,
-        get_run_store(),
-        get_topic_store(),
-        llm_factory=lambda: build_llm_client(settings),
-        signal_store=_signal_store_for(dsn) if dsn else None,
-    )
-
-
-def get_emerging_themes_scheduler() -> EmergingThemesScheduler:
-    settings = get_settings()
-    return _emerging_themes_scheduler_for(
-        settings.emerging_themes_state_dir,
-        settings.postgres_dsn,
-        "emerging_themes" in settings.batch_scheduled_run_types,
-    )
-
-
-get_emerging_themes_scheduler.cache_clear = _emerging_themes_scheduler_for.cache_clear  # type: ignore[attr-defined]
-
-
-@lru_cache
-def _light_scan_scheduler_for(state_dir: Path, enabled: bool, dsn: str) -> LightScanScheduler:
-    settings = get_settings().model_copy(
-        update={"emerging_themes_state_dir": state_dir, "emerging_themes_light_scan_enabled": enabled}
-    )
-    return LightScanScheduler(settings, _signal_store_for(dsn))
-
-
-def get_light_scan_scheduler() -> LightScanScheduler:
-    settings = get_settings()
-    return _light_scan_scheduler_for(
-        settings.emerging_themes_state_dir,
-        settings.emerging_themes_light_scan_enabled,
-        require_dsn(settings),
-    )
-
-
-get_light_scan_scheduler.cache_clear = _light_scan_scheduler_for.cache_clear  # type: ignore[attr-defined]
-
-
-@lru_cache
-def get_taxonomy_researcher_scheduler() -> TaxonomyResearcherScheduler:
-    return TaxonomyResearcherScheduler(
-        get_settings(), get_run_store(), get_taxonomy_store(), get_llm_client, get_web_search_client()
-    )
-
-
-@lru_cache
-def get_calibration_scheduler() -> CalibrationAgentScheduler:
-    return CalibrationAgentScheduler(get_settings(), get_run_store(), get_registry())
-
-
-@lru_cache
-def get_portfolio_monitoring_scheduler() -> PortfolioMonitoringScheduler:
-    return PortfolioMonitoringScheduler(get_settings(), get_portfolio_store())
-
-
-@lru_cache
-def get_publishing_scheduler() -> PublishingScheduler:
-    return PublishingScheduler(get_settings(), get_portfolio_store(), get_run_store())
-
-
-@lru_cache
-def get_review_analytics_scheduler() -> ReviewAnalyticsScheduler:
-    return ReviewAnalyticsScheduler(get_settings(), get_run_store())
 
 
 @lru_cache

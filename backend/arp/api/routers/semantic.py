@@ -8,6 +8,7 @@ from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.domains.rd_lab.public import QueryThemeGraphResponse
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
@@ -19,6 +20,7 @@ from arp.platform.semantic.query_engine import (
     UnknownMetricError,
     UnresolvedEntityReference,
 )
+from arp.retrieval import section_search
 
 router = APIRouter(prefix="/api/semantic", tags=["semantic"])
 
@@ -27,10 +29,7 @@ router = APIRouter(prefix="/api/semantic", tags=["semantic"])
 def get_ontology(settings: Settings = Depends(settings_dep)) -> OntologySpec:
     """Entity kinds, relation kinds (optional ones with `available`) and trust tiers, highest first."""
     vc = settings.value_chain_dir
-    return build_ontology(
-        neo4j_configured=bool(settings.neo4j_uri),
-        value_chain_built=vc is not None and (vc / "manifest.json").is_file(),
-    )
+    return build_ontology(value_chain_built=vc is not None and (vc / "manifest.json").is_file())
 
 
 @router.get("/metrics", response_model=list[MetricDef])
@@ -65,8 +64,7 @@ def describe_ontology(
 ) -> qe.DescribeOntologyResponse:
     """Compact entity, edge and trust-tier schema, optionally for one entity kind."""
     vc = settings.value_chain_dir
-    return qe.describe_ontology(req, neo4j_configured=bool(settings.neo4j_uri),
-                                value_chain_built=vc is not None and (vc / "manifest.json").is_file())
+    return qe.describe_ontology(req, value_chain_built=vc is not None and (vc / "manifest.json").is_file())
 
 
 @query_router.post("/search-metrics", operation_id="search_metrics", response_model=qe.SearchMetricsResponse)
@@ -111,8 +109,9 @@ def query_operations(req: qe.QueryOperationsRequest) -> qe.QueryOperationsRespon
 
 @query_router.post("/traverse-relations", operation_id="traverse_relations", response_model=qe.TraverseRelationsResponse)
 def traverse_relations(req: qe.TraverseRelationsRequest) -> qe.TraverseRelationsResponse:
-    """Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an
-    unconfigured store answers `available: false` with its `unavailable_reason`."""
+    """Multi-hop typed traversal (`depth <= 3`) over the company relations `SUPPLIES_TO`, `PPA_SUPPLIES_TO` and
+    `PARENT_OF` and optional EXIOBASE `FLOWS_TO`; an unconfigured store answers `available: false` with its
+    `unavailable_reason`."""
     return _run(qe.traverse_relations, req, registry.get("RelationSource"))
 
 
@@ -121,3 +120,17 @@ def query_themes(req: qe.QueryThemesRequest) -> qe.QueryThemesResponse:
     """R&D Lab: a Theme Dossier with its candidate, ratified taxonomy and activities, approved research notes and the
     3-layer company exposure (`direct`, `supply_chain`, `io_indirect`) of the newest completed theme run."""
     return _run(qe.query_themes, req, registry.get("ThemeSource"))
+
+
+@query_router.post("/theme-graph", operation_id="query_theme_graph", response_model=QueryThemeGraphResponse)
+def query_theme_graph(req: qe.QueryThemeGraphRequest) -> QueryThemeGraphResponse:
+    """R&D Lab: the approved theme knowledge graph of a taxonomy version (nodes, edges, knowledge entries), each node
+    with its `distance` (hops, sub-themes free) and `path_to_theme` (edge ids) to the theme node, valid on `as_of`."""
+    return _run(registry.get("ThemeSource").query_theme_graph, req)
+
+
+@query_router.post("/search-sections", operation_id="search_sections", response_model=section_search.SearchSectionsResponse)
+def search_sections(req: section_search.SearchSectionsRequest) -> section_search.SearchSectionsResponse:
+    """Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,
+    optional company and document-type filters; each hit is a chunk with its section heading and page."""
+    return _run(section_search.search_sections, req)

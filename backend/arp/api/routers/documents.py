@@ -12,8 +12,11 @@ from arp.api.deps import get_document_content_store, settings_dep
 from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
+from arp.db.documents import get_document
+from arp.db.session import require_dsn, transaction
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
 from arp.ingestion.pdf_page import find_boxes, render_page
+from arp.retrieval.index import sections_of_document
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore, files_on_disk
 from arp.universe import load_company_universe
@@ -105,6 +108,27 @@ def document_readiness(
         else:
             onboard.append(row)
     return {"ready": ready, "onboard": onboard, "readiness": readiness}
+
+
+class DocumentSectionOut(BaseModel):
+    section_id: str
+    role: str
+    heading_path: list[str]
+    page_start: int
+    page_end: int
+    char_start: int
+    char_end: int
+    chunk_count: int
+    confirmed_hits: int
+
+
+@router.get("/{doc_id}/sections", response_model=list[DocumentSectionOut])
+def document_sections(doc_id: str, settings: Settings = Depends(settings_dep)) -> list[dict]:
+    """A document's sections from the stored index, in ordinal order. A registered document nobody indexed yet has none."""
+    with transaction(require_dsn(settings)) as session:
+        if get_document(session, doc_id) is None:
+            raise HTTPException(404, "Document not found")
+        return sections_of_document(session, doc_id)
 
 
 @router.get("/{company_id}/{doc_type}/{filename}/raw")

@@ -3,6 +3,7 @@ AC-23 to AC-26b)."""
 from __future__ import annotations
 
 import asyncio
+import json
 
 import pytest
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ from arp.orchestration.plan_executor import Step, run_plan
 from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
 from arp.orchestration.plan_store import PlanStore
 from arp.platform.llm.base import LLMUsage
+from tests.plan_fixtures import plan, ref, step
 from tests.test_plan_executor_pg import P3, P3Stubs
 
 
@@ -116,7 +118,7 @@ def test_spent_keeps_runs_whose_calls_a_replan_dropped(store, run_store):
     plan_id = _p3(store, None)
     steps = _costed(P3Stubs(run_store, {(2, "finish"): RuntimeError("boom")}), {1: 1.0, 2: 2.0, 3: 4.0})
     assert run_plan(plan_id, store, steps, lambda c: True) == "failed"
-    store.replan(plan_id, P3)
+    store.replan(plan_id, plan(step("e2", "extraction", universe_run_id=ref("u"), schema_id="x")))
     assert [c["seq"] for c in store.calls(plan_id)] == [1]
     assert store.spent_usd(plan_id) == 3.0
 
@@ -179,15 +181,16 @@ def test_no_budget_never_stops(store, run_store):  # AC-26
 
 
 class _Planner:
-    """Answers each planner call with the next script and the given usage."""
+    """Answers each planner call with the next plan JSON and the given usage."""
 
-    def __init__(self, scripts: list[str], usage: LLMUsage):
-        self.scripts, self.usage = list(scripts), usage
+    def __init__(self, plans: list[str], usage: LLMUsage):
+        self.plans, self.usage = list(plans), usage
 
     async def complete_structured(self, *, system, prompt, output_model, **_):
-        return output_model(script=self.scripts.pop(0)), self.usage
+        return output_model(steps=json.loads(self.plans.pop(0))["steps"]), self.usage
 
 
+BAD = plan(step("x", "no_such_kind"))
 SONNET = LLMUsage(model="claude-sonnet-5-5", input_tokens=1_000_000, output_tokens=100_000)
 
 
@@ -197,7 +200,7 @@ def test_planner_cost_stored_on_the_draft(store):  # AC-26b
 
 
 def test_planner_cost_counts_a_rejected_attempt(store):
-    plan_id = asyncio.run(draft_plan("b", _Planner(["import os", P3], SONNET), store))
+    plan_id = asyncio.run(draft_plan("b", _Planner([BAD, P3], SONNET), store))
     assert store.get(plan_id)["planner_cost_usd"] == 6.00
 
 
@@ -205,7 +208,7 @@ def test_replan_adds_every_attempt_to_the_plan(store):
     plan_id = store.create("b", P3, planner_cost_usd=3.0)
     store.set_status(plan_id, "failed", error="boom")
     with pytest.raises(PlanRejected):
-        asyncio.run(replan_plan(plan_id, _Planner(["import os", "import os"], SONNET), store))
+        asyncio.run(replan_plan(plan_id, _Planner([BAD, BAD], SONNET), store))
     assert store.get(plan_id)["planner_cost_usd"] == 9.00
     asyncio.run(replan_plan(plan_id, _Planner([P3], SONNET), store))
     assert store.get(plan_id)["planner_cost_usd"] == 12.00

@@ -17,17 +17,19 @@ from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
 from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, field_evidence, merge_evidence
+from arp.extraction.model_roles import effective_models
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.routing import route
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import ChainedFactSource, FactSource, XbrlFactSource
-from arp.job_runtime import trace
+from arp.job_runtime import run_trace, trace
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.history import RunHistory
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.step_tally import record_call_cost
+from arp.llm.factory import build_llm_client
 from arp.normalise.units import convert
 from arp.planning.applicability import plan_fields
 from arp.planning.doc_routing import input_hash, route_documents
@@ -114,6 +116,10 @@ def input_settings(settings: Settings) -> dict:
     return {
         "llm_model": settings.llm_model,
         "llm_verifier_model": settings.llm_verifier_model,
+        # only when they differ from the verifier's model, which they follow by default: a resume restates them
+        **({"adjudicator_model": settings.adjudicator_model} if settings.adjudicator_model not in (None, settings.llm_verifier_model) else {}),
+        **({"vision_model": settings.vision_model}
+           if settings.vision_fallback_enabled and settings.vision_model not in (None, settings.llm_verifier_model) else {}),
         "grounding_fuzzy_threshold": settings.grounding_fuzzy_threshold,
         "confidence_review_threshold": settings.confidence_review_threshold,
         "hybrid_retrieval_enabled": settings.hybrid_retrieval_enabled,
@@ -249,13 +255,11 @@ async def _extract_field_group(
         shared_explain = {**(first or {}), "near_miss_chunks": [],
                           "scores": {cid: explains[i].get("scores", {}).get(cid, {}) for cid, i in source.items()}}
     drafts, usage = {}, None
-    if sum(1 for e in evidence if e) > 1:
+    asked = [f for (f, _, _), e in zip(items, evidence, strict=True) if e]
+    if len(asked) > 1:
         try:
-            async with limit:
-                drafts, usage = await extract_group(
-                    company.name, [f for (f, _, _), e in zip(items, evidence, strict=True) if e], shared, llm,
-                    planned_periods,
-                )
+            async with limit, run_trace.field_scope([f.field_id for f in asked], sent=shared):
+                drafts, usage = await extract_group(company.name, asked, shared, llm, planned_periods)
         except Exception as exc:  # noqa: BLE001 -- any failure: extract each field on its own, as without grouping
             logger.warning("Group extraction failed for %s, extracting fields one by one: %s", company.company_id, exc)
     if usage:  # a call outside the per-field graph: step 4's running cost would miss it
@@ -393,6 +397,15 @@ def _route_and_derive(
     return routed
 
 
+def _role_client(role: str, model: str | None, settings: Settings, fallback: LLMClient | None) -> LLMClient | None:
+    """A recorded client on `model` for a role that names its own; else `fallback` (the verifier's, already recorded)."""
+    if not model:
+        return fallback
+    client = build_llm_client(settings, model=model, verifier=True,
+                              cache_refresh=settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
+    return run_trace.recording(client, role, model)
+
+
 async def _extract_company(
     company: CompanyRef,
     schema: DataPointSchema,
@@ -435,9 +448,10 @@ async def _extract_company(
 
     `traces`, when supplied, is filled with the company's walkthrough trace: `fields` (an entry per field processed
     this run; reused fields add none) and `plans` (per plan document). Built from values already held: no extra call."""
-    kept, held, documents_by_id, all_held = await _load_company_documents(
-        company, registry, documents, history, identifier_map
-    )
+    async with run_trace.company_stage("read"):
+        kept, held, documents_by_id, all_held = await _load_company_documents(
+            company, registry, documents, history, identifier_map
+        )
     usages: list[LLMUsage] = []
     to_extract, fields = _plan_company_fields(schema, company, all_held=all_held, traces=traces)
     key, scheme = issuer_key(company, identifier_map)
@@ -450,6 +464,8 @@ async def _extract_company(
     reuse = history is not None and not (settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
 
     facts = await _load_fact_source(company, to_extract, kept, xbrl_source, settings)
+    adjudicator_llm = _role_client("adjudicator", settings.adjudicator_model, settings, verifier_llm)
+    vision_llm = _role_client("vision", settings.vision_model, settings, verifier_llm)
     limit = field_limit or asyncio.Semaphore(settings.max_concurrent_llm_calls)
 
     async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
@@ -461,6 +477,8 @@ async def _extract_company(
                 documents_by_id=documents_by_id,
                 llm=llm,
                 verifier_llm=verifier_llm,
+                adjudicator_llm=adjudicator_llm,
+                vision_llm=vision_llm,
                 settings=settings,
                 fuzzy_threshold=settings.grounding_fuzzy_threshold,
                 confidence_review_threshold=settings.confidence_review_threshold,
@@ -506,6 +524,7 @@ async def _extract_company(
         )
     for field_usages in await asyncio.gather(*pending):
         usages.extend(field_usages)
+    combine_started = run_trace.now()
     asked = {f.field_id for f, _, _ in todo}
     for slot, rows in moved:  # re-asking this field never yields a moved row; R4 redoes a move only if its source is re-asked
         covered = {r.period_end for r in slot}
@@ -535,6 +554,7 @@ async def _extract_company(
     )
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
+    await run_trace.company_stage_done("combine", combine_started)
 
     confidences = [f.confidence for f in fields if f.value is not None]
     overall_confidence = sum(confidences) / len(confidences) if confidences else 0.0
@@ -570,12 +590,12 @@ async def _extract_company(
 
 def create_extraction_run(
     schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False,
-    extra_params: dict | None = None,
+    extra_params: dict | None = None, already_registered: bool = False,
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
     is the run's `schema.json` snapshot."""
-    registered = SchemaRegistry(settings.postgres_dsn).save(schema)
+    registered = schema if already_registered else SchemaRegistry(settings.postgres_dsn).save(schema)
     if not trial:
         bad = [f.field_id for f in registered.fields if f.status != FieldStatus.RELEASED]
         if not registered.release_flag or bad:
@@ -599,6 +619,7 @@ def create_extraction_run(
         model=settings.llm_model,
         verifier_model=settings.llm_verifier_model,
         companies=companies,
+        models=effective_models(settings),
     )
     (run_store.run_dir(manifest.run_id) / "schema.json").write_text(registered.model_dump_json(indent=2))
     return manifest.run_id
@@ -660,6 +681,8 @@ async def execute_extraction_run(
     manifest = run_store.load_manifest(run_id)
     trial = bool(manifest and manifest.params.get("trial"))
     field_limit = asyncio.Semaphore(settings.max_concurrent_llm_calls)
+    verifier_llm = run_trace.recording(verifier_llm or llm, "verifier", settings.llm_verifier_model)
+    llm = run_trace.recording(llm, "extractor", settings.llm_model)
 
     async def _worker(company: CompanyRef) -> ExtractionRecordResult:
         traces: dict = {}
@@ -677,7 +700,8 @@ async def execute_extraction_run(
         open_restatement_candidates(run_store, run_id, result.record, history)
         return result
 
-    with gate_run(settings, run_id):  # the evidence gate, when on: one per run, so its breaker spans the run
+    # the evidence gate, when on: one per run, so its breaker spans the run
+    with run_trace.attempt(run_store, run_id), gate_run(settings, run_id):
         await run_company_batch(
             run_id,
             companies,

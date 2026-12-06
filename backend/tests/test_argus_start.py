@@ -13,6 +13,7 @@ from arp.api.routers import extraction
 from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db.fields import SchemaRegistry
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.ingestion.registry import KeptDocuments
 from arp.schemas.common import CompanyRef, DocType, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
@@ -167,6 +168,21 @@ def test_an_older_schema_version_is_refused(client, fid, calls, settings):
     assert calls == []
 
 
+def test_pinned_schema_starts_after_a_newer_draft(client, fid, calls, settings):
+    schema = _schema(settings, released=True)
+    reg = SchemaRegistry(settings.postgres_dsn)
+    reg.save(schema.model_copy(update={"fields": schema.fields[:3]}))
+    response = client.patch(f"/api/argus/flows/{fid}", json={"schema_choice": {
+        "kind": "schema", "schema_id": schema.schema_id, "version": schema.version, "pinned": True,
+    }})
+    assert response.status_code == 200
+    response = client.post(f"/api/argus/flows/{fid}/start")
+    assert response.status_code == 200, response.text
+    request = calls[0][1]
+    assert request.datapoint_schema is None and not request.trial
+    assert request.schema_ref.model_dump() == {"schema_id": schema.schema_id, "version": schema.version}
+
+
 def test_a_skip_for_a_company_not_listed_is_ignored(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=True))
     client.patch(f"/api/argus/flows/{fid}", json={"repeat": {"msft": "skip"}})  # stale: msft is not in the warning
@@ -178,7 +194,7 @@ def test_a_start_in_progress_is_a_409(client, fid, calls, settings):
     from arp.argus.flows import FlowStore
 
     _choose(client, fid, _schema(settings, released=True))
-    FlowStore(settings.runs_dir / "_flows").update(fid, lambda f: setattr(f, "starting", True))
+    FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: setattr(f, "starting", True))
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 409
     assert calls == []
 
@@ -215,12 +231,11 @@ def test_resume_reads_only_the_kept_documents(run_store, monkeypatch, tmp_path):
 # --- showcase-argus-fixes item 21: the start flag ---
 
 def _starting(settings, fid, seconds_ago):
-    """The flow file as a Start left it: `starting` set, last written `seconds_ago` (every save through the store resets that)."""
+    """The flow row as a Start left it: `starting` set, last written `seconds_ago` (every save through the store resets that)."""
     from datetime import UTC, datetime, timedelta
 
-    path = settings.runs_dir / "_flows" / f"{fid}.json"
     stamp = (datetime.now(UTC) - timedelta(seconds=seconds_ago)).isoformat()
-    path.write_text(json.dumps({**json.loads(path.read_text()), "starting": True, "updated_at": stamp}))
+    JsonDocumentRepo(settings.postgres_dsn, "argus_flows").update(fid, lambda d: {**d, "starting": True, "updated_at": stamp})
 
 
 def test_a_start_flag_left_behind_no_longer_blocks_start(client, fid, calls, settings):  # AC-42

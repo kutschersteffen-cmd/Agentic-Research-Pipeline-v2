@@ -4,7 +4,7 @@ Enforces two invariants with a shrinking allowlist (.github/arch_allowlist.json)
 that reaches zero by PR 5 of the modular-monolith refactoring:
 
 1. Strict layer DAG & domain isolation:
-   - Entrypoints (api, cli, worker, __main__) -> anything
+   - Entrypoints (api, cli, worker, __main__) -> anything, except worker -> api
    - runtime -> domains / platform / core / legacy (never entrypoints)
    - domains / legacy -> platform / core / legacy (never entrypoints or runtime)
    - platform -> platform / core (never domains, legacy, runtime, entrypoints)
@@ -291,6 +291,8 @@ def check_layer_edge(src: str, dst: str) -> str | None:
     src_layer, src_domain = layer_of(src)
     dst_layer, dst_domain = layer_of(dst)
 
+    if src.split(".")[:2] == ["arp", "worker"] and dst.split(".")[:2] == ["arp", "api"]:
+        return "worker_cannot_import_api"
     if src_layer in ("entrypoint", "root") or dst_layer == "root":
         return None
     if dst_layer == "entrypoint":
@@ -661,11 +663,14 @@ def selftest() -> None:
                 "arp/domains/alpha/service.py": "from ...api import deps\nfrom arp.runtime import container\n",
                 "arp/domains/beta/__init__.py": "",
                 "arp/domains/beta/service.py": "from arp.domains.alpha.service import deps\n",
+                "arp/worker/__init__.py": "",
+                "arp/worker/main.py": "from arp.api import deps\n",
             },
         )
         res = analyze(root)
         rules = {v.split(":")[0] for v in res.layer_violations}
         assert rules == {
+            "worker_cannot_import_api",
             "no_upward_to_entrypoint",
             "no_upward_to_runtime",
             "core_must_be_leaf",

@@ -213,14 +213,19 @@ def test_resolve_entities_exact_by_identifier_name_and_uuid(pg, client):
     assert _post(client, "resolve-entities", {"query": "Nothing Like It"}).json() == {"status": "not_found", "candidates": []}
 
 
-def test_resolve_entities_portfolio_and_unbuilt_kinds(pg, client, engine):
+def test_resolve_entities_portfolio_and_unbuilt_kinds(pg, client, engine, monkeypatch, tmp_path):
+    from arp.config import get_settings
     from arp.schemas.portfolio import Portfolio
+
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tmp_path / "tax"))
+    get_settings.cache_clear()
 
     engine.save_portfolio(Portfolio(portfolio_id="p_eq", name="Global Equity"))
     body = _post(client, "resolve-entities", {"query": "p_eq", "kind": "portfolio"}).json()
     assert body["status"] == "exact" and body["candidates"][0]["id"] == "p_eq"
-    resp = _post(client, "resolve-entities", {"query": "x", "kind": "taxonomy"})
-    assert resp.status_code == 422
+    resp = _post(client, "resolve-entities", {"query": "x", "kind": "taxonomy"})  # the R&D Lab adapter answers (spec agent-catalog D3)
+    assert (resp.status_code, resp.json()) == (200, {"status": "not_found", "candidates": []})
 
 
 # --- query_facts (AC-6, AC-29, AC-37, AC-38, AC-46, AC-54, AC-55, AC-69) --------------------------------------
@@ -502,6 +507,26 @@ def test_stewardship_reports_unbridged_keys(pg, client):  # AC-70
     assert [r["engagement_id"] for r in only_b["rows"]] == ["eng_b"] and only_b["provenance"]["unmapped_keys"] == []
 
 
+def test_stewardship_bridges_by_company_uuid_column(pg, client):
+    """A key outside the key rules (the war-room demo's `wrdemo_*`) bridges through its row's `company_uuid`."""
+    from sqlalchemy import text
+
+    from arp.db.session import transaction
+
+    b = _company(pg, "comp_b", "B")
+    _stw(pg, "wrdemo_b", "eng_wr")
+    with transaction(pg) as s:  # the test schema stops before 0004, which adds the column
+        s.execute(text("ALTER TABLE stw_companies ADD COLUMN company_uuid UUID"))
+        s.execute(text("UPDATE stw_companies SET company_uuid = :u WHERE company_id = 'wrdemo_b'"), {"u": b})
+    try:
+        body = _post(client, "stewardship", {"company_ids": [b]}).json()
+    finally:
+        with transaction(pg) as s:
+            s.execute(text("ALTER TABLE stw_companies DROP COLUMN company_uuid"))
+    assert [(r["engagement_id"], r["company_id"]) for r in body["rows"]] == [("eng_wr", b)]
+    assert body["provenance"]["unmapped_keys"] == []
+
+
 def test_open_engagements_count_over_holdings(pg, client, p1):
     _stw(pg, "comp_a", "eng_a")
     body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "open_engagements"}).json()
@@ -511,7 +536,7 @@ def test_open_engagements_count_over_holdings(pg, client, p1):
 def test_describe_ontology_and_search_metrics(pg, client):
     _seed_fields(pg)
     full = _post(client, "describe-ontology", {}).json()
-    assert len(full["ontology"]["entity_kinds"]) == 17 and "Trust tiers" in full["skeleton"]
+    assert len(full["ontology"]["entity_kinds"]) == 22 and "Trust tiers" in full["skeleton"]
     eng = _post(client, "describe-ontology", {"entity_kind": "Engagement"}).json()["ontology"]
     assert [e["kind"] for e in eng["entity_kinds"]] == ["Engagement"]
     assert {r["kind"] for r in eng["relation_kinds"]} == {"HAS_ENGAGEMENT"}
@@ -625,3 +650,106 @@ def test_provider_value_without_a_source_fails_closed_under_entitlements(pg, cli
     assert body["rows"] == [] and body["provenance"]["filtered_unentitled_sources"] == ["unknown"]
     as_user(DEV)
     assert len(_post(client, "facts", {"company_ids": [a], "field_ids": ["t_capex"]}).json()["rows"]) == 1
+
+
+# --- Spec code-mode-eval slice 3: metric search by words, tp_* for every assessed company, weight as a share -----
+
+
+def _found(client, query: str) -> set[str]:
+    return {m["field_id"] for m in _post(client, "search-metrics", {"query": query}).json()["metrics"]}
+
+
+def test_metric_search_matches_words_in_any_order(client):  # AC-20, AC-20b
+    assert "waci" in _found(client, "weighted average carbon intensity WACI")
+    assert {"scope1_emissions", "scope2_emissions", "scope3_emissions"} <= _found(client, "emissions scopes")
+    assert "scope3_emissions" in _found(client, "emissions scope3")
+
+
+def test_metric_search_still_matches_substrings_and_needs_every_word(client):  # AC-21, AC-22
+    assert "scope1_emissions" in _found(client, "Scope 1 emissions")
+    assert "scope1_emissions" in _found(client, "scope1")
+    assert _found(client, "carbon zebra") == set()
+
+
+def _run_store(runs: dict[str, tuple[str, dict, list[dict]]]):
+    """runs: run_id -> (created_at, params, one record per company key with the number of walk indicators)."""
+    from types import SimpleNamespace
+
+    from arp.schemas.common import JobStatus
+
+    return SimpleNamespace(
+        list_runs=lambda: [SimpleNamespace(run_id=rid, run_type="transition_plan", status=JobStatus.COMPLETED,
+                                           params=params, created_at=created) for rid, (created, params, _) in runs.items()],
+        read_results=lambda rid: runs[rid][2],
+    )
+
+
+def _walk(key: str, disclosed: int) -> dict:
+    return {"company_id": key, "name": key, "walk_total_count": 100, "walk_disclosed_count": disclosed}
+
+
+@pytest.fixture
+def assessed(pg, engine):
+    """K1 and K2 are companies, K3 is not; the newest non-trial run scores all three at 75, an older run K1 at 11 and
+    a newer trial run K2 at 99."""
+    from arp.domains.transition.public import RunTransitionSource
+    from arp.platform.semantic.registry import register_semantic_adapters
+
+    c1, c2 = _company(pg, "K1", "C1"), _company(pg, "K2", "C2")
+    store = _run_store({
+        "old": ("2026-01-01T00:00:00+00:00", {}, [_walk("K1", 11)]),
+        "main": ("2026-02-01T00:00:00+00:00", {}, [_walk("K1", 75), _walk("K2", 75), _walk("K3", 75)]),
+        "trial": ("2026-03-01T00:00:00+00:00", {"trial": True}, [_walk("K2", 99)]),
+    })
+    register_semantic_adapters(TransitionSource=RunTransitionSource(pg, run_store=store))
+    return c1, c2
+
+
+def test_tp_metrics_without_company_ids_cover_every_assessed_company(client, assessed):  # AC-23
+    c1, c2 = assessed
+    rows = _post(client, "facts", {"field_ids": ["tp_walk_share_pct"]}).json()["rows"]
+    assert sorted((r["company_id"], r["value"], r["tier"]) for r in rows) == sorted(
+        [(c1, 75.0, "auto_accepted"), (c2, 75.0, "auto_accepted")])
+
+
+def test_tp_metrics_with_company_ids_are_unchanged(client, assessed):  # AC-24
+    c1, _ = assessed
+    rows = _post(client, "facts", {"field_ids": ["tp_walk_share_pct"], "company_ids": [c1]}).json()["rows"]
+    assert [(r["company_id"], r["value"]) for r in rows] == [(c1, 75.0)]
+
+
+@pytest.fixture
+def weights(pg, engine):
+    """P holds A (300) and B (700); Q holds only A (100)."""
+    a = _company(pg, "comp_a", "A")
+    _company(pg, "comp_b", "B")
+    _portfolio(engine, "P", [("SEC_A", "comp_a", 300.0), ("SEC_B", "comp_b", 700.0)])
+    _portfolio(engine, "Q", [("SEC_QA", "comp_a", 100.0)])
+    return a
+
+
+def _weight(client, **body):
+    return _post(client, "aggregate-holdings", {"metric_id": "portfolio_weight_pct", **body}).json()
+
+
+def test_a_filtered_weight_is_a_share_of_the_whole_portfolio(client, weights):  # AC-25, AC-27
+    assert _weight(client, portfolio_ids=["P"], filters={"company_id": weights})["value"] == 30.0
+    assert _weight(client, portfolio_ids=["P"])["value"] == 100.0
+
+
+def test_each_group_is_a_share_of_its_own_portfolio(client, weights):  # AC-26
+    body = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": weights}, group_by="portfolio_id")
+    assert {g["key"]: g["value"] for g in body["groups"]} == {"P": 30.0, "Q": 100.0}
+    assert body["value"] == pytest.approx(400 / 11)  # 400 of the 1100 in both portfolios
+
+
+def test_a_weight_with_no_holdings_is_null(client, weights):
+    body = _weight(client, portfolio_ids=["P"], group_by="portfolio_id")
+    assert [g["value"] for g in body["groups"]] == [100.0]
+    assert _weight(client, portfolio_ids=["P"], filters={"company_id": "00000000-0000-0000-0000-000000000000"})["value"] is None
+
+
+def test_the_weight_is_null_when_the_portfolios_are_worth_nothing(pg, client, engine):
+    _company(pg, "comp_z", "Z")
+    _portfolio(engine, "Z", [("SEC_Z", "comp_z", 0.0)])
+    assert _weight(client, portfolio_ids=["Z"])["value"] is None

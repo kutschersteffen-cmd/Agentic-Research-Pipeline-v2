@@ -21,15 +21,20 @@ from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
     agent_board,
+    agents,
     argus,
     argus_profiles,
     argus_review,
+    argus_schedules,
     ask,
     authority_taxonomy,
+    backbone,
+    bom,
     calibration,
     capabilities,
     climate,
     companies,
+    company_ledger,
     desk,
     discovery,
     documents,
@@ -46,11 +51,13 @@ from arp.api.routers import (
     portfolio,
     presentations,
     publish,
+    ratings,
     refine,
     reporting,
     revenue_catalogue,
     review,
     rfp,
+    run_trace,
     runs,
     search,
     security_master,
@@ -60,6 +67,8 @@ from arp.api.routers import (
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
+    theme_catalog,
+    theme_graph,
     themes,
     transition_alignment,
     transition_barrier,
@@ -73,6 +82,7 @@ from arp.api.routers import (
 )
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
+from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
@@ -148,6 +158,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
+app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
@@ -155,6 +166,7 @@ app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
+app.include_router(agents.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
@@ -162,6 +174,8 @@ app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
+app.include_router(run_trace.router, dependencies=[Depends(authorize)])
+app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
@@ -169,6 +183,10 @@ app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
+app.include_router(backbone.router, dependencies=[Depends(authorize)])
+app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
+app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
@@ -179,6 +197,7 @@ app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
 app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
+app.include_router(ratings.router, dependencies=[Depends(current_user)])  # own role checks: preview and what-if are open to viewers
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst
@@ -212,6 +231,11 @@ async def runtime_error_handler(request: Request, exc: NotConfigured) -> JSONRes
 
 @app.exception_handler(WorkbenchError)
 async def workbench_error_handler(request: Request, exc: WorkbenchError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(ThemeGraphError)
+async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 

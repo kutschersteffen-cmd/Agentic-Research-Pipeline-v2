@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api/client";
-import type { RunManifest, StewardshipFlow, StewardshipStage } from "../types";
-import { ACTIVE_STATUSES, REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
-import { listAllRuns, usePoll } from "../lib/poll";
+import type { RunManifest, StewardshipFlow, StewardshipStage, TurnContext } from "../types";
+import { REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
 import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
 import { useMe, useToken } from "../lib/reviewer";
 import { triageApi } from "../features/stewardiq/triage/triage";
@@ -14,37 +13,11 @@ import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
 import { RdLabOverview } from "../components/RdLabOverview";
+import { useRuns, useWaitingTotal } from "../lib/hubData";
 
 // The start page, the five workspace pages and the process bar. Workspaces and
 // their processes live in lib/processes.ts; this file draws them and reads
 // their live state from the runs list and the house stewardship flow.
-
-
-/** Runs, refreshed every 3 s while one is live, every 15 s otherwise. Null
- * until the first answer: a count nobody received is unknown, never zero. */
-export function useRuns() {
-  const [runs, setRuns] = useState<RunManifest[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    try {
-      setRuns(await listAllRuns());
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }, []);
-  usePoll(load, runs?.some((r) => ACTIVE_STATUSES.has(r.status)) ? 3000 : 15000);
-  // Signing in (or switching user) answers a 401 at once instead of waiting for Retry.
-  const [token] = useToken();
-  const lastToken = useRef(token);
-  useEffect(() => {
-    if (lastToken.current !== token) {
-      lastToken.current = token;
-      void load();
-    }
-  }, [token, load]);
-  return { runs, error, retry: load };
-}
 
 
 /** StewardIQ pending outreach drafts shaped as the drafting stage so card/menu states settle cleanly. */
@@ -142,15 +115,6 @@ function WorkspaceCard({ w, runs, flow, known }: { w: Workspace; runs: RunManife
       </span>
     </a>
   );
-}
-
-/** `GET /api/waiting`'s total, loaded once; null until it answers or when it fails. */
-function useWaitingTotal() {
-  const [total, setTotal] = useState<number | null>(null);
-  useEffect(() => {
-    api.getWaiting().then((w) => setTotal(w.total), () => setTotal(null));
-  }, []);
-  return total;
 }
 
 export function StartPage() {
@@ -763,6 +727,11 @@ export const HandoffLegend = () => (
 /** Questions Ask ARP's tools can answer today (issues, outputs and portfolio data); it cannot see review state or steps. */
 const ASK_SUGGESTIONS = ["Which runs failed?", "Which outputs has nothing used yet?", "Which issues are open?"];
 
+/** The agent turn router's name for each workspace (spec agent-panel D2). */
+const TURN_WORKSPACE: Record<WorkspaceId, TurnContext["workspace"]> = {
+  stewardiq: "stewardiq", argus: "argus", transitionIntel: "transition", rdLab: "rd_lab", dataHub: "data_hub",
+};
+
 /** A workspace: a header (the workspace's drawing left of caption, pixel title, purpose and status line), then its
  * processes as panels, each drawn step by step, with Ask ARP pinned beside them for those who may ask. */
 export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (question: string) => void }) {
@@ -807,7 +776,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
           ))}
           <HandoffLegend />
         </div>
-        {ask && <PinnedAsk about={w.short ?? w.name} canAsk suggestions={ASK_SUGGESTIONS} />}
+        {ask && <PinnedAsk about={w.short ?? w.name} canAsk suggestions={ASK_SUGGESTIONS} context={{ workspace: TURN_WORKSPACE[w.id] }} />}
       </div>
     </div>
   );

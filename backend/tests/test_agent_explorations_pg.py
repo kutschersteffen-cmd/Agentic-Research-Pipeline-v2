@@ -74,7 +74,7 @@ def test_runs_entry_one_and_stores_the_row(pg, client, standins, sandbox_service
     [(url, sent)] = sandbox_service["requests"]
     assert url == "http://sandbox.test/execute"
     assert sent["code"] == "return 1"
-    assert sent["capabilities"] == sorted(sandbox.SANDBOX_CAPABILITIES)
+    assert sent["capabilities"] == sorted(sandbox.sandbox_capabilities())
     assert sandbox.execution_for(sent["token"]) is None  # released once the execution ends
     logged = [json.loads(line) for line in (standins / "calls.jsonl").read_text().splitlines()]
     assert logged == [{"kind": "model", "name": "ExplorationCode", "question": "q1"}]
@@ -160,37 +160,36 @@ def test_a_line_limit_breach_is_not_retried(client, standins, sandbox_service):
     assert [sent["code"] for _, sent in sandbox_service["requests"]] == ["x"]  # execute reports the breach itself
 
 
-def test_real_model_gets_the_declarations_and_the_parse_error(pg, sandbox_service, fake_llm):
+def test_real_model_gets_the_am_sdk_and_the_parse_error(pg, sandbox_service, fake_llm):
     import asyncio
 
-    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
-    from arp.agent.explorations import SYSTEM, ExplorationCode, explore
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
+    from arp.agent.explorations import PYTHON_SYSTEM, PythonExplorationCode, explore
     from arp.platform.semantic.ontology import compact_skeleton
 
     sandbox_service["check"] = _parse_check
-    llm = fake_llm({"ExplorationCode": [ExplorationCode(code="return ("), ExplorationCode(code="return 2")]})
+    llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="return ("), PythonExplorationCode(code="return 2")]})
     settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
     principal = Principal(user_id="alice", name="alice", role="analyst")
     row = asyncio.run(explore(ExplorationStore(pg), settings, "weights?", principal, llm=llm))
     assert (row["status"], row["result"], row["model"]) == ("done", 1, "claude-sonnet-5-5")
     assert row["cost_usd"] > 0  # both attempts are priced
     first, second = llm.prompts
-    assert "  resolve_entities(args: ResolveEntitiesRequest): Promise<ResolveEntitiesResponse>;" in first
-    assert "type ResolveEntitiesRequest = {" in first
-    assert compact_skeleton() in SYSTEM  # the ontology skeleton is always in the prompt
+    assert "def resolve_entities(args: 'ResolveEntitiesRequest | None' = None" in first
+    assert compact_skeleton() in PYTHON_SYSTEM  # the ontology skeleton is always in the prompt
     assert "universe_build" not in first
     assert first.endswith("Question: weights?")
     assert "return (" in second and "code does not parse: Unexpected token (3:0)" in second
 
 
-def test_declarations_cover_the_sandbox_lane_only():
-    import arp.api.main  # noqa: F401  (registers the OpenAPI schema the declarations come from)
-    from arp.agent.explorations import declarations
-    from arp.orchestration.capabilities import CATALOG
+def test_the_am_sdk_covers_the_sandbox_lane_only():
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
+    from arp.platform.agent.catalog import catalog
+    from arp.platform.semantic import openapi_sdk
 
-    text = declarations()
-    for cap in CATALOG:
-        assert (f"  {cap.id}(args:" in text) == (cap.lane == "sandbox")
+    text = openapi_sdk.artifacts()["am_sdk"]
+    for cap in catalog():
+        assert (f"def {cap.id}(" in text) == (cap.lane == "sandbox")
 
 
 def test_list_newest_first_and_get(client, standins, sandbox_service):
@@ -309,7 +308,7 @@ def test_exploration_from_unknown_ask_is_404(pg, client, standins, sandbox_servi
     assert sandbox_service["requests"] == []
 
 
-def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, client, standins, sandbox_service):
+def test_the_run_sends_tier_python_and_am_sdk_and_returns_the_warnings(pg, client, standins, sandbox_service):
     import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
 
     seen = {}
@@ -322,8 +321,7 @@ def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, clie
                 "warnings": ["non_finite_values_coerced_to_null"]}
 
     sandbox_service["reply"] = reply
-    (standins / "explore.json").write_text(json.dumps({"qp": [{"code": "RESULT = 1"}]}))
-    body = client.post("/api/agent/explorations", json={"question": "qp", "tier": "python"}).json()
+    body = _explore(client, standins, "qp", "RESULT = 1").json()  # no tier in the request: python is the default
     assert (body["status"], body["result"], body["warnings"]) == ("done", [{"v": None}], ["non_finite_values_coerced_to_null"])
     [(_, sent)] = sandbox_service["requests"]
     assert (sent["tier"], sent["code"]) == ("python", "RESULT = 1")
@@ -332,19 +330,13 @@ def test_python_tier_sends_the_tier_and_am_sdk_and_returns_the_warnings(pg, clie
     assert client.get(f"/api/agent/explorations/{body['id']}").json()["warnings"] == []  # not stored
 
 
-def test_js_tier_is_the_default_and_sends_no_sdk(client, standins, sandbox_service):
-    body = _explore(client, standins, "qj", "return 1").json()
-    [(_, sent)] = sandbox_service["requests"]
-    assert sent["tier"] == "js" and "sdk" not in sent
-    assert body["warnings"] == []
-
-
-def test_an_unknown_tier_is_422(client, standins, sandbox_service):
-    assert client.post("/api/agent/explorations", json={"question": "q", "tier": "ruby"}).status_code == 422
+def test_a_tier_other_than_python_is_422(client, standins, sandbox_service):  # AC-13
+    for tier in ("js", "ruby"):
+        assert client.post("/api/agent/explorations", json={"question": "q", "tier": tier}).status_code == 422
     assert sandbox_service["requests"] == []
 
 
-def test_real_model_writes_python_against_am_sdk_for_tier_python(pg, sandbox_service, fake_llm):
+def test_real_model_writes_python_against_am_sdk(pg, sandbox_service, fake_llm):
     import asyncio
 
     import arp.api.main  # noqa: F401
@@ -353,9 +345,166 @@ def test_real_model_writes_python_against_am_sdk_for_tier_python(pg, sandbox_ser
     llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="RESULT = 2")]})
     settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
     principal = Principal(user_id="alice", name="alice", role="analyst")
-    row = asyncio.run(explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm, tier="python"))
+    row = asyncio.run(explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm))
     assert (row["status"], row["code"]) == ("done", "RESULT = 2")
     [prompt] = llm.prompts
     assert "```python\n" in prompt and "def resolve_entities(" in prompt and prompt.endswith("Question: corr?")
     assert "RESULT" in PYTHON_SYSTEM and "am_sdk" in PYTHON_SYSTEM
     assert sandbox_service["checked"] == ["RESULT = 2"]
+
+
+# Spec code-mode-eval, slice 2: the SDK rules in the prompt and the retry with the run's error.
+
+def _builtin_metric_lines() -> list[str]:
+    from arp.platform.semantic.metrics import BUILTIN_METRICS
+
+    return [f"- {m.field_id}: {m.name}" + (f" ({m.unit})" if m.unit else "") + f", aggregation {m.aggregation_policy.value}"
+            for m in BUILTIN_METRICS]
+
+
+def test_the_system_prompt_carries_the_sdk_rules_and_the_metric_lines():  # AC-10
+    from arp.agent.explorations import PYTHON_SYSTEM
+
+    lines = _builtin_metric_lines()
+    assert len(lines) == 21
+    assert "- holding_count: Holding count, aggregation count" in lines
+    assert "- market_value_eur: Market value (EUR), aggregation sum" in lines
+    for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}',
+                 "severity", "ambiguous", *lines]:
+        assert want in PYTHON_SYSTEM
+    assert PYTHON_SYSTEM.index("am_sdk.<name>(...)") < PYTHON_SYSTEM.index(lines[0]) < PYTHON_SYSTEM.index("limit=5000")
+
+
+def _ask_model(fake_llm, *codes, settings=None, llm=None):
+    """run_question with a fake model that answers each of `codes` in turn; (run, llm, cost)."""
+    import asyncio
+
+    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
+    from arp.agent.explorations import PythonExplorationCode, run_question
+
+    llm = llm or fake_llm({"PythonExplorationCode": [PythonExplorationCode(code=c) for c in codes]})
+    settings = settings or Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
+    code, _model, cost, run = asyncio.run(run_question(settings, "q", Principal(user_id="a", name="a", role="analyst"), llm=llm))
+    return code, cost, run, llm
+
+
+def _fail_when_code_has(sandbox_service, *words):
+    """A run fails with `ValueError: <word>` when its code mentions the word, else it is done with 1."""
+    def reply(body):
+        for w in words:
+            if w in body["code"]:
+                return {"status": "failed", "result": None, "error": f"ValueError: {w}"}
+        return {"status": "done", "result": 1, "error": None}
+
+    sandbox_service["reply"] = reply
+
+
+def test_a_failed_run_is_rewritten_with_the_code_and_the_error(pg, sandbox_service, fake_llm):  # AC-15
+    _fail_when_code_has(sandbox_service, "first")
+    code, _, run, llm = _ask_model(fake_llm, "raise ValueError('first')", "RESULT = 1")
+    assert (code, run["status"]) == ("RESULT = 1", "done")
+    assert "raise ValueError('first')" in llm.prompts[1]
+    assert "Your previous code failed when it ran:\nValueError: first" in llm.prompts[1]
+    assert "failed when it ran" not in llm.prompts[0]
+
+
+def test_only_the_last_error_is_sent_and_every_call_is_priced(pg, sandbox_service, fake_llm):  # AC-15b
+    _fail_when_code_has(sandbox_service, "'a'", "'b'")
+    _, cost, run, llm = _ask_model(fake_llm, "raise ValueError('a')", "raise ValueError('b')", "RESULT = 1")
+    assert run["status"] == "done"
+    assert "ValueError: 'b'" in llm.prompts[2] and "ValueError: 'a'" not in llm.prompts[2]
+    _, one_cost, _, _ = _ask_model(fake_llm, "RESULT = 1")
+    assert cost == pytest.approx(3 * one_cost)
+
+
+def test_at_most_two_rewrites_and_the_last_failed_run_stays(pg, sandbox_service, fake_llm):
+    _fail_when_code_has(sandbox_service, "1", "2", "3")
+    code, _, run, llm = _ask_model(fake_llm, "x = 1", "x = 2", "x = 3", "RESULT = 1 # never asked")
+    assert (code, run["status"], run["error"], len(llm.calls)) == ("x = 3", "failed", "ValueError: 3", 3)
+    assert len(sandbox_service["requests"]) == 3
+
+
+def test_a_sandbox_that_does_not_answer_is_not_retried(pg, monkeypatch, fake_llm):  # AC-17
+    def refuse(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(sandbox.httpx, "AsyncClient", lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(refuse), **kw))
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert (run["status"], run["error"]) == ("failed", "sandbox at http://sandbox.test did not answer: ConnectError")
+    assert len(llm.calls) == 1
+
+
+def test_a_busy_sandbox_is_not_retried(pg, monkeypatch, fake_llm):  # AC-17b
+    busy = httpx.MockTransport(lambda request: httpx.Response(429, json={"detail": "busy"}))
+    monkeypatch.setattr(sandbox.httpx, "AsyncClient", lambda **kw: REAL_CLIENT(transport=busy, **kw))
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert run["status"] == "failed" and run["error"].startswith("sandbox at http://sandbox.test is busy")
+    assert len(llm.calls) == 1
+
+
+def test_a_breach_is_not_retried(pg, sandbox_service, fake_llm):  # AC-17c
+    sandbox_service["reply"] = lambda body: {"status": "failed", "result": None, "error": "operation not allowed",
+                                             "breach": "operation not allowed"}
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert run["status"] == "failed" and len(llm.calls) == 1
+
+
+def test_a_timeout_is_not_retried(pg, sandbox_service, fake_llm):
+    sandbox_service["reply"] = lambda body: {"status": "timeout", "result": None, "error": "execution exceeded 60 s"}
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = 1", "RESULT = 2")
+    assert run["status"] == "timeout" and len(llm.calls) == 1
+
+
+def test_a_rewrite_that_does_not_parse_keeps_the_failed_run(pg, sandbox_service, fake_llm):  # AC-17d
+    _fail_when_code_has(sandbox_service, "x")
+    sandbox_service["check"] = _parse_check
+    code, _, run, llm = _ask_model(fake_llm, "raise ValueError('x')", "RESULT = (", "RESULT = 1")
+    assert (code, run["status"], run["error"].startswith("ValueError: ")) == ("raise ValueError('x')", "failed", True)
+    assert len(llm.calls) == 2 and len(sandbox_service["requests"]) == 1
+
+
+@pytest.mark.parametrize("error", [httpx.ReadTimeout("slow"), RuntimeError("down")])  # AC-17i, AC-17e
+def test_a_rewrite_whose_model_call_raises_keeps_the_failed_run(pg, sandbox_service, fake_llm, error):
+    from arp.agent.explorations import PythonExplorationCode
+
+    _fail_when_code_has(sandbox_service, "first")
+
+    class Llm:
+        calls = 0
+
+        async def complete_structured(self, *, system, prompt, output_model, **kw):
+            from arp.platform.llm.base import LLMUsage
+
+            self.calls += 1
+            if self.calls > 1:
+                raise error
+            return PythonExplorationCode(code="raise ValueError('first')"), LLMUsage(input_tokens=1, output_tokens=1, provider="fake")
+
+    _, _, run, llm = _ask_model(fake_llm, llm=Llm())
+    assert (run["status"], run["error"]) == ("failed", "ValueError: first") and llm.calls == 2
+
+
+def test_two_parse_failures_end_the_question_without_a_run(sandbox_service, fake_llm):  # AC-17f
+    sandbox_service["check"] = _parse_check
+    _, _, run, llm = _ask_model(fake_llm, "RESULT = (", "RESULT = (", "RESULT = 1")
+    assert run["status"] == "failed" and run["error"].startswith("code does not parse")
+    assert len(llm.calls) == 2 and sandbox_service["requests"] == []
+
+
+@pytest.mark.parametrize("error", ["capability call limit 50 exceeded",  # AC-17g
+                                   "ToolError: tp_* metrics need company_ids (line 3)",  # AC-17h
+                                   "code exceeds 500 lines"])
+def test_run_errors_the_model_can_fix_are_retried(pg, sandbox_service, fake_llm, error):
+    sandbox_service["reply"] = lambda body: ({"status": "done", "result": 1, "error": None} if "good" in body["code"]
+                                             else {"status": "failed", "result": None, "error": error, "breach": None})
+    _, _, run, llm = _ask_model(fake_llm, "bad", "good")
+    assert (run["status"], run["result"], len(llm.calls)) == ("done", 1, 2)
+
+
+def test_stand_in_entry_n_answers_the_nth_model_call(client, standins, sandbox_service):
+    sandbox_service["reply"] = lambda body: ({"status": "done", "result": 7, "error": None} if body["code"] == "RESULT = 7"
+                                             else {"status": "failed", "result": None, "error": "ValueError: boom"})
+    sandbox_service["check"] = _parse_check
+    body = _explore(client, standins, "qn", "RESULT = (", "raise ValueError('boom')", "RESULT = 7").json()
+    assert (body["status"], body["result"], body["code"]) == ("done", 7, "RESULT = 7")
+    assert [s["code"] for _, s in sandbox_service["requests"]] == ["raise ValueError('boom')", "RESULT = 7"]

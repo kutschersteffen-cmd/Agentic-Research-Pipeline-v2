@@ -11,13 +11,14 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.config import get_settings
+from arp.orchestration import plan_worker
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, ref, universe
+from tests.plan_fixtures import step as plan_step
 
-GATED = """u = universe_build(taxonomy_id="t", source="u.csv")
-e = extraction(universe_run_id=u.run_id, schema_id="s")
-d = report_render(source_ids=[e.run_id])
-"""
-PLAIN = 'u = universe_build(taxonomy_id="t", source="u.csv")\n'
+GATED = plan(universe(), plan_step("e", "extraction", universe_run_id=ref("u"), schema_id="s"),
+             plan_step("d", "report_render", source_ids=[ref("e")]))
+PLAIN = plan(universe())
 
 
 class World:
@@ -47,7 +48,7 @@ def world():
 
 @pytest.fixture
 def client(store, world, monkeypatch):
-    monkeypatch.setattr(plans, "build_runtime", lambda settings: (world.steps(), lambda c: world.reviewed))
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (world.steps(), lambda c: world.reviewed))
     app = FastAPI()
     app.include_router(plans.router)
     app.dependency_overrides[plans.plan_store] = lambda: store
@@ -55,7 +56,7 @@ def client(store, world, monkeypatch):
     with TestClient(app) as c:
         # POST /run only claims a plan: the plan worker the API lifespan starts runs it (agent-panel-code-mode D1)
         worker = c.portal.start_task_soon(
-            plans.plan_worker, get_settings().model_copy(update={"plan_worker_seconds": 0.05}))
+            plan_worker.plan_worker, get_settings().model_copy(update={"plan_worker_seconds": 0.05}))
         yield c
         worker.cancel()
         for p in store.list():  # let any worker still waiting (the old blocking wait) end
