@@ -26,8 +26,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("setupTarget", () => {
   const f = { flow_id: "F", run_id: "R" };
-  it("shows Settings for no step and for /settings, and the steps 1 to 3", () => {
-    expect(setupTarget(undefined, f)).toEqual({ step: "settings" });
+  it("AC-55: no step goes to /settings; /settings shows Settings; the steps 1 to 3 show themselves", () => {
+    expect(setupTarget(undefined, f)).toEqual({ to: "#/argus/F/settings" });
     expect(setupTarget("settings", f)).toEqual({ step: "settings" });
     expect(["1", "2", "3"].map((p) => setupTarget(p, f))).toEqual([{ step: 1 }, { step: 2 }, { step: 3 }]);
   });
@@ -46,7 +46,7 @@ describe("New extraction setup", () => {
   it("AC-54: the chain reads Settings, Companies, Documents, Schema and marks the current step", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
-    render(<ArgusFlow flowId="F" param={undefined} />);
+    render(<ArgusFlow flowId="F" param="settings" />);
     const chain = await screen.findByRole("navigation", { name: "Setup steps" });
     expect(within(chain).getAllByRole("link").map((a) => a.textContent)).toEqual(["Settings", "Companies", "Documents", "Schema"]);
     expect(within(chain).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("step");

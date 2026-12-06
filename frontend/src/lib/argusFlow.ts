@@ -38,7 +38,8 @@ export const setupHref = (flowId: string, step: SetupStep) => (step === "setting
 export function setupTarget(
   param: string | undefined, flow: { flow_id: string; run_id?: string | null; step?: number }, item?: string,
 ): { step: SetupStep } | { to: string } {
-  if (param === undefined || param === "settings") return { step: "settings" };
+  if (param === undefined) return { to: settingsHref(flow.flow_id) }; // #/argus/<flow_id> is #/argus/<flow_id>/settings
+  if (param === "settings") return { step: "settings" };
   if (param === "1" || param === "2" || param === "3") return { step: Number(param) as SetupStep };
   const run = flow.run_id ? encodeURIComponent(flow.run_id) : null;
   if (param === "4") return { to: run ? `#/argus/monitor/${run}` : flowHref(flow.flow_id, 3) };
