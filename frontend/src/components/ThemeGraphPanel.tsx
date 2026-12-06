@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ReviewBox, type Decision } from "./ThemeGraphReview";
 import { KIND_LABEL, type GraphEdge, type GraphNode } from "../lib/themeGraphView";
 
 const STATUS_LABEL = { approved: "Approved", proposed: "Proposed", rejected: "Rejected" } as const;
@@ -7,10 +9,13 @@ interface Props {
   distance: number | null;
   edges: GraphEdge[];
   names: Map<string, string>;
+  /** Given to approvers only: approve or reject a proposed node or link by its id. */
+  onReview?: (itemId: string, decision: Decision, reason: string) => Promise<unknown>;
 }
 
 /** What is known about the focus node, with every link that touches it (structure and negative links included). */
-export function ThemeGraphPanel({ node, distance, edges, names }: Props) {
+export function ThemeGraphPanel({ node, distance, edges, names, onReview }: Props) {
+  const [open, setOpen] = useState<string | null>(null);
   const quote = node.sources[0]?.quote;
   return (
     <aside className="tg-panel" aria-label="Node details">
@@ -27,15 +32,25 @@ export function ThemeGraphPanel({ node, distance, edges, names }: Props) {
         <dt>Source quote</dt>
         <dd>{quote ? `“${quote}”` : "—"}</dd>
       </dl>
+      {onReview && node.status === "proposed" && <ReviewBox about={node.name} onReview={(d, r) => onReview(node.node_id, d, r)} />}
       <h3>Links</h3>
       <ul className="tg-links" aria-label="Links">
         {edges.map((e) => {
           const outgoing = e.from_node_id === node.node_id;
-          return (
-            <li key={e.edge_id}>
+          const other = names.get(outgoing ? e.to_node_id : e.from_node_id);
+          const row = (
+            <>
               <code>{outgoing ? "→" : "←"} {e.relation}</code>
-              <span>{names.get(outgoing ? e.to_node_id : e.from_node_id)}</span>
+              <span>{other}</span>
               <span className="tg-link-status" data-status={e.status}>{STATUS_LABEL[e.status]}</span>
+            </>
+          );
+          if (!onReview || e.status !== "proposed") return <li key={e.edge_id}>{row}</li>;
+          const isOpen = open === e.edge_id;
+          return (
+            <li key={e.edge_id} className="tg-link-review">
+              <button type="button" className="tg-link-open" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : e.edge_id)}>{row}</button>
+              {isOpen && <ReviewBox about={`${e.relation} ${other}`} onReview={(d, r) => onReview(e.edge_id, d, r)} />}
             </li>
           );
         })}

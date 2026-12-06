@@ -75,3 +75,10 @@
 .tg-facts dt { color: var(--muted); }
 .tg-facts dd { margin: 0; }
 @media (max-width: 760px) { .tg-panel { flex-basis: 100%; } .tg-stage { padding: var(--s-3); } }
+
+.tg-review { display: flex; flex-direction: column; gap: var(--s-2); margin: var(--s-3) 0; }
+.tg-review label { display: flex; flex-direction: column; gap: var(--s-1); color: var(--muted); font-size: var(--text-sm); }
+.tg-review-actions { display: flex; gap: var(--s-2); }
+.tg-link-review { flex-direction: column; align-items: stretch; }
+.tg-link-open { display: flex; align-items: baseline; gap: var(--s-2); width: 100%; text-align: left; background: transparent; border: 0; padding: 0; color: var(--text); }
+.tg-link-open:hover:not(:disabled) { background: var(--hover-fill); }

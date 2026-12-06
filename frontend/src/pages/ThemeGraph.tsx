@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { RdLabHead } from "../components/RdLabHead";
+import type { Decision } from "../components/ThemeGraphReview";
 import { ThemeGraphSchema } from "../components/ThemeGraphSchema";
 import { ThemeGraphPanel } from "../components/ThemeGraphPanel";
 import { TraceColumns, TraceList } from "../components/ThemeGraphCanvas";
@@ -95,8 +96,11 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
   const [depth, setDepth] = useState(2);
   const [showProposed, setShowProposed] = useState(true);
   const narrow = useNarrow();
+  const me = useMe();
+  const client = useQueryClient();
   const live = nodes.filter((n) => n.status !== "rejected" && (showProposed || n.status === "approved"));
-  const focusId = nodeId ?? nodes.find((n) => n.kind === "Theme" && n.status !== "rejected")?.node_id ?? live[0]?.node_id;
+  const themeId = nodes.find((n) => n.kind === "Theme" && n.status !== "rejected")?.node_id;
+  const focusId = nodeId ?? themeId ?? live[0]?.node_id;
   const trace = useQuery({
     queryKey: ["theme-graph-trace", taxonomyId, version, focusId, direction, depth, showProposed],
     queryFn: async () =>
@@ -106,6 +110,15 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
     enabled: !!focusId,
     retry: false,
   });
+  const review = async (itemId: string, decision: Decision, reason: string) => {
+    await unwrap(await typedApi.POST("/api/theme-graph/{taxonomy_id}/{version}/review", {
+      params: { path: { taxonomy_id: taxonomyId, version } }, body: { item_id: itemId, decision, reason },
+    }));
+    await client.invalidateQueries({ queryKey: ["theme-graph", taxonomyId, version] });
+    await client.invalidateQueries({ queryKey: ["theme-graph-trace", taxonomyId, version] });
+    await client.invalidateQueries({ queryKey: ["theme-graph-schema-preview", taxonomyId, version] });
+    if (decision === "reject" && itemId === focusId) pick(themeId ?? "");
+  };
   const pick = (id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); };
   const names = new Map(nodes.map((n) => [n.node_id, n.name]));
   const focus = nodes.find((n) => n.node_id === focusId);
@@ -136,7 +149,7 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
               ? <TraceList columns={columns} focusId={focus.node_id} onPick={pick} />
               : <TraceColumns columns={columns} edges={trace.data.edges} focusId={focus.node_id} onPick={pick} />}
           </section>
-          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} />
+          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" ? review : undefined} />
         </div>
       )}
     </>
