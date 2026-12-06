@@ -111,24 +111,21 @@ def rebuild_database(dsn: str) -> None:
 
 
 @contextmanager
-def fresh_database(dsn: str, *, upgrade: bool = False):
-    """Yields the DSN of a new, empty database on the same server (built with `upgrade_head` when `upgrade`), dropped
-    again afterwards: for tests that must not touch the shared one."""
+def fresh_database(dsn: str, *, template: str | None = None):
+    """Yields the DSN of a new database on the same server (empty, or a copy of the database named `template`),
+    dropped again afterwards: for tests that must not touch the shared one."""
     import uuid
 
     from sqlalchemy import create_engine, make_url, pool, text
 
     from arp.db.engine import get_engine
-    from arp.db.migrations import upgrade_head
 
     name = f"arp_t_{uuid.uuid4().hex[:10]}"
     admin = create_engine(dsn, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
     fresh = make_url(dsn).set(database=name).render_as_string(hide_password=False)
     with admin.connect() as conn:
-        conn.execute(text(f"CREATE DATABASE {name}"))
+        conn.execute(text(f"CREATE DATABASE {name}" + (f" TEMPLATE {template}" if template else "")))
     try:
-        if upgrade:
-            upgrade_head(fresh)
         yield fresh
     finally:
         get_engine(fresh).dispose()

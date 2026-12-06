@@ -54,7 +54,7 @@ class Base(DeclarativeBase):
 
 def _company_ref(table: str, column: str = "company_id") -> Mapped[uuid.UUID | None]:
     """The registry company (`companies.id`) a legacy-keyed row belongs to. NULL until
-    `rekey_company_ids` (`arp db init-postgres`, or `arp db import`) matches it."""
+    `rekey_company_ids` (`arp db init-postgres`) matches it."""
     return mapped_column(Uuid, ForeignKey("companies.id", name=f"fk_{table}_{column}"), nullable=True)
 
 

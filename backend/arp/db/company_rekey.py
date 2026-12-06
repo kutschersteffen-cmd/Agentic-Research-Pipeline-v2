@@ -2,7 +2,7 @@
 
 Tables that predate the registry keep their legacy keys (issuer key and scheme, ISIN, universe id) and carry the
 registry company in a column of their own, NULL until a company matches. `arp db init-postgres` runs
-`rekey_company_ids` after every upgrade, and `arp db import` calls it again once the companies exist.
+`rekey_company_ids` after every upgrade; run it again once new companies exist.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ _REKEY_ARGS = ("issuer_key", "issuer_scheme", "isin", "universe_id")
 def rekey_company_ids(conn: Connection) -> None:
     """Sets the registry company on every legacy-keyed row that has none yet (rules:
     `arp.db.companies.company_for`). Rows that match nothing keep NULL; `arp db check-postgres` counts them.
-    Re-runnable: `arp db import` calls it again once the companies exist."""
+    Re-runnable."""
     from sqlalchemy import text
     from sqlalchemy.orm import Session
 

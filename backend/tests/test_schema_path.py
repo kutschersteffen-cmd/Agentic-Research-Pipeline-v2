@@ -11,8 +11,6 @@ import os
 import shutil
 import subprocess
 import sys
-import uuid
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -22,6 +20,7 @@ from typer.testing import CliRunner
 from arp.cli import app
 from arp.config import get_settings
 from arp.db.migrations import head_revision
+from tests.postgres_helpers import fresh_database
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
@@ -36,58 +35,19 @@ REFUSAL = (
 )
 
 
-def _admin():
-    return create_engine(DSN, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
-
-
-def _dsn_of(name: str) -> str:
-    return make_url(DSN).set(database=name).render_as_string(hide_password=False)
-
-
-def _drop(name: str) -> None:
-    from arp.db.engine import get_engine
-
-    get_engine(_dsn_of(name)).dispose()
-    admin = _admin()
-    with admin.connect() as conn:
-        conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
-    admin.dispose()
-
-
 @pytest.fixture(scope="module")
 def template_db():
-    """A database after `arp db upgrade`, used as the template of every database a test mangles."""
+    """The DSN of a database after `arp db upgrade`, used as the template of every database a test mangles."""
     from arp.db.migrations import upgrade_head
 
-    name = f"arp_sp_tpl_{uuid.uuid4().hex[:8]}"
-    admin = _admin()
-    with admin.connect() as conn:
-        conn.execute(text(f"CREATE DATABASE {name}"))
-    admin.dispose()
-    try:
-        upgrade_head(_dsn_of(name))
-        yield name
-    finally:
-        _drop(name)
-
-
-@contextmanager
-def _copy(template: str | None = None):
-    """The DSN of a new database: a copy of `template`, or an empty one."""
-    name = f"arp_sp_{uuid.uuid4().hex[:8]}"
-    admin = _admin()
-    with admin.connect() as conn:
-        conn.execute(text(f"CREATE DATABASE {name}" + (f" TEMPLATE {template}" if template else "")))
-    admin.dispose()
-    try:
-        yield _dsn_of(name)
-    finally:
-        _drop(name)
+    with fresh_database(DSN) as dsn:
+        upgrade_head(dsn)
+        yield dsn
 
 
 @pytest.fixture
 def db(template_db):
-    with _copy(template_db) as dsn:
+    with fresh_database(DSN, template=make_url(template_db).database) as dsn:
         yield dsn
 
 
@@ -151,18 +111,18 @@ def test_ac_25_the_schema_equals_the_one_of_the_merge_base(tmp_path, template_db
     old_src.mkdir()
     archive = subprocess.run(["git", "archive", base.stdout.strip(), "backend"], cwd=REPO, capture_output=True, check=True)
     subprocess.run(["tar", "-x", "-C", str(old_src)], input=archive.stdout, check=True)
-    with _copy() as old_dsn:
+    with fresh_database(DSN) as old_dsn:
         env = {**os.environ, "PYTHONPATH": str(old_src / "backend"), "ARP_POSTGRES_DSN": old_dsn}
         subprocess.run([sys.executable, "-m", "arp", "db", "upgrade"], cwd=old_src / "backend", env=env, check=True,
                        capture_output=True)
         _dump(old_dsn, tmp_path / "old.sql")
-        _dump(_dsn_of(template_db), tmp_path / "new.sql")
+        _dump(template_db, tmp_path / "new.sql")
         diff = subprocess.run(["diff", str(tmp_path / "old.sql"), str(tmp_path / "new.sql")], capture_output=True, text=True)
         assert diff.returncode == 0, diff.stdout[:2000]
         for sql in ("SELECT programme_id, label FROM stw_programmes ORDER BY 1",  # AC-25b
                     "SELECT count(*) FROM fields", "SELECT count(*) FROM field_definitions",
                     "SELECT count(*) FROM data_schemas", "SELECT count(*) FROM data_schema_fields"):
-            assert _query(old_dsn, sql) == _query(_dsn_of(template_db), sql), sql
+            assert _query(old_dsn, sql) == _query(template_db, sql), sql
 
 
 # ---- AC-27 .. AC-29b: check-postgres and the startup check ------------------------------------------------------
@@ -221,7 +181,7 @@ def test_ac_29b_startup_accepts_a_revision_behind_the_head(db, monkeypatch):
 
 
 def test_ac_30_a_database_with_tables_and_no_revision_is_refused(monkeypatch):
-    with _copy() as dsn:
+    with fresh_database(DSN) as dsn:
         _exec(dsn, "CREATE TABLE runs (run_id text PRIMARY KEY)")
         before = _tables(dsn)
         result = _run(monkeypatch, dsn, "db", "upgrade")
@@ -234,7 +194,7 @@ def test_ac_30_a_database_with_tables_and_no_revision_is_refused(monkeypatch):
 
 
 def test_ac_31_init_postgres_builds_a_new_database(monkeypatch):
-    with _copy() as dsn:
+    with fresh_database(DSN) as dsn:
         result = _run(monkeypatch, dsn, "db", "init-postgres")
         assert result.exit_code == 0, result.output
         assert result.stdout.splitlines()[-1] == f"  Alembic revision: {head_revision()}"
