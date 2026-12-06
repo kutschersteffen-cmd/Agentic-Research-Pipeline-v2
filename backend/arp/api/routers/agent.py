@@ -386,17 +386,29 @@ async def _documents(question: str, company_id: str | None, user: Principal) -> 
     return {"status": "running", "desk_chat_id": chat["id"], "desk_turn_id": started.turn_id}
 
 
+def _skill_or_404(skill_id: str | None) -> Skill | None:
+    if skill_id is None:
+        return None
+    found = next((s for s in skills() if s.id == skill_id), None)
+    if found is None:
+        raise HTTPException(404, "skill not found")
+    return found
+
+
+def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
+    if skill is None:
+        return []
+    return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
+
+
 async def _plan(question: str, llm: LLMClient, store: PlanStore, skill: Skill | None) -> dict:
     """Drafts a plan; with a skill, the planner sees its instructions and a step the skill does not list is an error."""
     context = await run_in_threadpool(plans._context)
-
-    def check(steps: list[dict]) -> list[str]:
-        refused = [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps
-                   if skill and s["kind"] not in skill.capabilities]
-        return [*plans._check_sources(steps), *refused]
-
+    if skill:
+        context += skill.prompt_block()
     try:
-        plan_id = await draft_plan(question, llm, store, context + (skill.prompt_block() if skill else ""), check=check)
+        plan_id = await draft_plan(question, llm, store, context,
+                                   check=lambda steps: [*plans._check_sources(steps), *_steps_outside_skill(steps, skill)])
     except PlanRejected as exc:
         return failed(str(exc))
     return {"status": "draft", "plan_id": plan_id}
@@ -425,9 +437,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
                           run_store: RunStore = Depends(get_run_store)) -> dict:
     """Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed."""
-    skill = next((s for s in skills() if s.id == req.skill), None) if req.skill is not None else None
-    if req.skill is not None and skill is None:
-        raise HTTPException(404, "skill not found")
+    skill = _skill_or_404(req.skill)
     history = []
     if req.thread_id is not None:
         history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)

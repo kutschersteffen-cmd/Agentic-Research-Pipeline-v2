@@ -57,13 +57,16 @@ def _csv(value: str) -> list[str]:
     return [item.strip() for item in value.split(",")]
 
 
+def _is_read_or_plan_step(cap) -> bool:
+    return (cap.effect == "read" and cap.lane in ("sandbox", "router")) or (cap.effect == "run" and cap.lane == "plan")
+
+
 def _check_capabilities(ids: list[str]) -> None:
     known = {c.id: c for c in catalog()}
     for cap_id in ids:
-        cap = known.get(cap_id)
-        if cap is None:
+        if cap_id not in known:
             raise ValueError(f"unknown capability {cap_id}")
-        if not (cap.effect == "read" and cap.lane in ("sandbox", "router") or cap.effect == "run" and cap.lane == "plan"):
+        if not _is_read_or_plan_step(known[cap_id]):
             raise ValueError(f"capability {cap_id} is not a read or plan step")
 
 
