@@ -5148,13 +5148,11 @@ export interface paths {
         };
         /**
          * Export Run Xlsx
-         * @description Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py). Theme runs, the other
-         *     run types' CSV branches above aren't retrofitted here: two sheets: "Matches" (the same ranked,
-         *     full-field row set as export.csv, minus the JSON-encoded citations
-         *     cell) and "Citations" (one row per citation, keyed back to its match
-         *     by company_id/activity_id) -- Excel affords a clean multi-sheet
-         *     citations table, avoiding the JSON-in-a-cell workaround the flat CSV
-         *     format needs.
+         * @description The run as an Excel workbook.
+         *
+         *     Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py).
+         *     Theme runs: "Matches" (the ranked rows of export.csv without the JSON citations cell) and "Citations" (one row
+         *     per citation, keyed by company_id/activity_id). Other run types have no workbook.
          */
         get: operations["export_run_xlsx_api_runs__run_id__export_xlsx_get"];
         put?: never;
