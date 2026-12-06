@@ -279,7 +279,7 @@ def _pick_sources(keys: list[str]) -> dict[str, SourceDocument]:
             table_spans=parsed.table_spans, content_key=parsed.content_key,
             parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
         docs[doc.doc_id] = doc
-    index_documents(list(docs.values()), settings, embed=False)  # a first index must not wait for vectors; stored ones are used
+    index_documents(list(docs.values()), settings, embed=settings.evidence_profile != "fulltext")
     return docs
 
 

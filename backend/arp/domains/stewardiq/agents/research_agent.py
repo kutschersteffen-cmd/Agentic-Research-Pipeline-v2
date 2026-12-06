@@ -102,7 +102,7 @@ class NoDocuments(ValueError):
 
 def _find_passages(documents: list[SourceDocument], keywords: list[str], k: int, settings: Settings) -> list[Passage]:
     """Indexes the documents (a document already in the index is skipped), then asks the evidence service for the keywords."""
-    index_documents(documents, settings, embed=False)  # a first index must not wait for vectors; stored ones are used
+    index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
     versions = {d.doc_id: d.parser_version or "none" for d in documents}  # how index_documents keys a document without one
     return find_evidence(EvidenceRequest(
         doc_ids=list(versions), parser_versions=versions, query=" ".join(keywords), keywords=keywords, k=k, spread=True), settings).passages
