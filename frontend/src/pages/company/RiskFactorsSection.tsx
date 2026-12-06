@@ -16,7 +16,7 @@ export function RiskFactorsSection({ companyRef, onOpenTrail }: { companyRef: st
     api.getCompanyRiskFactors(companyRef).then(setData, (err: Error) => setError(err.message));
   }, [companyRef]);
 
-  if (data && data.risks.length === 0) return null;
+  if (data && !data.risks?.length) return null;  // also when an older or mocked response lacks `risks`
   const matching = data ? data.risks.filter((r) => !theme || r.theme === theme) : [];
   const shown = all ? matching : matching.slice(0, LIMIT);
   return (
