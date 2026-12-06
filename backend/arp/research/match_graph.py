@@ -220,7 +220,7 @@ def _route_after_evidence(state: MatchState) -> str:
         return "finalize_no_evidence"
     if state["funnel_thresholds"] is not None:
         return "funnel"
-    return "defer" if state["screen_only"] else "run_advocate"
+    return _route_after_funnel(state)
 
 
 def _funnel_content_store(settings: Settings):

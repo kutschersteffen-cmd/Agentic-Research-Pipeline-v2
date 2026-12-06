@@ -2,7 +2,7 @@
 
 export type StepState = "done" | "active" | "open";
 type Verdict = "include" | "exclude" | "uncertain";
-type ChipKey = "needs" | "exposed" | "excluded" | "no_evidence" | "all";
+export type ChipKey = "needs" | "exposed" | "excluded" | "no_evidence" | "all";
 
 export const THEME_STEPS = ["Spot", "Define", "Match", "Review", "Report"] as const;
 

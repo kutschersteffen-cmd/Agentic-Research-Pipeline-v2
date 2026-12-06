@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
@@ -63,25 +64,27 @@ class Screening(BaseModel):
     usage: LLMUsage = LLMUsage()
     cost_usd: float = 0.0
 
+    @classmethod
+    def of(cls, company_id: str, r: CompanyMatchesResult) -> Screening:
+        return cls(company_id=company_id, matches=r.matches, isic_code=r.isic_code, usage=r.usage, cost_usd=r.cost_usd)
+
 
 def _budget_rationale(budget: int) -> str:
     return f"Not checked in depth: deep-check budget of {budget} pairs used up."
 
 
-def _kept_by_screen(
-    screened: CompanyMatch, key: tuple[str, str], deep: set[tuple[str, str]] | None, budget: int | None,
-) -> CompanyMatch | None:
+def _kept_by_screen(screened: CompanyMatch, deep: set[tuple[str, str]], budget: int | None) -> CompanyMatch | None:
     """The match the deep phase keeps for a pair as it was screened; None for a pair that gets the debate now."""
     if screened.evidence_status != "not_assessed":
         return screened
-    if key in (deep or set()):
+    if (screened.company_id, screened.activity_id) in deep:
         return None
     return screened.model_copy(update={"adjudicator_rationale": _budget_rationale(budget or 0)})
 
 
 def _from_screen(screen: Screening, budget: int | None) -> CompanyMatchesResult:
     """A company with no pair left for the debate: its screen is its result."""
-    matches = [_kept_by_screen(m, (m.company_id, m.activity_id), None, budget) or m for m in screen.matches]
+    matches = [_kept_by_screen(m, set(), budget) for m in screen.matches]
     return CompanyMatchesResult(
         matches, screen.usage, screen.cost_usd, isic_code=screen.isic_code, isic_from_model=screen.isic_code is not None)
 
@@ -104,8 +107,9 @@ def deep_check_pairs(
 
     def key(m: CompanyMatch):
         f = m.funnel
-        return (f is None, -(f.entail_positive if f else 0.0), f is None or f.rerank_max is None,
-                -(f.rerank_max or 0.0 if f else 0.0), m.company_id, order[m.activity_id])
+        entail = f.entail_positive if f else -math.inf
+        rerank = f.rerank_max if f and f.rerank_max is not None else -math.inf
+        return (-entail, -rerank, m.company_id, order[m.activity_id])
 
     return {(m.company_id, m.activity_id) for m in sorted(pending, key=key)[:budget]}
 
@@ -143,8 +147,10 @@ async def _match_company(
     `budget` and no `screen`: the screening phase, where a pair that would go to the debate stops before it
     (`not_assessed`). With a `budget` and the company's `screen`: the deep phase, where the screen's final matches stand,
     the pairs in `deep` get the debate and the rest keep their screen with the budget's rationale."""
+    deep = deep or set()
+    screening = budget is not None and screen is None
     if screen is not None and theme.kind != "risk" and not any(
-            (company.company_id, a.activity_id) in (deep or set()) for a in theme.activities):  # no debate left to run
+            (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
     documents = await registry.fetch_all(company)
     documents_by_id = {d.doc_id: d for d in documents}
@@ -167,7 +173,7 @@ async def _match_company(
     funnel_thresholds = None if funnel_on is False else thresholds_for(
         theme.theme_id, settings.funnel_thresholds_path, tuned_only=funnel_on is None)
     for i, activity in enumerate(theme.activities):
-        if screen is not None and (kept := _kept_by_screen(screen.matches[i], (company.company_id, activity.activity_id), deep, budget)):
+        if screen is not None and (kept := _kept_by_screen(screen.matches[i], deep, budget)):
             matches.append(kept)
             continue
         match, activity_usages = await match_company_activity(
@@ -186,13 +192,13 @@ async def _match_company(
             # funnel off: no query, so the evidence search keeps the activity's seed keywords
             funnel_query=funnel_query(theme, activity, schema) if funnel_thresholds is not None else None,
             phrase_hits=theme.kind == "risk",
-            screen_only=budget is not None and screen is None,
+            screen_only=screening,
             funnel=screen.matches[i].funnel if screen else None,
         )
         matches.append(match)
         usages.extend(activity_usages)
     risk = None
-    if theme.kind == "risk" and not (budget is not None and screen is None):  # the screening phase has no final matches to assess
+    if theme.kind == "risk" and not screening:  # the screening phase has no final matches to assess
         risk, risk_usages = await assess_risk(theme, documents, matches, llm)
         usages.extend(risk_usages)
 
@@ -355,8 +361,7 @@ async def _screen_companies(
             except Exception:  # the deep phase reports this company as failed; the others go on
                 logger.exception("Screening failed for %s", company.company_id)
                 return
-        done[company.company_id] = sc = Screening(
-            company_id=company.company_id, matches=r.matches, isic_code=r.isic_code, usage=r.usage, cost_usd=r.cost_usd)
+        done[company.company_id] = sc = Screening.of(company.company_id, r)
         with path.open("a") as f:
             f.write(sc.model_dump_json() + "\n")
 

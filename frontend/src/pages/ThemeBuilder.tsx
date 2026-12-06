@@ -10,7 +10,7 @@ import { ConfidenceBadge, VerdictBadge } from "../components/ConfidenceBadge";
 import { CompanyDetail, type DetailTab } from "../components/CompanyDetail";
 import { RdLabHead } from "../components/RdLabHead";
 import { ThemeStepBar } from "../components/ThemeStepBar";
-import { chipCount, chipRows, resultCounts, stepStates } from "../lib/themeSteps";
+import { chipCount, chipRows, resultCounts, stepStates, type ChipKey } from "../lib/themeSteps";
 import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
 import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, DataPointSchema, RunManifest, RunQuality, SchemaRef, Taxonomy, ThemeDefinition } from "../types";
 import { activatable } from "../lib/activatable";
@@ -22,8 +22,7 @@ import { activityOptions, companies as companiesWord, savedDraftLine } from "../
 import { DraftInput } from "../components/DraftInput";
 import { listText, parseList } from "../lib/draftInput";
 
-type Chip = "needs" | "exposed" | "excluded" | "no_evidence" | "all";
-const CHIPS: [Chip, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["no_evidence", "No evidence"], ["all", "All"]];
+const CHIPS: [ChipKey, string][] = [["needs", "Needs me"], ["exposed", "Exposed"], ["excluded", "Excluded"], ["no_evidence", "No evidence"], ["all", "All"]];
 const EXPOSURE_RANK: Record<string, number> = { pure_play: 3, significant: 2, minor: 1, none: 0 };
 const EXPOSURE_LABEL: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
 
@@ -62,7 +61,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [catalogueStatus, setCatalogueStatus] = useState("");
   const [catalogueMappings, setCatalogueMappings] = useState<ActivityCatalogueMapping[]>([]);
   const [mappingBusy, setMappingBusy] = useState(false);
-  const [chip, setChip] = useState<Chip>("all");
+  const [chip, setChip] = useState<ChipKey>("all");
   const [activityFilter, setActivityFilter] = useState("all");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"confidence_desc" | "confidence_asc" | "exposure_desc" | "name_asc">("exposure_desc");

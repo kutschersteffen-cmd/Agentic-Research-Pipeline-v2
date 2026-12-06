@@ -496,7 +496,7 @@ async def _compare_arm(theme: ThemeDefinition, cases: list, documents_dir: Path,
             result = await _match_company(company, theme, **run)
         else:
             r = await _match_company(company, theme, budget=0, **run)
-            screen = Screening(company_id=company.company_id, matches=r.matches, isic_code=r.isic_code, usage=r.usage, cost_usd=r.cost_usd)
+            screen = Screening.of(company.company_id, r)
             deep = {(m.company_id, m.activity_id) for m in r.matches if m.evidence_status == "not_assessed" and m.funnel and m.funnel.passed}
             result = await _match_company(company, theme, screen=screen, deep=deep, budget=len(deep), **run)
         included = any(m.verdict == MatchVerdict.INCLUDE for m in result.matches)
