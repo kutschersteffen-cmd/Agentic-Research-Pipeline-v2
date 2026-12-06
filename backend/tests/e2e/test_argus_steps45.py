@@ -64,7 +64,7 @@ def seeded(tmp_path):
     docs = settings.documents_dir / A / "10-K"
     docs.mkdir(parents=True, exist_ok=True)
     make_pdf(docs / "a.pdf", ["Applewood Annual Report 2025\nGreen capex was 12", FILLER], n_pages=2)  # the quote on page 1
-    flows = FlowStore(settings.runs_dir / "_flows")
+    flows = FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows")
     from arp.api.auth import Principal
 
     flow = flows.create(Principal(user_id="dev", name="dev", role="approver"))
@@ -169,7 +169,7 @@ def conflicted():
     store.append_review_item(run_id, {"item_key": f"{issuer}:capex:2025-12-31", "company_id": A, "issuer_key": issuer,
                                       "field_id": "capex", "period_end": "2025-12-31", "field": field, "kind": "conflict",
                                       "new_value": 14, "accepted": {"value": 12, "fact_id": 1, "status": "approved"}})
-    flows = FlowStore(settings.runs_dir / "_flows")
+    flows = FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows")
     from arp.api.auth import Principal
 
     flow = flows.create(Principal(user_id="dev", name="dev", role="approver"))
