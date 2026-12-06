@@ -36,6 +36,7 @@ from arp.runtime.schedulers import (
     get_scheduler,
     get_taxonomy_researcher_scheduler,
 )
+from arp.worker.trace_retention import trace_retention
 
 wire_runtime()
 
@@ -114,6 +115,7 @@ async def run_worker(
         logger.info("Acquired arp worker leader lock %s; starting schedulers", ADVISORY_LOCK_KEY)
         started: list = []
         plan_worker: asyncio.Task | None = None
+        retention = asyncio.create_task(trace_retention(cfg))
         try:
             now = datetime.now(UTC)
             reap_stale_turns(now=now)
@@ -126,10 +128,11 @@ async def run_worker(
                 plan_worker = start_plan_worker(cfg)
             await stop.wait()
         finally:
-            if plan_worker is not None:
-                plan_worker.cancel()
-                with suppress(asyncio.CancelledError):
-                    await plan_worker
+            for task in (plan_worker, retention):
+                if task is not None:
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
             for sched in reversed(started):
                 try:
                     sched.shutdown()

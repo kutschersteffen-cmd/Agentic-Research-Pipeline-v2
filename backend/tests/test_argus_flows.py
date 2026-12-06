@@ -1,4 +1,4 @@
-"""Argus draft flows: a flow is a JSON file under runs_dir/_flows, readable and changeable by any analyst."""
+"""Argus draft flows: a flow is a row of `app_documents` (namespace `argus_flows`), readable and changeable by any analyst."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +7,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.json_document_repo import JsonDocumentRepo
 
 
 @pytest.fixture
@@ -33,9 +34,9 @@ def test_list_is_newest_first(client):
     assert [x["flow_id"] for x in client.get("/api/argus/flows").json()["flows"]] == [b, a]
 
 
-def test_an_unreadable_flow_file_is_skipped(client, tmp_path):
+def test_an_unreadable_flow_row_is_skipped(client, pg):
     good = client.post("/api/argus/flows").json()["flow_id"]
-    (tmp_path / "runs" / "_flows" / "broken.json").write_text("{")
+    JsonDocumentRepo(pg, "argus_flows").put("broken", {"step": "x"})
     assert [x["flow_id"] for x in client.get("/api/argus/flows").json()["flows"]] == [good]
 
 

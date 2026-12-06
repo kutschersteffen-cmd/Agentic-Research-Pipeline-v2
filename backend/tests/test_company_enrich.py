@@ -1,4 +1,4 @@
-"""`arp db companies enrich` (spec company-data-model, slice 5: AC-80..AC-90, AC-114)."""
+"""`arp db companies enrich` (spec company-data-model, slice 5: AC-80..AC-90, slice 5b: AC-114, AC-115)."""
 
 import json
 import os
@@ -15,6 +15,7 @@ from arp.config import get_settings
 from arp.db import models as m
 from arp.db.companies import resolve
 from arp.db.session import transaction
+from arp.db.strata_dataset import supply_edges
 from arp.storage.document_store import DocumentContentStore
 
 ALPHA_LEI, BETA_LEI = "5299000000000000000A", "5299000000000000000B"
@@ -138,11 +139,27 @@ def test_an_unreadable_input_fails_with_exit_1(companies, tmp_path):
     assert res.exit_code == 1
 
 
+def test_the_drop_list_removes_only_its_triples():  # AC-115 on a small dataset
+    edge = lambda s, t, r: {"source_company_id": s, "source_ticker": s, "target_company_id": t, "target_ticker": t,  # noqa: E731
+                            "relation": r, "evidence_snippet": "x", "mention_count": 3}
+    data = {"l2_supply_chain": {"edges": [edge("A", "B", "CUSTOMER_LINK"), edge("A", "B", "SUPPLIER_FOUNDRY"),
+                                          edge("A", "C", "CUSTOMER_LINK"), edge("A", "D", "NAMED_COMPETITOR")]}}
+    kept = supply_edges(data, frozenset({("A", "B", "CUSTOMER_LINK")}))
+    assert [(e["target_ticker"], e["relation"]) for e in kept] == [("B", "SUPPLIER_FOUNDRY"), ("C", "CUSTOMER_LINK")]
+    assert "mention_count" not in kept[0]
+
+
 @pytest.mark.skipif(not os.environ.get("ARP_STRATA_DATASET"), reason="ARP_STRATA_DATASET is not set")
-def test_the_real_extract_holds_the_41_supply_edges(tmp_path):  # AC-114
+def test_the_real_extract_holds_the_19_supply_edges_without_the_dropped_ones(tmp_path):  # AC-114, AC-115
     out = tmp_path / "x.json"
     script = Path(__file__).parent.parent / "scripts" / "strata_extract.py"
     subprocess.run([sys.executable, str(script), os.environ["ARP_STRATA_DATASET"], "--out", str(out)], check=True)
     edges = json.loads(out.read_text())["l2_supply_chain"]["edges"]
     kinds = sorted(e["relation"] for e in edges)
-    assert (len(edges), kinds.count("CUSTOMER_LINK"), kinds.count("SUPPLIER_FOUNDRY"), kinds.count("PPA_CUSTOMER")) == (41, 25, 13, 3)
+    assert (len(edges), kinds.count("CUSTOMER_LINK"), kinds.count("SUPPLIER_FOUNDRY"), kinds.count("PPA_CUSTOMER")) == (19, 10, 6, 3)
+    drop = {(r["source_ticker"], r["target_ticker"], r["relation"]) for r in json.loads((script.parent / "strata_edge_drop.json").read_text())}
+    assert len(drop) == 22 and not drop & {(e["source_ticker"], e["target_ticker"], e["relation"]) for e in edges}
+    dataset = json.loads(Path(os.environ["ARP_STRATA_DATASET"]).read_text())
+    assert edges == supply_edges(dataset, frozenset(drop))
+    wanted = {(e["source_ticker"], e["target_ticker"], e["relation"]) for e in supply_edges(dataset)} - drop
+    assert {(e["source_ticker"], e["target_ticker"], e["relation"]) for e in edges} == wanted

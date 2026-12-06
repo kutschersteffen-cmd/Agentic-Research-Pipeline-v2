@@ -18,6 +18,7 @@ import type {
 } from "../types";
 import { activatable } from "../lib/activatable";
 import { ThemeCatalogView } from "../components/ThemeCatalogView";
+import { graphUrl } from "../lib/themeGraphView";
 import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { TaxonomySchemaLine } from "../components/TaxonomySchemaLine";
 import { errorDetail } from "../lib/themeLayers";
@@ -138,6 +139,8 @@ function TaxonomyVersions({ taxonomy }: { taxonomy: Taxonomy }) {
           <strong>
             v{v.version} · {v.status}
           </strong>
+          {" "}
+          <a href={graphUrl(v.taxonomy_id, v.version)}>Graph</a>
           <TaxonomySchemaLine taxonomy={v} />
         </li>
       ))}

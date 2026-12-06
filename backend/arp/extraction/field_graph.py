@@ -17,7 +17,7 @@ from arp.extraction.graph_shape import build_extract_verify_graph
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import check_on_page
 from arp.ingestion.xbrl import FactSource, XbrlFact
-from arp.job_runtime import trace
+from arp.job_runtime import run_trace, trace
 from arp.job_runtime.step_tally import run_graph
 from arp.normalise.value import typed_value
 from arp.planning.doc_routing import route_documents
@@ -229,6 +229,8 @@ async def _finalize_no_evidence(state: FieldState) -> dict:
 
 
 async def _extract(state: FieldState) -> dict:
+    gate, explain = state.get("gate"), state.get("explain") or {}
+    run_trace.note_evidence(state["evidence"], [*(gate.dropped if gate else ()), *explain.get("near_miss_chunks", ())])
     if state.get("grouped"):  # extracted by the group call; its usage is counted once, by the caller
         draft, _, usage = state["grouped"]
         return {"draft": draft, "extractor_usage": usage}
@@ -483,11 +485,12 @@ async def extract_one_field(
         "facts": facts,
         "grouped": grouped,
         "extract_failed": False,
-        "seen": None if trace_sink is None else {},
+        "seen": {} if trace_sink is not None or run_trace.tracing() else None,
         "explain": grouped_explain if trace_sink is not None and grouped is not None else None,
         "gate": None,
     }
-    final_state = await run_graph(_COMPILED_GRAPH, initial)
+    async with run_trace.field_scope([field.field_id], seen=initial["seen"]):
+        final_state = await run_graph(_COMPILED_GRAPH, initial)
     rows = final_state["extracted"]
     if any(f.value_state == ValueState.NOT_FOUND for f in rows):  # every not-found period row, not only all-missing
         reason = "passages_silent" if final_state["evidence"] else "no_passage"
