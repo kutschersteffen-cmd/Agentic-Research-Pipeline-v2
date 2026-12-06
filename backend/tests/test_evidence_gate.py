@@ -13,6 +13,8 @@ from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocType, DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 USAGE = LLMUsage(input_tokens=1000, output_tokens=50, model="claude-haiku-5-5")
 PASSAGES = [DocumentChunk(chunk_id=f"c{i}", doc_id="d", company_id="c", doc_type=DocType.ANNUAL_REPORT_10K,
                           text=f"passage text {i}", char_start=i * 100, char_end=i * 100 + 50) for i in range(1, 11)]
@@ -160,8 +162,7 @@ async def test_extractor_sees_only_kept_passages_and_trace_records_the_gate(fake
     e = sink["scope1"]
     assert e["retrieval"]["gate"]["kept"] == 4 and e["retrieval"]["gate"]["failed"] is False
     assert len(e["passages"]) == 4 and len(e["gate_dropped"]) == e["retrieval"]["gate"]["of"] - 4
-    dropped_text = [_LONG_DOC.full_text[p["char_start"]:p["char_end"]] for p in e["gate_dropped"]]
-    assert not any(t in llm.prompts[0] for t in dropped_text)
+    assert llm.prompts[0].count("passage_id=") == 4  # the extractor's prompt holds the kept passages only
     assert e["gate"]["model"] == "claude-haiku-5-5"
     assert USAGE in usages  # the run's cost is summed from these usages
 

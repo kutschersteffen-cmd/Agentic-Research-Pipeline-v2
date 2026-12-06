@@ -1,3 +1,5 @@
+import pytest
+
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import field_evidence
@@ -6,6 +8,8 @@ from arp.research.matcher_agents import AdjudicatorOutput
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldDefinition
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, MatchVerdict
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 _ACTIVITY = ActivityDefinition(
     name="EV manufacturing",

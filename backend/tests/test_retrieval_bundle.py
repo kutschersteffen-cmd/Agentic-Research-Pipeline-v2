@@ -15,6 +15,8 @@ from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 QUERY = "Scope 1 emissions\nDirect GHG emissions.\nUse the group total."
 
 

@@ -1,7 +1,11 @@
+import pytest
+
 from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.field_graph import extract_one_field
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 _DOC = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG", full_text="We sell shoes.")
 

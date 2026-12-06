@@ -15,6 +15,8 @@ from arp.ingestion.parsing import chunk_document
 from arp.retrieval.index_text import index_text
 from arp.schemas.common import DocType, SourceDocument, TableCell, TableSpan
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 
 def _doc(parts: list[str], page_breaks=(), tables=(), **kw) -> SourceDocument:
     return SourceDocument(

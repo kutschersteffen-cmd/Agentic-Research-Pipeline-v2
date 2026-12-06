@@ -12,6 +12,8 @@ from arp.ingestion.parsing import chunk_document
 from arp.retrieval.index_text import index_text
 from tests.test_section_chunks_headers_tree import _answer, _calls, _tree_doc
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 
 @pytest.fixture
 def standins(tmp_path, monkeypatch):

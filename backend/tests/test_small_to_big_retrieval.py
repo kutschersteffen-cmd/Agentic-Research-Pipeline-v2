@@ -16,6 +16,8 @@ from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, SourceDocument, TableSpan
 from arp.schemas.datapoints import DocumentRouting, FieldDataType, FieldDefinition
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 KEY = "The group plans to reach net zero 2040 across all scopes."
 
 

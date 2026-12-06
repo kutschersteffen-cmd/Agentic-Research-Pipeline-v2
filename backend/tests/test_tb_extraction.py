@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import os
 from datetime import date
 from pathlib import Path
 
@@ -20,10 +21,12 @@ from arp.transition_barrier.facts import pdf_pages
 from arp.transition_data.rule_book import FactDef, load_rule_book
 from tests.transition_barrier_helpers import DOCS, FIXTURES, QUOTES, FactStub, fixture_pdf
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 CELL = "Steel, European Union, STL-R1"
 BOOK, _ = load_rule_book(FIXTURES)
 FACTS = {f.id: f for f in BOOK.criteria["STL-R1"].facts}
-SETTINGS = Settings(hybrid_retrieval_enabled=False)
+SETTINGS = Settings(hybrid_retrieval_enabled=False, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN"))
 DOC_IDS = {"D1": 1, "D2": 2, "D3": 3, "D4": 4}
 KEYWORDS = json.loads((Path(extraction.__file__).parent / "data" / "fact_keywords.json").read_text(encoding="utf-8"))
 
@@ -203,7 +206,7 @@ def test_extraction_ranks_with_keywords_only(monkeypatch):
     seen = []
     real = field_graph.field_evidence
     monkeypatch.setattr(field_graph, "field_evidence", lambda f, d, settings, *a: seen.append(settings) or real(f, d, settings, *a))
-    hybrid = Settings(hybrid_retrieval_enabled=True)
+    hybrid = Settings(hybrid_retrieval_enabled=True, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN"))
     d = doc("D1")
     stub = FactStub({("price", d["title"]): pv(72, QUOTES["D1"][12])}, {f"tbsrc_{d['id']}": d["title"]}.__getitem__)
     out = asyncio.run(extraction.extract(FACTS["price"], CELL, d, BOOK.conversions, llm=stub, verifier_llm=stub, settings=hybrid))

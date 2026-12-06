@@ -3,13 +3,14 @@ from reportlab.pdfgen import canvas
 
 from arp.config import Settings
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
-from arp.extraction.field_graph import extract_one_field
+from arp.extraction.field_graph import extract_one_field, field_evidence
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.extraction.vision_check import PageReading, check_on_page, cited_page, render_page, same_figure
-from arp.ingestion.parsing import chunk_document
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition
 from arp.schemas.review import ReasonCode
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 _PAGE1 = "Acme Corp sustainability report. Introduction and strategy overview.\n"
 _PAGE2 = "Environment table. Spills: 7 incidents in FY2024.\n"
@@ -108,7 +109,8 @@ async def test_no_pdf_page_makes_no_call(fake_llm, pdf_doc):
 
 
 async def _extract(fake_llm, pdf_doc, *, enabled):
-    [chunk] = [c for c in chunk_document(pdf_doc) if "Spills" in c.text]
+    settings = Settings(hybrid_retrieval_enabled=False, vision_fallback_enabled=enabled)
+    [chunk] = [c for c in field_evidence(_field(), [pdf_doc], settings) if "Spills" in c.text]
     draft = ExtractionDraft(values=[PeriodValue(
         value=7, raw_value_text="7", period_text="FY2024",
         citations=[Citation(doc_id=pdf_doc.doc_id, doc_type=pdf_doc.doc_type, quote="Spills total seven", passage_id=chunk.chunk_id)],
@@ -119,8 +121,7 @@ async def _extract(fake_llm, pdf_doc, *, enabled):
     })
     rows, needs_review, usages = await extract_one_field(
         "Acme", _field(), documents=[pdf_doc], documents_by_id={pdf_doc.doc_id: pdf_doc}, llm=llm, verifier_llm=llm,
-        settings=Settings(hybrid_retrieval_enabled=False, vision_fallback_enabled=enabled),
-        fuzzy_threshold=0.92, confidence_review_threshold=0.6,
+        settings=settings, fuzzy_threshold=0.92, confidence_review_threshold=0.6,
     )
     return rows, needs_review, usages, llm
 
