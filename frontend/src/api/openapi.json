@@ -727,6 +727,36 @@
     "title": "AgentAskRequest",
     "type": "object"
    },
+   "AgentOpinion": {
+    "description": "Structured output of one side of the advocate/opposing debate.",
+    "properties": {
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "exposure_estimate": {
+      "$ref": "#/components/schemas/ExposureEstimate",
+      "default": "none"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     },
+     "stance": {
+      "title": "Stance",
+      "type": "string"
+     }
+    },
+    "required": [
+     "stance",
+     "rationale"
+    ],
+    "title": "AgentOpinion",
+    "type": "object"
+   },
    "AgentOut": {
     "properties": {
      "capabilities": {
@@ -1774,6 +1804,91 @@
      }
     },
     "title": "ApproveDraftRequest",
+    "type": "object"
+   },
+   "ArbitrationContribution": {
+    "description": "One signal that fed into an ArbitrationResult's composite score.",
+    "properties": {
+     "detail": {
+      "default": "",
+      "description": "e.g. which of upstream/downstream was used for indirect, or a source note.",
+      "title": "Detail",
+      "type": "string"
+     },
+     "method": {
+      "description": "qualitative_debate | revenue_catalogue | revenue_extracted | indirect | rd_intensity | news_mentions",
+      "title": "Method",
+      "type": "string"
+     },
+     "signal": {
+      "description": "This method's exposure signal, normalized to 0-1.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Signal",
+      "type": "number"
+     },
+     "weight": {
+      "description": "The weight this signal was given in the composite average.",
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "method",
+     "signal",
+     "weight"
+    ],
+    "title": "ArbitrationContribution",
+    "type": "object"
+   },
+   "ArbitrationResult": {
+    "description": "A weighted combination of whichever exposure signals were actually\ncomputed for one (company, activity) match -- an ADDITIONAL,\nclearly-labeled ranking score layered on top of exposure_estimate/\nrevenue_exposure/indirect_exposure/rd_exposure, never blending into or\noverwriting them (see docs/METHODOLOGY.md's \"two directions tracked\nseparately\" design). Computed by a pure function\n(arp.research.arbitration.compute_arbitration) with no LLM call --\ncombination logic only, over signals other methods already produced.\n\nWeight/threshold defaults are documented, reasonable starting points,\nnot empirically tuned against a labeled eval set -- see\ndocs/METHODOLOGY.md's arbitration section.",
+    "properties": {
+     "composite_score": {
+      "description": "Weighted average of every included signal.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Composite Score",
+      "type": "number"
+     },
+     "contributions": {
+      "items": {
+       "$ref": "#/components/schemas/ArbitrationContribution"
+      },
+      "title": "Contributions",
+      "type": "array"
+     },
+     "disagreement_spread": {
+      "description": "max(signal) - min(signal) across included signals.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Disagreement Spread",
+      "type": "number"
+     },
+     "methods_disagree": {
+      "description": "True when included signals diverge by more than arbitration_disagreement_threshold -- surfaced explicitly (flagged_for_review), never silently averaged away.",
+      "title": "Methods Disagree",
+      "type": "boolean"
+     },
+     "mid_band": {
+      "description": "True when composite_score falls within [arbitration_mid_band_low, arbitration_mid_band_high] -- routed for review the same way a per-method low-confidence result is, per the spec's original confidence-banding ask.",
+      "title": "Mid Band",
+      "type": "boolean"
+     },
+     "rationale": {
+      "default": "",
+      "description": "Template-generated summary of what was combined and why.",
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "composite_score",
+     "methods_disagree",
+     "disagreement_spread",
+     "mid_band"
+    ],
+    "title": "ArbitrationResult",
     "type": "object"
    },
    "ArgusFlow": {
@@ -7257,6 +7372,205 @@
     "title": "CompanyListRow",
     "type": "object"
    },
+   "CompanyMatch": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "activity_name": {
+      "title": "Activity Name",
+      "type": "string"
+     },
+     "adjudicator_rationale": {
+      "title": "Adjudicator Rationale",
+      "type": "string"
+     },
+     "advocate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AgentOpinion"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None when a hard revenue number (catalogue or extracted) resolved the match and the debate was skipped."
+     },
+     "arbitration": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ArbitrationResult"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Weighted cross-method composite score (Step 4, arp/research/arbitration.py), combining whichever of exposure_estimate/revenue_exposure/indirect_exposure/rd_exposure were actually computed. An ADDITIONAL ranking signal -- never blended into or overwriting those fields. Always populated by match_graph.py (no opt-in flag; it's free, no LLM call)."
+     },
+     "calibrated_confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How often adjudicated calls at this raw confidence were right (calibration file); None without one.",
+      "title": "Calibrated Confidence"
+     },
+     "citations": {
+      "description": "Adjudicator's final, grounding-checked citation set.",
+      "items": {
+       "$ref": "#/components/schemas/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "company_role": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CompanyRole"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pure-player/diversified/innovator tag (arp/research/company_role.py, deterministic, no LLM call). None for an excluded (verdict=EXCLUDE) match -- the tag only applies to companies actually in scope for this activity."
+     },
+     "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "evidence_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "selected",
+         "no_documents",
+         "no_matching_chunks",
+         "not_assessed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Status"
+     },
+     "exposure_estimate": {
+      "$ref": "#/components/schemas/ExposureEstimate"
+     },
+     "flagged_for_review": {
+      "default": false,
+      "title": "Flagged For Review",
+      "type": "boolean"
+     },
+     "funnel": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FunnelRecord"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Theme-funnel scores, when the funnel ran."
+     },
+     "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+     },
+     "indirect_exposure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IndirectExposureResult"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Structural supply-chain exposure via input-output propagation, kept separate from exposure_estimate since it is a purely quantitative signal, not part of the Advocate/Opposing/Adjudicator judgment."
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "opposing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AgentOpinion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rd_exposure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RDExposureResult"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "R&D-spend-intensity + news-mention exposure (Method C, arp/research/rd_exposure/), computed only for pre-revenue/emerging activities (lifecycle_stage ideation/innovation) when the tier is enabled for this run. None otherwise -- kept separate from revenue_exposure/indirect_exposure, never blended into exposure_estimate."
+     },
+     "revenue_exposure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueExposureResult"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run."
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/MatchVerdict"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "activity_id",
+     "activity_name",
+     "verdict",
+     "exposure_estimate",
+     "confidence",
+     "adjudicator_rationale"
+    ],
+    "title": "CompanyMatch",
+    "type": "object"
+   },
    "CompanyProgress": {
     "properties": {
      "company_id": {
@@ -7523,6 +7837,16 @@
     ],
     "title": "CompanyRiskFactors",
     "type": "object"
+   },
+   "CompanyRole": {
+    "description": "A company's structural role within a theme, derived deterministically\n(arp/research/company_role.py, no LLM call) from fields already computed\nelsewhere on CompanyMatch -- not a new judgment, a rules layer over\nexisting ones.",
+    "enum": [
+     "pure_player",
+     "diversified",
+     "innovator"
+    ],
+    "title": "CompanyRole",
+    "type": "string"
    },
    "CompanySearchHit": {
     "properties": {
@@ -10841,6 +11165,91 @@
     "title": "EscalationStage",
     "type": "string"
    },
+   "EvidenceRef": {
+    "properties": {
+     "char_end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Char End"
+     },
+     "char_start": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Char Start"
+     },
+     "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "rank": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rank"
+     },
+     "ranks": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Ranks",
+      "type": "object"
+     },
+     "scores": {
+      "additionalProperties": true,
+      "title": "Scores",
+      "type": "object"
+     },
+     "section": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Section"
+     }
+    },
+    "required": [
+     "chunk_id",
+     "doc_id"
+    ],
+    "title": "EvidenceRef",
+    "type": "object"
+   },
    "Exploration": {
     "properties": {
      "accepted_at": {
@@ -11189,6 +11598,244 @@
     ],
     "title": "Exposure",
     "type": "object"
+   },
+   "ExposureCitation": {
+    "properties": {
+     "char_end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exclusive end offset of the match in the document text.",
+      "title": "Char End"
+     },
+     "char_start": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Start offset of the match in the document text.",
+      "title": "Char Start"
+     },
+     "chunk_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The stored document chunk (document_chunks) the match starts in, set after grounding.",
+      "title": "Chunk Id"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Resolved from the cited SourceDocument by grounding, so a citation is self-contained for building a 'view source' link.",
+      "title": "Company Id"
+     },
+     "content_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Content hash of the cited document, set by grounding.",
+      "title": "Content Key"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "$ref": "#/components/schemas/DocType"
+     },
+     "grounded": {
+      "default": false,
+      "description": "Set by the programmatic grounding checker, not the LLM.",
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Section/page/speaker-turn hint, as reported by the LLM.",
+      "title": "Location"
+     },
+     "match_method": {
+      "anyOf": [
+       {
+        "enum": [
+         "exact",
+         "normalised",
+         "fuzzy"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Method"
+     },
+     "match_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Score"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "1-indexed PDF page, resolved programmatically from the verified match position -- never LLM-reported. Set only when grounded.",
+      "title": "Page"
+     },
+     "parser_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser Version"
+     },
+     "passage_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "passage_id of the evidence block the quote was copied from",
+      "title": "Passage Id"
+     },
+     "quote": {
+      "description": "Verbatim substring copied from the source chunk. Must be checkable.",
+      "title": "Quote",
+      "type": "string"
+     },
+     "schema_version": {
+      "default": "",
+      "description": "`<schema_id>:v<version>` of the schema the value was extracted under.",
+      "title": "Schema Version",
+      "type": "string"
+     },
+     "sheet": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "xlsx sheet name, resolved the same way as `page`. Set only when grounded.",
+      "title": "Sheet"
+     },
+     "source_filename": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "On-disk filename, resolved by grounding.",
+      "title": "Source Filename"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The document's web address when it has no local file, resolved by grounding.",
+      "title": "Source Url"
+     },
+     "span_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exact source text the quote matched, set by grounding.",
+      "title": "Span Text"
+     },
+     "table_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TableRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Table cell the match lies in, set by grounding."
+     }
+    },
+    "required": [
+     "doc_id",
+     "doc_type",
+     "quote"
+    ],
+    "title": "ExposureCitation",
+    "type": "object"
+   },
+   "ExposureEstimate": {
+    "enum": [
+     "pure_play",
+     "significant",
+     "minor",
+     "none"
+    ],
+    "title": "ExposureEstimate",
+    "type": "string"
    },
    "ExposureItem": {
     "properties": {
@@ -12562,6 +13209,101 @@
     "title": "FromDesk",
     "type": "object"
    },
+   "FunnelRecord": {
+    "description": "Why the theme funnel passed or screened out one company x activity pair (arp/research/funnel.py).",
+    "properties": {
+     "best_doc_id": {
+      "title": "Best Doc Id",
+      "type": "string"
+     },
+     "best_passage": {
+      "title": "Best Passage",
+      "type": "string"
+     },
+     "entail_negatives": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Entail Negatives",
+      "type": "object"
+     },
+     "entail_positive": {
+      "title": "Entail Positive",
+      "type": "number"
+     },
+     "models": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Models",
+      "type": "array"
+     },
+     "passages_scored": {
+      "title": "Passages Scored",
+      "type": "integer"
+     },
+     "passed": {
+      "title": "Passed",
+      "type": "boolean"
+     },
+     "positive": {
+      "default": "",
+      "description": "The positive statement that decided (see positives).",
+      "title": "Positive",
+      "type": "string"
+     },
+     "positives": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Positives",
+      "type": "array"
+     },
+     "query": {
+      "default": "",
+      "description": "The embedding query built from the taxonomy version.",
+      "title": "Query",
+      "type": "string"
+     },
+     "rerank_max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Best cross-encoder score; None when the rerank service failed.",
+      "title": "Rerank Max"
+     },
+     "rerank_query": {
+      "default": "",
+      "description": "The embedding query plus the activity's schema field names.",
+      "title": "Rerank Query",
+      "type": "string"
+     },
+     "thresholds": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Thresholds",
+      "type": "object"
+     }
+    },
+    "required": [
+     "passed",
+     "rerank_max",
+     "entail_positive",
+     "best_passage",
+     "best_doc_id",
+     "passages_scored",
+     "thresholds"
+    ],
+    "title": "FunnelRecord",
+    "type": "object"
+   },
    "GicsMatch": {
     "description": "One GICS entry an activity was classified against. Unlike NACE/\nNAICS/SIC, there is no public official ISIC->GICS correspondence table,\nso this is LLM-classified against a fixed reference list -- the\nrationale is kept so the judgment is reviewable, the same discipline as\nthe core-ISIC classifier.",
     "properties": {
@@ -13841,6 +14583,149 @@
      "downstream"
     ],
     "title": "IndirectExposure",
+    "type": "object"
+   },
+   "IndirectExposureResult": {
+    "description": "A company's structural (supply-chain) exposure to a theme's core\nindustries, computed via Leontief input-output propagation -- entirely\ndeterministic, no LLM judgment involved in the number itself.",
+    "properties": {
+     "code_scheme": {
+      "default": "exiobase",
+      "description": "Scheme of isic_code: an EXIOBASE sector name, the company's NACE Rev. 2 / Rev. 2.1 or ISIC Rev. 4 code, or (past results) an ICIO code.",
+      "enum": [
+       "exiobase",
+       "nace2",
+       "nace21",
+       "isic4",
+       "icio"
+      ],
+      "title": "Code Scheme",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "core_sector": {
+      "description": "True if the company's own industry is itself one of the theme's core sectors.",
+      "title": "Core Sector",
+      "type": "boolean"
+     },
+     "critical_input": {
+      "default": false,
+      "description": "True if the company's sectors include one of the bundled USGS/IEA-flagged critical-mineral ISIC divisions' sectors (see arp.research.indirect_exposure.criticality) -- a coarse division-level heuristic, independent of the upstream/downstream Leontief exposure math.",
+      "title": "Critical Input",
+      "type": "boolean"
+     },
+     "downstream_exposure": {
+      "description": "Share of this industry's total downstream propagation landing in core sectors.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Downstream Exposure",
+      "type": "number"
+     },
+     "end_market": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Share of the industry's final-demand-driven output by end market (households, government, investment, inventories). Null without final_demand.csv.",
+      "title": "End Market"
+     },
+     "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+     },
+     "ghg_direct_t_per_meur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Direct GHG intensity, t CO2e per million EUR output.",
+      "title": "Ghg Direct T Per Meur"
+     },
+     "ghg_supply_chain_t_per_meur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Direct plus supply-chain GHG intensity, t CO2e per million EUR output.",
+      "title": "Ghg Supply Chain T Per Meur"
+     },
+     "io_edition": {
+      "description": "Label identifying which input-output dataset produced this result.",
+      "title": "Io Edition",
+      "type": "string"
+     },
+     "isic_code": {
+      "title": "Isic Code",
+      "type": "string"
+     },
+     "isic_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isic Label"
+     },
+     "regional": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RegionalExposure"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exposure on the region-resolved model."
+     },
+     "theme_demand_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Share of the industry's output driven by final demand for the theme's core industries.",
+      "title": "Theme Demand Share"
+     },
+     "upstream_exposure": {
+      "description": "Share of this industry's total input requirement traceable to core sectors.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Upstream Exposure",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "isic_code",
+     "upstream_exposure",
+     "downstream_exposure",
+     "core_sector",
+     "io_edition"
+    ],
+    "title": "IndirectExposureResult",
     "type": "object"
    },
    "IndustryCode": {
@@ -15724,6 +16609,15 @@
     "title": "MapStandardsRequest",
     "type": "object"
    },
+   "MatchVerdict": {
+    "enum": [
+     "include",
+     "exclude",
+     "uncertain"
+    ],
+    "title": "MatchVerdict",
+    "type": "string"
+   },
    "MeetingSummaryRequest": {
     "properties": {
      "company_name": {
@@ -15933,6 +16827,92 @@
      "source_kind"
     ],
     "title": "MetricDef",
+    "type": "object"
+   },
+   "MetricExposure": {
+    "description": "The resolved (or unresolved) 0-1 exposure signal for one company x\nactivity x metric, and which source produced it. Originally\nrevenue/capex-share-specific; also reused as-is by\narp.schemas.rd_exposure.RDExposureResult for R&D-intensity and\nnews-mention signals, since the shape (a fractional value, its\nprovenance, a confidence, an optional grounded citation) is generic\nto any \"resolved quantitative signal, maybe unresolved\" result.",
+    "properties": {
+     "citation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExposureCitation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "confidence": {
+      "default": 1.0,
+      "description": "1.0 for catalogue (deterministic); the extractor/verifier-derived confidence for extracted.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "high_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "0-1, set only when source is modelled.",
+      "title": "High Pct"
+     },
+     "low_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "0-1, set only when source is modelled.",
+      "title": "Low Pct"
+     },
+     "matched_catalogue_labels": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Matched Catalogue Labels",
+      "type": "array"
+     },
+     "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+     },
+     "source": {
+      "default": "unresolved",
+      "enum": [
+       "catalogue",
+       "extracted",
+       "qualitative",
+       "unresolved",
+       "news",
+       "reported",
+       "modelled"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "value_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Pct"
+     }
+    },
+    "title": "MetricExposure",
     "type": "object"
    },
    "MetricRelation": {
@@ -20489,6 +21469,36 @@
     "title": "QueueItem",
     "type": "object"
    },
+   "RDExposureResult": {
+    "description": "A company's R&D-spend-intensity + news-mention-based exposure to one\npre-revenue/emerging-stage taxonomy activity (Method C) -- computed\nonly when ActivityDefinition.lifecycle_stage is ideation/innovation,\nsince Method B's revenue-percentage scoring (revenue_exposure.py)\ndoesn't apply to an activity with no meaningful revenue yet.\n\nKept separate from revenue_exposure/indirect_exposure on CompanyMatch\nand deliberately not banded into an ExposureEstimate here -- this\ncodebase tracks quantitative signals separately rather than blending\nthem into one score (see docs/METHODOLOGY.md).",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "news_mentions": {
+      "$ref": "#/components/schemas/MetricExposure",
+      "description": "Web-search-based recent-momentum signal for this company x activity pair."
+     },
+     "rd_intensity": {
+      "$ref": "#/components/schemas/MetricExposure",
+      "description": "Extracted R&D-spend intensity signal for this activity, from the company's disclosures."
+     },
+     "sector_relevant": {
+      "description": "Whether the company's EXIOBASE sectors overlap this activity's core_sectors -- gates whether rd_intensity extraction was attempted.",
+      "title": "Sector Relevant",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "activity_id",
+     "rd_intensity",
+     "news_mentions",
+     "sector_relevant"
+    ],
+    "title": "RDExposureResult",
+    "type": "object"
+   },
    "RadarCandidateRef": {
     "properties": {
      "run_id": {
@@ -21473,6 +22483,46 @@
     ],
     "title": "Region",
     "type": "string"
+   },
+   "RegionalExposure": {
+    "description": "Upstream/downstream shares on the region-resolved model for the\ncompany's region group, split by the group of the core industry.",
+    "properties": {
+     "downstream": {
+      "title": "Downstream",
+      "type": "number"
+     },
+     "downstream_by_region": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Downstream By Region",
+      "type": "object"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "upstream": {
+      "title": "Upstream",
+      "type": "number"
+     },
+     "upstream_by_region": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Upstream By Region",
+      "type": "object"
+     }
+    },
+    "required": [
+     "region",
+     "upstream",
+     "downstream",
+     "upstream_by_region",
+     "downstream_by_region"
+    ],
+    "title": "RegionalExposure",
+    "type": "object"
    },
    "RegistrySource": {
     "description": "One of the 94 deduplicated sources behind the matrix. A derived view over\nthe primary_sources[] entries in criteria_schema.json, which stays\nauthoritative if the two ever disagree.",
@@ -22635,6 +23685,38 @@
      "from_step"
     ],
     "title": "RestartRequest",
+    "type": "object"
+   },
+   "RevenueExposureResult": {
+    "description": "A company's revenue/capex/opex-based exposure to one taxonomy activity,\nresolved via the catalogue -> extraction -> qualitative cascade.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "capex": {
+      "$ref": "#/components/schemas/MetricExposure"
+     },
+     "opex": {
+      "$ref": "#/components/schemas/MetricExposure",
+      "description": "Extraction only: OpEx has no catalogue mapping."
+     },
+     "revenue": {
+      "$ref": "#/components/schemas/MetricExposure"
+     },
+     "sector_relevant": {
+      "description": "Whether the company's EXIOBASE sectors overlap this activity's core_sectors -- gates whether path 2 (extraction) was attempted.",
+      "title": "Sector Relevant",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "activity_id",
+     "revenue",
+     "capex",
+     "sector_relevant"
+    ],
+    "title": "RevenueExposureResult",
     "type": "object"
    },
    "RevenueRoute": {
@@ -29917,6 +30999,27 @@
     "title": "ThemePathway",
     "type": "object"
    },
+   "ThemeResults": {
+    "properties": {
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyMatch"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "results"
+    ],
+    "title": "ThemeResults",
+    "type": "object"
+   },
    "ThemeRun": {
     "properties": {
      "created_at": {
@@ -34392,11 +35495,31 @@
       ],
       "title": "Companies"
      },
+     "deep_check_budget": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How many company x activity pairs get the full debate. Every pair is screened first (documents, revenue, evidence, funnel score); the best-scored pairs still undecided go on, the rest are stored `uncertain` with `evidence_status` `not_assessed`. Empty: every pair goes on.",
+      "title": "Deep Check Budget"
+     },
      "enable_rd_exposure": {
       "default": false,
       "description": "Enable Method C (R&D-spend-intensity + news-mention scoring, arp/research/rd_exposure/) for activities whose lifecycle_stage is ideation or innovation -- a supplementary signal for pre-revenue themes where revenue-percentage scoring doesn't apply. Never short-circuits the qualitative debate. Off by default.",
       "title": "Enable Rd Exposure",
       "type": "boolean"
+     },
+     "field_request_budget": {
+      "default": 0,
+      "description": "How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).",
+      "minimum": 0.0,
+      "title": "Field Request Budget",
+      "type": "integer"
      },
      "revenue_catalogue_path": {
       "anyOf": [
@@ -54825,6 +55948,7 @@
       "content": {
        "application/json": {
         "schema": {
+         "$ref": "#/components/schemas/ThemeResults",
          "additionalProperties": true,
          "title": "Response Get Theme Results Api Themes Runs  Run Id  Results Get",
          "type": "object"

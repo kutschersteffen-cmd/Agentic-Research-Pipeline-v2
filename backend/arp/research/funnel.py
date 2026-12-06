@@ -4,6 +4,7 @@ only runs for pairs whose documents actually state the activity (spec 2026-11-01
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import threading
 from collections import OrderedDict
@@ -12,8 +13,9 @@ from dataclasses import dataclass
 import numpy as np
 
 from arp import models
-from arp.ingestion.parsing import chunk_document
+from arp.config import Settings
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
+from arp.retrieval.sections import Chunk, chunks_of, sections_of
 from arp.schemas.common import DocumentChunk, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.thematic import ActivityDefinition, FunnelRecord, ThemeDefinition
@@ -71,10 +73,17 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _PASSAGE_SENTENCES = 3  # NLI entailment saturates on whole chunks; 3-sentence passages keep statements apart
 
 
+def _stored_style_chunk(doc: SourceDocument, chunk: Chunk) -> DocumentChunk:
+    """A chunk of the document index's chunker, as the funnel's passage type."""
+    return DocumentChunk(
+        chunk_id=f"chk_{doc.doc_id}_{chunk.char_start}_{chunk.char_end}", doc_id=doc.doc_id, company_id=doc.company_id,
+        doc_type=doc.doc_type, page=chunk.page, text=chunk.text, char_start=chunk.char_start, char_end=chunk.char_end)
+
+
 def chunks_for(documents: list[SourceDocument]) -> list[DocumentChunk]:
     """The funnel's passages: every chunk of every document (no keyword filter), split into 3-sentence windows."""
     out: list[DocumentChunk] = []
-    for chunk in (c for doc in documents for c in chunk_document(doc)):
+    for chunk in (_stored_style_chunk(doc, c) for doc in documents for c in chunks_of(doc, sections_of(doc))):
         sentences = [x for x in _SENTENCE_END.split(chunk.text) if x.strip()]
         if len(sentences) <= _PASSAGE_SENTENCES:
             out.append(chunk)
@@ -119,13 +128,41 @@ def passage_vectors(chunks: list[DocumentChunk], content_store) -> dict[str, np.
         return cached
 
 
+def standin_record(
+    settings: Settings, company_id: str, activity_id: str, passages: list[DocumentChunk], thresholds: dict[str, float],
+) -> FunnelRecord | None:
+    """With ARP_STANDINS_DIR set and `funnel/<company_id>__<activity_id>.json` there (`rerank_max`, `entail_positive`),
+    the pair's record: those two numbers, the first passage as the best one, `passed` from the thresholds; no model
+    runs. None when there is no stand-in folder or no file."""
+    if settings.standins_dir is None:
+        return None
+    path = settings.standins_dir / "funnel" / f"{company_id}__{activity_id}.json"
+    if not path.exists():
+        return None
+    numbers = json.loads(path.read_text())
+    rerank_max, entail = numbers["rerank_max"], float(numbers["entail_positive"])
+    first = passages[0]
+    return FunnelRecord(
+        passed=rerank_max is None or (rerank_max >= thresholds["t_rerank"] and entail >= thresholds["t_entail"]),
+        rerank_max=rerank_max, entail_positive=entail, best_passage=first.text, best_doc_id=first.doc_id,
+        passages_scored=len(passages), thresholds=thresholds)
+
+
 def score_pair(
     documents: list[SourceDocument], activity: ActivityDefinition, thresholds: dict[str, float], content_store=None,
     query: FunnelQuery | None = None,
 ) -> FunnelRecord:
+    """The pair scored over every chunk of its documents (the tuning commands' view of the funnel)."""
+    return score_passages(chunks_for(documents), activity, thresholds, content_store, query)
+
+
+def score_passages(
+    chunks: list[DocumentChunk], activity: ActivityDefinition, thresholds: dict[str, float], content_store=None,
+    query: FunnelQuery | None = None,
+) -> FunnelRecord:
+    """The pair scored over exactly these passages: a theme run passes the evidence the debate will read."""
     q = query or funnel_query(None, activity)
     negatives = [activity.out_of_scope_description, *activity.contrast_statements]
-    chunks = chunks_for(documents)
     base = {"thresholds": thresholds, "query": q.query, "rerank_query": q.rerank_query, "positives": q.positives}
     if not chunks:
         return FunnelRecord(passed=False, rerank_max=None, entail_positive=0.0, best_passage="", best_doc_id="",
