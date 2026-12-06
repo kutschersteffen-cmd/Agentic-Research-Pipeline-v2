@@ -15,7 +15,7 @@ dependencies = [
     "langgraph>=0.2,<2.0",
     "llama-index-core>=0.12,<1.0",
     "bm25s>=0.3,<1.0",  # arp/retrieval/index_cache.py
-    "pystemmer>=2.2,<4.0",  # its stemmer; 3.x has Python 3.14 wheels, 2.x does not
+    "pystemmer>=3.0,<4.0",  # its stemmer; 3.x has Python 3.14 wheels, 2.x does not (3.x stems 66 of 355k words differently)
     "pydantic>=2.12,<3.0",  # 2.8: smart-mode unions pick the subclass with the most fields set (value-chain material responses); 2.12: Field(exclude_if=)
     "pydantic-settings>=2.3,<3.0",
     "fastapi>=0.111,<1.0",

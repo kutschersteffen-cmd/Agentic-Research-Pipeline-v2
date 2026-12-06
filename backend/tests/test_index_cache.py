@@ -113,7 +113,7 @@ def test_index_ranks_by_stemmed_terms_and_scores_unmatched_texts_zero():
     assert sorted(ranked[1:]) == [("b", 0.0), ("c", 0.0)]
 
 
-def test_index_drops_stop_words_from_the_texts_but_not_from_the_query():
+def test_index_drops_stop_words_so_a_stop_word_matches_nothing():
     index = index_cache_module.BM25Index(["a", "b"], ["the plan of the company", "net zero target"])
     assert index.retrieve("the")[0][1] == 0.0  # "the" never reaches the index, so it matches nothing
 

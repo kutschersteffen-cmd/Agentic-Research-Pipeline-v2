@@ -438,7 +438,7 @@ ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-3.6-flash
 # Postgres: either your own server ...
 ARP_POSTGRES_DSN=postgresql+psycopg://<user>:<password>@<host>:5432/arp
 # ... or one `up` runs itself, data in ~/.arp (ARP_LAUNCH_HOME), Unix socket only, sets ARP_POSTGRES_DSN:
-# ARP_LAUNCH_POSTGRES=conda     # postgresql + pgvector from conda-forge (environment.jupyter.yml)
+# ARP_LAUNCH_POSTGRES=conda     # initdb, pg_ctl and psql with pgvector from PATH (any install, conda is not needed)
 # ARP_LAUNCH_POSTGRES=pgserver  # fallback: `pip install pgserver`, needs Python 3.12 or older
 
 # Real sign-in: the two lines `scripts/launch_jupyter.sh users` prints. `up` refuses to start without them.

@@ -31,7 +31,7 @@ class BM25Index:
     def retrieve(self, query: str) -> list[tuple[str, float]]:
         if not self._ids:
             return []
-        tokens = bm25s.tokenize(query, stemmer=self._stemmer, show_progress=False)  # no stop-word removal on the query
+        tokens = bm25s.tokenize(query, stemmer=self._stemmer, show_progress=False)  # bm25s drops English stop words from the query by default, as it does for the texts
         indexes, scores = self._bm25.retrieve(tokens, k=len(self._ids), show_progress=False)
         return [(self._ids[int(i)], float(score)) for i, score in zip(indexes[0], scores[0], strict=True)]
 
