@@ -19,7 +19,7 @@ afterEach(() => {
 
 it("lists the ISIN but not the merge alias", async () => {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-    const body = String(input).includes("/transition") ? { in_scope: false, reason: "n/a" } : String(input).match(/\/(facts|simulated-esg|risk-factors)/) ? [] : COMPANY;
+    const body = String(input).includes("/transition") ? { in_scope: false, reason: "n/a" } : String(input).includes("/risk-factors") ? { risks: [] } : String(input).match(/\/(facts|simulated-esg)/) ? [] : COMPANY;
     return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
   render(<Company companyRef="TICKER:KMI" />);

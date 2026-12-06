@@ -42,10 +42,11 @@ def _post(client, capability_id, token, body=None):
     return client.post(f"/api/sandbox/tools/{capability_id}", json=body or {}, headers={"Authorization": f"Bearer {token}"})
 
 
-def test_sandbox_lane_is_the_ten_semantic_primitives():
+def test_sandbox_lane_is_the_eleven_primitives():
     assert sorted(sandbox.sandbox_capabilities()) == sorted(sandbox.PRIMITIVES) == [
         "aggregate_holdings", "describe_ontology", "query_facts", "query_operations", "query_stewardship",
-        "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
+        "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "search_sections",
+        "traverse_relations"]
 
 
 def test_plan_lane_capability_has_no_route(client):  # AC-46

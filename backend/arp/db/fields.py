@@ -12,11 +12,11 @@ from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
 from arp.db import models as m
+from arp.db.field_ensure import ensure_extracted_field  # noqa: F401  (re-exported)
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
 
-_EXTRACTED_ID = re.compile(r"[a-z][a-z0-9_]*|theme:[^:\s]+|vote:[^:\s]+:[^:\s]+")
 _REGISTRY_LOCK = 7243001  # pg_advisory_xact_lock key serialising schema saves/releases
 
 
@@ -79,24 +79,6 @@ def alias_provider_code(session: Session, source_id: int, new_code: str, field_i
         raise ValueError(f"{new_code!r} already maps to {have.field_id!r}")
     if not have:
         session.add(m.ProviderMetricCode(source_id=source_id, provider_code=new_code, field_id=field_id))
-        session.flush()
-
-
-def ensure_extracted_field(session: Session, field_id: str, definition: m.FieldDefinition) -> None:
-    """Inserts the `Field` and this definition version if missing; a version that exists is left as is."""
-    field = session.get(m.Field, field_id)
-    if field is None:
-        if not _EXTRACTED_ID.fullmatch(field_id):
-            raise ValueError(f"invalid field_id {field_id!r}")
-        session.add(m.Field(field_id=field_id, kind=m.FieldKind.EXTRACTED))
-        session.flush()
-    elif field.retired_at is not None:
-        raise ValueError(f"field {field_id!r} is retired")
-    elif field.kind != m.FieldKind.EXTRACTED:
-        raise ValueError(f"field {field_id!r} is not an extracted field")
-    if session.get(m.FieldDefinition, (field_id, definition.version)) is None:
-        definition.field_id = field_id
-        session.add(definition)
         session.flush()
 
 

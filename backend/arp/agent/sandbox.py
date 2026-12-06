@@ -27,6 +27,7 @@ from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic.metrics import InvalidAggregationError
+from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
@@ -175,6 +176,7 @@ PRIMITIVES = {
     "traverse_relations": lambda args, _p: qe.traverse_relations(args, registry.get("RelationSource")),
     "query_themes": lambda args, _p: qe.query_themes(args, registry.get("ThemeSource")),
     "query_theme_graph": lambda args, _p: registry.get("ThemeSource").query_theme_graph(args),
+    "search_sections": lambda args, _p: search_sections(args),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
                   qe.SemanticQueryError)

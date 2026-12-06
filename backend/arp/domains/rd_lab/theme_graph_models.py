@@ -229,3 +229,49 @@ class QueryThemeGraphResponse(BaseModel):
     edges: list[GraphEdge]
     entries: list[GraphEntry]
     provenance: ProvenanceEnvelope
+
+
+class TraceNode(ThemeGraphNode):
+    """A node of a trace: `step` is negative upstream of the focus, positive downstream, 0 the focus."""
+
+    step: int
+
+
+class TraceResponse(BaseModel):
+    """`more` maps `str(step)` to how many nodes of that step the 50-per-step cap left out."""
+
+    taxonomy_id: str
+    version: int
+    taxonomy_status: str
+    focus: str
+    nodes: list[TraceNode]
+    edges: list[GraphEdge]
+    more: dict[str, int]
+
+
+class PreviewField(BaseModel):
+    field_id: str
+    name: str
+    data_type: str
+
+
+class PreviewActivity(BaseModel):
+    node_id: str
+    name: str
+    field_count: int
+    words: list[str]
+    fields: list[PreviewField]
+
+
+class LeftOut(BaseModel):
+    node_id: str
+    name: str
+
+
+class SchemaPreview(BaseModel):
+    """What the approved graph would give an extraction schema. Nothing is saved."""
+
+    taxonomy_id: str
+    version: int
+    activities: list[PreviewActivity]
+    left_out: list[LeftOut]

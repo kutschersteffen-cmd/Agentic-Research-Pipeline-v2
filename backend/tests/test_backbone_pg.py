@@ -41,6 +41,9 @@ def _database_at(rev: str):
         admin.dispose()
 
 
+HEAD_REV = "0016_run_trace"  # upgrade runs to the head, which is later than the backbone revision
+
+
 def test_ac1_upgrading_twice_reaches_the_backbone_revision_and_creates_both_tables(monkeypatch):
     with _database_at("0011_document_index") as dsn:
         monkeypatch.setenv("ARP_POSTGRES_DSN", dsn)
@@ -51,10 +54,10 @@ def test_ac1_upgrading_twice_reaches_the_backbone_revision_and_creates_both_tabl
                 assert runner.invoke(cli_app, ["db", "upgrade"]).exit_code == 0
             current = runner.invoke(cli_app, ["db", "current"])
             assert current.exit_code == 0
-            assert current.output.strip() == "0014_classification_backbone"
+            assert current.output.strip() == HEAD_REV
         finally:
             get_settings.cache_clear()
-        assert current_revision(dsn) == "0014_classification_backbone"
+        assert current_revision(dsn) == HEAD_REV
         engine = create_engine(dsn, poolclass=pool.NullPool)
         try:
             assert {"backbone_codes", "backbone_links"} <= set(inspect(engine).get_table_names())

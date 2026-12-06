@@ -1,8 +1,12 @@
+import pytest
+
 from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.issuer import issuer_key
 from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 LEI = "5493001KJTIIGC8Y1R12"
 

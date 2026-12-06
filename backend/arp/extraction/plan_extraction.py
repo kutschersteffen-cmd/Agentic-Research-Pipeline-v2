@@ -101,8 +101,8 @@ Rules:
 
 
 def plan_evidence(fields: list[FieldDefinition], document: SourceDocument, settings: Settings) -> list[DocumentChunk]:
-    """The document's passages for the list fields: keyword retrieval, hybrid off (P6)."""
-    keyword = settings.model_copy(update={"hybrid_retrieval_enabled": False})
+    """The document's passages for the list fields: keyword retrieval, no vectors (P6)."""
+    keyword = settings.model_copy(update={"evidence_profile": "fulltext"})
     return merge_evidence([field_evidence(f, [document], keyword) for f in fields], settings.evidence_max_chunks * 2)
 
 

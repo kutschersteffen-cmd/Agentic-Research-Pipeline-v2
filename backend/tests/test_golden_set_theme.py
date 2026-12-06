@@ -13,6 +13,8 @@ from arp.cli import app
 from arp.config import get_settings
 from arp.storage.taxonomy_store import TaxonomyStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 EXPOSURE = Path(__file__).parent / "golden" / "exposure"
 TAX = json.loads((EXPOSURE / "electrolyser_makers/taxonomies/tax_electrolyser_makers/v1.json").read_text())
 CASES = [  # case, label, document text, adjudicator (verdict, confidence, quote) or None

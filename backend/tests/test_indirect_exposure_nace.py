@@ -27,6 +27,8 @@ from tests.test_io_tier import _round, runner
 from tests.test_research_pipeline import _FixedDocSource, _settings
 from tests.test_value_chain_links_nace import N
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 
 @pytest.fixture
 def built(tmp_path, monkeypatch):

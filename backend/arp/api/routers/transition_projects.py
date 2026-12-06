@@ -164,11 +164,13 @@ def save_inputs(project_id: str, ref: str, body: transition.CompanyInputs,
 
 @router.get(P + "/scorecards")
 def list_scorecards(project_id: str) -> list[dict]:
+    transition.get_project(project_id)
     return transition.list_scorecards(project_id)
 
 
 @router.post(P + "/scorecards", status_code=201)
 def create_scorecard(project_id: str, body: dict = Body(...), user: Principal = Depends(current_user)) -> dict:
+    transition.get_project(project_id)
     return transition.create_scorecard(project_id, body, user.user_id)
 
 
@@ -179,23 +181,27 @@ def preview_scorecard(project_id: str, body: dict = Body(...)) -> dict:
 
 @router.get(P + "/scorecards/{scorecard_id}")
 def get_scorecard(project_id: str, scorecard_id: str) -> dict:
+    transition.get_project(project_id)
     return transition.get_scorecard(project_id, scorecard_id)
 
 
 @router.post(P + "/scorecards/{scorecard_id}/versions", status_code=201)
 def new_version(project_id: str, scorecard_id: str, body: dict | None = Body(None),
                 user: Principal = Depends(current_user)) -> dict:
+    transition.get_project(project_id)
     return transition.new_version(project_id, scorecard_id, body, user.user_id)
 
 
 @router.put(P + "/scorecards/{scorecard_id}/versions/{version}")
 def update_version(project_id: str, scorecard_id: str, version: int, body: dict = Body(...),
                    user: Principal = Depends(current_user)) -> dict:
+    transition.get_project(project_id)
     return transition.update_version(project_id, scorecard_id, version, body, user.user_id)
 
 
 @router.post(P + "/scorecards/{scorecard_id}/versions/{version}/ratify")
 def ratify_version(project_id: str, scorecard_id: str, version: int, user: Principal = Depends(approver)) -> dict:
+    transition.get_project(project_id)
     return transition.ratify_version(project_id, scorecard_id, version, user.user_id)
 
 

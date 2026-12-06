@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from anyio import from_thread
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -37,6 +37,7 @@ from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
+from arp.argus.run_list import RunListStatus, run_list
 from arp.argus.run_walkthrough import run_walkthrough
 from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
@@ -48,6 +49,7 @@ from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
+from arp.extraction.model_roles import ModelRole, model_roles
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.registry import (
     KEPT_NAMES,
@@ -345,11 +347,11 @@ def _with_identity_result(flow: ArgusFlow | None, store: FlowStore, view: Viewer
     if m is None or m.run_type != "identity" or m.status in ("pending", "running"):
         return flow
     found = {c.company_id: c for c in enriched_universe(view.run_store, run_id)}
+    with_files = {x.company_id for x in view.files(flow) if x.duplicate_of is None} if found else set()  # before the update holds a connection
 
     def apply(f: ArgusFlow) -> None:
         if f.identity_applied == run_id or f.run_id or is_starting(f):
             return
-        with_files = {x.company_id for x in view.files(f) if x.duplicate_of is None} if found else set()
         with transaction(require_dsn(view.settings)) as session:
             for i, old in enumerate(f.companies):
                 hit = found.get(old.company_id)
@@ -464,6 +466,18 @@ def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Pri
     if bundle is None:
         raise HTTPException(404, "Review item not found")
     return bundle
+
+
+@router.get("/runs", dependencies=[Depends(current_user)])
+def list_argus_runs(
+    status: RunListStatus | None = None, limit: int = Query(50, ge=1, le=200), cursor: int = Query(0, ge=0),
+    run_store: RunStore = Depends(get_run_store),
+) -> dict:
+    """Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.
+    `cursor` is the `next_cursor` of the page before."""
+    rows = run_list(run_store.list_runs("extraction"), status)
+    end = cursor + limit
+    return {"runs": rows[cursor:end], "next_cursor": end if end < len(rows) else None}
 
 
 @router.get("/runs/{run_id}/walkthrough")
@@ -830,7 +844,8 @@ def edit_company(
     settings: Settings = Depends(settings_dep), edgar: EdgarDocumentSource = Depends(get_edgar_source), view: Viewer = Depends(),
 ) -> ArgusFlowView:
     """Registers the row again with the form's values and replaces it in place."""
-    _unstarted(store.get(flow_id), company_id)
+    current = _unstarted(store.get(flow_id), company_id)
+    has_files = any(x.company_id == company_id and x.duplicate_of is None for x in view.files(current))  # before the update holds a connection
     changes = req.model_dump()
     # on the app's event loop: the shared SEC source has one lock, and a loop of this thread's own could wait on it for ever
     ticker_problem = from_thread.run(ticker_ciks, [changes], edgar).get(0)
@@ -838,7 +853,6 @@ def edit_company(
     def apply(f: ArgusFlow) -> None:
         _unstarted(f, company_id)
         index = next(i for i, c in enumerate(f.companies) if c.company_id == company_id)
-        has_files = any(x.company_id == company_id and x.duplicate_of is None for x in view.files(f))
         try:
             with transaction(require_dsn(settings)) as session:
                 new = reregister(session, f, f.companies[index], changes, has_files=has_files)
@@ -907,6 +921,12 @@ def add_flow_companies(
         raise HTTPException(400, "Provide a company or a saved universe.")
     return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view,  # as edit_company
                 "Saved universe" if req.universe_path else "Typed")
+
+
+@router.get("/model-roles", dependencies=[Depends(current_user)])
+def list_model_roles(settings: Settings = Depends(settings_dep)) -> list[ModelRole]:
+    """The model roles of an extraction run and the model each would use now."""
+    return model_roles(settings)
 
 
 @router.get("/ledger", dependencies=[Depends(current_user)])

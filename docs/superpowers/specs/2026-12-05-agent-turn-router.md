@@ -71,8 +71,8 @@ Screens are not changed here; design slice 6 moves them onto this endpoint and r
   standalone_question, reason, status: "done"|"running"|"draft"|"failed", result, error, exploration_id,
   desk_chat_id, desk_turn_id, plan_id, refine_turn_id}`, unused fields `null`. `capability` = the routing's
   value on `read` turns, `null` on other routes. Types: `desk_chat_id`, `desk_turn_id`, `refine_turn_id`:
-  `int | null`; `exploration_id`, `plan_id`: `str | null`. `context.company_id` is passed through unchanged, with
-  no translation between id spaces: as `company_ids` for reads (UUID or typed id) and as the desk scope `ref`.
+  `int | null`; `exploration_id`, `plan_id`: `str | null`. `context.company_id` is passed as `company_ids` for reads
+  after D7's translation, and unchanged as the desk scope `ref`.
   - `read`: `capability` unknown, `null`, or not effect `read` with lane `sandbox`/`router` → `failed`, `error`
     = `<capability> is not a read capability` (`None` printed as `None`). `args: null` counts as `{}`. Before
     validation code adds, when the input model has the field, `args` lack it and the context value is set:
@@ -107,6 +107,15 @@ Screens are not changed here; design slice 6 moves them onto this endpoint and r
   unchanged (not refreshed); unknown id or another user's turn → 404 `{"detail": "turn not found"}`.
   `agent_asks` and `/api/ask` are not touched.
 
+- **D7 Company id translation (amendment 2026-12-06, after agent-panel review).** Argus pages hold Argus's own
+  company id (the universe `company_id`, e.g. `RWE`), which the read capabilities reject. Before a read fills
+  `company_ids` from `context.company_id` (D5), the router translates that value once: a canonical UUID or a typed
+  id (`SCHEME:value`, the semantic layer's `_TYPED_ID`) stays as it is; any other value is looked up as a
+  `UNIVERSE` alias with `arp.db.companies.company_for(session, universe_id=<value>)` and, when that names a
+  company, replaced by `str(<its UUID>)`; when it names none, the value stays as it is (the capability then refuses
+  it as today). `company_ids` the model put in `args` are not translated. The desk scope `ref`, the stored
+  `context` and the response are unchanged.
+
 ## Rows of earlier specs changed
 
 `2026-12-05-agent-catalog-python-code-mode.md` AC-1: 17 entries, lane `router` entries last (by id); its AC-5:
@@ -119,7 +128,7 @@ The test-writer updates those hidden tests in the same change.
 
 ## Out of scope
 
-Frontend, mapping between company id spaces (design slice 6), retiring `/api/ask`, agent register and run trace, declarative plans, STRATA capabilities, skills.
+Frontend, retiring `/api/ask`, agent register and run trace, declarative plans, STRATA capabilities, skills.
 
 ## Acceptance
 
@@ -173,3 +182,8 @@ Must not change:
 | AC-30 | a turn was posted | `GET /api/agent/ask-threads` | same list as before the turn | holdout |
 | AC-31 | stand-in code `RESULT = am_sdk.query_transition_plan(company="x")` for question `q31` | `POST /api/agent/explorations` `{"question": "q31"}` | `status` `failed`; `error` contains `query_transition_plan` | holdout |
 | AC-32 | merged | `python3 .github/scripts/arch_guard.py --strict` | exits 0; `.github/arch_allowlist.json` unchanged | holdout |
+| AC-33 | a company U registered with the `UNIVERSE` alias `RWE` (holdout: `POST /api/argus/flows`, then `POST /api/argus/flows/{id}/companies/upload` with CSV `company_id,name,isin` / `RWE,RWE AG,<an ISIN no other test uses>`; U = `id` of `GET /api/companies/UNIVERSE:RWE`, which answers 200 before the When step); TurnRouting = `{route: "read", capability: "query_facts", args: {field_ids: ["scope1_emissions"]}}` | `POST /api/agent/turns` with `context` `{"workspace": "argus", "company_id": "RWE"}` | `status` `done`; `result` equals `POST /api/semantic/query/facts` `{"company_ids": ["<U>"], "field_ids": ["scope1_emissions"]}` | holdout |
+| AC-34 | no company has the `UNIVERSE` alias `NOPE`; same TurnRouting | `context.company_id` `NOPE` | `status` `failed`; `error` contains `Pass a canonical company UUID or typed ID` | holdout |
+| AC-35 | as AC-33, TurnRouting `{route: "documents"}` | `context.company_id` `RWE` | the created desk chat's scope is `[{kind: "company", ref: "RWE"}]` (unchanged) | unit |
+| AC-36 | as AC-33 | the turn is stored | the `app_documents` row of kind `agent_turn`, key `turn_id`, has `payload.context.company_id` = `RWE` | unit |
+| AC-37 | as AC-33, TurnRouting args `{field_ids: [...], company_ids: ["RWE"]}` | the turn runs | `status` `failed` with the same refusal as AC-34 (model-written ids are not translated) | unit |
