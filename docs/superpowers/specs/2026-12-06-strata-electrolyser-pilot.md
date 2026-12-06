@@ -1,6 +1,6 @@
 # STRATA electrolyser pilot: sourced drafts in the theme graph and a bill-of-materials store
 
-Status: Draft, 2026-12-06. Basis: the owner's card "Beides starten" (2026-12-06 11:47 UTC) in the thread "Importiere
+Status: Approved (self-approved per standing rule after 3 spec-critic rounds), 2026-12-06. Basis: the owner's card "Beides starten" (2026-12-06 11:47 UTC) in the thread "Importiere
 Elektrolyseure aus STRATA als Pilot", after the comparison https://claude.ai/artifact/1ba5guJj96s4XvWSu2sogu and the
 classification-backbone spec (`2026-12-06-classification-backbone.md`, merged in #308).
 Slug: `strata-electrolyser-pilot`
@@ -127,16 +127,16 @@ printed to stdout). Exit 0 on success; on any error exit 1, print one line to st
   curation edge is in the pack: else `edge not curated: <source> <target> <predicate>` or
   `edge not in pack: <source> <target> <predicate>`.
 - Every source of an imported edge and every BoM line has a non-blank quote: else `blank quote: <source> <target> <predicate>`
-  for an edge, `blank quote: <product> line <n>` for a BoM line (n from 1).
+  for an edge, `blank quote: <product> line <n>` for a BoM line (`<product>` is the STRATA id, n from 1).
 - With `--texts`: the whitespace-normalised quote is a substring of the text of the cited page in
   `<texts>/<source id>.json`, else `quote not found: <source id> p<page>: <first 60 characters of the quote>`.
 
-Any other problem (a source id missing in `sources` or in the texts directory, a cited page missing from a texts file, an edge or BoM naming a node that is not in the curation's `nodes`, a pack `parent_nace_code` that is not in the crosswalk, an unreadable input) is one stderr line one stderr line (wording is free) with exit 1 and no file. A `nace21` given for a node whose NACE 2 code has only one target is ignored. The exporter does not check relation kind pairs; `arp theme-graph import` does. `--out-dir` is created when missing.
+Any other problem (a source id missing in `sources` or in the texts directory, a cited page missing from a texts file, an edge or BoM naming a node that is not in the curation's `nodes`, a pack `parent_nace_code` that is not in the crosswalk, an unreadable input) is one stderr line (wording is free) with exit 1 and no file. A `nace21` given for a node whose NACE 2 code has only one target is ignored. The exporter does not check relation kind pairs; `arp theme-graph import` does. `--out-dir` is created when missing.
 
 **Graph file.** `{"format": "arp-theme-graph/1", "nodes": [...], "edges": [...], "entries": []}`.
 
 - Nodes: only those touched by an imported edge, sorted by STRATA id (plain string order), `node_id` = STRATA id,
-  `kind`, `name` and `definition` `""` from the curation, `industry_codes`, `sources`, `proposer`
+  `kind`, `name` from the curation, `definition` `""`, `industry_codes`, `sources`, `proposer`
   `{"kind": "user", "id": "strata-pilot"}`, `methodology_version` `"strata-pilot-1"`.
 - `industry_codes`: first a `NACE` entry when the node has one, then one `HS` entry per code. NACE code: the pack's
   `parent_nace_code` mapped through the crosswalk; when it maps to one NACE 2.1 class that class is used; when it maps to
@@ -153,7 +153,7 @@ Any other problem (a source id missing in `sources` or in the texts directory, a
 
 **BoM file.** `{"format": "arp-bom/1", "boms": [{"product": <node name>, "label": ..., "lines": [...]}]}` in curation
 order; a line is `{"kind", "component", "low", "central", "high", "unit", "year", "note", "source": {"title", "url", "page", "quote"}}`;
-`component` is the node name for `material` lines, the curation line's `component` text for `cost_share` lines and `null` for `capex` lines. `year` is the price year when the cited page states one (`$2022`), else the publication year of the cited document. A BoM line's
+`product` is the node's `name`; `component` is the node name for `material` lines, the curation line's `component` text for `cost_share` lines and `null` for `capex` lines. `year` is the price year when the cited page states one (`$2022`), else the publication year of the cited document. A BoM line's
 numbers are copied as they are in the curation (`null` stays `null`).
 
 **Report** (stdout and `report.txt`), in this order:
@@ -180,7 +180,7 @@ Tables, ORM in `arp/db/postgres_models.py`, code in `arp/domains/rd_lab/bom.py` 
   (set for `material` lines: the `InputMaterial` node), `low`, `central`, `high` numeric null, `unit` text not null, `year`
   integer not null, `note` text not null default `''`, `source` jsonb not null (`title`, `url`, `page`, `quote`), `status` text
   check in (`proposed`, `approved`, `rejected`) default `proposed`, `proposed_by`, `proposed_at`, `reviewed_by`, `reviewed_at`,
-  `review_reason`. Check constraints: at least one of `low`, `central`, `high` is not null; `low <= central`, `central <= high`
+  `review_reason`. `proposed_at` is `timestamptz` not null default now; `proposed_by`, `component`, `component_node_id`, `reviewed_by`, `reviewed_at` and `review_reason` are nullable; `boms.created_at` defaults to now and `created_by` is nullable; (`bom_id`, `position`) is unique. Check constraints: at least one of `low`, `central`, `high` is not null; `low <= central`, `central <= high`
   and `low <= high` for the ones present.
 - The migration is idempotent (`if_not_exists`, existence guards) and a new linear revision.
 
@@ -193,7 +193,7 @@ CLI (`arp bom`, registered in `arp/cli/__init__.py`):
 - `arp bom show <taxonomy_id> <version> <product name>`: first line `<label> (<product name>)`, then for every line, in
   position order, three lines:
   `<kind>\t<component or ->\t<low>/<central>/<high>\t<unit>\t<year>\t<status>`, `  source: <url> p<page>` and
-  `  quote: <quote>`. A missing number prints `-`; numbers print without trailing zeros (`2.5`, `1500`). A name that is not a `ProductTechnology` node of the graph: stderr `unknown product <name>`, exit 1; a product without a BoM: stderr `no bom for <name>`, exit 1.
+  `  quote: <quote>`. A missing number prints `-`; numbers print without trailing zeros (`2.5`, `1500`). `show` resolves the name as `import` does (the one non-rejected `ProductTechnology` node of that name; two matches: stderr `ambiguous product <name>`, exit 1). A name that is not such a node: stderr `unknown product <name>`, exit 1; a product without a BoM: stderr `no bom for <name>`, exit 1.
 
 API (router `arp/api/routers/bom.py`, same auth as the theme graph router: viewer reads, analyst writes, review needs role
 `approver`; errors are the theme graph's `ThemeGraphError`s):
@@ -222,8 +222,8 @@ README. Importing into the demo database and reviewing the 20 drafts is the owne
 
 | Slice | Content | Rows | Risk |
 |---|---|---|---|
-| 1 | `backend/scripts/strata_theme_export.py`, assets, report | AC-1 to AC-19, AC-41, AC-42, AC-58, AC-59 | normal |
-| 2 | Migration `0015_bom_store`, ORM, `arp bom import` and `arp bom show`, API list and review | AC-20 to AC-40, AC-43 to AC-57, AC-60, AC-61 | high |
+| 1 | `backend/scripts/strata_theme_export.py`, assets, report | AC-1 to AC-19, AC-41, AC-42, AC-58, AC-59, AC-62, AC-63 | normal |
+| 2 | Migration `0015_bom_store`, ORM, `arp bom import` and `arp bom show`, API list and review | AC-20 to AC-40, AC-43 to AC-57, AC-60, AC-61, AC-64 | high |
 
 ## Acceptance
 
@@ -251,7 +251,7 @@ whose graph holds the nodes and edges of AC-14 as `proposed` items; API rows run
 | AC-11 | – | curation variant: `nace21` of `TECH_PEM_ELECTROLYSER` set to `99.99`; `<cmd>` | exit 1; stderr is exactly `nace21 99.99 is not a NACE 2.1 target of 28.99 (TECH_PEM_ELECTROLYSER)`; `<out>` stays empty | holdout |
 | AC-12 | – | curation variant: the quote `Iridium use is currently about 1-2.5 g/kW.` changed to `Iridium use is currently about 1-3.5 g/kW.`; `<cmd>` | exit 1; stderr is exactly `quote not found: irena2020 p68: Iridium use is currently about 1-3.5 g/kW.`; `<out>` stays empty | holdout |
 | AC-13 | – | `<cmd>` without `--texts` | exit 0; stdout has no line starting `quotes verified`; the five other summary lines of AC-2 are unchanged | holdout |
-| AC-14 | fixture ELEC of `2026-12-02-theme-knowledge-graph.md` (`tax_elec` v1, draft, no graph) in the e2e stack | `<cmd>`, then `arp theme-graph import tax_elec 1 <out>/theme-graph.json` | exit 0; stdout is exactly `imported 11 nodes, 9 edges, 0 entries`; `GET /api/theme-graph/tax_elec/1/queue` returns 20 items, all `proposed` (11 `node`, 9 `edge`) | holdout |
+| AC-14 | fixture ELEC of `2026-12-02-theme-knowledge-graph.md` (`tax_elec` v1, draft, no graph) in the e2e stack | `<cmd>`, then `arp theme-graph import tax_elec 1 <out>/theme-graph.json` | `<cmd>` exits 0; the import exits 0 and its stdout is exactly `imported 11 nodes, 9 edges, 0 entries`; `GET /api/theme-graph/tax_elec/1/queue` returns 20 items, all `proposed` (11 `node`, 9 `edge`) | holdout |
 | AC-15 | – | curation variant: the edge `TECH_AWE_ELECTROLYSER MAT_NICKEL REQUIRES_INPUT` removed; `<cmd>` | exit 1; stderr is exactly `edge not curated: TECH_AWE_ELECTROLYSER MAT_NICKEL REQUIRES_INPUT`; `<out>` stays empty | holdout |
 | AC-16 | – | `<cmd>` twice into two empty directories | the three files of both runs are byte for byte equal | holdout |
 | AC-17 | AC-1 done | read `bom.json` | `format` `arp-bom/1`; 2 BoMs in order: product `PEM water electrolyser` label `PEM water electrolyser system` with 6 lines, product `Alkaline water electrolyser` label `Alkaline water electrolyser system` with 1 line | holdout |
@@ -284,7 +284,7 @@ whose graph holds the nodes and edges of AC-14 as `proposed` items; API rows run
 | AC-44 | AC-21 done | `GET /api/theme-graph/tax_elec/1/queue` | 200; the same 20 items as in AC-14 (11 `node`, 9 `edge`, all `proposed`); no item of another type | holdout |
 | AC-45 | AC-14 done, `rdf` extra installed | `arp theme-graph check tax_elec 1`, then AC-21, then the check again | both runs exit 0 and print exactly `checked 0 nodes, 0 edges; violations: 0; warnings: 0` | holdout |
 | AC-46 | a second database upgraded only to `0011_document_index` | read, by SQLAlchemy inspection, the columns, constraints and indexes of `theme_graphs`, `theme_graph_nodes`, `theme_graph_edges`, `theme_knowledge_entries` in it and in a database upgraded to head | identical | holdout |
-| AC-47 | AC-21 done | direct SQL inserts: into `bom_lines` a row with `low` 5 and `high` 1; a row with `low`, `central`, `high` all null; a row with `kind` `foo`; into `boms` a second row for the PEM node of AC-21 | each fails with an integrity error; counts stay 2 `boms`, 7 `bom_lines` | holdout |
+| AC-47 | AC-21 done | direct SQL inserts, each differing from a valid row only in the named column(s) and supplying `line_id`, `bom_id`, `position`, `kind`, `unit`, `year`, `source`: into `bom_lines` a row with `low` 5 and `high` 1; a row with `low`, `central`, `high` all null; a row with `kind` `foo`; a row repeating an existing (`bom_id`, `position`); into `boms` a second row for the PEM node of AC-21 | each fails with an integrity error; counts stay 2 `boms`, 7 `bom_lines` | holdout |
 | AC-48 | AC-34 done | `GET /api/boms/tax_elec/1?status=approved` | 200; one BoM, the PEM one, with exactly the Iridium line | holdout |
 | AC-49 | AC-21 done | `POST .../review` as approver with `reject` and reason `figure differs from JRC` on a `proposed` line | 200; `status` `rejected`, `review_reason` `figure differs from JRC` | holdout |
 | AC-50 | AC-49 done | `POST .../review` as approver with `approve` on the rejected line | 409; detail is exactly `already rejected` | holdout |
@@ -294,11 +294,14 @@ whose graph holds the nodes and edges of AC-14 as `proposed` items; API rows run
 | AC-54 | fixture ELEC with no graph | `GET /api/boms/tax_elec/1` | 404; detail is exactly `no graph` | holdout |
 | AC-55 | AC-14 done, no `arp bom import` yet | `GET /api/boms/tax_elec/1` | 200; `[]` | holdout |
 | AC-56 | AC-14 done | `arp bom import tax_elec 1 f.json` with `f.json` `{"format": "x"}` | exit 1; stderr is exactly `unsupported format`; no rows written | holdout |
-| AC-57 | AC-14 done, then a second non-rejected node named `PEM water electrolyser` proposed through the API | `arp bom import tax_elec 1 <out>/bom.json` | exit 1; stderr is exactly `ambiguous product PEM water electrolyser`; no rows written | holdout |
+| AC-57 | AC-14 done, then a second `ProductTechnology` node named `PEM water electrolyser` (non-rejected) proposed through the API | `arp bom import tax_elec 1 <out>/bom.json` | exit 1; stderr is exactly `ambiguous product PEM water electrolyser`; no rows written | holdout |
 | AC-58 | AC-1 done | read the three output files | case-sensitive, none of the strings `eclass`, `EPO`, `FTSE`, `Yahoo` occurs in `theme-graph.json`, `bom.json` or `report.txt` | holdout |
 | AC-59 | AC-1 done | read `bom.json` and `report.txt` | none of the strings `0.25`, `0.4`, `0.65`, `1350`, `ESMAP`, `Fraunhofer`, `measured_bom` occurs in `bom.json`; none of `0.25`, `0.65`, `1350`, `ESMAP`, `Fraunhofer`, `measured_bom` occurs in `report.txt` | holdout |
-| AC-60 | – | `arp bom import tax_elec 9 <out>/bom.json` | exit 1; stderr is exactly `unknown taxonomy version` | holdout |
-| AC-61 | fixture ELEC with no graph | `arp bom import tax_elec 1 <out>/bom.json` | exit 1; stderr is exactly `no graph` | holdout |
+| AC-60 | AC-1 done | `arp bom import tax_elec 9 <out>/bom.json` | exit 1; stderr is exactly `unknown taxonomy version` | holdout |
+| AC-61 | AC-1 done, fixture ELEC with no graph | `arp bom import tax_elec 1 <out>/bom.json` | exit 1; stderr is exactly `no graph` | holdout |
+| AC-62 | – | curation variant: the `quote` of the first line of the first BoM set to blank; `<cmd>` | exit 1; stderr is exactly `blank quote: TECH_PEM_ELECTROLYSER line 1`; `<out>` stays empty | holdout |
+| AC-63 | – | curation variant: in the first line of the first BoM `$1,500/kW (low)` changed to `$1,600/kW (low)`; `<cmd>` | exit 1; stderr is exactly `quote not found: doe24005 p3: an installed electrolyzer capital cost of $2,000/kW, while t`; `<out>` stays empty | holdout |
+| AC-64 | AC-14 done, then a second `ProductTechnology` node named `PEM water electrolyser` (non-rejected) proposed through the API, and the first `arp bom import` skipped | `arp bom show tax_elec 1 "PEM water electrolyser"` | exit 1; stderr is exactly `ambiguous product PEM water electrolyser` | holdout |
 
 Must not change: `arp theme-graph import|export|check` behaviour and the theme graph API and queue (rows AC-1 to AC-72 of
 `theme-knowledge-graph` stay green; AC-14 and AC-40 above also pin that the import and export read the new file as before);
