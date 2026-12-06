@@ -22,6 +22,7 @@ import type {
   RunReview,
   Ledger,
   LedgerCompany,
+  CompanyRating,
   WorkbenchResponse,
   CaseStudy,
   InteractionType,
@@ -712,6 +713,7 @@ export const api = {
   getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
   startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
+  getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
   searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
   getFlowLog: (flowId: string, after: number) =>
     request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),
