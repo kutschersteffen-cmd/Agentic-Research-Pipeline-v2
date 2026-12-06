@@ -1,4 +1,4 @@
-"""Stewardship company and meeting key helpers shared by `postgres_schema` and `stewardship.intake`."""
+"""Stewardship company and meeting key helpers used by `stewardship.intake`."""
 
 from __future__ import annotations
 

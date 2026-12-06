@@ -10,18 +10,18 @@ another suite (or by a developer's manual `arp` command against the same
 scratch database) silently changes a total.
 
 So `reset_postgres_tables` is called before *and* after each such test.
-Truncating rather than dropping keeps the schema (and the recorded schema
-steps) intact, which is what the tests are running against.
+Truncating rather than dropping keeps the schema (and its Alembic revision)
+intact, which is what the tests are running against.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 
 def reset_postgres_tables(dsn: str) -> None:
     """Empties every table the models define in one TRUNCATE, leaving the
-    schema in place. `schema_migrations` is deliberately NOT emptied (it is
-    not a model table): it records which schema steps this database has had
-    applied, and wiping it would make the next `ensure_schema` re-run them."""
+    schema in place. `alembic_version` is not a model table, so it stays."""
     from sqlalchemy import inspect, text
 
     import arp.db.models  # noqa: F401  (register every table on Base)
@@ -31,7 +31,7 @@ def reset_postgres_tables(dsn: str) -> None:
     engine = get_engine(dsn)
     with engine.begin() as conn:
         existing = set(inspect(conn).get_table_names())
-        names = [t.name for t in Base.metadata.sorted_tables if t.name in existing and t.name != "schema_migrations"]
+        names = [t.name for t in Base.metadata.sorted_tables if t.name in existing]
         if names:
             conn.execute(text(f"TRUNCATE {', '.join(names)} RESTART IDENTITY CASCADE"))
 
@@ -77,18 +77,61 @@ def forget_companies(store, run_id: str) -> None:
 
 
 def leave_stewardiq_voice(dsn: str) -> None:
-    """stewardiq-voice-schema-design D2: `0004_stewardiq_voice` is not idempotent, so a test that upgraded the
-    shared database to it (or to any later revision) steps back to `0005_transition_workbench` before it stamps an
-    earlier revision and before it ends. Later revisions' downgrades drop ORM tables, so `ensure_schema` puts those
-    back for the tests that follow. A no-op at any revision before 0004."""
+    """stewardiq-voice-schema-design D2: `0004_stewardiq_voice` is not idempotent, so a test that stamps an earlier
+    revision on the shared database and upgrades again first steps back to `0005_transition_workbench`. Later
+    revisions' downgrades drop tables, so such a test ends with `rebuild_database`. A no-op at any revision before
+    0004."""
     from alembic import command
     from alembic.script import ScriptDirectory
 
     from arp.db.migrations import alembic_config, current_revision
-    from arp.db.postgres_schema import ensure_schema
 
     cfg = alembic_config(dsn)
     at_or_after_0004 = {r.revision for r in ScriptDirectory.from_config(cfg).iterate_revisions("heads", "0004_stewardiq_voice")}
     if current_revision(dsn) in at_or_after_0004:
         command.downgrade(cfg, "0005_transition_workbench")
-        ensure_schema(dsn)
+
+
+def rebuild_database(dsn: str) -> None:
+    """Drops the test database, creates it again and runs `upgrade_head`: what a test that downgraded or re-stamped
+    the shared database ends with, so the tests that follow find every table."""
+    from sqlalchemy import create_engine, make_url, pool, text
+
+    from arp.db.migrations import upgrade_head
+
+    url = make_url(dsn)
+    admin = create_engine(url.set(database="postgres"), poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)'))
+            conn.execute(text(f'CREATE DATABASE "{url.database}"'))
+    finally:
+        admin.dispose()
+    upgrade_head(dsn)
+
+
+@contextmanager
+def fresh_database(dsn: str, *, upgrade: bool = False):
+    """Yields the DSN of a new, empty database on the same server (built with `upgrade_head` when `upgrade`), dropped
+    again afterwards: for tests that must not touch the shared one."""
+    import uuid
+
+    from sqlalchemy import create_engine, make_url, pool, text
+
+    from arp.db.engine import get_engine
+    from arp.db.migrations import upgrade_head
+
+    name = f"arp_t_{uuid.uuid4().hex[:10]}"
+    admin = create_engine(dsn, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
+    fresh = make_url(dsn).set(database=name).render_as_string(hide_password=False)
+    with admin.connect() as conn:
+        conn.execute(text(f"CREATE DATABASE {name}"))
+    try:
+        if upgrade:
+            upgrade_head(fresh)
+        yield fresh
+    finally:
+        get_engine(fresh).dispose()
+        with admin.connect() as conn:
+            conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+        admin.dispose()

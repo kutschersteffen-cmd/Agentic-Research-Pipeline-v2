@@ -11,9 +11,9 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
 
 @pytest.fixture(autouse=True)
 def _db():
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     yield
     reset_postgres_tables(DSN)

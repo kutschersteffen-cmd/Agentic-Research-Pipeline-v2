@@ -1,4 +1,4 @@
-"""Step `phase1_rekey`: legacy-keyed rows (issuer_key/issuer_scheme, ISIN, universe id) gain the registry
+"""`rekey_company_ids`: legacy-keyed rows (issuer_key/issuer_scheme, ISIN, universe id) gain the registry
 company UUID; rows that match nothing stay, with company_id NULL, and are counted by schema_report."""
 
 from __future__ import annotations
@@ -71,19 +71,18 @@ def _seed(pg) -> tuple[uuid.UUID, uuid.UUID]:
     return acme, beta
 
 
-def _rerun_step(pg) -> dict:
-    from arp.db.postgres_schema import ensure_schema
+def _rekey(pg) -> None:
+    from arp.db.company_rekey import rekey_company_ids
 
     with engine(pg).begin() as c:
-        c.execute(text("DELETE FROM schema_migrations WHERE name = 'phase1_rekey'"))
-    return ensure_schema(pg)
+        rekey_company_ids(c)
 
 
 def test_rekey_backfills_company_id_and_reports_unmatched(pg):
-    from arp.db.postgres_schema import schema_report
+    from arp.db.schema_check import schema_report
 
     acme, beta = _seed(pg)
-    assert "phase1_rekey" in _rerun_step(pg)["steps_applied"]
+    _rekey(pg)
 
     with transaction(pg) as s:
         facts = dict(s.execute(select(PublishedFactModel.fact_id, PublishedFactModel.company_id)).all())
@@ -102,15 +101,15 @@ def test_rekey_backfills_company_id_and_reports_unmatched(pg):
 
 
 def test_rekey_reruns_for_companies_that_arrive_later(pg):
-    """ensure_schema runs before `arp db import` creates the companies, so the import re-keys again."""
-    from arp.db.postgres_schema import rekey_company_ids
+    """`arp db init-postgres` runs before `arp db import` creates the companies, so the import re-keys again."""
+    from arp.db.company_rekey import rekey_company_ids
 
     with transaction(pg) as s:
         s.add(ReleaseModel(release_id="rel1", doc_id="d", content_key="ck", storage_uri="u", issuer_key=LEI,
                            issuer_scheme="LEI", run_id="r", published_at=T, published_by="u", published_by_role="approver"))
         s.flush()
         s.add(_fact("f_lei", LEI, "LEI"))
-    _rerun_step(pg)
+    _rekey(pg)
     with transaction(pg) as s:
         assert s.scalar(select(PublishedFactModel.company_id)) is None
         acme = _company(s, "Acme", ("LEI", LEI))
@@ -124,7 +123,7 @@ def test_legacy_tables_and_keys_are_kept(pg):
     with engine(pg).begin() as c:  # no model defines it any more; a deployment still has it
         c.execute(text("CREATE TABLE IF NOT EXISTS document_registry (doc_id varchar PRIMARY KEY)"))
     try:
-        _rerun_step(pg)
+        _rekey(pg)
         assert "document_registry" in inspect(engine(pg)).get_table_names()
     finally:
         with engine(pg).begin() as c:
@@ -184,12 +183,7 @@ def test_init_postgres_links_rows_whose_company_arrived_later(pg):
                            issuer_scheme="LEI", run_id="r", published_at=T, published_by="u", published_by_role="approver"))
     with transaction(pg) as s:
         acme = _company(s, "Acme", ("LEI", LEI))
-    from tests.postgres_helpers import leave_stewardiq_voice
-
-    try:
-        result = CliRunner().invoke(app, ["db", "init-postgres"])
-        assert result.exit_code == 0, result.output
-    finally:
-        leave_stewardiq_voice(pg)
+    result = CliRunner().invoke(app, ["db", "init-postgres"])
+    assert result.exit_code == 0, result.output
     with transaction(pg) as s:
         assert s.scalar(select(ReleaseModel.company_id)) == acme

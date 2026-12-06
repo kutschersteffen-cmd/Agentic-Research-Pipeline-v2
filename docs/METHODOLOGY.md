@@ -1025,11 +1025,12 @@ join across holdings, securities and companies, and
 answers. Observations, news, flags and monitoring rules of the portfolio
 store, and engagement records, are still files.
 
-`arp db init-postgres` creates the `vector` extension and every table, adds
-any column an older database lacks and applies recorded schema steps,
-idempotently, so it runs after every upgrade. `arp db check-postgres` reports
-whether a database is current without changing it, including rows no company
-matched yet (`backend/arp/storage/postgres_schema.py`). Moving a file-based
+`arp db init-postgres` applies the Alembic revisions (the `vector` extension and
+every table come from revision 0001, a frozen SQL file) and links legacy-keyed
+rows to their company, idempotently, so it runs after every upgrade.
+`arp db check-postgres` reports whether a database is at the Alembic head with
+every table and column the models define, without changing it, including rows no
+company matched yet (`backend/arp/db/schema_check.py`). Moving a file-based
 install over is `arp db import`, then `arp db verify`
 ([`INSTALLATION.md`](INSTALLATION.md#moving-an-existing-file-based-install-to-postgres)).
 

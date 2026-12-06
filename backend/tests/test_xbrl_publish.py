@@ -162,13 +162,13 @@ async def test_fact_source_without_blob_store_falls_back(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(not os.environ.get("ARP_TEST_POSTGRES_DSN"), reason="ARP_TEST_POSTGRES_DSN not set")
 async def test_tagged_value_publishes_pg(tmp_path, fake_llm):
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.publish.facts import PublishStore
     from arp.publish.release import publish_run
     from tests.postgres_helpers import reset_postgres_tables
 
     dsn = os.environ["ARP_TEST_POSTGRES_DSN"]
-    ensure_schema(dsn)
+    upgrade_head(dsn)
     reset_postgres_tables(dsn)
     try:
         blobs, texts = _stores(tmp_path)

@@ -4,11 +4,12 @@ import threading
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from arp.config import Settings
+from arp.db.migrations import stamp_head
 from arp.db.models import ReviewItem, RunResult
-from arp.db.session import require_dsn, transaction
+from arp.db.session import engine, require_dsn, transaction
 from arp.job_runtime.review_queue import queue_for_review
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 
@@ -238,18 +239,20 @@ def _start(monkeypatch, runs_dir):
         get_settings.cache_clear()
 
 
-def test_startup_refuses_pending_schema_steps(pg, tmp_path, monkeypatch):
-    from arp.db import postgres_schema
-
-    monkeypatch.setattr(postgres_schema, "SCHEMA_STEPS", (
-        *postgres_schema.SCHEMA_STEPS, postgres_schema.SchemaStep("9999_test", "not applied", lambda conn: None)))
-    cli_result, db_result, api_error = _start(monkeypatch, tmp_path / "runs")
-    assert cli_result.exit_code == 1 and "9999_test" in cli_result.stderr and "arp db init-postgres" in cli_result.stderr
-    assert "9999_test" in db_result.output  # `arp db` commands still run
-    assert api_error is not None and "9999_test" in api_error
-    monkeypatch.setenv("ARP_SKIP_CUTOVER_CHECK", "1")
-    cli_result, _, api_error = _start(monkeypatch, tmp_path / "runs")
-    assert cli_result.exit_code == 0 and api_error is None
+def test_startup_refuses_a_database_without_an_alembic_revision(pg, tmp_path, monkeypatch):
+    with engine(pg).begin() as conn:
+        conn.execute(text("DELETE FROM alembic_version"))
+    try:
+        cli_result, db_result, api_error = _start(monkeypatch, tmp_path / "runs")
+        assert cli_result.exit_code == 1 and "alembic revision: none" in cli_result.stderr
+        assert "arp db init-postgres" in cli_result.stderr
+        assert "alembic revision: none" in db_result.output  # `arp db` commands still run
+        assert api_error is not None and "alembic revision: none" in api_error
+        monkeypatch.setenv("ARP_SKIP_CUTOVER_CHECK", "1")
+        cli_result, _, api_error = _start(monkeypatch, tmp_path / "runs")
+        assert cli_result.exit_code == 0 and api_error is None
+    finally:
+        stamp_head(pg)
 
 
 def test_subcommand_help_needs_no_postgres(monkeypatch):
@@ -321,13 +324,9 @@ def test_init_postgres_masks_the_password(pg):
     from typer.testing import CliRunner
 
     from arp.cli.db import db_app
-    from tests.postgres_helpers import leave_stewardiq_voice
 
-    try:
-        result = CliRunner().invoke(db_app, ["init-postgres"])
-        assert result.exit_code == 0 and "Postgres schema ready" in result.output and "arp:arp@" not in result.output
-    finally:
-        leave_stewardiq_voice(pg)
+    result = CliRunner().invoke(db_app, ["init-postgres"])
+    assert result.exit_code == 0 and "Postgres schema ready" in result.output and "arp:arp@" not in result.output
 
 
 def test_retrying_gives_up_after_four_attempts_and_skips_other_errors(monkeypatch):

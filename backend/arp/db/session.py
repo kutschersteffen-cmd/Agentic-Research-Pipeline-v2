@@ -47,22 +47,21 @@ def require_postgres(settings) -> str:
 
 def require_cutover(settings) -> None:
     """Startup check (app lifespan, every CLI command but `arp db ...`): the Postgres schema has no
-    missing table, column or pending step. `ARP_SKIP_CUTOVER_CHECK=1` skips it."""
-    from arp.db.postgres_schema import schema_gaps
+    missing table or column and an Alembic revision is recorded (it need not be the head).
+    `ARP_SKIP_CUTOVER_CHECK=1` skips it."""
+    from arp.db.schema_check import schema_gaps
 
     if settings.skip_cutover_check:
         return
     dsn = require_dsn(settings)
-    missing, columns, pending = schema_gaps(dsn)
-    if not (missing or columns or pending):
+    missing, columns, revision, head = schema_gaps(dsn)
+    if not (missing or columns or revision is None):
         return
-    problem = (
-        f"the database schema is not current (missing tables: {missing}, missing columns: {columns}, "
-        f"pending steps: {pending})"
-    )
     raise RuntimeError(
-        f"Not cut over to Postgres: {problem}. Run `arp db upgrade` or `arp db init-postgres` "
-        "(docs/INSTALLATION.md); set ARP_SKIP_CUTOVER_CHECK=1 to start anyway."
+        "Not cut over to Postgres: the database schema is not current "
+        f"(alembic revision: {revision or 'none'} (head {head}), missing tables: {', '.join(missing) or 'none'}, "
+        f"missing columns: {', '.join(columns) or 'none'}). Run `arp db init-postgres` (docs/INSTALLATION.md); "
+        "set ARP_SKIP_CUTOVER_CHECK=1 to start anyway."
     )
 
 

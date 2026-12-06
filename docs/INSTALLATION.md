@@ -288,14 +288,16 @@ without `ARP_POSTGRES_DSN` or when the database does not answer.
 docker compose up -d postgres         # pgvector/pgvector:pg16, user/password/db arp
 # in backend\.env:
 #   ARP_POSTGRES_DSN=postgresql+psycopg://arp:arp@localhost:5432/arp
-arp db init-postgres                  # extension, tables, schema steps; idempotent
+arp db init-postgres                  # Alembic upgrade to head, then re-keys legacy rows; idempotent
 arp db check-postgres                 # read-only; non-zero exit when not current
 ```
 
-Re-run `arp db init-postgres` after every upgrade. It adds missing tables and
-columns, applies recorded schema steps, and links holdings, securities and
+Re-run `arp db init-postgres` after every upgrade. It applies the pending Alembic
+revisions (the same as `arp db upgrade`) and links holdings, securities and
 published facts to companies registered since (idempotent); it never drops
-anything. The test
+anything. A database that has ARP tables but no Alembic revision is refused with
+a message; if it already has the current schema, `arp db stamp-head` records
+that. The test
 suite needs a separate, empty database named in the environment variable
 `ARP_TEST_POSTGRES_DSN` (e.g. create `arp_test` and set
 `postgresql+psycopg://arp:arp@localhost:5432/arp_test`); it empties its
@@ -325,8 +327,8 @@ with the API stopped:
    (`unmatched_company_rows`). They keep working through their issuer key.
 6. Start the API.
 
-Until steps 1 to 4 are done the API and CLI refuse to start (pending schema
-steps, missing tables, or run directories not yet imported); set
+Until steps 1 to 4 are done the API and CLI refuse to start (missing tables or
+columns, no Alembic revision, or run directories not yet imported); set
 `ARP_SKIP_CUTOVER_CHECK=1` to start anyway.
 
 The files stay on disk and are only read; nothing deletes them.

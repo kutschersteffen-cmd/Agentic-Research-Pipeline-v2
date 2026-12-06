@@ -52,10 +52,10 @@ def _postgres_store(tmp_path):
     """A store on an *empty* scratch database: several assertions below are
     unfiltered ("every portfolio at this date"), so a row left behind by
     another suite would change their totals. See tests/postgres_helpers.py."""
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     return PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
 

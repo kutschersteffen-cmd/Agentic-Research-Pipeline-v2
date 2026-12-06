@@ -27,9 +27,9 @@ BOB = Principal(user_id="u_bob", name="Bob", role="approver")
 
 @pytest.fixture(autouse=True)
 def _db():
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     yield
     reset_postgres_tables(DSN)

@@ -283,11 +283,11 @@ def test_latest_and_stray_files_untouched(m):  # Review Focus 3
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
 def test_postgres_store(tmp_path, monkeypatch):  # AC-58
-    from arp.db.postgres_schema import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
     from tests.postgres_helpers import reset_postgres_tables
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
         store = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
@@ -301,10 +301,10 @@ def test_postgres_store(tmp_path, monkeypatch):  # AC-58
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
 def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch):
     from arp.db.json_document_repo import JsonDocumentRepo
-    from arp.db.postgres_schema import ensure_schema
+    from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
         versions_repo = JsonDocumentRepo(DSN, "taxonomy_versions")
@@ -359,10 +359,10 @@ def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch):
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
 def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkeypatch):
     from arp.db.json_document_repo import JsonDocumentRepo
-    from arp.db.postgres_schema import ensure_schema
+    from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
         tdir = tmp_path / "taxonomies"
@@ -396,10 +396,10 @@ def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkey
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
 def test_dual_mode_file_and_postgres_taxonomies_both_migrated(tmp_path, monkeypatch):
     from arp.db.json_document_repo import JsonDocumentRepo
-    from arp.db.postgres_schema import ensure_schema
+    from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
         tdir = tmp_path / "taxonomies"
@@ -440,10 +440,10 @@ def test_plan_all_ignores_non_dict_repo_entries():
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
 def test_postgres_taxonomy_store_list_versions_rejects_unmigrated():
     from arp.db.json_document_repo import JsonDocumentRepo
-    from arp.db.postgres_schema import ensure_schema
+    from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
         versions_repo = JsonDocumentRepo(DSN, "taxonomy_versions")

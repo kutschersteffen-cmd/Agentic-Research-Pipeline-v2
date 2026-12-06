@@ -16,13 +16,13 @@ DSN = "postgresql+psycopg://arp:s3cr3t-pw@db.example:5432/arp"
 
 # ---- check-postgres -------------------------------------------------------------------------
 def _report(current: bool) -> dict:
-    return {"vector_extension": True, "applied_steps": [], "missing_tables": [], "missing_columns": [],
-            "pending_steps": [], "drift": [], "unmatched_company_rows": {}, "current": current}
+    return {"vector_extension": True, "revision": "0015_bom_store", "head": "0015_bom_store", "missing_tables": [],
+            "missing_columns": [], "drift": [], "unmatched_company_rows": {}, "current": current}
 
 
 def _check(monkeypatch, dsn: str, current: bool):
     monkeypatch.setattr(db_cli, "get_settings", lambda: SimpleNamespace(postgres_dsn=dsn))
-    monkeypatch.setattr("arp.db.postgres_schema.schema_report", lambda _dsn: _report(current))
+    monkeypatch.setattr("arp.db.schema_check.schema_report", lambda _dsn: _report(current))
     return runner.invoke(db_cli.db_app, ["check-postgres"])
 
 
@@ -49,7 +49,7 @@ def test_ac5_no_password_unchanged(monkeypatch):
 def test_check_postgres_unmatched_company_rows_hint(monkeypatch):
     report = {**_report(True), "unmatched_company_rows": {"published_facts": 2}}
     monkeypatch.setattr(db_cli, "get_settings", lambda: SimpleNamespace(postgres_dsn=DSN))
-    monkeypatch.setattr("arp.db.postgres_schema.schema_report", lambda _dsn: report)
+    monkeypatch.setattr("arp.db.schema_check.schema_report", lambda _dsn: report)
     res = runner.invoke(db_cli.db_app, ["check-postgres"])
     assert res.exit_code == 0
     assert "published_facts=2 (matched by `arp db init-postgres` once the company exists)" in res.output
@@ -60,11 +60,11 @@ def test_require_cutover_schema_gate(monkeypatch):
     from arp.db.session import require_cutover
 
     settings = SimpleNamespace(postgres_dsn=DSN, skip_cutover_check=False)
-    monkeypatch.setattr("arp.db.postgres_schema.schema_gaps", lambda _dsn: ([], [], []))
+    monkeypatch.setattr("arp.db.schema_check.schema_gaps", lambda _dsn: ([], [], "0015_bom_store", "0015_bom_store"))
     require_cutover(settings)  # current schema passes
 
-    monkeypatch.setattr("arp.db.postgres_schema.schema_gaps", lambda _dsn: (["runs"], [], ["step1"]))
-    with pytest.raises(RuntimeError, match="arp db upgrade.*arp db init-postgres"):
+    monkeypatch.setattr("arp.db.schema_check.schema_gaps", lambda _dsn: (["runs"], [], "0015_bom_store", "0015_bom_store"))
+    with pytest.raises(RuntimeError, match="missing tables: runs.*arp db init-postgres"):
         require_cutover(settings)
 
     require_cutover(SimpleNamespace(postgres_dsn=DSN, skip_cutover_check=True))
