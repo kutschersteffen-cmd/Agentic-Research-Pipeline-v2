@@ -10,7 +10,7 @@ from datetime import date
 from uuid import UUID
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
@@ -48,12 +48,12 @@ class Imported:
 class Registered:
     imported: list[Imported] = field(default_factory=list)
     unmatched: int = 0
-    merged: int = 0  # duplicate companies merged into another
+    notes: list[str] = field(default_factory=list)  # one line per merge, done or refused
 
 
 @dataclass
 class Report:
-    merged: int = 0
+    notes: list[str] = field(default_factory=list)
     companies: int = 0
     new: int = 0
     classifications: int = 0
@@ -79,14 +79,14 @@ def _add_ticker(session: Session, company_id: UUID, ticker: str | None) -> None:
         session.flush()
 
 
-def _merge_pair(session: Session, keep: UUID, drop: UUID) -> bool:
-    """Whether `drop` was merged into `keep`; a pair the database refuses to merge stays as it was."""
+def _merge_pair(session: Session, keep: UUID, drop: UUID, isin: str) -> str | None:
+    """Merges `drop` into `keep`; the line to print when it did not (the database refused: the pair stays as it was)."""
     try:
         with session.begin_nested():
             merge(session, keep, drop)
-    except IntegrityError:
-        return False
-    return True
+    except DBAPIError:
+        return f"could not merge {drop} into {keep} ({isin}); skipped"
+    return None
 
 
 def register_constituents(session: Session, constituents: list[dict], shared: set[str]) -> Registered:
@@ -104,9 +104,13 @@ def register_constituents(session: Session, constituents: list[dict], shared: se
             ids.append((m.IdScheme.CIK, c["sec_cik"]))
         attrs = {k: c[k] for k in ("country", "sector") if c.get(k)}
         res = resolve(session, ids, name=c.get("name", ""), allow_create=True, attrs=attrs)
-        if res.company_id is None and len(res.conflict) == 2 and _merge_pair(session, *res.conflict):
-            out.merged += 1  # the conflict lists the ISIN's company first
-            res = resolve(session, ids, name=c.get("name", ""), allow_create=True, attrs=attrs)
+        if res.company_id is None and len(res.conflict) == 2:
+            keep, drop = res.conflict  # the conflict lists the ISIN's company first
+            if refused := _merge_pair(session, keep, drop, c["isin"]):
+                out.notes.append(refused)
+            else:
+                out.notes.append(f"merged {drop} into {keep} ({c['isin']})")
+                res = resolve(session, ids, name=c.get("name", ""), allow_create=True, attrs=attrs)
         if res.company_id is None:
             out.unmatched += 1
         elif res.company_id not in seen:
@@ -200,7 +204,7 @@ def import_strata(session: Session, data: dict, today: date) -> Report:
     imported = registered.imported
     classifications, unmapped = classify(session, imported, today)
     return Report(
-        merged=registered.merged, companies=len(imported), new=sum(i.new for i in imported),
+        notes=registered.notes, companies=len(imported), new=sum(i.new for i in imported),
         classifications=classifications, observations=load_financials(session, imported, data, shared),
         unmatched=registered.unmatched, unmapped_gics=unmapped,
     )

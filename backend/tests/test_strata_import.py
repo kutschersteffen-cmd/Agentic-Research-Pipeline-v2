@@ -216,16 +216,31 @@ def test_existing_company_keeps_its_attributes(pg, tmp_path):  # AC-40, AC-41
         assert (alpha.country, alpha.sector) == ("USA", "Chemicals")
 
 
-def test_isin_and_cik_of_two_companies_merge_the_cik_company_into_the_isin_one(pg, tmp_path):
+def _two_registered_companies(pg, *, x_supplies_y=False):
     with transaction(pg) as s:
-        x = resolve(s, [("ISIN", "US0000000001")], name="X", allow_create=True).company_id
-        y = resolve(s, [("CIK", "0000000001")], name="Y", allow_create=True).company_id
-        s.add(m.CompanyRelation(subject_id=x, object_id=y, kind="supplier_of", source="t", effective_date=date(2025, 1, 1),
-                                published_at=date(2025, 1, 1)))  # becomes a company supplying itself
-        s.add_all(m.CompanyClassification(company_id=c, scheme="GICS", code="151010", basis="reported", source="t") for c in (x, y))
-    assert _import(tmp_path).stdout == "3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics\n"
-    assert _show("CIK:0000000001").stdout.splitlines()[0] == "X"
-    assert _facts(pg, "US0000000001")
+        x = resolve(s, [("ISIN", "US0000000001")], name="Alpha X Corp", allow_create=True).company_id
+        y = resolve(s, [("CIK", "0000000001")], name="Alpha Y Corp", allow_create=True).company_id
+        if x_supplies_y:  # the merge would make this relation a company supplying itself
+            s.add(m.CompanyRelation(subject_id=x, object_id=y, kind="supplier_of", source="t",
+                                    effective_date=date(2025, 1, 1), published_at=date(2025, 1, 1)))
+    return x, y
+
+
+def test_isin_and_cik_of_two_companies_merge_the_cik_company_into_the_isin_one(pg, tmp_path):  # AC-42, AC-43, AC-59
+    x, y = _two_registered_companies(pg)
+    assert _import(tmp_path).stdout.splitlines() == [
+        f"merged {y} into {x} (US0000000001)",
+        "3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics"]
+    assert len(_facts(pg, "US0000000001")) + len(_facts(pg, "US0000000001", "capex")) == 3
+    assert _show("CIK:0000000001").stdout.splitlines()[0] == "Alpha X Corp"
+
+
+def test_a_merge_the_database_refuses_skips_the_constituent(pg, tmp_path):  # AC-60, AC-61
+    x, y = _two_registered_companies(pg, x_supplies_y=True)
+    assert _import(tmp_path).stdout.splitlines() == [
+        f"could not merge {y} into {x} (US0000000001); skipped",
+        "2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics"]
+    assert not _facts(pg, "US0000000001")
 
 
 def test_a_shared_cik_is_not_a_key_and_brings_no_financials(pg, tmp_path):  # AC-54..AC-57

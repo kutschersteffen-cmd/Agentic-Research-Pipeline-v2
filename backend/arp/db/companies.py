@@ -4,14 +4,13 @@ through identifier aliases (`company_identifiers`)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
 from uuid import UUID
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from arp.db.models import Company, CompanyClassification, CompanyIdentifier, CompanyRelation, IdScheme
+from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import Base
 from arp.schemas.common import CompanyRef
 
@@ -127,30 +126,8 @@ def ensure_universe_company(session: Session, universe_id: str, *, name: str | N
     return res.company_id
 
 
-def _clear_collisions(session: Session, keep: UUID, drop: UUID) -> None:
-    """Removes what would break once `drop`'s rows point at `keep`: a relation between the two or one `keep` has
-    too (a company cannot supply itself, versions are unique), and a current classification `keep` already has
-    (closed, so its history stays)."""
-    seen = {(r.subject_id, r.object_id, r.kind, r.effective_date, r.published_at)
-            for r in session.scalars(select(CompanyRelation).where(or_(CompanyRelation.subject_id == keep, CompanyRelation.object_id == keep)))}
-    for r in session.scalars(select(CompanyRelation).where(or_(CompanyRelation.subject_id == drop, CompanyRelation.object_id == drop))):
-        subject, obj = (keep if x == drop else x for x in (r.subject_id, r.object_id))
-        key = (subject, obj, r.kind, r.effective_date, r.published_at)
-        if subject == obj or key in seen:
-            session.delete(r)
-        seen.add(key)
-    held = {(c.scheme, c.code) for c in session.scalars(select(CompanyClassification).where(
-        CompanyClassification.company_id == keep, CompanyClassification.valid_to.is_(None)))}
-    for c in session.scalars(select(CompanyClassification).where(
-            CompanyClassification.company_id == drop, CompanyClassification.valid_to.is_(None))):
-        if (c.scheme, c.code) in held:
-            c.valid_to = date.today()
-    session.flush()
-
-
 def merge(session: Session, keep: UUID, drop: UUID) -> None:
     """Re-points every row that references `drop` at `keep`, then records `keep` MERGED_INTO-aliased by `drop`'s id."""
-    _clear_collisions(session, keep, drop)
     for table in Base.metadata.sorted_tables:
         for fk in table.foreign_keys:
             if fk.column.table.name == "companies" and fk.column.name == "id":
