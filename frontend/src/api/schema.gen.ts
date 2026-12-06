@@ -360,6 +360,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agents
+         * @description Sorted by id; `model` is the setting's value now, so a changed `ARP_LLM_MODEL` shows after a restart.
+         */
+        get: operations["list_agents_api_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows": {
         parameters: {
             query?: never;
@@ -8969,6 +8989,25 @@ export interface components {
             question: string;
             /** Thread Id */
             thread_id?: string | null;
+        };
+        /** AgentOut */
+        AgentOut: {
+            /** Capabilities */
+            capabilities: string[];
+            /** Human Gate */
+            human_gate: ("accept" | "approve" | "storyline_review") | null;
+            /** Id */
+            id: string;
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /** Output Models */
+            output_models: string[];
+            /** Routes */
+            routes: string[];
+            /** Summary */
+            summary: string;
         };
         /** AgentTurn */
         AgentTurn: {
@@ -20817,6 +20856,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agents_api_agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"][];
                 };
             };
         };
