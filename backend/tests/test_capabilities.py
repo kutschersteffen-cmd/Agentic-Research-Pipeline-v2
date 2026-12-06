@@ -64,3 +64,12 @@ def test_planner_prompt_lists_the_plan_lane_only():  # AC-60b (was AC-16; the pr
     assert "def identity_resolution(" in system and "def extraction(" in system
     assert not [cap for cap in SANDBOX if f"def {cap}(" in system]
     assert not [cap for cap in SANDBOX if f"def {cap}(" in SYSTEM]
+
+
+def test_describe_ontology_capability_runs():  # its handler passed a removed neo4j_configured argument
+    from arp.core.auth import Principal
+    from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
+
+    cap = next(c for c in PLATFORM_CAPABILITIES if c.id == "describe_ontology")
+    out = cap.handler(cap.input_model(), Principal(user_id="t", name="t", role="analyst"))
+    assert out["ontology"]["entity_kinds"]

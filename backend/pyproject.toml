@@ -74,10 +74,6 @@ reporting = [
     "vl-convert-python>=1.9,<2",
     "playwright>=1.45,<2.0",
 ]
-# Company graph (arp/company_graph.py): supply edges for theme exposure layers, in Neo4j.
-graph = [
-    "neo4j>=5.28,<6.0",
-]
 # Local dense retrieval embeddings (arp/retrieval/).
 embeddings = [
     "fastembed>=0.9,<1.0",
@@ -90,7 +86,7 @@ rdf = [
 ]
 # Convenience bundle installing all standard optional feature stacks (excluding GPU/PyTorch models).
 all = [
-    "arp[parsing,reporting,graph,embeddings,rdf]",
+    "arp[parsing,reporting,embeddings,rdf]",
 ]
 # Emerging Themes Scanner (arp/emerging_themes/): embedding-based
 # clustering with lineage tracking across an entire investment universe's

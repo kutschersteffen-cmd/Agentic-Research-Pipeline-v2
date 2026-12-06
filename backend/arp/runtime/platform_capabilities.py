@@ -38,8 +38,7 @@ def _read(id: str, summary: str, model: type[BaseModel], output: str,
 def _describe_ontology(req: qe.DescribeOntologyRequest, _who: Principal) -> qe.DescribeOntologyResponse:
     settings = get_settings()
     vc = settings.value_chain_dir
-    return qe.describe_ontology(req, neo4j_configured=bool(settings.neo4j_uri),
-                                value_chain_built=vc is not None and (vc / "manifest.json").is_file())
+    return qe.describe_ontology(req, value_chain_built=vc is not None and (vc / "manifest.json").is_file())
 
 
 class TransitionPlanQuery(BaseModel):

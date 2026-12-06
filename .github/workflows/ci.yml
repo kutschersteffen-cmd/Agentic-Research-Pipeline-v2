@@ -50,7 +50,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    # Postgres+pgvector and Neo4j service containers so the real-instance
+    # A Postgres+pgvector service container so the real-instance
     # integration suites run in CI instead of skipping.
     services:
       postgres:
@@ -66,21 +66,8 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      neo4j:
-        image: neo4j:5.26-community
-        env:
-          NEO4J_AUTH: neo4j/arp_neo4j_test
-        ports:
-          - 7688:7687  # the test graph's port, as in ensure-deps.sh and check.sh
-        options: >-
-          --health-cmd "cypher-shell -u neo4j -p arp_neo4j_test 'RETURN 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
     env:
       ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-      ARP_TEST_NEO4J_URI: bolt://localhost:7688
-      ARP_TEST_NEO4J_PASSWORD: arp_neo4j_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -147,21 +134,8 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      neo4j:
-        image: neo4j:5.26-community
-        env:
-          NEO4J_AUTH: neo4j/arp_neo4j_test
-        ports:
-          - 7688:7687
-        options: >-
-          --health-cmd "cypher-shell -u neo4j -p arp_neo4j_test 'RETURN 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
     env:
       ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-      ARP_TEST_NEO4J_URI: bolt://localhost:7688
-      ARP_TEST_NEO4J_PASSWORD: arp_neo4j_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -255,20 +229,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      neo4j:
-        image: neo4j:5.26-community
-        env:
-          NEO4J_AUTH: neo4j/arp_neo4j_test
-        ports:
-          - 7687:7687
-        options: >-
-          --health-cmd "cypher-shell -u neo4j -p arp_neo4j_test 'RETURN 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
-    env:
-      ARP_NEO4J_URI: bolt://localhost:7687
-      ARP_NEO4J_PASSWORD: arp_neo4j_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -339,7 +299,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      ARP_NEO4J_URI: ""
       ARP_SANDBOX_BACKEND: node
       ARP_SANDBOX_PYTHON: /usr/bin/python3
       ARP_STANDINS_DIR: /tmp/arp-node-standins
