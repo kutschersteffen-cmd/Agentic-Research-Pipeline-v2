@@ -308,7 +308,7 @@ def open_company(page, ref, summary, facts, transition):
     page.route(f"**/api/companies/{ref}", lambda r: r.fulfill(json=summary))
     page.route(f"**/api/companies/{ref}/facts*", lambda r: r.fulfill(json=facts))
     page.route(f"**/api/companies/{ref}/transition", lambda r: r.fulfill(json=transition))
-    page.goto(f"{URL}/#/companies/{ref}")
+    page.goto(f"{URL}/#/companies/{ref}/facts")  # the facts view; `#/companies/<ref>` is the Company Ledger since company-data-model slice 7
     return page.get_by_role("region", name="Transition")
 
 

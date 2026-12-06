@@ -97,6 +97,11 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
           <HeadLinks head={head} />
         </div>
         <p className="muted mono">{[head.ticker, head.sector, head.country, head.latest_filing && filingText(head.latest_filing)].filter(Boolean).join(" · ")}</p>
+        {head.identifiers.length > 0 && (
+          <p className="muted ledger-ids">
+            {head.identifiers.map((i) => <span key={`${i.scheme}:${i.value}`}>{i.scheme} <span className="mono">{i.value}</span></span>)}
+          </p>
+        )}
         {head.parent && <p className="muted">Part of <a href={ledgerHref(head.parent.id)}>{head.parent.name}</a></p>}
         <dl className="ledger-figures">
           {FIGURES.map(([kind, label, pct]) => {

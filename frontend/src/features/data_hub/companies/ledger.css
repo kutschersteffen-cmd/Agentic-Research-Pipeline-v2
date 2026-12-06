@@ -12,6 +12,7 @@
 .ledger { min-width: 0; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-4); }
 .ledger-head-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
 .ledger-head-top :is(h1, h2) { margin: 0; overflow-wrap: anywhere; }
+.ledger-ids { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--text-sm); }
 .ledger-links { display: flex; gap: var(--s-3); white-space: nowrap; font-size: var(--text-sm); }
 .ledger-filing { padding: var(--s-1) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
 .ledger-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: var(--s-3) 0; padding-bottom: var(--s-3); border-bottom: 1px solid var(--panel-border); }
