@@ -40,6 +40,7 @@ from arp.db.models import (
     ValueState,
 )
 from arp.db.observation_types import RULE_NOT_APPLICABLE, CitationIn, ObservationIn  # noqa: F401
+from arp.db.section_hits import learn_sections
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +136,8 @@ def _write_fact(
                 )
                 session.add(new)
                 session.flush()
+                if status in _ACCEPTED:
+                    learn_sections(session, obs.id, obs.field_id)
                 if current is not None:
                     current.superseded_by = new.id
                     session.flush()

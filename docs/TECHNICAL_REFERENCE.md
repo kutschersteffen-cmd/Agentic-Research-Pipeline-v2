@@ -498,6 +498,7 @@ Notebook library: `arp.signal_lab.lab.Lab` is the same pipeline as the CLI for n
 - Runs whose manifest status is `running` or `pending` are never touched.
 - Stored originals in `blob_store_dir` are deleted once past the originals period; emptied directories are removed.
 - Held, never deleted: any run id that is the `source_run_id` of a `published_facts` row, and any content key cited by one (needs `ARP_POSTGRES_DSN`; without it nothing is held).
+- Model calls of extraction runs (`model_calls`: prompts, answers, chunks) are kept `ARP_TRACE_RETENTION_DAYS` days (default 365, 0 = forever). The worker's `trace_retention` job deletes older rows once a day; `arp retention cleanup` does not touch them. Known API keys and bearer tokens are masked (`***`) before a prompt or answer is stored.
 
 ### Load and cost report (E15)
 

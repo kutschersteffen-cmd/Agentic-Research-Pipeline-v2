@@ -3166,6 +3166,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model-calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Call */
+        get: operations["read_call_api_model_calls__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/outputs": {
         parameters: {
             query?: never;
@@ -3855,6 +3872,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ratings/by-company/{issuer_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** By Company */
+        get: operations["by_company_api_ratings_by_company__issuer_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ratings/fields": {
         parameters: {
             query?: never;
@@ -3940,6 +3974,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ratings/{rating_id}/versions/{version}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diff */
+        get: operations["diff_api_ratings__rating_id__versions__version__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Override */
+        post: operations["propose_override_api_ratings__rating_id__versions__version__overrides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Override */
+        delete: operations["remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Override */
+        post: operations["approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ratings/{rating_id}/versions/{version}/ratify": {
         parameters: {
             query?: never;
@@ -3985,6 +4087,23 @@ export interface paths {
         get: operations["results_csv_api_ratings__rating_id__versions__version__results_csv_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What If */
+        post: operations["what_if_api_ratings__rating_id__versions__version__what_if_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4970,6 +5089,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Attempts */
+        get: operations["read_attempts_api_runs__run_id__attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Calls */
+        get: operations["read_calls_api_runs__run_id__calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/cancel": {
         parameters: {
             query?: never;
@@ -5061,6 +5214,23 @@ export interface paths {
         };
         /** Get Run Failure */
         get: operations["get_run_failure_api_runs__run_id__failure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Progress */
+        get: operations["read_progress_api_runs__run_id__progress_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7036,6 +7206,23 @@ export interface paths {
         put?: never;
         /** Review */
         post: operations["review_api_theme_graph__taxonomy_id___version__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-graph/{taxonomy_id}/{version}/schema-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schema Preview */
+        get: operations["schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9860,6 +10047,24 @@ export interface components {
             /** Year */
             year: number | null;
         };
+        /** Attempt */
+        Attempt: {
+            /** Attempt No */
+            attempt_no: number;
+            /** Ended At */
+            ended_at: string | null;
+            /** Principal */
+            principal: string | null;
+            /** Resumed From */
+            resumed_from: number | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+        };
         /**
          * AudienceLevel
          * @enum {string}
@@ -10653,6 +10858,129 @@ export interface components {
             interval_hours: number;
             /** Last Run Id */
             last_run_id?: string | null;
+        };
+        /** CallChunk */
+        CallChunk: {
+            /** Chunk Id */
+            chunk_id: string;
+            /** Rank */
+            rank: number;
+            /** Sent */
+            sent: boolean;
+        };
+        /** CallDetail */
+        CallDetail: {
+            /** Answer */
+            answer: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /** Attempt No */
+            attempt_no: number;
+            /** Cache Creation Tokens */
+            cache_creation_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Call Id */
+            call_id: number;
+            /** Chunks */
+            chunks: components["schemas"]["CallChunk"][];
+            /** Company Id */
+            company_id: string;
+            /** Configured Model */
+            configured_model: string | null;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Fallback From */
+            fallback_from: string | null;
+            /** Field Id */
+            field_id: string | null;
+            /** Field Ids */
+            field_ids: string[];
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Model Revision */
+            model_revision: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Prompt */
+            prompt: string | null;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Provider */
+            provider: string;
+            /** Redacted */
+            redacted: boolean;
+            /** Retry No */
+            retry_no: number;
+            /** Role */
+            role: string;
+            /** Seconds */
+            seconds: number;
+            /** Stage */
+            stage: string;
+            /** System */
+            system: string | null;
+        };
+        /** CallSummary */
+        CallSummary: {
+            /** Attempt No */
+            attempt_no: number;
+            /** Cache Creation Tokens */
+            cache_creation_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Call Id */
+            call_id: number;
+            /** Chunks */
+            chunks: components["schemas"]["CallChunk"][];
+            /** Company Id */
+            company_id: string;
+            /** Configured Model */
+            configured_model: string | null;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Fallback From */
+            fallback_from: string | null;
+            /** Field Id */
+            field_id: string | null;
+            /** Field Ids */
+            field_ids: string[];
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Model Revision */
+            model_revision: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Provider */
+            provider: string;
+            /** Retry No */
+            retry_no: number;
+            /** Role */
+            role: string;
+            /** Seconds */
+            seconds: number;
+            /** Stage */
+            stage: string;
         };
         /** Candidate */
         Candidate: {
@@ -14142,6 +14470,13 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /** LeftOut */
+        LeftOut: {
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+        };
         /** Lever */
         Lever: {
             /** Capex Allocated */
@@ -15249,6 +15584,28 @@ export interface components {
         PresentationStarted: {
             /** Report Id */
             report_id: string;
+        };
+        /** PreviewActivity */
+        PreviewActivity: {
+            /** Field Count */
+            field_count: number;
+            /** Fields */
+            fields: components["schemas"]["PreviewField"][];
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Words */
+            words: string[];
+        };
+        /** PreviewField */
+        PreviewField: {
+            /** Data Type */
+            data_type: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
         };
         /** PriceShockFocus */
         PriceShockFocus: {
@@ -17246,6 +17603,19 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
+        /** RunCompanyProgress */
+        RunCompanyProgress: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: number | null;
+            /** Stages */
+            stages: {
+                [key: string]: components["schemas"]["RunStageProgress"];
+            };
+        };
         /** RunDetail */
         RunDetail: {
             /** Anonymised */
@@ -17332,6 +17702,11 @@ export interface components {
             };
             /** Settings Profile */
             settings_profile: string;
+        };
+        /** RunProgress */
+        RunProgress: {
+            /** Companies */
+            companies: components["schemas"]["RunCompanyProgress"][];
         };
         /** RunQuality */
         RunQuality: {
@@ -17423,6 +17798,21 @@ export interface components {
              * @default 0
              */
             values: number;
+        };
+        /** RunStageProgress */
+        RunStageProgress: {
+            /** Done Fields */
+            done_fields: number;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /** Total Fields */
+            total_fields: number | null;
         };
         /** RunStarted */
         RunStarted: {
@@ -17591,6 +17981,20 @@ export interface components {
             schema_id?: string | null;
             /** Version */
             version?: number | null;
+        };
+        /**
+         * SchemaPreview
+         * @description What the approved graph would give an extraction schema. Nothing is saved.
+         */
+        SchemaPreview: {
+            /** Activities */
+            activities: components["schemas"]["PreviewActivity"][];
+            /** Left Out */
+            left_out: components["schemas"]["LeftOut"][];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
         };
         /** SchemaRef */
         SchemaRef: {
@@ -26712,6 +27116,37 @@ export interface operations {
             };
         };
     };
+    read_call_api_model_calls__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_outputs_api_outputs_get: {
         parameters: {
             query?: {
@@ -28025,6 +28460,39 @@ export interface operations {
             };
         };
     };
+    by_company_api_ratings_by_company__issuer_ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issuer_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_fields_api_ratings_fields_get: {
         parameters: {
             query?: never;
@@ -28196,6 +28664,148 @@ export interface operations {
             };
         };
     };
+    diff_api_ratings__rating_id__versions__version__diff_get: {
+        parameters: {
+            query: {
+                against: number;
+            };
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_override_api_ratings__rating_id__versions__version__overrides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+                issuer_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+                issuer_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ratify_api_ratings__rating_id__versions__version__ratify_post: {
         parameters: {
             query?: never;
@@ -28283,6 +28893,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    what_if_api_ratings__rating_id__versions__version__what_if_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -30156,6 +30806,73 @@ export interface operations {
             };
         };
     };
+    read_attempts_api_runs__run_id__attempts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attempt"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_calls_api_runs__run_id__calls_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                field_id?: string | null;
+                stage?: string | null;
+                attempt?: number | null;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_run_api_runs__run_id__cancel_post: {
         parameters: {
             query?: never;
@@ -30302,6 +31019,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunFailure"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_progress_api_runs__run_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunProgress"];
                 };
             };
             /** @description Validation Error */
@@ -33981,6 +34729,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphNode"] | components["schemas"]["GraphEdge"] | components["schemas"]["GraphEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPreview"];
                 };
             };
             /** @description Validation Error */
