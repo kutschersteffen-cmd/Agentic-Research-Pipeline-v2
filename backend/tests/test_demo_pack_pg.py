@@ -85,7 +85,7 @@ def _old_pack(source_dsn: str, path: Path) -> None:
     """A package as made before the observations moved: a dump at the earlier revision, `simulated_observations` set."""
     sql = demo_pack.subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", demo_pack._libpq(source_dsn)],
                                    capture_output=True, text=True, check=True).stdout
-    manifest = {"alembic_revision": "0015_bom_store", "folders": {}, "simulated_observations": True, "documents_from_blobs": {}, "counts": {}}
+    manifest = {"alembic_revision": "0016_run_trace", "folders": {}, "simulated_observations": True, "documents_from_blobs": {}, "counts": {}}
     with tarfile.open(path, "w:gz") as tar:
         for name, data in (("db.sql", sql), ("manifest.json", json.dumps(manifest))):
             raw = data.encode()
@@ -95,12 +95,12 @@ def _old_pack(source_dsn: str, path: Path) -> None:
 
 
 def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(tmp_path, monkeypatch):
-    with _database("0015_bom_store") as source, _database(None) as target:
+    with _database("0016_run_trace") as source, _database(None) as target:
         _old_pack(source, tmp_path / "old.tar.gz")
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0016_portfolio_records"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0017_portfolio_records"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows

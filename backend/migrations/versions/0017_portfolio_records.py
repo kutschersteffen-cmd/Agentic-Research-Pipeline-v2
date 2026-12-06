@@ -3,8 +3,8 @@
 Spec: docs/superpowers/specs/2026-12-06-postgres-only-state.md. Idempotent (also as offline SQL): a table or index
 that exists is left alone. Imports nothing from `arp`, so later model changes cannot change this revision.
 
-Revision ID: 0016_portfolio_records
-Revises: 0015_bom_store
+Revision ID: 0017_portfolio_records
+Revises: 0016_run_trace
 Create Date: 2026-12-06
 """
 
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0016_portfolio_records"
-down_revision: str | Sequence[str] | None = "0015_bom_store"
+revision: str = "0017_portfolio_records"
+down_revision: str | Sequence[str] | None = "0016_run_trace"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
