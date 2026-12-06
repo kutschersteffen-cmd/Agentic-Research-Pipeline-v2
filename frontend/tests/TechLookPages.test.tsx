@@ -95,6 +95,30 @@ describe("Workspace page (slice 4)", () => {
   });
 });
 
+describe("Workspace page with data (slice 4)", () => {
+  const item = (key: string, kind: string) => ({ run_id: "r1", item_key: key, kind, run_type: "theme", payload: {}, state: "pending", escalated: false, high_risk: false, decision: null });
+  const running = { run_id: "r1", run_type: "theme", status: "running", created_at: "2026-11-30T08:00:00Z", company_count: 8, completed_count: 2, failed_count: 0 };
+
+  it("lists the items under Needs you with kind pills, and the rows of a pressed KPI", async () => {
+    stubWorkspace([running], [item("k1", "value"), item("k2", "conflict"), item("k3", "conflict")]);
+    renderWorkspace("rdLab");
+    expect((await screen.findAllByText("Showing 3 of 3")).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /^Conflict/ }));
+    expect(screen.getAllByText("Showing 2 of 2").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /^Running/ }));
+    expect(screen.getAllByText("25 %").length).toBeGreaterThan(0);
+  });
+
+  it("remembers the step that was opened", async () => {
+    stubWorkspace();
+    const { container } = renderWorkspace("rdLab");
+    await screen.findByRole("heading", { level: 1 });
+    const link = container.querySelector("a.wsp-step") as HTMLAnchorElement;
+    fireEvent.click(link);
+    expect(link.getAttribute("href")).toMatch(/^#\//);
+  });
+});
+
 describe("StewardIQ card on the start page (F9)", () => {
   it("counts triage items and engagements instead of No runs yet", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
