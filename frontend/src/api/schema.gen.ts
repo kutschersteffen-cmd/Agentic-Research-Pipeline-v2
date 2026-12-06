@@ -20795,7 +20795,7 @@ export interface components {
             enable_rd_exposure: boolean;
             /**
              * Field Request Budget
-             * @description How many missing metrics the run may ask the Argus extraction for. 0: none; above 0 the run is screened first.
+             * @description How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).
              * @default 0
              */
             field_request_budget: number;

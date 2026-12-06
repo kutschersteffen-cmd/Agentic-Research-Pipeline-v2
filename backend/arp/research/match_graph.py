@@ -73,6 +73,7 @@ class MatchState(TypedDict):
     funnel_thresholds: dict[str, float] | None
     funnel_query: FunnelQuery | None
     funnel: FunnelRecord | None
+    screened: CompanyMatch | None  # the pair's match from the screening phase: its resolver results and funnel score are reused
     screen_only: bool  # stop before the debate: a deep-check budget picks the pairs that get one
     advocate: AgentOpinion | None
     opposing: AgentOpinion | None
@@ -97,7 +98,7 @@ async def _compute_indirect(state: MatchState) -> dict:
 
 async def _resolve_revenue(state: MatchState) -> dict:
     revenue_resolver = state["revenue_resolver"]
-    if revenue_resolver is None:
+    if revenue_resolver is None or state["screened"] is not None:  # a screened pair already has its (unresolved) result
         return {"revenue_exposure": None}
     revenue_exposure, usage = await resolve_company_activity_exposure(
         state["company"],
@@ -113,7 +114,7 @@ async def _resolve_revenue(state: MatchState) -> dict:
 
 async def _resolve_rd(state: MatchState) -> dict:
     rd_resolver = state["rd_resolver"]
-    if rd_resolver is None:
+    if rd_resolver is None or state["screened"] is not None:
         return {"rd_exposure": None}
     rd_exposure, usage = await resolve_company_activity_rd_exposure(
         state["company"],
@@ -265,7 +266,7 @@ async def _defer_to_budget(state: MatchState) -> dict:
     match = (await _finalize_no_evidence(state))["match"]
     return {"match": match.model_copy(update={
         "adjudicator_rationale": "Not checked in depth.", "funnel": state["funnel"], "evidence_status": "not_assessed",
-        "evidence": _evidence_refs(state),
+        "evidence": _evidence_refs(state), "advocate": None, "opposing": None,
     })}
 
 
@@ -453,7 +454,7 @@ async def match_company_activity(
     funnel_query: FunnelQuery | None = None,
     phrase_hits: bool = False,
     screen_only: bool = False,
-    funnel: FunnelRecord | None = None,
+    screened: CompanyMatch | None = None,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -468,8 +469,8 @@ async def match_company_activity(
     regardless of which branch produced it. With `funnel_thresholds` set
     (the theme funnel is on), a pair with evidence is scored by arp/research/funnel.py over the evidence passages;
     the score orders pairs, it never stops one. With `screen_only`, a pair that would go to the debate stops
-    before it with `evidence_status` `not_assessed` (the deep-check budget decides who goes on; `funnel`
-    carries the score the screening phase already made).
+    before it with `evidence_status` `not_assessed` (the deep-check budget decides who goes on; `screened`
+    carries the match the screening phase made: its resolver results and funnel score are reused).
     With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
@@ -487,14 +488,15 @@ async def match_company_activity(
         "rd_resolver": rd_resolver,
         "company_sectors": company_sectors or set(),
         "indirect": None,
-        "revenue_exposure": None,
-        "rd_exposure": None,
+        "revenue_exposure": screened.revenue_exposure if screened else None,
+        "rd_exposure": screened.rd_exposure if screened else None,
         "evidence": [],
         "evidence_explain": {},
         "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
-        "funnel": funnel,
+        "funnel": screened.funnel if screened else None,
+        "screened": screened,
         "screen_only": screen_only,
         "advocate": None,
         "opposing": None,

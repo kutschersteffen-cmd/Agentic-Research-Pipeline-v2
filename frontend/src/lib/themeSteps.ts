@@ -45,13 +45,15 @@ function strongest(results: Row[]): Map<string, Verdict> {
   return best;
 }
 
-/** "29 screened · 9 exposed · 17 excluded · 3 uncertain": every company counts once, by its strongest verdict. */
+/** "29 screened · 9 exposed · 17 excluded · 3 uncertain · 2 no evidence": every company counts once, by its strongest verdict. */
 export function resultCounts(results: Row[]) {
-  const counts = { screened: 0, exposed: 0, excluded: 0, uncertain: 0 };
-  for (const verdict of strongest(results).values()) {
+  const counts = { screened: 0, exposed: 0, excluded: 0, uncertain: 0, no_evidence: 0 };
+  const nothingToRead = noEvidence(results);
+  for (const [company, verdict] of strongest(results)) {
     counts.screened += 1;
     if (verdict === "include") counts.exposed += 1;
     else if (verdict === "exclude") counts.excluded += 1;
+    else if (nothingToRead.has(company)) counts.no_evidence += 1;
     else counts.uncertain += 1;
   }
   return counts;

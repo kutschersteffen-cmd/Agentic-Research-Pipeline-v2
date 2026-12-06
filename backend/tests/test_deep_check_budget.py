@@ -163,3 +163,69 @@ def test_the_r_and_d_paths_do_not_chunk_documents_themselves(module):  # AC-32 (
     import arp
 
     assert "chunk_document(" not in (Path(arp.__file__).parent / module).read_text()
+
+
+async def test_a_cancelled_run_screens_nothing_and_reports_no_failures(tmp_path, pg, fake_llm):
+    from arp.job_runtime.job_manager import JobManager
+
+    settings = _settings(tmp_path, False)
+    store = RunStore(pg, settings.runs_dir)
+    companies = [CompanyRef(company_id=n, name=n) for n in ("a", "b")]
+    run_id = create_theme_run(_THEME, companies, settings, store, extraction_schema=registered_schema(_ACTIVITY), deep_check_budget=1)
+    JobManager(store).request_cancel(run_id)
+    llm = fake_llm({})
+    await execute_theme_run(run_id, _THEME, companies, llm=llm, verifier_llm=llm,
+                            registry=DocumentSourceRegistry([_PerCompanyDocs()]), settings=settings, run_store=store)
+    assert llm.calls == []
+    assert store.read_results(run_id) == [] and store.read_errors(run_id) == []
+
+
+async def test_a_company_that_fails_screening_is_an_error_row_with_the_reason(tmp_path, pg, fake_llm):
+    class Broken(DocumentSourceRegistry):
+        async def fetch_all(self, company, *args, **kwargs):
+            if company.company_id == "bad":
+                raise RuntimeError("no filings server")
+            return await super().fetch_all(company, *args, **kwargs)
+
+    settings = _settings(tmp_path, False)
+    store = RunStore(pg, settings.runs_dir)
+    companies = [CompanyRef(company_id=n, name=n) for n in ("bad", "good")]
+    run_id = create_theme_run(_THEME, companies, settings, store, extraction_schema=registered_schema(_ACTIVITY), deep_check_budget=5)
+    llm = _debates(fake_llm, 1)
+    await execute_theme_run(run_id, _THEME, companies, llm=llm, verifier_llm=llm,
+                            registry=Broken([_PerCompanyDocs()]), settings=settings, run_store=store)
+    assert [r["_key"] for r in store.read_results(run_id)] == ["good"]
+    assert "no filings server" in store.read_errors(run_id)[0]["error"]
+
+
+async def test_the_deep_phase_reuses_the_screenings_revenue_result(tmp_path, pg, fake_llm, monkeypatch):
+    from arp.research import match_graph
+    from arp.research.revenue_exposure.resolver import RevenueResolverContext
+    from arp.schemas.revenue_exposure import MetricExposure, RevenueExposureResult
+    from tests.taxonomy_schema_helpers import released_schema
+
+    calls = []
+
+    async def unresolved(company, activity, *args, **kwargs):
+        calls.append(company.company_id)
+        gone = MetricExposure(source="unresolved")
+        return RevenueExposureResult(activity_id=activity.activity_id, revenue=gone, capex=gone, sector_relevant=True), _usage()
+
+    def _usage():
+        from arp.platform.llm.base import LLMUsage
+
+        return LLMUsage()
+
+    monkeypatch.setattr(match_graph, "resolve_company_activity_exposure", unresolved)
+    settings = _settings(tmp_path, False)
+    store = RunStore(pg, settings.runs_dir)
+    registry = DocumentSourceRegistry([_PerCompanyDocs()])
+    companies = [CompanyRef(company_id="a", name="a")]
+    run_id = create_theme_run(_THEME, companies, settings, store, extraction_schema=registered_schema(_ACTIVITY), deep_check_budget=1)
+    resolver = RevenueResolverContext(catalogue_by_company={}, mappings=[], registry=registry, settings=settings,
+                                      schema=released_schema(_ACTIVITY))
+    llm = _debates(fake_llm, 1)
+    await execute_theme_run(run_id, _THEME, companies, llm=llm, verifier_llm=llm, registry=registry, settings=settings,
+                            run_store=store, revenue_resolver=resolver)
+    assert llm.calls.count("AdjudicatorOutput") == 1
+    assert calls == ["a"]  # once, in the screening phase

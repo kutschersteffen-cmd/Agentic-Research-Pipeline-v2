@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 
@@ -29,6 +30,7 @@ from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_mode import build_risk_theme, create_risk_theme_run
 from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, released_run_schema
+from arp.retrieval import sections
 from arp.schemas.common import CompanyRef
 from arp.schemas.exposure import upgrade_stored_exposure
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, MetricExposure
@@ -95,7 +97,7 @@ class RunRequest(BaseModel):
     )
     field_request_budget: int = Field(
         default=0, ge=0,
-        description="How many missing metrics the run may ask the Argus extraction for. 0: none; above 0 the run is screened first.",
+        description="How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).",
     )
 
 
@@ -128,6 +130,10 @@ async def start_theme_run(
     except ThemeRunRefused as exc:
         raise HTTPException(exc.status, str(exc)) from exc
     theme = taxonomy.theme
+    try:  # the evidence index counts tokens with a model file that comes with the `embeddings` extra
+        await asyncio.to_thread(sections._tokenizer)
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
 
     if bool(req.revenue_catalogue_path) != bool(req.catalogue_mapping):
         raise HTTPException(400, "Provide both revenue_catalogue_path and catalogue_mapping together, or neither.")

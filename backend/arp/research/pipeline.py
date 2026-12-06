@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import math
@@ -13,8 +12,9 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.job_runtime.batch_runner import run_company_batch
+from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.run_events import log_event
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.funnel import funnel_query
@@ -193,7 +193,7 @@ async def _match_company(
             funnel_query=funnel_query(theme, activity, schema) if funnel_thresholds is not None else None,
             phrase_hits=theme.kind == "risk",
             screen_only=screening,
-            funnel=screen.matches[i].funnel if screen else None,
+            screened=screen.matches[i] if screen else None,
         )
         matches.append(match)
         usages.extend(activity_usages)
@@ -346,27 +346,37 @@ async def resume_theme_run(
 
 
 async def _screen_companies(
-    run_dir: Path, companies: list[CompanyRef], screen: Callable[[CompanyRef], Awaitable[CompanyMatchesResult]], settings: Settings,
-) -> dict[str, Screening]:
-    """Phase 1 of a run with a deep-check budget: every company's pairs up to the debate. One line per company in
-    `screening.jsonl`, so a resumed run screens only the companies it has not."""
-    path = run_dir / "screening.jsonl"
+    run_store: RunStore, run_id: str, companies: list[CompanyRef], screen: Callable[[CompanyRef], Awaitable[CompanyMatchesResult]],
+    settings: Settings,
+) -> tuple[dict[str, Screening], dict[str, str]]:
+    """Phase 1 of a run with a deep-check budget: every company's pairs up to the debate, as a resumable batch over a
+    side file (`screening.jsonl`, one line per company). Stops when the run is cancelled. Returns the screenings and,
+    for a company that failed, the reason (the deep phase reports it as that company's error)."""
+    path = run_store.run_dir(run_id) / "screening.jsonl"
     done = {sc.company_id: sc for sc in map(Screening.model_validate_json, path.read_text().splitlines())} if path.exists() else {}
-    gate = asyncio.Semaphore(settings.max_concurrent_llm_calls)
+    failed: dict[str, str] = {}
 
-    async def one(company: CompanyRef) -> None:
-        async with gate:
-            try:
-                r = await screen(company)
-            except Exception:  # the deep phase reports this company as failed; the others go on
-                logger.exception("Screening failed for %s", company.company_id)
-                return
-        done[company.company_id] = sc = Screening.of(company.company_id, r)
+    def keep(row: dict) -> None:
+        sc = Screening.model_validate({k: v for k, v in row.items() if k != "_key"})
+        done[sc.company_id] = sc
         with path.open("a") as f:
             f.write(sc.model_dump_json() + "\n")
 
-    await asyncio.gather(*(one(c) for c in companies if c.company_id not in done))
-    return done
+    async def worker(company: CompanyRef) -> Screening:
+        log_event(run_store, run_id, company.name, "screening")
+        return Screening.of(company.company_id, await screen(company))
+
+    sinks = BatchSinks(
+        done=lambda: set(done), append_result=keep, append_error=lambda row: failed.update({row["key"]: row["error"]}))
+
+    def cancelled() -> bool:
+        manifest = run_store.load_manifest(run_id)
+        return bool(manifest and manifest.cancel_requested)
+
+    await run_batch(
+        companies, item_key=lambda c: c.company_id, worker=worker, sinks=sinks, concurrency=settings.max_concurrent_llm_calls,
+        result_to_json=lambda sc: sc.model_dump(mode="json"), cancel_check=cancelled)
+    return done, failed
 
 
 async def execute_theme_run(
@@ -419,14 +429,14 @@ async def execute_theme_run(
     screenings: dict[str, Screening] = {}
     deep: set[tuple[str, str]] = set()
     if budget is not None:
-        screenings = await _screen_companies(run_store.run_dir(run_id), companies, lambda c: match(c, budget=budget), settings)
+        screenings, screen_errors = await _screen_companies(run_store, run_id, companies, lambda c: match(c, budget=budget), settings)
         deep = deep_check_pairs(theme, screenings, budget)
 
     def worker(company: CompanyRef) -> Awaitable[CompanyMatchesResult]:
         if budget is None:
             return match(company)
         if company.company_id not in screenings:
-            raise RuntimeError(f"{company.name} could not be screened; see the run's log.")
+            raise RuntimeError(f"{company.name} could not be screened: {screen_errors.get(company.company_id, 'the run was cancelled')}")
         return match(company, screen=screenings[company.company_id], deep=deep, budget=budget)
 
     await run_company_batch(

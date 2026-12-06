@@ -538,7 +538,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       <RdLabHead title="Theme Builder" purpose="Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations." />
       {runId && <ThemeStepBar states={states} />}
       {runId && results.length > 0 && (
-        <p className="theme-counts">{`${counts.screened} screened · ${counts.exposed} exposed · ${counts.excluded} excluded · ${counts.uncertain} uncertain`}</p>
+        <p className="theme-counts">{`${counts.screened} screened · ${counts.exposed} exposed · ${counts.excluded} excluded · ${counts.uncertain} uncertain${counts.no_evidence ? ` · ${counts.no_evidence} no evidence` : ""}`}</p>
       )}
       {runId && errorLine}
 

@@ -33083,7 +33083,7 @@
      },
      "field_request_budget": {
       "default": 0,
-      "description": "How many missing metrics the run may ask the Argus extraction for. 0: none; above 0 the run is screened first.",
+      "description": "How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).",
       "minimum": 0.0,
       "title": "Field Request Budget",
       "type": "integer"

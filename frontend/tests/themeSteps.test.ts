@@ -50,7 +50,7 @@ const results = [row("A", "include"), row("B", "include"), row("B", "exclude"), 
 const ids = (chip: "needs" | "exposed" | "excluded" | "no_evidence" | "all") => chipRows(results, chip).map((r) => `${r.company_id}:${r.verdict}`);
 
 test("AC-25: every company counts once, by its strongest verdict", () => {
-  assert.deepEqual(resultCounts(results), { screened: 4, exposed: 2, excluded: 1, uncertain: 1 });
+  assert.deepEqual(resultCounts(results), { screened: 4, exposed: 2, excluded: 1, uncertain: 1, no_evidence: 0 });
 });
 
 test("AC-26: a chip shows all rows of the companies it counts", () => {
@@ -91,4 +91,10 @@ test("a not-assessed pair still waits for a person, and a company with a result 
   assert.equal(chipCount([row("A", "uncertain", false, "not_assessed")], "needs"), 1);
   const mixed = [row("A", "uncertain", false, "no_matching_chunks"), row("A", "include")];
   assert.equal(chipCount(mixed, "no_evidence"), 0);
+});
+
+test("the summary counts no-evidence companies apart from uncertain ones", () => {
+  const rows = [row("A", "uncertain", false, "no_matching_chunks"), row("B", "uncertain", false, "no_documents"),
+    row("C", "uncertain", false, "selected"), row("D", "uncertain", true, "no_matching_chunks"), row("E", "include")];
+  assert.deepEqual(resultCounts(rows), { screened: 5, exposed: 1, excluded: 0, uncertain: 2, no_evidence: 2 });
 });
