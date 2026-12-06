@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { AppTopbar } from "../src/components/AppTopbar";
+import { ThemeToggle } from "../src/components/AppSidebar";
 
 beforeEach(() => {
   localStorage.clear();
@@ -13,9 +13,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const bar = () => render(<AppTopbar active="home" canAsk={false} waiting={null} onSearch={() => {}} />);
+const bar = () => render(<ThemeToggle />);
 
-describe("Theme toggle in the top bar", () => {
+describe("Theme toggle in the sidebar", () => {
   it("starts dark with no stored choice and switches to light and back, storing each choice", () => {
     bar();
     fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));

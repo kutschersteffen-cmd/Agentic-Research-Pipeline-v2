@@ -13,8 +13,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
-import { AppTopbar } from "./components/AppTopbar";
-import { WorkspaceRow } from "./components/WorkspaceRow";
+import { AppSidebar } from "./components/AppSidebar";
+import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
 import { api } from "./api/client";
@@ -181,12 +181,14 @@ function App() {
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
   }, [route, queryClient]);
 
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
       void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
     };
     window.addEventListener("arp:decided", onDecided);
     return () => window.removeEventListener("arp:decided", onDecided);
@@ -259,7 +261,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell app-shell-start">
+    <div className="app-shell app-shell-linear">
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -273,16 +275,7 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <AppTopbar
-        active={active}
-        canAsk={canAsk}
-        waiting={waiting}
-        onSearch={() => setPaletteOpen(true)}
-      />
-      {/* A company page belongs to Plan Analysis in the workspace row. */}
-      <WorkspaceRow hash={location.pathname.startsWith("/transition/company/") ? "#/transition/plans" : `#${location.pathname}`} />
-      {/* the Research Desk is an R&D Lab screen, and still a tab of the Argus row */}
-      {location.pathname.startsWith("/argus/desk") && <WorkspaceRow argus hash={`#${location.pathname}`} />}
+      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} />
       {paletteOpen && (
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
@@ -308,7 +301,10 @@ function App() {
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
-        {active === "argus" && route.params[0] !== "new" && route.params[0] !== "desk" && route.params[0] !== "ledger" && route.params[0] !== "settings" && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
+        {/* Monitor, Inspector and Review keep their sidebar links until their own screens land: they open the screens that do the job now. */}
+        {active === "argus" && (route.params[0] === "monitor" || route.params[0] === "inspector") && <RunHistory onOpenReview={openReview} focusRunId={route.params[1] ?? null} />}
+        {active === "argus" && route.params[0] === "review" && <ReviewQueue key={route.params[1] ?? "review"} pendingReview={route.params[1] ? { kind: "extraction", runId: route.params[1] } : null} waiting={waiting} />}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

@@ -97,6 +97,8 @@ def test_a_filtered_start_page_says_so_and_offers_show_all(page):
 
 
 def test_a_long_run_name_wraps_and_phone_cells_are_labelled(page):
+    # 1440 wide: the 240 px sidebar leaves the page the width the 1280 px top-bar layout had.
+    page.set_viewport_size({"width": 1440, "height": 800})
     _stub_start_page(page, [_run("r1", "running", "Supercalifragilistic" * 3)], flows=[])
     page.goto(URL + "/#/argus")
     table = page.get_by_role("table", name="Runs")
@@ -104,7 +106,7 @@ def test_a_long_run_name_wraps_and_phone_cells_are_labelled(page):
     row.wait_for()
     box = row.get_by_role("link", name="Open").bounding_box()
     wrap = page.locator(".argus-start .table-wrap")
-    assert box["x"] + box["width"] <= 1280 and wrap.evaluate("el => el.scrollWidth <= el.clientWidth")  # AC-77
+    assert box["x"] + box["width"] <= 1440 and wrap.evaluate("el => el.scrollWidth <= el.clientWidth")  # AC-77
     page.set_viewport_size({"width": 390, "height": 800})
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")  # AC-78
     assert wrap.evaluate("el => el.scrollWidth <= el.clientWidth")

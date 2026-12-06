@@ -95,9 +95,9 @@ def test_small_zoom_grows_cards_to_fill(page):  # noqa: F811
 
 
 def test_ctrl_wheel_zooms_the_flow_not_the_page(page):  # noqa: F811
-    _start(page)
+    _start(page)  # step 2: with the 240 px sidebar step 3 sits behind the Ask ARP panel at 1440 px
     page.evaluate("window.__seen = []; window.addEventListener('wheel', (e) => window.__seen.push(e.defaultPrevented))")
-    box = page.locator("#step-thematic-3").bounding_box()
+    box = page.locator("#step-thematic-2").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
     page.mouse.move(x, y)
     page.keyboard.down("Control")
@@ -105,7 +105,7 @@ def test_ctrl_wheel_zooms_the_flow_not_the_page(page):  # noqa: F811
     page.keyboard.up("Control")
     page.wait_for_function("() => document.querySelector('#process-thematic').closest('section').querySelector('[data-flow-zoom]').textContent === '130%'")
     assert page.evaluate("window.__seen") == [True]
-    assert page.evaluate(f"document.elementFromPoint({x}, {y}).closest('#step-thematic-3') !== null")
+    assert page.evaluate(f"document.elementFromPoint({x}, {y}).closest('#step-thematic-2') !== null")
     y0 = page.evaluate("window.scrollY")
     page.mouse.wheel(0, 100)  # no modifier: scrolls the page, does not zoom
     page.wait_for_function(f"window.scrollY > {y0}")

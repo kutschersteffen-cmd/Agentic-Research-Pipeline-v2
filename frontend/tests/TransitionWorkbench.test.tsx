@@ -1,4 +1,4 @@
-// Transition Intel workbench, slice 4 (spec transition-intel-workbench): workspace row, process step 3,
+// Transition Intel workbench, slice 4 (spec transition-intel-workbench): the workspace's screens, process step 3,
 // Plan Analysis dimension links and the ✎ Proposed state on Policies & Pathways (AC-64 to AC-68).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -65,14 +65,13 @@ afterEach(() => {
 });
 
 describe("Transition Intel workspace", () => {
-  it("lists the seven screens in workflow order, then More with Risk Monitoring (AC-64, AC-65)", async () => {
+  it("the sidebar lists the seven screens and Risk Monitoring (AC-64, AC-65)", async () => {
     renderAt("/transition/plans");
-    const row = await screen.findByRole("navigation", { name: "Transition Intel screens" });
-    const links = within(row).getAllByRole("link").map((a) => a.textContent);
-    expect(links.slice(1, 8)).toEqual(["Plan Analysis", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scorecard", "Assessments & Rankings", "Extraction Schemas"]);
-    fireEvent.click(within(row).getByRole("button", { name: "More" }));
-    const more = within(row).getByRole("link", { name: "Risk Monitoring" });
-    expect(more.getAttribute("href")).toBe("#/portfolio-monitoring");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const links = within(nav).getAllByRole("link").map((a) => a.textContent);
+    for (const name of ["Plan Analysis", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scorecard", "Assessments & Rankings", "Extraction Schemas", "Risk Monitoring"]) expect(links).toContain(name);
+    expect(within(nav).getByRole("link", { name: "Risk Monitoring" }).getAttribute("href")).toBe("#/portfolio-monitoring");
+    expect(within(nav).getByRole("link", { name: "Plan Analysis" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("routes step 3 of Climate transition review to Plan Analysis (AC-66)", () => {
