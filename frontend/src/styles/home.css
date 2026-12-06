@@ -56,9 +56,10 @@
 .home-row-date { color: var(--arp-ink3); font: 13px var(--font-mono); white-space: nowrap; }
 .home-showing { margin: 10px 0 0; color: var(--arp-ink3); font: 13px var(--font-mono); }
 
-/* 641 to 1279 px: the page scrolls as a whole, three cards in a row, a narrower panel. */
+/* 641 to 1279 px: the page scrolls as a whole, three cards in view in a sideways strip (as the board), a narrower panel. */
 @media (max-width: 1279px) {
-  .home-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 30%; overflow-x: auto; scroll-snap-type: x proximity; }
+  .home-card { scroll-snap-align: start; }
   .home-split-open { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 
