@@ -4,6 +4,8 @@ ARPv2 on the bank's Jupyter / AI workspace, Gemini only. 30 minutes architecture
 features on prepared data. Every scene below runs on the demo data package; only A3 (Nucor) starts a model
 call live. Each scene has a fallback.
 
+Live extraction on prepared documents (RWE, Heidelberg Materials, Nucor): `RUN_SHEET_LIVE_EXTRACTION.md`.
+
 Storyline companies: RWE, E.ON, Engie, BASF, thyssenkrupp, Heidelberg Materials, NextEra, Duke Energy, Dow
 (prepared) and Nucor (live). Reports: `documents.csv`, the 2025 annual reports or 10-Ks.
 
