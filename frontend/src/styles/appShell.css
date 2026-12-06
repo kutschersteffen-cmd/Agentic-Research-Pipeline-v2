@@ -90,6 +90,7 @@
 .wk-head-pill i { flex: none; width: 7px; height: 7px; background: var(--arp-run); }
 .wk-head-main { display: flex; align-items: center; gap: 36px; }
 .wk-head-drawing { flex: none; width: 150px; height: 117px; }
+.wk-head-drawing .ws-drawing { width: 100%; height: 100%; } /* the svg is 190 x 148 by default and overflowed the box */
 .wk-head h1 { margin: 0; color: var(--arp-ink); font: 600 40px/1 var(--font-mono); letter-spacing: -0.02em; }
 .wk-head-purpose { margin: 12px 0 0; color: var(--arp-ink2); font-size: 18px; line-height: 1.4; }
 .wk-head-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }

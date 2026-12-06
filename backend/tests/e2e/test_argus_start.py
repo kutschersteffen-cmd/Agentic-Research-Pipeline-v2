@@ -33,7 +33,7 @@ def test_argus_overview_shows_head_pills_and_chat(page):
     assert page.get_by_role("link", name="New extraction run →").get_attribute("href") == "#/argus/new"
     assert page.get_by_role("link", name="Open Research Desk").get_attribute("href") == "#/argus/desk"
     pills = page.get_by_role("group", name="Show").get_by_role("button")
-    assert [p.inner_text().rsplit(" ", 1)[0] for p in pills.all()] == ["All runs", "Running", "Needs you", "Drafts", "Planned", "Completed"]
+    assert [p.inner_text().rsplit(None, 1)[0] for p in pills.all()] == ["All runs", "Running", "Needs you", "Drafts", "Planned", "Completed"]
     assert pills.first.get_attribute("aria-pressed") == "true"
     assert page.get_by_label("Ask about Argus").count() == 1
     assert [li.inner_text().split("\n")[0] for li in page.get_by_role("list", name="How Argus works").get_by_role("listitem").all()] == ["01 · Plan", "02 · Cite", "03 · Approve"]

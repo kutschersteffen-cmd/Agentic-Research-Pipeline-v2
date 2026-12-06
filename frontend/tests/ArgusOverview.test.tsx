@@ -160,6 +160,8 @@ describe("run list rules", () => {
     expect(rows.map((r) => [r.id, r.group])).toEqual([["a", "running"], ["b", "needs"], ["c", "needs"], ["B", "running"]]);
     expect(rows[3]).toMatchObject({ percent: 50, line: "2 runs" });
     expect(rows[0]!.action).toMatchObject({ kind: "date" });
+    const [batchInReview] = overviewRows([listed({ run_id: undefined, batch_id: "B", status: "review", review_count: 2, children: [listed({ run_id: "x", status: "review", review_count: 2 })] })], [], []);
+    expect(batchInReview!.action).toEqual({ kind: "review", count: 2, href: "#/argus/review" }); // a batch id is no run of the queue
   });
 
   it("drafts need a company and no run; planned rows come by next run", () => {
