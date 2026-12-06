@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, select, tuple_
 
 from arp.config import Settings
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
@@ -49,6 +49,7 @@ STOPWORDS = frozenset(re.findall(
 class EvidenceRequest(BaseModel):
     company_id: str | None = None  # exactly one of company_id and doc_ids
     doc_ids: list[str] | None = None  # search only these indexed documents
+    parser_versions: dict[str, str] = {}  # doc_id -> the parser version to search; empty: every stored version of the documents
     query: str
     keywords: list[str] = []
     doc_types: list[str] = []
@@ -124,13 +125,15 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         passages=passages[: len(picked)], near_misses=passages[len(picked):], candidates=len(found))
 
 
-def first_passages(doc_ids: list[str], n: int, settings: Settings) -> list[Passage]:
-    """The first `n` chunks of the documents, in the order given: what a field that must be read gets when nothing matched."""
+def first_passages(parser_versions: dict[str, str], n: int, settings: Settings) -> list[Passage]:
+    """The first `n` chunks of the documents (doc_id -> parser version), in the order given: what a field that must be read
+    gets when nothing matched."""
     c, dsn = DocumentChunkModel, require_dsn(settings)
     chunk_ids: list[str] = []
     with transaction(dsn) as session:
-        for doc_id in doc_ids:
-            stmt = select(c.chunk_id).where(c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id).order_by(c.char_start)
+        for doc_id, version in parser_versions.items():
+            stmt = select(c.chunk_id).where(
+                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version).order_by(c.char_start)
             chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
 
@@ -151,6 +154,8 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
     c = DocumentChunkModel
     where: list[ColumnElement[bool]] = [c.chunker_version == CHUNKER_VERSION]
     where.append(c.doc_id.in_(req.doc_ids) if req.doc_ids is not None else c.company_id == req.company_id)
+    if req.parser_versions:  # a re-parsed document keeps its old chunks: their offsets do not fit the text in hand
+        where.append(tuple_(c.doc_id, c.parser_version).in_(list(req.parser_versions.items())))
     if req.doc_types:
         where.append(c.doc_type.in_(req.doc_types))
     return where
@@ -327,7 +332,7 @@ def _select(order: list[_Match], ranked: set[str] | None, k: int) -> tuple[list[
     else:
         inside = [m for m in order if m.section_id in ranked]
         outside = [m for m in order if m.section_id not in ranked]
-        quota = k - max(2, k // 4)
+        quota = max(0, k - max(2, k // 4))
         picked = inside[:quota]
         picked += outside[: k - len(picked)]
         picked += inside[quota:][: k - len(picked)]  # the outside ran out: its places go back to the ranked sections

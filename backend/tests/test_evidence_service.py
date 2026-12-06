@@ -172,7 +172,7 @@ def test_search_can_be_limited_to_documents_and_document_types(settings):
 
 def test_first_passages_follow_the_document_order(settings):
     indexed(settings, source("d1", "# A\nFirst. Second.\n"), source("d2", "# B\nThird.\n"))
-    assert [p.doc_id for p in first_passages(["d2", "d1"], 2, settings)] == ["d2", "d1"]
+    assert [p.doc_id for p in first_passages({"d2": "pv1", "d1": "pv1"}, 2, settings)] == ["d2", "d1"]
 
 
 def test_cli_prints_the_package_as_json(settings, monkeypatch):
@@ -272,3 +272,24 @@ def test_spread_skips_a_chunk_next_to_a_better_one(settings):
     spread = [p.char_start for p in search(settings, **ask, spread=True).passages]
     assert min(abs(a - b) for a in close for b in close if a != b) < 2000  # neighbours
     assert len(spread) == 2 and min(abs(a - b) for a in spread for b in spread if a != b) >= 2000  # one neighbour, and the far one
+
+
+def reparsed(doc_id: str, text: str) -> SourceDocument:
+    return source(doc_id, text).model_copy(update={"parser_version": "pv2", "content_key": f"key_{doc_id}_v2"})
+
+
+def test_a_reparsed_document_is_searched_in_the_version_in_hand_only(settings):
+    old = "# Business\n" + "Gas stations of the old parser. " * 40 + "\n"
+    indexed(settings, source("d1", old))
+    indexed(settings, reparsed("d1", "# Business\nGas stations of the new parser.\n"))
+    ask = dict(doc_ids=["d1"], query="gas stations", profile="fulltext", section_map=False, k=20)
+    every = find_evidence(EvidenceRequest(**ask), settings)
+    current = find_evidence(EvidenceRequest(**ask, parser_versions={"d1": "pv2"}), settings)
+    assert {p.chunk_id.split("_")[2] for p in every.passages} == {"pv1", "pv2"}
+    assert [p.text for p in current.passages] == ["# Business\nGas stations of the new parser.\n"]
+    assert [p.chunk_id.split("_")[2] for p in first_passages({"d1": "pv2"}, 5, settings)] == ["pv2"]
+
+
+def test_the_section_map_never_returns_more_than_k_passages(settings):
+    indexed(settings, source("d1", wide_section("Business", "a", 6) + wide_section("Other", "b", 6)))
+    assert len(search(settings, query="gas stations", profile="fulltext", k=1).passages) == 1
