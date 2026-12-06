@@ -5,7 +5,7 @@ export function ScreenHead({ screen, crumbs, children }: { screen: string; crumb
   return (
     <header className="scr-head">
       <h1 className="scr-crumb">
-        {screen} <span>/</span> {crumbs}
+        {screen} <span className="scr-sep">/</span> {crumbs}
       </h1>
       {children && <div className="scr-actions">{children}</div>}
     </header>

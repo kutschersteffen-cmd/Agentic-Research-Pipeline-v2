@@ -4,7 +4,7 @@
 /* The head spans the page, over the page's own padding, like .wk-head. */
 .scr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; padding: 0 var(--pad-x); border-bottom: 1px solid var(--arp-line); }
 .scr-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; color: var(--arp-ink); font-size: 16px; font-weight: 500; line-height: 1.3; }
-.scr-crumb > span { color: var(--arp-ink3); }
+.scr-crumb > .scr-sep { color: var(--arp-ink3); }
 .scr-run { color: var(--arp-teal); }
 .scr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .scr-actions .button-link, .scr-actions button { margin: 0; padding: 5px 12px; font-size: 14px; }
@@ -33,8 +33,8 @@ button.scr-stop { color: var(--arp-red); border-color: var(--arp-red); }
 .mon-bar { display: inline-flex; gap: 2px; }
 .mon-bar i { width: 10px; height: 10px; background: var(--arp-segEdge); opacity: 0.45; }
 .mon-bar i.on { background: var(--arp-teal); opacity: 1; }
-.mon-company { margin: 8px 0 0; color: var(--arp-ink); font-size: 16px; font-weight: 500; }
-.mon-company span { color: var(--arp-ink3); font-weight: 400; }
+.mon-company { margin: 8px 0 0; color: var(--arp-ink3); font-size: 16px; }
+.mon-company-name { color: var(--arp-ink); font-weight: 500; }
 .mon-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .mon-stage { display: flex; flex-direction: column; gap: 6px; min-height: 118px; padding: 14px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-card); box-shadow: var(--arp-shadow); }
 .mon-stage p { margin: 0; }
