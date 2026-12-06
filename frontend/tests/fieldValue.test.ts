@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { failedChecks, isReleased, isZero, routeLabel, valueLabel, withEditedValue } from "../src/lib/fieldValue.ts";
+import { failedChecks, isReleased, isZero, routeLabel, valueLabel, valueText, withEditedValue } from "../src/lib/fieldValue.ts";
 import { isTrialRun } from "../src/lib/runs.ts";
 
 const f = (o: object) => ({ field_id: "x", field_name: "X", value: null, ...o }) as never;
@@ -72,4 +72,11 @@ test("failedChecks keeps warn and block failures only", () => {
   const checks = [c("a", "fail", "warn"), c("b", "fail", "block"), c("c", "fail", "info"), c("d", "pass", "block")];
   assert.deepEqual(failedChecks(f({ checks })).map((x) => x.check_id), ["a", "b"]);
   assert.deepEqual(failedChecks(f({})), []);
+});
+
+test("valueText spells out a structured value instead of [object Object]", () => {
+  assert.equal(valueText({ verdict: "exclude", exposure_estimate: "none" }), "verdict: exclude · exposure estimate: none");
+  assert.equal(valueText(["a", 1]), "a, 1");
+  assert.equal(valueText(12.5), "12.5");
+  assert.equal(valueLabel(f({ value_state: "found", value: { verdict: "include" } })), "verdict: include");
 });

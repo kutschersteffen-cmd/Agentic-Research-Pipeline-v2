@@ -1,4 +1,5 @@
 import { ProposedTag } from "../../components/ProposedTag";
+import { valueText } from "../../lib/fieldValue";
 import type { CompanyFactRow } from "../../types";
 import { STATUS_TEXT } from "./companyQuery";
 
@@ -41,7 +42,7 @@ export function FactsTable({ rows, selected, onSelect }: { rows: CompanyFactRow[
               <td data-label="Period" className="mono">{r.period_end ?? "—"}</td>
               <td data-label="Value" className="mono company-value">
                 <span>
-                  {r.value == null ? "—" : String(r.value)}
+                  {r.value == null ? "—" : valueText(r.value)}
                   {r.canonical_value != null && (
                     <span className="muted">
                       {r.canonical_value === Number(r.value) ? ` ${r.canonical_unit ?? ""}` : ` = ${r.canonical_value.toLocaleString()} ${r.canonical_unit ?? ""}`}

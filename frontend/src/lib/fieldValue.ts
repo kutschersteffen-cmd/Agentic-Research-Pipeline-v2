@@ -4,6 +4,12 @@ import type { CheckResult, ExtractedField } from "../types";
 export const isNumeric = (v: unknown): boolean =>
   typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v.replace(/,/g, "")));
 
+/** A raw value as text: a structured one (a theme verdict like {verdict, exposure_estimate}) as "key: value" pairs, not "[object Object]". */
+export const valueText = (v: unknown): string =>
+  v !== null && typeof v === "object"
+    ? Array.isArray(v) ? v.map(valueText).join(", ") : Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")}: ${valueText(x)}`).join(" · ")
+    : String(v);
+
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
 export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit">): string {
   // Only a number takes the unit: the extractor may leave "%" on a yes/no answer or "USD million" on a category.
@@ -12,8 +18,8 @@ export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "un
     case "not_found": return "not disclosed";
     case "not_applicable": return "not applicable";
     case "zero": return f.unit ? `0 ${f.unit}` : "0";
-    case "found": return withUnit(String(f.value));
-    default: return f.value == null ? "not disclosed" : String(f.value);
+    case "found": return withUnit(valueText(f.value));
+    default: return f.value == null ? "not disclosed" : valueText(f.value);
   }
 }
 
