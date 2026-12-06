@@ -1,6 +1,6 @@
 """Argus draft flows: an extraction being set up in steps 1 to 3, before any run exists.
 
-One JSON file per flow under `runs_dir/_flows/`, so no worker, Run History or review code ever sees a draft."""
+One `app_documents` row per flow (namespace `argus_flows`), so no worker, Run History or review code ever sees a draft."""
 
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from arp.argus.profiles import ProfileOverrides
-from arp.core.atomic_io import atomic_write_text, read_text_utf8
+from arp.core.atomic_io import read_text_utf8
 from arp.core.auth import Principal
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import CompanyRef, now_iso
-from arp.storage.locks import KeyedLock
 
 logger = logging.getLogger(__name__)
 
@@ -105,16 +105,54 @@ def is_starting(flow: ArgusFlow) -> bool:
     return flow.starting and datetime.now(UTC) - began < timedelta(seconds=60)
 
 
-class FlowStore:
-    def __init__(self, flows_dir: Path) -> None:
-        self.flows_dir = flows_dir
-        self._lock = KeyedLock(lambda key: flows_dir / f".{key}.lock")
+class _NoSuchFlow(Exception):
+    """Raised inside `JsonDocumentRepo.update` so a missing flow rolls the transaction back and writes no row."""
 
-    def _path(self, flow_id: str) -> Path | None:
+
+_CHECKED: set[tuple[str, Path]] = set()  # (dsn, import_dir) pairs whose one-time file import is known to be done
+
+
+class FlowStore:
+    """Draft flows as rows of `app_documents` (namespace `argus_flows`, key `flow_id`), so every API process
+    sees the same flows. Flow files left in `import_dir` by older versions are imported once per database (the marker
+    is per database, not per folder)."""
+
+    def __init__(self, dsn: str, import_dir: Path) -> None:
+        self.dsn = dsn
+        self.import_dir = import_dir
+        self._repo = JsonDocumentRepo(dsn, "argus_flows")
+
+    @staticmethod
+    def _key(flow_id: str) -> str | None:
         try:
-            return self.flows_dir / f"{safe_id(flow_id, label='flow id')}.json"
+            return safe_id(flow_id, label="flow id")
         except UnsafeIdentifierError:
             return None
+
+    @staticmethod
+    def _load(payload: dict) -> ArgusFlow:
+        flow = ArgusFlow.model_validate(payload)
+        for c in flow.companies:  # flows saved before keys were made safe
+            c.company_id = safe_key(c.company_id)
+        return flow
+
+    def _import_once(self) -> None:
+        """Copy flow files into rows, once per database: a marker row records it, so a flow deleted afterwards
+        stays deleted. An existing row is never overwritten; the files are never changed or deleted."""
+        pair = (self.dsn, self.import_dir)
+        if pair in _CHECKED:
+            return
+        marker = JsonDocumentRepo(self.dsn, "argus_flows_import")
+        if not marker.exists("done"):
+            for path in sorted(self.import_dir.glob("*.json")):  # no folder: no files
+                try:
+                    flow = ArgusFlow.model_validate_json(read_text_utf8(path))
+                except (OSError, ValueError):  # one unreadable file must not stop the others
+                    logger.warning("skipped unreadable flow file %s", path.name)
+                    continue
+                self._repo.put_if_absent(flow.flow_id, flow.model_dump(mode="json"))
+            marker.put_if_absent("done", {"at": now_iso()})
+        _CHECKED.add(pair)
 
     def create(self, principal: Principal) -> ArgusFlow:
         now = now_iso()
@@ -123,54 +161,59 @@ class FlowStore:
         return self.save(flow)
 
     def get(self, flow_id: str) -> ArgusFlow | None:
-        path = self._path(flow_id)
-        if not (path and path.is_file()):
+        key = self._key(flow_id)
+        if key is None:
             return None
-        flow = ArgusFlow.model_validate_json(read_text_utf8(path))
-        for c in flow.companies:  # flows saved before keys were made safe
-            c.company_id = safe_key(c.company_id)
-        return flow
+        self._import_once()
+        payload = self._repo.get(key)
+        return self._load(payload) if payload is not None else None
 
     def save(self, flow: ArgusFlow) -> ArgusFlow:
-        self.flows_dir.mkdir(parents=True, exist_ok=True)
         flow.updated_at = now_iso()
-        atomic_write_text(self._path(flow.flow_id), flow.model_dump_json(indent=2))
+        self._repo.put(flow.flow_id, flow.model_dump(mode="json"))
         return flow
 
     def list(self) -> list[ArgusFlow]:
-        if not self.flows_dir.is_dir():
-            return []
+        self._import_once()
         flows = []
-        for p in self.flows_dir.glob("*.json"):
+        for key, payload in self._repo.list_items():
             try:
-                flows.append(ArgusFlow.model_validate_json(read_text_utf8(p)))
-            except (OSError, ValueError):  # one unreadable file must not hide every other flow
-                logger.warning("unreadable flow file %s", p.name)
+                flows.append(ArgusFlow.model_validate(payload))
+            except ValueError:  # one unreadable row must not hide every other flow
+                logger.warning("unreadable flow row %s", key)
         return sorted(flows, key=lambda f: f.created_at, reverse=True)
 
     def update(self, flow_id: str, fn: Callable[[ArgusFlow], None]) -> ArgusFlow | None:
-        if self._path(flow_id) is None:
+        key = self._key(flow_id)
+        if key is None:
             return None
-        self.flows_dir.mkdir(parents=True, exist_ok=True)
-        with self._lock.acquire(flow_id):
-            flow = self.get(flow_id)
-            if flow is None:
-                return None
-            flow.starting = is_starting(flow)  # before the save moves `updated_at`: a dead Start's flag must not look fresh
+        self._import_once()
+
+        def apply(payload: dict | None) -> dict:
+            if payload is None:
+                raise _NoSuchFlow
+            flow = self._load(payload)
+            flow.starting = is_starting(flow)  # before `updated_at` moves: a dead Start's flag must not look fresh
             fn(flow)
-            return self.save(flow)
+            flow.updated_at = now_iso()
+            return flow.model_dump(mode="json")
+
+        try:
+            return ArgusFlow.model_validate(self._repo.update(key, apply))
+        except _NoSuchFlow:
+            return None
 
     def delete(self, flow_id: str, *, only_empty: bool) -> bool | None:
         """Remove a draft: None if missing, False if it may not go. `only_empty`: only one nobody has used yet (no
         companies, still at step 1). Otherwise any flow without a run that is not being started."""
-        if self._path(flow_id) is None:
+        key = self._key(flow_id)
+        if key is None:
             return None
-        with self._lock.acquire(flow_id):
-            flow = self.get(flow_id)
-            if flow is None:
-                return None
+        self._import_once()
+
+        def may_go(payload: dict) -> bool:
+            flow = ArgusFlow.model_validate(payload)
             in_use = flow.companies or flow.step > 1 if only_empty else is_starting(flow)
-            if flow.run_id or in_use:
-                return False
-            self._path(flow_id).unlink(missing_ok=True)
-            return True
+            return not (flow.run_id or in_use)
+
+        return self._repo.delete_if(key, may_go)

@@ -3,7 +3,6 @@ schema version; count the files added since (spec, The repeat rule)."""
 
 import hashlib
 import json
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +11,7 @@ from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.repeat import classify
 from arp.config import Settings
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import RunManifest
 from arp.storage.run_store import RunStore
 from tests.pdf_fixtures import FILLER, make_pdf
@@ -117,10 +117,7 @@ def test_repeat_rows_wait_for_step_3(client, run_store, tmp_path):
     run_store.append_result("extraction_r9", {"company_id": "aapl", "name": "Apple Inc", "issuer_key": "k", "fields": [],
                                               "documents": [{"content_key": key}]})
     client.patch(f"/api/argus/flows/{fid}", json={"schema_choice": {"kind": "schema", "schema_id": "sch_x", "version": 2}})
-    flow_path = Path(client.app.dependency_overrides[settings_dep]().runs_dir) / "_flows" / f"{fid}.json"
-    data = json.loads(flow_path.read_text())
-    data["step"] = 2
-    flow_path.write_text(json.dumps(data))
+    JsonDocumentRepo(client.app.dependency_overrides[settings_dep]().postgres_dsn, "argus_flows").update(fid, lambda d: {**d, "step": 2})
     assert client.get(f"/api/argus/flows/{fid}").json()["repeat_rows"] == []
 
 
