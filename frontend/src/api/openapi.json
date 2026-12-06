@@ -19905,6 +19905,8 @@
      "CITES",
      "EXPOSED_TO_THEME",
      "SUPPLIES_TO",
+     "PPA_SUPPLIES_TO",
+     "PARENT_OF",
      "FLOWS_TO",
      "IN_SECTOR",
      "SUBJECT_TO_BARRIER",
@@ -23646,6 +23648,147 @@
     ],
     "title": "SearchResultType",
     "type": "string"
+   },
+   "SearchSectionsRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 50,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Company UUIDs or typed ids (ISIN:...); null or [] = all.",
+      "title": "Company Ids"
+     },
+     "doc_types": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/DocType"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only these document types; null or [] = all.",
+      "title": "Doc Types"
+     },
+     "limit": {
+      "default": 10,
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "query": {
+      "description": "Web-search syntax: quotes, OR, -word.",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "SearchSectionsRequest",
+    "type": "object"
+   },
+   "SearchSectionsResponse": {
+    "properties": {
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/SectionHit"
+      },
+      "title": "Hits",
+      "type": "array"
+     },
+     "unmapped_ids": {
+      "description": "Requested company ids that name no company; they match nothing.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Unmapped Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "hits",
+     "unmapped_ids"
+    ],
+    "title": "SearchSectionsResponse",
+    "type": "object"
+   },
+   "SectionHit": {
+    "properties": {
+     "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "title": "Doc Type",
+      "type": "string"
+     },
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "heading_path": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Heading Path",
+      "type": "array"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "rank": {
+      "title": "Rank",
+      "type": "number"
+     },
+     "section_id": {
+      "title": "Section Id",
+      "type": "string"
+     },
+     "text": {
+      "description": "The chunk, not the whole section.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chunk_id",
+     "doc_id",
+     "company_id",
+     "doc_type",
+     "section_id",
+     "heading",
+     "heading_path",
+     "page",
+     "text",
+     "rank"
+    ],
+    "title": "SectionHit",
+    "type": "object"
    },
    "SectionLayoutHint": {
     "enum": [
@@ -45527,6 +45670,48 @@
     ]
    }
   },
+  "/api/semantic/query/search-sections": {
+   "post": {
+    "description": "Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,\noptional company and document-type filters; each hit is a chunk with its section heading and page.",
+    "operationId": "search_sections",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SearchSectionsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchSectionsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Sections",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
   "/api/semantic/query/stewardship": {
    "post": {
     "description": "StewardIQ engagements with objectives, commitments and (optionally) vote meetings.",
@@ -45655,7 +45840,7 @@
   },
   "/api/semantic/query/traverse-relations": {
    "post": {
-    "description": "Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an\nunconfigured store answers `available: false` with its `unavailable_reason`.",
+    "description": "Multi-hop typed traversal (`depth <= 3`) over the company relations `SUPPLIES_TO`, `PPA_SUPPLIES_TO` and\n`PARENT_OF` and optional EXIOBASE `FLOWS_TO`; an unconfigured store answers `available: false` with its\n`unavailable_reason`.",
     "operationId": "traverse_relations",
     "requestBody": {
      "content": {
