@@ -8,3 +8,4 @@ export const DeskStart = lazy(() => import("../../pages/desk/DeskStart").then((x
 export const DeskChat = lazy(() => import("../../pages/desk/DeskChat").then((x) => ({ default: x.DeskChat })));
 export const ArgusLedger = lazy(() => import("../../pages/ArgusLedger").then((x) => ({ default: x.ArgusLedger })));
 export const ArgusSettings = lazy(() => import("../../pages/ArgusSettings").then((x) => ({ default: x.ArgusSettings })));
+export const ArgusMonitor = lazy(() => import("../../pages/ArgusMonitor").then((x) => ({ default: x.ArgusMonitor })));
