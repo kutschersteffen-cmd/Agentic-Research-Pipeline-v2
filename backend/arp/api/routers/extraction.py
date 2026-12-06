@@ -24,6 +24,7 @@ from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.session import transaction
 from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
+from arp.extraction.run_outputs import RunOutput
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
 from arp.ingestion.registry import ONLY_DOCUMENTS, DocumentSourceRegistry, for_run
@@ -168,6 +169,9 @@ class RunRequest(BaseModel):
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
     profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
+    outputs: list[RunOutput] = Field(
+        default=["database"], description="What the run writes: facts to the database, an Excel file, a CSV file.",
+    )
 
 
 @router.post("/runs")
@@ -198,7 +202,8 @@ async def start_extraction_run(
     def _create() -> str:
         return create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
                                      already_registered=req.schema_ref is not None,
-                                     extra_params=req.profile_params.model_dump() if req.profile_params else None)
+                                     extra_params={**(req.profile_params.model_dump() if req.profile_params else {}),
+                                                   "outputs": req.outputs})
 
     async def _run(run_id: str, llm, verifier_llm) -> None:
         await execute_extraction_run(
@@ -235,6 +240,9 @@ class StartRequest(BaseModel):
     trial: bool = Field(default=False, description="custom: allow draft fields; the run is marked as a trial.")
     batch: bool = Field(default=False, description="Run through the Message Batches API: 50% cheaper, slower.")
     profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
+    outputs: list[RunOutput] = Field(
+        default=["database"], description="What the run writes: facts to the database, an Excel file, a CSV file.",
+    )
 
 
 @router.post("/start")
@@ -323,7 +331,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
     started = await start_extraction_run(
         RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial,
-                   profile_params=req.profile_params, **common),
+                   profile_params=req.profile_params, outputs=req.outputs, **common),
         **stores, xbrl_source=xbrl_source,
     )
     run_dir = run_store.run_dir(started["run_id"])

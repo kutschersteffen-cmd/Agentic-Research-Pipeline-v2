@@ -20,6 +20,7 @@ from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_o
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.routing import route
+from arp.extraction.run_outputs import write_documents, write_outputs
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import ChainedFactSource, FactSource, XbrlFactSource
@@ -680,6 +681,14 @@ async def execute_extraction_run(
         open_restatement_candidates(run_store, run_id, result.record, history)
         return result
 
+    def _write_outputs() -> None:
+        """The run's `excel` and `csv` files and the documents it read; none for a run that was stopped."""
+        current = run_store.load_manifest(run_id)
+        if current is None or current.cancel_requested:
+            return
+        write_outputs(run_store, run_id, current.params.get("outputs", ["database"]))
+        write_documents(run_store, run_id, settings)
+
     # the evidence gate, when on: one per run, so its breaker spans the run
     with run_trace.attempt(run_store, run_id), gate_run(settings, run_id):
         await run_company_batch(
@@ -691,6 +700,7 @@ async def execute_extraction_run(
             review_items=review_items,
             cost_usd=lambda r: r.cost_usd,
             concurrency=settings.max_concurrent_llm_calls,
+            before_finish=_write_outputs,
         )
     return run_id
 

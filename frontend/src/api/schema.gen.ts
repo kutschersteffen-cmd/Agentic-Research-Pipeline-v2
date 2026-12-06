@@ -5147,16 +5147,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Export Theme Run Xlsx
-         * @description Theme runs only (for now -- the other run types' CSV branches above
-         *     aren't retrofitted here). Two sheets: "Matches" (the same ranked,
+         * Export Run Xlsx
+         * @description Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py). Theme runs, the other
+         *     run types' CSV branches above aren't retrofitted here: two sheets: "Matches" (the same ranked,
          *     full-field row set as export.csv, minus the JSON-encoded citations
          *     cell) and "Citations" (one row per citation, keyed back to its match
          *     by company_id/activity_id) -- Excel affords a clean multi-sheet
          *     citations table, avoiding the JSON-in-a-cell workaround the flat CSV
          *     format needs.
          */
-        get: operations["export_theme_run_xlsx_api_runs__run_id__export_xlsx_get"];
+        get: operations["export_run_xlsx_api_runs__run_id__export_xlsx_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10238,6 +10238,14 @@ export interface components {
              * @description Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.
              */
             mode?: ("cheap" | "normal" | "max") | null;
+            /**
+             * Outputs
+             * @description What the run writes: facts to the database, an Excel file, a CSV file.
+             * @default [
+             *       "database"
+             *     ]
+             */
+            outputs: ("database" | "excel" | "csv")[];
             /**
              * Profile
              * @enum {string}
@@ -18682,6 +18690,14 @@ export interface components {
              */
             mode?: ("cheap" | "normal" | "max") | null;
             /**
+             * Outputs
+             * @description What the run writes: facts to the database, an Excel file, a CSV file.
+             * @default [
+             *       "database"
+             *     ]
+             */
+            outputs: ("database" | "excel" | "csv")[];
+            /**
              * Profile
              * @enum {string}
              */
@@ -20662,6 +20678,14 @@ export interface components {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
             datapoint_schema?: components["schemas"]["DataPointSchema"] | null;
+            /**
+             * Outputs
+             * @description What the run writes: facts to the database, an Excel file, a CSV file.
+             * @default [
+             *       "database"
+             *     ]
+             */
+            outputs: ("database" | "excel" | "csv")[];
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
             schema_ref?: components["schemas"]["SchemaRef"] | null;
@@ -30462,7 +30486,7 @@ export interface operations {
             };
         };
     };
-    export_theme_run_xlsx_api_runs__run_id__export_xlsx_get: {
+    export_run_xlsx_api_runs__run_id__export_xlsx_get: {
         parameters: {
             query?: never;
             header?: never;

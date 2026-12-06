@@ -3189,6 +3189,22 @@
       "description": "Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.",
       "title": "Mode"
      },
+     "outputs": {
+      "default": [
+       "database"
+      ],
+      "description": "What the run writes: facts to the database, an Excel file, a CSV file.",
+      "items": {
+       "enum": [
+        "database",
+        "excel",
+        "csv"
+       ],
+       "type": "string"
+      },
+      "title": "Outputs",
+      "type": "array"
+     },
      "profile": {
       "enum": [
        "custom",
@@ -26846,6 +26862,22 @@
       "description": "Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.",
       "title": "Mode"
      },
+     "outputs": {
+      "default": [
+       "database"
+      ],
+      "description": "What the run writes: facts to the database, an Excel file, a CSV file.",
+      "items": {
+       "enum": [
+        "database",
+        "excel",
+        "csv"
+       ],
+       "type": "string"
+      },
+      "title": "Outputs",
+      "type": "array"
+     },
      "profile": {
       "enum": [
        "custom",
@@ -32687,6 +32719,22 @@
         "type": "null"
        }
       ]
+     },
+     "outputs": {
+      "default": [
+       "database"
+      ],
+      "description": "What the run writes: facts to the database, an Excel file, a CSV file.",
+      "items": {
+       "enum": [
+        "database",
+        "excel",
+        "csv"
+       ],
+       "type": "string"
+      },
+      "title": "Outputs",
+      "type": "array"
      },
      "profile_params": {
       "anyOf": [
@@ -47170,8 +47218,8 @@
   },
   "/api/runs/{run_id}/export.xlsx": {
    "get": {
-    "description": "Theme runs only (for now -- the other run types' CSV branches above\naren't retrofitted here). Two sheets: \"Matches\" (the same ranked,\nfull-field row set as export.csv, minus the JSON-encoded citations\ncell) and \"Citations\" (one row per citation, keyed back to its match\nby company_id/activity_id) -- Excel affords a clean multi-sheet\ncitations table, avoiding the JSON-in-a-cell workaround the flat CSV\nformat needs.",
-    "operationId": "export_theme_run_xlsx_api_runs__run_id__export_xlsx_get",
+    "description": "Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py). Theme runs, the other\nrun types' CSV branches above aren't retrofitted here: two sheets: \"Matches\" (the same ranked,\nfull-field row set as export.csv, minus the JSON-encoded citations\ncell) and \"Citations\" (one row per citation, keyed back to its match\nby company_id/activity_id) -- Excel affords a clean multi-sheet\ncitations table, avoiding the JSON-in-a-cell workaround the flat CSV\nformat needs.",
+    "operationId": "export_run_xlsx_api_runs__run_id__export_xlsx_get",
     "parameters": [
      {
       "in": "path",
@@ -47203,7 +47251,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Export Theme Run Xlsx",
+    "summary": "Export Run Xlsx",
     "tags": [
      "runs"
     ]

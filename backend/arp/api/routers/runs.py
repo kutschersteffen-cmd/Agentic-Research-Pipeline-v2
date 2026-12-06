@@ -13,20 +13,21 @@ from arp.api.deps import get_registry, get_run_store, settings_dep
 from arp.config import Settings
 from arp.db.company_view import known_companies
 from arp.db.session import transaction
+from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
-from arp.job_runtime.review_queue import effective_decisions
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
 from arp.research.results_diff import diff_theme_results
 from arp.schemas.common import JobStatus
-from arp.schemas.review import results_field_key
 from arp.schemas.thematic import CompanyMatch
 from arp.schemas.transition_barrier import BarrierRefreshFinding
 from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
+
+_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 _THEME_CSV_HEADER = [
     "company_id", "ticker", "name", "activity_id", "activity_name", "verdict", "exposure_estimate", "confidence",
@@ -89,7 +90,7 @@ def get_run(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     manifest = run_store.load_manifest(run_id)
     if manifest is None:
         raise HTTPException(404, "Run not found")
-    return manifest.model_dump(mode="json")
+    return {**manifest.model_dump(mode="json"), "documents": read_documents(run_store, run_id)}
 
 
 @router.post("/{run_id}/cancel")
@@ -208,27 +209,6 @@ def diff_theme_runs(run_id_a: str, run_id_b: str, run_store: RunStore = Depends(
     return diff.model_dump(mode="json")
 
 
-def _reviewed_value(record: dict, f: dict, decided: dict[str, dict], queued: dict[str, dict], decided_keys: set[str]) -> tuple[object, object, str]:
-    """A field's value and canonical value as an export may carry them, and its review status. A value is held back
-    while a person still has to decide on it: it was routed to review or hold, has a review item in the run's queue
-    (a conflict with an accepted fact, say) or has a decision row. It leaves the app once a person approved it (as
-    corrected, when it was corrected); a kept conflict exports the accepted value. Anything else is exported as it is."""
-    key = results_field_key(record, f)
-    if f.get("route") not in ("review", "hold") and key not in queued and key not in decided_keys:
-        return f["value"], f.get("canonical_value"), ""
-    decision = decided.get(key)
-    kind = decision["decision"] if decision else "awaiting review"
-    if kind == "approve":
-        return f["value"], f.get("canonical_value"), kind
-    if kind in ("correct", "edit"):
-        corrected = decision.get("corrected_value") or decision.get("edited_value") or {}
-        return corrected.get("value"), None, kind  # the canonical value belonged to the value that was replaced
-    row = queued.get(key)
-    if kind == "reject" and row and row.get("kind") == "conflict" and "accepted" in row:
-        return row["accepted"].get("value"), None, kind
-    return None, None, kind
-
-
 @router.get("/{run_id}/export.csv")
 def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
     manifest = run_store.load_manifest(run_id)
@@ -243,21 +223,7 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
         for m in rank_theme_matches(load_theme_run_matches(run_store, run_id) or []):
             writer.writerow(_theme_csv_row(m))
     elif manifest.run_type == "extraction":
-        writer = csv.writer(buf)
-        writer.writerow(["company_id", "ticker", "name", "field_name", "value", "confidence", "grounded", "needs_review", "verifier_notes",
-             "value_state", "unit", "canonical_value", "canonical_unit", "period_start", "period_end", "basis", "review_status"])
-        decided = effective_decisions(run_store, run_id)
-        queued = {r["item_key"]: r for r in run_store.read_review_queue(run_id) if r.get("item_key")}
-        decided_keys = {d["item_key"] for d in run_store.read_decisions(run_id)}
-        for record in rows:
-            for f in record.get("fields", []):
-                value, canonical, status = _reviewed_value(record, f, decided, queued, decided_keys)
-                writer.writerow(
-                    [record["company_id"], record.get("ticker"), record["name"], f["field_name"], value,
-                     f["confidence"], f["grounded"], record["needs_review"], f.get("verifier_notes"),
-                     f.get("value_state"), f.get("unit"), canonical, f.get("canonical_unit"),
-                     f.get("period_start"), f.get("period_end"), f.get("basis"), status]
-                )
+        buf.write(extraction_csv(run_store, run_id))
     elif manifest.run_type == "transition_plan":
         writer = csv.writer(buf)
         writer.writerow(
@@ -301,9 +267,9 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
 
 
 @router.get("/{run_id}/export.xlsx")
-def export_theme_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
-    """Theme runs only (for now -- the other run types' CSV branches above
-    aren't retrofitted here). Two sheets: "Matches" (the same ranked,
+def export_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
+    """Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py). Theme runs, the other
+    run types' CSV branches above aren't retrofitted here: two sheets: "Matches" (the same ranked,
     full-field row set as export.csv, minus the JSON-encoded citations
     cell) and "Citations" (one row per citation, keyed back to its match
     by company_id/activity_id) -- Excel affords a clean multi-sheet
@@ -312,6 +278,12 @@ def export_theme_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_sto
     """
     from openpyxl import Workbook
 
+    manifest = run_store.load_manifest(run_id)
+    if manifest is not None and manifest.run_type == "extraction":
+        return StreamingResponse(
+            iter([extraction_xlsx(run_store, run_id)]), media_type=_XLSX,
+            headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"},
+        )
     matches = _load_ranked_theme_matches(run_id, run_store)
 
     wb = Workbook()
@@ -332,6 +304,6 @@ def export_theme_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_sto
     buf.seek(0)
     return StreamingResponse(
         iter([buf.getvalue()]),
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        media_type=_XLSX,
         headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"},
     )
