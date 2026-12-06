@@ -42,7 +42,22 @@ export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
       {graph.isPending && <p className="muted" role="status">Loading the graph…</p>}
       {graph.isError && !noGraph && <p className="error-text" role="alert">The graph could not be loaded: {errorDetail(graph.error)}</p>}
       {noGraph && <NoGraph taxonomyId={taxonomyId} version={version} draft={taxonomy?.status === "draft"} />}
+      {graph.data && <TabRow queue={queueSize(graph.data)} />}
       {graph.data && <GraphBody nodes={graph.data.nodes} edges={graph.data.edges} taxonomyId={taxonomyId} version={version} nodeId={nodeId} />}
+    </div>
+  );
+}
+
+/** Proposed nodes, edges and entries of the whole graph: what waits for a review. */
+function queueSize(g: { nodes: GraphNode[]; edges: GraphEdge[]; entries?: { status: string }[] }): number {
+  return [...g.nodes, ...g.edges, ...(g.entries ?? [])].filter((x) => x.status === "proposed").length;
+}
+
+function TabRow({ queue }: { queue: number }) {
+  return (
+    <div role="tablist" className="tg-tabs">
+      <a role="tab" aria-selected="true" href={window.location.hash}>Graph</a>
+      <span>Review queue · {queue}</span>
     </div>
   );
 }

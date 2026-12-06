@@ -113,11 +113,18 @@ describe("theme graph page", () => {
     expect(panel.textContent).toContain("CPA 28.29");
     expect(panel.textContent).toContain("“q”");
     const links = within(panel).getByRole("list", { name: "Links" });
-    expect(within(links).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      expect.stringContaining("→ USED_IN Green hydrogen production"),
-      expect.stringContaining("→ USED_IN Grid balancing services"),
-      expect.stringContaining("← COMPONENT_OF Catalyst-coated membrane"),
+    // Each link row reads: relation, the node at the other end, the link's status.
+    expect(within(links).getAllByRole("listitem").map((li) => [...li.children].map((c) => c.textContent))).toEqual([
+      ["→ USED_IN", "Green hydrogen production", "Approved"],
+      ["→ USED_IN", "Grid balancing services", "Proposed"],
+      ["← COMPONENT_OF", "Catalyst-coated membrane", "Approved"],
     ]);
+  });
+
+  it("the tab row shows the graph tab and the size of the review queue", async () => {
+    renderPage("stack");
+    expect((await screen.findByRole("tab", { name: "Graph" })).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Review queue · 3")).toBeTruthy();
   });
 
   it("AC-22, AC-23: Approved only hides the proposed items, and they come back", async () => {

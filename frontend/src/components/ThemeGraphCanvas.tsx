@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   CARD,
   KIND_LABEL,
@@ -28,11 +29,12 @@ function Card({ node, focusId, onPick, style }: { node: TraceNode; focusId: stri
       style={style}
       onClick={() => onPick(node.node_id)}
     >
-      <span className="tg-card-meta">{proposed ? "Proposed · " : ""}{KIND_LABEL[node.kind]}</span>
-      <span className="tg-card-name">
-        <span className="tg-card-title">{node.name}</span>
+      <span className="tg-card-meta">
+        <span className="tg-dot" data-proposed={proposed || undefined} aria-hidden="true" />
+        <span className="tg-card-kind" title={`${proposed ? "Proposed · " : ""}${KIND_LABEL[node.kind]}`}>{proposed ? "Proposed · " : ""}{KIND_LABEL[node.kind]}</span>
         {node.distance != null && <span className="tg-dist" title="Steps to the theme">d{node.distance}</span>}
       </span>
+      <span className="tg-card-title">{node.name}</span>
     </button>
   );
 }
@@ -43,6 +45,11 @@ function MoreLine({ hidden }: { hidden: number }) {
 
 /** The columns of a trace, drawn on a canvas with the edges between the cards. */
 export function TraceColumns({ columns, edges, focusId, onPick }: Props) {
+  const canvas = useRef<HTMLDivElement>(null);
+  // The canvas can be wider than its stage: keep the focus card in view (no scroll when it already is).
+  useEffect(() => {
+    canvas.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [focusId, columns]);
   const placed = place(columns);
   const at = new Map<string, Placed>(placed.map((p) => [p.node.node_id, p]));
   const { w, h } = canvasSize(columns);
@@ -53,7 +60,7 @@ export function TraceColumns({ columns, edges, focusId, onPick }: Props) {
     return [{ edge: e, from, to, touchesFocus: e.from_node_id === focusId || e.to_node_id === focusId }];
   });
   return (
-    <div className="tg-canvas" style={{ width: w, height: h }}>
+    <div ref={canvas} className="tg-canvas" style={{ width: w, height: h }}>
       {columns.map((c, i) => (
         <span key={c.step} className="tg-col-head" style={{ left: i * (CARD.w + CARD.gap) }}>{c.label}</span>
       ))}

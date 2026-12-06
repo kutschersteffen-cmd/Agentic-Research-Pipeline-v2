@@ -18,7 +18,7 @@ export const KIND_LABEL: Record<GraphNode["kind"], string> = {
 
 /** Cards a column shows before "+n more". */
 const COLUMN_LIMIT = 12;
-export const CARD = { w: 132, h: 56, gap: 96, pitch: 80, top: 36 } as const;
+export const CARD = { w: 168, h: 56, gap: 100, pitch: 80, top: 36 } as const;
 
 function columnLabel(step: number): string {
   if (step === 0) return "Focus";

@@ -28,13 +28,14 @@ export function ThemeGraphPanel({ node, distance, edges, names }: Props) {
         <dd>{quote ? `“${quote}”` : "—"}</dd>
       </dl>
       <h3>Links</h3>
-      <ul className="plain-list" aria-label="Links">
+      <ul className="tg-links" aria-label="Links">
         {edges.map((e) => {
           const outgoing = e.from_node_id === node.node_id;
           return (
             <li key={e.edge_id}>
-              <code>{outgoing ? "→" : "←"} {e.relation}</code> {names.get(outgoing ? e.to_node_id : e.from_node_id)}
-              {e.status === "proposed" && <span className="tg-status" data-status="proposed">Proposed</span>}
+              <code>{outgoing ? "→" : "←"} {e.relation}</code>
+              <span>{names.get(outgoing ? e.to_node_id : e.from_node_id)}</span>
+              <span className="tg-link-status" data-status={e.status}>{STATUS_LABEL[e.status]}</span>
             </li>
           );
         })}
