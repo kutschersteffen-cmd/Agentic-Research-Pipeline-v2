@@ -158,10 +158,20 @@ def merge_catalog(live: Iterable[MetricDef], overlays: Iterable[MetricOverlay]) 
     return list(by_id.values())
 
 
+def _words(q: str) -> list[str]:
+    """The query's words, lower-cased, a trailing `s` dropped from those longer than 3 letters."""
+    return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in q.casefold().split()]
+
+
 def _matches(m: MetricDef, q: str) -> bool:
+    """The whole query is a substring of one of the metric's texts, or every word of it is one of the metric's
+    id, name, description and synonyms put together, in any order (spec code-mode-eval D6)."""
     q = q.casefold()
     hay = [m.field_id, m.name, m.description, *m.synonyms, *m.xbrl_tags, *m.provider_codes]
-    return any(q in h.casefold() for h in hay)
+    if any(q in h.casefold() for h in hay):
+        return True
+    text = " ".join([m.field_id, m.name, m.description, *m.synonyms]).casefold()
+    return all(w in text for w in _words(q))
 
 
 def search_catalog(

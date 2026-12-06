@@ -650,3 +650,106 @@ def test_provider_value_without_a_source_fails_closed_under_entitlements(pg, cli
     assert body["rows"] == [] and body["provenance"]["filtered_unentitled_sources"] == ["unknown"]
     as_user(DEV)
     assert len(_post(client, "facts", {"company_ids": [a], "field_ids": ["t_capex"]}).json()["rows"]) == 1
+
+
+# --- Spec code-mode-eval slice 3: metric search by words, tp_* for every assessed company, weight as a share -----
+
+
+def _found(client, query: str) -> set[str]:
+    return {m["field_id"] for m in _post(client, "search-metrics", {"query": query}).json()["metrics"]}
+
+
+def test_metric_search_matches_words_in_any_order(client):  # AC-20, AC-20b
+    assert "waci" in _found(client, "weighted average carbon intensity WACI")
+    assert {"scope1_emissions", "scope2_emissions", "scope3_emissions"} <= _found(client, "emissions scopes")
+    assert "scope3_emissions" in _found(client, "emissions scope3")
+
+
+def test_metric_search_still_matches_substrings_and_needs_every_word(client):  # AC-21, AC-22
+    assert "scope1_emissions" in _found(client, "Scope 1 emissions")
+    assert "scope1_emissions" in _found(client, "scope1")
+    assert _found(client, "carbon zebra") == set()
+
+
+def _run_store(runs: dict[str, tuple[str, dict, list[dict]]]):
+    """runs: run_id -> (created_at, params, one record per company key with the number of walk indicators)."""
+    from types import SimpleNamespace
+
+    from arp.schemas.common import JobStatus
+
+    return SimpleNamespace(
+        list_runs=lambda: [SimpleNamespace(run_id=rid, run_type="transition_plan", status=JobStatus.COMPLETED,
+                                           params=params, created_at=created) for rid, (created, params, _) in runs.items()],
+        read_results=lambda rid: runs[rid][2],
+    )
+
+
+def _walk(key: str, disclosed: int) -> dict:
+    return {"company_id": key, "name": key, "walk_total_count": 100, "walk_disclosed_count": disclosed}
+
+
+@pytest.fixture
+def assessed(pg, engine):
+    """K1 and K2 are companies, K3 is not; the newest non-trial run scores all three at 75, an older run K1 at 11 and
+    a newer trial run K2 at 99."""
+    from arp.domains.transition.public import RunTransitionSource
+    from arp.platform.semantic.registry import register_semantic_adapters
+
+    c1, c2 = _company(pg, "K1", "C1"), _company(pg, "K2", "C2")
+    store = _run_store({
+        "old": ("2026-01-01T00:00:00+00:00", {}, [_walk("K1", 11)]),
+        "main": ("2026-02-01T00:00:00+00:00", {}, [_walk("K1", 75), _walk("K2", 75), _walk("K3", 75)]),
+        "trial": ("2026-03-01T00:00:00+00:00", {"trial": True}, [_walk("K2", 99)]),
+    })
+    register_semantic_adapters(TransitionSource=RunTransitionSource(pg, run_store=store))
+    return c1, c2
+
+
+def test_tp_metrics_without_company_ids_cover_every_assessed_company(client, assessed):  # AC-23
+    c1, c2 = assessed
+    rows = _post(client, "facts", {"field_ids": ["tp_walk_share_pct"]}).json()["rows"]
+    assert sorted((r["company_id"], r["value"], r["tier"]) for r in rows) == sorted(
+        [(c1, 75.0, "auto_accepted"), (c2, 75.0, "auto_accepted")])
+
+
+def test_tp_metrics_with_company_ids_are_unchanged(client, assessed):  # AC-24
+    c1, _ = assessed
+    rows = _post(client, "facts", {"field_ids": ["tp_walk_share_pct"], "company_ids": [c1]}).json()["rows"]
+    assert [(r["company_id"], r["value"]) for r in rows] == [(c1, 75.0)]
+
+
+@pytest.fixture
+def weights(pg, engine):
+    """P holds A (300) and B (700); Q holds only A (100)."""
+    a = _company(pg, "comp_a", "A")
+    _company(pg, "comp_b", "B")
+    _portfolio(engine, "P", [("SEC_A", "comp_a", 300.0), ("SEC_B", "comp_b", 700.0)])
+    _portfolio(engine, "Q", [("SEC_QA", "comp_a", 100.0)])
+    return a
+
+
+def _weight(client, **body):
+    return _post(client, "aggregate-holdings", {"metric_id": "portfolio_weight_pct", **body}).json()
+
+
+def test_a_filtered_weight_is_a_share_of_the_whole_portfolio(client, weights):  # AC-25, AC-27
+    assert _weight(client, portfolio_ids=["P"], filters={"company_id": weights})["value"] == 30.0
+    assert _weight(client, portfolio_ids=["P"])["value"] == 100.0
+
+
+def test_each_group_is_a_share_of_its_own_portfolio(client, weights):  # AC-26
+    body = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": weights}, group_by="portfolio_id")
+    assert {g["key"]: g["value"] for g in body["groups"]} == {"P": 30.0, "Q": 100.0}
+    assert body["value"] == pytest.approx(400 / 11)  # 400 of the 1100 in both portfolios
+
+
+def test_a_weight_with_no_holdings_is_null(client, weights):
+    body = _weight(client, portfolio_ids=["P"], group_by="portfolio_id")
+    assert [g["value"] for g in body["groups"]] == [100.0]
+    assert _weight(client, portfolio_ids=["P"], filters={"company_id": "00000000-0000-0000-0000-000000000000"})["value"] is None
+
+
+def test_the_weight_is_null_when_the_portfolios_are_worth_nothing(pg, client, engine):
+    _company(pg, "comp_z", "Z")
+    _portfolio(engine, "Z", [("SEC_Z", "comp_z", 0.0)])
+    assert _weight(client, portfolio_ids=["Z"])["value"] is None

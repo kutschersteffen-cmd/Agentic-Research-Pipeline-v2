@@ -398,8 +398,6 @@ def _gather(
             snapshot_date=snapshot_date,
         )
     if tp:
-        if uuids is None:
-            raise SemanticQueryError("tp_* metrics need company_ids")
         facts += registry.get("TransitionSource").plan_metrics(uuids, tp)
     return facts
 
@@ -627,10 +625,19 @@ def _latest(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _R
     return res
 
 
-def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+def _weight_pct(holdings: list[HoldingRow], totals: dict[str, float]) -> float | None:
+    """The holdings' share of the market value of all holdings (`totals`: per portfolio, before filters) of the
+    portfolios that hold at least one of them, in percent (spec code-mode-eval D8); None when there are none or the
+    total is 0."""
+    total = sum(totals[p] for p in {h.portfolio_id for h in holdings})
+    return sum(h.market_value_eur for h in holdings) * 100 / total if holdings and total else None
+
+
+def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog, *,
+             totals: dict[str, float]) -> _Result:
     args = (metric, holdings, floor, principal, as_of, catalog)
     if agg == P.SUM and metric.field_id == "portfolio_weight_pct":
-        return _Result(100.0 if holdings else None)
+        return _Result(_weight_pct(holdings, totals))
     if agg == P.SUM:
         return _sum(*args)
     if agg == P.RATIO_OF_SUMS:
@@ -682,9 +689,12 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
-    holdings = source.holdings(pids, req.as_of)
-    holdings = [h for h in holdings if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
-    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog)
+    everything = source.holdings(pids, req.as_of)
+    totals: dict[str, float] = defaultdict(float)
+    for h in everything:
+        totals[h.portfolio_id] += h.market_value_eur
+    holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
+    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, totals=totals)
     groups = None
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
@@ -692,7 +702,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             by_key[h.dimensions.get(req.group_by) or "(unresolved)"].append(h)
         groups = []
         for key in sorted(by_key):
-            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog)
+            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog,
+                         totals=totals)
             groups.append(AggregateGroup(key=key, value=g.value,
                                          provenance=_envelope(g, by_key[key], req.trust_floor, req.as_of)))
     return AggregateHoldingsResponse(

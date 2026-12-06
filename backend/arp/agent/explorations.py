@@ -28,6 +28,7 @@ from arp.db.agent_models import AgentExploration
 from arp.db.plan_models import AgentAsk
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic import openapi_sdk
+from arp.platform.semantic.metrics import BUILTIN_METRICS, MetricDef
 from arp.platform.semantic.ontology import compact_skeleton
 
 
@@ -125,6 +126,35 @@ class PythonExplorationCode(BaseModel):
     code: str = Field(description="A Python script that assigns the answer to RESULT.")
 
 
+def _metric_line(m: MetricDef) -> str:
+    unit = f" ({m.unit})" if m.unit else ""
+    return f"- {m.field_id}: {m.name}{unit}, aggregation {m.aggregation_policy.value}"
+
+
+# Spec code-mode-eval D4: what the model kept getting wrong, said once. Shared with the Quant Loop's system prompt.
+SDK_RULES = """Call every function as `am_sdk.<name>(...)`: the bare names are not defined.
+
+Built-in metrics (`metric_id` and field ids):
+""" + "\n".join(_metric_line(m) for m in BUILTIN_METRICS) + """
+
+SDK rules:
+- `aggregate_holdings`: leave `aggregation` out (each metric has one policy; another raises); count holdings with
+  `holding_count`. Portfolio ids come from `resolve_entities(query=<portfolio name or id>, kind="portfolio")` or from the
+  group keys of `aggregate_holdings(metric_id="holding_count", group_by="portfolio_id")` with `portfolio_ids` left out
+  (all portfolios). To find which portfolios hold a company pass `filters={"company_id": <uuid>}` and
+  `group_by="portfolio_id"`. A filter takes one value per dimension.
+- `query_facts` returns at most `limit` rows (default 500, up to 5000): pass `limit=5000` to read a field for all
+  companies. `tp_*` metrics are the newest transition plan assessment per company.
+- `traverse_relations`: only `SUPPLIES_TO` and `FLOWS_TO` can be traversed. Read holdings, sectors and themes with
+  `aggregate_holdings`, `resolve_entities` and `query_themes`.
+- `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),
+  `severity` (`block` or `warn`), `title`, `detail`, `subject` and `ref`; `subject` is the company name for `check`
+  issues, which also carry `run_id`.
+- `resolve_entities` answers `ambiguous` for any match that is not an exact id or name, even a single one: use the
+  candidate whose name fits the question (the only one, if there is one); stop only on `not_found`.
+- Rows carry company UUIDs; `resolve_entities(query=<uuid>)` returns that company's name, sector and country (one
+  call each; mind the call limit)."""
+
 PYTHON_SYSTEM = """You write Python that answers a question over ARP's data (spec hardened-execution-sandbox). It
 runs in Pyodide with no network, no file system outside memory and no secrets, and with numpy, pandas, scipy,
 statsmodels and pydantic available. ARP's data comes only from the functions of the module `am_sdk` (already imported)
@@ -140,29 +170,37 @@ Rules:
 - The functions compute nothing with a model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical
   functions; call `resolve_entities` first to turn a name into one. A refused call raises with the rule it broke.
 
+""" + SDK_RULES + """
+
 ARP's ontology:
 """ + compact_skeleton()
 
 
-def build_prompt(question: str, retry: tuple[str, str] | None = None) -> str:
+def build_prompt(question: str, retry: tuple[str, str] | None = None, failed: tuple[str, str] | None = None) -> str:
+    """`retry` is the (code, error) that did not parse, `failed` the (code, error) of the last run that failed."""
     prompt = f"Functions available to your code:\n```python\n{openapi_sdk.artifacts()['am_sdk']}```\n\nQuestion: {question}"
     if retry:
         code, error = retry
         prompt += f"\n\nYour previous code did not parse:\n```python\n{code}\n```\nError: {error}\nWrite it again so it parses."
+    if failed:
+        code, error = failed
+        prompt += (f"\n\nYour previous code:\n```python\n{code}\n```\nYour previous code failed when it ran:\n{error}\n"
+                   "Write it again so it runs.")
     return prompt
 
 
 async def write_code(settings: Settings, question: str, *, llm: LLMClient | None = None,
-                     retry: tuple[str, str] | None = None) -> tuple[str, str, float]:
-    """(code, model, cost) for the question from one model call; `retry` is the (code, error) that did not parse.
-    With stand-ins, entry 1 of explore.json answers the first attempt and entry 2 the retry."""
+                     retry: tuple[str, str] | None = None, failed: tuple[str, str] | None = None,
+                     attempt: int = 1) -> tuple[str, str, float]:
+    """(code, model, cost) for the question from one model call, the `attempt`-th for it; `retry` and `failed` are
+    the (code, error) that did not parse or did not run. With stand-ins, entry `attempt` of explore.json answers."""
     if settings.standins_dir is not None:
-        return standins.exploration_code(settings.standins_dir, question, 2 if retry else 1), "stand-in", 0.0
+        return standins.exploration_code(settings.standins_dir, question, attempt), "stand-in", 0.0
     from arp.llm.factory import build_llm_client
     from arp.platform.cost_tracker import estimate_cost_usd
 
     llm = llm or build_llm_client(settings)
-    out, usage = await llm.complete_structured(system=PYTHON_SYSTEM, prompt=build_prompt(question, retry),
+    out, usage = await llm.complete_structured(system=PYTHON_SYSTEM, prompt=build_prompt(question, retry, failed),
                                                output_model=PythonExplorationCode)
     model = usage.model or settings.llm_model
     return out.code, model, estimate_cost_usd(model, usage)
@@ -173,19 +211,44 @@ def _parse_error(checked: dict) -> str | None:
     return None if checked.get("ok") or not error.startswith("code does not parse") else error
 
 
+MAX_RUN_RETRIES = 2
+
+
+def _worth_a_rewrite(run: dict[str, Any]) -> bool:
+    """A run that failed by its own code or a refused call; not a breach, a timeout or a sandbox that did not answer."""
+    return run["status"] == "failed" and not run.get("breach") and not (run["error"] or "").startswith("sandbox at ")
+
+
 async def run_question(settings: Settings, question: str, principal: Principal, *,
                        llm: LLMClient | None = None) -> tuple[str, str, float, dict[str, Any]]:
-    """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox:
-    (code, model, cost, run), `run` as `sandbox.execute` returns it."""
+    """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox; a run that
+    failed gets the model's rewrite with its error, at most twice (spec code-mode-eval D5):
+    (code, model, cost, run) of the last run, `run` as `sandbox.execute` returns it, cost of every model call."""
+    attempts = 1
     code, model, cost = await write_code(settings, question, llm=llm)
     error = _parse_error(await sandbox.check(code, settings))
     if error:
-        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error))
+        attempts = 2
+        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), attempt=attempts)
         cost += retry_cost
         error = _parse_error(await sandbox.check(code, settings))
     if error:
         return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": [], "warnings": []}
-    return code, model, cost, await sandbox.execute(code, principal, settings)
+    run = await sandbox.execute(code, principal, settings)
+    for _ in range(MAX_RUN_RETRIES):
+        if not _worth_a_rewrite(run):
+            break
+        try:
+            new_code, new_model, new_cost = await write_code(settings, question, llm=llm, failed=(code, run["error"]),
+                                                             attempt=attempts + 1)
+        except Exception:  # noqa: BLE001 - a rewrite that cannot be had keeps the failed run
+            break
+        attempts, cost = attempts + 1, cost + new_cost
+        if _parse_error(await sandbox.check(new_code, settings)):
+            break
+        code, model = new_code, new_model
+        run = await sandbox.execute(code, principal, settings)
+    return code, model, cost, run
 
 
 async def explore(store: ExplorationStore, settings: Settings, question: str, principal: Principal, *,
