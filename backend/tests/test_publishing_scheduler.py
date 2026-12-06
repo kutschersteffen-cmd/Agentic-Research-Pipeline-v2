@@ -17,6 +17,7 @@ from arp.storage.document_store import DocumentContentStore
 from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.run_store import RunStore
 from tests.postgres_helpers import pg_dsn
+from tests.schedule_store import FakeScheduleStore
 
 pytestmark = pytest.mark.usefixtures("pg")
 
@@ -54,7 +55,7 @@ def test_scheduler_run_records_reground(tmp_path, monkeypatch, pg):
     store, rs = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs")
     settings = Settings(postgres_dsn=pg, publish_state_dir=tmp_path / "state")
     monkeypatch.setattr(S, "_today", lambda: date(2026, 11, 2))
-    sched, config = PublishingScheduler(settings, store, rs), PublishingScheduleConfig(enabled=True)
+    sched, config = PublishingScheduler(settings, store, rs, config_store=FakeScheduleStore()), PublishingScheduleConfig(enabled=True)
     monkeypatch.setattr(sched, "_reground", lambda t: ("ok", "0 sampled, 0 not ok"))
     asyncio.run(sched._run(config))
     assert config.last_results["reground"]["status"] == "ok"
@@ -65,7 +66,7 @@ def test_scheduler_run_records_reground(tmp_path, monkeypatch, pg):
 def test_scheduler_reground_reads_published_facts(tmp_path, pg):
     store, rs = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs")
     settings = Settings(postgres_dsn=pg, publish_state_dir=tmp_path / "state", document_store_dir=tmp_path / "docs")
-    sched = PublishingScheduler(settings, store, rs)
+    sched = PublishingScheduler(settings, store, rs, config_store=FakeScheduleStore())
     status, detail = sched._reground(date(2026, 11, 2))
     assert status == "ok" and "0 sampled" in detail
 
@@ -74,7 +75,7 @@ def test_scheduler_run_records_reground_failure(tmp_path, monkeypatch, pg):
     store, rs = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs")
     settings = Settings(postgres_dsn=pg, publish_state_dir=tmp_path / "state")
     monkeypatch.setattr(S, "_today", lambda: date(2026, 11, 2))
-    sched, config = PublishingScheduler(settings, store, rs), PublishingScheduleConfig(enabled=True)
+    sched, config = PublishingScheduler(settings, store, rs, config_store=FakeScheduleStore()), PublishingScheduleConfig(enabled=True)
     monkeypatch.setattr(sched, "_reground", lambda _t: (_ for _ in ()).throw(RuntimeError("boom")))
     asyncio.run(sched._run(config))
     assert config.last_results["reground"] == {"status": "failed", "detail": "boom"}

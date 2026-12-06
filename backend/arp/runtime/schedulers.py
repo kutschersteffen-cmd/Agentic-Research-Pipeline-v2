@@ -10,6 +10,7 @@ from pathlib import Path
 from arp.agents.calibration_agent import CalibrationAgentScheduler
 from arp.agents.taxonomy_researcher import TaxonomyResearcherScheduler
 from arp.config import get_settings
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.discovery.site_finder import WebSearchClient, build_web_search_client
@@ -25,6 +26,10 @@ from arp.storage.factories import get_portfolio_store, get_run_store, get_taxono
 from arp.storage.topic_store import TopicStateStore
 
 
+def _schedule_store() -> JsonDocumentRepo:
+    return JsonDocumentRepo(require_dsn(get_settings()), "schedules")
+
+
 def _llm_client() -> LLMClient:
     return build_llm_client(get_settings())
 
@@ -36,7 +41,7 @@ def get_web_search_client() -> WebSearchClient:
 
 @lru_cache
 def get_scheduler() -> DiscoveryScheduler:
-    return DiscoveryScheduler(get_settings(), get_run_store())
+    return DiscoveryScheduler(get_settings(), get_run_store(), config_store=_schedule_store())
 
 
 @lru_cache
@@ -70,6 +75,7 @@ def _emerging_themes_scheduler_for(state_dir: Path, dsn: str | None, batch_enabl
         get_topic_store(),
         llm_factory=lambda: build_llm_client(settings),
         signal_store=_signal_store_for(dsn) if dsn else None,
+        config_store=_schedule_store(),
     )
 
 
@@ -90,7 +96,7 @@ def _light_scan_scheduler_for(state_dir: Path, enabled: bool, dsn: str) -> Light
     settings = get_settings().model_copy(
         update={"emerging_themes_state_dir": state_dir, "emerging_themes_light_scan_enabled": enabled}
     )
-    return LightScanScheduler(settings, _signal_store_for(dsn))
+    return LightScanScheduler(settings, _signal_store_for(dsn), config_store=_schedule_store())
 
 
 def get_light_scan_scheduler() -> LightScanScheduler:
@@ -108,25 +114,26 @@ get_light_scan_scheduler.cache_clear = _light_scan_scheduler_for.cache_clear  # 
 @lru_cache
 def get_taxonomy_researcher_scheduler() -> TaxonomyResearcherScheduler:
     return TaxonomyResearcherScheduler(
-        get_settings(), get_run_store(), get_taxonomy_store(), _llm_client, get_web_search_client()
+        get_settings(), get_run_store(), get_taxonomy_store(), _llm_client, get_web_search_client(),
+        config_store=_schedule_store(),
     )
 
 
 @lru_cache
 def get_calibration_scheduler() -> CalibrationAgentScheduler:
-    return CalibrationAgentScheduler(get_settings(), get_run_store(), get_registry())
+    return CalibrationAgentScheduler(get_settings(), get_run_store(), get_registry(), config_store=_schedule_store())
 
 
 @lru_cache
 def get_portfolio_monitoring_scheduler() -> PortfolioMonitoringScheduler:
-    return PortfolioMonitoringScheduler(get_settings(), get_portfolio_store())
+    return PortfolioMonitoringScheduler(get_settings(), get_portfolio_store(), config_store=_schedule_store())
 
 
 @lru_cache
 def get_publishing_scheduler() -> PublishingScheduler:
-    return PublishingScheduler(get_settings(), get_portfolio_store(), get_run_store())
+    return PublishingScheduler(get_settings(), get_portfolio_store(), get_run_store(), config_store=_schedule_store())
 
 
 @lru_cache
 def get_review_analytics_scheduler() -> ReviewAnalyticsScheduler:
-    return ReviewAnalyticsScheduler(get_settings(), get_run_store())
+    return ReviewAnalyticsScheduler(get_settings(), get_run_store(), config_store=_schedule_store())

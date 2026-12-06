@@ -12,6 +12,7 @@ from arp.portfolio.monthly_run import run_month
 from arp.schemas.portfolio_monitoring import AlertRule
 from arp.stewardship.trigger_store import TriggerStore, trigger_id
 from arp.storage.portfolio_store import PortfolioStore
+from tests.schedule_store import FakeScheduleStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # the CLI/app and RunStore need Postgres
 
@@ -120,7 +121,7 @@ def test_scheduler_run_swallows_monthly_run_failure(store, settings, monkeypatch
 
     monkeypatch.setattr(sched, "run_month", boom)
     config = PortfolioMonitoringScheduleConfig(enabled=True, interval_hours=1, news_min_severity="medium")
-    asyncio.run(sched.PortfolioMonitoringScheduler(settings, store)._run(config))
+    asyncio.run(sched.PortfolioMonitoringScheduler(settings, store, config_store=FakeScheduleStore())._run(config))
 
 
 def test_run_follows_the_activated_monitoring_rules(store, settings):
@@ -199,7 +200,7 @@ def _sched_run(store, settings, monkeypatch, pull):
     monkeypatch.setattr(sched, "pull_esg", lambda st, s, month, *a, **k: calls.append(("pull", month)) or pull())
     monkeypatch.setattr(sched, "run_month", lambda st, s, month, **k: calls.append(("run", month)) or run_month(st, s, month, **k))
     config = PortfolioMonitoringScheduleConfig(enabled=True, interval_hours=1, news_min_severity="medium")
-    asyncio.run(sched.PortfolioMonitoringScheduler(settings, store)._run(config))
+    asyncio.run(sched.PortfolioMonitoringScheduler(settings, store, config_store=FakeScheduleStore())._run(config))
     return calls
 
 
