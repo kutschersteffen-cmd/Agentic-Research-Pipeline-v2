@@ -5,7 +5,8 @@ import { workspaceOfRoute } from "../lib/processes";
 import { useMe, useReviewer } from "../lib/reviewer";
 import { useDisclosure } from "../lib/useDisclosure";
 import { useTheme } from "../lib/theme";
-import { useHouseFlow, useRuns } from "../pages/ProcessHub";
+import { useHouseFlow } from "../pages/ProcessHub";
+import { useRuns } from "../lib/hubData";
 import { ReviewerField } from "./ReviewerField";
 import { SignedInAs } from "./SignedInAs";
 

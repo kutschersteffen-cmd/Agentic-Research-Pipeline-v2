@@ -176,11 +176,13 @@ printf "listen_addresses = ''\nunix_socket_directories = '%s'\n" "$PGDATA" >> "$
 pg_ctl -D "$PGDATA" -w -l "$ARP_LAUNCH_HOME/postgres.log" start
 createdb -h "$PGDATA" -U arp arp && psql -h "$PGDATA" -U arp arp -c 'create extension vector'
 cd <repo>/backend && python scripts/demo_pack.py import ../../arp-demo-data/arpv2-demo-pack.tar.gz
+python -m arp db companies import-strata --dataset ../../arp-demo-data/company-data/strata-msci-world.json
 ```
 
 Every import line must start with `ok`
 (about 50 s); it also puts the lean Pyodide into `~/.arp/pyodide/`, so `ARP_PYODIDE_SOURCE` stays unset. A `FAIL` line:
-stop and report.
+stop and report. The last command (about 90 s) fills the company ledger with the 1,200 MSCI World companies and ends with
+`1200 companies (...)`; run it once per import, a second run changes nothing.
 
 **Reset to the clean demo state** (live runs, approvals and ratifications change it; do this after a rehearsal):
 
@@ -191,7 +193,8 @@ export ARP_LAUNCH_HOME=${ARP_LAUNCH_HOME:-$HOME/.arp}; PGDATA=$ARP_LAUNCH_HOME/p
 pg_ctl -D "$PGDATA" -w -l "$ARP_LAUNCH_HOME/postgres.log" start
 dropdb -h "$PGDATA" -U arp arp
 createdb -h "$PGDATA" -U arp arp && psql -h "$PGDATA" -U arp arp -c 'create extension vector'
-(cd backend && python scripts/demo_pack.py import ../../arp-demo-data/arpv2-demo-pack.tar.gz)
+(cd backend && python scripts/demo_pack.py import ../../arp-demo-data/arpv2-demo-pack.tar.gz \
+  && python -m arp db companies import-strata --dataset ../../arp-demo-data/company-data/strata-msci-world.json)
 scripts/launch_jupyter.sh up && scripts/launch_jupyter.sh check
 ```
 

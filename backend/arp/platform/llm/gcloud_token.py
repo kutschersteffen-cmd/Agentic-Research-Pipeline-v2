@@ -1,8 +1,9 @@
 """ARP's own token provider for a Gemini gateway that takes a gcloud access token as its API key.
 
 Set ARP_GEMINI_TOKEN_PROVIDER=arp.platform.llm.gcloud_token:GcloudTokenProvider. Every read of `token` runs
-`gcloud auth print-access-token`; GeminiClient reuses a token for ARP_GEMINI_TOKEN_TTL_SECONDS and reads it again
-after a 401/403, so the subprocess runs about once per client and TTL, not once per call.
+`gcloud auth print-access-token`; every GeminiClient on this provider shares one cached token for
+ARP_GEMINI_TOKEN_TTL_SECONDS and reads it again after a 401/403, so the subprocess runs about once per TTL for the whole
+process, not once per client or call.
 """
 
 from __future__ import annotations

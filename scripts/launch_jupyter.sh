@@ -105,6 +105,7 @@ start_postgres() {  # starts the launcher's own Postgres when ARP_LAUNCH_POSTGRE
       dsn="postgresql+psycopg://arp@/arp?host=$data"
       ;;
     pgserver)
+      mkdir -p "$home"  # pgserver wants the parent of its data directory to exist
       dsn=$(python3 - "$home/pgserver" <<'PY'
 import sys
 from urllib.parse import urlsplit, urlunsplit

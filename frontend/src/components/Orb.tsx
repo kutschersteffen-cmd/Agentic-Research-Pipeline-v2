@@ -6,6 +6,7 @@ import {
   PHASE_LABEL,
   QualityRule,
   MAX_STEP,
+  landingGround,
   pinnedLevel,
   type OrbColour,
   type OrbLevel,
@@ -224,7 +225,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
     import("../orb/orbScene")
       .then(({ createOrbScene }) => {
         if (done) return;
-        scene = createOrbScene(canvas, gl, { quality, intro });
+        scene = createOrbScene(canvas, gl, { quality, intro, ground: place === "landing" ? landingGround(getComputedStyle(document.documentElement).getPropertyValue("--arp-ground"), document.documentElement.dataset.theme === "light") : undefined });
         scene.resize(side(), dpr());
         io.observe(el);
         ro.observe(el);

@@ -144,6 +144,16 @@ describe("Agent empty state (F10)", () => {
     fireEvent.click(q);
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("What is our total equity exposure by sector?");
   });
+
+  it("says Steps on the tab and in the placeholder when no plan is selected (AC-20)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }))));
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
+    render(<Agent selected={null} onSelect={() => {}} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Steps" }));
+    expect(screen.getByText("The selected plan’s steps, changes and audit trail show here.")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Script" })).toBeNull();
+  });
 });
 
 describe("Review controls (F2, F11, F12)", () => {

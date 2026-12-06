@@ -2686,6 +2686,61 @@
     "title": "B02Out",
     "type": "object"
    },
+   "BackboneCode": {
+    "properties": {
+     "children": {
+      "items": {
+       "$ref": "#/components/schemas/CodeRef"
+      },
+      "title": "Children",
+      "type": "array"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "links": {
+      "items": {
+       "$ref": "#/components/schemas/LinkedCode"
+      },
+      "title": "Links",
+      "type": "array"
+     },
+     "parent": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CodeRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "label",
+     "level",
+     "parent",
+     "children",
+     "links"
+    ],
+    "title": "BackboneCode",
+    "type": "object"
+   },
    "BarrierCriterion": {
     "description": "One of the 35 transition-barrier criteria: a sector x pillar pair with a\nmeasurable metric and an explicit H/M/L rubric. Static reference data, not a\nper-run record. See arp/transition_barrier/dataset.py for the loader.",
     "properties": {
@@ -5328,6 +5383,24 @@
      "outcome"
     ],
     "title": "CloseRequest",
+    "type": "object"
+   },
+   "CodeRef": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "label"
+    ],
+    "title": "CodeRef",
     "type": "object"
    },
    "ColumnKind": {
@@ -13866,6 +13939,34 @@
      "parts"
     ],
     "title": "LinkRuleIn",
+    "type": "object"
+   },
+   "LinkedCode": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "scheme",
+     "code",
+     "label"
+    ],
+    "title": "LinkedCode",
     "type": "object"
    },
    "LoadOut": {
@@ -34135,6 +34236,57 @@
     "summary": "Upload",
     "tags": [
      "authority-taxonomy"
+    ]
+   }
+  },
+  "/api/backbone/{scheme}/{code}": {
+   "get": {
+    "operationId": "read_code_api_backbone__scheme___code__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "scheme",
+      "required": true,
+      "schema": {
+       "title": "Scheme",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BackboneCode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Code",
+    "tags": [
+     "backbone"
     ]
    }
   },
