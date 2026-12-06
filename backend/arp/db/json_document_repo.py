@@ -141,6 +141,23 @@ class JsonDocumentRepo:
             )
             return bool(result.rowcount)
 
+    def delete_if(self, doc_key: str, predicate: Callable[[dict[str, Any]], bool]) -> bool | None:
+        """Delete `(namespace, doc_key)` if `predicate(payload)` allows it, in one locked transaction.
+        None when there is no such row, False when the predicate refuses, True when deleted."""
+        key = _require_non_empty(doc_key, "doc_key")
+        with _tx(self.dsn) as session:
+            session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:ns), hashtext(:k))"),
+                {"ns": self.namespace, "k": key},
+            )
+            row = session.get(AppDocument, (self.namespace, key))
+            if row is None:
+                return None
+            if not predicate(dict(row.payload)):
+                return False
+            session.delete(row)
+            return True
+
     def exists(self, doc_key: str) -> bool:
         key = _require_non_empty(doc_key, "doc_key")
         with _tx(self.dsn) as session:

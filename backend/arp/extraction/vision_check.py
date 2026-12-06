@@ -40,7 +40,7 @@ def cited_page(
         chunk = passages.get(c.passage_id or "")
         doc = documents_by_id.get(c.doc_id)
         if chunk and doc and doc.page_breaks and (doc.local_path or "").lower().endswith(".pdf"):
-            return doc, bisect.bisect_right(doc.page_breaks, chunk.char_start)
+            return doc, chunk.page or bisect.bisect_right(doc.page_breaks, chunk.char_start)
     return None
 
 

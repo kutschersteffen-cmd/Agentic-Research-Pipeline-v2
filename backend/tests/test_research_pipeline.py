@@ -22,6 +22,8 @@ from arp.storage.run_store import RunStore
 from tests.postgres_helpers import forget_companies, replace_results
 from tests.taxonomy_schema_helpers import registered_schema, released_schema
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 
 class _FixedDocSource(DocumentSource):
     name = "fixed"
@@ -603,14 +605,15 @@ async def test_evidence_selection_runs_off_the_event_loop(tmp_path, fake_llm, mo
     import threading
 
     from arp.extraction import field_graph
+    from arp.retrieval.evidence import EvidencePackage
 
     ran_on: list[int] = []
 
-    def record(chunks, keywords, **kw):
+    def record(request, settings):
         ran_on.append(threading.get_ident())
-        return []
+        return EvidencePackage(profile="lean", section_map=True, stages=[], fallbacks=[], passages=[])
 
-    monkeypatch.setattr(field_graph, "select_relevant_chunks", record)
+    monkeypatch.setattr(field_graph, "find_evidence", record)
     doc = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="10-K", full_text="We sell shoes.")
     theme, _activity = _theme()
     await _match_company(CompanyRef(company_id="c1", name="Shoe Co"), theme, registry=DocumentSourceRegistry([_FixedDocSource([doc])]),

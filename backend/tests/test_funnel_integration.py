@@ -18,6 +18,8 @@ from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstim
 from tests.taxonomy_schema_helpers import released_schema
 from tests.test_funnel import entail
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 POS = "Manufactures electrolysers."
 NEG = "Buys electrolysers made by others."
 CON = "Supplies catalysts for electrolysers."
@@ -38,6 +40,7 @@ def _settings(tmp_path, on=True) -> Settings:
     return Settings(
         anthropic_api_key="unused", runs_dir=tmp_path / "runs", documents_dir=tmp_path / "docs",
         cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "disc", models_universe_funnel_enabled=on,
+        evidence_profile="fulltext",  # these tests count the funnel's own model calls; the evidence vectors would add to them
     )
 
 

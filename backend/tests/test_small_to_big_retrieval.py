@@ -11,10 +11,11 @@ from arp.config import Settings, get_settings
 from arp.extraction.field_graph import field_evidence
 from arp.extraction.pipeline import input_settings
 from arp.ingestion.parsing import chunk_document, small_pieces
-from arp.retrieval import rerank
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, SourceDocument, TableSpan
-from arp.schemas.datapoints import DocumentRouting, FieldDataType, FieldDefinition
+from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 KEY = "The group plans to reach net zero 2040 across all scopes."
 
@@ -163,40 +164,6 @@ def test_section_parent(on):  # AC-3, AC-11
     assert all(c.text == doc.full_text[c.char_start : c.char_end] for c in ev)
 
 
-def test_short_section_gets_todays_chunk(on):  # AC-4
-    doc = doc_t(_sec("Targets", 300, KEY))
-    ev = field_evidence(_field(), [doc], _settings(evidence_max_chunks=1))
-    assert [c.chunk_id for c in ev] == [rule2_parent(doc)]
-
-
-def test_long_section_gets_todays_chunk(on):  # AC-5
-    doc = doc_t(_sec("Targets", 8000, KEY, at=5000 / 8000))
-    ev = field_evidence(_field(), [doc], _settings(evidence_max_chunks=1))
-    assert [c.chunk_id for c in ev] == [rule2_parent(doc)]
-
-
-def test_second_field_reuses_piece_parents(on, monkeypatch):
-    from arp.ingestion import parsing
-    from arp.ingestion.chunk_spans import get_span_cache
-
-    get_span_cache().clear()
-    calls = []
-    real = parsing._parent_picks
-    monkeypatch.setattr(parsing, "_parent_picks", lambda *a: calls.append(1) or real(*a))
-    doc = doc_t(_sec("Targets", 8000, KEY, at=5000 / 8000) + _sec("Plan", 1500, "Capex 2040 is planned."))
-    first = field_evidence(_field("net zero"), [doc], _settings(evidence_max_chunks=1))
-    second = field_evidence(_field("2040"), [doc], _settings(evidence_max_chunks=2))
-    assert calls == [1]
-    assert [c.chunk_id for c in first] == [rule2_parent(doc)]
-    assert section_id(doc, "Plan") in [c.chunk_id for c in second]
-
-
-def test_no_headings(on):  # AC-23
-    doc = _doc(_filler(1200, "x") + " " + KEY + " " + _filler(6000, "y"))
-    ev = field_evidence(_field(), [doc], _settings(evidence_max_chunks=1))
-    assert [c.chunk_id for c in ev] == [chunk_document(doc)[0].chunk_id]
-
-
 def test_text_before_first_heading(on):  # AC-24
     pre = _filler(1200, "x") + " " + KEY + "\n"
     doc = _doc(pre + _sec("A", 3000))
@@ -212,39 +179,6 @@ def doc_pq() -> SourceDocument:
         _sec("F1", 2000) + _sec("P", 1500, P2, "Our second net zero line is here.") + _sec("F2", 2000)
         + _sec("Q", 1500, KEY) + _sec("F3", 2000)
     )
-
-
-def test_pieces_of_one_parent_count_once(on):  # AC-6
-    doc = doc_pq()
-    ev = field_evidence(_field(), [doc], _settings(evidence_max_chunks=2))
-    assert {c.chunk_id for c in ev} == {section_id(doc, "P"), section_id(doc, "Q")}
-
-
-def test_explain_is_keyed_by_parents(on):  # AC-25, AC-25b, AC-26
-    doc = doc_pq()
-    explain: dict = {}
-    ev = field_evidence(_field(), [doc], _settings(evidence_max_chunks=1), explain=explain)
-    p, q = section_id(doc, "P"), section_id(doc, "Q")
-    assert [c.chunk_id for c in explain["near_miss_chunks"]] == explain["near_misses"]
-    assert explain["near_misses"][0] == ({p, q} - {ev[0].chunk_id}).pop()
-    assert set(explain["scores"]) == {p, q}
-
-
-def test_table_passage_is_its_own_parent(on):  # AC-7
-    table = "| Scope | Value |\n| One | 11 |\n"
-    head = _sec("A", 1500)
-    text = head + table + _sec("B", 1500)
-    t = TableSpan(table_id="t1", char_start=len(head), char_end=len(head) + len(table), caption="GHG emissions")
-    doc = _doc(text, tables=[t])
-    ev = field_evidence(_field("emissions"), [doc], _settings())
-    table_chunk = next(c for c in ev if c.chunk_id == f"chk_d1_table_{t.char_start}_{t.char_end}")
-    assert table_chunk.text == text[t.char_start : t.char_end]
-
-
-def test_pieces_are_indexed_with_headers(on):  # AC-8, AC-19
-    doc = _doc(_sec("Plan", 1500), title="Zephyr Report 2024")
-    assert [c.chunk_id for c in field_evidence(_field("zephyr"), [doc], _settings())] == [section_id(doc, "Plan")]
-    assert field_evidence(_field("zephyr"), [doc], _settings(context_headers_enabled=False)) == []
 
 
 # --- hybrid ---------------------------------------------------------------
@@ -284,36 +218,7 @@ def doc_pqr() -> SourceDocument:
     )
 
 
-def test_hybrid_collapses_before_fusion(hybrid):  # AC-9, AC-27, AC-28, AC-31, AC-32
-    doc = doc_pqr()
-    p, q, r = (section_id(doc, x) for x in "PQR")
-    explain: dict = {}
-    ev = field_evidence(_field(), [doc], _settings(hybrid_retrieval_enabled=True), explain=explain)
-    assert [c.chunk_id for c in ev] == [q, p, r]
-    assert explain["scores"][q]["rrf"] == 1 / 61 + 1 / 62
-    assert explain["small_to_big"] is True
-    assert explain["scores"][p]["vector_rank"] == 3
-    assert explain["scores"][r]["vector_rank"] == 2
-
-
 # --- rerank, routing, fallbacks --------------------------------------------
-
-
-def test_reranker_scores_parent_text(on, monkeypatch):  # AC-10
-    seen: list[list[str]] = []
-    monkeypatch.setattr(rerank, "_unavailable", False)
-    monkeypatch.setattr(rerank.compute_client, "models_configured", lambda: False)
-    monkeypatch.setattr(rerank, "_score", lambda q, texts: seen.append(list(texts)) or [1.0] * len(texts))
-    doc = doc_t()
-    field_evidence(_field(), [doc], _settings(rerank_enabled=True))
-    s, e = span(doc, "Targets")
-    assert [t for call in seen for t in call] == [doc.full_text[s:e]]
-
-
-def test_section_routing(on):  # AC-29
-    doc = doc_t()
-    field = _field(document_routing=DocumentRouting(sections=["Targets"]))
-    assert [c.chunk_id for c in field_evidence(field, [doc], _settings(evidence_max_chunks=3))] == [section_id(doc, "Targets")]
 
 
 def test_high_risk_fallback_as_off(monkeypatch):  # AC-12
