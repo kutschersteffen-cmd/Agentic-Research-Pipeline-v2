@@ -46,38 +46,36 @@ export function TraceColumns({ columns, edges, focusId, onPick }: Props) {
   const placed = place(columns);
   const at = new Map<string, Placed>(placed.map((p) => [p.node.node_id, p]));
   const { w, h } = canvasSize(columns);
+  const drawn = edges.flatMap((e) => {
+    const from = at.get(e.from_node_id);
+    const to = at.get(e.to_node_id);
+    if (!from || !to) return [];
+    return [{ edge: e, from, to, touchesFocus: e.from_node_id === focusId || e.to_node_id === focusId }];
+  });
   return (
     <div className="tg-canvas" style={{ width: w, height: h }}>
       {columns.map((c, i) => (
         <span key={c.step} className="tg-col-head" style={{ left: i * (CARD.w + CARD.gap) }}>{c.label}</span>
       ))}
       <svg width={w} height={h} aria-hidden="true">
-        {edges.map((e) => {
-          const from = at.get(e.from_node_id);
-          const to = at.get(e.to_node_id);
-          if (!from || !to) return null;
-          const touchesFocus = e.from_node_id === focusId || e.to_node_id === focusId;
-          return (
-            <path key={e.edge_id} d={edgePath(from, to)} className="tg-edge" data-proposed={e.status === "proposed" || undefined} data-focus={touchesFocus || undefined} />
-          );
-        })}
+        {drawn.map(({ edge, from, to, touchesFocus }) => (
+          <path key={edge.edge_id} d={edgePath(from, to)} className="tg-edge" data-proposed={edge.status === "proposed" || undefined} data-focus={touchesFocus || undefined} />
+        ))}
       </svg>
-      {edges.map((e) => {
-        const from = at.get(e.from_node_id);
-        const to = at.get(e.to_node_id);
-        if (!from || !to || (e.from_node_id !== focusId && e.to_node_id !== focusId)) return null;
-        const left = (Math.min(from.x, to.x) + CARD.w + Math.max(from.x, to.x)) / 2;
-        return (
-          <span key={e.edge_id} className="tg-edge-label" style={{ left, top: (from.y + to.y) / 2 + CARD.h / 2 }}>
-            {e.relation}
-          </span>
-        );
-      })}
+      {drawn.filter((d) => d.touchesFocus).map(({ edge, from, to }) => (
+        <span
+          key={edge.edge_id}
+          className="tg-edge-label"
+          style={{ left: (Math.min(from.x, to.x) + CARD.w + Math.max(from.x, to.x)) / 2, top: (from.y + to.y) / 2 + CARD.h / 2 }}
+        >
+          {edge.relation}
+        </span>
+      ))}
       {placed.map((p) => (
-        <Card key={p.node.node_id} node={p.node} focusId={focusId} onPick={onPick} style={{ left: p.x, top: p.y }} />
+        <Card key={p.node.node_id} node={p.node} focusId={focusId} onPick={onPick} style={{ left: p.x, top: p.y, width: CARD.w }} />
       ))}
       {columns.map((c, i) => (
-        <div key={c.step} className="tg-more-at" style={{ left: i * (CARD.w + CARD.gap), top: CARD.top + c.nodes.length * CARD.pitch }}>
+        <div key={c.step} className="tg-more-at" style={{ left: i * (CARD.w + CARD.gap), top: CARD.top + c.nodes.length * CARD.pitch, width: CARD.w }}>
           <MoreLine hidden={c.hidden} />
         </div>
       ))}

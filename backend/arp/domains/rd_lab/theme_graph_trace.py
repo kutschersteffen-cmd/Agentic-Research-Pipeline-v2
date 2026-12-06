@@ -35,9 +35,12 @@ Flow = list[tuple[str, str, GraphEdge]]  # (upstream node id, downstream node id
 def flow_edges(edges: list[GraphEdge]) -> Flow:
     flow: Flow = []
     for e in edges:
-        if e.relation in FLOW:
-            ends = (e.from_node_id, e.to_node_id)
-            flow.append((*(ends if FLOW[e.relation] == "forward" else ends[::-1]), e))
+        if e.relation not in FLOW:
+            continue
+        if FLOW[e.relation] == "forward":
+            flow.append((e.from_node_id, e.to_node_id, e))
+        else:
+            flow.append((e.to_node_id, e.from_node_id, e))
     return flow
 
 
@@ -50,7 +53,8 @@ def _walk(flow: Flow, focus: str, depth: int, upstream: bool) -> dict[str, int]:
     steps: dict[str, int] = {}
     frontier = [focus]
     for step in range(1, depth + 1):
-        frontier = list(dict.fromkeys(n for near in frontier for n in next_of[near] if n != focus and n not in steps))
+        reached = [n for near in frontier for n in next_of[near] if n != focus and n not in steps]
+        frontier = list(dict.fromkeys(reached))  # each node once, in the order first reached
         steps.update({n: step for n in frontier})
     return steps
 
