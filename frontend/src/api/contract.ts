@@ -3,6 +3,7 @@
 // Add a line when you type a new request<...>() against an endpoint with a response model and the
 // frontend type is hand-written; a type declared as Served<S["..."]> in types.ts needs no line.
 import type { Me } from "../lib/reviewKeys";
+import type { Schedule } from "../lib/argusOverview";
 import type { Attempt, RunProgress, Stage, StageStatus } from "../lib/runTrace";
 import type { BarrierValue, CompanyTransition, DataPointSchema, DeskAnswer, DeskSource, DeskTurn, EmergingThemesScheduleConfig, QAAnswer, RadarResponse, RiskResults, S, Served } from "../types";
 
@@ -31,4 +32,5 @@ export type ApiContract = [
   Satisfies<TransitionServed, CompanyTransition>,
   Satisfies<RunProgressServed, RunProgress>,
   Satisfies<Served<S["Attempt"]>, Attempt>,
+  Satisfies<Served<S["Schedule"]>, Schedule>,
 ];
