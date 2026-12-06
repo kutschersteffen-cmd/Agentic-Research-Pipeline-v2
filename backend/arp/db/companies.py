@@ -4,13 +4,15 @@ through identifier aliases (`company_identifiers`)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import and_, delete, exists, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from arp.db.models import Company, CompanyIdentifier, IdScheme
+from arp.db.models import Company, CompanyClassification, CompanyIdentifier, CompanyRelation, IdScheme
+from arp.db.observations import close_for_merge
 from arp.db.postgres_models import Base
 from arp.schemas.common import CompanyRef
 
@@ -126,12 +128,59 @@ def ensure_universe_company(session: Session, universe_id: str, *, name: str | N
     return res.company_id
 
 
+def _close_shared_classifications(session: Session, keep: UUID, drop: UUID) -> None:
+    """Closes `drop`'s current classification when `keep` has the same (scheme, code) current, so the
+    re-point does not leave two current rows (`uq_company_classifications_current`)."""
+    kept = aliased(CompanyClassification)
+    session.execute(
+        update(CompanyClassification)
+        .where(
+            CompanyClassification.company_id == drop, CompanyClassification.valid_to.is_(None),
+            exists().where(
+                kept.company_id == keep, kept.scheme == CompanyClassification.scheme,
+                kept.code == CompanyClassification.code, kept.valid_to.is_(None),
+            ),
+        )
+        .values(valid_to=date.today())
+    )
+
+
+def _repoint_company_uuid_columns(session: Session, keep: UUID, drop: UUID) -> None:
+    """The 0004 StewardIQ and vote tables name the company in a `company_uuid` column that is not an ORM
+    foreign key, so the ORM loop in `merge` misses it."""
+    tables = session.scalars(
+        text(
+            "SELECT c.table_name FROM information_schema.columns c "
+            "JOIN information_schema.tables t USING (table_schema, table_name) "
+            "WHERE c.table_schema = current_schema() AND c.column_name = 'company_uuid' "
+            "AND c.data_type = 'uuid' AND t.table_type = 'BASE TABLE'"
+        )
+    ).all()
+    for table in tables:
+        session.execute(
+            text(f'UPDATE "{table}" SET company_uuid = :keep WHERE company_uuid = :drop'), {"keep": keep, "drop": drop}
+        )
+
+
 def merge(session: Session, keep: UUID, drop: UUID) -> None:
-    """Re-points every row that references `drop` at `keep`, then records `keep` MERGED_INTO-aliased by `drop`'s id."""
+    """Re-points every row that references `drop` at `keep`, then records `keep` MERGED_INTO-aliased by `drop`'s id.
+    First removes what the re-point would turn into a duplicate: relations between the two, shared classifications,
+    shared current facts (the kept company's fact wins)."""
+    session.execute(
+        delete(CompanyRelation).where(
+            or_(
+                and_(CompanyRelation.subject_id == keep, CompanyRelation.object_id == drop),
+                and_(CompanyRelation.subject_id == drop, CompanyRelation.object_id == keep),
+            )
+        )
+    )
+    _close_shared_classifications(session, keep, drop)
+    close_for_merge(session, keep, drop)
     for table in Base.metadata.sorted_tables:
         for fk in table.foreign_keys:
             if fk.column.table.name == "companies" and fk.column.name == "id":
                 session.execute(update(table).where(fk.parent == drop).values({fk.parent.name: keep}))
+    _repoint_company_uuid_columns(session, keep, drop)
     session.add(
         CompanyIdentifier(
             company_id=keep, scheme=IdScheme.MERGED_INTO, value=normalise_identifier(IdScheme.MERGED_INTO, str(drop))
