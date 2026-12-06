@@ -15,8 +15,7 @@ const dateNow = () => Date.now();
 
 /** `#/argus/monitor[/<run_id>]`: one extraction run, per company and stage, while it works. */
 export function ArgusMonitor({ runId }: { runId: string | null }) {
-  const { run, loaded } = useArgusRun(runId, "monitor");
-  const [error, setError] = useState<string | null>(null);
+  const { run, loaded, refetch } = useArgusRun(runId, "monitor");
 
   if (!runId) {
     return loaded && !run ? (
@@ -34,10 +33,10 @@ export function ArgusMonitor({ runId }: { runId: string | null }) {
       </section>
     );
   }
-  return <MonitorRun run={run} error={error} setError={setError} />;
+  return <MonitorRun run={run} refetchRun={refetch} />;
 }
 
-function MonitorRun({ run, error, setError }: { run: RunManifest; error: string | null; setError: (m: string | null) => void }) {
+function MonitorRun({ run, refetchRun }: { run: RunManifest; refetchRun: () => Promise<unknown> }) {
   const active = isActive(run);
   const every = active ? POLL_MS : false;
   const progress = useQuery({ queryKey: ["run", run.run_id, "progress"], queryFn: () => api.getRunProgress(run.run_id), refetchInterval: every });
@@ -45,6 +44,7 @@ function MonitorRun({ run, error, setError }: { run: RunManifest; error: string 
   const items = useQuery({ queryKey: ["review", "items", run.run_id], queryFn: () => api.listReviewItems(run.run_id), refetchInterval: every });
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const companies = progress.data?.companies ?? [];
   const company = companies.find((c) => c.company_id === chosen) ?? companies[0];
@@ -56,7 +56,8 @@ function MonitorRun({ run, error, setError }: { run: RunManifest; error: string 
     setError(null);
     try {
       await fn();
-      await Promise.all([progress.refetch(), attempts.refetch()]);
+      // The run entry too: a resumed run turns active again, which switches the 3 s polling back on.
+      await Promise.all([refetchRun(), progress.refetch(), attempts.refetch()]);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -67,7 +68,7 @@ function MonitorRun({ run, error, setError }: { run: RunManifest; error: string 
 
   return (
     <section className="scr">
-      <ScreenHead screen="Monitor" crumbs={<><span className="mono scr-run">{run.run_id}</span> · <span className="mono">{label(run)}</span></>}>
+      <ScreenHead screen="Monitor" crumbs={<span className="mono scr-run">{run.run_id} · {label(run)}</span>}>
         <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(run.run_id)}`}>Open inspector</a>
         {run.status === "running" && <button type="button" className="secondary scr-stop" disabled={busy} onClick={() => void act(() => api.cancelRun(run.run_id))}>Stop run</button>}
       </ScreenHead>
@@ -75,7 +76,7 @@ function MonitorRun({ run, error, setError }: { run: RunManifest; error: string 
       <Kpis run={run} companies={companies} reviewCount={run.review_count} />
       {company && (
         <>
-          <p className="mon-company">{company.name} <span>· stages</span></p>
+          <p className="mon-company"><span className="mon-company-name">{company.name}</span> · stages</p>
           <div className="mon-stages">
             {STAGES.map((stage) => <StageCard key={stage} stage={stage} company={company} busy={busy} onResume={resume} />)}
           </div>
@@ -101,7 +102,7 @@ function MonitorRun({ run, error, setError }: { run: RunManifest; error: string 
       </div>
       <footer className="mon-foot">
         <span>{companies.length} of {companies.length} shown</span>
-        <span>{(Object.keys(GLYPH) as (keyof typeof GLYPH)[]).filter((k) => k !== "skipped").map((k) => `${GLYPH[k]} ${k === "not_reached" ? "pending" : k === "done" ? "done" : k}`).join(" · ")}</span>
+        <span>{GLYPH.done} done · {GLYPH.running} running · {GLYPH.failed} failed · {GLYPH.not_reached} pending</span>
       </footer>
     </section>
   );

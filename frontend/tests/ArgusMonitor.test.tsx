@@ -20,11 +20,12 @@ const progress = {
 };
 const item = (company_id: string) => ({ run_id: "R", run_type: "extraction", kind: "value", item_key: `k-${company_id}`, state: "pending", escalated: false, high_risk: false, decision: null, payload: { company_id } });
 
-function stub(runs: unknown[], posts: string[] = []) {
+function stub(runs: unknown[], posts: string[] = [], gets: string[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     const method = init?.method ?? (input instanceof Request ? input.method : "GET");
     if (method === "POST") { posts.push(url.pathname); return json({}); }
+    gets.push(url.pathname);
     if (url.pathname === "/api/runs") return json({ runs });
     if (url.pathname === "/api/runs/R/progress") return json(progress);
     if (url.pathname === "/api/runs/R/attempts") return json([{ attempt_no: 1, status: "failed", started_at: "2026-12-06T10:00:00Z", ended_at: null, resumed_from: null, principal: null }]);
@@ -74,6 +75,16 @@ describe("Monitor page", () => {
     expect(screen.getByText(/stages/).closest("p")!.textContent).toContain("Nordwerk Energy");
     fireEvent.click(screen.getByRole("button", { name: "Resume from checkpoint" }));
     await waitFor(() => expect(posts).toEqual(["/api/runs/R/resume"]));
+  });
+
+  it("resuming a failed run reloads the run, so its polling can start again", async () => {
+    const gets: string[] = [];
+    stub([run({ status: "failed" })], [], gets);
+    mount("R");
+    fireEvent.click(await screen.findByText("Nordwerk Energy"));
+    const before = gets.filter((p) => p === "/api/runs").length;
+    fireEvent.click(screen.getByRole("button", { name: "Resume from checkpoint" }));
+    await waitFor(() => expect(gets.filter((p) => p === "/api/runs").length).toBe(before + 1));
   });
 
   it("AC-66: Stop run posts one cancel and shows only while running", async () => {
