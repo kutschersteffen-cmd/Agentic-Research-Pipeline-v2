@@ -1,7 +1,6 @@
 """Argus step 1, showcase fixes: the ticker lookup, broken lists, editing and removing a row, discarding a draft,
 and the result of an identity run (spec showcase-argus-fixes, items 2 to 5 and 7)."""
 
-import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -14,6 +13,7 @@ from arp.api.deps import get_edgar_source, get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.flows import FlowStore, safe_key
 from arp.config import Settings
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company, CompanyIdentifier
 from arp.db.session import engine
 from arp.schemas.common import RunManifest
@@ -108,9 +108,8 @@ def edit(client, fid, company_id, **body):
 
 
 def rewrite(settings, fid, **fields):
-    """Changes the stored flow file as it lies on disk (`updated_at` included, which every save through the store resets)."""
-    path = settings.runs_dir / "_flows" / f"{fid}.json"
-    path.write_text(json.dumps({**json.loads(path.read_text()), **fields}))
+    """Changes the stored flow row as it lies in the database (`updated_at` included, which every save through the store resets)."""
+    JsonDocumentRepo(settings.postgres_dsn, "argus_flows").update(fid, lambda d: {**d, **fields})
 
 
 def ago(seconds):
@@ -287,7 +286,7 @@ def test_an_edit_onto_a_company_already_listed_is_refused(client, fid):  # AC-14
 
 def test_a_started_flow_cannot_change_its_companies(client, fid, settings):  # AC-18, AC-31, AC-32
     acme = add(client, fid, name="Acme")["companies"][0]["company_id"]
-    FlowStore(settings.runs_dir / "_flows").update(fid, lambda f: setattr(f, "run_id", "extraction_x"))
+    FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: setattr(f, "run_id", "extraction_x"))
     for r in (edit(client, fid, acme, name="Acme Corp"), client.delete(f"/api/argus/flows/{fid}/companies/{acme}")):
         assert (r.status_code, r.json()["detail"]) == (409, STARTED)
     r = client.post(f"/api/argus/flows/{fid}/discard")

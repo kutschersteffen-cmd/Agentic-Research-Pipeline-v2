@@ -3,12 +3,12 @@ from __future__ import annotations
 import threading
 from collections import OrderedDict
 
-from llama_index.core.schema import TextNode
-from llama_index.retrievers.bm25 import BM25Retriever
+import bm25s
+import Stemmer
 
 from arp.schemas.common import DocumentChunk
 
-# BM25Retriever.from_defaults measured at ~40ms on a realistic ~500-chunk
+# Building the index measured at ~40ms on a realistic ~500-chunk
 # corpus -- well over the ~20ms gate this cache's existence was
 # conditioned on. A multi-field extraction schema calls
 # select_relevant_chunks once per field over the same document set, so
@@ -16,8 +16,28 @@ from arp.schemas.common import DocumentChunk
 _MAX_CACHED_INDEXES = 16
 
 
+class BM25Index:
+    """BM25 over a list of texts (bm25s with an English stemmer and stop words): `retrieve` returns every text's
+    (id, score), best first. It does what llama-index-retrievers-bm25 did, without that package, whose pin
+    `pystemmer<3` leaves Python 3.14 with no PyStemmer wheel (a compiler would be needed)."""
+
+    def __init__(self, ids: list[str], texts: list[str]) -> None:
+        self._ids = ids
+        self._stemmer = Stemmer.Stemmer("english")
+        self._bm25 = bm25s.BM25()
+        if ids:
+            self._bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=self._stemmer, show_progress=False), show_progress=False)
+
+    def retrieve(self, query: str) -> list[tuple[str, float]]:
+        if not self._ids:
+            return []
+        tokens = bm25s.tokenize(query, stemmer=self._stemmer, show_progress=False)  # bm25s drops English stop words from the query by default, as it does for the texts
+        indexes, scores = self._bm25.retrieve(tokens, k=len(self._ids), show_progress=False)
+        return [(self._ids[int(i)], float(score)) for i, score in zip(indexes[0], scores[0], strict=True)]
+
+
 class BM25IndexCache:
-    """Caches a built BM25Retriever (plus its chunk_id -> DocumentChunk
+    """Caches a built BM25Index (plus its chunk_id -> DocumentChunk
     lookup) per distinct candidate set, so a multi-field/multi-activity
     caller that re-selects evidence from the same document corpus doesn't
     rebuild the index every time.
@@ -34,11 +54,11 @@ class BM25IndexCache:
     Same pattern as arp.ingestion.chunk_spans.ChunkSpanCache: a plain
     dict-guarding lock, never held across the (expensive) build itself.
     A lost race just costs one redundant build, not a correctness issue,
-    since the built retriever is a pure function of its key.
+    since the built index is a pure function of its key.
     """
 
     def __init__(self) -> None:
-        self._entries: OrderedDict[tuple, tuple[BM25Retriever, dict[str, DocumentChunk]]] = OrderedDict()
+        self._entries: OrderedDict[tuple, tuple[BM25Index, dict[str, DocumentChunk]]] = OrderedDict()
         self._lock = threading.Lock()
 
     @staticmethod
@@ -51,16 +71,15 @@ class BM25IndexCache:
 
     def get_or_build(
         self, key: tuple, candidates: list[DocumentChunk], texts: dict[str, str] | None = None
-    ) -> tuple[BM25Retriever, dict[str, DocumentChunk]]:
+    ) -> tuple[BM25Index, dict[str, DocumentChunk]]:
         with self._lock:
             cached = self._entries.get(key)
             if cached is not None:
                 self._entries.move_to_end(key)
                 return cached
 
-        nodes = [TextNode(id_=c.chunk_id, text=(texts or {}).get(c.chunk_id, c.text)) for c in candidates]
         by_id = {c.chunk_id: c for c in candidates}
-        retriever = BM25Retriever.from_defaults(nodes=nodes, similarity_top_k=len(nodes))
+        retriever = BM25Index([c.chunk_id for c in candidates], [(texts or {}).get(c.chunk_id, c.text) for c in candidates])
         entry = (retriever, by_id)
 
         with self._lock:

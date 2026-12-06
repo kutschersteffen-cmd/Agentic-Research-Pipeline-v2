@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,8 @@ from arp.schemas.common import Citation, DocType
 from arp.transition_barrier import dataset, golden
 from arp.transition_data.rule_book import load_rule_book
 from tests.transition_barrier_helpers import FIXTURES, QUOTES, FactStub, fixture_pdf
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 # D1-floor.pdf is D1 again: the stub answers one value per (fact, document), and price is asked twice
 FILES = {"D1.pdf": "D1", "D1-floor.pdf": "D1", "D2.pdf": "D2"}
@@ -61,7 +64,7 @@ def run_golden(tmp_path, monkeypatch):
         titles = {f"tbsrc_{i}": name for i, name in enumerate(dict.fromkeys(c["document"] for c in cases), 1)}
         stub = FactStub(answers, titles.__getitem__)
         monkeypatch.setattr(golden, "_llms", lambda settings: (stub, stub))
-        monkeypatch.setattr("arp.cli.transition_barrier.get_settings", lambda: Settings(hybrid_retrieval_enabled=False))
+        monkeypatch.setattr("arp.cli.transition_barrier.get_settings", lambda: Settings(hybrid_retrieval_enabled=False, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN")))
         return CliRunner().invoke(
             transition_barrier_app, ["golden", "--cases", str(path), "--documents-dir", str(docs), *args]
         )

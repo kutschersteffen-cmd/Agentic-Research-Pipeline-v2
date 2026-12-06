@@ -54,7 +54,7 @@ def test_traverse_rejects_names_unknown_relations_and_deep_walks(client):
     assert (resp.status_code, resp.json()["detail"]) == (422, UNRESOLVED_REFERENCE)
     resp = _traverse(client, start_ids=[], relations=["HELD_IN"])
     assert resp.status_code == 422
-    assert resp.json()["detail"] == "relation 'HELD_IN' is not traversable; traversable: FLOWS_TO, SUPPLIES_TO"
+    assert resp.json()["detail"] == "relation 'HELD_IN' is not traversable; traversable: FLOWS_TO, PARENT_OF, PPA_SUPPLIES_TO, SUPPLIES_TO"
     assert _traverse(client, relations=["SUPPLIES_TO"], depth=4).status_code == 422
     assert _traverse(client, relations=[]).status_code == 422
 
