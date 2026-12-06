@@ -142,7 +142,7 @@ export function ArgusOverview() {
           </div>
           {plannedError && <p className="ov-note" role="status">Scheduled runs could not be loaded.</p>}
         </section>
-        <div className="ov-side">
+        <div className="ov-side" onKeyDown={(e) => e.key === "Escape" && setChatOpen(false)}>
           {oldest ? (
             <DecisionPanel key={`${oldest.run_id}/${oldest.item_key}`} item={oldest} onDecided={() => void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems })} />
           ) : (
@@ -170,12 +170,14 @@ function Row({ row, onResume }: { row: OverviewRow; onResume: (runIds: string[])
     <li className={`ov-row${row.running ? " ov-running" : ""}`}>
       <span className="ov-id mono">{row.id}</span>
       <span className="ov-line">{row.line}</span>
-      {percent !== null && (
-        <span className="ov-pct mono">
-          <span className="mon-bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < Math.floor(percent / 10) ? "on" : undefined} />)}</span>
-          {percent}%
-        </span>
-      )}
+      <span className="ov-pct mono">
+        {percent !== null && (
+          <>
+            <span className="mon-bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < Math.floor(percent / 10) ? "on" : undefined} />)}</span>
+            {percent}%
+          </>
+        )}
+      </span>
       <span className="ov-act">
         {a.kind === "resume" && <button type="button" className="secondary" onClick={() => onResume(a.runIds)}>Resume</button>}
         {a.kind === "review" && <a href={a.href}>{a.count} to review</a>}

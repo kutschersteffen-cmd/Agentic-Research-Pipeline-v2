@@ -83,7 +83,8 @@ function runRow(r: ListedRun): OverviewRow {
   const interrupted = (batch ? r.children ?? [] : [r]).filter((c) => listStatus(c.status, c.review_count) === "interrupted");
   const action: RowAction =
     status === "interrupted" ? { kind: "resume", runIds: interrupted.map((c) => c.run_id ?? "") }
-    : status === "review" ? { kind: "review", count: r.review_count, href: `#/argus/review/${encodeURIComponent(id)}` }
+    // a batch is no run of its own: its values are reviewed in the whole queue
+    : status === "review" ? { kind: "review", count: r.review_count, href: batch ? "#/argus/review" : `#/argus/review/${encodeURIComponent(id)}` }
     : { kind: "date", text: shortDate(r.created_at) };
   return {
     key: id, group: GROUP_OF[status], id, line: name, percent: percentOf(r.completed_count, r.failed_count, r.company_count),

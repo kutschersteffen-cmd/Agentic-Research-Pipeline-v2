@@ -59,6 +59,13 @@
 @media (max-width: 640px) {
   .ov-grid { grid-template-columns: minmax(0, 1fr); }
   .ov-side { order: -1; }
+  /* the head stacks and the phone bar already names the page; the page scrolls, the list does not */
+  .ov .wk-head-crumb { display: none; }
+  .ov .wk-head-main { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .ov .wk-head-drawing { width: 96px; height: 75px; }
+  .ov .wk-head h1 { font-size: 32px; }
+  .ov-box { height: auto; overflow: visible; }
+  .ov-group h2 { position: static; }
   .ov-pct .mon-bar { display: none; }
   .ov-act a, .ov-act button { display: inline-flex; align-items: center; min-height: 44px; }
   .ov-pills button, .ov-filter, .ov-chat-open { min-height: 44px; }
