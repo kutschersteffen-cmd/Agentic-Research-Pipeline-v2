@@ -114,9 +114,8 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
     await unwrap(await typedApi.POST("/api/theme-graph/{taxonomy_id}/{version}/review", {
       params: { path: { taxonomy_id: taxonomyId, version } }, body: { item_id: itemId, decision, reason },
     }));
-    await client.invalidateQueries({ queryKey: ["theme-graph", taxonomyId, version] });
+    await client.invalidateQueries({ queryKey: ["theme-graph", taxonomyId, version] }); // the graph and its schema preview
     await client.invalidateQueries({ queryKey: ["theme-graph-trace", taxonomyId, version] });
-    await client.invalidateQueries({ queryKey: ["theme-graph-schema-preview", taxonomyId, version] });
     if (decision === "reject" && itemId === focusId) pick(themeId ?? "");
   };
   const pick = (id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); };
