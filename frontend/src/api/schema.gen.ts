@@ -1237,6 +1237,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Ledger
+         * @description The Company Ledger head and one tab of it.
+         */
+        get: operations["get_company_ledger_api_companies__ref__ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/risk-factors": {
         parameters: {
             query?: never;
@@ -1287,6 +1307,26 @@ export interface paths {
         };
         /** Get Company Transition */
         get: operations["get_company_transition_api_companies__ref__transition_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company List
+         * @description Companies by revenue (STRATA provider facts), largest first, with the figures the Company Ledger list shows.
+         */
+        get: operations["get_company_list_api_company_list_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9034,6 +9074,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ActivitiesContent */
+        ActivitiesContent: {
+            /** Classifications */
+            classifications: components["schemas"]["ClassificationRow"][];
+            /** Themes */
+            themes: components["schemas"]["ThemeRun"][];
+        };
         /**
          * ActivityCatalogueMapping
          * @description LLM-suggested (reviewable, never auto-applied) crosswalk from one
@@ -11317,6 +11364,21 @@ export interface components {
          * @enum {string}
          */
         CitationRole: "primary" | "corroborating" | "alternative";
+        /** ClassificationRow */
+        ClassificationRow: {
+            /** Basis */
+            basis: string;
+            /** Code */
+            code: string;
+            /** Marks */
+            marks: string[];
+            /** Scheme */
+            scheme: string;
+            /** Share Pct */
+            share_pct: number | null;
+            /** Source */
+            source: string;
+        };
         /** CleanItem */
         CleanItem: {
             /** Context Etag */
@@ -11435,6 +11497,16 @@ export interface components {
             company_id: string;
             /** Evidence Ids */
             evidence_ids?: string[];
+        };
+        /** CompanyBrief */
+        CompanyBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** CompanyError */
         CompanyError: {
@@ -11583,6 +11655,38 @@ export interface components {
             talk_pct?: number | null;
             /** Walk Pct */
             walk_pct?: number | null;
+        };
+        /** CompanyList */
+        CompanyList: {
+            /** Rows */
+            rows: components["schemas"]["CompanyListRow"][];
+            /** Total */
+            total: number;
+        };
+        /** CompanyListRow */
+        CompanyListRow: {
+            capex?: components["schemas"]["Money"] | null;
+            /** Capex Pct */
+            capex_pct?: number | null;
+            /** Country */
+            country: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            latest_filing?: components["schemas"]["Filing"] | null;
+            /** Name */
+            name: string;
+            revenue?: components["schemas"]["Money"] | null;
+            rnd?: components["schemas"]["Money"] | null;
+            /** Rnd Pct */
+            rnd_pct?: number | null;
+            /** Sector */
+            sector: string | null;
+            /** Ticker */
+            ticker: string | null;
+            top_segment?: components["schemas"]["SegmentShare"] | null;
         };
         /** CompanyProgress */
         CompanyProgress: {
@@ -11792,6 +11896,10 @@ export interface components {
              * @description Applies only when the checked field has this value; empty = whenever found.
              */
             when?: boolean | string | number | null;
+        };
+        /** Concentration */
+        Concentration: {
+            top_segment: components["schemas"]["SegmentShare"] | null;
         };
         /** Condition */
         Condition: {
@@ -12450,6 +12558,17 @@ export interface components {
          * @enum {string}
          */
         DocType: "10-K" | "DEF-14A" | "sustainability_report" | "earnings_transcript" | "investor_presentation" | "product_page" | "research_paper" | "transition_plan" | "other";
+        /** DocumentLine */
+        DocumentLine: {
+            /** Doc Id */
+            doc_id: string;
+            /** Doc Type */
+            doc_type: string;
+            /** Published At */
+            published_at: string | null;
+            /** Title */
+            title: string;
+        };
         /** DocumentPassages */
         DocumentPassages: {
             /** Chunk Chars */
@@ -12711,6 +12830,15 @@ export interface components {
             last: string | null;
             /** Yes */
             yes: boolean;
+        };
+        /** EngagementLine */
+        EngagementLine: {
+            /** Engagement Id */
+            engagement_id: string;
+            /** Status */
+            status: string | null;
+            /** Theme */
+            theme: string | null;
         };
         /** EngagementRow */
         EngagementRow: {
@@ -13233,6 +13361,17 @@ export interface components {
             /** State */
             state?: ("kept" | "removed") | null;
         };
+        /** Filing */
+        Filing: {
+            /** Doc Id */
+            doc_id: string;
+            /** Doc Type */
+            doc_type: string;
+            /** Fiscal Year */
+            fiscal_year: number | null;
+            /** Source Url */
+            source_url: string | null;
+        };
         /** FindDocuments */
         FindDocuments: {
             /** Company Id */
@@ -13710,6 +13849,13 @@ export interface components {
              * @enum {string}
              */
             source: "api" | "file";
+        };
+        /** HoldingsContent */
+        HoldingsContent: {
+            /** Holders */
+            holders: components["schemas"]["HolderOut"][];
+            /** Holders Available */
+            holders_available: boolean;
         };
         /**
          * HoldingsOverlapResult
@@ -14262,6 +14408,44 @@ export interface components {
             /** Ticker */
             ticker?: string | null;
         };
+        /** LedgerHead */
+        LedgerHead: {
+            capex: components["schemas"]["Money"] | null;
+            /** Capex Pct */
+            capex_pct: number | null;
+            /** Country */
+            country: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Identifiers */
+            identifiers: components["schemas"]["IdentifierOut"][];
+            latest_filing: components["schemas"]["Filing"] | null;
+            /** Name */
+            name: string;
+            parent: components["schemas"]["CompanyBrief"] | null;
+            revenue: components["schemas"]["Money"] | null;
+            rnd: components["schemas"]["Money"] | null;
+            /** Rnd Pct */
+            rnd_pct: number | null;
+            /** Sector */
+            sector: string | null;
+            /** Ticker */
+            ticker: string | null;
+        };
+        /** LedgerOut */
+        LedgerOut: {
+            /** Content */
+            content: components["schemas"]["ProfileContent"] | components["schemas"]["ActivitiesContent"] | components["schemas"]["TrendsContent"] | components["schemas"]["SeriesContent"] | components["schemas"]["SegmentsContent"] | components["schemas"]["RelationsContent"] | components["schemas"]["TransitionContent"] | components["schemas"]["StewardshipContent"] | components["schemas"]["HoldingsContent"] | components["schemas"]["SourcesContent"];
+            head: components["schemas"]["LedgerHead"];
+            /**
+             * Tab
+             * @enum {string}
+             */
+            tab: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
+        };
         /** LedgerRow */
         LedgerRow: {
             /** Change */
@@ -14562,6 +14746,15 @@ export interface components {
             mentions: number | null;
             /** Rd */
             rd: number | null;
+        };
+        /** Money */
+        Money: {
+            /** Fy */
+            fy: number;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
         };
         /** MonitorEcho */
         MonitorEcho: {
@@ -15529,6 +15722,14 @@ export interface components {
             name: string;
             settings: components["schemas"]["ProfileSettings"];
         };
+        /** ProfileContent */
+        ProfileContent: {
+            concentration: components["schemas"]["Concentration"];
+            /** Risk Count */
+            risk_count: number;
+            /** Risks */
+            risks: components["schemas"]["RiskLine"][];
+        };
         /** ProfileCreate */
         ProfileCreate: {
             /** Name */
@@ -15811,6 +16012,13 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /** ProviderLoad */
+        ProviderLoad: {
+            /** As Of */
+            as_of: string | null;
+            /** Source Label */
+            source_label: string;
         };
         /** QAAnswer */
         QAAnswer: {
@@ -16561,6 +16769,25 @@ export interface components {
             /** Unavailable Reason */
             unavailable_reason?: string | null;
         };
+        /** RelationRow */
+        RelationRow: {
+            company: components["schemas"]["CompanyBrief"];
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Grounded */
+            grounded: boolean;
+            /** Kind */
+            kind: string;
+            /** Quote */
+            quote: string | null;
+            /** Share Pct */
+            share_pct: number | null;
+            /** Source */
+            source: string;
+        };
         /** RelationSpec */
         RelationSpec: {
             /** Attributes */
@@ -16578,6 +16805,13 @@ export interface components {
             to_kind: components["schemas"]["EntityKind"];
             /** Unavailable Reason */
             unavailable_reason?: string | null;
+        };
+        /** RelationsContent */
+        RelationsContent: {
+            /** In */
+            in: components["schemas"]["RelationRow"][];
+            /** Out */
+            out: components["schemas"]["RelationRow"][];
         };
         /** RepeatRow */
         RepeatRow: {
@@ -17254,6 +17488,13 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** RiskLine */
+        RiskLine: {
+            /** Theme */
+            theme: string;
+            /** Title */
+            title: string;
+        };
         /** RiskMitigationOut */
         RiskMitigationOut: {
             /** Fact Id */
@@ -17415,6 +17656,20 @@ export interface components {
             status: components["schemas"]["JobStatus"];
             /** Traceback */
             traceback: string | null;
+        };
+        /** RunLine */
+        RunLine: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Run Id */
+            run_id: string;
+            /** Run Type */
+            run_type: string;
+            /** Status */
+            status: string;
         };
         /** RunList */
         RunList: {
@@ -18043,6 +18298,36 @@ export interface components {
             /** Uncovered */
             uncovered: components["schemas"]["UncoveredSector"][];
         };
+        /** SegmentAxis */
+        SegmentAxis: {
+            /** Axis */
+            axis: string;
+            /** Items */
+            items: components["schemas"]["SegmentItem"][];
+        };
+        /** SegmentItem */
+        SegmentItem: {
+            /** Name */
+            name: string;
+            /** Share Pct */
+            share_pct: number | null;
+            /** Value */
+            value: number;
+        };
+        /** SegmentShare */
+        SegmentShare: {
+            /** Name */
+            name: string;
+            /** Share Pct */
+            share_pct: number | null;
+        };
+        /** SegmentsContent */
+        SegmentsContent: {
+            /** Axes */
+            axes: components["schemas"]["SegmentAxis"][];
+            /** Fy */
+            fy: number | null;
+        };
         /** SelAction */
         SelAction: {
             /**
@@ -18417,6 +18702,18 @@ export interface components {
         };
         /** SentRequest */
         SentRequest: Record<string, never>;
+        /**
+         * SeriesContent
+         * @description Trends and finances: each series is aligned with `years`.
+         */
+        SeriesContent: {
+            /** Series */
+            series: {
+                [key: string]: (components["schemas"]["ValueRow"] | null)[];
+            };
+            /** Years */
+            years: number[];
+        };
         /** SeriesRule */
         SeriesRule: {
             /** Field */
@@ -18671,6 +18968,17 @@ export interface components {
              */
             urls: string[];
         };
+        /** SourcesContent */
+        SourcesContent: {
+            /** Argus Ledger */
+            argus_ledger: string | null;
+            /** Documents */
+            documents: components["schemas"]["DocumentLine"][];
+            /** Provider Loads */
+            provider_loads: components["schemas"]["ProviderLoad"][];
+            /** Runs */
+            runs: components["schemas"]["RunLine"][];
+        };
         /** SourcesRequest */
         SourcesRequest: {
             /**
@@ -18794,6 +19102,13 @@ export interface components {
             vision_fallback_enabled?: boolean | null;
             /** Xbrl Facts Enabled */
             xbrl_facts_enabled?: boolean | null;
+        };
+        /** StewardshipContent */
+        StewardshipContent: {
+            /** Engagements */
+            engagements: components["schemas"]["EngagementLine"][];
+            /** Votes */
+            votes: components["schemas"]["VoteMeetingLine"][];
         };
         /** Storyline */
         Storyline: {
@@ -19339,6 +19654,16 @@ export interface components {
              */
             path: string[];
         };
+        /** ThemeRun */
+        ThemeRun: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Run Id */
+            run_id: string;
+        };
         /** Threshold */
         Threshold: {
             /** Citations */
@@ -19477,6 +19802,11 @@ export interface components {
             taxonomy_status: string;
             /** Version */
             version: number;
+        };
+        /** TransitionContent */
+        TransitionContent: {
+            /** Rows */
+            rows: components["schemas"]["ValueRow"][];
         };
         /** TransitionOut */
         TransitionOut: {
@@ -19637,6 +19967,17 @@ export interface components {
             /** As Of */
             as_of: string;
             result: components["schemas"]["AggregationResult"];
+        };
+        /** TrendsContent */
+        TrendsContent: {
+            /** Cagr Pct */
+            cagr_pct: number | null;
+            /** Series */
+            series: {
+                [key: string]: (components["schemas"]["ValueRow"] | null)[];
+            };
+            /** Years */
+            years: number[];
         };
         /** TriageItem */
         TriageItem: {
@@ -20268,6 +20609,31 @@ export interface components {
             /** Sector */
             sector: string;
         };
+        /** ValueRow */
+        ValueRow: {
+            /** Basis */
+            basis: string;
+            /** Fact Id */
+            fact_id: number;
+            /** Field Id */
+            field_id: string;
+            /** Fy */
+            fy: number | null;
+            /** Label */
+            label: string;
+            /** Marks */
+            marks: string[];
+            /** Period End */
+            period_end: string | null;
+            source_kind: components["schemas"]["SourceKind"];
+            /** Source Label */
+            source_label: string;
+            status: components["schemas"]["FactStatus"];
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: unknown;
+        };
         /**
          * ValueState
          * @enum {string}
@@ -20313,6 +20679,17 @@ export interface components {
             total: number;
             /** Votes */
             votes: components["schemas"]["Vote"][];
+        };
+        /** VoteMeetingLine */
+        VoteMeetingLine: {
+            /** Items */
+            items: number;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
         };
         /** VotesBody */
         VotesBody: {
@@ -23202,6 +23579,39 @@ export interface operations {
             };
         };
     };
+    get_company_ledger_api_companies__ref__ledger_get: {
+        parameters: {
+            query?: {
+                tab?: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_company_risk_factors_api_companies__ref__risk_factors_get: {
         parameters: {
             query?: never;
@@ -23282,6 +23692,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransitionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_list_api_company_list_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                country?: string | null;
+                nace?: string | null;
+                portfolio?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyList"];
                 };
             };
             /** @description Validation Error */
