@@ -24,6 +24,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -244,6 +245,43 @@ class CompanyRelation(Base):
     grounded: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     effective_date: Mapped[date] = mapped_column(Date)
     published_at: Mapped[date] = mapped_column(Date)
+
+
+BACKBONE_SCHEMES = ("NACE2.1", "CPA2.1", "HS2022", "CN2026", "EXIOBASE3")
+BACKBONE_LINK_KINDS = ("corresponds", "refines")
+
+
+class BackboneCode(Base):
+    """One official code with its label and place in the hierarchy (spec classification-backbone, slice 1)."""
+
+    __tablename__ = "backbone_codes"
+    __table_args__ = (CheckConstraint(_in("scheme", BACKBONE_SCHEMES), name="ck_backbone_codes_scheme"),)
+
+    scheme: Mapped[str] = mapped_column(Text, primary_key=True)
+    code: Mapped[str] = mapped_column(Text, primary_key=True)
+    label: Mapped[str] = mapped_column(Text)
+    level: Mapped[int] = mapped_column(SmallInteger)
+    parent_code: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+
+
+class BackboneLink(Base):
+    """An official correspondence between two codes of different schemes (`corresponds`) or a CN code and the HS
+    subheading it refines."""
+
+    __tablename__ = "backbone_links"
+    __table_args__ = (
+        ForeignKeyConstraint(["from_scheme", "from_code"], ["backbone_codes.scheme", "backbone_codes.code"]),
+        ForeignKeyConstraint(["to_scheme", "to_code"], ["backbone_codes.scheme", "backbone_codes.code"]),
+        CheckConstraint(_in("kind", BACKBONE_LINK_KINDS), name="ck_backbone_links_kind"),
+    )
+
+    from_scheme: Mapped[str] = mapped_column(Text, primary_key=True)
+    from_code: Mapped[str] = mapped_column(Text, primary_key=True)
+    to_scheme: Mapped[str] = mapped_column(Text, primary_key=True)
+    to_code: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
 
 
 # --- 2.4 sources (declared early: fields and documents point at them) -------
