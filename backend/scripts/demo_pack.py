@@ -223,7 +223,12 @@ def import_pack(settings: Settings, archive: Path) -> int:
         ok = n == expected and n > 0
         failed |= not ok
         print(f"{'ok' if ok else 'FAIL'} {table}: {n} rows (package: {expected})")
-    return 1 if failed else 0
+    built = subprocess.run([sys.executable, "-m", "arp", "extract", "presets", "install-builtins"], capture_output=True, text=True)
+    if built.returncode == 0:
+        print(f"ok builtins: {len(built.stdout.splitlines())} schemas")
+    else:
+        print(f"FAIL builtins: {(built.stderr.strip().splitlines() or ['no output'])[-1]}")
+    return 1 if failed or built.returncode != 0 else 0
 
 
 def main(argv: list[str] | None = None) -> int:
