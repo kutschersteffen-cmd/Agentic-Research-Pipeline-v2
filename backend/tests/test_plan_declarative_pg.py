@@ -101,6 +101,15 @@ def test_an_edit_of_a_plan_never_re_planned_drops_every_call(store):  # AC-17b
     assert store.calls(plan_id) == []
 
 
+def test_an_edit_of_a_re_planned_plan_checks_a_kept_step_that_it_changed(store):
+    plan_id = _failed_chain(store)
+    store.replan(plan_id, plan(step("r", "report_render", source_ids=[ref("u")])))
+    edited = plan(universe(source="elsewhere.csv"), step("r", "report_render", source_ids=[ref("u")]))
+    with pytest.raises(ValueError, match="not saved"):
+        store.update_script(plan_id, edited, check=lambda entries: [f"{e['params']['source']} not saved"
+                                                                    for e in entries if e["kind"] == "universe_build"])
+
+
 def test_an_edit_of_a_re_planned_plan_keeps_the_done_calls_of_its_kept_steps(store):  # AC-17a
     plan_id = _failed_chain(store)
     store.replan(plan_id, plan(step("r", "report_render", source_ids=[ref("u")])))

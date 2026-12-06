@@ -117,13 +117,13 @@ class PlanStore:
         """An edit always returns the plan to draft and clears its approval. Stored calls go, except on a re-planned
         plan the done calls of the steps kept at the newest re-plan; a call whose step changed runs again anyway."""
         plan = self.get(plan_id)
-        kept = plan["previous_scripts"][-1].get("kept", 0) if plan["previous_scripts"] else 0
-        steps = plan_spec.dry_run(script, check, kept)
+        keep = plan["previous_scripts"][-1].get("kept", 0) if plan["previous_scripts"] else 0
+        steps = plan_spec.dry_run(script, check, plan_spec.steps_of(plan["script"])[:keep] if keep else None)
         self._set(plan_id, script=script, dry_run=steps, status="draft", approved_by=None, approved_at=None)
         with Session(self.engine) as s, s.begin():
             s.execute(delete(ResearchPlanCall).where(
                 ResearchPlanCall.plan_id == plan_id,
-                or_(ResearchPlanCall.seq > kept, ResearchPlanCall.status != "done")))
+                or_(ResearchPlanCall.seq > keep, ResearchPlanCall.status != "done")))
 
     def replan(self, plan_id: str, script: str, user: str | None = None, check: StepCheck | None = None) -> None:
         """Replace a failed plan with its done steps (kept as they are) followed by the steps in `script`, the new
@@ -138,7 +138,7 @@ class PlanStore:
         kept = [step for entry, step in zip(plan["dry_run"], plan_spec.steps_of(plan["script"]), strict=True)
                 if entry["seq"] in done]  # done calls are a prefix of the seqs: a plan stops at its first failure
         merged = plan_spec.with_kept(kept, script)
-        steps = plan_spec.dry_run(merged, check, len(kept))
+        steps = plan_spec.dry_run(merged, check, kept)
         with Session(self.engine) as s, s.begin():
             plan = s.get(ResearchPlan, plan_id, with_for_update=True)
             if plan.status != "failed":  # changed while the planner ran

@@ -18,7 +18,7 @@ from arp.orchestration.plan_api import steps as plan_step_models
 
 MAX_STEPS = 20
 RETIRED = "plan uses the retired script format; draft it again"
-_ID = re.compile(r"^[a-z][a-z0-9_]{0,19}$")
+_ID = re.compile(r"[a-z][a-z0-9_]{0,19}")
 _EXPOSURE = {"pure_play", "significant", "minor", "none"}
 _REF_FIELDS = {"run_id", "id"}
 
@@ -60,16 +60,22 @@ def dump(steps: list[dict]) -> str:
     return json.dumps({"steps": steps}, indent=2)
 
 
-def dry_run(text: str, check: StepCheck | None = None, kept: int = 0) -> list[dict]:
+def dry_run(text: str, check: StepCheck | None = None, kept: list[dict] | None = None) -> list[dict]:
     """What the plan will do, without starting anything: one entry per step. Raises ValueError, one line per error.
-    `check` sees every entry after the first `kept`, the done steps of a re-planned plan."""
+    `check` does not see the leading entries whose step equals the same-position step of `kept` (the done steps of a
+    re-planned plan, already checked when they ran)."""
     steps, errors = _parse(text)
     errors = errors or _check_steps(steps)
     if errors:
         raise ValueError("\n".join(errors))
     seqs = {s.id: seq for seq, s in enumerate(steps, 1)}
     entries = [_entry(seq, s, seqs) for seq, s in enumerate(steps, 1)]
-    errors = check(entries[kept:]) if check else []
+    unchanged = 0
+    for step, old in zip(steps, kept or [], strict=False):
+        if step.model_dump() != old:
+            break
+        unchanged += 1
+    errors = check(entries[unchanged:]) if check else []
     if errors:
         raise ValueError("\n".join(errors))
     return entries
@@ -103,7 +109,7 @@ def _check_steps(steps: list[PlanStep]) -> list[str]:
     errors = [f"plan has {len(steps)} steps, max {MAX_STEPS}"] if len(steps) > MAX_STEPS else []
     seen: set[str] = set()
     for i, step in enumerate(steps, 1):
-        if not _ID.match(step.id):
+        if not _ID.fullmatch(step.id):
             errors.append(f"step {i}: bad id {step.id}")
         if step.id in seen:
             errors.append(f"duplicate step id {step.id}")
@@ -175,9 +181,10 @@ def _check_special(step_id: str, field: str, kind: str, obj: dict, whole: bool, 
         if name not in earlier:
             return [f"step {step_id}: unknown ref {ref}"]
         return [] if attr in _REF_FIELDS else [f"step {step_id}: bad ref {ref}"]
-    errors = [] if obj["companies_of"] in earlier else [f"step {step_id}: unknown ref {obj['companies_of']}"]
+    source = obj["companies_of"]
+    errors = [] if isinstance(source, str) and source in earlier else [f"step {step_id}: unknown ref {source}"]
     exposure = obj.get("exposure", [])
-    bad = [exposure] if not isinstance(exposure, list) else [e for e in exposure if e not in _EXPOSURE]
+    bad = [exposure] if not isinstance(exposure, list) else [e for e in exposure if not isinstance(e, str) or e not in _EXPOSURE]
     errors += [f"step {step_id}: bad exposure {e}" for e in bad]
     if not isinstance(obj.get("included", True), bool):
         errors.append(f"step {step_id}: bad included {obj['included']}")

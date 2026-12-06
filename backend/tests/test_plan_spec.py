@@ -83,7 +83,7 @@ def test_every_error_is_reported_in_step_order():
     assert _errors(two_bad) == ["step a: unknown kind nope", "step b: unknown ref zz.run_id"]
 
 
-def test_the_callers_check_sees_the_dry_run_and_skips_kept_steps():
+def test_the_callers_check_sees_the_dry_run_except_unchanged_kept_steps():
     seen: list[list[int]] = []
 
     def check(entries):
@@ -91,8 +91,23 @@ def test_the_callers_check_sees_the_dry_run_and_skips_kept_steps():
         return [f"seen {len(entries)}"]
 
     with pytest.raises(ValueError, match="seen 1"):
-        plan_spec.dry_run(json.dumps(P2), check, kept=1)
-    assert seen == [[2]]
+        plan_spec.dry_run(json.dumps(P2), check, kept=P2["steps"][:1])
+    changed = copy.deepcopy(P2)
+    changed["steps"][0]["args"]["source"] = "other"
+    with pytest.raises(ValueError, match="seen 2"):  # a kept step that was edited is checked again
+        plan_spec.dry_run(json.dumps(changed), check, kept=P2["steps"][:1])
+    assert seen == [[2], [1, 2]]
+
+
+@pytest.mark.parametrize("companies", [{"companies_of": ["u"]}, {"companies_of": "u", "exposure": [["x"]]},
+                                        {"companies_of": "u", "exposure": "pure_play"}])
+def test_a_malformed_companies_of_is_an_error_line_not_a_crash(companies):
+    text = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="s", companies=companies))
+    assert _errors(text)[0].startswith("step e: ")
+
+
+def test_an_id_with_a_trailing_newline_is_refused():
+    assert _errors(plan(universe("u\n"))) == ["step 1: bad id u"]
 
 
 def test_resolve_replaces_refs_and_filters_companies():
