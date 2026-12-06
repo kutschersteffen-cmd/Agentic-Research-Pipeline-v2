@@ -3,6 +3,7 @@ per-company run-result queries that replaced `api/company_results.py`."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from pathlib import Path, PurePath
 from typing import Any
@@ -153,6 +154,10 @@ def _identifiers(session: Session, ids: list[UUID]) -> dict[UUID, list[Identifie
     return out
 
 
+def identifiers_of(session: Session, company_id: UUID) -> list[IdentifierOut]:
+    return _identifiers(session, [company_id])[company_id]
+
+
 def resolve_ref(session: Session, ref: str) -> UUID | None:
     """A company UUID, or `<SCHEME>:<value>` (scheme case-insensitive, value normalised)."""
     ref = ref.strip()
@@ -169,10 +174,15 @@ def resolve_ref(session: Session, ref: str) -> UUID | None:
 _UUID = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
 
+def named_by_people():
+    """Filter for companies whose name is not just a UUID (a key, not a name a person picks)."""
+    return ~m.Company.name.op("~*")(_UUID)
+
+
 def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
     q = q.strip()
     # a record named only by a UUID (a key, not a name) is not one a person picks; it stays readable by id
-    query = select(m.Company).where(~m.Company.name.op("~*")(_UUID)).order_by(m.Company.name).limit(limit)
+    query = select(m.Company).where(named_by_people()).order_by(m.Company.name).limit(limit)
     if q:
         alias = select(m.CompanyIdentifier.company_id).where(
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q)}%")
@@ -211,6 +221,10 @@ def _holders(store, company_id: UUID, identifiers: list[IdentifierOut], today: d
                 out.append(HolderOut(holder_id=holder.holder_id, kind=holder.kind, as_of_date=dates[-1], weight_pct=h.weight_pct))
                 break
     return out
+
+
+def holders_of(session: Session, company_id: UUID, store, today: date) -> list[HolderOut]:
+    return _holders(store, company_id, identifiers_of(session, company_id), today)
 
 
 def _documents(session: Session, company_id: UUID, identifiers: list[IdentifierOut], documents_dir: Path | None) -> int:
@@ -274,7 +288,9 @@ def _primary_citations(session: Session, observation_ids: list[int]) -> dict[int
 def facts(
     session: Session, company_id: UUID, *, as_of: datetime | None = None, kind: m.FieldKind | None = None,
     field_id: str | None = None, period_end: date | None = None, limit: int = 100, offset: int = 0,
+    field_like: Sequence[str] = (),
 ) -> list[CompanyFactRow]:
+    """`field_like`: SQL LIKE patterns (`\\` escapes); a fact matching any of them is kept."""
     f = m.CompanyFact
     where = [f.company_id == company_id]
     if as_of is None:
@@ -283,6 +299,8 @@ def facts(
         where += [f.valid_from <= as_of, or_(f.valid_to.is_(None), f.valid_to > as_of)]
     if field_id:
         where.append(f.field_id == field_id)
+    if field_like:
+        where.append(or_(*(f.field_id.like(p, escape="\\") for p in field_like)))
     if period_end:
         where.append(f.period_end == period_end)
     query = (
