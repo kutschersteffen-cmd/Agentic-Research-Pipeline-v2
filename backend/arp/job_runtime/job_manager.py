@@ -31,9 +31,12 @@ class JobManager:
         model: str | None = None,
         verifier_model: str | None = None,
         companies: list[CompanyRef] | None = None,
+        models: dict[str, str] | None = None,
     ) -> RunManifest:
         if (key := LAUNCH_KEY.get()) is not None:
             params = {**params, "launch_key": key}
+        if models:
+            params = {**params, "models": models}
         manifest = RunManifest(
             run_id=new_id(run_type),
             run_type=run_type,

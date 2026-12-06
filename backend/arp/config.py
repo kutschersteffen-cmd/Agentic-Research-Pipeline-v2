@@ -79,6 +79,12 @@ class Settings(BaseSettings):
         "Adjudicator debate's differing prompts don't fix, because the underlying weights are identical. "
         "Set equal to llm_model to opt back into the old single-model behavior.",
     )
+    adjudicator_model: str | None = Field(
+        default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
+    )
+    vision_model: str | None = Field(
+        default=None, description="Model for the page-image check of a not-grounded value; unset: the verifier's model.",
+    )
     gemini_fallback_model: str = Field(
         default="gemini-3.8-flash",
         description="Gemini model that replaces a Claude model built by build_llm_client when there is no Anthropic key "

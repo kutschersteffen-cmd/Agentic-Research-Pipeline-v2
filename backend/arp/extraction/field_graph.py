@@ -40,6 +40,8 @@ class FieldState(TypedDict):
     documents_by_id: dict[str, SourceDocument]
     llm: LLMClient
     verifier_llm: LLMClient
+    adjudicator_llm: LLMClient
+    vision_llm: LLMClient
     settings: Settings | None
     fuzzy_threshold: float
     schema_version: str
@@ -277,11 +279,10 @@ async def _verify(state: FieldState) -> dict:
 
 
 async def _adjudicate(state: FieldState) -> dict:
-    """E40: a third call, on the verifier client."""
-    # ponytail: the verifier's model decides twice; add a separate adjudicator model setting if it rubber-stamps itself.
+    """E40: a third call, on the verifier client unless the run names an adjudicator model."""
     out, usage = await adjudicate(
         state["company_name"], state["field"], state["evidence"], state["draft"], state["verifier"],
-        state["verifier_llm"],
+        state["adjudicator_llm"],
     )
     return {"adjudicator": out, "usages": state["usages"] + [usage], "adjudicator_usage": usage}
 
@@ -337,7 +338,7 @@ async def _aggregate(state: FieldState) -> dict:
             if ReasonCode.NOT_GROUNDED in f.review_reasons:
                 started = time.perf_counter()
                 f, usage = await check_on_page(
-                    state["company_name"], state["field"], f, passages, state["documents_by_id"], state["verifier_llm"],
+                    state["company_name"], state["field"], f, passages, state["documents_by_id"], state["vision_llm"],
                     on_reading=None if seen is None else lambda r: seen.update(reading=r),
                 )
                 if seen is not None:
@@ -418,6 +419,8 @@ async def extract_one_field(
     documents_by_id: dict[str, SourceDocument],
     llm: LLMClient,
     verifier_llm: LLMClient | None = None,
+    adjudicator_llm: LLMClient | None = None,
+    vision_llm: LLMClient | None = None,
     settings: Settings | None = None,
     fuzzy_threshold: float,
     confidence_review_threshold: float,
@@ -437,7 +440,8 @@ async def extract_one_field(
     `verifier_llm` is a second, deliberately different-model client for the
     verify step -- decorrelates errors an identical extractor/verifier model
     pair would otherwise be prone to repeat. Defaults to `llm` (the old
-    single-model behavior) only for callers that don't supply one.
+    single-model behavior) only for callers that don't supply one. `adjudicator_llm` and `vision_llm` default to the
+    verifier's client.
 
     `settings`, when supplied, additionally gates hybrid (BM25 + local
     multilingual embedding) evidence retrieval via
@@ -465,6 +469,8 @@ async def extract_one_field(
         "documents_by_id": documents_by_id,
         "llm": llm,
         "verifier_llm": verifier_llm or llm,
+        "adjudicator_llm": adjudicator_llm or verifier_llm or llm,
+        "vision_llm": vision_llm or verifier_llm or llm,
         "settings": settings,
         "fuzzy_threshold": fuzzy_threshold,
         "confidence_review_threshold": confidence_review_threshold,
