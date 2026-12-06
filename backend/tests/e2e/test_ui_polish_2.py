@@ -117,7 +117,7 @@ def test_ac4b_tracking(page):
 
 def test_ac4c_kbd_normal(page):
     _open(page, "/#/stewardiq")
-    assert _style(page.locator(".start-topbar kbd").first, "letterSpacing") == "normal"
+    assert _style(page.locator(".app-sidebar kbd").first, "letterSpacing") == "normal"
 
 
 def test_ac5_heading_weights(page):
@@ -144,7 +144,7 @@ def test_ac5b_small_h2_stays_600(page):
 
 def test_ac6_dark_hairline(page):
     _open(page, "/#/argus")
-    assert _style(page.locator(".argus-waiting"), "borderTopColor") == "rgb(36, 52, 70)"  # graphite hairline #243446 (final layouts, 2026-11-30)
+    assert _style(page.locator(".argus-waiting"), "borderTopColor") == "rgb(42, 51, 69)"  # Marine card edge #2A3345 (--arp-cardEdge, spec app-layout-linear)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")
     field.wait_for()
@@ -155,24 +155,15 @@ def test_ac6_dark_hairline(page):
 
 def test_ac7b_button_duration(page):
     _open(page, "/#/stewardiq")
-    assert "0.1s" in _style(page.locator(".start-topbar button").first, "transitionDuration")
+    assert "0.1s" in _style(page.locator(".app-sidebar button").first, "transitionDuration")
 
 
-@pytest.mark.parametrize("scheme", ["dark"])  # the light case went with the light theme (expressive-ui-orb)
-def test_ac9_bar_translucent(page, scheme):
-    _open(page, "/#/stewardiq", scheme=scheme)
-    bar = page.locator(".start-topbar")
-    assert _style(bar, "backdropFilter") == "blur(20px)"
-    # Painted over black the alpha shows: 80% of --bg plus 20% black.
-    got = page.evaluate("""(c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillRect(0,0,1,1);
-        x.fillStyle = c; x.fillRect(0,0,1,1); return [...x.getImageData(0,0,1,1).data].slice(0,3).map(v => v/255); }""", _style(bar, "backgroundColor"))
-    bg = _rgb(page, _probe(page, "--bg", "backgroundColor"))
-    assert all(abs(g - 0.8 * b) <= 0.01 for g, b in zip(got, bg[:3], strict=True)), (got, bg)
+# AC-9 (translucent top bar) is retired: the sidebar is a solid --arp-rail surface (spec app-layout-linear).
 
 
 def test_ac9b_phone_bar_opaque(page):
     _open(page, "/#/stewardiq", 390, 844)
-    bar = page.locator(".start-topbar")
+    bar = page.locator(".app-phonebar")
     assert _style(bar, "backdropFilter") == "none"
     assert _rgb(page, _style(bar, "backgroundColor"))[3] == 1
 
@@ -181,8 +172,8 @@ def test_ac9b_phone_bar_opaque(page):
 def test_ac9c_badge_solid(page, scheme):
     page.route("**/api/waiting", lambda r: r.fulfill(json={"review": 100, "decisions": 20, "ballots": 3, "total": 123}))
     _open(page, "/#/stewardiq", scheme=scheme)
-    badge = page.locator(".start-topbar .nav-count")
-    bg = _style(badge, "backgroundColor")
+    badge = page.locator(".app-sidebar .app-count").first
+    bg = _style(page.locator(".app-sidebar"), "backgroundColor")  # the count is text on the sidebar, no chip of its own
     assert _rgb(page, bg)[3] == 1
     assert _contrast(page, _style(badge, "color"), bg) >= 4.5
 

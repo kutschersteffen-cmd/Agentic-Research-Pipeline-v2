@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
-import { WorkspaceRow } from "../src/components/WorkspaceRow";
 import { RdLabHead } from "../src/components/RdLabHead";
 import { HUBS } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -30,17 +29,6 @@ describe("R&D Lab row and hubs", () => {
   it("AC-7: no Themes hub; the Runs hub is unchanged", () => {
     expect(HUBS.some((h) => h.label === "Themes")).toBe(false);
     expect(HUBS.find((h) => h.label === "Runs")!.tabs.map(([, l]) => l)).toEqual(["Run history", "Agent", "Standing agents"]);
-  });
-});
-
-describe("workspace row", () => {
-  it("Overview is a tab like the others, not the bold workspace name; other workspaces keep their name style", () => {
-    const { container } = render(<WorkspaceRow hash="#/taxonomy" />);
-    expect(container.querySelector(".ws-row-name")).toBeNull();
-    expect(container.querySelector("a[aria-current=page]")!.textContent).toBe("Taxonomies");
-    cleanup();
-    const other = render(<WorkspaceRow hash="#/stewardiq" />);
-    expect(other.container.querySelector(".ws-row-name")).not.toBeNull();
   });
 });
 

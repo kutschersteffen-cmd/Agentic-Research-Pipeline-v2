@@ -1,5 +1,5 @@
-/** The tab row on every Argus page, and which tab a route marks. */
-export const ARGUS_TABS = [
+/** The Argus tabs, and which tab a route marks (the top bar's tab row is gone; the sidebar lists the screens). */
+const ARGUS_TABS = [
   { id: "overview", label: "Overview", href: "#/argus" },
   { id: "new", label: "New extraction", href: "#/argus/new" },
   { id: "desk", label: "Research Desk", href: "#/argus/desk" },

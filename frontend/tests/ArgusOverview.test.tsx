@@ -1,7 +1,7 @@
-// Argus target state, slice 1 (spec argus-target-state): tab row, process cards, runs table columns, needs-you list.
+// Argus target state, slice 1 (spec argus-target-state): process cards, runs table columns, needs-you list.
+// The tab row went with the top bar: the sidebar lists the screens now (AppSidebar.test.tsx).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { WorkspaceRow } from "../src/components/WorkspaceRow";
 import { ArgusStart } from "../src/pages/ArgusStart";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -30,32 +30,6 @@ function stub(chats: unknown[]) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("Argus tab row", () => {
-  it("lists the six tabs in order and marks the one the route names", () => {
-    render(<WorkspaceRow hash="#/argus/ledger/rwe" />);
-    const nav = screen.getByRole("navigation", { name: "Argus" });
-    const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Overview", "#/argus"], ["New extraction", "#/argus/new"], ["Research Desk", "#/argus/desk"],
-      ["Company ledger", "#/argus/ledger"], ["Ratings", "#/argus/ratings"], ["Walkthrough", "#/argusWalkthrough"], ["Extraction settings", "#/argus/settings"],
-    ]);
-    expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Company ledger"]);
-  });
-});
-
-describe("Argus tab row on the Research Desk", () => {
-  it("marks Research Desk when the row is forced onto a desk route", () => {
-    render(<WorkspaceRow argus hash="#/argus/desk/7" />);
-    const links = within(screen.getByRole("navigation", { name: "Argus" })).getAllByRole("link");
-    expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Research Desk"]);
-  });
-
-  it("does not set Overview in bold, so only one tab looks selected", () => {
-    const { container } = render(<WorkspaceRow argus hash="#/argus/desk/7" />);
-    expect(container.querySelector(".ws-row-name")).toBeNull();
-  });
 });
 
 describe("Argus overview", () => {

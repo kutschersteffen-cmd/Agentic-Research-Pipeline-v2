@@ -26,16 +26,22 @@ function vars(body: string): Map<string, string> {
   return m;
 }
 const root = vars(blockAfter(css, css.indexOf(":root {")));
+// A legacy variable now points at a palette token (app-layout-linear, item 1.2): follow `var(--x)` to its value.
+const lookup = (t: Map<string, string>, k: string): string => {
+  let v = t.get(k)!;
+  for (let m = /^var\((--[\w-]+)\)$/.exec(v); m; m = /^var\((--[\w-]+)\)$/.exec(v)) v = t.get(m[1])!;
+  return v;
+};
 
 // expressive-ui-orb, the look recoloured to the Petrol palette (owner, 2026-11-29), then to graphite (owner, 2026-11-30): the token table.
 const BLACK: Record<string, string> = {
-  "--bg": "#090d12", "--panel": "#0c1218", "--panel-2": "#0f151c", "--panel-border": "#243446",
-  "--panel-border-strong": "#3a5068", "--field-border": "#8a9bb0", "--well": "#0f151c",
-  "--text": "#f0f0f0", "--muted": "#c7c7c5", "--accent": "#56aeb1", "--accent-tint": "rgb(86 174 177 / 0.14)",
-  "--sidebar-bg": "#070a0e", "--on-accent": "#000000", "--await": "rgb(236 132 74 / 0.14)",
-  "--await-edge": "#ec844a", "--hi": "#ec844a", "--hi-ink": "#ec844a", "--on-hi": "#000000",
-  "--high": "#83c460", "--low": "#eb4b61", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
-  "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "#7cc5c7",
+  "--bg": "var(--arp-ground)", "--panel": "var(--arp-card)", "--panel-2": "var(--arp-card)", "--panel-border": "var(--arp-cardedge)",
+  "--panel-border-strong": "var(--arp-ghostedge)", "--field-border": "var(--arp-segline)", "--well": "var(--arp-band)",
+  "--text": "var(--arp-ink)", "--muted": "var(--arp-ink2)", "--accent": "var(--arp-teal)", "--accent-tint": "rgb(86 174 177 / 0.14)",
+  "--sidebar-bg": "var(--arp-rail)", "--on-accent": "var(--arp-ground)", "--await": "rgb(236 132 74 / 0.14)",
+  "--await-edge": "var(--arp-amber)", "--hi": "var(--arp-amber)", "--hi-ink": "var(--arp-amber)", "--on-hi": "var(--arp-ground)",
+  "--high": "var(--arp-green)", "--low": "var(--arp-red)", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
+  "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "var(--arp-teal)",
   "--font-pixel": '"geist pixel square", "geist mono", ui-monospace, monospace',
 };
 const eqAll = (got: Map<string, string>, want: Record<string, string>) =>
@@ -75,9 +81,9 @@ const lum = (c: RGB) => {
 };
 const contrast = (a: RGB, b: RGB) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const pairs = (t: Map<string, string>, list: [string, string][], min: number) => {
-  const panel = hex(t.get("--panel")!);
+  const panel = hex(lookup(t, "--panel"));
   for (const [f, g] of list) {
-    const c = contrast(rgb(t.get(f)!, panel), rgb(t.get(g)!, panel));
+    const c = contrast(rgb(lookup(t, f), panel), rgb(lookup(t, g), panel));
     assert.ok(c >= min, `${f} on ${g} = ${c.toFixed(2)} < ${min}`);
   }
 };
@@ -104,7 +110,7 @@ test("ac9_mid_vs_hi_delta", () => {
       Z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
     return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
   };
-  const [a, b] = [lab(hex(root.get("--mid")!)), lab(hex(root.get("--hi")!))];
+  const [a, b] = [lab(hex(lookup(root, "--mid"))), lab(hex(lookup(root, "--hi")))];
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= 10);
 });
 
@@ -173,7 +179,8 @@ const rule = (sel: string) => {
   return bodies.join("\n");
 };
 test("r2_ac1_run_token", () => {
-  assert.equal(root.get("--run"), "#9a85d6");
+  assert.equal(root.get("--run"), "var(--arp-run)");
+  assert.equal(lookup(root, "--run"), "#b3a1ec");
 });
 test("r2_ac2_run_contrast", () => both.forEach((t) => pairs(t, [["--run", "--panel"]], 4.5)));
 test("r2_ac14_hub_card_radius", () => assert.match(rule(".hub-card"), /border-radius:\s*var\(--r-lg\)/));
