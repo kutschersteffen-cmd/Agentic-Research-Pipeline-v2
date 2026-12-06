@@ -144,6 +144,11 @@ def schema_fields_for_activity(schema: DataPointSchema, activity_id: str) -> lis
     return [field for field in schema.fields if field.field_id in identifiers]
 
 
+def activity_field_set(activity: ActivityDefinition, taxonomy_id: str, version: int) -> list[FieldDefinition]:
+    """The 16 fields of one activity in schema order: the four percentage fields, then the 12 evidence fields."""
+    return [*activity_fields(activity, taxonomy_id, version), *(_evidence_field(taxonomy_id, version, activity, k) for k in EVIDENCE_KEYS)]
+
+
 def build_taxonomy_schema(taxonomy: Taxonomy) -> DataPointSchema:
     """Per activity, in activity order: four percentage fields, then the stage evidence fields. Pure: same version, same schema."""
     if taxonomy.status != TaxonomyStatus.RATIFIED:
@@ -153,9 +158,7 @@ def build_taxonomy_schema(taxonomy: Taxonomy) -> DataPointSchema:
         name=f"{taxonomy.name} v{taxonomy.version}",
         description=f"Generated from taxonomy {taxonomy.taxonomy_id} v{taxonomy.version}.",
         fields=[
-            f for a in taxonomy.theme.activities
-            for f in [*activity_fields(a, taxonomy.taxonomy_id, taxonomy.version),
-                      *(_evidence_field(taxonomy.taxonomy_id, taxonomy.version, a, k) for k in EVIDENCE_KEYS)]
+            f for a in taxonomy.theme.activities for f in activity_field_set(a, taxonomy.taxonomy_id, taxonomy.version)
         ] + [k.model_copy(update={"version": taxonomy.version}) for k in taxonomy.theme.kpis],
     )
 

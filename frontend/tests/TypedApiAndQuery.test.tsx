@@ -140,11 +140,11 @@ describe("TanStack Query integration in App", () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(document.querySelector(".nav-count")?.textContent).toBe("3"));
+    await waitFor(() => expect(document.querySelector(".app-count")?.textContent).toBe("3"));
     const before = waitingCalls;
     failWaiting = true;
     window.dispatchEvent(new Event("arp:decided"));
     await waitFor(() => expect(waitingCalls).toBeGreaterThan(before));
-    await waitFor(() => expect(document.querySelector(".nav-count")).toBeNull());
+    await waitFor(() => expect(document.querySelector(".app-count")).toBeNull());
   });
 });

@@ -38,8 +38,9 @@ export const STEPS = ["Companies", "Documents", "Fields and settings", "Extract"
 
 const LABELS: Record<string, string> = { transition_plan: "Transition Plan" };
 
-function label(r: RunManifest): string {
-  if (r.run_type !== "extraction") return LABELS[r.run_type];
+/** A run's name: the schema and version of an extraction, "Transition Plan", else the start of its id. */
+export function label(r: RunManifest): string {
+  if (r.run_type !== "extraction") return LABELS[r.run_type] ?? r.run_id.slice(0, 8);
   const name = typeof r.params?.schema_name === "string" ? r.params.schema_name : "Extraction";
   const version = /:v(\d+)$/.exec(String(r.params?.schema_version ?? ""))?.[1];
   return version ? `${name} v${version}` : name;
