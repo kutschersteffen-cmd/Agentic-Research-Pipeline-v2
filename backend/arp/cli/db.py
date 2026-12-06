@@ -155,6 +155,42 @@ def companies_import_strata(
     typer.echo("\n".join([*report.notes, report.line()]))
 
 
+@companies_app.command("enrich")
+def companies_enrich(
+    sec_submissions: Path | None = typer.Option(None, "--sec-submissions", help="Folder of SEC CIK##########.json files."),
+    gleif_rr: Path | None = typer.Option(None, "--gleif-rr", help="CSV child_lei,parent_lei,relationship_type."),
+    isic5: Path | None = typer.Option(None, "--isic5", help="ISIC Rev 5 structure CSV (isic_rev5_structure.csv)."),
+    strata: Path | None = typer.Option(None, "--strata", help="The extract of strata_extract.py."),
+) -> None:
+    """Adds SIC and ISIC5 codes, GLEIF parents and STRATA supply edges that a stored filing confirms."""
+    import json
+
+    from arp.db import company_enrich as enrich
+    from arp.db.session import transaction
+    from arp.storage.document_store import DocumentContentStore
+
+    settings = get_settings()
+    today = date.today()
+    sic = isic = parents = edges = dropped = 0
+    try:
+        with transaction(require_dsn(settings)) as session:
+            if sec_submissions:
+                sic = enrich.enrich_sic(session, sec_submissions, today)
+            if isic5:
+                isic = enrich.enrich_isic5(session, isic5, today)
+            if gleif_rr:
+                parents = enrich.enrich_parents(session, gleif_rr, today)
+            if strata:
+                store = DocumentContentStore(settings.document_store_dir, dsn=require_dsn(settings))
+                edges, dropped = enrich.enrich_edges(
+                    session, json.loads(strata.read_text(encoding="utf-8")),
+                    lambda key: (found := store.latest(key)) and found[1].full_text)
+    except (OSError, ValueError, KeyError, csv.Error) as exc:
+        typer.echo(f"cannot enrich: {exc!r:.300}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{sic} sic, {isic} isic5, {parents} parents, {edges} edges ({dropped} dropped)")
+
+
 @companies_app.command("show")
 def companies_show(ref: str) -> None:
     """Prints a company's name, current classifications and supply or parent relations. REF: a UUID or SCHEME:value."""
