@@ -55,8 +55,8 @@ def test_step_settings_apply_the_four_new_roles():
 
 def test_unnamed_adjudicator_and_vision_follow_the_verifier():
     s = Settings(llm_verifier_model="ver")
-    assert effective_models(s) | {"gate": "", "summary": ""} == {
-        "extractor": s.llm_model, "verifier": "ver", "adjudicator": "ver", "vision": "ver", "gate": "", "summary": ""}
+    assert effective_models(s) == {"extractor": s.llm_model, "verifier": "ver", "adjudicator": "ver", "vision": "ver",
+                                   "gate": s.evidence_gate_model, "summary": s.tree_summary_model}
     assert effective_models(s.model_copy(update={"adjudicator_model": "opus"}))["adjudicator"] == "opus"
 
 
@@ -64,6 +64,7 @@ def test_input_hash_changes_only_when_a_role_model_is_named():
     base = Settings()
     assert input_settings(base) == input_settings(base.model_copy(update={"vision_model": "v"}))  # vision check is off
     assert input_settings(base) != input_settings(base.model_copy(update={"adjudicator_model": "opus"}))
+    assert input_settings(base) == input_settings(base.model_copy(update={"adjudicator_model": base.llm_verifier_model}))  # as a resume restates it
 
 
 def test_manifest_models_put_a_resume_on_the_same_models():

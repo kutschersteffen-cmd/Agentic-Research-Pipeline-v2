@@ -28,13 +28,11 @@ _ROLES = {
     "gate": ("find", "A field and its retrieved passages.", [], "Only runs when the evidence gate is on."),
     "summary": ("read", "A section of a document's text.", [], "Summaries for the document tree."),
 }
-_FALLS_BACK_TO_VERIFIER = {"adjudicator", "vision"}
 
 
 def effective_models(settings: Settings) -> dict[str, str]:
     """The model each role uses under `settings`."""
-    return {role: getattr(settings, setting) or (settings.llm_verifier_model if role in _FALLS_BACK_TO_VERIFIER else "")
-            for role, setting in ROLE_SETTING.items()}
+    return {role: getattr(settings, setting) or settings.llm_verifier_model for role, setting in ROLE_SETTING.items()}
 
 
 def model_roles(settings: Settings) -> list[ModelRole]:

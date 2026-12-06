@@ -116,8 +116,10 @@ def input_settings(settings: Settings) -> dict:
     return {
         "llm_model": settings.llm_model,
         "llm_verifier_model": settings.llm_verifier_model,
-        **({"adjudicator_model": settings.adjudicator_model} if settings.adjudicator_model else {}),
-        **({"vision_model": settings.vision_model} if settings.vision_fallback_enabled and settings.vision_model else {}),
+        # only when they differ from the verifier's model, which they follow by default: a resume restates them
+        **({"adjudicator_model": settings.adjudicator_model} if settings.adjudicator_model not in (None, settings.llm_verifier_model) else {}),
+        **({"vision_model": settings.vision_model}
+           if settings.vision_fallback_enabled and settings.vision_model not in (None, settings.llm_verifier_model) else {}),
         "grounding_fuzzy_threshold": settings.grounding_fuzzy_threshold,
         "confidence_review_threshold": settings.confidence_review_threshold,
         "hybrid_retrieval_enabled": settings.hybrid_retrieval_enabled,
@@ -399,7 +401,10 @@ def _route_and_derive(
 
 def _role_client(model: str | None, settings: Settings, fallback: LLMClient | None) -> LLMClient | None:
     """A client on `model` for a role that names its own; else `fallback`."""
-    return build_llm_client(settings, model=model, verifier=True) if model else fallback
+    if not model:
+        return fallback
+    return build_llm_client(settings, model=model, verifier=True,
+                            cache_refresh=settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
 
 
 async def _extract_company(
