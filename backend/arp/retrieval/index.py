@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from uuid import UUID
 
@@ -22,7 +24,7 @@ from sqlalchemy.orm import Session
 from arp.config import Settings
 from arp.db.companies import lookup
 from arp.db.models import Document, IdScheme
-from arp.db.postgres_models import DocumentChunkModel, DocumentSectionModel, SectionHitModel
+from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
 from arp.retrieval import embeddings
 from arp.retrieval.sections import CHUNKER_VERSION, Chunk, Section, chunks_of, embedded_string, sections_of
@@ -61,11 +63,20 @@ def index_documents(documents: list[SourceDocument], settings: Settings, *, embe
     for doc in documents:
         if not doc.full_text.strip():
             counts.unreadable += 1
-        elif _is_indexed(dsn, doc):
-            counts.unchanged += 1
-        else:
-            counts.add(_index_one(dsn, doc, embed))
+            continue
+        with _doc_lock(doc.doc_id):  # a run's fields ask for the same documents at once: the first indexes, the rest wait
+            if _is_indexed(dsn, doc):
+                if embed:
+                    _embed_missing(dsn, doc)  # indexed earlier with --no-embed
+                counts.unchanged += 1
+            else:
+                counts.add(_index_one(dsn, doc, embed))
     return counts
+
+
+@cache
+def _doc_lock(doc_id: str) -> threading.Lock:
+    return threading.Lock()
 
 
 def _identity(doc: SourceDocument) -> tuple[str, str]:
@@ -104,6 +115,21 @@ def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
         PgVectorEmbeddingsStore(dsn).store_embeddings(
             {_chunk_id(doc.doc_id, version, c): v for c, v in zip(chunks, vectors, strict=True)}, EMBED_MODEL)
     return IndexCounts(documents=1, sections=new_sections, chunks=new_chunks)
+
+
+def _embed_missing(dsn: str, doc: SourceDocument) -> None:
+    """Stores the vectors of the document's chunks that have none: a `lean` search ranks by vector too."""
+    _, version = _identity(doc)
+    c, s, e = DocumentChunkModel, DocumentSectionModel, ChunkEmbeddingModel
+    stmt = (select(c.chunk_id, s.heading_path, c.text).join(s, s.section_id == c.section_id)
+            .outerjoin(e, (e.chunk_id == c.chunk_id) & (e.embed_model == EMBED_MODEL))
+            .where(c.doc_id == doc.doc_id, c.parser_version == version, c.chunker_version == CHUNKER_VERSION, e.chunk_id.is_(None)))
+    with transaction(dsn) as session:
+        missing = session.execute(stmt).all()
+    if missing:
+        texts = [embedded_string(path, text) for _, path, text in missing]
+        vectors = [v for i in range(0, len(texts), _EMBED_BATCH) for v in embeddings.embed_texts(texts[i:i + _EMBED_BATCH])]
+        PgVectorEmbeddingsStore(dsn).store_embeddings({cid: v for (cid, _, _), v in zip(missing, vectors, strict=True)}, EMBED_MODEL)
 
 
 def _section_id(content_key: str, parser_version: str, ordinal: int) -> str:

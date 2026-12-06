@@ -13,6 +13,7 @@ from arp.schemas.common import Citation, RunManifest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
 from tests.postgres_helpers import edit_results, pg_dsn
+from tests.schedule_store import FakeScheduleStore
 
 pytestmark = pytest.mark.usefixtures("pg")
 
@@ -246,7 +247,8 @@ def test_daily_job_records_parser_version(world, tmp_path, monkeypatch):
              "document_store_dir": tmp_path / "docs"}
     new_parser("Preface.\n" + OLD_TEXT)
     sched = PublishingScheduler(settings.model_copy(update=paths),
-                                PortfolioStore(tmp_path / "pf"), run_store)
+                                PortfolioStore(tmp_path / "pf"), run_store,
+                                config_store=FakeScheduleStore())
     config = PublishingScheduleConfig(enabled=True)
     asyncio.run(sched._run(config))
     assert config.last_results["parser_reground"]["status"] == "ok"

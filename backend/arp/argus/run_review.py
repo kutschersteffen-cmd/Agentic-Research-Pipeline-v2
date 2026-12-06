@@ -19,6 +19,7 @@ from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.core.auth import Principal
+from arp.db.session import require_dsn
 from arp.extraction.steps import StepSettings
 from arp.review.context import build_context
 from arp.review.items import list_open_items
@@ -170,7 +171,7 @@ def start_review(run_store: RunStore, run_id: str, settings: Settings) -> None:
 
 
 def _from_flow(settings: Settings, run_id: str) -> bool:
-    return any(f.run_id == run_id for f in FlowStore(settings.runs_dir / "_flows").list())
+    return any(f.run_id == run_id for f in FlowStore(require_dsn(settings), settings.runs_dir / "_flows").list())
 
 
 def review_after_run(run_store: RunStore, run_id: str, settings: Settings) -> None:
