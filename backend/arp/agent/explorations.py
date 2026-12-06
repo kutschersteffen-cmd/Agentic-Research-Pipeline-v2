@@ -28,7 +28,7 @@ from arp.db.agent_models import AgentExploration
 from arp.db.plan_models import AgentAsk
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic import openapi_sdk
-from arp.platform.semantic.metrics import BUILTIN_METRICS
+from arp.platform.semantic.metrics import BUILTIN_METRICS, MetricDef
 from arp.platform.semantic.ontology import compact_skeleton
 
 
@@ -126,7 +126,7 @@ class PythonExplorationCode(BaseModel):
     code: str = Field(description="A Python script that assigns the answer to RESULT.")
 
 
-def _metric_line(m) -> str:
+def _metric_line(m: MetricDef) -> str:
     unit = f" ({m.unit})" if m.unit else ""
     return f"- {m.field_id}: {m.name}{unit}, aggregation {m.aggregation_policy.value}"
 
@@ -224,12 +224,13 @@ async def run_question(settings: Settings, question: str, principal: Principal, 
     """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox; a run that
     failed gets the model's rewrite with its error, at most twice (spec code-mode-eval D5):
     (code, model, cost, run) of the last run, `run` as `sandbox.execute` returns it, cost of every model call."""
+    attempts = 1
     code, model, cost = await write_code(settings, question, llm=llm)
-    calls = 1
     error = _parse_error(await sandbox.check(code, settings))
     if error:
-        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), attempt=2)
-        calls, cost = 2, cost + retry_cost
+        attempts = 2
+        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), attempt=attempts)
+        cost += retry_cost
         error = _parse_error(await sandbox.check(code, settings))
     if error:
         return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": [], "warnings": []}
@@ -239,10 +240,10 @@ async def run_question(settings: Settings, question: str, principal: Principal, 
             break
         try:
             new_code, new_model, new_cost = await write_code(settings, question, llm=llm, failed=(code, run["error"]),
-                                                             attempt=calls + 1)
+                                                             attempt=attempts + 1)
         except Exception:  # noqa: BLE001 - a rewrite that cannot be had keeps the failed run
             break
-        calls, cost = calls + 1, cost + new_cost
+        attempts, cost = attempts + 1, cost + new_cost
         if _parse_error(await sandbox.check(new_code, settings)):
             break
         code, model = new_code, new_model
