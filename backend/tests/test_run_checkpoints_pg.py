@@ -172,7 +172,7 @@ def _held(run_store, run_id):
 
 
 async def test_a_checkpoint_of_changed_input_is_not_restored(monkeypatch):
-    kept, stale, empty = (FieldDefinition(name=n, description=n, data_type=FieldDataType.NUMBER) for n in "kse")
+    kept, stale, empty = (FieldDefinition(name=n, description=n, data_type=FieldDataType.NUMBER, extraction_instructions=n) for n in "kse")
     def row(field, input_hash):
         return no_evidence_field(field)[0].model_copy(update={"input_hash": input_hash}).model_dump(mode="json")
 
