@@ -15,6 +15,7 @@ from arp.review import analytics as A
 from arp.review.analytics import ReasonTotal, ReviewAnalyticsScheduler, monthly_totals, write_month
 from arp.schemas.common import RunManifest
 from arp.storage.run_store import RunStore
+from tests.schedule_store import FakeScheduleStore
 
 
 def _field(fid, period, model, doc_type):
@@ -74,13 +75,13 @@ def test_write_month_file(rs, tmp_path):
 
 def test_scheduler_off_by_default(tmp_path, pg):
     s = Settings(anthropic_api_key="x", review_analytics_state_dir=tmp_path / "st", review_analytics_dir=tmp_path / "an")
-    sched = ReviewAnalyticsScheduler(s, RunStore(pg, tmp_path / "runs"))
+    sched = ReviewAnalyticsScheduler(s, RunStore(pg, tmp_path / "runs"), config_store=FakeScheduleStore())
     assert sched.load_config().enabled is False and not sched._ready(sched.load_config())
 
 
 def test_scheduler_writes_previous_month_once(rs, tmp_path, monkeypatch):
     s = Settings(anthropic_api_key="x", review_analytics_state_dir=tmp_path / "st", review_analytics_dir=tmp_path / "an")
-    sched = ReviewAnalyticsScheduler(s, rs)
+    sched = ReviewAnalyticsScheduler(s, rs, config_store=FakeScheduleStore())
     config = sched.load_config()
     config.enabled = True
     days = iter([date(2026, 9, 30), date(2026, 10, 1), date(2026, 10, 2), date(2026, 10, 31), date(2026, 11, 1)])

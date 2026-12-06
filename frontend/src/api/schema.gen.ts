@@ -3815,6 +3815,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ratings/by-company/{issuer_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** By Company */
+        get: operations["by_company_api_ratings_by_company__issuer_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ratings/fields": {
         parameters: {
             query?: never;
@@ -3900,6 +3917,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ratings/{rating_id}/versions/{version}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diff */
+        get: operations["diff_api_ratings__rating_id__versions__version__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Override */
+        post: operations["propose_override_api_ratings__rating_id__versions__version__overrides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Override */
+        delete: operations["remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Override */
+        post: operations["approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ratings/{rating_id}/versions/{version}/ratify": {
         parameters: {
             query?: never;
@@ -3945,6 +4030,23 @@ export interface paths {
         get: operations["results_csv_api_ratings__rating_id__versions__version__results_csv_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ratings/{rating_id}/versions/{version}/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What If */
+        post: operations["what_if_api_ratings__rating_id__versions__version__what_if_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6996,6 +7098,23 @@ export interface paths {
         put?: never;
         /** Review */
         post: operations["review_api_theme_graph__taxonomy_id___version__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-graph/{taxonomy_id}/{version}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace */
+        get: operations["trace_api_theme_graph__taxonomy_id___version__trace_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18973,6 +19092,90 @@ export interface components {
             /** Score */
             score: number;
         };
+        /**
+         * TraceNode
+         * @description A node of a trace: `step` is negative upstream of the focus, positive downstream, 0 the focus.
+         */
+        TraceNode: {
+            /** Abbreviations */
+            abbreviations: string[];
+            /** Activity Id */
+            activity_id: string | null;
+            /** Definition */
+            definition: string;
+            /** Distance */
+            distance: number | null;
+            /** Effective From */
+            effective_from: string | null;
+            /** Effective To */
+            effective_to: string | null;
+            /** External Ids */
+            external_ids: components["schemas"]["ExternalId"][];
+            /** Industry Codes */
+            industry_codes: components["schemas"]["IndustryCode"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Theme" | "SubTheme" | "BusinessActivity" | "ProductTechnology" | "InputMaterial" | "Application";
+            /** Methodology Version */
+            methodology_version: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Path To Theme */
+            path_to_theme: string[];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            proposer: components["schemas"]["Proposer"];
+            /** Review Reason */
+            review_reason: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "rejected";
+            /** Step */
+            step: number;
+            /** Synonyms */
+            synonyms: string[];
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * TraceResponse
+         * @description `more` maps `str(step)` to how many nodes of that step the 50-per-step cap left out.
+         */
+        TraceResponse: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /** Focus */
+            focus: string;
+            /** More */
+            more: {
+                [key: string]: number;
+            };
+            /** Nodes */
+            nodes: components["schemas"]["TraceNode"][];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Status */
+            taxonomy_status: string;
+            /** Version */
+            version: number;
+        };
         /** TransitionOut */
         TransitionOut: {
             /**
@@ -27476,6 +27679,39 @@ export interface operations {
             };
         };
     };
+    by_company_api_ratings_by_company__issuer_ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issuer_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_fields_api_ratings_fields_get: {
         parameters: {
             query?: never;
@@ -27647,6 +27883,148 @@ export interface operations {
             };
         };
     };
+    diff_api_ratings__rating_id__versions__version__diff_get: {
+        parameters: {
+            query: {
+                against: number;
+            };
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_override_api_ratings__rating_id__versions__version__overrides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+                issuer_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+                issuer_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ratify_api_ratings__rating_id__versions__version__ratify_post: {
         parameters: {
             query?: never;
@@ -27734,6 +28112,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    what_if_api_ratings__rating_id__versions__version__what_if_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -33432,6 +33850,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphNode"] | components["schemas"]["GraphEdge"] | components["schemas"]["GraphEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trace_api_theme_graph__taxonomy_id___version__trace_get: {
+        parameters: {
+            query: {
+                node: string;
+                direction?: "up" | "down" | "both";
+                depth?: number;
+                include_proposed?: boolean;
+            };
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceResponse"];
                 };
             };
             /** @description Validation Error */

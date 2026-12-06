@@ -4,12 +4,15 @@ also needs role `approver`; errors are `ThemeGraphError`s."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_taxonomy_store
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
+    Direction,
     EdgeIn,
     EntryIn,
     Graph,
@@ -21,6 +24,7 @@ from arp.domains.rd_lab.public import (
     QueueItem,
     ReviewIn,
     TaxonomyStore,
+    TraceResponse,
 )
 from arp.schemas.taxonomy import Taxonomy
 
@@ -39,6 +43,17 @@ def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depen
 @router.get("", response_model=Graph)
 def read(taxonomy: Taxonomy = Depends(taxonomy_version)) -> Graph:
     return rd_lab.read_graph(taxonomy)
+
+
+@router.get("/trace", response_model=TraceResponse)
+def trace(
+    node: str,
+    direction: Direction = "both",
+    depth: int = Query(2, ge=1, le=3),
+    include_proposed: bool = True,
+    taxonomy: Taxonomy = Depends(taxonomy_version),
+) -> TraceResponse:
+    return rd_lab.trace_graph(rd_lab.read_graph(taxonomy), node, direction, depth, include_proposed, datetime.now(UTC).date())
 
 
 @router.post("/nodes", status_code=201, response_model=GraphNode)

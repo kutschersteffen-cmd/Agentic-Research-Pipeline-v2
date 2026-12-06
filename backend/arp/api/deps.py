@@ -60,7 +60,7 @@ from arp.storage.factories import (  # noqa: E402, F401
 
 
 def get_flow_store(settings: Settings = Depends(settings_dep)) -> FlowStore:
-    return FlowStore(settings.runs_dir / "_flows")
+    return FlowStore(require_dsn(settings), settings.runs_dir / "_flows")
 
 
 def get_identifier_map(settings: Settings = Depends(settings_dep)) -> IdentifierMapStore:

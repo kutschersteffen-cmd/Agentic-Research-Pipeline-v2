@@ -7,7 +7,7 @@ from arp.config import Settings
 from arp.discovery.site_finder import WebSearchClient
 from arp.job_runtime.batch_runner import run_batch, run_sinks
 from arp.job_runtime.job_manager import JobManager
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.platform.llm.base import LLMClient
 from arp.research.taxonomy_sources.authority import build_theme_from_authority_sources
 from arp.research.taxonomy_sources.compare import merge_taxonomies
@@ -181,7 +181,7 @@ async def run_taxonomy_research(
 
 class TaxonomyResearcherScheduler(IntervalScheduler):
     """Scheduled taxonomy research; config in
-    `<taxonomy_researcher_state_dir>/schedule.json`. Manual trigger and
+    the `schedules` store. Manual trigger and
     scheduled firing share the same run_taxonomy_research entry point.
     """
 
@@ -190,9 +190,9 @@ class TaxonomyResearcherScheduler(IntervalScheduler):
 
     def __init__(
         self, settings: Settings, run_store: RunStore, taxonomy_store: TaxonomyStore,
-        llm_factory: Callable[[], LLMClient], search_client: WebSearchClient,
+        llm_factory: Callable[[], LLMClient], search_client: WebSearchClient, *, config_store: ConfigStore,
     ) -> None:
-        super().__init__(settings.taxonomy_researcher_state_dir)
+        super().__init__(settings.taxonomy_researcher_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.run_store = run_store
         self.taxonomy_store = taxonomy_store

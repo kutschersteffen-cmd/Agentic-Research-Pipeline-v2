@@ -28097,6 +28097,269 @@
     "title": "TopRow",
     "type": "object"
    },
+   "TraceNode": {
+    "description": "A node of a trace: `step` is negative upstream of the focus, positive downstream, 0 the focus.",
+    "properties": {
+     "abbreviations": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Abbreviations",
+      "type": "array"
+     },
+     "activity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity Id"
+     },
+     "definition": {
+      "title": "Definition",
+      "type": "string"
+     },
+     "distance": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "external_ids": {
+      "items": {
+       "$ref": "#/components/schemas/ExternalId"
+      },
+      "title": "External Ids",
+      "type": "array"
+     },
+     "industry_codes": {
+      "items": {
+       "$ref": "#/components/schemas/IndustryCode"
+      },
+      "title": "Industry Codes",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "Theme",
+       "SubTheme",
+       "BusinessActivity",
+       "ProductTechnology",
+       "InputMaterial",
+       "Application"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "methodology_version": {
+      "title": "Methodology Version",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "path_to_theme": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Path To Theme",
+      "type": "array"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposer": {
+      "$ref": "#/components/schemas/Proposer"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Synonyms",
+      "type": "array"
+     },
+     "translations": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Translations",
+      "type": "object"
+     }
+    },
+    "required": [
+     "sources",
+     "status",
+     "proposer",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason",
+     "methodology_version",
+     "effective_from",
+     "effective_to",
+     "node_id",
+     "kind",
+     "name",
+     "definition",
+     "synonyms",
+     "abbreviations",
+     "translations",
+     "industry_codes",
+     "external_ids",
+     "activity_id",
+     "distance",
+     "path_to_theme",
+     "step"
+    ],
+    "title": "TraceNode",
+    "type": "object"
+   },
+   "TraceResponse": {
+    "description": "`more` maps `str(step)` to how many nodes of that step the 50-per-step cap left out.",
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "focus": {
+      "title": "Focus",
+      "type": "string"
+     },
+     "more": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "More",
+      "type": "object"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/TraceNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_status": {
+      "title": "Taxonomy Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "version",
+     "taxonomy_status",
+     "focus",
+     "nodes",
+     "edges",
+     "more"
+    ],
+    "title": "TraceResponse",
+    "type": "object"
+   },
    "TransitionOut": {
     "properties": {
      "actions": {
@@ -42578,6 +42841,53 @@
     ]
    }
   },
+  "/api/ratings/by-company/{issuer_ref}": {
+   "get": {
+    "operationId": "by_company_api_ratings_by_company__issuer_ref__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response By Company Api Ratings By Company  Issuer Ref  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "By Company",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
   "/api/ratings/fields": {
    "get": {
     "operationId": "list_fields_api_ratings_fields_get",
@@ -42820,6 +43130,248 @@
     ]
    }
   },
+  "/api/ratings/{rating_id}/versions/{version}/diff": {
+   "get": {
+    "operationId": "diff_api_ratings__rating_id__versions__version__diff_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "against",
+      "required": true,
+      "schema": {
+       "title": "Against",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Diff Api Ratings  Rating Id  Versions  Version  Diff Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Diff",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides": {
+   "post": {
+    "operationId": "propose_override_api_ratings__rating_id__versions__version__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Override Api Ratings  Rating Id  Versions  Version  Overrides Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}": {
+   "delete": {
+    "operationId": "remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}/approve": {
+   "post": {
+    "operationId": "approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Approve Override Api Ratings  Rating Id  Versions  Version  Overrides  Issuer Ref  Approve Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
   "/api/ratings/{rating_id}/versions/{version}/ratify": {
    "post": {
     "operationId": "ratify_api_ratings__rating_id__versions__version__ratify_post",
@@ -42970,6 +43522,71 @@
      }
     },
     "summary": "Results Csv",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/what-if": {
+   "post": {
+    "operationId": "what_if_api_ratings__rating_id__versions__version__what_if_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response What If Api Ratings  Rating Id  Versions  Version  What If Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "What If",
     "tags": [
      "ratings"
     ]
@@ -50978,6 +51595,103 @@
      }
     },
     "summary": "Review",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/trace": {
+   "get": {
+    "operationId": "trace_api_theme_graph__taxonomy_id___version__trace_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "node",
+      "required": true,
+      "schema": {
+       "title": "Node",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "direction",
+      "required": false,
+      "schema": {
+       "default": "both",
+       "enum": [
+        "up",
+        "down",
+        "both"
+       ],
+       "title": "Direction",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "depth",
+      "required": false,
+      "schema": {
+       "default": 2,
+       "maximum": 3,
+       "minimum": 1,
+       "title": "Depth",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "include_proposed",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Include Proposed",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TraceResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Trace",
     "tags": [
      "theme-graph"
     ]

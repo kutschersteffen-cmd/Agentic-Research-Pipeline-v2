@@ -1,0 +1,74 @@
+[
+ {
+  "source_ticker": "AMD",
+  "target_ticker": "INTC",
+  "relation": "CUSTOMER_LINK",
+  "reason": "competitor pricing text"
+ },
+ {
+  "source_ticker": "LRCX",
+  "target_ticker": "INTC",
+  "relation": "CUSTOMER_LINK",
+  "reason": "executive biography"
+ },
+ {
+  "source_ticker": "SHEL",
+  "target_ticker": "SIE.DE",
+  "relation": "CUSTOMER_LINK",
+  "reason": "remuneration peer group"
+ },
+ {
+  "source_ticker": "META",
+  "target_ticker": "GOOGL",
+  "relation": "CUSTOMER_LINK",
+  "reason": "OS/browser provider limiting ad tracking"
+ },
+ {
+  "source_ticker": "ASML",
+  "target_ticker": "ON",
+  "relation": "CUSTOMER_LINK",
+  "reason": "general text on suppliers and customers"
+ },
+ {
+  "source_ticker": "TSM",
+  "target_ticker": "ON",
+  "relation": "CUSTOMER_LINK",
+  "reason": "export-restriction risk text"
+ },
+ {
+  "source_ticker": "ON",
+  "target_ticker": "SAMSUNG",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "competitor list"
+ },
+ {
+  "source_ticker": "ASML",
+  "target_ticker": "AMAT",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "glossary entry"
+ },
+ {
+  "source_ticker": "AMAT",
+  "target_ticker": "KLAC",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "executive biography"
+ },
+ {
+  "source_ticker": "KLAC",
+  "target_ticker": "ON",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "general industry text"
+ },
+ {
+  "source_ticker": "LRCX",
+  "target_ticker": "ON",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "general industry text"
+ },
+ {
+  "source_ticker": "SONY",
+  "target_ticker": "SAMSUNG",
+  "relation": "SUPPLIER_FOUNDRY",
+  "reason": "former joint venture, not supply"
+ }
+]

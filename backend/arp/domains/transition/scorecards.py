@@ -3,6 +3,7 @@ up: the transition router does, and ratings (ratings.py) keep their rows here un
 
 from __future__ import annotations
 
+import copy
 import uuid
 from typing import Any
 
@@ -48,8 +49,20 @@ def _columns(definition: ScorecardDefinition) -> dict:
 
 
 def _definition(row: ScorecardModel) -> dict:
+    gates = row.conditional_functions_jsonb or {}
+    if gates.get("format") == 2:  # a rating of format 2 (spec rating-builder-2): the columns hold pillars and rules
+        return {"pillars": row.groups_jsonb, "rules": gates["rules"], "rating_scale": row.rating_scale_jsonb,
+                "provisional_below": gates["provisional_below"]}
     groups = [{**g, "indicators": row.indicator_rules_jsonb.get(g["id"], [])} for g in row.groups_jsonb]
     return {"groups": groups, "rating_scale": row.rating_scale_jsonb, "gates": row.conditional_functions_jsonb}
+
+
+def _copy_of(row: ScorecardModel) -> dict:
+    """The row's definition columns, for the next version."""
+    if (row.conditional_functions_jsonb or {}).get("format") == 2:
+        return {c: copy.deepcopy(getattr(row, c)) for c in ("groups_jsonb", "indicator_rules_jsonb",
+                                                            "conditional_functions_jsonb", "rating_scale_jsonb")}
+    return _columns(ScorecardDefinition.model_validate(_definition(row)))
 
 
 def _version(row: ScorecardModel) -> dict:
@@ -72,11 +85,12 @@ def _summary(rows: list[ScorecardModel]) -> dict:
             "version": latest.version, "status": latest.status, "versions": [_version(r) for r in rows]}
 
 
-def create_scorecard(project_id: str, body: dict, by: str, id_prefix: str = "sc") -> dict:
-    definition = parse_definition(_definition_of(body), for_save=True)
+def create_scorecard(project_id: str, body: dict, by: str, id_prefix: str = "sc", columns: dict | None = None) -> dict:
+    """`columns` are the row's columns of an already validated definition (ratings of format 2); else `body` holds it."""
+    columns = columns or _columns(parse_definition(_definition_of(body), for_save=True))
     with tx() as session:
         row = ScorecardModel(scorecard_id=f"{id_prefix}_{uuid.uuid4().hex[:12]}", version=1, project_id=project_id,
-                             name=body.get("name") or "Scorecard", status="draft", created_by=by, **_columns(definition))
+                             name=body.get("name") or "Scorecard", status="draft", created_by=by, **columns)
         session.add(row)
         session.flush()
         return _summary([row])
@@ -97,13 +111,14 @@ def get_scorecard(project_id: str, scorecard_id: str) -> dict:
         return _summary(_rows(session, project_id, scorecard_id))
 
 
-def new_version(project_id: str, scorecard_id: str, body: dict | None, by: str) -> dict:
-    """A new draft `v + 1`: the body's definition, else a copy of the latest version."""
-    definition = parse_definition(_definition_of(body), for_save=True) if body else None
+def new_version(project_id: str, scorecard_id: str, body: dict | None, by: str, columns: dict | None = None) -> dict:
+    """A new draft `v + 1`: the body's definition (or `columns`, see create_scorecard), else a copy of the latest."""
+    if columns is None and body:
+        columns = _columns(parse_definition(_definition_of(body), for_save=True))
     with tx() as session:
         rows = _rows(session, project_id, scorecard_id)
         latest = rows[-1]
-        columns = _columns(definition) if definition else _columns(ScorecardDefinition.model_validate(_definition(latest)))
+        columns = columns or _copy_of(latest)
         row = ScorecardModel(scorecard_id=scorecard_id, version=latest.version + 1, project_id=project_id,
                              name=(body or {}).get("name") or latest.name, status="draft", created_by=by, **columns)
         session.add(row)
@@ -120,11 +135,12 @@ def _one(session, project_id: str, scorecard_id: str, version: int) -> Scorecard
     return row
 
 
-def update_version(project_id: str, scorecard_id: str, version: int, body: dict, by: str) -> dict:
+def update_version(project_id: str, scorecard_id: str, version: int, body: dict, by: str,
+                   columns: dict | None = None) -> dict:
     with tx() as session:
         row = _one(session, project_id, scorecard_id, version)
-        definition = parse_definition(_definition_of(body), for_save=True)
-        for column, value in _columns(definition).items():
+        columns = columns or _columns(parse_definition(_definition_of(body), for_save=True))
+        for column, value in columns.items():
             setattr(row, column, value)
         row.name = body.get("name") or row.name
         return _version(row)
