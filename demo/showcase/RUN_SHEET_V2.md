@@ -23,7 +23,12 @@ Docling read the prepared reports with its fast table mode; the bank uses the de
        python scripts/demo_pack.py import <path>/arpv2-demo-pack.tar.gz
 
    Every line must read `ok`. It restores the database, puts the runs, reports and parsed text under the
-   folders your settings name, and migrates to the current revision. Then `scripts/launch_jupyter.sh down`
+   folders your settings name, and migrates to the current revision. Then fill the company ledger (about 90 s,
+   ends with `1200 companies (...)`):
+
+       python -m arp db companies import-strata --dataset <path>/arp-demo-data/company-data/strata-msci-world.json
+
+   Then `scripts/launch_jupyter.sh down`
    and `up` again so the API reads the restored data.
 3. Sign in with the first token. Open each scene's page once (below), so nothing is cold in the show.
 
