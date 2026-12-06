@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Skills
+         * @description The skills a turn may pick, sorted by id.
+         */
+        get: operations["list_skills_api_agent_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns": {
         parameters: {
             query?: never;
@@ -8730,6 +8750,8 @@ export interface components {
              * @enum {string}
              */
             route: "read" | "code" | "documents" | "plan" | "edit";
+            /** Skill */
+            skill?: string | null;
             /** Standalone Question */
             standalone_question: string;
             /**
@@ -8747,6 +8769,8 @@ export interface components {
             context: components["schemas"]["TurnContext"];
             /** Question */
             question: string;
+            /** Skill */
+            skill?: string | null;
             /** Thread Id */
             thread_id?: string | null;
             /**
@@ -17480,6 +17504,17 @@ export interface components {
             /** Unclustered Share */
             unclustered_share?: number | null;
         };
+        /** SkillOut */
+        SkillOut: {
+            /** Capabilities */
+            capabilities: string[];
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Routes */
+            routes: string[];
+        };
         /** SkippedUpload */
         SkippedUpload: {
             /** Company Id */
@@ -20246,6 +20281,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_skills_api_agent_skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillOut"][];
                 };
             };
         };

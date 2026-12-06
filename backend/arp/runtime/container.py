@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import ModuleType
 
+from arp.agent.skills import load_skills, set_skills
 from arp.domains import DOMAINS
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
@@ -58,4 +59,5 @@ def wire() -> None:
     )
     if not _capabilities_registered:
         register_capabilities(*PLATFORM_CAPABILITIES)
+        set_skills(load_skills())
         _capabilities_registered = True
