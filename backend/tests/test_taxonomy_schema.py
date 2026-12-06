@@ -341,3 +341,10 @@ def test_registered_schema_unchanged_until_regenerated(api):
     assert got["version"] == old.version and len(got["fields"]) == 8
     regenerated = client.post(f"/api/taxonomies/{tid}/versions/1/schema").json()
     assert len(regenerated["fields"]) == 32 and regenerated["version"] == old.version + 1
+
+
+def test_funnel_query_of_an_unedited_schema_equals_the_one_without_a_schema():
+    t = _taxonomy()
+    schema = build_taxonomy_schema(t)
+    for activity in t.theme.activities:
+        assert funnel_query(t.theme, activity, schema) == funnel_query(t.theme, activity)

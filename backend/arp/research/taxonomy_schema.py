@@ -139,9 +139,8 @@ def activity_fields(activity: ActivityDefinition, taxonomy_id: str, version: int
 
 
 def schema_fields_for_activity(schema: DataPointSchema, activity_id: str) -> list[FieldDefinition]:
-    """The named fields for this activity, taken from the saved schema body."""
+    """The four percentage fields of this activity, taken from the saved schema body (what `activity_fields` builds)."""
     identifiers = {field_id_for(schema, activity_id, metric) for metric in METRICS}
-    identifiers.update(f"{_taxonomy_id(schema)}_{activity_id}_{key}" for key in EVIDENCE_KEYS)
     return [field for field in schema.fields if field.field_id in identifiers]
 
 
