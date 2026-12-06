@@ -338,8 +338,7 @@ def _bm25_score(
 ) -> tuple[list[tuple[str, float]], dict[str, DocumentChunk]]:
     key = INDEX_CACHE.make_key(candidates, texts)
     retriever, by_id = INDEX_CACHE.get_or_build(key, candidates, texts)
-    results = retriever.retrieve(query_text)
-    scored = [(r.node.id_, r.score or 0.0) for r in results]
+    scored = retriever.retrieve(query_text)
 
     if require_hit:
         scored = [(chunk_id, score) for chunk_id, score in scored if score > 0.0]

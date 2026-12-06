@@ -477,16 +477,18 @@ inside the backend process, with no container or service. NLI needs the `models`
 extra (`pip install -e "backend[models]"`); without it each company × activity
 pair goes to the debate as if the funnel were off.
 
-Packages come from your Artifactory: point conda, pip and npm at it once
-(`conda config --add channels <artifactory-conda-forge-url>`,
-`pip config set global.index-url <artifactory-pypi-url>`,
-`npm config set registry <artifactory-npm-url>`), then:
+Packages come from your Artifactory: point pip and npm at it once
+(`pip config set global.index-url <artifactory-pypi-url>`,
+`npm config set registry <artifactory-npm-url>`). No conda is needed: every Python package has a wheel for
+3.12 and 3.14, so nothing is compiled. Python 3.14 (or 3.12), Node 22 and a Postgres 16 with pgvector
+come from the workspace; then:
 
 ```bash
-conda env create -f environment.jupyter.yml   # Python 3.14, Node 22, Postgres 16 + pgvector, pystemmer
-conda activate arp-jupyter
+python -m venv ~/arp-venv && source ~/arp-venv/bin/activate
 pip install -c backend/constraints.txt -e "backend[all,postgres,models]"
 ```
+
+(With conda, `conda env create -f environment.jupyter.yml` gives Python 3.14, Node 22 and Postgres in one step.)
 
 `backend/constraints.txt` pins the versions CI ran green on Python 3.12 and 3.14 (lxml and nltk
 included), so Artifactory cannot hand out newer ones on the day. If one pinned version is missing there,
@@ -508,10 +510,7 @@ it is from another commit than the checkout); without one, `up` builds the
 frontend with `npm ci` in `frontend/`.
 
 **Python version.** 3.14 and 3.12 both run the full backend test suite in CI.
-On 3.14 take `pystemmer` from conda-forge (the environment file does): PyPI has
-no 3.14 wheel of the version ARP needs, so pip would need a C compiler.
-`pgserver` exists only up to 3.12, so the `pgserver` fallback needs
-`python=3.12` in the environment file.
+`pgserver` exists only up to 3.12, so the `pgserver` fallback needs Python 3.12.
 
 **Models offline.** The backend loads its embedding, rerank and NLI models
 itself, and docling its PDF layout, table and OCR models. Where the workspace
