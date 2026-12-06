@@ -114,3 +114,22 @@ def test_request_fields_is_on_the_argus_facade_and_the_resolvers_stay_apart():  
     for module in ("research/revenue_exposure/resolver.py", "research/rd_exposure/resolver.py"):
         assert "arp.extraction" not in (Path(arp.__file__).parent / module).read_text()
     assert "budget_exhausted" in MetricExposure.model_json_schema()["properties"]["source"]["enum"]
+
+
+async def test_a_failed_request_leaves_that_company_unresolved_and_the_run_goes_on(tmp_path, pg, fake_llm, monkeypatch):
+    from arp.research import field_budget
+
+    real = field_budget.request_fields
+
+    async def flaky(company, *args, **kwargs):
+        if company.company_id == "a":
+            raise RuntimeError("gateway timeout")
+        return await real(company, *args, **kwargs)
+
+    monkeypatch.setattr(field_budget, "request_fields", flaky)
+    llm = _extractions(fake_llm, found=["b"], n_debates=1)
+    matches, counts = await _run(tmp_path, pg, llm, ["a", "b"], field_budget=2)
+    assert matches["a"].revenue_exposure.revenue.source == "unresolved"
+    assert "gateway timeout" in matches["a"].revenue_exposure.revenue.notes
+    assert matches["b"].revenue_exposure.revenue.source == "extracted"
+    assert counts["field_request"] == 2  # a failed request still used its budget

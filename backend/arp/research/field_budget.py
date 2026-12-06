@@ -3,6 +3,7 @@ unresolved, which of them the budget pays for, and the requests themselves."""
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 
@@ -19,6 +20,8 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import MetricExposure
 from arp.schemas.thematic import CompanyMatch, ThemeDefinition
+
+logger = logging.getLogger(__name__)
 
 METRICS = ("revenue", "capex", "opex", "rd")  # the order the budget is spent in, after (company_id, activity order)
 
@@ -80,17 +83,24 @@ async def request_budgeted_fields(
         field_ids = [field_id_for(schema, a, m) for a, m in asked]
         started = time.monotonic()
         with on_company(company_id):
-            documents = await registry.fetch_all(companies[company_id])
-            extracted, usage = await request_fields(
-                companies[company_id], schema, field_ids, documents=documents, registry=registry, llm=llm,
-                verifier_llm=verifier_llm, settings=settings)
-            for _ in field_ids:  # one `field_request` per field in the run's step counts
+            try:
+                documents = await registry.fetch_all(companies[company_id])
+                extracted, usage = await request_fields(
+                    companies[company_id], schema, field_ids, documents=documents, registry=registry, llm=llm,
+                    verifier_llm=verifier_llm, settings=settings)
+                exposures = [to_exposure(extracted[fid], label) for fid in field_ids]
+            except Exception as exc:  # noqa: BLE001 -- one company's failed request must not end the whole run
+                logger.warning("field request for %s failed: %s", company_id, exc)
+                exposures = [MetricExposure(source="unresolved", notes=f"Field request failed: {exc}")] * len(field_ids)
+                usage = None
+            for _ in field_ids:  # one `field_request` per field in the run's step counts, also when it failed
                 record_step("field_request", (time.monotonic() - started) / len(field_ids))
-        for (activity_id, metric), fid in zip(asked, field_ids, strict=True):
-            put(company_id, activity_id, metric, to_exposure(extracted[fid], label))
-        sc = screenings[company_id]
-        sc.usage = combine_usage(sc.usage, usage)
-        sc.cost_usd += estimate_cost_usd(usage.model or settings.llm_model, usage)
+        for (activity_id, metric), exposure in zip(asked, exposures, strict=True):
+            put(company_id, activity_id, metric, exposure)
+        if usage is not None:
+            sc = screenings[company_id]
+            sc.usage = combine_usage(sc.usage, usage)
+            sc.cost_usd += estimate_cost_usd(usage.model or settings.llm_model, usage)
         touched.add(company_id)
     for company_id in touched:
         save(screenings[company_id])
