@@ -1,8 +1,7 @@
-"""Runs an approved plan script for real: each step call starts a run type, records its run id, waits for it.
+"""Runs an approved plan for real: each step starts a run type, records its run id, waits for it.
 
-Synchronous on purpose: the interpreter is synchronous, so the API runs this in a worker thread and each
-adapter drives its own async run with `asyncio.run`. One worker per plan, via the same Postgres advisory
-lease runs use. No LLM here.
+Synchronous on purpose: the steps run one after the other in a worker thread and each adapter drives its own
+async run with `asyncio.run`. One worker per plan, via the same Postgres advisory lease runs use. No LLM here.
 """
 from __future__ import annotations
 
@@ -13,8 +12,8 @@ from typing import Any
 
 from arp.core.errors import NotConfigured
 from arp.job_runtime.jobs import RunBusy, run_lease
-from arp.orchestration.plan_interp import run_script
-from arp.orchestration.plan_store import PlanStore, kept_calls
+from arp.orchestration import plan_spec
+from arp.orchestration.plan_store import PlanStore
 
 ReviewedFn = Callable[[dict[str, Any]], bool]
 
@@ -23,7 +22,7 @@ ReviewedFn = Callable[[dict[str, Any]], bool]
 class Step:
     """A step's two halves. `start(launch_key, **params)` creates the run and returns its id; given the launch key of
     a run it already created, it returns that run instead. `finish(run_id, **params)` executes the run, or attaches to
-    it, and returns the result the script sees: {"id", "run_id", "companies", ...}; `"gate": True` means its run waits
+    it, and returns the result later steps read: {"id", "run_id", "companies", ...}; `"gate": True` means its run waits
     for human review. A synchronous kind has no run: its `start` returns None and `finish` does the work."""
     start: Callable[..., str | None]
     finish: Callable[..., dict[str, Any]]
@@ -160,7 +159,6 @@ def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., d
         raise PlanNotRunnable("plan is not approved")
     stored = store.calls(plan_id)
     previous = {c["seq"]: c for c in stored}
-    kept, first_seq = kept_calls(plan, stored)  # a re-planned plan: finished steps are read, never re-run
     store.set_status(plan_id, "running")
 
     def status() -> str:
@@ -184,9 +182,10 @@ def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., d
         store.update_call(plan_id, seq, status="done", **ids)
         return result
 
-    bound = {kind: (lambda k: lambda **kw: call(k, **kw))(kind) for kind in steps}
-    try:
-        run_script(plan["script"], bound, kept, first_seq)
+    try:  # a finished step is read from its stored call, never run again
+        results: dict[str, dict] = {}
+        for seq, step in enumerate(plan_spec.steps_of(plan["script"]), 1):
+            results[step["id"]] = call(step["kind"], seq=seq, **plan_spec.resolve(step["args"], results))
     except _Cancelled:
         return "cancelled"
     except _AwaitingReview:

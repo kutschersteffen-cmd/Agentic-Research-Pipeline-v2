@@ -11,8 +11,8 @@ from arp.api.routers import plans
 from arp.db.plan_models import AgentAsk
 from arp.db.postgres import get_engine
 from arp.orchestration.ask_store import AskStore
-from arp.orchestration.plan_planner import PlanScript
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import planned, universe
 from tests.test_api_ask import ERROR_DETAIL, audit, env, routing, script  # noqa: F401  (env is a fixture)
 
 ZERO = "00000000-0000-0000-0000-000000000000"
@@ -163,10 +163,10 @@ def test_thread_status_follows_its_newest_ask(env):  # noqa: F811
 
 @pytest.fixture
 def planner(pg, env, fake_llm, monkeypatch):  # noqa: F811
-    """`POST /api/plans` with a planner that writes one valid script and no saved-universe check."""
+    """`POST /api/plans` with a planner that writes one valid plan and no saved-universe check."""
     monkeypatch.setattr(plans, "_context", lambda: "")
     monkeypatch.setattr(plans, "_check_sources", lambda steps: [])
-    llm = fake_llm({"PlanScript": [PlanScript(script='u = universe_build(taxonomy_id="t", source="u.csv")\n')]})
+    llm = fake_llm({"PlanSteps": [planned(universe())]})
     monkeypatch.setattr("arp.api.deps.get_llm_client", lambda: llm)
     return env["client"]
 

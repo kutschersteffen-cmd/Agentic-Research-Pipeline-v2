@@ -2,7 +2,7 @@
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
-Plan lane (effect `run`): the step functions a plan script may call (spec agent-panel-code-mode). Router lane: the
+Plan lane (effect `run`): the step kinds a plan may use (spec agent-panel-code-mode). Router lane: the
 transition plan read, which only the agent turn router calls (D2)."""
 from __future__ import annotations
 

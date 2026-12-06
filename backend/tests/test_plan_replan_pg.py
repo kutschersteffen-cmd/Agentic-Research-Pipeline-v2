@@ -10,18 +10,15 @@ from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.cli import plan as plan_cli
 from arp.orchestration.plan_executor import run_plan
-from arp.orchestration.plan_planner import PlanScript
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, planned, ref, step, universe
 
-CHAIN = """u = universe_build(taxonomy_id="t", source="u.csv")
-e = extraction(universe_run_id=u.run_id, schema_id="green_capex")
-d = report_render(source_ids=[e.run_id])
-"""
-REMAINING = PlanScript(script="""e = extraction(universe_run_id=previous[0].run_id, schema_id="green_capex_v2")
-d = report_render(source_ids=[e.run_id])
-""")
-BAD = PlanScript(script="import os\n")
-BAD2 = PlanScript(script="w = x * 2\n")
+CHAIN = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="green_capex"),
+             step("d", "report_render", source_ids=[ref("e")]))
+REMAINING = planned(step("e", "extraction", universe_run_id=ref("u"), schema_id="green_capex_v2"),
+                    step("d", "report_render", source_ids=[ref("e")]))
+BAD = planned(step("x", "no_such_kind"))
+BAD2 = planned(step("x", "report_render", source_ids=[ref("nope")]))
 
 
 class Stubs:
@@ -63,7 +60,7 @@ def _failed(store, cancelled=False) -> str:
 
 
 def _replan(store, plan_id, fake_llm, monkeypatch, outputs=(REMAINING,)):
-    llm = fake_llm({"PlanScript": list(outputs)})
+    llm = fake_llm({"PlanSteps": list(outputs)})
     monkeypatch.setattr(plan_cli, "_llm", lambda: llm)
     return CliRunner().invoke(plan_cli.plan_app, ["replan", plan_id]), llm
 
@@ -79,8 +76,9 @@ def test_cli_replan_drafts_next_version(store, fake_llm, monkeypatch):  # AC-2, 
     [entry] = plan["previous_scripts"]
     assert entry["version"] == 1 and entry["script"] == CHAIN and entry["error"] == old_error
     assert "schema green_capex has no field capex" in entry["error"]
-    assert plan["dry_run"][0]["params"]["universe_run_id"] == "r_1"
-    assert plan["dry_run"][0]["seq"] == 2
+    assert [(e["seq"], e["id"]) for e in plan["dry_run"]] == [(1, "u"), (2, "e"), (3, "d")]  # AC-6: kept step first
+    assert plan["dry_run"][1]["params"]["universe_run_id"] == "<from step 1>"
+    assert entry["kept"] == 1
 
 
 def test_replan_keeps_only_done_calls(store, fake_llm, monkeypatch):  # AC-4
@@ -128,20 +126,21 @@ def test_replan_twice_keeps_all_done_calls(store, fake_llm, monkeypatch):
     _replan(store, plan_id, fake_llm, monkeypatch)
     store.approve(plan_id, "alice")
     run_plan(plan_id, store, Stubs(fail_kind="report_render").all(), lambda c: True)
-    third = PlanScript(script="d = report_render(source_ids=[previous[1].run_id])\n")
+    third = planned(step("d", "report_render", source_ids=[ref("e")]))
     result, _ = _replan(store, plan_id, fake_llm, monkeypatch, [third])
     assert result.stdout.splitlines()[0] == "version 3"
     plan = store.get(plan_id)
-    assert plan["dry_run"][0]["seq"] == 3 and plan["dry_run"][0]["params"]["source_ids"] == ["r_1"]
-    assert [e["version"] for e in plan["previous_scripts"]] == [1, 2]
+    assert [e["seq"] for e in plan["dry_run"]] == [1, 2, 3]
+    assert plan["dry_run"][2]["params"]["source_ids"] == ["<from step 2>"]
+    assert [(e["version"], e["kept"]) for e in plan["previous_scripts"]] == [(1, 1), (2, 2)]
 
 
 def test_edit_replanned_plan_keeps_done_calls(store, fake_llm, monkeypatch):
     plan_id = _failed(store)
     _replan(store, plan_id, fake_llm, monkeypatch)
-    store.update_script(plan_id, store.get(plan_id)["script"])  # reads `previous`: must not be rejected
+    store.update_script(plan_id, store.get(plan_id)["script"])  # refs the kept step: must not be rejected
     plan = store.get(plan_id)
-    assert (plan["version"], plan["dry_run"][0]["seq"]) == (2, 2)
+    assert (plan["version"], plan["dry_run"][1]["seq"]) == (2, 2)
     assert [(c["seq"], c["status"]) for c in store.calls(plan_id)] == [(1, "done")]
     store.approve(plan_id, "alice")
     stubs = Stubs()
@@ -154,7 +153,7 @@ def test_cli_rejected_twice_leaves_plan(store, fake_llm, monkeypatch):  # AC-13
     plan_id = _failed(store)
     result, _ = _replan(store, plan_id, fake_llm, monkeypatch, [BAD, BAD2])
     assert result.exit_code == 1
-    assert "line 1: arithmetic not allowed" in result.stdout
+    assert "step x: unknown ref nope.run_id" in result.stdout
 
 
 def test_prompt_holds_brief_script_error_and_kept_calls(store, fake_llm, monkeypatch):  # AC-14
@@ -163,12 +162,13 @@ def test_prompt_holds_brief_script_error_and_kept_calls(store, fake_llm, monkeyp
     prompt = llm.prompts[0]
     assert "grid storage capex" in prompt and CHAIN in prompt and "CONTEXT" in prompt
     assert "schema green_capex has no field capex" in prompt
-    assert "- previous[0]: step 1 universe_build {'source': 'u.csv', 'taxonomy_id': 't'} run_id=r_1 companies=2" in prompt
-    assert "step 2" not in prompt.split("Finished steps")[1].split("Write a script")[0]
+    assert "- u: step 1 universe_build {'source': 'u.csv', 'taxonomy_id': 't'} run_id=r_1 companies=2" in prompt  # AC-19
+    assert "previous[" not in prompt
+    assert "step 2" not in prompt.split("Finished steps")[1].split("Write only")[0]
 
 
 def test_failed_run_is_not_replanned_automatically(store, fake_llm, monkeypatch):  # AC-15
-    llm = fake_llm({"PlanScript": [REMAINING]})
+    llm = fake_llm({"PlanSteps": [REMAINING]})
     monkeypatch.setattr(plan_cli, "_llm", lambda: llm)
     plan_id = _failed(store)
     plan = store.get(plan_id)
@@ -187,12 +187,11 @@ def test_v1_run_unchanged(store):  # AC-21
     assert (plan["version"], plan["previous_scripts"]) == (1, [])
 
 
-def test_check_rejects_assigning_previous(tmp_path):  # AC-16
-    path = tmp_path / "s.py"
-    path.write_text("previous = []\n")
-    result = CliRunner().invoke(plan_cli.plan_app, ["check", str(path)])
-    assert result.exit_code == 1
-    assert "line 1: name previous cannot be assigned" in result.stdout
+def test_replan_cannot_reuse_a_kept_id(store, fake_llm, monkeypatch):
+    plan_id = _failed(store)
+    result, _ = _replan(store, plan_id, fake_llm, monkeypatch,
+                        [planned(step("u", "report_render", source_ids=["x"]))] * 2)
+    assert result.exit_code == 1 and "duplicate step id u" in result.stdout
 
 
 def test_seed_demo_replanned(pg):  # AC-19 backend half
@@ -213,7 +212,7 @@ def client(store, fake_llm, monkeypatch):
     monkeypatch.setattr(plans, "_context", lambda: "")
 
     def use(outputs):
-        llm = fake_llm({"PlanScript": list(outputs)})
+        llm = fake_llm({"PlanSteps": list(outputs)})
         monkeypatch.setattr("arp.api.deps.get_llm_client", lambda: llm)
         return llm
     with TestClient(app) as c:
@@ -247,7 +246,7 @@ def test_api_rejected_twice(client, store):  # AC-11, AC-12
     calls_before = store.calls(plan_id)
     r = client.post(f"/api/plans/{plan_id}/replan")
     assert r.status_code == 422
-    assert r.json() == {"detail": ["line 1: arithmetic not allowed"]}
+    assert r.json() == {"detail": ["step x: unknown ref nope.run_id"]}
     plan = store.get(plan_id)
     assert (plan["status"], plan["version"]) == ("failed", 1)
     assert store.calls(plan_id) == calls_before

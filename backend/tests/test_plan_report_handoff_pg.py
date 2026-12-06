@@ -15,6 +15,7 @@ from arp.orchestration.plan_steps import build_steps
 from arp.orchestration.plan_store import PlanStore
 from arp.schemas.common import RunManifest
 from arp.storage.reporting_store import ReportingStore
+from tests.plan_fixtures import plan, step
 from tests.postgres_helpers import replace_results
 
 STORYLINE = {"title": "Board pack", "slides": [
@@ -66,7 +67,7 @@ def test_plan_report_defaults(reports):  # AC-20b
 
 def test_plan_report_has_one_inbox_row(reports, pg):  # AC-20c
     plans = PlanStore(pg)
-    pid = plans.create("board pack", 'r = report_render(source_ids=["run_1"])\n')
+    pid = plans.create("board pack", plan(step("r", "report_render", source_ids=["run_1"])))
     rid = _step().start(f"plan:{pid}:v1:1:a0", source_ids=["run_1"])
     plans.record_call(pid, seq=1, kind="report_render", params={}, status="awaiting_review")
     plans.update_call(pid, 1, result_ref=f"report:{rid}")

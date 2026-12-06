@@ -14,8 +14,9 @@ from arp.agent_board.store import BoardStore
 from arp.api.routers import agent_board
 from arp.orchestration.plan_store import PlanStore
 from arp.standins import StandInLLMClient
+from tests.plan_fixtures import plan, universe
 
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="u.csv")\n'
+SCRIPT = plan(universe())
 WEIGHTS = {"weights": [{"sector": "Energy", "weight": 0.125}, {"sector": "Utilities", "weight": 0.31}]}
 MIND_M = "mindmap\n  root((Grow newsletter))\n    Topics\n    LinkedIn"
 GROUPED_G = ("flowchart LR\n  a[Find flat]:::Housing --> b[Give notice]:::Berlin\n  b --> c[Register]:::Munich\n"

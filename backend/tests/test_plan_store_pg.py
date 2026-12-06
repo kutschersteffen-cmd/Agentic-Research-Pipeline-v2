@@ -4,9 +4,10 @@ from __future__ import annotations
 import pytest
 
 from arp.orchestration.plan_store import PlanNotFound, PlanStore
+from tests.plan_fixtures import plan, universe
 
-SCRIPT = 'u = universe_build(taxonomy_id="t_grid storage", source="u.csv")\n'
-TWO = SCRIPT + 'universe_build(taxonomy_id="t_batteries", source="u.csv")\n'
+SCRIPT = plan(universe(taxonomy_id="t_grid storage"))
+TWO = plan(universe(taxonomy_id="t_grid storage"), universe("b", taxonomy_id="t_batteries"))
 
 
 @pytest.fixture
@@ -43,7 +44,7 @@ def test_edit_resets_approval_and_dry_run(store):  # AC-15, AC-16, AC-17
 
 
 def test_rejected_script_is_not_stored(store):
-    with pytest.raises(ValueError, match="import not allowed"):
+    with pytest.raises(ValueError, match="plan is not valid JSON"):
         store.create("b", "import os\n")
 
 

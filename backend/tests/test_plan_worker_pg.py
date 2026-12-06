@@ -19,11 +19,10 @@ from arp.orchestration import plan_worker
 from arp.orchestration.plan_executor import Step, claim_plan, run_plan
 from arp.orchestration.plan_store import PlanStore
 from arp.orchestration.plan_worker import scan
+from tests.plan_fixtures import plan, ref, step, universe
 
-P3 = """u = universe_build(taxonomy_id="t", source="s.csv")
-e = extraction(universe_run_id=u.run_id, schema_id="x")
-r = report_render(source_ids=[e.run_id])
-"""
+P3 = plan(universe(source="s.csv"), step("e", "extraction", universe_run_id=ref("u"), schema_id="x"),
+          step("r", "report_render", source_ids=[ref("e")]))
 SEQ = {"universe_build": 1, "extraction": 2, "report_render": 3}
 
 

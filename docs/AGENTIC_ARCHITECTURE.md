@@ -96,7 +96,7 @@ v2 is a modular monolith. `arch_guard.py --strict` classifies a module by the se
 Production agent systems fail when free-form LLM loops control durable workflows, money/cost budgets, or writes. ARP splits orchestration cleanly into **two tiers**:
 
 ### Outer Orchestration (Deterministic, Durable, Human-Gated)
-- **Owned by:** `arp worker` (`plan_worker.scan()`, `plan_executor.py`, `plan_check.py`) and explicit LangGraph state machines (`extraction/field_graph.py`, `research/match_graph.py`).
+- **Owned by:** `arp worker` (`plan_worker.scan()`, `plan_executor.py`, `plan_spec.py`) and explicit LangGraph state machines (`extraction/field_graph.py`, `research/match_graph.py`).
 - **Guarantees:**
   - Every multi-step workflow is a checked, restricted-AST script or explicit graph persisted in Postgres with per-run advisory leases and idempotent launch keys (`plan:<id>:v<v>:<seq>:a<attempt>`).
   - Hard budget caps (`budget_usd`), cooperative cancellation, and checkpointed resume across restarts.
@@ -119,7 +119,7 @@ Rather than monolithic workspace "god agents", ARP decomposes intelligence into 
 |---|---|---|---|---|---|
 | **`QueryRouterAgent`** | Single-shot Ask routing: plain-language question + pre-retrieved catalog → 1 semantic primitive | `fast` | Semantic read primitives (1 call, zero sandbox) | None | `arp golden-set semantic --lane ask` |
 | **`QuantCodeAnalyst`** | Multi-hop analysis, portfolio/climate attribution, scenario/shock math, custom cohort comparisons | `reasoning` | Dual-tier gVisor sandbox (`workerd` JS + Python quant) over `tags=["agent-semantic"]` SDKs | None (`exploratory` artifacts only) | `arp golden-set semantic --lane explore` |
-| **`PlanArchitectAgent`** | Translates research briefs or accepted explorations into restricted-AST multi-step Plan scripts | `reasoning` | None during drafting; output gated by `plan_check` + live Postgres readiness | Draft Plan only (requires human Approve) | `arp golden-set semantic --lane plan` |
+| **`PlanArchitectAgent`** | Translates research briefs or accepted explorations into multi-step Plan JSON (steps referencing earlier results) | `reasoning` | None during drafting; output gated by `plan_spec` + live Postgres readiness | Draft Plan only (requires human Approve) | `arp golden-set semantic --lane plan` |
 | **`Extractor` + `IndependentVerifier` + `Adjudicator`** | Disclosure data-point extraction with blind/cross-model verification and programmatic grounding | `primary` + **distinct `verifier` model** | Retrieval (`BM25` + hybrid embeddings), XBRL tagged-first, `grounding.py` | Observations + Review Items only | `arp golden-set precision` & `retrieval` |
 | **`ThemeResearcher`** | R&D Lab source discovery, taxonomy derivation/merge, grounded theme research notes, Advocate/Opposing/Adjudicator matching debate | `reasoning` + `fast` | Governed web/authority fetch (`net_safety.py`), `TaxonomyStore`, `grounding.py` | Drafts / Proposals only (ratification & source-plan gated) | Theme precision scorecard & taxonomy eval |
 | **`StewardshipDrafter`** | StewardIQ engagement dossiers, outreach letters, talking points, case-study drafts | `reasoning` | Semantic read primitives + approved company facts/commitments | Propose-only (`ActionReceipt(PENDING_APPROVAL)`) | Grounding + tone/policy checks |

@@ -13,9 +13,10 @@ from arp.db.runs import RunStore
 from arp.orchestration.plan_executor import cancel_plan, run_plan
 from arp.orchestration.plan_store import PlanStore
 from arp.schemas.common import RunManifest
+from tests.plan_fixtures import plan, ref, step, universe
 from tests.test_plan_executor_pg import CHAIN, Stubs, _wait_for
 
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="u.csv")\ne = extraction(universe_run_id=u.run_id, schema_id="s")\n'
+SCRIPT = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="s"))
 
 
 @pytest.fixture
@@ -66,7 +67,7 @@ def test_plan_approval_title_is_the_briefs_first_60_characters(client, store):
 
 
 def test_report_step_opens_the_agent_screen(client, store, run_store):
-    p = store.create("report", 'r = report_render(source_ids=["e_1"])\n')
+    p = store.create("report", plan(step("r", "report_render", source_ids=["e_1"])))
     _awaiting_review(store, run_store, p, 1, "report_render", "rep_1", "report")
     assert client.get("/api/agent/inbox").json() == [
         {"kind": "step_review", "plan_id": p, "seq": 1, "exploration_id": None, "report_id": None,

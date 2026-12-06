@@ -176,7 +176,7 @@ _400 = [
     ("arp.research.value_chain.model", "ShockError"), ("arp.research.value_chain.model", "UnknownMaterial"),
     ("arp.research.value_chain.links", "LinkError"), ("arp.research.value_chain.revenue", "RecipeError"),
     ("arp.research.taxonomy_schema", "ThemeRunRefused"), ("arp.research.exposure_layers", "LayerSettingsError"),
-    ("arp.orchestration.resume", "NotResumable"), ("arp.orchestration.plan_interp", "PlanScriptError"),
+    ("arp.orchestration.resume", "NotResumable"),
     ("arp.orchestration.plan_planner", "PlanRejected"),
     ("arp.publish.release", "WithdrawalError"),
     ("arp.publish.facts", "LicenceRefused"), ("arp.transition_data.benchmarks", "BenchmarksError"),
@@ -187,7 +187,6 @@ _503 = [
     ("arp.transition_barrier.refresh.pipeline", "RefreshDisabledError"),
     ("arp.reporting.browser", "BrowserUnavailable"), ("arp.job_runtime.jobs", "RunBusy"),
     ("arp.orchestration.plan_store", "PlanNotReplannable"), ("arp.orchestration.plan_executor", "PlanNotRunnable"),
-    ("arp.orchestration.plan_interp", "StepLimitExceeded"),
     ("arp.publish.facts", "ConcurrentPublish"),
 ]
 

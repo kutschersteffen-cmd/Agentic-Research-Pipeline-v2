@@ -14,6 +14,7 @@ from typing import Any
 
 from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
+from arp.orchestration import plan_spec
 from arp.orchestration.plan_executor import PlanNotRunnable, ReviewedFn, run_plan
 from arp.orchestration.plan_store import PlanStore
 
@@ -25,9 +26,13 @@ def scan(store: PlanStore, steps: dict[str, Any], reviewed: ReviewedFn, *,
          run: Callable[..., Any] = run_plan) -> list[str]:
     """One pass: run every `running` plan nobody works on, and every `awaiting_review` plan whose waiting call
     `reviewed()` now accepts, each up to its next review gate or end. Returns the ids of the plans it ran.
+    A plan in the retired script format is set `failed` instead, without waiting for a review.
     `run` is `run_plan` or a function that runs it elsewhere, as the API does so one long plan holds up no other."""
     advanced = []
     for plan_id, status in store.active():
+        if not plan_spec.is_plan(store.get(plan_id)["script"]):  # a retired script: nothing to run or review
+            store.set_status(plan_id, "failed", error=plan_spec.RETIRED)
+            continue
         if status == "awaiting_review":
             waiting = [c for c in store.calls(plan_id) if c["status"] == "awaiting_review"]
             if waiting and not reviewed(waiting[0]):
