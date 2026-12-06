@@ -344,6 +344,28 @@ class PortfolioStore:
     def append_observation(self, obs: DataPointObservation) -> None:
         self._append_jsonl(self.observations_path(obs.company_id, obs.field_id), json.loads(obs.model_dump_json()))
 
+    def load_field_observations(self, company_ids: Iterable[str], field_id: str) -> dict[str, list[DataPointObservation]]:
+        """`load_observations` of one field for many companies; a company without any is absent."""
+        found = {cid: self.load_observations(cid, field_id) for cid in company_ids}
+        return {cid: obs for cid, obs in found.items() if obs}
+
+    def warm_observations(self, as_of: str) -> None:
+        """Reads the latest observation of every pair as of `as_of`, which fills the per-file cache."""
+        self.latest_observations(as_of)
+
+    def append_new_observations(self, new: list[DataPointObservation]) -> int:
+        """Appends the observations whose (company, field, source, period, value) is not stored yet; returns how many."""
+        by_pair: dict[tuple[str, str], list[DataPointObservation]] = {}
+        for obs in new:
+            by_pair.setdefault((obs.company_id, obs.field_id), []).append(obs)
+        count = 0
+        for key, group in by_pair.items():
+            have = {(o.source, o.period, o.value) for o in self.load_observations(*key)}
+            for obs in (o for o in group if (o.source, o.period, o.value) not in have):
+                self.append_observation(obs)
+                count += 1
+        return count
+
     def load_observations(self, company_id: str, field_id: str) -> list[DataPointObservation]:
         return [
             DataPointObservation.model_validate(row)
@@ -374,6 +396,12 @@ class PortfolioStore:
         latest = (real or obs)[-1] if obs else None
         _LATEST[key] = (path, version, latest)
         return latest
+
+    def latest_observations(self, as_of: str | None = None, field_ids: Iterable[str] | None = None) -> dict[tuple[str, str], DataPointObservation]:
+        """`latest_observation` of every recorded pair (only `field_ids` when given); pairs without one are absent."""
+        wanted = None if field_ids is None else set(field_ids)
+        found = ((key, self.latest_observation(*key, as_of)) for key in self.list_observation_keys() if wanted is None or key[1] in wanted)
+        return {key: obs for key, obs in found if obs is not None}
 
     def seed_latest_observations(self) -> dict[tuple[str, str], tuple]:
         """Fills the latest_observation cache from `observations_latest.json`; returns (company, field) -> the file
