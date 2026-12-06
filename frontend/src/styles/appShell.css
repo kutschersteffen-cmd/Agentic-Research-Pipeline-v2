@@ -1,7 +1,8 @@
 /* The app shell in the Linear look (spec app-layout-linear, slice 1): one sidebar and the page.
    Colours come from the --arp-* palette only: Marine in dark, Schneeweiß in light. */
-.app-shell-linear { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
-.app-shell-linear .app-main { width: 100%; max-width: none; margin: 0; padding: var(--s-12) var(--s-8) 80px; }
+/* --pad-x and --pad-y are the page gutter; the shared page head (.wk-head) reaches over it. */
+.app-shell-linear { --pad-x: var(--s-8); --pad-y: var(--s-12); display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+.app-shell-linear .app-main { width: 100%; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x) 80px; }
 
 .app-sidebar { --row-h: 30px; position: sticky; top: 0; z-index: 40; display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: 14px 12px 12px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
 .app-phonebar, .app-scrim { display: none; }
@@ -70,8 +71,8 @@
 /* 640 px and less: a bar with a menu button, the sidebar as a drawer over a scrim. */
 @media (max-width: 640px) {
   :root { --topbar-h: 52px; }
-  .app-shell-linear { grid-template-columns: minmax(0, 1fr); }
-  .app-shell-linear .app-main { padding: var(--s-8) var(--s-4) 64px; }
+  .app-shell-linear { --pad-x: var(--s-4); --pad-y: var(--s-8); grid-template-columns: minmax(0, 1fr); }
+  .app-shell-linear .app-main { padding-bottom: 64px; }
   .app-phonebar { position: sticky; top: 0; z-index: 45; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px; background: var(--arp-rail); border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font-size: 14px; }
   .app-phonebar-menu { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--arp-ink); cursor: pointer; }
   .app-phonebar-where > span { color: var(--arp-ink2); }
@@ -82,8 +83,6 @@
 .app-search:hover:not(:disabled), .app-theme:hover:not(:disabled), .app-phonebar-menu:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 
 /* Page head shared by the Argus and workspace pages. It spans the page, over the page's own padding. */
-.app-shell-linear { --pad-x: var(--s-8); --pad-y: var(--s-12); }
-@media (max-width: 640px) { .app-shell-linear { --pad-x: var(--s-4); --pad-y: var(--s-8); } }
 .wk-head { margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; padding: 0 40px 16px; }
 .wk-head-crumb { display: flex; align-items: center; gap: 10px; height: 48px; margin: 0 0 36px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font-size: 16px; }
 .wk-head-crumb span { color: var(--arp-ink3); }
