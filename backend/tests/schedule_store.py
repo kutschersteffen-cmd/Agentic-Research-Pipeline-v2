@@ -8,8 +8,10 @@ from typing import Any
 class FakeScheduleStore:
     def __init__(self) -> None:
         self.rows: dict[str, tuple[dict[str, Any], int]] = {}
+        self.reads = 0
 
     def get_with_version(self, doc_key: str) -> tuple[dict[str, Any], int] | None:
+        self.reads += 1
         found = self.rows.get(doc_key)
         return (dict(found[0]), found[1]) if found else None
 

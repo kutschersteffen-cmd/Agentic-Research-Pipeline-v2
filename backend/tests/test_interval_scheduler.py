@@ -164,14 +164,22 @@ def fast_clock(monkeypatch):
     return real
 
 
+async def _until(real_sleep, condition, seconds: float = 5.0) -> None:
+    """Wait (real time) until `condition()` holds; fail after `seconds`, however loaded the machine is."""
+    for _ in range(int(seconds / 0.01)):
+        if condition():
+            return
+        await real_sleep(0.01)
+    raise AssertionError("condition not met in time")
+
+
 async def test_a_running_scheduler_applies_a_schedule_saved_by_another_process(tmp_path, fast_clock):  # AC-9
     store = FakeScheduleStore()
     running = _Counting(tmp_path, store)
     running.start()
     assert running._task is None
     _Counting(tmp_path, store).save_config(_Cfg(enabled=True, interval_hours=1))
-    await fast_clock(8 / 50)
-    assert running.runs == 1
+    await _until(fast_clock, lambda: running.runs == 1)
     running.shutdown()
 
 
@@ -180,9 +188,9 @@ async def test_a_scheduler_ignores_its_own_writes_when_polling(tmp_path, fast_cl
     store.put("counting", {"enabled": True, "interval_hours": 1})
     s = _Counting(tmp_path, store)
     s.start()
-    await fast_clock(7 / 50)  # first run (after 5 s) has written last_run_id
-    assert s.runs == 1 and store.rows["counting"][0]["last_run_id"] == "run-1"
-    await fast_clock(10 / 50)
+    await _until(fast_clock, lambda: store.rows["counting"][0].get("last_run_id") == "run-1")
+    reads = store.reads
+    await _until(fast_clock, lambda: store.reads >= reads + 5)  # several polls after the run's own write
     assert s.runs == 1
     s.shutdown()
 
@@ -190,7 +198,7 @@ async def test_a_scheduler_ignores_its_own_writes_when_polling(tmp_path, fast_cl
 async def test_a_missing_row_is_ignored_by_the_poll(tmp_path, fast_clock):
     s = _Counting(tmp_path, FakeScheduleStore())
     s.start()
-    await fast_clock(3 / 50)
+    await _until(fast_clock, lambda: s._store.reads >= 5)
     assert s._task is None and s._store.rows == {}
     s.shutdown()
 
@@ -255,29 +263,28 @@ async def test_a_failing_poll_does_not_end_the_poll(tmp_path, fast_clock):
         return real_get(key)
 
     store.get_with_version = flaky
-    await fast_clock(3 / 50)
-    assert len(calls) >= 2
+    await _until(fast_clock, lambda: len(calls) >= 2)
     s.shutdown()
 
 
 async def test_a_schedule_saved_during_a_run_survives_the_runs_write(tmp_path, fast_clock):
     store = FakeScheduleStore()
     store.put("counting", {"enabled": True, "interval_hours": 1})
-    gate = asyncio.Event()
+    gate, started = asyncio.Event(), asyncio.Event()
 
     class _Slow(_Counting):
         async def _run(self, config: _Cfg) -> None:
+            started.set()
             await gate.wait()
             await super()._run(config)
 
     s = _Slow(tmp_path, store)
     s.start()
-    await fast_clock(7 / 50)  # the first run is in progress
+    await asyncio.wait_for(started.wait(), 5)  # the first run is in progress
     _Counting(tmp_path, store).save_config(_Cfg(enabled=False, interval_hours=1))
-    await fast_clock(4 / 50)  # the poll applies it: no further run is scheduled
-    assert s._task is None
+    await _until(fast_clock, lambda: s._task is None)  # the poll applied it: no further run is scheduled
     gate.set()
-    await fast_clock(3 / 50)
+    await _until(fast_clock, lambda: store.rows["counting"][0].get("last_run_id") == "run-1")
     assert store.rows["counting"][0]["enabled"] is False
     assert store.rows["counting"][0]["last_run_id"] == "run-1"
     s.shutdown()
