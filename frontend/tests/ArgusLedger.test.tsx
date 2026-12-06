@@ -1,5 +1,5 @@
 // Argus company ledger (spec argus-target-state, slice 7): values by year, the runs that hold them, CSV, company switch.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
@@ -20,6 +20,12 @@ const LEDGER: Ledger = {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+const RATING = { rating_id: "r_1", name: "Climate rating", version: 2, letter: "AA", score: 81.5, provisional: false };
+
+beforeEach(() => {
+  vi.spyOn(api, "getRatingsByCompany").mockResolvedValue([]);
 });
 
 describe("Argus company ledger", () => {
@@ -79,6 +85,49 @@ describe("Argus company ledger", () => {
     expect(await screen.findByText("No value of this company has been approved yet.")).toBeTruthy();
     rerender(<ArgusLedger companyId="nope" />);
     expect((await screen.findByRole("alert")).textContent).toContain("Company not found");
+  });
+});
+
+describe("Argus company ledger: Ratings", () => {
+  const section = async () => within(await screen.findByRole("region", { name: "Ratings" }));
+
+  it("lists a rating with name, version, letter and score, linking to the verdict, looked up by the company id without an ISIN", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    const byCompany = vi.spyOn(api, "getRatingsByCompany").mockResolvedValue([RATING]);
+    render(<ArgusLedger companyId="rwe" />);
+    const box = await section();
+    const link = await box.findByRole("link", { name: "Climate rating v2, letter AA, score 81.5" });
+    expect(link.getAttribute("href")).toBe("#/argus/ratings/r_1/v/2/company/rwe");
+    expect(link.textContent).toBe("AAClimate rating v281.5");
+    expect(byCompany).toHaveBeenCalledWith("rwe");
+  });
+
+  it("looks the company up as isin_<ISIN> and marks a provisional letter", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, isin: "DE0007037129" });
+    const byCompany = vi.spyOn(api, "getRatingsByCompany").mockResolvedValue([{ ...RATING, provisional: true }]);
+    render(<ArgusLedger companyId="rwe" />);
+    const box = await section();
+    const link = await box.findByRole("link", { name: /Climate rating/ });
+    expect(byCompany).toHaveBeenCalledWith("isin_DE0007037129");
+    expect(link.getAttribute("href")).toBe("#/argus/ratings/r_1/v/2/company/isin_DE0007037129");
+    expect(link.textContent).toContain("provisional");
+  });
+
+  it("says no ratified rating covers a company that has none", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    render(<ArgusLedger companyId="rwe" />);
+    const box = await section();
+    expect(await box.findByText("No ratified rating covers this company yet.")).toBeTruthy();
+    expect(box.queryByRole("link")).toBeNull();
+  });
+
+  it("shows why the ratings could not be loaded while the values stay", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    vi.spyOn(api, "getRatingsByCompany").mockRejectedValue(new Error("Ratings are down"));
+    render(<ArgusLedger companyId="rwe" />);
+    const box = await section();
+    expect((await box.findByRole("alert")).textContent).toContain("Ratings are down");
+    expect(screen.getByRole("table", { name: "Approved values over time" })).toBeTruthy();
   });
 });
 
