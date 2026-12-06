@@ -48,6 +48,7 @@ from arp.db.fields import FieldVersionError, SchemaRegistry
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
+from arp.extraction.model_roles import ModelRole, model_roles
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.registry import (
     KEPT_NAMES,
@@ -917,6 +918,12 @@ def add_flow_companies(
         raise HTTPException(400, "Provide a company or a saved universe.")
     return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view,  # as edit_company
                 "Saved universe" if req.universe_path else "Typed")
+
+
+@router.get("/model-roles", dependencies=[Depends(current_user)])
+def list_model_roles(settings: Settings = Depends(settings_dep)) -> list[ModelRole]:
+    """The model roles of an extraction run and the model each would use now."""
+    return model_roles(settings)
 
 
 @router.get("/ledger", dependencies=[Depends(current_user)])
