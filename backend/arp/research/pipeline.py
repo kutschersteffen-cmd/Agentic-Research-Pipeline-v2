@@ -15,8 +15,10 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.run_events import log_event
+from arp.job_runtime.step_tally import tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.research.field_budget import request_budgeted_fields
 from arp.research.funnel import funnel_query
 from arp.research.funnel_thresholds import thresholds_for
 from arp.research.indirect_exposure.company_mapper import company_nace_sectors, resolve_company_sector
@@ -74,11 +76,12 @@ def _budget_rationale(budget: int) -> str:
 
 
 def _kept_by_screen(screened: CompanyMatch, deep: set[tuple[str, str]], budget: int | None) -> CompanyMatch | None:
-    """The match the deep phase keeps for a pair as it was screened; None for a pair that gets the debate now."""
-    if screened.evidence_status != "not_assessed":
-        return screened
+    """The match the deep phase keeps for a pair as it was screened; None for a pair that runs the graph again now
+    (the debate, or a revenue figure a field request just found)."""
     if (screened.company_id, screened.activity_id) in deep:
         return None
+    if screened.evidence_status != "not_assessed":
+        return screened
     return screened.model_copy(update={"adjudicator_rationale": _budget_rationale(budget or 0)})
 
 
@@ -98,12 +101,14 @@ def _with_screen_cost(result: CompanyMatchesResult, screen: Screening | None) ->
 
 
 def deep_check_pairs(
-    theme: ThemeDefinition, screenings: dict[str, Screening], budget: int,
+    theme: ThemeDefinition, screenings: dict[str, Screening], budget: int | None, resolved: set[tuple[str, str]] = frozenset(),
 ) -> set[tuple[str, str]]:
-    """The first `budget` pairs still `not_assessed` after screening: best funnel `entail_positive` first, then
-    `rerank_max`, then `company_id`, then the activity's place in the theme; a missing number sorts last."""
+    """The first `budget` pairs still `not_assessed` after screening (all of them without a budget): best funnel
+    `entail_positive` first, then `rerank_max`, then `company_id`, then the activity's place in the theme; a missing
+    number sorts last. A pair in `resolved` (a field request settled its revenue) uses no budget."""
     order = {a.activity_id: i for i, a in enumerate(theme.activities)}
-    pending = [m for sc in screenings.values() for m in sc.matches if m.evidence_status == "not_assessed"]
+    pending = [m for sc in screenings.values() for m in sc.matches
+               if m.evidence_status == "not_assessed" and (m.company_id, m.activity_id) not in resolved]
 
     def key(m: CompanyMatch):
         f = m.funnel
@@ -142,13 +147,13 @@ async def _match_company(
     screen: Screening | None = None,
     deep: set[tuple[str, str]] | None = None,
     budget: int | None = None,
+    screening: bool = False,
 ) -> CompanyMatchesResult:
-    """One company's matches. Three ways to run it. Alone (no `budget`): every pair goes the whole way. With a
-    `budget` and no `screen`: the screening phase, where a pair that would go to the debate stops before it
-    (`not_assessed`). With a `budget` and the company's `screen`: the deep phase, where the screen's final matches stand,
-    the pairs in `deep` get the debate and the rest keep their screen with the budget's rationale."""
+    """One company's matches. Three ways to run it. Alone: every pair goes the whole way. With `screening`: the
+    screening phase, where a pair that would go to the debate stops before it (`not_assessed`). With the company's
+    `screen`: the deep phase, where the screen's final matches stand, the pairs in `deep` run the graph again (the
+    debate) and the rest keep their screen, with the deep-check `budget`'s rationale when there is one."""
     deep = deep or set()
-    screening = budget is not None and screen is None
     if screen is not None and theme.kind != "risk" and not any(
             (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
@@ -324,7 +329,7 @@ async def resume_theme_run(
         revenue_resolver = RevenueResolverContext(
             catalogue_by_company=catalogue_by_company(load_catalogue(Path(revenue_catalogue_path))),
             mappings=mappings, registry=registry, settings=settings, schema=schema, isic_model=indirect_model,
-            xbrl_store=xbrl_store,
+            xbrl_store=xbrl_store, extract_enabled=False,  # the run's field-request budget asks for the rest
         )
     elif xbrl_store is not None:
         revenue_resolver = RevenueResolverContext(
@@ -336,13 +341,19 @@ async def resume_theme_run(
     if manifest.params.get("enable_rd_exposure"):
         rd_resolver = RDResolverContext(
             registry=registry, settings=settings, schema=schema, isic_model=indirect_model,
-            search_client=build_web_search_client(settings.discovery_user_agent),
+            search_client=build_web_search_client(settings.discovery_user_agent), extract_enabled=False,
         )
 
     return await execute_theme_run(
         run_id, theme, companies, llm=llm, verifier_llm=verifier_llm, registry=registry, settings=settings,
         run_store=run_store, indirect_model=indirect_model, revenue_resolver=revenue_resolver, rd_resolver=rd_resolver,
     )
+
+
+def _save_screening(run_store: RunStore, run_id: str, sc: Screening) -> None:
+    """One more line in `screening.jsonl`; the last line of a company wins when the file is read."""
+    with (run_store.run_dir(run_id) / "screening.jsonl").open("a") as f:
+        f.write(sc.model_dump_json() + "\n")
 
 
 async def _screen_companies(
@@ -359,8 +370,7 @@ async def _screen_companies(
     def keep(row: dict) -> None:
         sc = Screening.model_validate({k: v for k, v in row.items() if k != "_key"})
         done[sc.company_id] = sc
-        with path.open("a") as f:
-            f.write(sc.model_dump_json() + "\n")
+        _save_screening(run_store, run_id, sc)
 
     async def worker(company: CompanyRef) -> Screening:
         log_event(run_store, run_id, company.name, "screening")
@@ -426,32 +436,46 @@ async def execute_theme_run(
             revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, **phase)
 
     budget = params.get("deep_check_budget")
+    field_budget = params.get("field_request_budget") or 0
+    phased = budget is not None or field_budget > 0  # screening first, then the deep check
     screenings: dict[str, Screening] = {}
+    screen_errors: dict[str, str] = {}
     deep: set[tuple[str, str]] = set()
-    if budget is not None:
-        screenings, screen_errors = await _screen_companies(run_store, run_id, companies, lambda c: match(c, budget=budget), settings)
-        deep = deep_check_pairs(theme, screenings, budget)
 
     def worker(company: CompanyRef) -> Awaitable[CompanyMatchesResult]:
-        if budget is None:
+        if not phased:
             return match(company)
         if company.company_id not in screenings:
             raise RuntimeError(f"{company.name} could not be screened: {screen_errors.get(company.company_id, 'the run was cancelled')}")
         return match(company, screen=screenings[company.company_id], deep=deep, budget=budget)
 
-    await run_company_batch(
-        run_id,
-        companies,
-        run_store=run_store,
-        worker=worker,
-        result_to_json=lambda r: {
-            "company_matches": [m.model_dump(mode="json") for m in r.matches],
-            **({"risk": r.risk.model_dump(mode="json")} if theme.kind == "risk" else {}),
-        },
-        review_items=theme_review_items,
-        cost_usd=lambda r: r.cost_usd,
-        concurrency=settings.max_concurrent_llm_calls,
-    )
+    with tally_run(run_store, run_id):  # one tally for the field requests and the per-company run
+        if phased:
+            screenings, screen_errors = await _screen_companies(
+                run_store, run_id, companies, lambda c: match(c, screening=True), settings)
+            resolved: set[tuple[str, str]] = set()
+            requests_done = run_store.run_dir(run_id) / "field_requests.json"  # the pairs they resolved: a resume never asks twice
+            if requests_done.exists():
+                resolved = {tuple(p) for p in json.loads(requests_done.read_text())}
+            elif field_budget and schema is not None:
+                resolved = await request_budgeted_fields(
+                    theme, screenings, schema, field_budget, {c.company_id: c for c in companies}, registry=registry, llm=llm,
+                    verifier_llm=verifier_llm, settings=settings, save=lambda sc: _save_screening(run_store, run_id, sc))
+                requests_done.write_text(json.dumps(sorted(resolved)))
+            deep = deep_check_pairs(theme, screenings, budget, resolved) | resolved
+        await run_company_batch(
+            run_id,
+            companies,
+            run_store=run_store,
+            worker=worker,
+            result_to_json=lambda r: {
+                "company_matches": [m.model_dump(mode="json") for m in r.matches],
+                **({"risk": r.risk.model_dump(mode="json")} if theme.kind == "risk" else {}),
+            },
+            review_items=theme_review_items,
+            cost_usd=lambda r: r.cost_usd,
+            concurrency=settings.max_concurrent_llm_calls,
+        )
     return run_id
 
 

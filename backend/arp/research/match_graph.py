@@ -98,7 +98,9 @@ async def _compute_indirect(state: MatchState) -> dict:
 
 async def _resolve_revenue(state: MatchState) -> dict:
     revenue_resolver = state["revenue_resolver"]
-    if revenue_resolver is None or state["screened"] is not None:  # a screened pair already has its (unresolved) result
+    if state["screened"] is not None:  # a screened pair keeps the result the screening phase seeded
+        return {}
+    if revenue_resolver is None:
         return {"revenue_exposure": None}
     revenue_exposure, usage = await resolve_company_activity_exposure(
         state["company"],
@@ -114,7 +116,9 @@ async def _resolve_revenue(state: MatchState) -> dict:
 
 async def _resolve_rd(state: MatchState) -> dict:
     rd_resolver = state["rd_resolver"]
-    if rd_resolver is None or state["screened"] is not None:
+    if state["screened"] is not None:
+        return {}
+    if rd_resolver is None:
         return {"rd_exposure": None}
     rd_exposure, usage = await resolve_company_activity_rd_exposure(
         state["company"],

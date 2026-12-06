@@ -98,6 +98,8 @@ class RDResolverContext:
     search_client: WebSearchClient | None = None
     """None disables just the news_mentions sub-signal, not the whole
     tier -- rd_intensity still runs for pre-revenue/emerging activities."""
+    extract_enabled: bool = True
+    """False: rd_intensity stays unresolved; a run's field-request budget asks for it later."""
 
 
 async def resolve_company_activity_rd_exposure(
@@ -126,7 +128,7 @@ async def resolve_company_activity_rd_exposure(
     usages: list[LLMUsage] = []
 
     rd_intensity = MetricExposure(source="unresolved")
-    if relevant:
+    if relevant and ctx.extract_enabled:
         rd_intensity, usage = await resolve_rd_intensity(
             company, activity, schema=ctx.schema, documents=documents, registry=ctx.registry, llm=llm, settings=ctx.settings
         )

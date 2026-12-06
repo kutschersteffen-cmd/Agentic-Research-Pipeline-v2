@@ -97,7 +97,11 @@ class RunRequest(BaseModel):
     )
     field_request_budget: int = Field(
         default=0, ge=0,
-        description="How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).",
+        description=(
+            "How many missing metrics (revenue, CapEx, OpEx, R&D intensity) the run may ask the Argus extraction for, after "
+            "the screening phase, in company order. 0: none, and no pair is extracted. The metrics beyond the budget get "
+            "the source `budget_exhausted`."
+        ),
     )
 
 
@@ -154,6 +158,7 @@ async def start_theme_run(
             schema=schema,
             isic_model=indirect_model,
             xbrl_store=XbrlStore(settings.xbrl_dir) if settings.theme_revenue_share_enabled else None,
+            extract_enabled=False,  # the run's field-request budget asks for the rest
         )
     elif settings.theme_revenue_share_enabled:
         revenue_resolver = RevenueResolverContext(
@@ -169,6 +174,7 @@ async def start_theme_run(
             schema=schema,
             isic_model=indirect_model,
             search_client=build_web_search_client(settings.discovery_user_agent),
+            extract_enabled=False,  # the run's field-request budget asks for it
         )
 
     def _create() -> str:
