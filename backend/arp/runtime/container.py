@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import ModuleType
 
 from arp.agent.skills import load_skills, set_skills
+from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
@@ -13,6 +14,7 @@ from arp.platform.hooks import (
     register_transition_grade_provider,
 )
 from arp.platform.semantic.registry import register_semantic_adapters
+from arp.platform.trace import register_trace_recorder
 from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
 
 _capabilities_registered = False
@@ -48,6 +50,7 @@ def wire() -> None:
     from arp.domains.transition import public as transition
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
+    register_trace_recorder(PostgresTraceRecorder())
     register_transition_grade_provider(transition.live_grades)
     register_preset_provider(transition.published_presets)
     register_semantic_adapters(
