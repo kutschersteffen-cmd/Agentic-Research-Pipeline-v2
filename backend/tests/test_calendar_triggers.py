@@ -9,6 +9,7 @@ from arp.platform.interval_scheduler import calendar_due
 from arp.schemas.calibration import CalibrationScheduleConfig
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig
 from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
+from tests.schedule_store import FakeScheduleStore
 from tests.test_interval_scheduler import _Scheduler, _settings
 
 
@@ -60,7 +61,7 @@ async def test_interval_mode_unchanged_without_calendar(tmp_path):
 
 
 async def test_calendar_mode_runs_only_when_due(tmp_path):
-    s = EmergingThemesScheduler(Settings(emerging_themes_state_dir=tmp_path), None, None, None)
+    s = EmergingThemesScheduler(Settings(emerging_themes_state_dir=tmp_path), None, None, None, config_store=FakeScheduleStore())
 
     async def run(config):
         config.last_run_id = "r"

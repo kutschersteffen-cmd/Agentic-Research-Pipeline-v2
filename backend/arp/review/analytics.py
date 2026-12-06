@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from arp.config import Settings
 from arp.core.atomic_io import atomic_write_text
 from arp.holdings.intake import previous_month_end
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.schemas.review import field_item_key, period_key
 from arp.storage.run_store import RunStore
 
@@ -71,8 +71,8 @@ class ReviewAnalyticsScheduler(IntervalScheduler):
     config_cls = ReviewAnalyticsConfig
     job_id = "review-analytics-schedule"
 
-    def __init__(self, settings: Settings, run_store: RunStore) -> None:
-        super().__init__(settings.review_analytics_state_dir)
+    def __init__(self, settings: Settings, run_store: RunStore, *, config_store: ConfigStore) -> None:
+        super().__init__(settings.review_analytics_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.run_store = run_store
 

@@ -16,6 +16,8 @@ from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.test_funnel import entail
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 POS = "Makes electrolysers."
 NEG = "Buys electrolysers."
 CON = "Supplies catalysts."

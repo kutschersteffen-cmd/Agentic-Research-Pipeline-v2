@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from arp.config import Settings
 from arp.db.source_loads import latest_load
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.portfolio.climate.esg_api_source import pull_esg
 from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_threshold_rules
 from arp.portfolio.monthly_run import run_month
@@ -18,13 +18,13 @@ logger = logging.getLogger(__name__)
 
 class PortfolioMonitoringScheduler(IntervalScheduler):
     """Scheduled threshold + news evaluation; config in
-    `<portfolio_monitoring_state_dir>/schedule.json`."""
+    the `schedules` store."""
 
     config_cls = PortfolioMonitoringScheduleConfig
     job_id = "portfolio-monitoring-schedule"
 
-    def __init__(self, settings: Settings, store: PortfolioStore) -> None:
-        super().__init__(settings.portfolio_monitoring_state_dir)
+    def __init__(self, settings: Settings, store: PortfolioStore, *, config_store: ConfigStore) -> None:
+        super().__init__(settings.portfolio_monitoring_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.store = store
 

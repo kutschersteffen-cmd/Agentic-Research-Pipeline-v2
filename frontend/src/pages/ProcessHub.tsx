@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api/client";
-import type { RunManifest, StewardshipFlow, StewardshipStage } from "../types";
+import type { RunManifest, StewardshipFlow, StewardshipStage, TurnContext } from "../types";
 import { REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
 import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
 import { useMe, useToken } from "../lib/reviewer";
@@ -727,6 +727,11 @@ export const HandoffLegend = () => (
 /** Questions Ask ARP's tools can answer today (issues, outputs and portfolio data); it cannot see review state or steps. */
 const ASK_SUGGESTIONS = ["Which runs failed?", "Which outputs has nothing used yet?", "Which issues are open?"];
 
+/** The agent turn router's name for each workspace (spec agent-panel D2). */
+const TURN_WORKSPACE: Record<WorkspaceId, TurnContext["workspace"]> = {
+  stewardiq: "stewardiq", argus: "argus", transitionIntel: "transition", rdLab: "rd_lab", dataHub: "data_hub",
+};
+
 /** A workspace: a header (the workspace's drawing left of caption, pixel title, purpose and status line), then its
  * processes as panels, each drawn step by step, with Ask ARP pinned beside them for those who may ask. */
 export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (question: string) => void }) {
@@ -771,7 +776,7 @@ export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (que
           ))}
           <HandoffLegend />
         </div>
-        {ask && <PinnedAsk about={w.short ?? w.name} canAsk suggestions={ASK_SUGGESTIONS} />}
+        {ask && <PinnedAsk about={w.short ?? w.name} canAsk suggestions={ASK_SUGGESTIONS} context={{ workspace: TURN_WORKSPACE[w.id] }} />}
       </div>
     </div>
   );
