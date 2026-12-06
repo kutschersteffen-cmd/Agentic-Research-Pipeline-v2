@@ -41,7 +41,8 @@ def provider_field_id(source_slug: str, code: str) -> str:
 
 
 def register_provider_field(
-    session: Session, source_id: int, provider_code: str, *, name: str, unit: str | None, data_type: str
+    session: Session, source_id: int, provider_code: str, *, name: str, unit: str | None, data_type: str,
+    definition: dict | None = None,
 ) -> str:
     code = session.scalar(
         select(m.ProviderMetricCode).where(
@@ -57,7 +58,7 @@ def register_provider_field(
     session.add(m.Field(field_id=field_id, kind=m.FieldKind.PROVIDER, source_id=source_id))
     session.flush()
     session.add(m.FieldDefinition(
-        field_id=field_id, version=1, name=name, data_type=data_type, unit=unit, definition={"provider_code": provider_code}
+        field_id=field_id, version=1, name=name, data_type=data_type, unit=unit, definition={"provider_code": provider_code, **(definition or {})}
     ))
     session.add(m.ProviderMetricCode(source_id=source_id, provider_code=provider_code, field_id=field_id))
     session.flush()
