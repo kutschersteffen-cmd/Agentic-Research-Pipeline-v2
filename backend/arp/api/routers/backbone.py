@@ -5,11 +5,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
 
 from arp.api.deps import settings_dep
 from arp.config import Settings
-from arp.db.session import engine, require_dsn
+from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub import public as data_hub
 
 router = APIRouter(prefix="/api/backbone", tags=["backbone"])
@@ -39,7 +38,7 @@ class BackboneCode(BaseModel):
 
 @router.get("/{scheme}/{code:path}", response_model=BackboneCode)
 def read_code(scheme: str, code: str, settings: Settings = Depends(settings_dep)) -> BackboneCode:
-    with Session(engine(require_dsn(settings))) as session:
+    with transaction(require_dsn(settings)) as session:
         found = data_hub.lookup_backbone_code(session, scheme, code)
     if found is None:
         raise HTTPException(404, "unknown code")

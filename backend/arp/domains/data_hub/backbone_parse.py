@@ -75,7 +75,8 @@ def _concept_blocks(ttl: str) -> dict[str, str]:
             current = (m.group(1) or m.group(2)) if m else None
         if current:
             blocks[current].append(line)
-    return {name: "\n".join(lines) for name, lines in blocks.items() if "skos:Concept" in "\n".join(lines)}
+    texts = {name: "\n".join(lines) for name, lines in blocks.items()}
+    return {name: text for name, text in texts.items() if "skos:Concept" in text}
 
 
 def _pref_label_en(block: str) -> str:
@@ -174,18 +175,19 @@ def parse_cn_hs(cn_path: Path, baci_path: Path) -> Parsed:
         return _cn_text(by_notation[notation]) if notation in by_notation else None
 
     subheadings = sorted({_digits(r["notation"])[:6] for r in cn_rows})  # CN rows with 6 digits add none
-    labelled_by_baci = {s for s in subheadings if s in baci}
     sub_label = {s: baci.get(s) or cn_label(f"{s[:4]} {s[4:]}") or cn_label(f"{s[:4]} {s[4:]} 00") for s in subheadings}
-    headings = sorted({s[:4] for s in subheadings})
+    smallest_sub: dict[str, str] = {}
+    for s in subheadings:  # sorted, so the first subheading seen for a heading is its smallest
+        smallest_sub.setdefault(s[:4], s)
+    headings = sorted(smallest_sub)
     chapters = sorted({s[:2] for s in subheadings})
-    smallest_sub = {h: next(s for s in subheadings if s[:4] == h) for h in headings}
 
     codes = [Code(HS, c, cn_label(c), 1, None, "eu_cn2026_sparql") for c in chapters]
     codes += [
         Code(HS, h, cn_label(h) or sub_label[smallest_sub[h]], 2, h[:2], "eu_cn2026_sparql") for h in headings
     ]
     codes += [
-        Code(HS, _hs_code(s), sub_label[s], 3, s[:4], "baci_hs22" if s in labelled_by_baci else "eu_cn2026_sparql")
+        Code(HS, _hs_code(s), sub_label[s], 3, s[:4], "baci_hs22" if s in baci else "eu_cn2026_sparql")
         for s in subheadings
     ]
     cn_codes = [Code(CN, r["notation"], _cn_text(r), 1, None, "eu_cn2026_sparql") for r in cn_rows]
