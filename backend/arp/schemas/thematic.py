@@ -306,6 +306,6 @@ class CompanyMatch(BaseModel):
     )
     funnel: FunnelRecord | None = Field(default=None, description="Theme-funnel scores, when the funnel ran.")
     flagged_for_review: bool = False
-    evidence_status: Literal["selected", "no_documents", "no_matching_chunks"] | None = None
+    evidence_status: Literal["selected", "no_documents", "no_matching_chunks", "not_assessed"] | None = None
     evidence: list[EvidenceRef] = Field(default_factory=list)
     generated_at: str = Field(default_factory=now_iso)

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { InspectorModal } from "../components/InspectorModal";
-import type { CompanyFactRow, CompanySearchHit, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
+import type { CompanyFactRow, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
 import { FactsTable } from "./company/FactsTable";
 import { FactTrailPanel } from "./company/FactTrailPanel";
-import { STATUS_TEXT, encodeRef, primaryCitation, type FactFilters } from "./company/companyQuery";
+import { STATUS_TEXT, primaryCitation, type FactFilters } from "./company/companyQuery";
 import { SimulatedEsg } from "./company/SimulatedEsg";
 import { RiskFactorsSection } from "./company/RiskFactorsSection";
 import { TransitionSection } from "./company/TransitionSection";
@@ -12,48 +12,9 @@ import { TransitionSection } from "./company/TransitionSection";
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
 const LIMIT = 500;
 
-/** `#/companies/<ref>`: one company, its current (or as-of) facts and each fact's trail.
- * Without a ref it is a company search. */
-export function Company({ companyRef }: { companyRef?: string }) {
-  return companyRef ? <CompanyView key={companyRef} companyRef={companyRef} /> : <CompanySearch />;
-}
-
-function CompanySearch() {
-  const [q, setQ] = useState("");
-  const [hits, setHits] = useState<CompanySearchHit[] | null>(null);
-  const [error, setError] = useState("");
-  return (
-    <div className="page">
-      <h1>Company</h1>
-      <p className="muted">Find a company by name or identifier to see its facts and where each one came from.</p>
-      <form
-        className="inline-fields"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError("");
-          api.searchCompanies(q).then(setHits, (err: Error) => setError(err.message));
-        }}
-      >
-        <label className="field-label inline-label">
-          Name or identifier
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Siemens, LEI…" />
-        </label>
-        <button type="submit">Search</button>
-      </form>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {hits && (hits.length === 0 ? <p className="muted" role="status">No company matches “{q}”.</p> : (
-        <ul className="company-hits">
-          {hits.map((h) => (
-            <li key={h.id}>
-              <a href={`#/companies/${encodeRef(h.id)}`}>{h.name}</a>
-              <span className="muted mono"> {[h.country, h.sector].filter(Boolean).join(" · ")}</span>
-            </li>
-          ))}
-        </ul>
-      ))}
-    </div>
-  );
+/** `#/companies/<ref>/facts`: one company's current (or as-of) facts and each fact's trail. The list and the ledger are `features/data_hub/companies`. */
+export function Company({ companyRef }: { companyRef: string }) {
+  return <CompanyView key={companyRef} companyRef={companyRef} />;
 }
 
 function CompanyView({ companyRef }: { companyRef: string }) {

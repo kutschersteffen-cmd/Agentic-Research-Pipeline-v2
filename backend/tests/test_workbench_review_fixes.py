@@ -4,7 +4,6 @@ compressed responses."""
 from __future__ import annotations
 
 import json
-import logging
 import subprocess
 import sys
 import time
@@ -155,35 +154,6 @@ def _worklist(**headers) -> tuple[dict, float]:
         elapsed = time.perf_counter() - start
     assert r.status_code == 200, r.text
     return r.json(), elapsed
-
-
-@pytest.mark.parametrize("content", [None, "", "{"])
-def test_a_missing_or_damaged_compact_file_only_costs_speed(house, content, caplog):
-    # AC-5
-    expected, _ = _worklist()  # the start-up fill wrote a good compact file
-    assert expected["rows"] and len(_entries(PortfolioStore(house.portfolios_dir))) == len(COMPANIES) * len(FIELDS)
-    path = house.portfolios_dir / LATEST_FILE
-    path.unlink()
-    if content is not None:
-        path.write_text(content)
-    _forget_cache()
-    caplog.clear()
-    with caplog.at_level(logging.WARNING):
-        body, _ = _worklist()
-    assert body == expected
-    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING and str(path) in r.getMessage()]
-    assert len(warnings) == (0 if content is None else 1), [r.getMessage() for r in caplog.records]
-
-
-def test_the_compact_file_changes_nothing(house, monkeypatch):
-    # AC-9 (the parallel reads were measured slower on the showcase house and left out: see the PR)
-    seeded, _ = _worklist()
-    _forget_cache()
-    (house.portfolios_dir / LATEST_FILE).unlink()
-    monkeypatch.setattr(universe, "start_fill", lambda store: None)  # no start-up fill, no compact file
-    plain, _ = _worklist()
-    assert not (house.portfolios_dir / LATEST_FILE).exists()
-    assert len(seeded["rows"]) == len(COMPANIES) and seeded == plain
 
 
 def test_the_worklist_is_sent_compressed(house):

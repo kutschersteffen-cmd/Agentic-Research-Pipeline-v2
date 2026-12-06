@@ -5243,16 +5243,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Export Theme Run Xlsx
-         * @description Theme runs only (for now -- the other run types' CSV branches above
-         *     aren't retrofitted here). Two sheets: "Matches" (the same ranked,
-         *     full-field row set as export.csv, minus the JSON-encoded citations
-         *     cell) and "Citations" (one row per citation, keyed back to its match
-         *     by company_id/activity_id) -- Excel affords a clean multi-sheet
-         *     citations table, avoiding the JSON-in-a-cell workaround the flat CSV
-         *     format needs.
+         * Export Run Xlsx
+         * @description The run as an Excel workbook.
+         *
+         *     Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py).
+         *     Theme runs: "Matches" (the ranked rows of export.csv without the JSON citations cell) and "Citations" (one row
+         *     per citation, keyed by company_id/activity_id). Other run types have no workbook.
          */
-        get: operations["export_theme_run_xlsx_api_runs__run_id__export_xlsx_get"];
+        get: operations["export_run_xlsx_api_runs__run_id__export_xlsx_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9359,6 +9357,20 @@ export interface components {
             /** Thread Id */
             thread_id?: string | null;
         };
+        /**
+         * AgentOpinion
+         * @description Structured output of one side of the advocate/opposing debate.
+         */
+        AgentOpinion: {
+            /** Citations */
+            citations?: components["schemas"]["Citation"][];
+            /** @default none */
+            exposure_estimate: components["schemas"]["ExposureEstimate"];
+            /** Rationale */
+            rationale: string;
+            /** Stance */
+            stance: string;
+        };
         /** AgentOut */
         AgentOut: {
             /** Capabilities */
@@ -9758,6 +9770,78 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /**
+         * ArbitrationContribution
+         * @description One signal that fed into an ArbitrationResult's composite score.
+         */
+        ArbitrationContribution: {
+            /**
+             * Detail
+             * @description e.g. which of upstream/downstream was used for indirect, or a source note.
+             * @default
+             */
+            detail: string;
+            /**
+             * Method
+             * @description qualitative_debate | revenue_catalogue | revenue_extracted | indirect | rd_intensity | news_mentions
+             */
+            method: string;
+            /**
+             * Signal
+             * @description This method's exposure signal, normalized to 0-1.
+             */
+            signal: number;
+            /**
+             * Weight
+             * @description The weight this signal was given in the composite average.
+             */
+            weight: number;
+        };
+        /**
+         * ArbitrationResult
+         * @description A weighted combination of whichever exposure signals were actually
+         *     computed for one (company, activity) match -- an ADDITIONAL,
+         *     clearly-labeled ranking score layered on top of exposure_estimate/
+         *     revenue_exposure/indirect_exposure/rd_exposure, never blending into or
+         *     overwriting them (see docs/METHODOLOGY.md's "two directions tracked
+         *     separately" design). Computed by a pure function
+         *     (arp.research.arbitration.compute_arbitration) with no LLM call --
+         *     combination logic only, over signals other methods already produced.
+         *
+         *     Weight/threshold defaults are documented, reasonable starting points,
+         *     not empirically tuned against a labeled eval set -- see
+         *     docs/METHODOLOGY.md's arbitration section.
+         */
+        ArbitrationResult: {
+            /**
+             * Composite Score
+             * @description Weighted average of every included signal.
+             */
+            composite_score: number;
+            /** Contributions */
+            contributions?: components["schemas"]["ArbitrationContribution"][];
+            /**
+             * Disagreement Spread
+             * @description max(signal) - min(signal) across included signals.
+             */
+            disagreement_spread: number;
+            /**
+             * Methods Disagree
+             * @description True when included signals diverge by more than arbitration_disagreement_threshold -- surfaced explicitly (flagged_for_review), never silently averaged away.
+             */
+            methods_disagree: boolean;
+            /**
+             * Mid Band
+             * @description True when composite_score falls within [arbitration_mid_band_low, arbitration_mid_band_high] -- routed for review the same way a per-method low-confidence result is, per the spec's original confidence-banding ask.
+             */
+            mid_band: boolean;
+            /**
+             * Rationale
+             * @description Template-generated summary of what was combined and why.
+             * @default
+             */
+            rationale: string;
         };
         /** ArgusFlow */
         ArgusFlow: {
@@ -10358,6 +10442,14 @@ export interface components {
              * @description Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.
              */
             mode?: ("cheap" | "normal" | "max") | null;
+            /**
+             * Outputs
+             * @description What the run writes: facts to the database, an Excel file, a CSV file.
+             * @default [
+             *       "database"
+             *     ]
+             */
+            outputs: ("database" | "excel" | "csv")[];
             /**
              * Profile
              * @enum {string}
@@ -11714,6 +11806,8 @@ export interface components {
         };
         /** CompanyList */
         CompanyList: {
+            /** Countries */
+            countries: string[];
             /** Rows */
             rows: components["schemas"]["CompanyListRow"][];
             /** Total */
@@ -11743,6 +11837,61 @@ export interface components {
             /** Ticker */
             ticker: string | null;
             top_segment?: components["schemas"]["SegmentShare"] | null;
+        };
+        /** CompanyMatch */
+        CompanyMatch: {
+            /** Activity Id */
+            activity_id: string;
+            /** Activity Name */
+            activity_name: string;
+            /** Adjudicator Rationale */
+            adjudicator_rationale: string;
+            /** @description None when a hard revenue number (catalogue or extracted) resolved the match and the debate was skipped. */
+            advocate?: components["schemas"]["AgentOpinion"] | null;
+            /** @description Weighted cross-method composite score (Step 4, arp/research/arbitration.py), combining whichever of exposure_estimate/revenue_exposure/indirect_exposure/rd_exposure were actually computed. An ADDITIONAL ranking signal -- never blended into or overwriting those fields. Always populated by match_graph.py (no opt-in flag; it's free, no LLM call). */
+            arbitration?: components["schemas"]["ArbitrationResult"] | null;
+            /**
+             * Calibrated Confidence
+             * @description How often adjudicated calls at this raw confidence were right (calibration file); None without one.
+             */
+            calibrated_confidence?: number | null;
+            /**
+             * Citations
+             * @description Adjudicator's final, grounding-checked citation set.
+             */
+            citations?: components["schemas"]["Citation"][];
+            /** Company Id */
+            company_id: string;
+            /** @description Pure-player/diversified/innovator tag (arp/research/company_role.py, deterministic, no LLM call). None for an excluded (verdict=EXCLUDE) match -- the tag only applies to companies actually in scope for this activity. */
+            company_role?: components["schemas"]["CompanyRole"] | null;
+            /** Confidence */
+            confidence: number;
+            /** Evidence */
+            evidence?: components["schemas"]["EvidenceRef"][];
+            /** Evidence Status */
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "not_assessed") | null;
+            exposure_estimate: components["schemas"]["ExposureEstimate"];
+            /**
+             * Flagged For Review
+             * @default false
+             */
+            flagged_for_review: boolean;
+            /** @description Theme-funnel scores, when the funnel ran. */
+            funnel?: components["schemas"]["FunnelRecord"] | null;
+            /** Generated At */
+            generated_at?: string;
+            /** @description Structural supply-chain exposure via input-output propagation, kept separate from exposure_estimate since it is a purely quantitative signal, not part of the Advocate/Opposing/Adjudicator judgment. */
+            indirect_exposure?: components["schemas"]["IndirectExposureResult"] | null;
+            /** Name */
+            name: string;
+            opposing?: components["schemas"]["AgentOpinion"] | null;
+            /** @description R&D-spend-intensity + news-mention exposure (Method C, arp/research/rd_exposure/), computed only for pre-revenue/emerging activities (lifecycle_stage ideation/innovation) when the tier is enabled for this run. None otherwise -- kept separate from revenue_exposure/indirect_exposure, never blended into exposure_estimate. */
+            rd_exposure?: components["schemas"]["RDExposureResult"] | null;
+            /** @description Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run. */
+            revenue_exposure?: components["schemas"]["RevenueExposureResult"] | null;
+            /** Ticker */
+            ticker?: string | null;
+            verdict: components["schemas"]["MatchVerdict"];
         };
         /** CompanyProgress */
         CompanyProgress: {
@@ -11854,6 +12003,15 @@ export interface components {
             /** Risks */
             risks: components["schemas"]["RiskFactorOut"][];
         };
+        /**
+         * CompanyRole
+         * @description A company's structural role within a theme, derived deterministically
+         *     (arp/research/company_role.py, no LLM call) from fields already computed
+         *     elsewhere on CompanyMatch -- not a new judgment, a rules layer over
+         *     existing ones.
+         * @enum {string}
+         */
+        CompanyRole: "pure_player" | "diversified" | "innovator";
         /** CompanySearchHit */
         CompanySearchHit: {
             /** Country */
@@ -13027,6 +13185,31 @@ export interface components {
          * @enum {string}
          */
         EscalationStage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
+        /** EvidenceRef */
+        EvidenceRef: {
+            /** Char End */
+            char_end?: number | null;
+            /** Char Start */
+            char_start?: number | null;
+            /** Chunk Id */
+            chunk_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Page */
+            page?: number | null;
+            /** Rank */
+            rank?: number | null;
+            /** Ranks */
+            ranks?: {
+                [key: string]: number;
+            };
+            /** Scores */
+            scores?: {
+                [key: string]: unknown;
+            };
+            /** Section */
+            section?: string | null;
+        };
         /** Exploration */
         Exploration: {
             /** Accepted At */
@@ -13140,6 +13323,102 @@ export interface components {
             /** Unlisted Share */
             unlisted_share: number | null;
         };
+        /** ExposureCitation */
+        ExposureCitation: {
+            /**
+             * Char End
+             * @description Exclusive end offset of the match in the document text.
+             */
+            char_end?: number | null;
+            /**
+             * Char Start
+             * @description Start offset of the match in the document text.
+             */
+            char_start?: number | null;
+            /**
+             * Chunk Id
+             * @description The stored document chunk (document_chunks) the match starts in, set after grounding.
+             */
+            chunk_id?: string | null;
+            /**
+             * Company Id
+             * @description Resolved from the cited SourceDocument by grounding, so a citation is self-contained for building a 'view source' link.
+             */
+            company_id?: string | null;
+            /**
+             * Content Key
+             * @description Content hash of the cited document, set by grounding.
+             */
+            content_key?: string | null;
+            /** Doc Id */
+            doc_id: string;
+            doc_type: components["schemas"]["DocType"];
+            /**
+             * Grounded
+             * @description Set by the programmatic grounding checker, not the LLM.
+             * @default false
+             */
+            grounded: boolean;
+            /**
+             * Location
+             * @description Section/page/speaker-turn hint, as reported by the LLM.
+             */
+            location?: string | null;
+            /** Match Method */
+            match_method?: ("exact" | "normalised" | "fuzzy") | null;
+            /** Match Score */
+            match_score?: number | null;
+            /**
+             * Page
+             * @description 1-indexed PDF page, resolved programmatically from the verified match position -- never LLM-reported. Set only when grounded.
+             */
+            page?: number | null;
+            /** Parser Version */
+            parser_version?: string | null;
+            /**
+             * Passage Id
+             * @description passage_id of the evidence block the quote was copied from
+             */
+            passage_id?: string | null;
+            /**
+             * Quote
+             * @description Verbatim substring copied from the source chunk. Must be checkable.
+             */
+            quote: string;
+            /**
+             * Schema Version
+             * @description `<schema_id>:v<version>` of the schema the value was extracted under.
+             * @default
+             */
+            schema_version: string;
+            /**
+             * Sheet
+             * @description xlsx sheet name, resolved the same way as `page`. Set only when grounded.
+             */
+            sheet?: string | null;
+            /**
+             * Source Filename
+             * @description On-disk filename, resolved by grounding.
+             */
+            source_filename?: string | null;
+            /**
+             * Source Url
+             * @description The document's web address when it has no local file, resolved by grounding.
+             */
+            source_url?: string | null;
+            /**
+             * Span Text
+             * @description Exact source text the quote matched, set by grounding.
+             */
+            span_text?: string | null;
+            /** @description Table cell the match lies in, set by grounding. */
+            table_ref?: components["schemas"]["TableRef"] | null;
+        };
+        /**
+         * ExposureEstimate
+         * @enum {string}
+         */
+        ExposureEstimate: "pure_play" | "significant" | "minor" | "none";
         /** ExposureItem */
         ExposureItem: {
             /**
@@ -13609,6 +13888,59 @@ export interface components {
             fields: components["schemas"]["DeskField"][];
         };
         /**
+         * FunnelRecord
+         * @description Why the theme funnel passed or screened out one company x activity pair (arp/research/funnel.py).
+         */
+        FunnelRecord: {
+            /** Best Doc Id */
+            best_doc_id: string;
+            /** Best Passage */
+            best_passage: string;
+            /** Entail Negatives */
+            entail_negatives?: {
+                [key: string]: number;
+            };
+            /** Entail Positive */
+            entail_positive: number;
+            /** Models */
+            models?: {
+                [key: string]: unknown;
+            }[];
+            /** Passages Scored */
+            passages_scored: number;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Positive
+             * @description The positive statement that decided (see positives).
+             * @default
+             */
+            positive: string;
+            /** Positives */
+            positives?: string[];
+            /**
+             * Query
+             * @description The embedding query built from the taxonomy version.
+             * @default
+             */
+            query: string;
+            /**
+             * Rerank Max
+             * @description Best cross-encoder score; None when the rerank service failed.
+             */
+            rerank_max: number | null;
+            /**
+             * Rerank Query
+             * @description The embedding query plus the activity's schema field names.
+             * @default
+             */
+            rerank_query: string;
+            /** Thresholds */
+            thresholds: {
+                [key: string]: number;
+            };
+        };
+        /**
          * GicsMatch
          * @description One GICS entry an activity was classified against. Unlike NACE/
          *     NAICS/SIC, there is no public official ISIC->GICS correspondence table,
@@ -14041,6 +14373,79 @@ export interface components {
             downstream: number;
             /** Upstream */
             upstream: number;
+        };
+        /**
+         * IndirectExposureResult
+         * @description A company's structural (supply-chain) exposure to a theme's core
+         *     industries, computed via Leontief input-output propagation -- entirely
+         *     deterministic, no LLM judgment involved in the number itself.
+         */
+        IndirectExposureResult: {
+            /**
+             * Code Scheme
+             * @description Scheme of isic_code: an EXIOBASE sector name, the company's NACE Rev. 2 / Rev. 2.1 or ISIC Rev. 4 code, or (past results) an ICIO code.
+             * @default exiobase
+             * @enum {string}
+             */
+            code_scheme: "exiobase" | "nace2" | "nace21" | "isic4" | "icio";
+            /** Company Id */
+            company_id: string;
+            /**
+             * Core Sector
+             * @description True if the company's own industry is itself one of the theme's core sectors.
+             */
+            core_sector: boolean;
+            /**
+             * Critical Input
+             * @description True if the company's sectors include one of the bundled USGS/IEA-flagged critical-mineral ISIC divisions' sectors (see arp.research.indirect_exposure.criticality) -- a coarse division-level heuristic, independent of the upstream/downstream Leontief exposure math.
+             * @default false
+             */
+            critical_input: boolean;
+            /**
+             * Downstream Exposure
+             * @description Share of this industry's total downstream propagation landing in core sectors.
+             */
+            downstream_exposure: number;
+            /**
+             * End Market
+             * @description Share of the industry's final-demand-driven output by end market (households, government, investment, inventories). Null without final_demand.csv.
+             */
+            end_market?: {
+                [key: string]: number;
+            } | null;
+            /** Generated At */
+            generated_at?: string;
+            /**
+             * Ghg Direct T Per Meur
+             * @description Direct GHG intensity, t CO2e per million EUR output.
+             */
+            ghg_direct_t_per_meur?: number | null;
+            /**
+             * Ghg Supply Chain T Per Meur
+             * @description Direct plus supply-chain GHG intensity, t CO2e per million EUR output.
+             */
+            ghg_supply_chain_t_per_meur?: number | null;
+            /**
+             * Io Edition
+             * @description Label identifying which input-output dataset produced this result.
+             */
+            io_edition: string;
+            /** Isic Code */
+            isic_code: string;
+            /** Isic Label */
+            isic_label?: string | null;
+            /** @description Exposure on the region-resolved model. */
+            regional?: components["schemas"]["RegionalExposure"] | null;
+            /**
+             * Theme Demand Share
+             * @description Share of the industry's output driven by final demand for the theme's core industries.
+             */
+            theme_demand_share?: number | null;
+            /**
+             * Upstream Exposure
+             * @description Share of this industry's total input requirement traceable to core sectors.
+             */
+            upstream_exposure: number;
         };
         /** IndustryCode */
         IndustryCode: {
@@ -14699,6 +15104,11 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /**
+         * MatchVerdict
+         * @enum {string}
+         */
+        MatchVerdict: "include" | "exclude" | "uncertain";
         /** MeetingSummaryRequest */
         MeetingSummaryRequest: {
             /** Company Name */
@@ -14783,6 +15193,50 @@ export interface components {
              * @default []
              */
             xbrl_tags: string[];
+        };
+        /**
+         * MetricExposure
+         * @description The resolved (or unresolved) 0-1 exposure signal for one company x
+         *     activity x metric, and which source produced it. Originally
+         *     revenue/capex-share-specific; also reused as-is by
+         *     arp.schemas.rd_exposure.RDExposureResult for R&D-intensity and
+         *     news-mention signals, since the shape (a fractional value, its
+         *     provenance, a confidence, an optional grounded citation) is generic
+         *     to any "resolved quantitative signal, maybe unresolved" result.
+         */
+        MetricExposure: {
+            citation?: components["schemas"]["ExposureCitation"] | null;
+            /**
+             * Confidence
+             * @description 1.0 for catalogue (deterministic); the extractor/verifier-derived confidence for extracted.
+             * @default 1
+             */
+            confidence: number;
+            /**
+             * High Pct
+             * @description 0-1, set only when source is modelled.
+             */
+            high_pct?: number | null;
+            /**
+             * Low Pct
+             * @description 0-1, set only when source is modelled.
+             */
+            low_pct?: number | null;
+            /** Matched Catalogue Labels */
+            matched_catalogue_labels?: string[];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Source
+             * @default unresolved
+             * @enum {string}
+             */
+            source: "catalogue" | "extracted" | "qualitative" | "unresolved" | "news" | "reported" | "modelled";
+            /** Value Pct */
+            value_pct?: number | null;
         };
         /** MetricRelation */
         MetricRelation: {
@@ -16367,6 +16821,32 @@ export interface components {
              */
             item_type: "node" | "edge" | "entry";
         };
+        /**
+         * RDExposureResult
+         * @description A company's R&D-spend-intensity + news-mention-based exposure to one
+         *     pre-revenue/emerging-stage taxonomy activity (Method C) -- computed
+         *     only when ActivityDefinition.lifecycle_stage is ideation/innovation,
+         *     since Method B's revenue-percentage scoring (revenue_exposure.py)
+         *     doesn't apply to an activity with no meaningful revenue yet.
+         *
+         *     Kept separate from revenue_exposure/indirect_exposure on CompanyMatch
+         *     and deliberately not banded into an ExposureEstimate here -- this
+         *     codebase tracks quantitative signals separately rather than blending
+         *     them into one score (see docs/METHODOLOGY.md).
+         */
+        RDExposureResult: {
+            /** Activity Id */
+            activity_id: string;
+            /** @description Web-search-based recent-momentum signal for this company x activity pair. */
+            news_mentions: components["schemas"]["MetricExposure"];
+            /** @description Extracted R&D-spend intensity signal for this activity, from the company's disclosures. */
+            rd_intensity: components["schemas"]["MetricExposure"];
+            /**
+             * Sector Relevant
+             * @description Whether the company's EXIOBASE sectors overlap this activity's core_sectors -- gates whether rd_intensity extraction was attempted.
+             */
+            sector_relevant: boolean;
+        };
         /** RadarCandidateRef */
         RadarCandidateRef: {
             /** Run Id */
@@ -16748,6 +17228,27 @@ export interface components {
          * @enum {string}
          */
         Region: "European Union" | "United States" | "China";
+        /**
+         * RegionalExposure
+         * @description Upstream/downstream shares on the region-resolved model for the
+         *     company's region group, split by the group of the core industry.
+         */
+        RegionalExposure: {
+            /** Downstream */
+            downstream: number;
+            /** Downstream By Region */
+            downstream_by_region: {
+                [key: string]: number;
+            };
+            /** Region */
+            region: string;
+            /** Upstream */
+            upstream: number;
+            /** Upstream By Region */
+            upstream_by_region: {
+                [key: string]: number;
+            };
+        };
         /**
          * RegistrySource
          * @description One of the 94 deduplicated sources behind the matrix. A derived view over
@@ -17200,6 +17701,24 @@ export interface components {
              * @description A node id from /pipeline: steps before it are reused, it and those after run afresh.
              */
             from_step: string;
+        };
+        /**
+         * RevenueExposureResult
+         * @description A company's revenue/capex/opex-based exposure to one taxonomy activity,
+         *     resolved via the catalogue -> extraction -> qualitative cascade.
+         */
+        RevenueExposureResult: {
+            /** Activity Id */
+            activity_id: string;
+            capex: components["schemas"]["MetricExposure"];
+            /** @description Extraction only: OpEx has no catalogue mapping. */
+            opex?: components["schemas"]["MetricExposure"];
+            revenue: components["schemas"]["MetricExposure"];
+            /**
+             * Sector Relevant
+             * @description Whether the company's EXIOBASE sectors overlap this activity's core_sectors -- gates whether path 2 (extraction) was attempted.
+             */
+            sector_relevant: boolean;
         };
         /** RevenueRoute */
         RevenueRoute: {
@@ -19161,6 +19680,14 @@ export interface components {
              */
             mode?: ("cheap" | "normal" | "max") | null;
             /**
+             * Outputs
+             * @description What the run writes: facts to the database, an Excel file, a CSV file.
+             * @default [
+             *       "database"
+             *     ]
+             */
+            outputs: ("database" | "excel" | "csv")[];
+            /**
              * Profile
              * @enum {string}
              */
@@ -19772,6 +20299,13 @@ export interface components {
              * @description Edge ids from the activity node to the theme node; empty when distance is None.
              */
             path: string[];
+        };
+        /** ThemeResults */
+        ThemeResults: {
+            /** Results */
+            results: components["schemas"]["CompanyMatch"][];
+            /** Total */
+            total: number;
         };
         /** ThemeRun */
         ThemeRun: {
@@ -21218,6 +21752,14 @@ export interface components {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
             datapoint_schema?: components["schemas"]["DataPointSchema"] | null;
+            /**
+             * Outputs
+             * @description What the run writes: facts to the database, an Excel file, a CSV file.
+             * @default [
+             *       "database"
+             *     ]
+             */
+            outputs: ("database" | "excel" | "csv")[];
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
             schema_ref?: components["schemas"]["SchemaRef"] | null;
@@ -21266,11 +21808,22 @@ export interface components {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
             /**
+             * Deep Check Budget
+             * @description How many company x activity pairs get the full debate. Every pair is screened first (documents, revenue, evidence, funnel score); the best-scored pairs still undecided go on, the rest are stored `uncertain` with `evidence_status` `not_assessed`. Empty: every pair goes on.
+             */
+            deep_check_budget?: number | null;
+            /**
              * Enable Rd Exposure
              * @description Enable Method C (R&D-spend-intensity + news-mention scoring, arp/research/rd_exposure/) for activities whose lifecycle_stage is ideation or innovation -- a supplementary signal for pre-revenue themes where revenue-percentage scoring doesn't apply. Never short-circuits the qualitative debate. Off by default.
              * @default false
              */
             enable_rd_exposure: boolean;
+            /**
+             * Field Request Budget
+             * @description How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).
+             * @default 0
+             */
+            field_request_budget: number;
             /**
              * Revenue Catalogue Path
              * @description Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping).
@@ -31224,7 +31777,7 @@ export interface operations {
             };
         };
     };
-    export_theme_run_xlsx_api_runs__run_id__export_xlsx_get: {
+    export_run_xlsx_api_runs__run_id__export_xlsx_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -35281,9 +35834,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ThemeResults"];
                 };
             };
             /** @description Validation Error */
