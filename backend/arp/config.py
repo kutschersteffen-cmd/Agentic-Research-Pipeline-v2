@@ -631,6 +631,11 @@ class Settings(BaseSettings):
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
     )
+    trace_retention_days: int = Field(
+        default=365, ge=0,
+        description="Model calls of extraction runs (prompts, answers, chunks) older than this are deleted nightly by the "
+        "worker; 0 keeps them forever.",
+    )
 
     @field_validator("model_device", mode="before")
     @classmethod

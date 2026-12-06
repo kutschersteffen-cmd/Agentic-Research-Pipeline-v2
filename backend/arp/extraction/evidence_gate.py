@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel, Field
 
 from arp.config import Settings
+from arp.job_runtime.run_trace import recording
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDefinition
@@ -106,7 +107,7 @@ def gate_run(settings: Settings, run_id: str = "", llm: LLMClient | None = None,
     if llm is None:
         from arp.llm.factory import build_llm_client
 
-        llm = build_llm_client(settings, model=settings.evidence_gate_model)
+        llm = recording(build_llm_client(settings, model=settings.evidence_gate_model), "gate", settings.evidence_gate_model)
     gate = EvidenceGate(llm, settings.evidence_gate_min_keep, settings.evidence_gate_breaker,
                         settings.evidence_gate_timeout_s, run_id)
     token = _current.set(gate)
