@@ -25,6 +25,7 @@ from arp.api.routers import (
     argus,
     argus_profiles,
     argus_review,
+    argus_schedules,
     ask,
     authority_taxonomy,
     backbone,
@@ -172,6 +173,7 @@ app.include_router(tool_router.router)  # signed in by its execution token, not 
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
 app.include_router(run_trace.router, dependencies=[Depends(authorize)])
+app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
