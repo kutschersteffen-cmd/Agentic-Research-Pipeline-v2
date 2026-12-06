@@ -10,9 +10,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
-from arp.company_graph import Edge
+from sqlalchemy.orm import Session
+
+from arp.company_graph import Edge, edges_at
 from arp.config import Settings
 from arp.core.errors import ClientInputError
+from arp.db.companies import company_for_ref
 from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import issuer_key
 
@@ -71,15 +74,23 @@ def _l1(matches: list[dict]) -> float | None:
     return max(values, default=None)
 
 
-def run_company_l1(companies: list[CompanyRef], result_rows: list[dict]) -> list[tuple[str, str, float | None]]:
-    """(issuer_key, name, L1) per run company, in run order; the first company with a key wins."""
+def _company_key(ref: CompanyRef, session: Session | None) -> str:
+    """The registry company id when `ref` names a registered company (read-only: nothing is created), else its issuer key."""
+    found = company_for_ref(session, ref) if session is not None else None
+    return str(found) if found else issuer_key(ref)[0]
+
+
+def run_company_l1(
+    companies: list[CompanyRef], result_rows: list[dict], session: Session | None = None
+) -> list[tuple[str, str, float | None]]:
+    """(company key, name, L1) per run company, in run order; the first company with a key wins."""
     matches: dict[str, list[dict]] = defaultdict(list)
     for row in result_rows:
         for m in row.get("company_matches", []):
             matches[m.get("company_id")].append(m)
     out: dict[str, tuple[str, str, float | None]] = {}
     for ref in companies:
-        key = issuer_key(ref)[0]
+        key = _company_key(ref, session)
         out.setdefault(key, (key, ref.name, _l1(matches[ref.company_id])))
     return list(out.values())
 
@@ -136,18 +147,15 @@ def compute_layers(
     return rows
 
 
-def load_run_layers(settings: Settings, run_store, run_id: str, as_of: date) -> tuple[LayerParams, list[LayerRow]]:
+def load_run_layers(settings: Settings, session: Session, run_store, run_id: str, as_of: date) -> tuple[LayerParams, list[LayerRow]]:
     """The layers of a theme run at `as_of`. Raises, in this order: LookupError (no such theme run),
-    LayerSettingsError, CompanyGraphError (not configured or unreachable)."""
-    from arp.company_graph import edges_at, open_graph  # company_graph imports Edge from here
-
+    LayerSettingsError."""
     manifest = run_store.load_manifest(run_id)
     if manifest is None or manifest.run_type != "theme":
         raise LookupError(f"unknown theme run '{run_id}'")
     params = layer_params(settings)
-    with open_graph(settings) as driver:
-        edges, names = edges_at(driver, as_of)
-    run = run_company_l1(run_store.load_companies(run_id) or [], run_store.read_results(run_id))
+    edges, names = edges_at(session, as_of)
+    run = run_company_l1(run_store.load_companies(run_id) or [], run_store.read_results(run_id), session)
     return params, compute_layers(run, edges, names, params)
 
 

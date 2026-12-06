@@ -128,7 +128,7 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
     (R.EXPOSED_TO_THEME, E.COMPANY, E.TAXONOMY, ["layer", "exposure_tier", "revenue_share"],
      "derived: theme run include verdicts + theme_graph_edges", False),
     (R.SUPPLIES_TO, E.COMPANY, E.COMPANY, ["revenue_share", "effective_date", "published_at"],
-     "Neo4j company_graph", True),
+     "company_relations", True),
     (R.FLOWS_TO, E.VALUE_CHAIN_SECTOR, E.VALUE_CHAIN_SECTOR, ["upstream", "downstream"], "EXIOBASE value_chain", True),
     (R.IN_SECTOR, E.COMPANY, E.SECTOR, ["scheme"], "companies + IssuerSectorStore + crosswalk", False),
     (R.SUBJECT_TO_BARRIER, E.COMPANY, E.TRANSITION_BARRIER, ["sector", "jurisdiction"], "barrier_facts", False),
@@ -169,14 +169,12 @@ EDGE_ATTRIBUTES = ["specificity", "dependency", "substitutability", "geography",
 THEME_GRAPH_EDGE_STORE = "theme_graph_edges"
 NOT_IN_V1 = "not_in_v1"
 
-NEO4J_NOT_CONFIGURED = "neo4j_not_configured"
 VALUE_CHAIN_NOT_BUILT = "value_chain_not_built"
 
 
-def build_ontology(*, neo4j_configured: bool, value_chain_built: bool) -> OntologySpec:
-    """The full ontology; the two optional relations carry `available` from the caller's configuration."""
+def build_ontology(*, value_chain_built: bool) -> OntologySpec:
+    """The full ontology; the optional value-chain relation carries `available` from the caller's configuration."""
     unavailable = {
-        R.SUPPLIES_TO: None if neo4j_configured else NEO4J_NOT_CONFIGURED,
         R.FLOWS_TO: None if value_chain_built else VALUE_CHAIN_NOT_BUILT,
     }
     relations = [

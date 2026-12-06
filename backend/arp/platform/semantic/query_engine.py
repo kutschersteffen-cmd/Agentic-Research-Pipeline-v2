@@ -314,9 +314,9 @@ def _number(v: Any) -> float | None:
 
 
 def describe_ontology(
-    req: DescribeOntologyRequest, *, neo4j_configured: bool, value_chain_built: bool,
+    req: DescribeOntologyRequest, *, value_chain_built: bool,
 ) -> DescribeOntologyResponse:
-    spec = build_ontology(neo4j_configured=neo4j_configured, value_chain_built=value_chain_built)
+    spec = build_ontology(value_chain_built=value_chain_built)
     if req.entity_kind is not None:
         k = req.entity_kind
         spec = spec.model_copy(update={
@@ -778,7 +778,7 @@ class RelationEdge(BaseModel):
     hop: int
     source_kind: EntityKind
     source: str | None = Field(description="Canonical id (company UUID, value-chain node id); None when unmapped.")
-    source_key: str = Field(description="The key in the backing store (Neo4j issuer key, EXIOBASE node id).")
+    source_key: str = Field(description="The key in the backing store (company id, EXIOBASE node id).")
     target_kind: EntityKind
     target: str | None
     target_key: str

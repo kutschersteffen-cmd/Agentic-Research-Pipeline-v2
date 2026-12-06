@@ -1,10 +1,10 @@
 """Fixture F from the theme exposure layers spec: run R with A (catalogue 0.60), B (extracted 0.25)
-and C (qualitative), and supply edges S1 -> A (0.40) and S2 -> S1 (0.50)."""
+and C (qualitative), and supply edges S1 -> A (0.40) and S2 -> S1 (0.50); S1 and S2 are registry companies."""
 
 from __future__ import annotations
 
-import uuid
-
+from arp.db.companies import ensure_universe_company
+from arp.db.session import transaction
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.issuer import issuer_key
 from arp.schemas.revenue_exposure import MetricExposure, RevenueExposureResult
@@ -35,7 +35,8 @@ def make_theme_run(store, run_id: str, companies: dict[str, list[tuple]]) -> dic
 def fixture_f(store, tmp_path, run_id: str = "R") -> tuple[dict[str, str], object]:
     """Run R and the edge CSV; returns (name -> issuer key, CSV path)."""
     keys = make_theme_run(store, run_id, {"A": [(0.60, "catalogue")], "B": [(0.25, "extracted")], "C": [(None, "qualitative")]})
-    keys["S1"], keys["S2"] = str(uuid.uuid4()), str(uuid.uuid4())
+    with transaction(store.dsn) as session:  # edge keys are registry company ids
+        keys["S1"], keys["S2"] = (str(ensure_universe_company(session, n.lower(), name=n)) for n in ("S1", "S2"))
     path = tmp_path / "edges.csv"
     path.write_text(
         "\n".join([

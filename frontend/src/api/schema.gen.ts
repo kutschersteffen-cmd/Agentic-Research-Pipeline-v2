@@ -5064,7 +5064,7 @@ export interface paths {
         put?: never;
         /**
          * Traverse Relations
-         * @description Multi-hop typed traversal (`depth <= 3`) over optional Neo4j `SUPPLIES_TO` and EXIOBASE `FLOWS_TO`; an
+         * @description Multi-hop typed traversal (`depth <= 3`) over `SUPPLIES_TO` (company relations) and optional EXIOBASE `FLOWS_TO`; an
          *     unconfigured store answers `available: false` with its `unavailable_reason`.
          */
         post: operations["traverse_relations"];
@@ -6737,7 +6737,7 @@ export interface paths {
         };
         /**
          * Get Theme Layers
-         * @description Layer 1 (direct revenue share), Layer 2 (value chain, from the company graph's supply edges
+         * @description Layer 1 (direct revenue share), Layer 2 (value chain, from the supply relations
          *     known at `as_of`), Layer 3 (no data yet) and score S per company; computed on read.
          */
         get: operations["get_theme_layers_api_themes_runs__run_id__layers_get"];
@@ -15609,7 +15609,7 @@ export interface components {
             source: string | null;
             /**
              * Source Key
-             * @description The key in the backing store (Neo4j issuer key, EXIOBASE node id).
+             * @description The key in the backing store (company id, EXIOBASE node id).
              */
             source_key: string;
             source_kind: components["schemas"]["EntityKind"];

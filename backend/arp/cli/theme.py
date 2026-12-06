@@ -10,10 +10,10 @@ from pathlib import Path
 import typer
 
 from arp.cli._shared import _registry, _run_store, _taxonomy_store, _xbrl_source
-from arp.company_graph import NOT_CONFIGURED, CompanyGraphError, import_edges, open_graph, parse_edge_csv
+from arp.company_graph import import_edges, parse_edge_csv
 from arp.config import Settings, get_settings
 from arp.db.fields import SchemaRegistry
-from arp.db.session import require_dsn
+from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.golden_set.exposure import ExposureSet, load_set
 from arp.ingestion.base import DocumentSource
@@ -45,22 +45,20 @@ from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
 
 theme_app = typer.Typer(help="Thematic investment universe screening.")
-edges_app = typer.Typer(help="Supply edges in the company graph (Neo4j), for the exposure layers.")
+edges_app = typer.Typer(help="Supply edges between companies, for the exposure layers.")
 theme_app.add_typer(edges_app, name="edges")
 
 
 @edges_app.command("import")
 def theme_edges_import(csv_path: Path = typer.Option(..., "--csv", help="Edge CSV: supplier_key, supplier_name, customer_key, "
                        "customer_name, revenue_share, source_doc, source_passage, effective_date, published_at.")) -> None:
-    """Adds the CSV's supply-edge versions to the company graph; all rows or none."""
+    """Adds the CSV's supply-edge versions to the company relations; all rows or none."""
     settings = Settings()  # read when the command starts, like the rest of its environment
     try:
-        if not settings.neo4j_uri:
-            raise CompanyGraphError(NOT_CONFIGURED)
         rows = parse_edge_csv(csv_path)
-        with open_graph(settings) as driver:
-            new = import_edges(driver, rows)
-    except (ValueError, csv.Error, CompanyGraphError, OSError) as exc:
+        with transaction(require_dsn(settings)) as session:
+            new = import_edges(session, rows)
+    except (ValueError, csv.Error, OSError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"{len(rows)} rows, {new} new")
@@ -142,8 +140,10 @@ def theme_layers(
     """Layer 1 (direct), Layer 2 (value chain), Layer 3 and score S per company of a theme run, tab-separated."""
     settings = Settings()
     try:
-        _params, rows = load_run_layers(settings, RunStore(require_dsn(settings), settings.runs_dir), run_id, parse_as_of(as_of))
-    except (LookupError, ValueError, CompanyGraphError) as exc:
+        with transaction(require_dsn(settings)) as session:
+            _params, rows = load_run_layers(
+                settings, session, RunStore(require_dsn(settings), settings.runs_dir), run_id, parse_as_of(as_of))
+    except (LookupError, ValueError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo("rank\tissuer_key\tname\tl1\tl2\tl3\tscore\tstatus")

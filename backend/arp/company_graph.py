@@ -1,34 +1,27 @@
-"""The company graph in Neo4j: one `Company` node per issuer key, one `SUPPLIES_TO` relationship
-per supply-edge version (supplier -> customer). Filled from CSV by `arp theme edges import`; read by
-the theme exposure layers. Edge versions are never overwritten: a correction is a new row with a
-later `published_at`."""
+"""Supply edges between companies: one `company_relations` row of kind `supplier_of` per edge version
+(supplier -> customer, spec company-data-model, slice 1). Filled from CSV by `arp theme edges import`; read by
+the theme exposure layers and the semantic layer. Edge versions are never overwritten: a correction is a new row
+with a later `published_at`."""
 
 from __future__ import annotations
 
 import csv
-import functools
 import re
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
-from typing import TYPE_CHECKING
+from uuid import UUID
 
-from arp.config import Settings
-from arp.core.errors import NotConfigured
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-if TYPE_CHECKING:
-    from neo4j import Driver
+from arp.db import models as m
+from arp.db.companies import company_for
+from arp.db.company_data import company_names, relations_at
+from arp.db.company_view import resolve_ref
 
-try:
-    from neo4j import GraphDatabase
-    from neo4j.exceptions import DriverError, Neo4jError
-
-    _GRAPH_ERRORS: tuple[type[BaseException], ...] = (Neo4jError, DriverError)
-except ImportError:  # optional extra: arp[graph]
-    GraphDatabase = None  # type: ignore[assignment]
-    _GRAPH_ERRORS = ()
-
-NOT_CONFIGURED = "company graph not configured: set ARP_NEO4J_URI"
+# supplier_name and customer_name are accepted for the old file layout but ignored: names live in `companies`.
 COLUMNS = (
     "supplier_key", "supplier_name", "customer_key", "customer_name", "revenue_share",
     "source_doc", "source_passage", "effective_date", "published_at",
@@ -36,13 +29,9 @@ COLUMNS = (
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-class CompanyGraphError(NotConfigured):
-    """The graph is not configured or cannot be reached."""
-
-
 @dataclass(frozen=True)
 class Edge:
-    """The version of one supplier -> customer edge in force at `as_of`."""
+    """The version of one supplier -> customer edge in force at `as_of`; keys are registry company ids."""
 
     supplier_key: str
     customer_key: str
@@ -72,34 +61,6 @@ class EdgeRow:
 
 def _conflict(n: int) -> ValueError:
     return ValueError(f"row {n}: an edge with this supplier, customer, effective_date and published_at is already stored with different values")
-
-
-def _graph_errors(fn):
-    @functools.wraps(fn)
-    def wrapper(*args, **kwargs):
-        try:
-            return fn(*args, **kwargs)
-        except _GRAPH_ERRORS as exc:
-            raise CompanyGraphError(f"company graph unavailable: {exc}") from exc
-
-    return wrapper
-
-
-@_graph_errors
-def open_graph(settings: Settings) -> Driver:
-    """A connected driver with the issuer-key constraint in place; the caller closes it."""
-    if not settings.neo4j_uri:
-        raise CompanyGraphError(NOT_CONFIGURED)
-    if GraphDatabase is None:
-        raise CompanyGraphError("company graph requires optional extra: pip install 'arp[graph]'")
-    driver = GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password or ""))
-    try:
-        driver.verify_connectivity()
-        driver.execute_query("CREATE CONSTRAINT company_issuer_key IF NOT EXISTS FOR (c:Company) REQUIRE c.issuer_key IS UNIQUE")
-    except BaseException:
-        driver.close()
-        raise
-    return driver
 
 
 def _parse_row(n: int, raw: dict[str, str]) -> EdgeRow:
@@ -146,65 +107,53 @@ def parse_edge_csv(path: Path) -> list[EdgeRow]:
     return rows
 
 
-_EXISTING = """
-UNWIND $rows AS row
-MATCH (:Company {issuer_key: row.s})-[r:SUPPLIES_TO {effective_date: row.e, published_at: row.p}]->(:Company {issuer_key: row.c})
-RETURN row.n AS n, r.revenue_share AS share, r.source_doc AS doc, r.source_passage AS passage
-"""
-_WRITE = """
-UNWIND $rows AS row
-MERGE (s:Company {issuer_key: row.s}) SET s.name = coalesce(nullif(row.sn, ''), s.name)
-MERGE (c:Company {issuer_key: row.c}) SET c.name = coalesce(nullif(row.cn, ''), c.name)
-WITH s, c, row WHERE row.new
-CREATE (s)-[:SUPPLIES_TO {revenue_share: row.share, source_doc: row.doc, source_passage: row.passage,
-                          effective_date: row.e, published_at: row.p}]->(c)
-"""
+def _company_id(session: Session, key: str) -> UUID | None:
+    """A company id or `SCHEME:value` ref, else a 20-character LEI, else a universe key."""
+    return resolve_ref(session, key) or company_for(session, issuer_key=key, issuer_scheme="LEI", universe_id=key)
 
 
-@_graph_errors
-def import_edges(driver: Driver, rows: list[EdgeRow]) -> int:
-    """Stores the rows' new edge versions in one transaction and returns how many; a row whose
-    version is stored with different values raises ValueError and nothing is written."""
-    params = [
-        {"n": n, "s": r.supplier_key, "sn": r.supplier_name, "c": r.customer_key, "cn": r.customer_name,
-         "share": r.revenue_share, "doc": r.source_doc, "passage": r.source_passage,
-         "e": r.effective_date, "p": r.published_at}
-        for n, r in enumerate(rows, start=1)
-    ]
+def import_edges(session: Session, rows: list[EdgeRow]) -> int:
+    """Stores the rows' new edge versions and returns how many; an unknown company, a company supplying itself
+    or a version stored with different values raises ValueError, and the caller's transaction is not committed."""
+    pending: dict[tuple, tuple] = {}
+    known: dict[str, UUID | None] = {}  # keys repeat across rows; look each one up once
+    for n, r in enumerate(rows, start=1):
+        ids = []
+        for key in (r.supplier_key, r.customer_key):
+            if key not in known:
+                known[key] = _company_id(session, key)
+            if (cid := known[key]) is None:
+                raise ValueError(f"row {n}: unknown company {key}")
+            ids.append(cid)
+        if ids[0] == ids[1]:
+            raise ValueError(f"row {n}: a company cannot supply itself")
+        version = (*ids, r.effective_date, r.published_at)
+        values = (Decimal(str(r.revenue_share)) * 100, r.source_doc or None, r.source_passage)
+        stored = pending.get(version) or _stored(session, *version)
+        if stored is not None and stored != values:
+            raise _conflict(n)
+        if stored is None:
+            pending[version] = values
+    for (supplier, customer, effective, published), (share, doc, quote) in pending.items():
+        session.add(m.CompanyRelation(
+            subject_id=supplier, object_id=customer, kind="supplier_of", share_pct=share, source="csv", source_doc=doc,
+            quote=quote, effective_date=effective, published_at=published))
+    session.flush()
+    return len(pending)
 
-    # shortcut: read-then-create without a uniqueness rule on the version, so two imports of the same new
-    # row at the same moment can both create it; fine for one person importing CSVs, add a key if imports go concurrent.
-    def work(tx) -> int:
-        stored = {rec["n"]: (rec["share"], rec["doc"], rec["passage"]) for rec in tx.run(_EXISTING, rows=params)}
-        firsts = set()
-        for n, r in enumerate(rows, start=1):
-            if n in stored and stored[n] != r.values:
-                raise _conflict(n)
-            params[n - 1]["new"] = n not in stored and r.version not in firsts
-            firsts.add(r.version)
-        tx.run(_WRITE, rows=params).consume()
-        return sum(p["new"] for p in params)
 
-    with driver.session() as session:
-        return session.execute_write(work)
+def _stored(session: Session, supplier: UUID, customer: UUID, effective: date, published: date) -> tuple | None:
+    row = session.scalar(select(m.CompanyRelation).where(
+        m.CompanyRelation.subject_id == supplier, m.CompanyRelation.object_id == customer,
+        m.CompanyRelation.kind == "supplier_of", m.CompanyRelation.effective_date == effective,
+        m.CompanyRelation.published_at == published))
+    return None if row is None else (row.share_pct, row.source_doc, row.quote)
 
 
-@_graph_errors
-def edges_at(driver: Driver, as_of: date) -> tuple[list[Edge], dict[str, str]]:
+def edges_at(session: Session, as_of: date) -> tuple[list[Edge], dict[str, str]]:
     """Per supplier-customer pair, the version known at `as_of` with the latest effective_date, then
     the latest published_at; plus the name of every company those edges touch."""
-    # shortcut: reads every known edge per request, fine to ~100k edges; move the version pick into Cypher when the graph grows.
-    records, _, _ = driver.execute_query(
-        "MATCH (s:Company)-[r:SUPPLIES_TO]->(c:Company) WHERE r.effective_date <= $d AND r.published_at <= $d "
-        "RETURN s.issuer_key AS s, s.name AS sn, c.issuer_key AS c, c.name AS cn, r.revenue_share AS share, "
-        "r.effective_date AS e, r.published_at AS p",
-        d=as_of,
-    )
-    best: dict[tuple[str, str], tuple] = {}
-    names: dict[str, str] = {}
-    for rec in records:
-        names[rec["s"]], names[rec["c"]] = rec["sn"], rec["cn"]
-        pair, rank = (rec["s"], rec["c"]), (rec["e"].to_native(), rec["p"].to_native())
-        if pair not in best or rank > best[pair][0]:
-            best[pair] = (rank, rec["share"])
-    return [Edge(s, c, share) for (s, c), (_rank, share) in best.items()], names
+    rels = relations_at(session, as_of, kind="supplier_of")
+    names = company_names(session, {i for r in rels for i in (r.subject_id, r.object_id)})
+    edges = [Edge(str(r.subject_id), str(r.object_id), float(r.share_pct or 0) / 100) for r in rels]
+    return edges, {str(k): v for k, v in names.items()}

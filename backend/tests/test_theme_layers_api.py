@@ -35,7 +35,7 @@ def _layers(client, run_id="R", as_of="2024-06-30"):
     return client.get(f"/api/themes/runs/{run_id}/layers" + (f"?as_of={as_of}" if as_of else ""))
 
 
-def test_viewer_gets_settings_and_rows(client, run_store, neo4j_graph, tmp_path, as_viewer):
+def test_viewer_gets_settings_and_rows(client, run_store, tmp_path, as_viewer):
     keys, csv = fixture_f(run_store, tmp_path)
     _import(csv)
     res = _layers(client)
@@ -53,18 +53,18 @@ def test_viewer_gets_settings_and_rows(client, run_store, neo4j_graph, tmp_path,
     assert (s2["l2"], s2["score"], s2["rank"], s2["l2_via"]) == (0.0867, 0.0303, 4, [keys["S2"], keys["S1"], keys["A"]])
 
 
-def test_before_publication_lists_run_only(client, run_store, neo4j_graph, tmp_path):
+def test_before_publication_lists_run_only(client, run_store, tmp_path):
     keys, csv = fixture_f(run_store, tmp_path)
     _import(csv)
     assert [r["issuer_key"] for r in _layers(client, as_of="2024-02-01").json()["rows"]] == [keys[n] for n in ("A", "B", "C")]
 
 
-def test_unknown_run(client, neo4j_graph):
+def test_unknown_run(client):
     res = _layers(client, run_id="nope")
     assert (res.status_code, res.json()["detail"]) == (404, "unknown theme run 'nope'")
 
 
-def test_run_of_another_type(client, run_store, neo4j_graph):
+def test_run_of_another_type(client, run_store):
     run_store.save_manifest(RunManifest(run_id="ext1", run_type="extraction"))
     res = _layers(client, run_id="ext1")
     assert (res.status_code, res.json()["detail"]) == (404, "unknown theme run 'ext1'")
@@ -76,7 +76,7 @@ def test_bad_as_of(client, run_store, tmp_path):
     assert (res.status_code, res.json()["detail"]) == (422, "as_of must be a date in YYYY-MM-DD form")
 
 
-def test_as_of_defaults_to_today(client, run_store, neo4j_graph, tmp_path):
+def test_as_of_defaults_to_today(client, run_store, tmp_path):
     fixture_f(run_store, tmp_path)
     res = _layers(client, as_of=None)
     assert res.status_code == 200 and res.json()["as_of"] == datetime.now(UTC).date().isoformat()
@@ -91,7 +91,7 @@ def test_no_token_is_401(client, monkeypatch):
     assert (res.status_code, res.json()["detail"]) == (401, "Missing or invalid bearer token")
 
 
-def test_bad_setting_is_503(client, run_store, neo4j_graph, tmp_path, monkeypatch):
+def test_bad_setting_is_503(client, run_store, tmp_path, monkeypatch):
     fixture_f(run_store, tmp_path)
     monkeypatch.setenv("ARP_THEME_LAYER_DECAY", "0")
     get_settings.cache_clear()
@@ -99,41 +99,32 @@ def test_bad_setting_is_503(client, run_store, neo4j_graph, tmp_path, monkeypatc
     assert res.status_code == 503 and "ARP_THEME_LAYER_DECAY" in res.json()["detail"]
 
 
-def test_graph_not_configured_is_503_and_results_unchanged(client, run_store, tmp_path, monkeypatch):
-    fixture_f(run_store, tmp_path)
+def test_no_edges_gives_the_run_companies_only(client, run_store, tmp_path, monkeypatch):
+    keys = fixture_f(run_store, tmp_path)[0]
     monkeypatch.setenv("ARP_NEO4J_URI", "")  # empty, not unset: a .env file would bring it back
     get_settings.cache_clear()
     res = _layers(client)
-    assert (res.status_code, res.json()["detail"]) == (503, "company graph not configured: set ARP_NEO4J_URI")
+    assert res.status_code == 200
+    assert [r["issuer_key"] for r in res.json()["rows"]] == [keys[n] for n in ("A", "B", "C")]
     results = client.get("/api/runs/R/results")
     assert results.status_code == 200 and results.json()
 
 
-def test_graph_unreachable_is_503(client, run_store, tmp_path, monkeypatch):
-    fixture_f(run_store, tmp_path)
-    monkeypatch.setenv("ARP_NEO4J_URI", "bolt://127.0.0.1:1")
-    get_settings.cache_clear()
-    res = _layers(client)
-    assert res.status_code == 503 and res.json()["detail"].startswith("company graph unavailable:")
-
-
-def test_run_without_saved_companies_is_empty(client, run_store, neo4j_graph):
+def test_run_without_saved_companies_is_empty(client, run_store):
     run_store.save_manifest(RunManifest(run_id="old", run_type="theme"))
     res = _layers(client, run_id="old")
     assert res.status_code == 200 and res.json()["rows"] == []
 
 
-def test_two_include_matches_take_the_highest(client, run_store, neo4j_graph):
+def test_two_include_matches_take_the_highest(client, run_store):
     keys = make_theme_run(run_store, "M1", {"M": [(0.20, "catalogue"), (0.50, "extracted")]})
     row = _layers(client, run_id="M1").json()["rows"][0]
     assert (row["issuer_key"], row["l1"], row["score"]) == (keys["M"], 0.5, 0.225)
 
 
-def test_layer_settings_read_per_request(client, run_store, neo4j_graph, tmp_path, monkeypatch):
+def test_layer_settings_read_per_request(client, run_store, tmp_path, monkeypatch):
     """The settings cache is warm from an earlier request; a changed setting still applies."""
     fixture_f(run_store, tmp_path)
     assert _layers(client).json()["max_hops"] == 2
     monkeypatch.setenv("ARP_THEME_LAYER_MAX_HOPS", "1")
     assert _layers(client).json()["max_hops"] == 1
-    monkeypatch.setenv("ARP_NEO4J_URI", "")
-    assert _layers(client).json()["detail"] == "company graph not configured: set ARP_NEO4J_URI"

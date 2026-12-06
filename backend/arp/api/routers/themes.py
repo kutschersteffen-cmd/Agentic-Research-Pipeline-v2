@@ -12,9 +12,9 @@ from arp.api.deps import get_llm_client, get_registry, get_run_store, get_taxono
 from arp.api.review_endpoints import ReviewDecisionRequest, get_review_queue, submit_review
 from arp.api.run_scheduling import schedule_llm_run
 from arp.api.saved_universe import CATALOGUE_NOT_UPLOADED, load_saved_universe, saved_universe_file
-from arp.company_graph import CompanyGraphError
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.llm.factory import batch_settings
@@ -371,7 +371,7 @@ def _r4(x: float | None) -> float | None:
 def get_theme_layers(
     run_id: str, as_of: str | None = None, run_store: RunStore = Depends(get_run_store),
 ) -> ThemeLayers:
-    """Layer 1 (direct revenue share), Layer 2 (value chain, from the company graph's supply edges
+    """Layer 1 (direct revenue share), Layer 2 (value chain, from the supply relations
     known at `as_of`), Layer 3 (no data yet) and score S per company; computed on read."""
     settings = Settings()  # the layer and graph settings as they are now, not as first cached
     try:
@@ -379,10 +379,11 @@ def get_theme_layers(
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     try:
-        params, rows = load_run_layers(settings, run_store, run_id, day)
+        with transaction(require_dsn(settings)) as session:
+            params, rows = load_run_layers(settings, session, run_store, run_id, day)
     except LookupError as exc:
         raise HTTPException(404, exc.args[0]) from exc
-    except (LayerSettingsError, CompanyGraphError) as exc:
+    except LayerSettingsError as exc:
         raise HTTPException(503, str(exc)) from exc
     return ThemeLayers(
         run_id=run_id, as_of=day, weights=LayerWeights(w1=params.w1, w2=params.w2, w3=params.w3),

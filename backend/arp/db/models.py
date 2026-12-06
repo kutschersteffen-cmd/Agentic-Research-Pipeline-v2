@@ -188,6 +188,64 @@ class CompanyIdentifier(Base):
     valid_to: Mapped[date | None] = mapped_column(Date)
 
 
+CLASSIFICATION_SCHEMES = ("NACE2", "NACE2.1", "ISIC4", "ISIC5", "NAICS2022", "SIC", "GICS", "HS2022", "CPA2.1")
+CLASSIFICATION_BASES = ("reported", "mapped", "inferred")
+RELATION_KINDS = ("parent_of", "supplier_of", "ppa_supplier_of")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class CompanyClassification(Base):
+    """One current code of a company in one scheme (spec company-data-model, slice 1); a change closes the row."""
+
+    __tablename__ = "company_classifications"
+    __table_args__ = (
+        CheckConstraint(_in("scheme", CLASSIFICATION_SCHEMES), name="ck_company_classifications_scheme"),
+        CheckConstraint(_in("basis", CLASSIFICATION_BASES), name="ck_company_classifications_basis"),
+        CheckConstraint("share_pct > 0 AND share_pct <= 100", name="ck_company_classifications_share"),
+        Index("uq_company_classifications_current", "company_id", "scheme", "code", unique=True,
+              postgresql_where=text("valid_to IS NULL")),
+    )
+
+    id: Mapped[int] = _id()
+    company_id: Mapped[uuid.UUID] = _company_fk()
+    scheme: Mapped[str] = mapped_column(Text)
+    code: Mapped[str] = mapped_column(Text)
+    share_pct: Mapped[Decimal | None] = mapped_column(Numeric)
+    basis: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    valid_from: Mapped[date] = mapped_column(Date, server_default=func.current_date())
+    valid_to: Mapped[date | None] = mapped_column(Date)
+
+
+class CompanyRelation(Base):
+    """subject -> object, e.g. `supplier_of` reads "subject supplies object". A correction is a new version
+    (later `published_at`); stored versions are never changed."""
+
+    __tablename__ = "company_relations"
+    __table_args__ = (
+        CheckConstraint("subject_id <> object_id", name="ck_company_relations_distinct"),
+        CheckConstraint(_in("kind", RELATION_KINDS), name="ck_company_relations_kind"),
+        CheckConstraint("share_pct > 0 AND share_pct <= 100", name="ck_company_relations_share"),
+        UniqueConstraint("subject_id", "object_id", "kind", "effective_date", "published_at",
+                         name="uq_company_relations_version"),
+    )
+
+    id: Mapped[int] = _id()
+    subject_id: Mapped[uuid.UUID] = _company_fk()
+    object_id: Mapped[uuid.UUID] = _company_fk()
+    kind: Mapped[str] = mapped_column(Text)
+    share_pct: Mapped[Decimal | None] = mapped_column(Numeric)
+    source: Mapped[str] = mapped_column(Text)
+    source_doc: Mapped[str | None] = mapped_column(Text)
+    quote: Mapped[str | None] = mapped_column(Text)
+    grounded: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    effective_date: Mapped[date] = mapped_column(Date)
+    published_at: Mapped[date] = mapped_column(Date)
+
+
 # --- 2.4 sources (declared early: fields and documents point at them) -------
 
 
