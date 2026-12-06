@@ -17,8 +17,6 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 
 revision: str = "0011_document_index"
-# TODO(rebase): 0010 (data-model thread) is not on main yet. Point this at it once it lands, so the chain stays
-# linear with one head.
 down_revision: str | Sequence[str] | None = "0009_company_class_relations"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
