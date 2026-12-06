@@ -441,7 +441,7 @@ def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
     definition, _ = _stored(rating_id, version)
     if not isinstance(definition, Definition2):
         raise Invalid("overrides need a rating of format 2")
-    if ref not in _covered2(definition):
+    if not isinstance(ref, str) or ref not in _covered2(definition):
         raise NotFound(f"no company {ref} in rating {rating_id}")
     if letter not in [b.letter for b in sorted_bands(definition.rating_scale)]:
         raise Invalid(f"letter {letter} is not on this rating's scale")
@@ -460,6 +460,8 @@ def approve_override(rating_id: str, version: int, issuer_ref: str, by: str) -> 
             raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
         if override["proposed_by"] == by:
             raise Forbidden("the proposer cannot approve their own override")
+        if override["status"] == "approved":
+            return doc
         return {**doc, issuer_ref: {**override, "status": "approved", "approved_by": by}}
 
     return _docs().update(_doc_key(rating_id, version), approve)[issuer_ref]

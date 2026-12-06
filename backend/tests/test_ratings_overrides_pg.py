@@ -40,6 +40,8 @@ def test_an_approver_other_than_the_proposer_approves(api, f_facts):  # AC-28
     propose(api, rid, ref)
     res = api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/overrides/{ref}/approve")
     assert (res.status_code, res.json()["status"]) == (200, "approved")
+    again = api.as_(Principal(user_id="approver2", name="approver2", role="approver")).post(f"/api/ratings/{rid}/versions/1/overrides/{ref}/approve")  # approving twice
+    assert again.json()["approved_by"] == "approver1"
     x = x_row(api, rid)
     assert (x["letter"], x["calc_letter"], x["override"]["approved_by"], x["override"]["proposed_by"]) == (
         "A", "AA", "approver1", "analyst1")
@@ -99,6 +101,7 @@ def test_roles_and_unknowns(api, f_facts):
     assert api.as_(ANALYST).post(f"/api/ratings/{rid}/versions/1/overrides/{ref}/approve").status_code == 403
     assert api.as_(ANALYST).delete(f"/api/ratings/{rid}/versions/1/overrides/{ref}").status_code == 403
     assert propose(api, rid, "nobody").status_code == 404
+    assert propose(api, rid, ["x"]).status_code == 404
     assert propose(api, "rt_none", ref).status_code == 404
     assert api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/overrides/nobody/approve").status_code == 404
 
