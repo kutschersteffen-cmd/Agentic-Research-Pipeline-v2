@@ -24,7 +24,7 @@ export function WithAsk({ about, canAsk, suggestions, children }: { about: strin
   return (
     <div className="argus-layout">
       <div>{children}</div>
-      <PinnedAsk about={about} canAsk={canAsk} suggestions={suggestions} />
+      <PinnedAsk about={about} canAsk={canAsk} suggestions={suggestions} context={{ workspace: "rd_lab" }} />
     </div>
   );
 }
