@@ -134,7 +134,7 @@
 .rb-rule-value { width: 5.5rem; }
 .rb-rule-value[data-waiting] { border-color: var(--await-edge); background: var(--await); }
 .rb-hits { margin-left: auto; font: var(--text-xs)/1 var(--font-mono, ui-monospace, monospace); color: var(--muted); }
-.rb-hits[data-on] { color: var(--hi-ink); }
+.rb-hits[data-on] { color: var(--text); }
 .rb-addrule { position: relative; margin-top: var(--s-2); }
 .rb-menu { position: absolute; z-index: 5; display: grid; margin-top: var(--s-1); min-width: 8rem; background: var(--panel); border: 1px solid var(--panel-border-strong); border-radius: var(--r-md); padding: var(--s-1); }
 .rb-menu button { margin: 0; text-align: left; background: transparent; color: var(--text); padding: var(--s-1_5) var(--s-2); }
