@@ -10,6 +10,7 @@ import math
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
+from uuid import UUID
 
 from sqlalchemy import delete, func, select, true, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
@@ -385,7 +386,7 @@ def _at(session: Session, at: datetime | None, current: CompanyFact | None) -> d
     return max(at, current.valid_from) if current is not None else at
 
 
-def close_for_merge(session: Session, keep, drop) -> None:
+def close_for_merge(session: Session, keep: UUID, drop: UUID) -> None:
     """Before `drop`'s facts move to `keep`: closes each current fact of `drop` whose (field, period, basis) `keep`
     also has current, so the kept company's fact wins and `uq_company_facts_current` holds."""
     kept = aliased(CompanyFact)

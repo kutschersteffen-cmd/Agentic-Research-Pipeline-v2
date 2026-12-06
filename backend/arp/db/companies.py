@@ -4,10 +4,9 @@ through identifier aliases (`company_identifiers`)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
 from uuid import UUID
 
-from sqlalchemy import and_, delete, exists, or_, select, text, update
+from sqlalchemy import and_, delete, exists, func, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
@@ -141,7 +140,7 @@ def _close_shared_classifications(session: Session, keep: UUID, drop: UUID) -> N
                 kept.code == CompanyClassification.code, kept.valid_to.is_(None),
             ),
         )
-        .values(valid_to=date.today())
+        .values(valid_to=func.current_date())
     )
 
 
