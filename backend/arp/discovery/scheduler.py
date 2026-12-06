@@ -2,20 +2,20 @@ from __future__ import annotations
 
 from arp.config import Settings
 from arp.discovery.pipeline import run_discovery
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.schemas.discovery import DiscoveryScheduleConfig
 from arp.storage.run_store import RunStore
 from arp.universe import load_company_universe
 
 
 class DiscoveryScheduler(IntervalScheduler):
-    """Scheduled discovery run; config in `discovery_state_dir/schedule.json`."""
+    """Scheduled discovery run; config in the `schedules` store."""
 
     config_cls = DiscoveryScheduleConfig
     job_id = "discovery-schedule"
 
-    def __init__(self, settings: Settings, run_store: RunStore) -> None:
-        super().__init__(settings.discovery_state_dir)
+    def __init__(self, settings: Settings, run_store: RunStore, *, config_store: ConfigStore) -> None:
+        super().__init__(settings.discovery_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.run_store = run_store
 

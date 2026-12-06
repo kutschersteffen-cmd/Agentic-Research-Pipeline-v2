@@ -45,6 +45,7 @@ from arp.schemas.emerging_themes import (
 )
 from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
+from tests.schedule_store import FakeScheduleStore
 
 T0 = datetime(2000, 1, 1, tzinfo=UTC)
 UA = "Acme research@acme.example"
@@ -547,7 +548,7 @@ async def test_ac28_light_scan_scheduler_records_last_scan_id(pg, store, tmp_pat
     stub = _Source([item("https://s.example/1", "Sched item", "Body")], name="gdelt")
     monkeypatch.setattr(scheduler_module, "default_sources", lambda _s: [stub])
 
-    sched = LightScanScheduler(settings, store)
+    sched = LightScanScheduler(settings, store, config_store=FakeScheduleStore())
     cfg = sched.load_config()
     assert cfg.enabled is True
     assert cfg.interval_hours == 24.0
@@ -581,6 +582,7 @@ async def test_emerging_themes_scheduler_forwards_signal_store(pg, store, tmp_pa
         TopicStateStore(tmp_path / "topics"),
         llm_factory=lambda: None,
         signal_store=store,
+        config_store=FakeScheduleStore(),
     )
     await sched._run_scheduled()
     assert captured["signal_store"] is store

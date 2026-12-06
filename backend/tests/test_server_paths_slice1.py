@@ -25,6 +25,7 @@ from arp.emerging_themes.scheduler import EmergingThemesScheduler
 from arp.runtime import schedulers
 from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
+from tests.schedule_store import FakeScheduleStore
 
 SAVED_ONLY = {"detail": "Universe file must be a saved universe."}
 UNIVERSE = "company_id,name\nc1,Acme\n"
@@ -115,7 +116,7 @@ def test_ac25_an_operator_set_emerging_themes_path_still_saves(tmp_path):
     outside.write_text(UNIVERSE)
     settings = Settings(runs_dir=tmp_path / "runs", emerging_themes_state_dir=tmp_path / "et",
                         emerging_themes_schedule_universe_path=outside)
-    scheduler = EmergingThemesScheduler(settings, None, None, llm_factory=lambda: None)
+    scheduler = EmergingThemesScheduler(settings, None, None, llm_factory=lambda: None, config_store=FakeScheduleStore())
     r = _put(emerging_themes.router, schedulers.get_emerging_themes_scheduler, scheduler, settings, "/api/emerging-themes/schedule")
     assert r.status_code == 200
     assert r.json()["universe_path"] == str(outside)
@@ -126,7 +127,7 @@ def test_ac66_an_operator_set_discovery_path_still_saves(tmp_path):
     outside.write_text(UNIVERSE)
     settings = Settings(runs_dir=tmp_path / "runs", discovery_state_dir=tmp_path / "disc",
                         discovery_schedule_universe_path=outside)
-    scheduler = DiscoveryScheduler(settings, run_store=None)
+    scheduler = DiscoveryScheduler(settings, run_store=None, config_store=FakeScheduleStore())
     r = _put(discovery.router, schedulers.get_scheduler, scheduler, settings, "/api/discovery/schedule")
     assert r.status_code == 200
     assert r.json()["universe_path"] == str(outside)
