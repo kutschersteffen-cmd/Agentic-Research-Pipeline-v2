@@ -14,7 +14,8 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-STEP_1 = re.compile(r"#/argus/([0-9a-f]{32})/1$")
+STEP_1 = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a hand-over with companies opens step 1
+NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/settings$")  # a plain new extraction opens Settings (spec app-layout-linear, slice 5)
 
 
 @pytest.fixture
@@ -40,13 +41,13 @@ def _flow_count(page) -> int:
     return len(_ok(page.request.get(API + "/api/argus/flows"))["flows"])
 
 
-def _lands_on_new_step_1(page, route: str) -> str:
+def _lands_on_a_new_flow(page, route: str) -> str:
     before = _flow_count(page)
     page.goto(f"{URL}/#/{route}")
-    page.wait_for_url(STEP_1)
-    page.get_by_text("Add one company").first.wait_for()
+    page.wait_for_url(NEW_FLOW)
+    page.get_by_role("navigation", name="Setup steps").wait_for()
     assert _flow_count(page) == before + 1, f"{route} must create exactly one flow"
-    return STEP_1.search(page.url).group(1)
+    return NEW_FLOW.search(page.url).group(1)
 
 
 def test_old_extraction_routes_land_on_the_argus_start_page(page):  # AC-62
@@ -58,14 +59,14 @@ def test_old_extraction_routes_land_on_the_argus_start_page(page):  # AC-62
     assert page.console_errors == []
 
 
-def test_universe_identify_and_documents_open_step_1_of_a_new_flow(page):  # AC-63
+def test_universe_identify_and_documents_open_a_new_flow(page):  # AC-63
     for route in ("argusUniverse", "identity", "discovery"):
-        _lands_on_new_step_1(page, route)
+        _lands_on_a_new_flow(page, route)
     assert page.console_errors == []
 
 
-def test_transition_plan_opens_step_1_with_the_template_preselected(page):  # AC-64
-    fid = _lands_on_new_step_1(page, "transitionPlan")
+def test_transition_plan_opens_a_new_flow_with_the_template_preselected(page):  # AC-64
+    fid = _lands_on_a_new_flow(page, "transitionPlan")
     choice = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["schema_choice"]
     assert (choice["kind"], choice["schema_id"]) == ("schema", "transition_plan_indicators")
     page.goto(f"{URL}/#/argus/{fid}/3")
@@ -77,7 +78,7 @@ def test_transition_plan_opens_step_1_with_the_template_preselected(page):  # AC
 def test_back_after_a_redirect_does_not_create_another_flow(page):
     page.goto(f"{URL}/#/argus")
     page.get_by_role("link", name="New extraction run →").wait_for()
-    _lands_on_new_step_1(page, "identity")
+    _lands_on_a_new_flow(page, "identity")
     after = _flow_count(page)
     page.go_back()
     page.wait_for_timeout(1000)
@@ -111,7 +112,7 @@ def _theme_run() -> str:
 
 def _shows_handed_over(page, names):
     page.wait_for_url(STEP_1)
-    page.get_by_text("Add one company").first.wait_for()
+    page.get_by_role("navigation", name="Setup steps").wait_for()
     for name in names:
         page.get_by_text(name).first.wait_for()
         assert page.get_by_text(name).count() >= 1
@@ -134,7 +135,7 @@ def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
     fid = STEP_1.search(page.url).group(1)
     rows = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["companies"]
     assert len(rows) >= 1  # the seeded demo holdings
-    page.get_by_text("Add one company").first.wait_for()
+    page.get_by_role("navigation", name="Setup steps").wait_for()
     page.get_by_text(rows[0]["name"]).first.wait_for()
     assert page.get_by_text(rows[0]["name"]).count() >= 1
 
