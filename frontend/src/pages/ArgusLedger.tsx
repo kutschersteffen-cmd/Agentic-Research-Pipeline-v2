@@ -222,6 +222,9 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
         </div>
         <div className="argus-ledger-actions">
           <CompanySwitch />
+          <a className="button-link" href={ledger?.isin ? `#/companies/${encodeURIComponent(`ISIN:${ledger.isin}`)}` : "#/companies"}>
+            {ledger?.isin ? "All company data" : "All companies"}
+          </a>
           {ledger && <button type="button" className="secondary" onClick={() => download(ledger)}>Download CSV</button>}
           {ledger && me && me.role !== "viewer" && (
             <button type="button" onClick={() => openNewFlow({ company: { name: ledger.name, ticker: ledger.ticker ?? undefined, isin: ledger.isin ?? undefined, lei: ledger.lei ?? undefined, cik: ledger.cik ?? undefined } })
