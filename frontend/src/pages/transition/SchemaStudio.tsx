@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -46,8 +47,8 @@ export function SchemaStudio() {
     return [...out.entries()];
   }, [schema, filter]);
 
-  if (composed.isError) return <div className="page ti-page"><p className="error-text" role="alert">{(composed.error as Error).message}</p></div>;
-  if (!schema) return <div className="page ti-page"><p className="muted" role="status">Loading…</p></div>;
+  if (composed.isError) return <div className="page ti-page scr-page"><ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" /><p className="error-text" role="alert">{(composed.error as Error).message}</p></div>;
+  if (!schema) return <div className="page ti-page scr-page"><ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" /><p className="muted" role="status">Loading…</p></div>;
 
   const field = schema.fields[index] ?? null;
   const setField = (f: StudioField) => setSchema({ ...schema, fields: schema.fields.map((x, i) => (i === index ? f : x)) });
@@ -82,12 +83,8 @@ export function SchemaStudio() {
   const blocked = busy || errorCount > 0;
 
   return (
-    <div className="page ti-page">
-      <header className="ti-head">
-        <p className="ti-kicker">Climate Transition (ACT / IEA)</p>
-        <h1>Extraction Schemas</h1>
-        <p className="muted">An Argus preset schema composed from the ratified indicators, pathways and levers. Edit any field's full specification; it is validated as you type and handed to Argus as a preset or a new extraction.</p>
-      </header>
+    <div className="page ti-page scr-page">
+      <ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" lead="An Argus preset schema composed from the ratified indicators, pathways and levers. Edit any field's full specification; it is validated as you type and handed to Argus as a preset or a new extraction." />
 
       <section className="card ti-card" aria-label="Schema header">
         <div className="ti-meta">

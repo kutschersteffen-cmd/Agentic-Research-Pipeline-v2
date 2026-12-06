@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -32,21 +33,19 @@ export function EvidenceAudit({ params }: { params: string[] }) {
     }
   };
   return (
-    <div className="page ti-page ti-focus">
-      <header className="ti-head ti-company-head">
-        <div>
-          <p className="ti-kicker">Climate Transition (ACT / IEA)</p>
-          <h1>Evidence &amp; Action-Barriers</h1>
-          <p className="muted">Each lever against the live, ratified tech, regulatory and demand barriers of its region, and each plan indicator against what Argus extracted.</p>
-        </div>
-        {list.length > 0 && (
+    <div className="page ti-page ti-focus scr-page">
+      <ScreenHead
+        crumbs={[["Evidence & Action-Barriers"]]}
+        title="Evidence & Action-Barriers"
+        lead="Each lever against the live, ratified tech, regulatory and demand barriers of its region, and each plan indicator against what Argus extracted."
+        aside={list.length > 0 && (
           <label className="ti-check">Company
             <select value={ref ?? ""} onChange={(e) => { window.location.hash = href(e.target.value); }}>
               {list.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
             </select>
           </label>
         )}
-      </header>
+      />
       {companies.isError && <p className="error-text" role="alert">{(companies.error as Error).message}</p>}
       {companies.isPending && <p className="muted" role="status">Loading…</p>}
       {companies.data && !ref && (
