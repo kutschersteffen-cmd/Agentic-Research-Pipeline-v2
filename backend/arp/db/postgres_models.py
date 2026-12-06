@@ -30,6 +30,7 @@ from sqlalchemy import (
     Computed,
     Date,
     DateTime,
+    FetchedValue,
     Float,
     ForeignKey,
     ForeignKeyConstraint,
@@ -1415,3 +1416,12 @@ class SectionHitModel(Base):
     section_id: Mapped[str] = mapped_column(String, nullable=False)
     observation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# The stw_* tables keep their defaults in the database. Without this the ORM would send NULL for a column it was not
+# given, and Postgres would refuse it; with it the column is left out of the INSERT and the database default applies.
+for _table in Base.metadata.tables.values():
+    if _table.name.startswith(("stw_", "vote_")):
+        for _column in _table.columns:
+            if not (_column.nullable or _column.primary_key or _column.server_default or _column.default or _column.computed):
+                _column.server_default = FetchedValue()

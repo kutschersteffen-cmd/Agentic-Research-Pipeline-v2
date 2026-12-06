@@ -145,6 +145,23 @@ def test_ac_27_a_dropped_column_is_reported(db, monkeypatch):
     assert "NOT current -- run `arp db init-postgres` to apply what's missing." in result.stderr
 
 
+def test_ac_27b_a_missing_table_is_reported(db, monkeypatch):
+    _exec(db, "DROP TABLE app_documents CASCADE")
+    result = _run(monkeypatch, db, "db", "check-postgres")
+    assert result.exit_code == 1
+    assert "  missing tables: app_documents" in result.stdout.splitlines()
+
+
+def test_ac_27c_drift_is_reported_but_not_acted_on(db, monkeypatch):
+    _exec(db, "ALTER TABLE runs ADD COLUMN stray_note text")
+    _exec(db, "ALTER TABLE runs ALTER COLUMN status DROP NOT NULL")
+    result = _run(monkeypatch, db, "db", "check-postgres")
+    drift = [ln for ln in result.stdout.splitlines() if ln.startswith("  drift: ")]
+    assert "  drift: runs.stray_note exists in the database but not in the models" in drift
+    assert "  drift: runs.status is nullable in the database, NOT NULL in the model" in drift
+    assert _query(db, "SELECT 1 FROM information_schema.columns WHERE table_name = 'runs' AND column_name = 'stray_note'")
+
+
 def test_ac_28_a_revision_behind_the_head_is_reported(db, monkeypatch):
     _exec(db, "UPDATE alembic_version SET version_num = '0014_classification_backbone'")
     result = _run(monkeypatch, db, "db", "check-postgres")
@@ -225,6 +242,22 @@ def test_ac_33_the_voice_tables_are_on_the_orm():
 def test_ac_34_no_stw_or_vote_drift(db, monkeypatch):
     result = _run(monkeypatch, db, "db", "check-postgres")
     assert [ln for ln in result.stdout.splitlines() if ln.startswith(("  drift: stw_", "  drift: vote_"))] == []  # AC-34c
+
+
+def test_ac_34d_the_orm_leaves_database_defaults_to_the_database(db):
+    from sqlalchemy.orm import Session
+
+    import arp.db.models  # noqa: F401
+    from arp.db.postgres_models import StwProgrammeModel  # noqa: F401  (the ORM class of stw_programmes)
+
+    engine = create_engine(db, poolclass=pool.NullPool)
+    try:
+        with Session(engine) as session:
+            session.add(StwProgrammeModel(programme_id="p1", label="Programme"))
+            session.commit()
+    finally:
+        engine.dispose()
+    assert _query(db, "SELECT active, built_in FROM stw_programmes WHERE programme_id = 'p1'") == [(True, False)]
 
 
 def test_ac_34b_the_orm_matches_the_voice_tables(db):
