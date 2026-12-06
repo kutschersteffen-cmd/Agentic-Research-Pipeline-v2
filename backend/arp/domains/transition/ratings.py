@@ -15,7 +15,10 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 
+from arp.config import get_settings
 from arp.db import models as m
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import require_dsn
 from arp.domains.transition.argus_values import COUNTED, argus_companies, citations
 from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.ratings_engine import Definition2, evaluate, metrics_of, sorted_bands
@@ -30,11 +33,12 @@ from arp.domains.transition.scorecards import (
 )
 from arp.domains.transition.scorecards import new_version as new_scorecard_version
 from arp.domains.transition.scorecards import update_version as update_scorecard_version
-from arp.domains.transition.store import Invalid, NotFound, csv_text, tx
+from arp.domains.transition.store import Forbidden, Invalid, NotFound, csv_text, tx
 
 RATINGS = "ratings"  # project_id of the rows kept in `scorecards`: not a Transition project, so no project check
 _METRIC_TYPES = ("number", "currency_amount", "percentage", "boolean", "enum")
 _CITATION_KEYS = ("quote", "page", "title", "doc_id")
+OVERRIDES_NAMESPACE = "ratings"
 
 
 def _suggested_rule(data_type: str, allowed_values: list[str] | None) -> dict:
@@ -163,9 +167,13 @@ def _checked2(raw: dict, *, for_save: bool) -> Definition2:
         seen.add(metric.field_id)
     if for_save:
         _check_sums(definition)
-    if definition.rules:
+    ranked = [metric.field_id for metric in metrics_of(definition) if metric.rule.type == "rank"]
+    if definition.rules or ranked:
+        fields_by_id = {f["field_id"]: f for f in fields()}  # one query for the rank and the rule checks
+        for field_id in ranked:
+            if fields_by_id.get(field_id, {}).get("data_type") in ("boolean", "enum"):
+                raise Invalid(f"field {field_id}: rank needs a number field")
         letters = [b.letter for b in sorted_bands(definition.rating_scale)]
-        fields_by_id = {f["field_id"]: f for f in fields()}
         for number, rule in enumerate(definition.rules, 1):
             _check_rule(number, rule, fields_by_id, letters)
     return definition
@@ -242,15 +250,16 @@ def _covered2(definition: Definition2) -> dict[str, dict]:
     """issuer ref -> Argus entry for the companies with a counted value for at least one metric; rule fields ride
     along in `indicators` but make no company covered."""
     metric_ids = [m.field_id for m in metrics_of(definition)]
-    types = {f["field_id"]: f["data_type"] for f in fields()} if definition.rules else {}
     enums = frozenset(m.field_id for m in metrics_of(definition) if m.rule.type == "enum") | frozenset(
-        r.field_id for r in definition.rules if types.get(r.field_id) == "enum")  # "yes" must stay "yes"
+        r.field_id for r in definition.rules if isinstance(r.value, str))  # "yes" must stay "yes"; a text rule value means an enum field (checked on save)
     argus = argus_companies(list(dict.fromkeys([*metric_ids, *(r.field_id for r in definition.rules)])), enums)
     return {ref: c for ref, c in argus.items() if any(fid in c["indicators"] for fid in metric_ids)}
 
 
-def _rows2(definition: Definition2, covered: dict[str, dict], with_citations: bool) -> list[dict]:
-    """One row per covered company, best score first, unscored last."""
+def _rows2(definition: Definition2, covered: dict[str, dict], with_citations: bool,
+           overrides: dict[str, dict] | None = None) -> list[dict]:
+    """One row per covered company, best score first, unscored last; an approved override sets the final letter."""
+    overrides = overrides or {}
     results = evaluate(definition, {ref: c["indicators"] for ref, c in covered.items()})
     ids = [a["observation_id"] for c in covered.values() for a in c["argus"].values() if a["observation_id"]]
     cites = citations(ids, primary_only=True) if with_citations else {}
@@ -259,24 +268,27 @@ def _rows2(definition: Definition2, covered: dict[str, dict], with_citations: bo
     for ref, company in covered.items():
         r = results[ref]
         coverage = _coverage(r["sourced"], total)
+        override = overrides.get(ref)
+        approved = override is not None and override["status"] == "approved"
         rows.append({
-            "issuer_ref": ref, "company": company["company"], "score": r["score"], "letter": r["calc_letter"],
+            "issuer_ref": ref, "company": company["company"], "score": r["score"],
+            "letter": override["letter"] if approved else r["calc_letter"],
             "calc_letter": r["calc_letter"], "coverage_pct": coverage, "sourced": r["sourced"],
             "indicators_total": total, "provisional": coverage < definition.provisional_below,
-            "pillars": r["pillars"], "rules_applied": r["rules_applied"], "override": None,
+            "pillars": r["pillars"], "rules_applied": r["rules_applied"], "override": override,
             "indicators": {fid: _metric(fid, x["max_points"], company, x["points"], cites)
                            for fid, x in r["metrics"].items()}})
     return sorted(rows, key=lambda r: (r["score"] is None, -(r["score"] or 0), r["company"] or ""))
 
 
-def _companies2(definition: Definition2, with_citations: bool) -> list[dict]:
-    return _rows2(definition, _covered2(definition), with_citations)
-
-
 def _envelope(definition: ScorecardDefinition | Definition2, rating_id: str | None = None, version: int | None = None,
               status: str | None = None, with_citations: bool = True) -> dict:
-    rows = _companies2(definition, with_citations) if isinstance(definition, Definition2) \
-        else _companies(definition, with_citations)
+    """Saved versions (rating_id given) carry their overrides; a preview has none."""
+    if isinstance(definition, Definition2):
+        overrides = _overrides(rating_id, version) if rating_id else {}
+        rows = _rows2(definition, _covered2(definition), with_citations, overrides)
+    else:
+        rows = _companies(definition, with_citations)
     return {"rating_id": rating_id, "version": version, "status": status, "companies": rows}
 
 
@@ -382,7 +394,7 @@ def what_if(rating_id: str, version: int, body: dict) -> dict:
 
 def diff(rating_id: str, version: int, against: int) -> dict:
     """The companies whose final letter in `version` differs from the one in `against`, by company name."""
-    rows = {v: {r["issuer_ref"]: r for r in _envelope(_stored(rating_id, v)[0], with_citations=False)["companies"]}
+    rows = {v: {r["issuer_ref"]: r for r in _envelope(_stored(rating_id, v)[0], rating_id, v, with_citations=False)["companies"]}
             for v in (version, against)}
     changed = []
     for ref in rows[version].keys() | rows[against].keys():
@@ -401,11 +413,67 @@ def by_company(issuer_ref: str) -> list[dict]:
         if not ratified:
             continue
         latest = max(ratified, key=lambda v: v["version"])
-        rows = _envelope(_parsed(latest["definition"]), with_citations=False)["companies"]
+        rows = _envelope(_parsed(latest["definition"]), rating["id"], latest["version"], with_citations=False)["companies"]
         if row := next((r for r in rows if r["issuer_ref"] == issuer_ref), None):
             out.append({"rating_id": rating["id"], "name": rating["name"], "version": latest["version"],
                         "letter": row["letter"], "score": row["score"], "provisional": row["provisional"]})
     return sorted(out, key=lambda e: e["name"])
+
+
+def _docs() -> JsonDocumentRepo:
+    return JsonDocumentRepo(require_dsn(get_settings()), OVERRIDES_NAMESPACE)
+
+
+def _doc_key(rating_id: str, version: int) -> str:
+    return f"rating_overrides:{rating_id}:{version}"
+
+
+def _overrides(rating_id: str, version: int) -> dict[str, dict]:
+    """issuer ref -> override of that version."""
+    return _docs().get(_doc_key(rating_id, version)) or {}
+
+
+def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
+    """Records (or replaces) the company's override as `proposed`; it counts once another user approves it."""
+    ref, letter, reason = body.get("issuer_ref"), body.get("letter"), body.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise Invalid("an override needs a reason")
+    definition, _ = _stored(rating_id, version)
+    if not isinstance(definition, Definition2):
+        raise Invalid("overrides need a rating of format 2")
+    if ref not in _covered2(definition):
+        raise NotFound(f"no company {ref} in rating {rating_id}")
+    if letter not in [b.letter for b in sorted_bands(definition.rating_scale)]:
+        raise Invalid(f"letter {letter} is not on this rating's scale")
+    override = {"letter": letter, "reason": reason.strip(), "proposed_by": by, "status": "proposed",
+                "approved_by": None}
+    _docs().update(_doc_key(rating_id, version), lambda doc: {**(doc or {}), ref: override})
+    return override
+
+
+def approve_override(rating_id: str, version: int, issuer_ref: str, by: str) -> dict:
+    _stored(rating_id, version)
+
+    def approve(doc: dict | None) -> dict:
+        override = (doc or {}).get(issuer_ref)
+        if override is None:
+            raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
+        if override["proposed_by"] == by:
+            raise Forbidden("the proposer cannot approve their own override")
+        return {**doc, issuer_ref: {**override, "status": "approved", "approved_by": by}}
+
+    return _docs().update(_doc_key(rating_id, version), approve)[issuer_ref]
+
+
+def remove_override(rating_id: str, version: int, issuer_ref: str) -> None:
+    _stored(rating_id, version)
+
+    def remove(doc: dict | None) -> dict:
+        if issuer_ref not in (doc or {}):
+            raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
+        return {k: v for k, v in doc.items() if k != issuer_ref}
+
+    _docs().update(_doc_key(rating_id, version), remove)
 
 
 def _cell(value: Any) -> str:

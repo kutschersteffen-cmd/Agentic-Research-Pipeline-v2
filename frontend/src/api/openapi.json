@@ -41987,6 +41987,186 @@
     ]
    }
   },
+  "/api/ratings/{rating_id}/versions/{version}/overrides": {
+   "post": {
+    "operationId": "propose_override_api_ratings__rating_id__versions__version__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Override Api Ratings  Rating Id  Versions  Version  Overrides Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}": {
+   "delete": {
+    "operationId": "remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}/approve": {
+   "post": {
+    "operationId": "approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Approve Override Api Ratings  Rating Id  Versions  Version  Overrides  Issuer Ref  Approve Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
   "/api/ratings/{rating_id}/versions/{version}/ratify": {
    "post": {
     "operationId": "ratify_api_ratings__rating_id__versions__version__ratify_post",
