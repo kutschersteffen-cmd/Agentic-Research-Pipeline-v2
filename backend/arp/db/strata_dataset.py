@@ -48,12 +48,22 @@ def trim_company(x: dict) -> dict:
             "breakdowns": x.get("breakdowns") or []}
 
 
+_SUPPLY_RELATIONS = ("CUSTOMER_LINK", "SUPPLIER_FOUNDRY", "PPA_CUSTOMER")
+_EDGE_KEYS = ("source_company_id", "source_ticker", "target_company_id", "target_ticker", "relation", "evidence_snippet")
+
+
+def supply_edges(d: dict) -> list[dict]:
+    """Decision 3: the customer, foundry and PPA edges, without co-mentions, partners and competitors."""
+    return [{k: e[k] for k in _EDGE_KEYS} for e in d.get("l2_supply_chain", {}).get("edges", []) if e["relation"] in _SUPPLY_RELATIONS]
+
+
 def trim_dataset(d: dict) -> dict:
     """The extract: the same shape as `dataset.json`, holding only what `import-strata` reads."""
     return {
         "generated_at": d["generated_at"],
         "msci_world": {"constituents": [trim_constituent(c) for c in d["msci_world"]["constituents"]]},
         "companies": [trim_company(x) for x in d.get("companies", [])],
+        "l2_supply_chain": {"edges": supply_edges(d)},
     }
 
 

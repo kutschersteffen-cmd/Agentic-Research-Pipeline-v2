@@ -15,7 +15,7 @@ import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { AppTopbar } from "./components/AppTopbar";
 import { WorkspaceRow } from "./components/WorkspaceRow";
-import type { ReviewableRunKind } from "./types";
+import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
 import { api } from "./api/client";
 import { listAllRuns } from "./lib/poll";
@@ -246,8 +246,8 @@ function App() {
 
   // A hand-over opens step 1 of a new Argus flow with the companies listed; the Transition Plan one also picks that template.
   // One hand-over at a time: a double click on "Argus →" must not start two flows.
-  const sendToArgus = useRef(singleFlight((to: "argus" | "transitionPlan", path: string) =>
-    openNewFlow({ universePath: path, preset: to === "transitionPlan" ? "transition_plan" : null }))).current;
+  const sendToArgus = useRef(singleFlight((to: "argus" | "transitionPlan", path: string, schema?: SchemaRef) =>
+    openNewFlow({ universePath: path, schema, preset: to === "transitionPlan" ? "transition_plan" : null }))).current;
 
   function sendToTheme(taxonomyId: string) {
     setPendingTaxonomyId(taxonomyId);
@@ -316,7 +316,7 @@ function App() {
         {active === "issues" && <Issues />}
         {active === "smartSearch" && <SmartSearch />}
         {active === "outputs" && <Outputs />}
-        {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path) => sendToArgus("argus", path)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
+        {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
         {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
         {active === "taxonomy" && route.params[0] !== "authority" && route.params[0] !== "graph" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} catalog={route.params[0] === "catalog"} openId={route.params[0] === "open" ? route.params[1] ?? null : null} />}
@@ -326,7 +326,7 @@ function App() {
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
-        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={sendToArgus} />}
+        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "review" && <ReviewQueue key={pendingReview ? `${pendingReview.kind}/${pendingReview.runId}` : "review"} pendingReview={pendingReview} waiting={waiting} />}
         {active === "history" && <RunHistory onOpenReview={openReview} focusRunId={route.params[0] ?? null} />}
         {active === "agent" && (

@@ -92,6 +92,26 @@ def load_token_provider(spec: str | None) -> object | None:
     return provider
 
 
+class _SharedToken:
+    """The last token read from one provider and when. Shared by every GeminiClient built on that provider: the
+    factory builds a client per request or agent step, so a cache inside each client would run the provider (for
+    gcloud a subprocess, about a second) once per client instead of once per TTL."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.token: str | None = None
+        self.at = 0.0
+
+
+_shared_tokens: dict[int, tuple[object, _SharedToken]] = {}  # by id; the provider is kept so its id is never reused
+_shared_tokens_lock = threading.Lock()
+
+
+def _shared_token(provider: object) -> _SharedToken:
+    with _shared_tokens_lock:
+        return _shared_tokens.setdefault(id(provider), (provider, _SharedToken()))[1]
+
+
 class GeminiClient(LLMClient):
     def __init__(
         self, api_key: str | None, model: str, cache_dir: Path, cache_enabled: bool = True, cache_refresh: bool = False,
@@ -113,11 +133,10 @@ class GeminiClient(LLMClient):
         # A token provider stands in for the API key: its token goes in as api_key, and the SDK client is rebuilt when
         # it changes. The token is read again once it is `token_ttl` seconds old (0: before every call), and at once
         # after a 401/403, so an expiring OAuth token behind a gateway (gcloud: about an hour) is renewed mid-run.
+        # The token and its age live in _SharedToken, one per provider, so new clients reuse it.
         self._token_provider = None if vertex_project else token_provider  # Vertex signs in on its own
         self._token_ttl = token_ttl
-        self._token: str | None = None
-        self._token_at = 0.0
-        self._token_lock = threading.Lock()
+        self._shared = _shared_token(self._token_provider) if self._token_provider is not None else None
         self._clients: dict[str, genai.Client] = {}  # by token; earlier clients stay open for calls still in flight
         # Vertex AI signs in with Google application default credentials; an API key is not sent.
         if vertex_project:
@@ -131,22 +150,23 @@ class GeminiClient(LLMClient):
         self.cache = DiskLLMCache(cache_dir, enabled=cache_enabled, refresh=cache_refresh)
 
     def _sdk(self, fresh: bool = False) -> genai.Client:
-        return self._client_for(None if not fresh else self._token)[0]
+        return self._client_for(None if not fresh else self._shared.token)[0]
 
     def _client_for(self, stale: str | None = None) -> tuple[genai.Client, str | None]:
         """The SDK client and the token it sends. With `stale` (a token the gateway refused), a new token is read unless
         another thread already replaced that one; one lock, so parallel refusals start one token read, not one each."""
         if self._token_provider is None:
             return self._client, None
-        with self._token_lock:
-            expired = self._token is None or time.monotonic() - self._token_at >= self._token_ttl
-            if expired or (stale is not None and self._token == stale):
+        shared = self._shared
+        with shared.lock:
+            expired = shared.token is None or time.monotonic() - shared.at >= self._token_ttl
+            if expired or (stale is not None and shared.token == stale):
                 token = self._token_provider.token
                 if not isinstance(token, str) or not token:
                     # never let the SDK fall back to GOOGLE_API_KEY from the environment and send that to the gateway
                     raise RuntimeError("ARP_GEMINI_TOKEN_PROVIDER returned no token.")
-                self._token, self._token_at = token, time.monotonic()
-            token = self._token
+                shared.token, shared.at = token, time.monotonic()
+            token = shared.token
             if token not in self._clients:
                 # Earlier clients are kept, not closed: a call still in flight on one would be resent. A token lives
                 # for an hour or so, so this holds a handful of idle clients per day.

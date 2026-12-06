@@ -21,7 +21,7 @@ from arp.domains.transition.projects import get_project
 from arp.domains.transition.scorecard.definition import ScorecardDefinition, scale_of
 from arp.domains.transition.scorecard.engine import evaluate_scorecard
 from arp.domains.transition.scorecards import latest_ratified
-from arp.domains.transition.store import Forbidden, Invalid, NotFound, now, tx
+from arp.domains.transition.store import Forbidden, Invalid, NotFound, csv_text, now, tx
 
 CSV_TAIL = ("abatement_on_l_or_m_tech_pct", "coverage_pct", "override_status")
 
@@ -162,13 +162,6 @@ def _cell(value) -> str:
     return "" if value is None else str(value)
 
 
-def _text(value) -> str:
-    """A free-text cell, defused against spreadsheet formula injection (OWASP): a leading `=`, `+`, `-`, `@`, tab
-    or CR gets a `'`."""
-    text = _cell(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
-
-
 def export_csv(project_id: str, assessment_id: str) -> str:
     """D16: header, then one line per company in rank order."""
     assessment = get_assessment(project_id, assessment_id)
@@ -177,7 +170,7 @@ def export_csv(project_id: str, assessment_id: str) -> str:
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["rank", "issuer_ref", "company", "composite_score", "letter_rating", *groups, *CSV_TAIL])
     for c in assessment["companies"]:
-        writer.writerow([c["rank"], _text(c["issuer_ref"]), _text(c["company"]), _cell(c["composite"]), _cell(c["letter_rating"]),
+        writer.writerow([c["rank"], csv_text(c["issuer_ref"]), csv_text(c["company"]), _cell(c["composite"]), _cell(c["letter_rating"]),
                          *(_cell(c["groups"].get(g, {}).get("score")) for g in groups),
                          *(_cell(c.get(f)) for f in CSV_TAIL)])
     return out.getvalue()

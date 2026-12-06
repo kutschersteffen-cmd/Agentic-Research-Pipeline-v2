@@ -73,6 +73,7 @@ async def _match_company(
     indirect_model: LeontiefModel | None = None,
     revenue_resolver: RevenueResolverContext | None = None,
     rd_resolver: RDResolverContext | None = None,
+    schema: DataPointSchema | None = None,
 ) -> CompanyMatchesResult:
     documents = await registry.fetch_all(company)
     documents_by_id = {d.doc_id: d for d in documents}
@@ -108,7 +109,8 @@ async def _match_company(
             rd_resolver=rd_resolver,
             company_sectors=company_sectors,
             funnel_thresholds=funnel_thresholds,
-            funnel_query=funnel_query(theme, activity) if funnel_thresholds is not None else None,
+            # funnel off: no query, so the evidence search keeps the activity's seed keywords
+            funnel_query=funnel_query(theme, activity, schema) if funnel_thresholds is not None else None,
             phrase_hits=theme.kind == "risk",
         )
         matches.append(match)
@@ -291,6 +293,12 @@ async def execute_theme_run(
     arp/research/rd_exposure/. Never short-circuits the debate the way a
     resolved revenue number does; off by default.
     """
+    manifest = run_store.load_manifest(run_id)
+    params = manifest.params if manifest else {}
+    schema = None  # the run's schema version: with the funnel on, its fields give the search terms
+    if params.get("extraction_schema_id") and params.get("extraction_schema_version"):
+        schema = SchemaRegistry(settings.postgres_dsn).get(params["extraction_schema_id"], params["extraction_schema_version"])
+
     await run_company_batch(
         run_id,
         companies,
@@ -305,6 +313,7 @@ async def execute_theme_run(
             indirect_model=indirect_model,
             revenue_resolver=revenue_resolver,
             rd_resolver=rd_resolver,
+            schema=schema,
         ),
         result_to_json=lambda r: {
             "company_matches": [m.model_dump(mode="json") for m in r.matches],

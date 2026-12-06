@@ -12,7 +12,7 @@ import { RdLabHead } from "../components/RdLabHead";
 import { ThemeStepBar } from "../components/ThemeStepBar";
 import { chipCount, chipRows, resultCounts, stepStates } from "../lib/themeSteps";
 import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
-import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, RunQuality, Taxonomy, ThemeDefinition } from "../types";
+import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, DataPointSchema, RunManifest, RunQuality, SchemaRef, Taxonomy, ThemeDefinition } from "../types";
 import { activatable } from "../lib/activatable";
 import { ProposedTag } from "../components/ProposedTag";
 import { ThemeLayersTable } from "../components/ThemeLayersTable";
@@ -28,7 +28,7 @@ const EXPOSURE_RANK: Record<string, number> = { pure_play: 3, significant: 2, mi
 const EXPOSURE_LABEL: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
 
 interface Props {
-  onSendToArgus?: (path: string) => Promise<void>;
+  onSendToArgus?: (path: string, schema?: SchemaRef) => Promise<void>;
   pendingTaxonomyId?: string | null;
   /** Called once the pending taxonomy has been taken (loaded, or found missing), so it is not loaded again. */
   onPendingTaxonomyTaken?: () => void;
@@ -57,7 +57,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [selectedTaxonomyId, setSelectedTaxonomyId] = useState("");
   const [loadedTaxonomy, setLoadedTaxonomy] = useState<Taxonomy | null>(null);
   const [versions, setVersions] = useState<Taxonomy[]>([]);
-  const [schemaReleased, setSchemaReleased] = useState<boolean | null>(null);
+  const [releasedSchema, setReleasedSchema] = useState<DataPointSchema | null | undefined>(undefined);
   const [cataloguePath, setCataloguePath] = useState<string | null>(null);
   const [catalogueStatus, setCatalogueStatus] = useState("");
   const [catalogueMappings, setCatalogueMappings] = useState<ActivityCatalogueMapping[]>([]);
@@ -68,7 +68,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [sortBy, setSortBy] = useState<"confidence_desc" | "confidence_asc" | "exposure_desc" | "name_asc">("exposure_desc");
   const [sendBusy, setSendBusy] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
-  const [sentUniverse, setSentUniverse] = useState<{ path: string; count: number } | null>(null);
+  const [sentUniverse, setSentUniverse] = useState<{ path: string; runId: string | null } | null>(null);
   const { source: activeSource, open: setActiveSource, close: closeSource } = useSourcePanel();
   const [savedDraft, setSavedDraft] = useState<Taxonomy | null>(null);
   const [riskRunId, setRiskRunId] = useState<string | null>(null);
@@ -140,13 +140,17 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
   // Only a ratified version whose generated schema is released can run.
   useEffect(() => {
-    setSchemaReleased(null);
+    setReleasedSchema(undefined);
     if (loadedTaxonomy?.status !== "ratified") return;
     let stale = false; // a slower answer for a version no longer selected must not land
     api
-      .getTaxonomySchema(loadedTaxonomy.taxonomy_id, loadedTaxonomy.version)
-      .then((s) => !stale && setSchemaReleased(!!s.release_flag))
-      .catch(() => !stale && setSchemaReleased(false));
+      .getTaxonomySchema(loadedTaxonomy.taxonomy_id, loadedTaxonomy.version, true)
+      .then((s) => !stale && setReleasedSchema(s.release_flag ? s : null))
+      .catch((err: Error) => {
+        if (stale) return;
+        if (err.message.startsWith("404")) setReleasedSchema(null);
+        else setError(errorDetail(err));
+      });
     return () => {
       stale = true;
     };
@@ -156,7 +160,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     ? "Load a ratified taxonomy version first."
     : loadedTaxonomy.status !== "ratified"
       ? "Ratify this version and release its schema first."
-      : schemaReleased === false
+      : releasedSchema === null
         ? "Release this version's schema in Taxonomies first."
         : theme && JSON.stringify(theme) !== JSON.stringify(loadedTaxonomy.theme)
           ? "Save the edits as a new taxonomy version, ratify it and release its schema to run."
@@ -178,7 +182,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   }
 
   async function startRun() {
-    if (!loadedTaxonomy) return;
+    if (!loadedTaxonomy || !releasedSchema) return;
     if (!universePath) return setError("Choose the company universe first.");
     setBusy(true);
     setError(null);
@@ -186,6 +190,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       const res = await api.startThemeRun({
         taxonomy_id: loadedTaxonomy.taxonomy_id,
         taxonomy_version: loadedTaxonomy.version,
+        schema_version: releasedSchema.version ?? 1,
         universe_path: universePath,
         use_sample_io: useSampleIo,
         batch,
@@ -195,6 +200,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       });
       setRunId(res.run_id);
       setResults([]);
+      setSentUniverse(null);
       setManifestStatus(null);
       setSelectedKey(null);
       // The address names the run (reloadable, shareable) without remounting the form.
@@ -324,9 +330,28 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       }
       const res = await api.universeFromCompanies(companies, `${theme?.name ?? "theme"}_screen`);
       setSendStatus(`Saved ${companiesWord(res.company_count)} as a universe.`);
-      setSentUniverse({ path: res.path, count: res.company_count });
+      setSentUniverse({ path: res.path, runId });
     } catch (err) {
       setSendStatus(`Failed: ${(err as Error).message}`);
+    } finally {
+      setSendBusy(false);
+    }
+  }
+
+  async function handOffToArgus() {
+    if (!sentUniverse || !onSendToArgus) return;
+    setSendBusy(true);
+    setSendStatus("");
+    try {
+      const source = sentUniverse.runId ? (await api.getRun(sentUniverse.runId) as RunManifest) : null;
+      const { extraction_schema_id: schemaId, extraction_schema_version: version } = source?.params ?? {};
+      if (typeof schemaId === "string" && schemaId && typeof version === "number" && Number.isInteger(version) && version > 0) {
+        await onSendToArgus(sentUniverse.path, { schema_id: schemaId, version });
+      } else {
+        await onSendToArgus(sentUniverse.path);
+      }
+    } catch (err) {
+      setSendStatus(`Failed: ${errorDetail(err as Error)}`);
     } finally {
       setSendBusy(false);
     }
@@ -498,9 +523,10 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
         <BatchToggle checked={batch} onChange={setBatch} />
         <div className="toolbar">
-          <button onClick={startRun} disabled={busy || !!runBlocked || schemaReleased !== true}>
+          <button onClick={startRun} disabled={busy || !!runBlocked || !releasedSchema}>
             Run screen against {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
           </button>
+          {releasedSchema && <span className="muted">{releasedSchema.name} · schema v{releasedSchema.version ?? 1}</span>}
           {runBlocked && <span className="muted" role="status">{runBlocked}</span>}
         </div>
       </section>
@@ -622,7 +648,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                 {sentUniverse && (
                   <button
                     disabled={sendBusy}
-                    onClick={() => onSendToArgus?.(sentUniverse.path).catch((err) => setSendStatus(`Failed: ${(err as Error).message}`))}
+                    onClick={handOffToArgus}
                   >
                     Argus &rarr;
                   </button>

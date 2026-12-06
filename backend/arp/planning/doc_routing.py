@@ -13,6 +13,8 @@ def route_documents(field: FieldDefinition, documents: list[SourceDocument]) -> 
     r = field.document_routing
     if r is None:
         return [d for d in documents if not field.source_doc_types or d.doc_type in field.source_doc_types]
+    if not r.doc_types:
+        return list(documents)
     for t in r.doc_types:
         hit = [d for d in documents if d.doc_type == t]
         if hit:

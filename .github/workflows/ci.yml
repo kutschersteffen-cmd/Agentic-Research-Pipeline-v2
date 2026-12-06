@@ -27,6 +27,7 @@ jobs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
       app: ${{ steps.areas.outputs.app }}
+      images: ${{ steps.areas.outputs.images }}
       sandbox_node: ${{ steps.areas.outputs.sandbox_node }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -146,8 +147,6 @@ jobs:
           cache: "pip"
           cache-dependency-path: backend/pyproject.toml
 
-      # On 3.14 pip builds pystemmer 2.2 (llama-index-retrievers-bm25 pins <3) from source: the runner has a compiler,
-      # the corporate workspace takes it from conda-forge instead (environment.jupyter.yml).
       - name: Install backend package (dev extras)
         run: pip install -e ".[all,dev,postgres,emerging_themes]"
 
@@ -551,25 +550,42 @@ jobs:
 
   # --- Corporate Readiness Plan, Phase 1 ---
 
+  # Builds each image with BuildKit into a docker-format archive (Trivy reads that, not an OCI tar) and scans it: no Docker daemon is involved, so the same
+  # two steps run on a machine with only BuildKit (docs/DEPLOY_WITH_DOCKER.md). On a PR it runs only when a Dockerfile or
+  # the dependencies an image installs changed; a nightly scan of the published images (container-scan.yml) covers the rest.
   container-scan:
     name: Container image scan (Trivy)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.images != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
       - name: Build backend image
-        run: docker build -f backend/Dockerfile -t arp-backend:ci .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: backend/Dockerfile
+          outputs: type=docker,dest=${{ runner.temp }}/arp-backend.tar
+          cache-from: type=gha,scope=backend-amd64
+          provenance: false
 
       - name: Build frontend image
-        run: docker build -f frontend/Dockerfile -t arp-frontend:ci frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          file: frontend/Dockerfile
+          outputs: type=docker,dest=${{ runner.temp }}/arp-frontend.tar
+          cache-from: type=gha,scope=frontend-amd64
+          provenance: false
 
       - name: Scan backend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         with:
-          image-ref: arp-backend:ci
+          input: ${{ runner.temp }}/arp-backend.tar
           severity: "CRITICAL,HIGH"
           ignore-unfixed: true
           scanners: vuln
@@ -580,7 +596,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         with:
-          image-ref: arp-frontend:ci
+          input: ${{ runner.temp }}/arp-frontend.tar
           severity: "CRITICAL,HIGH"
           ignore-unfixed: true
           scanners: vuln

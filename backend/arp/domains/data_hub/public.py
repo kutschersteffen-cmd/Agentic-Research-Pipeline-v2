@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
+from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.semantic.facts import PostgresFactSource
 from arp.domains.data_hub.semantic.holdings import PortfolioHoldingsSource
 from arp.domains.data_hub.semantic.metric_source import PostgresMetricSource
@@ -19,9 +21,12 @@ DOMAIN_NAME = "data_hub"
 
 __all__ = [
     "DOMAIN_NAME",
+    "CodeView",
+    "DuplicateCode",
     "DataHubOperationsSource",
     "IdentifierMapStore",
     "IssuerSectorStore",
+    "MissingFile",
     "PortfolioHoldingsSource",
     "PortfolioStore",
     "PostgresEntityResolver",
@@ -30,7 +35,9 @@ __all__ = [
     "PublishStore",
     "build_portfolio_store",
     "facts_as_of",
+    "import_backbone",
     "legacy_keys",
+    "lookup_backbone_code",
     "security_master",
     "stw_company_uuid",
 ]

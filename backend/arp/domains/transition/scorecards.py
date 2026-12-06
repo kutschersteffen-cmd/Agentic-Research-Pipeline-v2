@@ -1,4 +1,5 @@
-"""Versioned scorecard store (D10) and the preview endpoint's evaluation (D22)."""
+"""Versioned scorecard store (D10) and the preview endpoint's evaluation (D22). The store does not look the project
+up: the transition router does, and ratings (ratings.py) keep their rows here under a project id of their own."""
 
 from __future__ import annotations
 
@@ -71,11 +72,10 @@ def _summary(rows: list[ScorecardModel]) -> dict:
             "version": latest.version, "status": latest.status, "versions": [_version(r) for r in rows]}
 
 
-def create_scorecard(project_id: str, body: dict, by: str) -> dict:
-    get_project(project_id)
+def create_scorecard(project_id: str, body: dict, by: str, id_prefix: str = "sc") -> dict:
     definition = parse_definition(_definition_of(body), for_save=True)
     with tx() as session:
-        row = ScorecardModel(scorecard_id=f"sc_{uuid.uuid4().hex[:12]}", version=1, project_id=project_id,
+        row = ScorecardModel(scorecard_id=f"{id_prefix}_{uuid.uuid4().hex[:12]}", version=1, project_id=project_id,
                              name=body.get("name") or "Scorecard", status="draft", created_by=by, **_columns(definition))
         session.add(row)
         session.flush()
@@ -83,7 +83,6 @@ def create_scorecard(project_id: str, body: dict, by: str) -> dict:
 
 
 def list_scorecards(project_id: str) -> list[dict]:
-    get_project(project_id)
     with tx() as session:
         rows = session.scalars(select(ScorecardModel).where(ScorecardModel.project_id == project_id)
                                .order_by(ScorecardModel.created_at, ScorecardModel.version))
@@ -94,14 +93,12 @@ def list_scorecards(project_id: str) -> list[dict]:
 
 
 def get_scorecard(project_id: str, scorecard_id: str) -> dict:
-    get_project(project_id)
     with tx() as session:
         return _summary(_rows(session, project_id, scorecard_id))
 
 
 def new_version(project_id: str, scorecard_id: str, body: dict | None, by: str) -> dict:
     """A new draft `v + 1`: the body's definition, else a copy of the latest version."""
-    get_project(project_id)
     definition = parse_definition(_definition_of(body), for_save=True) if body else None
     with tx() as session:
         rows = _rows(session, project_id, scorecard_id)
@@ -124,7 +121,6 @@ def _one(session, project_id: str, scorecard_id: str, version: int) -> Scorecard
 
 
 def update_version(project_id: str, scorecard_id: str, version: int, body: dict, by: str) -> dict:
-    get_project(project_id)
     with tx() as session:
         row = _one(session, project_id, scorecard_id, version)
         definition = parse_definition(_definition_of(body), for_save=True)
@@ -135,7 +131,6 @@ def update_version(project_id: str, scorecard_id: str, version: int, body: dict,
 
 
 def ratify_version(project_id: str, scorecard_id: str, version: int, by: str) -> dict:
-    get_project(project_id)
     with tx() as session:
         row = _one(session, project_id, scorecard_id, version)
         row.status, row.ratified_by = "ratified", by

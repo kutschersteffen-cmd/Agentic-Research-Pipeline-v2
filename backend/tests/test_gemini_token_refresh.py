@@ -102,6 +102,35 @@ async def test_token_is_the_api_key_on_v1beta_and_reused_until_the_ttl(tmp_path,
     assert all(p.startswith("/v1beta/models/gemini-3.8-flash-eu:generateContent") for p, _ in _Gateway.seen)
 
 
+async def test_clients_on_one_provider_share_the_token_until_the_ttl(tmp_path, gateway, clock):
+    provider = _Counting()
+    for _ in range(3):  # the factory builds a new client per request
+        client = _client(tmp_path, gateway, provider)
+        await client.complete_structured(system="s", prompt="p", output_model=Answer)
+    assert provider.reads == 1
+    clock["t"] += 2701
+    await _client(tmp_path, gateway, provider).complete_structured(system="s", prompt="p", output_model=Answer)
+    assert [k for _, k in _Gateway.seen] == ["tok-1"] * 3 + ["tok-2"]
+    assert provider.reads == 2
+
+
+async def test_a_refusal_seen_by_one_client_renews_the_token_for_the_next_client(tmp_path, gateway, clock):
+    provider = _Counting()
+    await _client(tmp_path, gateway, provider).complete_structured(system="s", prompt="p", output_model=Answer)
+    _Gateway.refuse = {"tok-1"}
+    await _client(tmp_path, gateway, provider).complete_structured(system="s", prompt="p", output_model=Answer)
+    await _client(tmp_path, gateway, provider).complete_structured(system="s", prompt="p", output_model=Answer)
+    assert [k for _, k in _Gateway.seen] == ["tok-1", "tok-1", "tok-2", "tok-2"]
+    assert provider.reads == 2
+
+
+async def test_two_providers_do_not_share_a_token(tmp_path, gateway, clock):
+    first, second = _Counting(), _Counting()
+    await _client(tmp_path, gateway, first).complete_structured(system="s", prompt="p", output_model=Answer)
+    await _client(tmp_path, gateway, second).complete_structured(system="s", prompt="p", output_model=Answer)
+    assert (first.reads, second.reads) == (1, 1)
+
+
 async def test_a_401_reads_a_new_token_and_resends_once(tmp_path, gateway, clock):
     provider = _Counting()
     client = _client(tmp_path, gateway, provider)

@@ -1,12 +1,14 @@
 # Company data model and Company Ledger
 
 Status: Approved (self-approved after spec-critic, per the owner's rule of 2026-11-28), 2026-12-05. Amendment 1
-(2026-12-06, slice 3 step 1: ISIN/CIK duplicate pairs are merged; owner decision 05:49 UTC) approved the same way.
+(2026-12-06, slice 3 step 1: ISIN/CIK duplicate pairs are merged; owner decision 05:49 UTC) and amendment 2
+(2026-12-06, rows for slices 2, 4, 5, 6, 7; the owner asked for all slices to be finished today) approved the same way.
+Amendment 3 (2026-12-06, slice 5b: a reviewed drop list removes 12 STRATA edges that are not supply relations; ISIC5
+same-digit rule marked as an approximation) approved the same way.
 Slug: `company-data-model`
 Risk: `risk:high` for slices 1, 2a and 2b (Alembic revisions); `risk:normal` for the others.
-Size: L as a feature, delivered as eight slices of size S or M (see `## Slices`). Slices 1 and 3 are specified to
-build. Slices 2a, 2b and 4 to 7 carry a design sketch; each gets its acceptance rows in an amendment to this spec,
-with its own spec-critic pass, before its builder starts.
+Size: L as a feature, delivered as seven slices of size S or M (see `## Slices`). Slices 1 and 3 are built.
+Amendment 2 specifies slices 2, 4, 5, 6 and 7.
 Basis: the owner's point (3) of 2026-12-05 21:33 Berlin ("eine weitere Ausarbeitung des Datenmodells, Befüllung mit
 Daten, und Definition eines Company Ledgers der alle Company-Daten visibel macht"), the proposal doc
 https://claude.ai/artifact/Npd99txh8iLK9uuTq5tNgD, and the owner's answers of 21:44 Berlin ("Ich bestätige deinen
@@ -21,10 +23,10 @@ documents, research and stewardship data), filled for the 1,200 MSCI World compa
 that shows all of it with a source on every value. Analysts in Argus, R&D Lab, StewardIQ and Transition Intel use it
 to look a company up instead of four separate pages.
 
-This version builds slice 1 (classification and relation tables, supply edges moved from Neo4j to Postgres) and
-slice 3 (STRATA import of the MSCI World companies and their financials). The one company key (goal 1), finding the
-filings (second half of goal 4) and the Company Ledger itself (goal 5) are sketched only; they get acceptance rows in
-amendments before they are built.
+Slices 1 (classification and relation tables, supply edges in Postgres) and 3 (STRATA import of the MSCI World
+companies and their financials) are built. Amendment 2 adds slice 2 (links every company-referencing row to the
+registry, hardens `merge`), slice 4 (filings for MSCI World), slice 5 (more classifications and grounded supply
+edges), slice 6 (the Company Ledger API) and slice 7 (the Company Ledger page in the STRATA layout).
 
 ## Decisions for the owner
 
@@ -44,8 +46,18 @@ amendments before they are built.
    imported for neither constituent (STRATA copied one company's values to both).
 7. **ISIN/CIK duplicate pairs (amendment 1).** Taken by the owner on 2026-12-06 05:49 UTC: when a constituent's ISIN and
    CIK name two existing registry companies (19 pairs in the demo registry), `import-strata` merges the CIK company into
-   the ISIN company and then imports. A merge the database refuses is skipped and reported (AC-60); once slice 2a makes
-   `merge` handle the new tables, AC-60's Given needs another refusal cause.
+   the ISIN company and then imports. A merge the database refuses is skipped and reported (AC-60); amendment 2 changed AC-60's
+   Given to a run that lists both companies, because slice 2's merge now handles self-relations.
+8. **One key without dropping columns (amendment 2).** Default taken: slice 2 fills the registry references
+   (`company_uuid` / `company_id uuid`) that are empty today and keeps the legacy string columns (`securities.company_id`,
+   `stw_*.company_id`, `vote_meetings.company_id`, `issuer_ref`) unchanged. Dropping them and `legacy_companies` is a
+   later spec: it touches every reader, and nothing in this feature needs it gone. Slices 2a and 2b become one slice 2
+   without DDL.
+9. **Argus ledger stays (amendment 2).** Default taken: `#/argus/ledger/<company_id>` keeps working unchanged (the Argus
+   redesign thread owns that screen); the Company Ledger's `Sources` tab links to it when the company has Argus runs.
+10. **Enrichment inputs are local files (amendment 2).** Default taken: SEC submissions (SIC) and GLEIF level-2
+   relationships are read from files the data prep downloads, so `enrich` needs no network and the bank gets the
+   files through arp-demo-data. NAICS and CPA are not mapped (no NACE 2.1 correspondence in the sources); ISIC5 is.
 
 ## Why
 
@@ -98,15 +110,14 @@ it is barely used. Measured on the demo database (arp-demo-data, imported on v2 
 
 ## Goals
 
-1. One company key: `companies.id`. Every table that names a company references it. (Slices 2a, 2b.) **Deferred:**
-   no acceptance rows in this version; rows come in the slice 2a and 2b amendments.
+1. One company key: `companies.id`. Every table that names a company references it. (Slices 2a, 2b.)(Amendment 2: slice 2 fills
+   the references; see Decision 8.)
 2. Classifications with share and basis, in one table. (Slice 1.)
 3. Company-to-company relations in Postgres, replacing the Neo4j supply graph. (Slice 1.)
 4. The 1,200 MSCI World companies in the registry with identifiers, GICS and NACE, and financials where STRATA has
-   them (slice 3); their latest annual filings found where EDGAR or ESEF has them (slice 4). **Deferred:** the
-   filings half has no rows in this version; they come in the slice 4 amendment.
-5. One Company Ledger (API and page) that shows all of a company's data and replaces the Argus ledger page.
-   (Slices 6, 7.) **Deferred:** no acceptance rows in this version; rows come in the slice 6 and 7 amendments.
+   them (slice 3); their latest annual filings found where EDGAR or ESEF has them (slice 4).
+5. One Company Ledger (API and page) that shows all of a company's data and links to the Argus ledger (Decision 9).
+   (Slices 6, 7.)
 
 ## Non-goals
 
@@ -120,7 +131,8 @@ it is barely used. Measured on the demo database (arp-demo-data, imported on v2 
 
 ## Anti-goals (must stay true)
 
-- `backend/arp/db/observations.py::record` stays the only writer of `company_facts`.
+- `backend/arp/db/observations.py` stays the only module that writes `company_facts` (`record`, and from amendment 2
+  `close_for_merge`).
 - Provider rows never create companies (`import-strata` creates them through `companies.resolve` first).
 - Existing company page tabs keep their data until slice 7 replaces the page with the ledger.
 - `python3 .github/scripts/arch_guard.py --strict` exits 0; Alembic has one head.
@@ -207,24 +219,35 @@ Tests that assert Neo4j behaviour are replaced, not weakened, and the PR lists e
 Neo4j driver code in `company_graph.py` is removed. `build_ontology` loses its `neo4j_configured` argument, and
 `SUPPLIES_TO` is always available.
 
-### Slice 2a (sketch): one company key, portfolio side (Alembic `0010_company_key_portfolio`)
+### Slice 2: link every company reference, harden merge (no DDL; amendment 2)
 
-Every `legacy_companies` row is matched to a registry company (by `UNIVERSE` alias, created when missing); its ticker
-and CIK become identifiers and its `nace_code`, `isic_code`, `gics_code` become classifications (`basis` `reported`,
-`source` `legacy`). `securities.company_id` and `security_resolutions.company_id` (strings) are dropped and
-`company_uuid` is renamed `company_id`. `legacy_companies` is dropped; `postgres_portfolio_store.py` reads companies
-from the registry and `list_companies()` keeps its fields. The migration refuses (exit 1) rather than drop a row it
-cannot match. Rows come in an amendment; one of them: the demo pack imported on `0009` upgrades and the app starts.
+`arp db companies link` fills empty registry references, in one transaction, and never overwrites a filled one:
 
-### Slice 2b (sketch): one company key, StewardIQ, votes, Transition (Alembic `0012`)
+1. `vote_meetings.company_uuid` from `vote_meetings.isin` (active `ISIN` identifier); then `vote_items.company_uuid`
+   from the item's meeting, and `vote_decisions.company_uuid` from the decision's item.
+2. `securities.company_uuid` from `securities.isin`; then `holdings.company_id` from the holding's security.
+3. `stw_engagements.company_uuid` from the engagement's `stw_companies.company_uuid` (same `company_id` string).
 
-`stw_companies`, `stw_engagements`, `stw_contacts`, `stw_events`, `stw_evidence_suggestions`, `vote_meetings`,
-`vote_items`, `vote_decisions`, `stw_programme_assessments`, `stw_selection_reviews`,
-`stw_programme_lifecycle_events`, `stw_client_exceptions`, `company_inputs` and `assessment_issuer_scores` reference
-`companies.id` in one `company_id uuid` column; string keys and duplicate `company_uuid` columns go, and old string
-keys become `INTERNAL` identifiers so old links resolve. Vote meetings without a company are linked by ISIN. The
-views `v_portfolio_issuer_risk_hotspots`, `v_voice_layer_a_external`, `v_voice_layer_a_internal_audit` are recreated.
-`PUT /api/transition-projects/{pid}/companies/{ref}/inputs` keeps accepting `isin_<ISIN>` refs.
+Prints `<m> vote meetings, <i> vote items, <d> vote decisions, <s> securities, <h> holdings, <e> engagements linked`
+(counts of rows filled by this run). A second run prints all zeros.
+
+`arp.db.companies.merge(session, keep, drop)` changes, in this order, before it re-points foreign keys:
+
+1. Deletes `company_relations` rows between `keep` and `drop` (either direction), which would become self-relations.
+2. For each current `company_classifications` row of `drop` whose (scheme, code) `keep` also has current, sets the
+   `drop` row's `valid_to` to today.
+3. Calls a new `arp.db.observations.close_for_merge(session, keep, drop)`: for each current `company_facts` row of
+   `drop` whose (field_id, period_end, basis) `keep` also has current, it sets the `drop` row's `valid_to` to now (the
+   kept company's fact wins). It lives in `observations.py` so that module stays the only writer of `company_facts`.
+4. Re-points every column named `company_uuid` in the public schema that holds `drop` (the 0004 StewardIQ and vote
+   columns are not ORM foreign keys today), read from `information_schema.columns`, plus the ORM foreign keys as today.
+
+`arp db companies merge` prints `Merged <drop> into <keep>.` as today; when the database still refuses, it exits 1
+and prints `merge failed: <first line of the database error>` instead of a traceback.
+
+Amendment 1's AC-60 used a self-relation to make a merge fail; with this slice that merge succeeds. AC-60 therefore
+changes its Given to a refusal the hardening does not cover: X and Y listed in the same run (`run_companies` primary
+key `(run_id, company_id)` refuses the re-point).
 
 ### Slice 3: MSCI World companies and financials from STRATA (no DDL)
 
@@ -296,42 +319,150 @@ The provider metrics appear in the semantic layer as metrics `prov:strata_*:<cod
 
 | Slice | Content | Rows | Risk | Alembic |
 |---|---|---|---|---|
-| 1 | Two tables, `classify`, `show`, supply edges in Postgres | AC-1..AC-27, AC-51, AC-52 | high | 0009 |
-| 2a | One key, portfolio side | amendment | high | 0010 |
-| 2b | One key, StewardIQ, votes, Transition | amendment | high | 0012 |
-| 3 | `strata_extract.py`, `import-strata` | AC-28..AC-50, AC-53..AC-61 | normal | – |
-| 4 | Universe export, filings found for MSCI World, coverage report | amendment | normal | – |
-| 5 | `enrich`: SIC, mapped codes, GLEIF parents, grounded STRATA edges | amendment | normal | – |
-| 6 | Ledger API, Argus ledger on `company_facts` | amendment | normal | – |
-| 7 | Ledger page (STRATA layout) | amendment | normal | – |
+| 1 | Two tables, `classify`, `show`, supply edges in Postgres | AC-1..AC-27, AC-51, AC-52 | high | 0009 (merged) |
+| 2 | `link`, merge hardening | AC-62..AC-73 | normal | – |
+| 3 | `strata_extract.py`, `import-strata` | AC-28..AC-50, AC-53..AC-61 | normal | – (merged) |
+| 4 | Universe export, filings coverage | AC-74..AC-79 | normal | – |
+| 5 | `enrich`: SIC, ISIC5, GLEIF parents, grounded STRATA edges | AC-80..AC-90 | normal | – (merged) |
+| 5b | STRATA edge drop list in `strata_extract.py` | AC-114, AC-115 | normal | – |
+| 6 | Ledger API | AC-91..AC-105 | normal | – |
+| 7 | Ledger page | AC-106..AC-113 | normal | – |
 
-Order: 1 → 2a → 2b; 3 after 1; 4 and 5 after 3; 6 after 2b and 3; 7 after 6.
+Order: 2, 4 and 5 can start now and run in parallel; 6 after 2 and 5; 7 after 6.
 
-### Slices 4 to 7 (sketch)
+### Slice 4: filings for MSCI World (no DDL)
 
-- **4.** `arp db companies export-universe` writes the universe CSV that `arp discover run --universe` reads for the
-  companies in a portfolio; the data prep runs discovery for `portfolio_msci_world` and the found documents go into
-  the demo pack; `arp db companies filings-coverage` reports per country how many companies have an annual filing from
-  the last 18 months and lists the rest.
-- **5.** `arp db companies enrich`: SIC from SEC submissions for CIK holders; ISIC, NAICS and CPA mapped from NACE
-  with the correspondence tables in arp-demo-data; GLEIF parents as `parent_of`; STRATA edges of the three accepted
-  kinds whose snippet occurs (case- and whitespace-insensitive) in a stored filing of the source company, with the
-  original-case passage as `quote` and `grounded` true.
-- **6.** `GET /api/companies` gains filters (`q`, `nace`, `country`, `portfolio`) and the list columns of the STRATA
-  company list (latest filing, revenue, top segment, capex and R&D with ratio). `GET
-  /api/companies/{ref}/ledger?tab=<tab>` returns a head (name, ticker, sector, country, identifiers, classifications,
-  parent, latest filing, latest revenue, capex, R&D with ratios) and one tab: `profile`, `activities`, `trends`,
-  `finances`, `segments`, `relations`, `transition`, `stewardship`, `holdings`, `sources`. Every value carries its
-  fiscal year, its source and the marks `mapped`, `simulated` or `pending_review`. `GET /api/argus/ledger/{company_id}`
-  reads `company_facts` and returns the same rows as today.
-- **7.** Page layout from the STRATA filings app's Company Explorer (screenshots in
-  `docs/superpowers/specs/assets/company-ledger/`), in the graphite design: `#/companies` a filterable list with the
-  company opening on the right at widths ≥ 1100 px; `#/companies/<ref>` a fixed head (name; ticker · sector · country
-  · filing type and year; `Filing ↗`; revenue, capex, R&D with ratio) and the tabs `Profile & risks`,
-  `Activities & themes`, `Trends`, `Finances`, `Segments`, `Group & supply chain`, `Transition`, `Stewardship`,
-  `Holdings`, `Sources`. Every value opens the fact trail. `#/argus/ledger/<ticker>` redirects to the company's
-  `Trends` tab. Differences to STRATA: no prices or valuations, no governance tab, no silence audit, a source on every
-  value, the fiscal year on every value.
+- `arp db companies export-universe --portfolio <id> --out <csv>` writes the universe CSV that
+  `arp discover run --universe` reads, one row per distinct registry company held by the portfolio on its latest
+  `as_of_date` (holdings with `company_id` set), ordered by name. Columns: `company_id` (the registry UUID), `entity_id`
+  (the same UUID), `name`, `ticker`, `cik`, `lei`, `isin`, `country`, `sector` (current active identifiers; empty when
+  none; the first ISIN by value when several). Prints `<n> companies written to <csv>`. A portfolio is unknown when no `holdings` row has
+  that `portfolio_id`: exit 1, `unknown portfolio <id>`.
+- The data prep runs `arp discover run --universe` on `portfolio_msci_world`'s export and adds the registered documents
+  to the demo pack (a demo-pack task, not a code change; recorded in arp-demo-data's README).
+- `arp db companies filings-coverage --portfolio <id> [--as-of YYYY-MM-DD] [--missing <csv>]` counts, per company of
+  the same set, whether it has a `documents` row with `doc_type` in `10-K`, `20-F`, `40-F`, `annual_report`, `esef` and
+  `published_at` within the 548 days before `--as-of` (default today). Prints one line per country
+  `<country>: <with>/<companies>`, ordered by companies descending then country, then `total: <with>/<companies>`.
+  `--missing` writes `name,isin,country` for each company without one, ordered by name.
+
+### Slice 5: enrich classifications and relations (no DDL)
+
+`arp db companies enrich [--sec-submissions <dir>] [--gleif-rr <csv>] [--isic5 <csv>] [--strata <extract>]`, each input
+optional, one transaction, idempotent through the classify rules and the relation unique key:
+
+1. **SIC** (`--sec-submissions`, a folder of SEC `CIK##########.json` submissions files): for each registry company
+   with an active `CIK`, the file `CIK<10-digit zero-padded>.json`'s `sic` → classification `SIC`, `basis` `reported`,
+   `source` `sec_sic`. A missing file is skipped.
+2. **ISIC5** (`--isic5`, arp-demo-data `phase2-sources/03-isic5-cpc3/isic_rev5_structure.csv`): for each current
+   `NACE2.1` classification `CC.CD`, the ISIC Rev 5 class `CCCD` when it is a code in the file → `ISIC5`, `basis`
+   `mapped`, `source` `nace_isic5`. This same-digit rule is a known-wrong approximation for many classes (NACE 2.1
+   `20.11` industrial gases is not ISIC Rev 5 `2011`); the demo data prep does not run `--isic5` until Eurostat
+   publishes an official NACE 2.1 → ISIC Rev 5 correspondence, which then replaces the rule.
+3. **Parents** (`--gleif-rr`, a CSV `child_lei,parent_lei,relationship_type`): rows with `relationship_type`
+   `IS_DIRECTLY_CONSOLIDATED_BY` whose child and parent LEIs are both active registry identifiers → relation
+   `parent_of` (subject parent, object child), `source` `gleif`, `effective_date` and `published_at` today.
+4. **Supply edges** (`--strata`, the slice 3 extract, which `strata_extract.py` now also fills with
+   `l2_supply_chain.edges` of relation `CUSTOMER_LINK`, `SUPPLIER_FOUNDRY` and `PPA_CUSTOMER`): each edge's companies
+   are resolved through the constituent whose `live_company_id` equals `source_company_id` / `target_company_id` (by
+   its ISIN), else by `TICKER:<source_ticker>` / `TICKER:<target_ticker>`. Direction: `CUSTOMER_LINK` source
+   `supplier_of` target; `SUPPLIER_FOUNDRY` target `supplier_of` source; `PPA_CUSTOMER` source `ppa_supplier_of`
+   target. The edge is stored only when its `evidence_snippet`, with runs of whitespace collapsed and compared
+   case-insensitively, occurs in the parsed text of a `documents` row of the source company:
+   `DocumentContentStore(settings.document_store_dir, dsn=settings.postgres_dsn).latest(<content_key>)[1].full_text`; a document whose `latest` is None is skipped
+   (`backend/arp/storage/document_store.py`); a document without a cached parse is not parsed here. Then `grounded` true, `quote` the matched passage in its original
+   case, `source_doc` that `doc_id`, `source` `strata`, `effective_date` and `published_at` the document's
+   `published_at`. An edge whose companies don't resolve or whose snippet is not found is dropped.
+
+**Slice 5b: edge drop list.** `backend/scripts/strata_edge_drop.json` is a list of objects `source_ticker`,
+`target_ticker`, `relation`, `reason`; `strata_extract.py` leaves out every `l2_supply_chain.edges` entry whose
+(`source_ticker`, `target_ticker`, `relation`) is in it. The list holds these 12 edges, checked against their snippets
+(competitor lists, biographies, peer groups, general text; none is a supply relation):
+
+| source | target | relation | reason |
+|---|---|---|---|
+| AMD | INTC | CUSTOMER_LINK | competitor pricing text |
+| LRCX | INTC | CUSTOMER_LINK | executive biography |
+| SHEL | SIE.DE | CUSTOMER_LINK | remuneration peer group |
+| META | GOOGL | CUSTOMER_LINK | OS/browser provider limiting ad tracking |
+| ASML | ON | CUSTOMER_LINK | general text on suppliers and customers |
+| TSM | ON | CUSTOMER_LINK | export-restriction risk text |
+| ON | SAMSUNG | SUPPLIER_FOUNDRY | competitor list |
+| ASML | AMAT | SUPPLIER_FOUNDRY | glossary entry |
+| AMAT | KLAC | SUPPLIER_FOUNDRY | executive biography |
+| KLAC | ON | SUPPLIER_FOUNDRY | general industry text |
+| LRCX | ON | SUPPLIER_FOUNDRY | general industry text |
+| SONY | SAMSUNG | SUPPLIER_FOUNDRY | former joint venture, not supply |
+
+The arp-demo-data extract is regenerated with it. Grounding in `enrich` (step 4) is unchanged.
+
+Prints `<sic> sic, <isic> isic5, <parents> parents, <edges> edges (<dropped> dropped)`, counting rows written by this
+run.
+
+### Slice 6: Company Ledger API (no DDL)
+
+`GET /api/company-list?q=&country=&nace=&portfolio=&limit=50&offset=0` (limit 1–200) returns `{total, rows}`; a row:
+`id`, `name`, `ticker`, `country`, `sector`, `latest_filing` (`{doc_id, doc_type, fiscal_year, source_url}` of the
+newest document with `doc_type` in `10-K`, `20-F`, `40-F`, `annual_report`, `esef`, with no date window, `fiscal_year` = the year of `published_at` minus 1 when `published_at` is in January–June, else
+that year; null when none), `revenue`, `capex`, `rnd` (each `{value, unit, fy}` from the company's current fact of
+`prov:strata_*:<metric>` with empty basis and the latest `period_end`, `fy` the year of `period_end`; null when none), `capex_pct` and `rnd_pct`
+(share of that revenue in percent, one decimal, null without both), `top_segment` (`{name, share_pct}` of the largest
+revenue fact with a non-empty `basis` whose `period_end` equals that of the revenue in `revenue`; `name` is the text
+after the first `:` of the basis, `share_pct` its value as a percent of that revenue, one decimal; null when none). `q` matches name or any active identifier
+(as `GET /api/companies`); `country` exact; `nace` a prefix of a current `NACE2.1` code; `portfolio` a portfolio id (its
+latest holdings). Ordered by revenue descending, nulls last, then name. Registry companies whose name is a UUID are
+left out (as in search).
+
+`GET /api/companies/{ref}/ledger?tab=<tab>` returns `{head, tab, content}`; `tab` defaults to `profile`; an unknown
+tab is HTTP 422; an unknown company HTTP 404 `Company not found`.
+
+- `head`: `id`, `name`, `ticker`, `sector`, `country`, `identifiers` (active, without `MERGED_INTO`), `parent`
+  (`{id, name}` of a current `parent_of` subject, else null), `latest_filing`, `revenue`, `capex`, `rnd`, `capex_pct`,
+  `rnd_pct` (as in the list).
+- A **value row** is `{fact_id, field_id, label, fy, period_end, value, unit, basis, source_kind, source_label, status,
+  marks}`; `label` is the field definition's `name` else the field id; `marks` holds `simulated` when `source_kind` is
+  `simulated`, `pending_review` when `status` is `pending_review`.
+- `content` per tab is an object with the keys below. All numbers are JSON numbers (Decimal columns are converted).
+  Shapes: `trends` = `{years: [int], series: {revenue: [row|null], capex: [row|null], rnd: [row|null]}, cagr_pct}`
+  (each list aligned with `years`); `finances` = `{years: [int], series: {operating_income: [...], free_cash_flow:
+  [...], net_debt: [...]}}`; `segments` = `{fy, axes: [{axis, items: [{name, value, share_pct}]}]}`; `transition` =
+  `{rows: [row]}`; `relations` = `{out: [...], in: [...]}`; `stewardship` = `{engagements: [...], votes: [...]}`;
+  `activities` = `{classifications: [...], themes: [...]}`; `profile` = `{risks: [...], risk_count, concentration}`;
+  `holdings` = `{holders, holders_available}`; `sources` = `{documents, runs, provider_loads, argus_ledger}`.
+
+| `tab` | `content` |
+|---|---|
+| `profile` | `risks`: up to 10 of the company's current risk factors (`title`, `theme`) as `GET /risk-factors` orders them, and `risk_count`; `concentration`: `top_segment` |
+| `activities` | `classifications`: current rows `{scheme, code, share_pct, basis, source, marks}` (`marks` holds `mapped` when `basis` is `mapped`), ordered by scheme then code; `themes`: theme runs (`run_type` `theme`) whose `run_companies` include the company: `{run_id, created_at}`, newest first |
+| `trends` | `years`: the up to 5 newest fiscal years that have a revenue, capex or R&D value, ascending; `series`: for `revenue`, `capex`, `rnd`, per year the current fact with empty basis and the latest `period_end` in that year (null when none); `cagr_pct`: revenue CAGR between the oldest and newest of those years, one decimal, null with fewer than 2 revenue values |
+| `finances` | value rows of `operating_income`, `free_cash_flow`, `net_debt` per fiscal year (same years and same pick rule as `trends`) |
+| `segments` | the newest fiscal year with segment facts: per `basis` axis (text before `:`), items `{name, value, share_pct}` ordered by value descending, `share_pct` as in `top_segment` |
+| `relations` | current relations where the company is subject (`out`) or object (`in`): `{kind, company: {id, name}, share_pct, source, quote, grounded, effective_date}` |
+| `transition` | value rows of current facts whose `field_id` starts with `tp_` or `tc_`, with `label` the indicator question where `/api/transition-plan/indicators` has one |
+| `stewardship` | `engagements`: `stw_engagements` rows with the company's `company_uuid` (`engagement_id`, `status`, `theme` as stored); `votes`: up to 10 newest `vote_meetings` with the company's `company_uuid`: `{meeting_id, meeting_date, meeting_type, items}` (`items` = count of `vote_items`) |
+| `holdings` | `holders` and `holders_available` as `GET /api/companies/{ref}` returns them |
+| `sources` | `documents` (`doc_id`, `doc_type`, `title`, `published_at`, newest first), `runs` (`run_id`, `run_type`, `status`, `created_at`, newest first), `provider_loads` (per source of the company's provider facts: `source_label`, newest `as_of`), `argus_ledger` (the `ref.company_id` of the company's `run_companies` row in its newest run of `run_type`
+`extraction`, which is the key `#/argus/ledger/<company_id>` uses; null when it has no such run) |
+
+### Slice 7: Company Ledger page (frontend)
+
+Layout from the STRATA filings app's company view (screenshots in `docs/superpowers/specs/assets/company-ledger/`), in
+the current graphite design, under `frontend/src/features/` per the frontend rules, using the slice 6 API through the
+typed client:
+
+- `#/companies` lists companies (`GET /api/company-list`) with a search box (name, ticker or ISIN) and a country filter;
+  columns `Company` (name, then ticker · country · latest filing), `Revenue`, `Top segment`, `Capex` (value and %),
+  `R&D` (value and %); amounts in USD million with the fiscal year in a small label. At widths ≥ 1100 px, selecting a
+  row shows that company's ledger to the right of the list; below, it navigates to `#/companies/<id>`.
+- `#/companies/<ref>` shows the head (name; ticker · sector · country · latest filing type and fiscal year; a
+  `Filing ↗` link opening `latest_filing.source_url` in a new tab when it is an `http(s)` URL; revenue, capex, R&D with %) and the tabs in this order:
+  `Profile & risks`, `Activities & themes`, `Trends`, `Finances`, `Segments`, `Group & supply chain`, `Transition`,
+  `Stewardship`, `Holdings`, `Sources`. The tab is kept in the URL as `?tab=<api tab>`. A tab with empty content shows
+  `No data yet.`
+- Clicking a value with a `fact_id` opens the existing fact trail panel. A value with mark `mapped`, `simulated` or
+  `pending_review` shows that word as a small label.
+- The existing company page sections (identifiers, transition, risk factors, holders, simulated ESG) are replaced by
+  the tabs that carry the same data. `#/argus/ledger/<ticker>` is unchanged (Decision 9).
 
 ## Acceptance
 
@@ -405,7 +536,7 @@ Delta (4); observations Alpha 4 (revenue 2025, revenue 2024, capex, rnd), Delta 
 | AC-42 | company X `Alpha X Corp` with `ISIN:US0000000001` and another company Y `Alpha Y Corp` with `CIK:0000000001`, both registered before the import | `import-strata` with the fixture | prints exactly two lines: `merged <Y's id> into <X's id> (US0000000001)`, then `3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics` | holdout |
 | AC-43 | AC-42 done | `GET /api/companies/ISIN:US0000000001/facts` | exactly the 4 `prov:strata_sec_xbrl` facts listed in AC-32 | holdout |
 | AC-59 | AC-42 done | `arp db companies show CIK:0000000001` | prints `Alpha X Corp` on line 1 | holdout |
-| AC-60 | X and Y as in AC-42, plus a current relation `X supplier_of Y` (so the merge would make it self-referencing) | `import-strata` with the fixture | prints exactly two lines: `could not merge <Y's id> into <X's id> (US0000000001); skipped`, then `2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics` | holdout |
+| AC-60 | X and Y as in AC-42, plus one run (any `run_type`) whose `run_companies` lists both X and Y (so the merge's re-point violates that table's primary key) | `import-strata` with the fixture | prints exactly two lines: `could not merge <Y's id> into <X's id> (US0000000001); skipped`, then `2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics` | holdout |
 | AC-61 | AC-60 done | `GET /api/companies/ISIN:US0000000001/facts` | no fact whose `field_id` starts with `prov:strata_` | holdout |
 | AC-44 | company A with one approved extraction fact on a field F that is not a `prov:` field | `import-strata` with the fixture, then `GET /api/companies/TICKER:AAA/facts?field_id=<F>` | the same `fact_id` and value as before the import | holdout |
 | AC-45 | the STRATA repository's `output/dataset.json` of 2026-12-05 at the path in env `ARP_STRATA_DATASET` (the test is skipped with that message when unset) | `python backend/scripts/strata_extract.py $ARP_STRATA_DATASET --out x.json` | exit 0; `x.json` has 1,200 constituents and no constituent's `fin` has a key `ev_b`, `ev_ebit`, `mkt_cap_b`, `pe_ratio`, `price_usd` or `chg_1y_pct` | unit |
@@ -423,5 +554,75 @@ Delta (4); observations Alpha 4 (revenue 2025, revenue 2024, capex, rnd), Delta 
 | AC-57 | AC-54 done | `arp db companies show TICKER:AAA` | prints `Alpha Supply Inc` on line 1 (the twin did not take the ticker, and the import did not fail) | holdout |
 | AC-58 | AC-28 done; the fixture changed only in Alpha's industry, now `Construction Materials` | `import-strata` with the changed fixture, then `arp db companies show ISIN:US0000000001` | the output contains `GICS 151020 -% reported (strata_msci_world)` and no line containing `151010` | holdout |
 
-Must not change: AC-19 and AC-22 (edge import checks and messages), AC-24 and AC-27 (exposure layers and R&D Lab
+
+Amendment 2 fixtures. "The link fixture": company A (as above), company B (as above), vote meeting `M1` (ISIN
+`US0000000001`, no company) with vote items `M1-1` and `M1-2` (no company) and one vote decision on `M1-1` (no
+company); vote meeting `M2` (ISIN `XS9999999999`, no company); security `S1` (`security_id` `US0000000001`, ISIN
+`US0000000001`, no `company_uuid`) held by portfolio `P1` on `2026-11-02` (holding without `company_id`); a
+`stw_companies` row `wrdemo_a` with `company_uuid` = A and an `stw_engagements` row `E1` with `company_id` `wrdemo_a`
+and no `company_uuid`. "The portfolio fixture": companies A (country `United States`), B (country `Germany`) and C
+`Gamma plc` (ISIN `GB0000000003`, country `United Kingdom`); portfolio `P1` holding A, B and C on `2026-11-02` and a
+fourth company D only on `2026-10-01`; a `10-K` document of A published `2026-03-01` and an `annual_report` of B
+published `2024-03-01`. "The ledger fixture": AC-28 done, a `10-K` document of Alpha published `2026-03-01`, and an
+edge file row supplier `ISIN:US0000000001`, customer `ISIN:DE0000000004`, revenue_share `0.1`, passage
+`We supply Delta.`, dates `2025-01-01` / `2025-03-01` imported with `arp theme edges import`.
+
+| ID | Given | When | Then (observable, exact) | Checked by |
+|---|---|---|---|---|
+| AC-62 | the link fixture | `arp db companies link` | exit 0, prints `1 vote meetings, 2 vote items, 1 vote decisions, 1 securities, 1 holdings, 1 engagements linked` | holdout |
+| AC-63 | AC-62 done | read `vote_meetings` | `M1.company_uuid` = A's id; `M2.company_uuid` is null | holdout |
+| AC-64 | AC-62 done | read `holdings` and `securities` | the holding of `S1` has `company_id` = A's id; `S1.company_uuid` = A's id | holdout |
+| AC-65 | AC-62 done | `arp db companies link` again | prints `0 vote meetings, 0 vote items, 0 vote decisions, 0 securities, 0 holdings, 0 engagements linked` | holdout |
+| AC-66 | the link fixture, but `M1.company_uuid` already = B's id | `arp db companies link` | `M1.company_uuid` is still B's id | holdout |
+| AC-67 | companies A and B; `A supplier_of B` imported as in AC-15 | `arp db companies merge <A's id> <B's id>` | exit 0, prints `Merged <B's id> into <A's id>.` | holdout |
+| AC-68 | AC-67 done | count `company_relations` rows whose `subject_id` equals `object_id` | 0 | holdout |
+| AC-69 | A and B both classified `GICS 151010` (csv) and B also `NACE2.1 20.11` (csv) | merge B into A, then `arp db companies show <A's id>` | exactly one line `GICS 151010 -% reported (csv)` and one line `NACE2.1 20.11 -% reported (csv)` | holdout |
+| AC-70 | A and B each with a current fact on the same field, period and basis (A 1000, B 999) | `merge(session, keep=A, drop=B)` | A has exactly one current fact for that field, period and basis, value 1000 | unit |
+| AC-71 | A and B; a `stw_companies` row `wrdemo_b` with `company_uuid` = B | merge B into A, then read `stw_companies` | `wrdemo_b.company_uuid` = A's id | holdout |
+| AC-72 | A and B; one run whose `run_companies` lists both A and B | `arp db companies merge <A's id> <B's id>` | exit 1, the output's first line starts with `merge failed: ` | holdout |
+| AC-73 | AC-72 done | read `company_identifiers` for scheme `MERGED_INTO` | no row naming B | holdout |
+| AC-74 | the portfolio fixture | `arp db companies export-universe --portfolio P1 --out u.csv` | exit 0, prints `3 companies written to u.csv` | holdout |
+| AC-75 | AC-74 done | read `u.csv` | header `company_id,entity_id,name,ticker,cik,lei,isin,country,sector`; 3 rows in order `Alpha Supply Inc`, `Beta Parts GmbH`, `Gamma plc`; Alpha's row has `entity_id` = A's id, `ticker` `AAA`, `isin` `US0000000001` | holdout |
+| AC-76 | AC-74 done | `arp.universe.load_company_universe("u.csv")` | 3 `CompanyRef`s, each with `entity_id` set | unit |
+| AC-77 | the portfolio fixture | `arp db companies filings-coverage --portfolio P1 --as-of 2026-12-05` | prints exactly `Germany: 0/1`, `United Kingdom: 0/1`, `United States: 1/1`, `total: 1/3` | holdout |
+| AC-78 | the portfolio fixture | the same with `--missing m.csv` | `m.csv` is header `name,isin,country` and the rows `Beta Parts GmbH,DE0000000002,Germany` and `Gamma plc,GB0000000003,United Kingdom` | holdout |
+| AC-79 | any database | `arp db companies export-universe --portfolio NOPE --out u.csv` | exit 1, prints `unknown portfolio NOPE` | holdout |
+| AC-80 | company A with identifier `CIK:0000000001`; a folder holding `CIK0000000001.json` with `{"sic": "2800"}` | `arp db companies enrich --sec-submissions <folder>` | exit 0, prints `1 sic, 0 isic5, 0 parents, 0 edges (0 dropped)` | holdout |
+| AC-81 | AC-80 done | `arp db companies show TICKER:AAA` | contains the line `SIC 2800 -% reported (sec_sic)` | holdout |
+| AC-82 | company A classified `NACE2.1 20.11` (csv); an ISIC CSV in the `isic_rev5_structure.csv` format holding code `2011` | `arp db companies enrich --isic5 <csv>` | prints `0 sic, 1 isic5, 0 parents, 0 edges (0 dropped)` | holdout |
+| AC-83 | AC-82 done | `arp db companies show TICKER:AAA` | contains the line `ISIC5 2011 -% mapped (nace_isic5)` | holdout |
+| AC-84 | A with `LEI:5299000000000000000A`, B with `LEI:5299000000000000000B`; a GLEIF CSV with rows `5299000000000000000A,5299000000000000000B,IS_DIRECTLY_CONSOLIDATED_BY` and `5299000000000000000A,5299000000000000000Z,IS_DIRECTLY_CONSOLIDATED_BY` | `arp db companies enrich --gleif-rr <csv>` | prints `0 sic, 0 isic5, 1 parents, 0 edges (0 dropped)` | holdout |
+| AC-85 | AC-84 done | `arp db companies show TICKER:BBB` | contains the line `parent_of Alpha Supply Inc (gleif)` (B, the parent, is the subject) | holdout |
+| AC-86 | AC-84 done | the same command again | prints `0 sic, 0 isic5, 0 parents, 0 edges (0 dropped)` | holdout |
+| AC-87 | A and B; an extract whose constituents are A (`live_company_id` `SEC:AAA`, ISIN `US0000000001`) and B (`ESEF:BBB`, ISIN `DE0000000002`) and whose `l2_supply_chain.edges` holds one `CUSTOMER_LINK` from `SEC:AAA` to `ESEF:BBB` with snippet `we supply b under a   multi-year agreement`; a `10-K` document of A published `2026-03-01` whose parsed text, stored with `DocumentContentStore.store` under its `content_key` in the stack's `document_store_dir`, contains `We Supply B under a multi-year Agreement.` | `arp db companies enrich --strata <extract>` | prints `0 sic, 0 isic5, 0 parents, 1 edges (0 dropped)` | holdout |
+| AC-88 | AC-87 done | `arp db companies show TICKER:AAA`; read the relation | the output contains `supplier_of Beta Parts GmbH (strata)`; the relation's `quote` is `We Supply B under a multi-year Agreement`, `grounded` true, `effective_date` 2026-03-01 | holdout |
+| AC-89 | as AC-87 but the document text lacks the passage | the same command | prints `0 sic, 0 isic5, 0 parents, 0 edges (1 dropped)` | holdout |
+| AC-90 | as AC-87 but the edge is `SUPPLIER_FOUNDRY` | the same command, then `show TICKER:BBB` | B's output contains `supplier_of Alpha Supply Inc (strata)` | holdout |
+| AC-91 | the ledger fixture | `GET /api/company-list` | HTTP 200; `total` 3; rows in order `Alpha Supply Inc`, `Epsilon SE`, `Delta Werke AG` | holdout |
+| AC-92 | the ledger fixture | `GET /api/company-list`, Alpha's row | `ticker` `AAA`; `revenue` `{value: 1000, unit: "USD million", fy: 2025}`; `capex_pct` 10.0; `rnd_pct` 5.0; `latest_filing.doc_type` `10-K`, `latest_filing.fiscal_year` 2025 | holdout |
+| AC-93 | the ledger fixture | `GET /api/company-list`, Delta's row | `top_segment` `{name: "Grid", share_pct: 75.0}` | holdout |
+| AC-94 | the ledger fixture | `GET /api/company-list?country=Germany` | `total` 1, the row is `Delta Werke AG` | holdout |
+| AC-95 | the ledger fixture | `GET /api/company-list?nace=20` | `total` 1, the row is `Alpha Supply Inc` | holdout |
+| AC-96 | the ledger fixture | `GET /api/companies/ISIN:US0000000001/ledger` | HTTP 200; `tab` `profile`; `head.revenue.value` 1000; `head.capex_pct` 10.0; `head.latest_filing.doc_type` `10-K` | holdout |
+| AC-97 | the ledger fixture | `GET /api/companies/TICKER:ZZZ/ledger` | HTTP 404 with detail `Company not found` | holdout |
+| AC-98 | the ledger fixture | `GET /api/companies/ISIN:US0000000001/ledger?tab=bogus` | HTTP 422 | holdout |
+| AC-99 | the ledger fixture | `…/ledger?tab=trends` for Alpha | `content.years` `[2024, 2025]`; revenue values `[900, 1000]`; capex `[null, 100]`; `cagr_pct` 11.1 | holdout |
+| AC-100 | the ledger fixture | `…/ledger?tab=activities` for Alpha | the `NACE2.1` row has `marks` `["mapped"]`; the `GICS` row has `marks` `[]` | holdout |
+| AC-101 | the ledger fixture | `…/ledger?tab=segments` for Delta (`ISIN:DE0000000004`) | one axis `segment` with items `Grid` 300 share 75.0, then `Drives` 100 share 25.0 | holdout |
+| AC-102 | the ledger fixture | `…/ledger?tab=relations` for Alpha | `out` has one row: `kind` `supplier_of`, company `Delta Werke AG`, `share_pct` 10, `quote` `We supply Delta.`; `in` is empty | holdout |
+| AC-103 | AC-62 done | `…/ledger?tab=stewardship` for `TICKER:AAA` | `votes` has one meeting `M1` with `items` 2; `engagements` has `E1` | holdout |
+| AC-104 | the ledger fixture | `…/ledger?tab=sources` for Alpha | `documents` has one `10-K`; `provider_loads` has `{source_label: "STRATA SEC XBRL", as_of: "2026-12-05"}`; `argus_ledger` null | holdout |
+| AC-105 | a company with a current `pending_review` fact on a `tp_` field | the `transition` tab | that value row has `marks` `["pending_review"]` | unit |
+| AC-114 | the full `dataset.json` at `ARP_STRATA_DATASET` (skipped with that message when unset) | `python backend/scripts/strata_extract.py $ARP_STRATA_DATASET --out x.json` | `x.json` has `l2_supply_chain.edges` with 29 edges (19 `CUSTOMER_LINK`, 7 `SUPPLIER_FOUNDRY`, 3 `PPA_CUSTOMER`) and no other relation | unit |
+| AC-115 | as AC-114 | the same command | none of the 12 (`source_ticker`, `target_ticker`, `relation`) triples of `strata_edge_drop.json` is among `x.json`'s edges, and every other `CUSTOMER_LINK`, `SUPPLIER_FOUNDRY` or `PPA_CUSTOMER` edge of the dataset is in `x.json` unchanged | unit |
+| AC-106 | the demo pack plus the STRATA extract imported, app at 1440 px | open `#/companies` | a table with column headers `Company`, `Revenue`, `Top segment`, `Capex`, `R&D`; the first row has the highest revenue shown | evaluator |
+| AC-107 | as AC-106 | type `Linde` in the search box, click Linde's row | only rows with `Linde` in the name remain; Linde's head shows to the right; the URL is still `#/companies` | evaluator |
+| AC-108 | as AC-106 | open `#/companies/TICKER:LIN` | the head shows name, `LIN`, sector, country, revenue, capex and R&D with %; the tabs read, in order, `Profile & risks`, `Activities & themes`, `Trends`, `Finances`, `Segments`, `Group & supply chain`, `Transition`, `Stewardship`, `Holdings`, `Sources` | evaluator |
+| AC-109 | as AC-108 | click the revenue value in the head | the fact trail panel opens and names `STRATA SEC XBRL` | evaluator |
+| AC-110 | as AC-108 | open `Activities & themes` | the `NACE2.1` row shows a `mapped` label | evaluator |
+| AC-111 | as AC-108 | open a tab without data for Linde | it shows `No data yet.` | evaluator |
+| AC-112 | as AC-108 at 390 px | scroll the page | no horizontal page scroll; the tab bar scrolls sideways | evaluator |
+| AC-113 | as AC-106 | open `#/argus/ledger/RWE` | the Argus ledger renders as before (title `RWE`, its value table) | evaluator |
+
+Must not change: AC-113 (Argus ledger), AC-66 (link never overwrites), AC-19 and AC-22 (edge import checks and messages), AC-24 and AC-27 (exposure layers and R&D Lab
 traversal give what they gave with Neo4j), AC-41 and AC-44 (existing company data), AC-50 (single writer). Slices 2a, 2b and 4 to 7 add their own rows in amendments.

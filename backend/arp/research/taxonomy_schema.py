@@ -22,9 +22,12 @@ def schema_id_for(taxonomy_id: str, version: int) -> str:
     return f"sch_{taxonomy_id}_v{version}"
 
 
+def _taxonomy_id(schema: DataPointSchema) -> str:
+    return schema.schema_id.removeprefix("sch_").rsplit("_v", 1)[0]
+
+
 def field_id_for(schema: DataPointSchema, activity_id: str, metric: Metric) -> str:
-    taxonomy_id = schema.schema_id.removeprefix("sch_").rsplit("_v", 1)[0]
-    return f"{taxonomy_id}_{activity_id}_{metric}_pct"
+    return f"{_taxonomy_id(schema)}_{activity_id}_{metric}_pct"
 
 
 def _field(taxonomy_id: str, version: int, activity: ActivityDefinition, metric: Metric) -> FieldDefinition:
@@ -135,6 +138,12 @@ def activity_fields(activity: ActivityDefinition, taxonomy_id: str, version: int
     return [_field(taxonomy_id, version, activity, m) for m in METRICS]
 
 
+def schema_fields_for_activity(schema: DataPointSchema, activity_id: str) -> list[FieldDefinition]:
+    """The four percentage fields of this activity, taken from the saved schema body (what `activity_fields` builds)."""
+    identifiers = {field_id_for(schema, activity_id, metric) for metric in METRICS}
+    return [field for field in schema.fields if field.field_id in identifiers]
+
+
 def build_taxonomy_schema(taxonomy: Taxonomy) -> DataPointSchema:
     """Per activity, in activity order: four percentage fields, then the stage evidence fields. Pure: same version, same schema."""
     if taxonomy.status != TaxonomyStatus.RATIFIED:
@@ -163,10 +172,11 @@ THEME_NOT_ALLOWED = "Theme runs start from a taxonomy version: send taxonomy_id,
 
 
 def released_run_schema(
-    store: TaxonomyStore, registry: SchemaRegistry, taxonomy_id: str, version: int | None
+    store: TaxonomyStore, registry: SchemaRegistry, taxonomy_id: str, version: int | None,
+    *, schema_version: int | None = None,
 ) -> tuple[Taxonomy, DataPointSchema]:
-    """The one gate every theme run passes: a ratified taxonomy version whose generated schema's
-    latest registry version is released. Returns that version and that schema."""
+    """The one gate every theme run passes: a ratified taxonomy version and a released version of its generated
+    schema, `schema_version` or else the latest. Returns that taxonomy version and that schema."""
     taxonomy = store.get(taxonomy_id, version)
     if taxonomy is None:
         raise ThemeRunRefused(404, f"Taxonomy not found: {taxonomy_id}")
@@ -176,9 +186,10 @@ def released_run_schema(
         )
     schema_id = schema_id_for(taxonomy_id, taxonomy.version)
     try:
-        schema = registry.get(schema_id)
+        schema = registry.get(schema_id, schema_version)
     except KeyError:
         schema = None
     if schema is None or not schema.release_flag:
-        raise ThemeRunRefused(409, f"Schema {schema_id} is not released; release it first.")
+        name = f"{schema_id} v{schema_version}" if schema_version is not None else schema_id
+        raise ThemeRunRefused(409, f"Schema {name} is not released; release it first.")
     return taxonomy, schema

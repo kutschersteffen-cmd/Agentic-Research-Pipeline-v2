@@ -570,12 +570,12 @@ async def _extract_company(
 
 def create_extraction_run(
     schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False,
-    extra_params: dict | None = None,
+    extra_params: dict | None = None, already_registered: bool = False,
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
     is the run's `schema.json` snapshot."""
-    registered = SchemaRegistry(settings.postgres_dsn).save(schema)
+    registered = schema if already_registered else SchemaRegistry(settings.postgres_dsn).save(schema)
     if not trial:
         bad = [f.field_id for f in registered.fields if f.status != FieldStatus.RELEASED]
         if not registered.release_flag or bad:

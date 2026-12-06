@@ -39,12 +39,14 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { pixelRatio, type OrbPhase, type OrbQuality } from "../lib/orbMotion";
+import { orbGlow, pixelRatio, type OrbPhase, type OrbQuality } from "../lib/orbMotion";
 
 export interface OrbSceneOptions {
   quality: OrbQuality;
   /** Run the assembling intro. */
   intro: boolean;
+  /** Composite the Orb onto this ground colour (raw 0-1 RGB) instead of leaving black for the page's CSS blend. */
+  ground?: { rgb: readonly [number, number, number]; light: boolean };
 }
 
 export interface OrbScene {
@@ -243,7 +245,7 @@ void main(){
   gl_FragColor = vec4((uCol * 0.5 + uHot * tip * 1.8) * on * uGain * k, 1.0);
 }`;
 const FINAL_FRAG = `
-uniform sampler2D tDiffuse; uniform vec2 uC, uRes; uniform float uTime, uCA, uExp, uGrain; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform vec2 uC, uRes; uniform float uTime, uCA, uExp, uGrain, uLight; uniform vec3 uBg; varying vec2 vUv;
 float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 3.1) * 43758.5453); }
 void main(){
   vec2 d = vUv - uC; float r2 = dot(d, d);
@@ -258,7 +260,13 @@ void main(){
   c = 1.0 - exp(-c * uExp);
   c *= 1.0 + (hh(floor(vUv * uRes)) - 0.5) * uGrain;
   c *= 1.0 - smoothstep(0.47, 0.5, length(vUv - 0.5)); // the glow fades out before the box's edge
-  gl_FragColor = vec4(c, 1.0);
+  if (uLight > 0.5) {
+    float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
+    vec3 col = a > 0.001 ? c / a : vec3(0.0);
+    gl_FragColor = vec4(mix(uBg, col * 0.62, smoothstep(0.04, 0.55, a)), 1.0);
+  } else {
+    gl_FragColor = vec4(1.0 - (1.0 - c) * (1.0 - uBg), 1.0);
+  }
 }`;
 
 // Raw component values (not sRGB-decoded); DESIGN.md lists them as orb-petrol, -pink, -purple, -green.
@@ -289,17 +297,23 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
   // kept slow machines from stepping down in time (AC-26); bloom and grain already soften the line edges.
   // The composer, bloom and final pass cost memory and a shader compile, so they are built on the first layout
   // whose quality is not "low" and kept from then on.
-  type Post = { composer: EffectComposer; bloom: UnrealBloomPass; finalPass: ShaderPass };
+  type Post = { composer: EffectComposer; bloom: UnrealBloomPass | null; finalPass: ShaderPass };
   let post: Post | null = null;
-  function buildPost(): Post {
+  // A composited Orb (the landing page) also runs the final pass at "low", without bloom.
+  const ground = opts.ground;
+  const glowLook = orbGlow(ground?.light ?? false);
+  function buildPost(withBloom: boolean): Post {
     const rt = new WebGLRenderTarget(8, 8, { type: FT, samples: 0, depthBuffer: false });
     const composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.62, 0.62, 0.5);
-    [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical].forEach((t) => { t.texture.type = FT; });
-    composer.addPass(bloom);
+    let bloom: UnrealBloomPass | null = null;
+    if (withBloom) {
+      bloom = new UnrealBloomPass(new Vector2(256, 256), 0.62, glowLook.radius, 0.5);
+      [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical].forEach((t) => { t.texture.type = FT; });
+      composer.addPass(bloom);
+    }
     const finalPass = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uC: { value: new Vector2(0.5, 0.5) }, uTime: { value: 0 }, uCA: { value: 0.0032 }, uExp: { value: 1.4 }, uGrain: { value: 0.06 }, uRes: { value: new Vector2(1, 1) } },
+      uniforms: { tDiffuse: { value: null }, uC: { value: new Vector2(0.5, 0.5) }, uTime: { value: 0 }, uCA: { value: 0.0032 }, uExp: { value: 1.4 }, uGrain: { value: 0.06 }, uRes: { value: new Vector2(1, 1) }, uLight: { value: ground?.light ? 1 : 0 }, uBg: { value: new Vector3(...(ground?.rgb ?? [0, 0, 0])) } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: FINAL_FRAG,
     });
@@ -420,7 +434,7 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
     transparent: true, opacity: 0.2, blending: AdditiveBlending, depthWrite: false, depthTest: false,
   });
   const glow = new Sprite(glowMat);
-  glow.scale.set(3.2, 3.2, 1);
+  glow.scale.set(glowLook.sprite, glowLook.sprite, 1);
   flat.add(glow);
   const streakMat = new SpriteMaterial({
     map: tex(512, 32, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(0,0,0,1)"); v.addColorStop(0.5, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,1)"); x.globalCompositeOperation = "destination-out"; x.fillStyle = v; x.fillRect(0, 0, w, h); }),
@@ -531,11 +545,12 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
     const pr = pixelRatio(quality, dpr, size, size);
     renderer.setPixelRatio(pr);
     renderer.setSize(size, size, false);
-    if (quality !== "low") post ??= buildPost();
+    if (quality !== "low" || ground) post ??= buildPost(quality !== "low");
     if (post) {
       post.composer.setPixelRatio(pr);
       post.composer.setSize(size, size);
-      if (quality === "medium") post.bloom.setSize(Math.round(size / 2), Math.round(size / 2));
+      if (post.bloom) post.bloom.enabled = quality !== "low";
+      if (quality === "medium") post.bloom?.setSize(Math.round(size / 2), Math.round(size / 2));
       (post.finalPass.uniforms.uRes.value as Vector2).set(size, size);
     }
     U.uPx.value = pr;
@@ -654,15 +669,15 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
       irisMat.uniforms.uVoice.value = S.voice;
       irisMat.uniforms.uBeat.value = beat + S.punch * 2;
       glowMat.color.copy(cur.uCol.value);
-      glowMat.opacity = 0.06 + beat * 0.015 + S.punch * 0.14 + S.voice * 0.04;
+      glowMat.opacity = (0.06 + beat * 0.015 + S.punch * 0.14 + S.voice * 0.04) * glowLook.gain;
       streakMat.color.copy(cur.uHot.value);
       streakMat.opacity = 0.14 + beat * 0.08 + S.punch * 0.6 + S.voice * 0.2;
       streak.scale.set(2.9 + S.punch * 1.2 + S.voice * 0.3, 0.045, 1);
 
-      if (quality === "low") renderer.render(scene, camera);
+      if (quality === "low" && !ground) renderer.render(scene, camera);
       else {
-        post ??= buildPost();
-        post.bloom.strength = 0.62 + S.punch * 0.55 + S.voice * 0.1;
+        post ??= buildPost(quality !== "low");
+        if (post.bloom) post.bloom.strength = (0.62 + S.punch * 0.55 + S.voice * 0.1) * glowLook.gain;
         post.composer.render();
       }
     },
@@ -673,7 +688,7 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
         const mats: Material[] = m.material ? ([] as Material[]).concat(m.material) : [];
         mats.forEach((mt) => { (mt as SpriteMaterial).map?.dispose(); mt.dispose(); });
       });
-      post?.bloom.dispose();
+      post?.bloom?.dispose();
       post?.finalPass.dispose();
       post?.composer.dispose();
       renderer.dispose();

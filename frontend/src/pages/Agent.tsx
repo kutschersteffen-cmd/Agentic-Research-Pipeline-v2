@@ -20,9 +20,9 @@ const POLL_MS = 3000;
 const NARROW = "(max-width: 899.98px)";
 
 type Drawer = "threads" | "stage" | null;
-type StageTab = "board" | "script" | "diff" | "audit" | "miniapp";
+type StageTab = "board" | "steps" | "diff" | "audit" | "miniapp";
 const STAGE_TABS: { id: StageTab; label: string }[] = [
-  { id: "board", label: "Board" }, { id: "script", label: "Script" }, { id: "diff", label: "Diff" }, { id: "audit", label: "Audit" },
+  { id: "board", label: "Board" }, { id: "steps", label: "Steps" }, { id: "diff", label: "Diff" }, { id: "audit", label: "Audit" },
   { id: "miniapp", label: "Mini-app" },
 ];
 
@@ -502,9 +502,9 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <p className="muted">The selected plan’s or exploration’s board shows here.</p>
           )
         ) : !shownPlan ? (
-          <p className="muted">{explorationId ? "An exploration has no script, changes or audit trail: its code and tool calls are in the stream." : "The selected plan’s script, changes and audit trail show here."}</p>
-        ) : tab === "script" ? (
-          <pre className="mono agent-script" aria-label="Plan script, read-only">
+          <p className="muted">{explorationId ? "An exploration has no steps, changes or audit trail: its code and tool calls are in the stream." : "The selected plan’s steps, changes and audit trail show here."}</p>
+        ) : tab === "steps" ? (
+          <pre className="mono agent-script" aria-label="Plan steps, read-only">
             {scriptLines(shownPlan.script).map((l) => (
               <span key={l.n} className="agent-script-line"><span className="agent-ln" aria-hidden="true">{l.n}</span><span>{l.text}{"\n"}</span></span>
             ))}
@@ -568,7 +568,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
               onDeck={(a) => turnIntoDeck("ask", a.thread_id, a.question)} busy={busy} />
           ) : (
             <>
-              <p className="muted agent-empty">Pick a thread, ask a question, or describe the research you want below. For research, a planner writes a short script that chains ARP’s runs; nothing runs until you approve it.</p>
+              <p className="muted agent-empty">Pick a thread, ask a question, or describe the research you want below. For research, a planner drafts a short list of steps that chains ARP’s runs; nothing runs until you approve it.</p>
               {canAsk && !fixed && !closed && (
                 <ul className="agent-examples" aria-label="Example questions">
                   {EXAMPLE_QUESTIONS.map((q) => (
@@ -628,7 +628,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   );
 }
 
-/** The selected plan, top to bottom: brief, script, planned steps, approval, one card per stored call, failure. */
+/** The selected plan, top to bottom: brief, steps, planned steps, approval, one card per stored call, failure. */
 function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean>; onDeck?: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
@@ -655,8 +655,8 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
       </article>
 
       <article className="card agent-card" aria-labelledby="agent-script-h">
-        <h3 id="agent-script-h">Script</h3>
-        <pre className="mono plan-script agent-wrap" aria-label="Plan script">{plan.script}</pre>
+        <h3 id="agent-script-h">Steps</h3>
+        <pre className="mono plan-script agent-wrap" aria-label="Plan steps">{plan.script}</pre>
       </article>
 
       <article className="card agent-card" aria-labelledby="agent-steps-h">
@@ -688,10 +688,10 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
               e.preventDefault();
               if (await act(() => api.editPlan(plan.id, draft))) setDraft(null);
             }}>
-              <label className="field-label" htmlFor="agent-edit">Script</label>
+              <label className="field-label" htmlFor="agent-edit">Steps</label>
               <textarea id="agent-edit" className="mono" rows={Math.min(16, draft.split("\n").length + 1)} value={draft} onChange={(e) => setDraft(e.target.value)} />
               <div className="toolbar">
-                <button type="submit" disabled={busy}>Save script</button>
+                <button type="submit" disabled={busy}>Save steps</button>
                 <button type="button" className="secondary" disabled={busy} onClick={() => setDraft(null)}>Discard changes</button>
               </div>
             </form>
@@ -837,15 +837,15 @@ function DiffTab({ plan }: { plan: Plan }) {
       {prev && diff ? (
         <>
           <h3 className="agent-stage-h mono" aria-label={`${diff.removed} lines removed, ${diff.added} added`}>-{diff.removed} +{diff.added}</h3>
-          <p className="muted agent-diff-caption">Script version {prev.version} against version {plan.version}</p>
-          <pre className="mono agent-diff" aria-label={`Script diff, version ${prev.version} to ${plan.version}`}>
+          <p className="muted agent-diff-caption">Steps version {prev.version} against version {plan.version}</p>
+          <pre className="mono agent-diff" aria-label={`Steps diff, version ${prev.version} to ${plan.version}`}>
             {diff.lines.map((l, k) => (
               <span key={k} className={l.op === "-" ? "agent-diff-del" : l.op === "+" ? "agent-diff-add" : undefined}><span>{l.op}</span><span>{l.text}{"\n"}</span></span>
             ))}
           </pre>
         </>
       ) : (
-        <p className="muted">No re-plan yet, so there is no earlier script to compare.</p>
+        <p className="muted">No re-plan yet, so there are no earlier steps to compare.</p>
       )}
     </>
   );

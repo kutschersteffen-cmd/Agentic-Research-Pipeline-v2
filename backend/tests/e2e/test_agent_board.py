@@ -68,7 +68,7 @@ def _titles(pg):
 
 def test_board_is_the_first_tab_and_starts_empty(page):  # noqa: F811  AC-54
     board = _board(page, _plan())
-    assert page.get_by_role("tab").all_inner_texts()[:4] == ["Board", "Script", "Diff", "Audit"]
+    assert page.get_by_role("tab").all_inner_texts()[:4] == ["Board", "Steps", "Diff", "Audit"]
     assert page.get_by_role("tab", name="Board").get_attribute("aria-selected") == "true"
     expect(board.get_by_text("Nothing on the board yet. Ask for a chart, diagram, table or checklist.")).to_be_visible()
     assert board.get_by_role("textbox").get_attribute("placeholder") == "Ask the agent to draw something…"
