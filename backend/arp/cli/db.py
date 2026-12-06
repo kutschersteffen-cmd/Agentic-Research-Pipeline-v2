@@ -139,6 +139,50 @@ def companies_import_strata(
     typer.echo("\n".join([*report.notes, report.line()]))
 
 
+@companies_app.command("export-universe")
+def companies_export_universe(
+    portfolio: str = typer.Option(..., "--portfolio", help="Portfolio id; its latest holdings date decides."),
+    out: Path = typer.Option(..., "--out", help="The universe CSV `arp discover run --universe` reads."),
+) -> None:
+    """Writes the registry companies a portfolio holds as a universe CSV."""
+    from arp.db.company_universe import UnknownPortfolio, write_universe
+    from arp.db.session import transaction
+
+    try:
+        with transaction(require_dsn(get_settings())) as session:
+            count = write_universe(session, portfolio, out)
+    except (UnknownPortfolio, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{count} companies written to {out}")
+
+
+@companies_app.command("filings-coverage")
+def companies_filings_coverage(
+    portfolio: str = typer.Option(..., "--portfolio", help="Portfolio id; its latest holdings date decides."),
+    as_of: str = typer.Option("", "--as-of", help="YYYY-MM-DD; default today."),
+    missing: Path | None = typer.Option(None, "--missing", help="Write name,isin,country of companies without a recent annual filing."),
+) -> None:
+    """Counts, per country, the portfolio's companies with an annual filing from the last 548 days."""
+    from arp.db.company_universe import UnknownPortfolio, filings_coverage, write_missing
+    from arp.db.session import transaction
+
+    try:
+        day = date.fromisoformat(as_of) if as_of else date.today()
+    except ValueError as exc:
+        typer.echo(f"--as-of must be YYYY-MM-DD, got {as_of}", err=True)
+        raise typer.Exit(1) from exc
+    try:
+        with transaction(require_dsn(get_settings())) as session:
+            lines, without = filings_coverage(session, portfolio, day)
+            if missing is not None:
+                write_missing(session, without, missing)
+    except (UnknownPortfolio, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo("\n".join(lines))
+
+
 @companies_app.command("enrich")
 def companies_enrich(
     sec_submissions: Path | None = typer.Option(None, "--sec-submissions", help="Folder of SEC CIK##########.json files."),
