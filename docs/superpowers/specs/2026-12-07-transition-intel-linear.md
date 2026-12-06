@@ -35,7 +35,7 @@ The owner's order of 2026-12-06 21:51 UTC: "auch hier müssen wir das layout anp
 - `p.scr-lead` when `lead` is given: 14 px, `--arp-ink2`, max width 72ch, line-height 1.5, margin 8 px 0 0.
 - `aside` (optional node, for example the company `select`) sits right of the title block, top-aligned with the `h1`; at 640 px and less it moves below the lead.
 
-Every page of the ten routes puts `scr-page` next to its existing root class (`page ti-page scr-page`; the two pages without `ti-page` get `page scr-page`). `.scr-page` has no max width and padding 0 40 px 40 px (0 16 px 24 px at 640 px and less). Crumbs, title and lead per route:
+Every page of the ten routes puts `scr-page` next to its existing root class (`page ti-page scr-page`; the two pages without `ti-page` get `page scr-page`). `.scr-page` has no max width and adds no side padding of its own (the shell's page padding stays). Crumbs, title and lead per route:
 
 | Route | Crumbs after `Transition Intel` | `h1` | Lead |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Inside `.scr-page` the `.stat-tile-grid` is free, not boxed: 1 px `--arp-line` o
 
 ### 5 Small screens
 
-1024 px: the page padding stays 40 px; the head's `aside` stays right. 390 px: item 1 phone rules (the `aside` below the title block); boxes and tables use the full width (the table box scrolls sideways inside); `document.documentElement.scrollWidth` never exceeds the viewport width on any of the ten routes at 1440, 1024 and 390 px, on `main` as it is (top bar). When `app-layout-linear` slice 1 is on `main`, the same holds with its sidebar shell.
+1024 px: the head's `aside` stays right. 390 px: item 1 phone rules (the `aside` below the title block); boxes and tables use the full width (the table box scrolls sideways inside); `document.documentElement.scrollWidth` never exceeds the viewport width on any of the ten routes at 1440, 1024 and 390 px, on `main` as it is (top bar). When `app-layout-linear` slice 1 is on `main`, the same holds with its sidebar shell.
 
 ### Every slice
 
