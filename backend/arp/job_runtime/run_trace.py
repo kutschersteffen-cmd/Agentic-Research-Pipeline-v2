@@ -114,9 +114,6 @@ class _StoreAway:
 
     record_call = record_stage
 
-    def load_checkpoints(self, *_: Any) -> dict[str, list[dict]]:
-        raise RuntimeError("the trace store is away")
-
 
 def note_evidence(sent: Sequence[DocumentChunk], unsent: Sequence[DocumentChunk]) -> None:
     """The chunks the field's prompts carry, and the ones ranked for it but left out (the gate's, the near misses)."""
@@ -217,7 +214,7 @@ async def stored_checkpoints(company_key: str) -> dict[str, list[dict]]:
     start; each is reported to this attempt as `skipped`. A store that cannot be read gives none: the fields then run
     again, which is safe."""
     run = _run.get()
-    if run is None:
+    if run is None or run.attempt_no < 2:  # a first attempt (or a store away, attempt 0) has nothing to restore
         return {}
     try:
         saved = await asyncio.to_thread(run.recorder.load_checkpoints, run.run_id, company_key)
