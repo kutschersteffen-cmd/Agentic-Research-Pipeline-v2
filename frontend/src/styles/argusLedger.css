@@ -69,3 +69,11 @@
   .argus-ledger-runs a { grid-template-columns: minmax(0, 1fr) auto; }
   .argus-ledger-runs a span:first-child { grid-column: 1 / -1; }
 }
+
+/* Ratings that cover the company: letter, name and score, each opening its verdict. */
+.argus-ledger-ratings ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.argus-ledger-ratings li { border-top: 1px solid var(--arp-line); }
+.argus-ledger-ratings li a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; color: var(--arp-ink); text-decoration: none; }
+.argus-ledger-ratings li a:hover .argus-ledger-rating-name { color: var(--arp-teal); }
+.argus-ledger-letter { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; padding: 4px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-tint); font: 600 16px var(--font-mono); }
+.argus-ledger-rating-name { overflow-wrap: anywhere; }

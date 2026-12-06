@@ -79,6 +79,12 @@ class Settings(BaseSettings):
         "Adjudicator debate's differing prompts don't fix, because the underlying weights are identical. "
         "Set equal to llm_model to opt back into the old single-model behavior.",
     )
+    adjudicator_model: str | None = Field(
+        default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
+    )
+    vision_model: str | None = Field(
+        default=None, description="Model for the page-image check of a not-grounded value; unset: the verifier's model.",
+    )
     gemini_fallback_model: str = Field(
         default="gemini-3.8-flash",
         description="Gemini model that replaces a Claude model built by build_llm_client when there is no Anthropic key "
@@ -636,6 +642,11 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    trace_retention_days: int = Field(
+        default=365, ge=0,
+        description="Model calls of extraction runs (prompts, answers, chunks) older than this are deleted nightly by the "
+        "worker; 0 keeps them forever.",
     )
 
     @field_validator("model_device", mode="before")

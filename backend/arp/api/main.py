@@ -25,6 +25,7 @@ from arp.api.routers import (
     argus,
     argus_profiles,
     argus_review,
+    argus_schedules,
     ask,
     authority_taxonomy,
     backbone,
@@ -33,6 +34,7 @@ from arp.api.routers import (
     capabilities,
     climate,
     companies,
+    company_ledger,
     desk,
     discovery,
     documents,
@@ -55,6 +57,7 @@ from arp.api.routers import (
     revenue_catalogue,
     review,
     rfp,
+    run_trace,
     runs,
     search,
     security_master,
@@ -155,6 +158,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
+app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
@@ -170,6 +174,8 @@ app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
+app.include_router(run_trace.router, dependencies=[Depends(authorize)])
+app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])

@@ -168,7 +168,7 @@ async def draft_dossier_endpoint(
     dossier, needs_review, _usage = await research_company_issue(
         company, issue, record, registry=registry, llm=llm,
         fuzzy_threshold=settings.grounding_fuzzy_threshold, confidence_review_threshold=settings.confidence_review_threshold,
-        documents=documents,
+        documents=documents, settings=settings,
     )
     return {"dossier": dossier.model_dump(mode="json"), "needs_review": needs_review}
 

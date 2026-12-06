@@ -99,9 +99,7 @@ async def resume_run(
         still_failed = len({r["key"] for r in run_store.read_errors(run_id) if r.get("key")} - done - set(company_ids))
 
     # The run keeps the models it started on.
-    run_settings = settings.model_copy(
-        update={k: v for k, v in (("llm_model", manifest.model), ("llm_verifier_model", manifest.verifier_model)) if v}
-    )
+    run_settings = settings.model_copy(update=manifest.model_settings())
     run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))
     if run_settings.llm_batch:
         # A batch run resumes on batch clients: callers' pre-built clients are real-time.
