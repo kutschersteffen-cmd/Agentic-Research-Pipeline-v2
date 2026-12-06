@@ -5,6 +5,7 @@ from typer.core import TyperGroup
 
 from arp.cli.agent import agent_app
 from arp.cli.authority_library import authority_library_app
+from arp.cli.backbone import backbone_app
 from arp.cli.climate import climate_app
 from arp.cli.compute import compute_app
 from arp.cli.db import db_app
@@ -114,6 +115,7 @@ def preflight_cmd(base_url: str = typer.Option("http://127.0.0.1:8000", help="Wh
 app.add_typer(theme_app, name="theme")
 app.add_typer(theme_graph_app, name="theme-graph")
 app.add_typer(theme_catalog_app, name="theme-catalog")
+app.add_typer(backbone_app, name="backbone")
 app.add_typer(authority_library_app, name="authority-library")
 app.add_typer(taxonomy_app, name="taxonomy")
 app.add_typer(extract_app, name="extract")
