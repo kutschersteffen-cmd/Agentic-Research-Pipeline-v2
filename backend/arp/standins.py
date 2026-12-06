@@ -87,8 +87,8 @@ class StandInLLMClient:
         if isinstance(entry, list):
             entry = _list_entry(self._folder / "model" / f"{name}.json", entry)
         await _delay(entry)
-        if isinstance(entry, dict) and "error" in entry:
-            raise RuntimeError(str(entry["error"]))
+        if isinstance(entry, dict) and "error" in entry and entry.get("error_when_prompt_contains", prompt) in prompt:
+            raise RuntimeError(str(entry["error"]))  # with `error_when_prompt_contains`, only a prompt that has the text
         try:
             output = output_model.model_validate(entry.get("output") if isinstance(entry, dict) else None)
         except ValidationError as exc:

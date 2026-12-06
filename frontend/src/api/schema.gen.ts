@@ -17360,10 +17360,14 @@ export interface components {
         };
         /** RunFailure */
         RunFailure: {
+            /** Attempt No */
+            attempt_no: number | null;
             /** Company Errors */
             company_errors: components["schemas"]["CompanyError"][];
             /** Error */
             error: string | null;
+            /** Last Checkpoint At */
+            last_checkpoint_at: string | null;
             /** Run Id */
             run_id: string;
             status: components["schemas"]["JobStatus"];

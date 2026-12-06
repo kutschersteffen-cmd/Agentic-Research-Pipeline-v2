@@ -36,6 +36,8 @@ from arp.runtime.schedulers import (
     get_scheduler,
     get_taxonomy_researcher_scheduler,
 )
+from arp.storage.run_store import RunStore
+from arp.worker.trace_attempts import trace_attempts
 from arp.worker.trace_retention import trace_retention
 
 wire_runtime()
@@ -116,6 +118,7 @@ async def run_worker(
         started: list = []
         plan_worker: asyncio.Task | None = None
         retention = asyncio.create_task(trace_retention(cfg))
+        attempt_check = asyncio.create_task(trace_attempts(RunStore(dsn, cfg.runs_dir)))
         try:
             now = datetime.now(UTC)
             reap_stale_turns(now=now)
@@ -128,7 +131,7 @@ async def run_worker(
                 plan_worker = start_plan_worker(cfg)
             await stop.wait()
         finally:
-            for task in (plan_worker, retention):
+            for task in (plan_worker, retention, attempt_check):
                 if task is not None:
                     task.cancel()
                     with suppress(asyncio.CancelledError):

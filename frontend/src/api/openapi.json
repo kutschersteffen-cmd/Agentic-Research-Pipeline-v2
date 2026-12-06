@@ -23332,6 +23332,17 @@
    },
    "RunFailure": {
     "properties": {
+     "attempt_no": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attempt No"
+     },
      "company_errors": {
       "items": {
        "$ref": "#/components/schemas/CompanyError"
@@ -23349,6 +23360,18 @@
        }
       ],
       "title": "Error"
+     },
+     "last_checkpoint_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Checkpoint At"
      },
      "run_id": {
       "title": "Run Id",
@@ -23374,7 +23397,9 @@
      "status",
      "error",
      "traceback",
-     "company_errors"
+     "company_errors",
+     "attempt_no",
+     "last_checkpoint_at"
     ],
     "title": "RunFailure",
     "type": "object"

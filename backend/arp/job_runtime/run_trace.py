@@ -114,6 +114,9 @@ class _StoreAway:
 
     record_call = record_stage
 
+    def load_checkpoints(self, *_: Any) -> dict[str, list[dict]]:
+        raise RuntimeError("the trace store is away")
+
 
 def note_evidence(sent: Sequence[DocumentChunk], unsent: Sequence[DocumentChunk]) -> None:
     """The chunks the field's prompts carry, and the ones ranked for it but left out (the gate's, the near misses)."""
@@ -196,6 +199,35 @@ async def company_stage_done(stage: str, started: datetime) -> None:
     run, company = _run.get(), current_company()
     if run is not None and company is not None:
         await _write(run.recorder.record_stage, StageRecord(run.run_id, run.attempt_no, company, stage, "done", started, now()))
+
+
+async def checkpoint_field(field_id: str, rows: list[dict]) -> None:
+    """A field whose graph has returned: its rows are stored so a resumed attempt does not run it again. The field's
+    `check` stage is finished by then, so the checkpoint is a `check` event that carries the rows."""
+    run, company = _run.get(), current_company()
+    if run is not None and company is not None:
+        at = now()
+        await _write(run.recorder.record_stage, StageRecord(
+            run.run_id, run.attempt_no, company, "check", "done", at, at, field_id=field_id, checkpoint=True,
+            result={"fields": rows}))
+
+
+async def stored_checkpoints(company_key: str) -> dict[str, list[dict]]:
+    """The fields of this company that earlier attempts of the run checkpointed (field id -> rows); empty on a first
+    start; each is reported to this attempt as `skipped`. A store that cannot be read gives none: the fields then run
+    again, which is safe."""
+    run = _run.get()
+    if run is None:
+        return {}
+    try:
+        saved = await asyncio.to_thread(run.recorder.load_checkpoints, run.run_id, company_key)
+    except Exception:  # noqa: BLE001 - see _write
+        logger.warning("could not read the checkpoints of run %s", run.run_id, exc_info=True)
+        return {}
+    at = now()  # this attempt does not run them: the monitor counts them as finished
+    await _write(run.recorder.record_stage, *(
+        StageRecord(run.run_id, run.attempt_no, company_key, "check", "skipped", at, at, field_id=f) for f in saved))
+    return saved
 
 
 class RecordingClient:

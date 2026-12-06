@@ -83,6 +83,10 @@ class TraceRecorder(Protocol):
 
     def record_call(self, call: CallRecord) -> None: ...
 
+    def load_checkpoints(self, run_id: str, company_key: str) -> dict[str, list[dict]]:
+        """The company's checkpointed fields from every attempt so far: field id -> the field's stored rows."""
+        ...
+
 
 class _NoRecorder:
     def start_attempt(self, run_id: str, principal: str | None = None) -> int:
@@ -96,6 +100,9 @@ class _NoRecorder:
 
     def record_call(self, call: CallRecord) -> None:
         pass
+
+    def load_checkpoints(self, run_id: str, company_key: str) -> dict[str, list[dict]]:
+        return {}
 
 
 _recorder: TraceRecorder = _NoRecorder()
