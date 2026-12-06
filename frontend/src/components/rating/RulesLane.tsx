@@ -36,10 +36,11 @@ export function RulesLane({ edit, fields, result }: { edit: Edit; fields: Rating
       {edit.draft.rules.map((r, i) => {
         const field = byId.get(r.field_id);
         const hits = hitsOf(result, i);
+        const kind = r.type === "cap" ? "Cap" : "Notch";
         return (
-          <div key={i} className="rb-rule" role="group" aria-label={`${r.type === "cap" ? "Cap" : "Notch"} rule ${i + 1}`} data-incomplete={ruleComplete(r) ? undefined : ""}>
-            <Draggable payload={{ kind: "rule", index: i }} label={r.type === "cap" ? "Cap" : "Notch"} className="rb-grip" title="Drag to the bin to remove">⋮⋮</Draggable>
-            <b>{r.type === "cap" ? "Cap" : "Notch"}</b> if
+          <div key={i} className="rb-rule" role="group" aria-label={`${kind} rule ${i + 1}`} data-incomplete={ruleComplete(r) ? undefined : ""}>
+            <Draggable payload={{ kind: "rule", index: i }} label={kind} className="rb-grip" title="Drag to the bin to remove">⋮⋮</Draggable>
+            <b>{kind}</b> if
             <DropZone className="rb-slot" data-filled={field ? "" : undefined} accept={(p) => p.kind === "field"} onDrop={(p) => p.kind === "field" && edit.set((d) => { d.rules[i] = withField(d.rules[i], p.field); })}>
               {canEdit ? (
                 <select aria-label="Choose field" value={r.field_id} onChange={(e) => { const f = byId.get(e.target.value); if (f) edit.set((d) => { d.rules[i] = withField(d.rules[i], f); }); }}>
@@ -60,7 +61,7 @@ export function RulesLane({ edit, fields, result }: { edit: Edit; fields: Rating
         );
       })}
       <DropZone className="rb-drop-new" accept={(p) => p.kind === "rulekind" || p.kind === "field"}
-        onDrop={(p) => edit.set((d) => { d.rules.push(p.kind === "field" ? withField(newRule("cap"), p.field) : p.kind === "rulekind" ? newRule(p.type) : newRule("cap")); })}>
+        onDrop={(p) => { if (p.kind === "field") edit.set((d) => { d.rules.push(withField(newRule("cap"), p.field)); }); else if (p.kind === "rulekind") add(p.type); }}>
         Drop a rule block here, or a field to start a cap rule
       </DropZone>
       {canEdit && (

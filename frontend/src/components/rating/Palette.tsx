@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addField, moveTargets, usedFields, type Draft, type RatingField, type Target } from "../../lib/ratingBoard";
+import { addField, moveTargets, usedFields, type RatingField, type Target } from "../../lib/ratingBoard";
 import { Draggable, useBoard } from "./dnd";
 import type { Edit } from "./shared";
 
@@ -15,6 +15,7 @@ export function Palette({ fields, edit, covered, onAdded }: { fields: RatingFiel
   const [q, setQ] = useState("");
   const { edit: canEdit } = useBoard();
   const used = usedFields(edit.draft);
+  const targets = moveTargets(edit.draft);
   const needle = q.trim().toLowerCase();
   const shown = fields.filter((f) => !needle || f.name.toLowerCase().includes(needle) || f.field_id.toLowerCase().includes(needle));
   const place = (f: RatingField, to: Target) => { edit.replace((d) => addField(d, f, to)); onAdded(f.field_id); };
@@ -31,7 +32,7 @@ export function Palette({ fields, edit, covered, onAdded }: { fields: RatingFiel
               <Draggable key={f.field_id} payload={{ kind: "field", field: f }} label={f.name} className="rb-chip" data-used={used.has(f.field_id) ? "" : undefined} data-field={f.field_id}>
                 <span className="rb-chip-name" title={f.field_id}>{f.name}</span>
                 <small className="rb-dim" title="Companies with a value">{f.companies_with_value}{covered ? `/${covered}` : ""}</small>
-                {canEdit && !used.has(f.field_id) && <MoveTo label={`Add ${f.name} to…`} text="Add to…" draft={edit.draft} onPick={(to) => place(f, to)} />}
+                {canEdit && !used.has(f.field_id) && <MoveTo label={`Add ${f.name} to…`} text="Add to…" targets={targets} onPick={(to) => place(f, to)} />}
               </Draggable>
             ))}
           </div>
@@ -47,8 +48,7 @@ export function Palette({ fields, edit, covered, onAdded }: { fields: RatingFiel
 }
 
 /** The keyboard path for a card or chip: the themes, a new theme in each pillar, a new pillar, and for a card Remove. */
-export function MoveTo({ label, text = "Move to…", draft, onPick, onRemove }: { label: string; text?: string; draft: Draft; onPick: (to: Target) => void; onRemove?: () => void }) {
-  const targets = moveTargets(draft);
+export function MoveTo({ label, text = "Move to…", targets, onPick, onRemove }: { label: string; text?: string; targets: { label: string; to: Target }[]; onPick: (to: Target) => void; onRemove?: () => void }) {
   return (
     <select
       className="rb-moveto"
@@ -62,7 +62,7 @@ export function MoveTo({ label, text = "Move to…", draft, onPick, onRemove }: 
       }}
     >
       <option value="">{text}</option>
-      {targets.map((t, i) => <option key={t.label} value={i}>{t.label}</option>)}
+      {targets.map((t, i) => <option key={i} value={i}>{t.label}</option>)}
       {onRemove && <option value="remove">Remove</option>}
     </select>
   );

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { errorDetail } from "../lib/themeLayers";
+import { apiMessage } from "../lib/apiError";
 import { useMe } from "../lib/reviewer";
 import { setPendingRatingName } from "../lib/ratingBoard";
 import { RatingBoard } from "./RatingBoard";
@@ -30,7 +30,7 @@ export function RatingsList() {
         {me != null && me.role !== "viewer" && <NewRating />}
       </div>
       <p className="rb-dim">One verdict per company from many Argus fields: weights, thresholds and rules you build by dragging.</p>
-      {ratings.isError && <p className="error-text" role="alert">{errorDetail(ratings.error)}</p>}
+      {ratings.isError && <p className="error-text" role="alert">{apiMessage(ratings.error)}</p>}
       {ratings.isPending && <p className="muted" role="status">Loading…</p>}
       {ratings.data && ratings.data.length === 0 && <p className="muted">No rating yet.</p>}
       {ratings.data && ratings.data.length > 0 && (

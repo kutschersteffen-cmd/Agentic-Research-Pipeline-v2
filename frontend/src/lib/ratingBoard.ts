@@ -4,10 +4,9 @@
 type Combine = "weighted" | "weakest" | "staircase";
 export type MissingPolicy = "reweight" | "score_0" | "exclude";
 export type Op = "=" | "<" | "<=" | ">" | ">=";
-type ScaleOp = ">=" | ">" | "=" | "<=" | "<";
 export type Better = "higher" | "lower";
 
-export interface Threshold { op: ScaleOp; value: number; score: number }
+export interface Threshold { op: Op; value: number; score: number }
 type MetricRule =
   | { type: "yes_no" }
   | { type: "scale"; bands: Threshold[] }
@@ -206,10 +205,12 @@ export function moveTargets(d: Draft): { label: string; to: Target }[] {
   ];
 }
 
+/** The metric at a board position. */
+export const metricAt = (d: Draft, [pi, ti, mi]: MetricAt): Metric => d.pillars[pi].themes[ti].metrics[mi];
+
 export function mapMetric(d: Draft, at: MetricAt, fn: (m: Metric) => Metric): Draft {
   const next = clone(d);
-  const metrics = next.pillars[at[0]].themes[at[1]].metrics;
-  metrics[at[2]] = fn(metrics[at[2]]);
+  next.pillars[at[0]].themes[at[1]].metrics[at[2]] = fn(metricAt(next, at));
   return next;
 }
 
@@ -248,13 +249,12 @@ export function addThreshold(bands: Threshold[], value: number, better: Better =
 /** Moves threshold `i` to `value`; the list stays in order and keeps each threshold's own points. */
 export function moveThreshold(bands: Threshold[], i: number, value: number): Threshold[] {
   const next = bands.map((b) => ({ ...b }));
-  const moved = next[i];
-  moved.value = value;
+  next[i].value = value;
   return sortBands(next, betterOf(bands));
 }
 
 export function flipBetter(bands: Threshold[], better: Better): Threshold[] {
-  const next = bands.map((b) => ({ ...b, op: (better === "higher" ? (b.op === ">" || b.op === "<" ? ">" : ">=") : (b.op === ">" || b.op === "<" ? "<" : "<=")) as ScaleOp }));
+  const next = bands.map((b) => ({ ...b, op: (better === "higher" ? (b.op === ">" || b.op === "<" ? ">" : ">=") : (b.op === ">" || b.op === "<" ? "<" : "<=")) as Op }));
   return sortBands(next, better);
 }
 

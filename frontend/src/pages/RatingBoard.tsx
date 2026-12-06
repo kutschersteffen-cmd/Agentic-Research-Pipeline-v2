@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { errorDetail } from "../lib/themeLayers";
+import { apiMessage } from "../lib/apiError";
 import { useMe } from "../lib/reviewer";
 import {
   awaitingThresholds, blocker, fromApi, isFormat2, movedBetween, newDraft, previewBody, pendingRatingName, setPendingRatingName, toApi,
@@ -67,7 +67,7 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
       setBusy(true);
       api.previewRating(name, body).then(
         (r) => { if (n === seq.current) { setResult(r); setPreviewError(null); } },
-        (e) => { if (n === seq.current) setPreviewError(errorDetail(e)); },
+        (e) => { if (n === seq.current) setPreviewError(apiMessage(e)); },
       ).finally(() => { if (n === seq.current) setBusy(false); });
     }, 300);
     return () => clearTimeout(timer);
@@ -100,6 +100,8 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
 
   const companies = result?.companies ?? [];
   const followed = companies.find((c) => c.issuer_ref === follow) ?? companies[0];
+  const followRef = followed?.issuer_ref ?? null;
+  const shown = waiting ? [] : companies; // no letters before every metric has its thresholds
   const moved = !waiting && mark?.before ? movedBetween(draft.scale, mark.before, result) : null;
   const names = useMemo(() => Object.fromEntries(fields.map((f) => [f.field_id, f.name])), [fields]);
   const stop = blocker(draft);
@@ -126,7 +128,7 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
       setSaved(JSON.stringify([name, definition]));
       return target;
     } catch (e) {
-      setError(errorDetail(e));
+      setError(apiMessage(e));
       return null;
     } finally {
       setSaving(false);
@@ -145,7 +147,7 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
       void client.invalidateQueries({ queryKey: ["ratings"] });
       window.location.hash = `#/argus/ratings/${init.ratingId}/v/${v.version}`;
     } catch (e) {
-      setError(errorDetail(e));
+      setError(apiMessage(e));
     }
   }
 
@@ -165,7 +167,7 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
             <span className="rb-dim">Following <b>{followed?.company ?? "–"}</b></span>
             {canEdit && <button type="button" className="secondary" disabled={!history.canUndo} onClick={undo} title="Ctrl+Z">Undo</button>}
             {init.ratingId !== null && init.version !== null && (
-              <button type="button" className="secondary" onClick={() => void api.downloadRatingCsv(init.ratingId!, init.version!).catch((e) => setError(errorDetail(e)))}>CSV</button>
+              <button type="button" className="secondary" onClick={() => void api.downloadRatingCsv(init.ratingId!, init.version!).catch((e) => setError(apiMessage(e)))}>CSV</button>
             )}
             {canEdit && <button type="button" className="secondary" disabled={stop !== null || saving || !dirty} onClick={() => void save()}>{!dirty && init.ratingId ? "Saved" : "Save draft"}</button>}
             {canEdit && <button type="button" disabled={stop !== null || saving} onClick={() => void ratify()}>Review &amp; ratify</button>}
@@ -179,11 +181,11 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
           <Palette fields={fields} edit={edit} covered={companies.length || null} onAdded={setOpenField} />
           <div className="rb-centre">
             <Board edit={edit} names={names} row={followed} openField={openField} onOpen={setOpenField} />
-            {openField && <MetricDetail edit={edit} field={fieldFor(openField)} fieldId={openField} companies={companies} follow={followed?.issuer_ref ?? null} />}
+            {openField && <MetricDetail edit={edit} field={fieldFor(openField)} fieldId={openField} companies={companies} follow={followRef} />}
             <RulesLane edit={edit} fields={fields} result={settled} />
-            <Panel title="Bands" hint="drag a boundary · dots are companies"><BandsAxis edit={edit} companies={waiting ? [] : companies} follow={followed?.issuer_ref ?? null} /></Panel>
+            <Panel title="Bands" hint="drag a boundary · dots are companies"><BandsAxis edit={edit} companies={shown} follow={followRef} /></Panel>
           </div>
-          <LiveResult scale={draft.scale} companies={waiting ? [] : companies} follow={followed?.issuer_ref ?? null} onFollow={setFollow} moved={moved}
+          <LiveResult scale={draft.scale} companies={shown} follow={followRef} onFollow={setFollow} moved={moved}
             waiting={waiting ? `Set thresholds for ${awaitingNames.join(", ")}: click its strip where a threshold should go.` : null} error={previewError} busy={busy} />
         </div>
       </div>
@@ -195,7 +197,7 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
 export function RatingBoard({ ratingId, version }: { ratingId: string | null; version: number | null }) {
   const fields = useQuery({ queryKey: ["rating-fields"], queryFn: api.ratingFields });
   const rating = useQuery<RatingSummary>({ queryKey: ["rating", ratingId], queryFn: () => api.getRating(ratingId!), enabled: ratingId !== null });
-  if (fields.isError || rating.isError) return <div className="page"><p className="error-text" role="alert">{errorDetail(fields.error ?? rating.error)}</p><p><a href="#/argus/ratings">Back to Ratings</a></p></div>;
+  if (fields.isError || rating.isError) return <div className="page"><p className="error-text" role="alert">{apiMessage(fields.error ?? rating.error)}</p><p><a href="#/argus/ratings">Back to Ratings</a></p></div>;
   if (!fields.data || (ratingId !== null && !rating.data)) return <p className="muted" role="status">Loading…</p>;
   if (ratingId === null) return <Builder key="new" fields={fields.data} init={{ ratingId, version: null, name: pendingRatingName(), status: "draft", draft: newDraft() }} />;
   const v = rating.data!.versions.find((x) => x.version === version);

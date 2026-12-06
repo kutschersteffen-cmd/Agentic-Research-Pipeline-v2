@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { addField, moveMetric, removeMetric, setSplit, weightSum, type CompanyResult, type Draft, type MetricAt, type Target } from "../../lib/ratingBoard";
+import { addField, metricAt, moveMetric, moveTargets, removeMetric, setSplit, weightSum, type CompanyResult, type Draft, type MetricAt, type Target } from "../../lib/ratingBoard";
 import { MoveTo } from "./Palette";
 import { Slider } from "./Slider";
 import { Draggable, DropZone, useBoard, type Payload } from "./dnd";
@@ -51,9 +51,9 @@ function WeightBar({ items, pick, edit, label, small }: { items: { name: string;
   );
 }
 
-function MetricCard({ at, name, open, onOpen, edit, row }: { at: MetricAt; name: string; open: boolean; onOpen: () => void; edit: Edit; row: CompanyResult | undefined }) {
+function MetricCard({ at, name, open, onOpen, edit, row, targets }: { at: MetricAt; name: string; open: boolean; onOpen: () => void; edit: Edit; row: CompanyResult | undefined; targets: ReturnType<typeof moveTargets> }) {
   const { edit: canEdit } = useBoard();
-  const m = edit.draft.pillars[at[0]].themes[at[1]].metrics[at[2]];
+  const m = metricAt(edit.draft, at);
   const waiting = m.rule.type === "scale" && m.rule.bands.length === 0;
   const ind = row?.indicators[m.field_id];
   const kind = { yes_no: "Yes / no", scale: "Thresholds", enum: "Points per value", rank: "Rank among companies" }[m.rule.type];
@@ -64,9 +64,9 @@ function MetricCard({ at, name, open, onOpen, edit, row }: { at: MetricAt; name:
         <small className="rb-dim">{kind}{waiting && <span className="rb-await"> · set thresholds</span>}</small>
       </button>
       <Slider className="rb-scrub" label={`Weight of ${name}`} title="Weight: drag left or right" value={m.weight} min={0} max={10} pxPerUnit={10}
-        disabled={!canEdit} onBegin={edit.begin} onChange={(v) => edit.tweak((d) => { d.pillars[at[0]].themes[at[1]].metrics[at[2]].weight = v; })}>×{m.weight}</Slider>
+        disabled={!canEdit} onBegin={edit.begin} onChange={(v) => edit.tweak((d) => { metricAt(d, at).weight = v; })}>×{m.weight}</Slider>
       <span className="rb-mono rb-dim rb-points" title="Points for the followed company">{ind && !ind.missing && ind.points != null ? `${ind.points}/${ind.max_points}` : "–"}</span>
-      {canEdit && <MoveTo label={`Move ${name} to…`} draft={edit.draft} onPick={(to) => edit.replace((d) => moveMetric(d, at, to))} onRemove={() => edit.replace((d) => removeMetric(d, at))} />}
+      {canEdit && <MoveTo label={`Move ${name} to…`} targets={targets} onPick={(to) => edit.replace((d) => moveMetric(d, at, to))} onRemove={() => edit.replace((d) => removeMetric(d, at))} />}
     </Draggable>
   );
 }
@@ -75,6 +75,7 @@ function MetricCard({ at, name, open, onOpen, edit, row }: { at: MetricAt; name:
 export function Board({ edit, names, row, openField, onOpen }: { edit: Edit; names: Record<string, string>; row: CompanyResult | undefined; openField: string | null; onOpen: (field: string | null) => void }) {
   const { edit: canEdit, drag } = useBoard();
   const d = edit.draft;
+  const targets = moveTargets(d);
   const acceptsDrop = (p: Payload) => p.kind === "field" || p.kind === "metric";
   const dropOn = (to: Target) => (p: Payload) => {
     if (p.kind === "field") {
@@ -111,7 +112,7 @@ export function Board({ edit, names, row, openField, onOpen }: { edit: Edit; nam
                 <Segs label={`${t.name}: how metrics combine`} value={t.combine} options={[["weighted", "weighted"], ["weakest", "weakest"], ["staircase", "staircase"]]} disabled={!canEdit}
                   onPick={(v) => edit.set((x) => { x.pillars[pi].themes[ti].combine = v; })} />
                 {t.metrics.map((m, mi) => (
-                  <MetricCard key={m.field_id} at={[pi, ti, mi]} name={names[m.field_id] ?? m.field_id} open={openField === m.field_id} onOpen={() => onOpen(openField === m.field_id ? null : m.field_id)} edit={edit} row={row} />
+                  <MetricCard key={m.field_id} at={[pi, ti, mi]} name={names[m.field_id] ?? m.field_id} open={openField === m.field_id} onOpen={() => onOpen(openField === m.field_id ? null : m.field_id)} edit={edit} row={row} targets={targets} />
                 ))}
                 {t.metrics.length === 0 && <p className="rb-dim rb-empty">Drop a field here.</p>}
               </DropZone>
