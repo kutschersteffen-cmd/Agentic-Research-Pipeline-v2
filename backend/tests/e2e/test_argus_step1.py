@@ -48,12 +48,12 @@ def _names(page):
 
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
-    bar = page.get_by_role("navigation", name="Steps").get_by_role("listitem")
-    assert [i.inner_text() for i in bar.all()] == ["1 Companies", "2 Documents", "3 Fields and settings", "4 Extract", "5 Review"]
-    assert bar.nth(0).get_attribute("aria-current") == "step"
+    bar = page.get_by_role("navigation", name="Setup steps").get_by_role("link")
+    assert [i.inner_text().replace(" ✓", "") for i in bar.all()] == ["Settings", "Companies", "Documents", "Schema"]
+    assert bar.nth(1).get_attribute("aria-current") == "step"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
-    assert page.get_by_role("navigation", name="Steps").count() == 1
+    assert page.get_by_role("navigation", name="Setup steps").count() == 1
     # the start page lists a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
     page.locator("#argus-one-name").fill("Listed Draft Co")
     page.get_by_role("button", name="Add", exact=True).click()

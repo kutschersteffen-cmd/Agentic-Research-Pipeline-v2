@@ -3,6 +3,17 @@ import type { RunManifest } from "../types";
 // The run trace as the Monitor and the Inspector read it (spec argus-run-backend, slice 1): hand-typed here, like the other
 // `request<T>()` bodies; src/api/contract.ts holds the line that fails `tsc -b` when the backend's models drift.
 
+/** One model role of an extraction run (`GET /api/argus/model-roles`, argus-run-backend slice 3). */
+export interface ModelRole {
+  role: string;
+  stage: string;
+  setting: string;
+  default: string;
+  inputs: string;
+  independent_of: string[];
+  note: string;
+}
+
 export const STAGES = ["read", "find", "extract", "check", "combine"] as const;
 export type Stage = (typeof STAGES)[number];
 export const STAGE_LABEL: Record<Stage, string> = { read: "Read", find: "Find", extract: "Extract", check: "Check", combine: "Combine" };

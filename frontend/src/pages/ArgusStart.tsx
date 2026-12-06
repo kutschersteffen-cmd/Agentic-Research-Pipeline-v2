@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
-import { flowHref } from "../lib/argusFlow";
+import { flowHref, settingsHref } from "../lib/argusFlow";
 import { errorDetail } from "../lib/barrier";
 import { STEPS, argusRows, deskLine, extractCard, filterLine, filterRows, needsYouList, tiles, waiting } from "../lib/argusStart";
 import { ACTIVE_STATUSES, dateText } from "../lib/runs";
@@ -39,7 +39,7 @@ export async function openNewFlow({ preset, universePath, company, schema }: {
     throw err;
   }
   if (universePath || company || schema) window.location.hash = flowHref(flow_id, 1);
-  else window.location.replace(flowHref(flow_id, 1));
+  else window.location.replace(settingsHref(flow_id));
 }
 
 /** #/argus/new[/<preset>]: where old links (Universe, Identify, Documents, Transition Plan) land. */

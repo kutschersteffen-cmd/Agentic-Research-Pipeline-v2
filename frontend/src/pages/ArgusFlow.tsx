@@ -2,18 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
 import { AskArpCard } from "../components/argus/AskArpCard";
-import { StepBar } from "../components/StepBar";
-import { companiesLocked, continueLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, typedCompany } from "../lib/argusFlow";
-import { STEPS } from "../lib/argusStart";
+import { ScreenHead } from "../components/argus/ScreenHead";
+import { SetupChain } from "../components/argus/SetupChain";
+import { companiesLocked, continueLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
-import { ArgusDetail } from "./ArgusDetail";
-import { ArgusSource } from "./ArgusSource";
-import { ArgusExtract } from "./ArgusExtract";
-import { ArgusResults } from "./ArgusResults";
+import { ArgusFlowSettings } from "./ArgusFlowSettings";
+import { ReviewAndStart } from "./ReviewAndStart";
 import { ArgusSchema } from "./ArgusSchema";
-import { PRESETS } from "./ArgusStart";
 import type { ArgusFlow as Flow } from "../types";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
@@ -51,8 +49,9 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
   );
 }
 
-/** #/argus/<flow_id>/<step>: one extraction being set up. The flow lives on the server, so a reload or a teammate's link shows the same step and data. */
-export function ArgusFlow({ flowId, step: urlStep, itemKey, view }: { flowId: string; step: number | null; itemKey?: string; view?: string }) {
+/** #/argus/<flow_id>/<step>: one extraction being set up (Settings, Companies, Documents, Schema). The flow lives on the server, so a reload or a teammate's link shows the same step and data.
+ * The retired steps 4 and 5 and /review send you to where the flow's run is now (Monitor, Review). */
+export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: string | undefined; itemKey?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,12 +60,24 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey, view }: { flowId: st
   // while the form is open. `opened` is the id it was opened under, the form's key, so what was typed stays.
   const [editing, setEditing] = useState<{ row: number; name: string; opened: string } | null>(null);
   const [companiesTable, focusRow] = useRowFocus();
+  const [reviewing, setReviewing] = useState(false);
   const [schemaName, setSchemaName] = useState<string | null>(null);
-  // a step the URL names that is not 1 to 5 (/7, /2.5): shown as, and sent to, the flow's furthest step
-  const step = urlStep ?? flow?.step ?? 1;
+  const target = flow ? setupTarget(param, flow, itemKey) : null;
+  const step = target && "step" in target ? target.step : null;
+  // A retired step is read fresh (the flow shown may be older than its run) before it sends you on.
+  const retired = param === "4" || param === "5" || param === "review";
   useEffect(() => {
-    if (urlStep === null && flow) window.location.replace(flowHref(flowId, flow.step));
-  }, [urlStep, flow, flowId]);
+    if (!flow || retired || !target || !("to" in target)) return;
+    window.location.replace(target.to);
+  }, [flow, retired, target]);
+  useEffect(() => {
+    if (!retired) return;
+    let live = true;
+    api.getArgusFlow(flowId).then((f) => live && window.location.replace((setupTarget(param, f, itemKey) as { to: string }).to), () => {});
+    return () => {
+      live = false;
+    };
+  }, [retired, flowId, param, itemKey]);
 
   // the chosen schema's name is the page's title; until it is read (or when none is chosen) the title stays "New extraction"
   const choice = flow?.schema_choice;
@@ -92,7 +103,7 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey, view }: { flowId: st
       (f) => at === changes.current && setFlow(f),
       (e: Error) => at === changes.current && (/not found/i.test(e.message) ? setMissing(true) : setError(errorDetail(e))),
     );
-  }, [flowId, urlStep]);
+  }, [flowId, param]);
 
   const act = useCallback(async (fn: () => Promise<Flow | void>) => {
     changes.current++;
@@ -138,16 +149,20 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey, view }: { flowId: st
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
 
-  const title = flow.schema_choice?.schema_id === PRESETS.transition_plan ? "Transition plan assessment" : (schemaName ?? "New extraction");
-  // one value's detail has its own compact bar: the title and the step bar would push the review dock off the first screen
-  const inDetail = step === 5 && !!itemKey && !!flow.run_id;
+  if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
 
   return (
-    <div className={`page argus-flow${inDetail ? " argus-flow-detail" : ""}`}>
-      {!inDetail && <h1>{title}</h1>}
-      {!inDetail && <StepBar flowId={flow.flow_id} current={step} reached={flow.step} />}
+    <div className="page argus-flow">
+      <ScreenHead screen="New extraction" crumbs={<><span className="mono scr-run">{flow.flow_id}</span>{n > 0 && <> · {companiesSummary(flow.companies.map((c) => c.name))}</>}</>}>
+        {step === "settings" && <a className="button-link" href={flowHref(flow.flow_id, 1)}>Continue to companies</a>}
+        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => setReviewing(true)}>Review and start</button>}
+      </ScreenHead>
+      <SetupChain flowId={flow.flow_id} current={step} />
       {error && <p className="error-text" role="alert">{error}</p>}
-      {step === 2 ? (
+      {reviewing && <ReviewAndStart flow={flow} schemaName={schemaName} onClose={() => setReviewing(false)} />}
+      {step === "settings" ? (
+        <ArgusFlowSettings flow={flow} busy={busy} act={act} />
+      ) : step === 2 ? (
         <ArgusDocuments
           flow={flow}
           busy={busy}
@@ -163,14 +178,6 @@ export function ArgusFlow({ flowId, step: urlStep, itemKey, view }: { flowId: st
         />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} />
-      ) : step === 4 || step === 5 ? (
-        flow.run_id ? (
-          step === 4 ? <ArgusExtract flow={flow} onEnded={refresh} /> : itemKey && view === "source" ? <ArgusSource flow={flow} itemKey={itemKey} /> : itemKey ? <ArgusDetail flow={flow} itemKey={itemKey} title={title} /> : <ArgusResults flow={flow} title={title} />
-        ) : (
-          <p>
-            Nothing has started yet. <a href={flowHref(flow.flow_id, 3)}>Back to 3 {STEPS[2]}</a>
-          </p>
-        )
       ) : (
         <>
           <AskArpCard

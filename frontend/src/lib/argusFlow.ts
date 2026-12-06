@@ -25,6 +25,26 @@ export async function readEach<T>(ids: string[], read: (id: string) => Promise<T
 export const earlierFailedLine = (runId: string) => `Earlier results of ${runId} could not be loaded.`;
 
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
+export const settingsHref = (flowId: string) => `#/argus/${flowId}/settings`;
+
+/** The setup chain: Settings, then step 1 Companies, 2 Documents, 3 Schema (spec app-layout-linear, 5.1). */
+export type SetupStep = "settings" | 1 | 2 | 3;
+export const SETUP_CHAIN: { step: SetupStep; label: string }[] = [
+  { step: "settings", label: "Settings" }, { step: 1, label: "Companies" }, { step: 2, label: "Documents" }, { step: 3, label: "Schema" },
+];
+export const setupHref = (flowId: string, step: SetupStep) => (step === "settings" ? settingsHref(flowId) : flowHref(flowId, step));
+
+/** What `#/argus/<flow_id>/<param>[/<item>]` shows: a setup step, or (for the retired steps 4 and 5) where the flow's run is now. */
+export function setupTarget(
+  param: string | undefined, flow: { flow_id: string; run_id?: string | null; step?: number }, item?: string,
+): { step: SetupStep } | { to: string } {
+  if (param === undefined || param === "settings") return { step: "settings" };
+  if (param === "1" || param === "2" || param === "3") return { step: Number(param) as SetupStep };
+  const run = flow.run_id ? encodeURIComponent(flow.run_id) : null;
+  if (param === "4") return { to: run ? `#/argus/monitor/${run}` : flowHref(flow.flow_id, 3) };
+  if (param === "5" || param === "review") return { to: run ? `#/argus/review/${run}${item ? `/${encodeURIComponent(item)}` : ""}` : flowHref(flow.flow_id, 3) };
+  return { to: flowHref(flow.flow_id, Math.min(Math.max(flow.step ?? 1, 1), 3)) }; // a step that does not exist: the furthest one reached
+}
 
 export const extractedBeforeText = (p: PriorRun | null) =>
   p ? `${p.label} · ${p.date} · ${p.approved} approved · ${p.waiting} waiting` : "Never";

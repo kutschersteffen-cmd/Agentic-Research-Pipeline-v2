@@ -520,7 +520,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                   if (v !== (flow.settings.evidence_passages ?? null)) await api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } });
                 }
                 const f = await api.startArgusFlow(id);
-                window.location.hash = flowHref(id, 4);
+                window.location.hash = f.run_id ? `#/argus/monitor/${encodeURIComponent(f.run_id)}` : flowHref(id, 4);
                 return f;
               } finally {
                 starting.current = false;

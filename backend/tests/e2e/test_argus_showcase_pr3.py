@@ -4,8 +4,7 @@ Runs are seeded straight into the stack's store (no model call), as in test_argu
 
 import json
 import os
-import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -90,87 +89,18 @@ def _rows(page, table):
 
 # --- Step 4 ---------------------------------------------------------------------------------------------------------
 
-def test_the_step_bar_links_results_once_the_run_ends(page, store):  # AC-107
-    run_id = _run(store, {f"a{TAG}": "Alder"}, status=JobStatus.RUNNING, done=0)
-    fid = _flow(run_id, 4)
-    page.goto(f"{URL}/#/argus/{fid}/4")
-    steps = page.get_by_role("navigation", name="Steps")
-    steps.get_by_text("5 Review").wait_for()
-    assert steps.get_by_role("link", name="5 Review").count() == 0
-    m = store.load_manifest(run_id)
-    store.save_manifest(m.model_copy(update={"status": JobStatus.COMPLETED, "completed_count": 1}))
-    steps.get_by_role("link", name="5 Review").wait_for()  # no reload
 
 
-def test_stop_reads_stopping_and_says_what_happens(page, store):  # AC-108, AC-109
-    run_id = _run(store, {f"a{TAG}": "Alder", f"b{TAG}": "Birch"}, status=JobStatus.RUNNING, done=0)
-    page.goto(f"{URL}/#/argus/{_flow(run_id, 4)}/4")
-    page.get_by_role("button", name="Stop").click()
-    stopping = page.get_by_role("button", name="Stopping…")
-    stopping.wait_for()
-    assert stopping.is_disabled()
-    page.get_by_text("Stopping: companies already running will finish.", exact=True).wait_for()
-    assert page.console_errors == []
 
 
-def test_a_company_dropped_for_conflicting_identifiers_reads_failed_without_retry(page, store):  # AC-110, AC-111
-    a, b, c = f"apple{TAG}", f"msft{TAG}", f"mixed{TAG}"
-    run_id = _run(store, {a: "Apple", b: "Microsoft", c: "Mixed"}, done=2,
-                  created=datetime.now(UTC) - timedelta(minutes=5))
-    for cid, name in ((a, "Apple"), (b, "Microsoft")):
-        _result(store, run_id, cid, name, [_field("capex", 1, "auto_accept")])
-    store.append_error(run_id, {"company_id": c, "kind": "identity_conflict", "error": "Identifiers match more than one company"})
-    page.goto(f"{URL}/#/argus/{_flow(run_id, 4)}/4")
-    row = _rows(page, "Companies in this run").filter(has_text="Mixed")
-    assert "Failed" in row.inner_text()
-    assert "Identifiers match more than one company. Correct them in a new extraction." in row.inner_text()
-    assert row.get_by_role("button", name="Retry").count() == 0
-    line = page.get_by_role("status").filter(has_text="Started")
-    assert re.fullmatch(r"Started \d\d:\d\d · 3 of 3 done · \$0\.00 so far", line.inner_text())
 
 
-def test_a_done_row_has_a_full_bar(page, store):  # AC-151 (AC-112's stages need a live run: see the PR)
-    run_id = _run(store, {f"a{TAG}": "Alder"})
-    _result(store, run_id, f"a{TAG}", "Alder", [_field("capex", 1, "auto_accept")])
-    page.goto(f"{URL}/#/argus/{_flow(run_id, 4)}/4")
-    bar = _rows(page, "Companies in this run").first.get_by_role("progressbar")
-    page.wait_for_timeout(600)  # the fill eases in
-    full, fill = bar.bounding_box()["width"], bar.locator(".progress-bar-fill").bounding_box()["width"]
-    assert abs(full - fill) < 1, (full, fill)
 
 
 # --- Step 5 ---------------------------------------------------------------------------------------------------------
 
-def test_values_show_their_period_and_how_they_were_found(page, store):  # AC-113, AC-121
-    a = f"apple{TAG}"
-    run_id = _run(store, {a: "Apple"})
-    _result(store, run_id, a, "Apple", [_field("revenue", 10, "auto_accept", period="2025-06-30"),
-                                        _field("revenue", 12, "auto_accept", period="2026-06-30")])
-    page.goto(f"{URL}/#/argus/{_flow(run_id, 5)}/5")
-    rows = _rows(page, "Extracted values")
-    heads = page.get_by_role("table", name="Extracted values").locator("thead th").all_text_contents()
-    assert heads[heads.index("Field") + 1] == "Period"
-    assert [r.locator("td[data-label='Period']").inner_text() for r in rows.all()] == ["2026-06-30", "2025-06-30"]
-    link = rows.first.locator("a", has_text="How was this found?")
-    assert link.get_attribute("href") == f"#/argusWalkthrough/{run_id}/{a}/revenue/2026-06-30"
-    link.click()
-    page.wait_for_url(re.compile(rf"#/argusWalkthrough/{run_id}/{a}/revenue/2026-06-30$"))
 
 
-def test_the_review_detail_shows_no_reason_codes(page, store):  # AC-117
-    a = f"apple{TAG}"
-    run_id = _run(store, {a: "Apple"})
-    _result(store, run_id, a, "Apple", [_field("capex", 12, "review", reasons=CODES)], items=("capex",))
-    page.goto(f"{URL}/#/argus/{_flow(run_id, 5)}/5")
-    _rows(page, "Extracted values").first.get_by_role("button", name="More").click()
-    page.get_by_role("button", name="Review", exact=True).click()
-    detail = page.locator(".decision-view")
-    detail.wait_for()
-    text = detail.inner_text()
-    assert not [c for c in CODES if c in text], text
-    assert ("Routed for review: The schema is a draft, so every value is reviewed. A check on this value failed. "
-            "The first values of a new schema version are always reviewed. "
-            "Confidence is below the level for automatic acceptance.") in text  # AC-114 as the owner chose on #446
 
 
 @pytest.fixture
@@ -194,33 +124,8 @@ def kept(store, page):
     return fid, old, m
 
 
-def test_a_kept_companys_values_are_listed_and_marked(page, kept):  # AC-118, AC-120
-    fid, _, _ = kept
-    page.goto(f"{URL}/#/argus/{fid}/5")
-    rows = _rows(page, "Extracted values")
-    rows.nth(4).wait_for()
-    micro = [r for r in rows.all() if r.locator("td[data-label='Company']").inner_text().startswith("Microsoft")]
-    assert len(micro) == 4 and rows.filter(has_text="Apple").count() == 1
-    for r in micro:
-        assert "kept from the extraction of 2026-11-10" in r.locator("td[data-label='Company']").inner_text()
-    note = "This run covers 1 of 2 companies. Not in it: Microsoft (kept from the extraction of 2026-11-10, open)."
-    assert note in page.get_by_role("note").inner_text()
-    assert page.console_errors == []
 
 
-def test_a_kept_value_is_reviewed_and_walked_through_in_its_own_run(page, kept):  # AC-119, AC-150
-    fid, old, m = kept
-    page.goto(f"{URL}/#/argus/{fid}/5")
-    row = _rows(page, "Extracted values").filter(has_text="Microsoft").filter(has=page.get_by_role("button", name="Approve")).first
-    row.get_by_role("button", name="More").click()  # the walkthrough link sits in the full controls under the row
-    walk = page.locator("tr.argus-row-more a", has_text="How was this found?")
-    assert walk.get_attribute("href").startswith(f"#/argusWalkthrough/{old}/{m}/")
-    with page.expect_response(lambda r: f"/api/review/runs/{old}/items/" in r.url and r.request.method == "POST") as info:
-        row.get_by_role("button", name="Approve").click()  # the list's primary action decides in one click
-    assert info.value.ok, info.value.text()
-    # recorded on the earlier run (a sampled second review may still be due, so it need not be final)
-    states = page.request.get(f"{API}/api/extraction/runs/{old}/review-decisions").json()["states"]
-    assert states.get(f"k{m}:f0:2025-12-31", {}).get("state") in ("first_done", "final"), states
 
 
 # --- Elsewhere ------------------------------------------------------------------------------------------------------
@@ -254,20 +159,6 @@ def _active(page):
     return page.evaluate("() => [document.activeElement.tagName, document.activeElement.textContent.trim()]")
 
 
-@pytest.mark.parametrize("fails", [False, True])
-def test_stop_keeps_the_keyboard_focus(page, store, fails):  # UI review 1: not on <body>, whether Stop works or fails
-    run_id = _run(store, {f"a{TAG}": "Alder"}, status=JobStatus.RUNNING, done=0)
-    if fails:
-        page.route("**/api/runs/*/cancel", lambda r: r.fulfill(status=500, json={"detail": "Cancel failed"}))
-    page.goto(f"{URL}/#/argus/{_flow(run_id, 4)}/4")
-    page.get_by_role("button", name="Stop").focus()
-    page.keyboard.press("Enter")
-    if fails:
-        page.get_by_role("alert").filter(has_text="Cancel failed").wait_for()
-        assert _active(page) == ["BUTTON", "Stop"]
-    else:
-        page.get_by_role("button", name="Stopping…").wait_for()
-        assert _active(page) == ["BUTTON", "Stopping…"]
 
 
 @pytest.fixture
@@ -280,41 +171,10 @@ def failed(store):
     return _flow(run_id, 4)
 
 
-def test_retry_names_its_row_and_keeps_the_focus_when_it_fails(page, failed):  # UI review 2, 3
-    page.route("**/companies/*/retry", lambda r: r.fulfill(status=500, json={"detail": "Retry failed"}))
-    page.goto(f"{URL}/#/argus/{failed}/4")
-    retry = page.get_by_role("button", name="Retry Birch")
-    retry.focus()
-    page.keyboard.press("Enter")
-    page.get_by_role("alert").filter(has_text="Retry failed").wait_for()
-    assert page.evaluate("() => document.activeElement.getAttribute('aria-label')") == "Retry Birch"
 
 
-def test_a_retry_that_works_moves_the_focus_to_the_status_line(page, failed):  # UI review 2
-    page.goto(f"{URL}/#/argus/{failed}/4")
-    page.get_by_role("button", name="Retry Birch").focus()
-    page.keyboard.press("Enter")
-    page.wait_for_function("() => document.activeElement.classList.contains('argus-progress-line')")
 
 
-def test_how_was_this_found_names_its_row_and_fits_a_phone(page, store):  # UI review 4, 5
-    a = f"apple{TAG}"
-    run_id = _run(store, {a: "Apple"})
-    _result(store, run_id, a, "Apple", [_field("revenue", 12, "review", period="2026-06-30")], items=("revenue",))
-    fid = _flow(run_id, 5)
-    page.goto(f"{URL}/#/argus/{fid}/5")
-    page.get_by_role("button", name="More").first.click()  # the link sits in the full controls under the row
-    name = "How was this found? (Revenue, 2026-06-30, Apple)"
-    named = page.get_by_role("link", name=name, exact=True)
-    named.wait_for()
-    shown = named.evaluate("a => a.firstChild.textContent")  # the visible words, before the hidden row name
-    assert shown == "How was this found?" and name.startswith(shown)  # WCAG 2.5.3: the name starts with what is shown
-    page.set_viewport_size({"width": 390, "height": 844})
-    link = page.locator("tr.argus-row-more").get_by_role("link", name=name, exact=True)
-    box, controls = link.bounding_box(), page.locator(".review-controls .decision-bar").first.bounding_box()
-    assert box["x"] + box["width"] <= 390 - 8, box  # not clipped at the card's edge
-    assert box["height"] < 30, box  # one line, not a word per line
-    assert box["y"] >= controls["y"] + controls["height"], (box, controls)  # under the decision buttons, in the quiet row (tech-look F2)
 
 
 def test_the_unit_note_reads_as_a_sentence_in_the_data_library(page, store):  # code review 1 (AC-116 on screen)
@@ -331,28 +191,3 @@ def test_the_unit_note_reads_as_a_sentence_in_the_data_library(page, store):  # 
     assert "cannot convert" not in page.locator(".field-detail").first.inner_text()
 
 
-def test_an_earlier_run_is_read_once_for_all_its_kept_companies(page, store):  # code review 2
-    a, m, s = f"apple{TAG}", f"msft{TAG}", f"sap{TAG}"
-    old = _run(store, {m: "Microsoft", s: "SAP"}, created=datetime(2026, 11, 10, 9, tzinfo=UTC))
-    for cid, name in ((m, "Microsoft"), (s, "SAP")):
-        _result(store, old, cid, name, [_field("capex", 1, "auto_accept")])
-    new = _run(store, {a: "Apple"})
-    _result(store, new, a, "Apple", [_field("capex", 7, "auto_accept")])
-    fid = _flow(new, 5)
-
-    def with_kept(route):
-        flow = route.fetch().json()
-        flow["companies"] = [{"company_id": c, "name": n} for c, n in ((a, "Apple"), (m, "Microsoft"), (s, "SAP"))]
-        flow["repeat"] = {m: "skip", s: "skip"}
-        flow["repeat_rows"] = [{"company_id": c, "kind": "same", "added": 0, "run_id": old, "date": "2026-11-10", "approved": 1, "waiting": 0}
-                               for c in (m, s)]
-        route.fulfill(json=flow)
-
-    page.route(f"**/api/argus/flows/{fid}", with_kept)
-    reads = []
-    page.on("request", lambda r: f"/api/extraction/runs/{old}/results" in r.url and reads.append(r.url))
-    page.goto(f"{URL}/#/argus/{fid}/5")
-    rows = _rows(page, "Extracted values")
-    rows.nth(2).wait_for()
-    assert rows.filter(has_text="kept from the extraction of 2026-11-10").count() == 2
-    assert len(reads) == 1, reads
