@@ -770,6 +770,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Argus Runs
+         * @description Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.
+         *     `cursor` is the `next_cursor` of the page before.
+         */
+        get: operations["list_argus_runs_api_argus_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/runs/{run_id}/items/{item_key}/assist": {
         parameters: {
             query?: never;
@@ -2341,6 +2362,47 @@ export interface paths {
         put?: never;
         /** Compute Overlap */
         post: operations["compute_overlap_api_etf_overlap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Extraction Batch
+         * @description Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are
+         *     created now (`pending`); they run one after another, each started when the one before has ended.
+         */
+        post: operations["start_extraction_batch_api_extraction_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/batches/{batch_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Extraction Batch
+         * @description Cancels the running sub-run (as `/runs/{id}/cancel`) and every pending one.
+         */
+        post: operations["cancel_extraction_batch_api_extraction_batches__batch_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9942,6 +10004,54 @@ export interface components {
              * @description Free-text source attribution as recorded by the analyst; not a registry key.
              */
             source: string;
+        };
+        /** BatchStartRequest */
+        BatchStartRequest: {
+            /**
+             * As Of
+             * @description tnfd: the reporting period the run covers, e.g. FY2025.
+             */
+            as_of?: string | null;
+            /**
+             * Batch
+             * @description Run through the Message Batches API: 50% cheaper, slower.
+             * @default false
+             */
+            batch: boolean;
+            /**
+             * Batch Size
+             * @description Companies per sub-run.
+             * @default 50
+             */
+            batch_size: number;
+            /** Companies */
+            companies?: components["schemas"]["CompanyRef"][] | null;
+            /** @description custom: the schema to extract. */
+            datapoint_schema?: components["schemas"]["DataPointSchema"] | null;
+            /**
+             * Mode
+             * @description Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.
+             */
+            mode?: ("cheap" | "normal" | "max") | null;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "custom" | "transition_plan";
+            /** @description Argus: the settings profile the run was started with. */
+            profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description custom: use a saved schema version by reference. */
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
+            /** @description Per-run step settings from the node editor. */
+            step_settings?: components["schemas"]["StepSettings"] | null;
+            /**
+             * Trial
+             * @description custom: allow draft fields; the run is marked as a trial.
+             * @default false
+             */
+            trial: boolean;
+            /** Universe Path */
+            universe_path?: string | null;
         };
         /** BenchmarkOut */
         BenchmarkOut: {
@@ -21690,6 +21800,41 @@ export interface operations {
             };
         };
     };
+    list_argus_runs_api_argus_runs_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "running" | "interrupted" | "review" | "completed") | null;
+                limit?: number;
+                cursor?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     item_assist_api_argus_runs__run_id__items__item_key__assist_post: {
         parameters: {
             query?: never;
@@ -24726,6 +24871,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HoldingsOverlapResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_extraction_batch_api_extraction_batches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_extraction_batch_api_extraction_batches__batch_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
