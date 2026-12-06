@@ -397,12 +397,13 @@ def _route_and_derive(
     return routed
 
 
-def _role_client(model: str | None, settings: Settings, fallback: LLMClient | None) -> LLMClient | None:
-    """A client on `model` for a role that names its own; else `fallback`."""
+def _role_client(role: str, model: str | None, settings: Settings, fallback: LLMClient | None) -> LLMClient | None:
+    """A recorded client on `model` for a role that names its own; else `fallback` (the verifier's, already recorded)."""
     if not model:
         return fallback
-    return build_llm_client(settings, model=model, verifier=True,
-                            cache_refresh=settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
+    client = build_llm_client(settings, model=model, verifier=True,
+                              cache_refresh=settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
+    return run_trace.recording(client, role, model)
 
 
 async def _extract_company(
@@ -463,8 +464,8 @@ async def _extract_company(
     reuse = history is not None and not (settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
 
     facts = await _load_fact_source(company, to_extract, kept, xbrl_source, settings)
-    adjudicator_llm = _role_client(settings.adjudicator_model, settings, verifier_llm)
-    vision_llm = _role_client(settings.vision_model, settings, verifier_llm)
+    adjudicator_llm = _role_client("adjudicator", settings.adjudicator_model, settings, verifier_llm)
+    vision_llm = _role_client("vision", settings.vision_model, settings, verifier_llm)
     limit = field_limit or asyncio.Semaphore(settings.max_concurrent_llm_calls)
 
     async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
