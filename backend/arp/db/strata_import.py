@@ -5,15 +5,16 @@ transaction; the dataset's shape and rules live in `arp.db.strata_dataset`."""
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from uuid import UUID
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
-from arp.db.companies import lookup, normalise_identifier, resolve
+from arp.db.companies import lookup, merge, normalise_identifier, resolve
 from arp.db.company_data import ClassRow, write_classifications
 from arp.db.providers import ProviderRow, ensure_source, ingest_rows, record_load
 from arp.db.strata_dataset import (
@@ -44,7 +45,15 @@ class Imported:
 
 
 @dataclass
+class Registered:
+    imported: list[Imported] = field(default_factory=list)
+    unmatched: int = 0
+    merged: int = 0  # duplicate companies merged into another
+
+
+@dataclass
 class Report:
+    merged: int = 0
     companies: int = 0
     new: int = 0
     classifications: int = 0
@@ -70,28 +79,41 @@ def _add_ticker(session: Session, company_id: UUID, ticker: str | None) -> None:
         session.flush()
 
 
-def register_constituents(session: Session, constituents: list[dict], shared: set[str]) -> tuple[list[Imported], int]:
-    """(the constituents that now have a company, how many are unmatched). A constituent whose company a
-    constituent before it already supplied adds nothing, but still counts as matched."""
-    imported: list[Imported] = []
+def _merge_pair(session: Session, keep: UUID, drop: UUID) -> bool:
+    """Whether `drop` was merged into `keep`; a pair the database refuses to merge stays as it was."""
+    try:
+        with session.begin_nested():
+            merge(session, keep, drop)
+    except IntegrityError:
+        return False
+    return True
+
+
+def register_constituents(session: Session, constituents: list[dict], shared: set[str]) -> Registered:
+    """The constituents that now have a company. A constituent whose company a constituent before it already
+    supplied adds nothing, but still counts as matched. When its ISIN and CIK name two companies (the demo data
+    holds some US large caps once by ISIN and once by CIK), the CIK company is merged into the ISIN one."""
+    out = Registered()
     seen: set[UUID] = set()
-    unmatched = 0
     for c in constituents:
         if not c.get("isin"):
-            unmatched += 1
+            out.unmatched += 1
             continue
         ids = [(m.IdScheme.ISIN, c["isin"])]
         if c.get("sec_cik") and not has_shared_cik(c, shared):
             ids.append((m.IdScheme.CIK, c["sec_cik"]))
         attrs = {k: c[k] for k in ("country", "sector") if c.get(k)}
         res = resolve(session, ids, name=c.get("name", ""), allow_create=True, attrs=attrs)
-        if res.company_id is None:  # the ids name two different companies
-            unmatched += 1
+        if res.company_id is None and len(res.conflict) == 2 and _merge_pair(session, *res.conflict):
+            out.merged += 1  # the conflict lists the ISIN's company first
+            res = resolve(session, ids, name=c.get("name", ""), allow_create=True, attrs=attrs)
+        if res.company_id is None:
+            out.unmatched += 1
         elif res.company_id not in seen:
             seen.add(res.company_id)
             _add_ticker(session, res.company_id, c.get("ticker"))
-            imported.append(Imported(c, res.company_id, res.created))
-    return imported, unmatched
+            out.imported.append(Imported(c, res.company_id, res.created))
+    return out
 
 
 def _class_rows(imported: list[Imported]) -> tuple[list[ClassRow], int]:
@@ -174,9 +196,11 @@ def load_financials(session: Session, imported: list[Imported], data: dict, shar
 def import_strata(session: Session, data: dict, today: date) -> Report:
     constituents = data["msci_world"]["constituents"]
     shared = shared_ciks(constituents)
-    imported, unmatched = register_constituents(session, constituents, shared)
+    registered = register_constituents(session, constituents, shared)
+    imported = registered.imported
     classifications, unmapped = classify(session, imported, today)
     return Report(
-        companies=len(imported), new=sum(i.new for i in imported), classifications=classifications,
-        observations=load_financials(session, imported, data, shared), unmatched=unmatched, unmapped_gics=unmapped,
+        merged=registered.merged, companies=len(imported), new=sum(i.new for i in imported),
+        classifications=classifications, observations=load_financials(session, imported, data, shared),
+        unmatched=registered.unmatched, unmapped_gics=unmapped,
     )

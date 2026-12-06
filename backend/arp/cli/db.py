@@ -136,6 +136,8 @@ def companies_import_strata(
     except (OSError, ValueError, KeyError) as exc:
         typer.echo(f"cannot import {dataset}: {exc!r}", err=True)
         raise typer.Exit(1) from exc
+    if report.merged:
+        typer.echo(f"merged {report.merged} duplicate companies (the CIK company into the ISIN one)", err=True)
     typer.echo(report.line())
 
 

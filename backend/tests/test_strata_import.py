@@ -216,12 +216,16 @@ def test_existing_company_keeps_its_attributes(pg, tmp_path):  # AC-40, AC-41
         assert (alpha.country, alpha.sector) == ("USA", "Chemicals")
 
 
-def test_isin_and_cik_of_two_companies_are_unmatched(pg, tmp_path):  # AC-42, AC-43
+def test_isin_and_cik_of_two_companies_merge_the_cik_company_into_the_isin_one(pg, tmp_path):
     with transaction(pg) as s:
-        resolve(s, [("ISIN", "US0000000001")], name="X", allow_create=True)
-        resolve(s, [("CIK", "0000000001")], name="Y", allow_create=True)
-    assert _import(tmp_path).stdout == "2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics\n"
-    assert not _facts(pg, "US0000000001")
+        x = resolve(s, [("ISIN", "US0000000001")], name="X", allow_create=True).company_id
+        y = resolve(s, [("CIK", "0000000001")], name="Y", allow_create=True).company_id
+        s.add(m.CompanyRelation(subject_id=x, object_id=y, kind="supplier_of", source="t", effective_date=date(2025, 1, 1),
+                                published_at=date(2025, 1, 1)))  # becomes a company supplying itself
+        s.add_all(m.CompanyClassification(company_id=c, scheme="GICS", code="151010", basis="reported", source="t") for c in (x, y))
+    assert _import(tmp_path).stdout == "3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics\n"
+    assert _show("CIK:0000000001").stdout.splitlines()[0] == "X"
+    assert _facts(pg, "US0000000001")
 
 
 def test_a_shared_cik_is_not_a_key_and_brings_no_financials(pg, tmp_path):  # AC-54..AC-57
