@@ -55,6 +55,7 @@ from arp.api.routers import (
     revenue_catalogue,
     review,
     rfp,
+    run_trace,
     runs,
     search,
     security_master,
@@ -170,6 +171,7 @@ app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
+app.include_router(run_trace.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])

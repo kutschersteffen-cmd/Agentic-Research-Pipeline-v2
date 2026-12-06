@@ -3126,6 +3126,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model-calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Call */
+        get: operations["read_call_api_model_calls__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/outputs": {
         parameters: {
             query?: never;
@@ -5032,6 +5049,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Attempts */
+        get: operations["read_attempts_api_runs__run_id__attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Calls */
+        get: operations["read_calls_api_runs__run_id__calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/cancel": {
         parameters: {
             query?: never;
@@ -5123,6 +5174,23 @@ export interface paths {
         };
         /** Get Run Failure */
         get: operations["get_run_failure_api_runs__run_id__failure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Progress */
+        get: operations["read_progress_api_runs__run_id__progress_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9915,6 +9983,24 @@ export interface components {
             /** Year */
             year: number | null;
         };
+        /** Attempt */
+        Attempt: {
+            /** Attempt No */
+            attempt_no: number;
+            /** Ended At */
+            ended_at: string | null;
+            /** Principal */
+            principal: string | null;
+            /** Resumed From */
+            resumed_from: number | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+        };
         /**
          * AudienceLevel
          * @enum {string}
@@ -10708,6 +10794,129 @@ export interface components {
             interval_hours: number;
             /** Last Run Id */
             last_run_id?: string | null;
+        };
+        /** CallChunk */
+        CallChunk: {
+            /** Chunk Id */
+            chunk_id: string;
+            /** Rank */
+            rank: number;
+            /** Sent */
+            sent: boolean;
+        };
+        /** CallDetail */
+        CallDetail: {
+            /** Answer */
+            answer: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /** Attempt No */
+            attempt_no: number;
+            /** Cache Creation Tokens */
+            cache_creation_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Call Id */
+            call_id: number;
+            /** Chunks */
+            chunks: components["schemas"]["CallChunk"][];
+            /** Company Id */
+            company_id: string;
+            /** Configured Model */
+            configured_model: string | null;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Fallback From */
+            fallback_from: string | null;
+            /** Field Id */
+            field_id: string | null;
+            /** Field Ids */
+            field_ids: string[];
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Model Revision */
+            model_revision: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Prompt */
+            prompt: string | null;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Provider */
+            provider: string;
+            /** Redacted */
+            redacted: boolean;
+            /** Retry No */
+            retry_no: number;
+            /** Role */
+            role: string;
+            /** Seconds */
+            seconds: number;
+            /** Stage */
+            stage: string;
+            /** System */
+            system: string | null;
+        };
+        /** CallSummary */
+        CallSummary: {
+            /** Attempt No */
+            attempt_no: number;
+            /** Cache Creation Tokens */
+            cache_creation_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Call Id */
+            call_id: number;
+            /** Chunks */
+            chunks: components["schemas"]["CallChunk"][];
+            /** Company Id */
+            company_id: string;
+            /** Configured Model */
+            configured_model: string | null;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Fallback From */
+            fallback_from: string | null;
+            /** Field Id */
+            field_id: string | null;
+            /** Field Ids */
+            field_ids: string[];
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Model Revision */
+            model_revision: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Provider */
+            provider: string;
+            /** Retry No */
+            retry_no: number;
+            /** Role */
+            role: string;
+            /** Seconds */
+            seconds: number;
+            /** Stage */
+            stage: string;
         };
         /** Candidate */
         Candidate: {
@@ -17105,6 +17314,19 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
+        /** RunCompanyProgress */
+        RunCompanyProgress: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: number | null;
+            /** Stages */
+            stages: {
+                [key: string]: components["schemas"]["RunStageProgress"];
+            };
+        };
         /** RunDetail */
         RunDetail: {
             /** Anonymised */
@@ -17177,6 +17399,11 @@ export interface components {
             };
             /** Settings Profile */
             settings_profile: string;
+        };
+        /** RunProgress */
+        RunProgress: {
+            /** Companies */
+            companies: components["schemas"]["RunCompanyProgress"][];
         };
         /** RunQuality */
         RunQuality: {
@@ -17268,6 +17495,21 @@ export interface components {
              * @default 0
              */
             values: number;
+        };
+        /** RunStageProgress */
+        RunStageProgress: {
+            /** Done Fields */
+            done_fields: number;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /** Total Fields */
+            total_fields: number | null;
         };
         /** RunStarted */
         RunStarted: {
@@ -26366,6 +26608,37 @@ export interface operations {
             };
         };
     };
+    read_call_api_model_calls__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_outputs_api_outputs_get: {
         parameters: {
             query?: {
@@ -30025,6 +30298,73 @@ export interface operations {
             };
         };
     };
+    read_attempts_api_runs__run_id__attempts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attempt"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_calls_api_runs__run_id__calls_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                field_id?: string | null;
+                stage?: string | null;
+                attempt?: number | null;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_run_api_runs__run_id__cancel_post: {
         parameters: {
             query?: never;
@@ -30171,6 +30511,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunFailure"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_progress_api_runs__run_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunProgress"];
                 };
             };
             /** @description Validation Error */
