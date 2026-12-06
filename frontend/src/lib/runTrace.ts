@@ -93,7 +93,12 @@ export const tokenText = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_
 /** `m:ss` between two instants (an open end counts up to `now`). */
 export function clock(from: string | null, to: string | null, now: number): string {
   if (!from) return "–";
-  const s = Math.max(0, Math.round(((to ? Date.parse(to) : now) - Date.parse(from)) / 1000));
+  return secondsText(((to ? Date.parse(to) : now) - Date.parse(from)) / 1000);
+}
+
+/** `m:ss` for a number of seconds. */
+export function secondsText(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
@@ -113,3 +118,37 @@ export function stageLine(stage: Stage, p: StageProgress): string {
   if (p.status === "skipped") return "Skipped";
   return p.total_fields ? `${p.done_fields} of ${p.total_fields} fields` : p.status === "done" ? "Done" : "Working";
 }
+
+// --- The Inspector: the calls of one value, as an action log and as events ---
+
+/** `HH:MM:SS` in local time. */
+export function timeText(iso: string): string {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return Number.isNaN(d.getTime()) ? iso : `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+}
+
+const CALL_TITLE: Record<Stage, string> = { read: "Text read", find: "Passages sent", extract: "Value extracted", check: "Verifier", combine: "Combined" };
+
+/** One entry of the action log: a title, a one-line result, and whether the call failed. */
+export function actionEntry(c: CallSummary): { title: string; line: string; failed: boolean } {
+  if (c.error) return { title: `Attempt ${c.attempt_no} failed`, line: c.error, failed: true };
+  const sent = c.chunks.filter((k) => k.sent).length;
+  const passages = c.chunks.length ? `${sent} of ${c.chunks.length} passages · ` : "";
+  return { title: CALL_TITLE[c.stage] ?? c.stage, line: `${passages}${c.model} · ${c.input_tokens} in · ${c.output_tokens} out`, failed: false };
+}
+
+export interface InspectorEvent { at: string; text: string; failed: boolean }
+
+/** The calls of a value plus each attempt's start and end, oldest first. */
+export function inspectorEvents(calls: CallSummary[], attempts: Attempt[]): InspectorEvent[] {
+  const out: InspectorEvent[] = calls.map((c) => ({ at: c.created_at, text: `${STAGE_LABEL[c.stage] ?? c.stage} · ${actionEntry(c).line}`, failed: !!c.error }));
+  for (const a of attempts) {
+    out.push({ at: a.started_at, text: `Attempt ${a.attempt_no} started`, failed: false });
+    if (a.ended_at) out.push({ at: a.ended_at, text: `Attempt ${a.attempt_no} ${a.status}`, failed: a.status === "failed" });
+  }
+  return out.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+}
+
+/** The first stage tab (Read to Combine) that has a call, else Read. */
+export const firstStageWithCalls = (counts: Record<Stage, number>): Stage => STAGES.find((s) => counts[s] > 0) ?? "read";
