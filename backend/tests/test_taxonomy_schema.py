@@ -30,6 +30,8 @@ from arp.storage.taxonomy_store import TaxonomyStore
 from tests.conftest import PRINCIPAL
 from tests.postgres_helpers import replace_results
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 
 def _activity(activity_id: str, name: str, keywords: list[str] | None = None) -> ActivityDefinition:
     return ActivityDefinition(

@@ -16,6 +16,8 @@ from arp.research.match_graph import match_company_activity
 from arp.schemas.common import CompanyRef, SourceDocument
 from arp.schemas.thematic import ActivityDefinition
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 AC5 = [{"low": 0.9, "high": 1.0, "calls": 2, "correct": 2, "rate": 1.0},
        {"low": 0.7, "high": 0.9, "calls": 1, "correct": 1, "rate": 1.0},
        {"low": 0.5, "high": 0.7, "calls": 2, "correct": 0, "rate": 0.0},

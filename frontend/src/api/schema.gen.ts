@@ -10591,6 +10591,11 @@ export interface components {
              */
             char_start?: number | null;
             /**
+             * Chunk Id
+             * @description The stored document chunk (document_chunks) the match starts in, set after grounding.
+             */
+            chunk_id?: string | null;
+            /**
              * Company Id
              * @description Resolved from the cited SourceDocument by grounding, so a citation is self-contained for building a 'view source' link.
              */

@@ -1,3 +1,5 @@
+import pytest
+
 from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDraft, PeriodValue, extract_group
 from arp.extraction.field_graph import merge_evidence
 from arp.extraction.pipeline import _extract_company
@@ -6,6 +8,8 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import Citation, CompanyRef, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 _DOC = SourceDocument(
     company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG",

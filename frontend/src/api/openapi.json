@@ -4816,6 +4816,18 @@
       "description": "Start offset of the match in the document text.",
       "title": "Char Start"
      },
+     "chunk_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The stored document chunk (document_chunks) the match starts in, set after grounding.",
+      "title": "Chunk Id"
+     },
      "company_id": {
       "anyOf": [
        {
