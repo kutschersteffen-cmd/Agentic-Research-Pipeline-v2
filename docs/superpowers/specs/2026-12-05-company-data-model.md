@@ -1,6 +1,7 @@
 # Company data model and Company Ledger
 
-Status: Approved (self-approved after spec-critic, per the owner's rule of 2026-11-28), 2026-12-05.
+Status: Approved (self-approved after spec-critic, per the owner's rule of 2026-11-28), 2026-12-05. Amendment 1
+(2026-12-06, slice 3 step 1: ISIN/CIK duplicate pairs are merged; owner decision 05:49 UTC) approved the same way.
 Slug: `company-data-model`
 Risk: `risk:high` for slices 1, 2a and 2b (Alembic revisions); `risk:normal` for the others.
 Size: L as a feature, delivered as eight slices of size S or M (see `## Slices`). Slices 1 and 3 are specified to
@@ -41,6 +42,10 @@ amendments before they are built.
    Group and SoftBank Corp, EQT Corp and EQT AB, Alphabet A and C). Default taken: a CIK is used for matching only when
    it occurs once in the file, and a ticker is added only when no other company holds it; a shared CIK's financials are
    imported for neither constituent (STRATA copied one company's values to both).
+7. **ISIN/CIK duplicate pairs (amendment 1).** Taken by the owner on 2026-12-06 05:49 UTC: when a constituent's ISIN and
+   CIK name two existing registry companies (19 pairs in the demo registry), `import-strata` merges the CIK company into
+   the ISIN company and then imports. A merge the database refuses is skipped and reported (AC-60); once slice 2a makes
+   `merge` handle the new tables, AC-60's Given needs another refusal cause.
 
 ## Why
 
@@ -236,8 +241,14 @@ keys are ignored either way) and, in one transaction:
 
 1. Per constituent: without an `isin`, it counts as unmatched and is skipped. Else
    `companies.resolve(ids=[ISIN, and CIK when sec_cik occurs on only this constituent], name=name,
-   allow_create=True, attrs={country, sector})`. A resolution that names two existing companies counts as unmatched,
-   creates nothing and imports nothing for that constituent. A new company gets `name`, `country` (as given, e.g.
+   allow_create=True, attrs={country, sector})`. When the ISIN and the (unshared) CIK name two different existing
+   companies, the CIK company is merged into the ISIN company with `arp.db.companies.merge(session, keep=<ISIN
+   company>, drop=<CIK company>)` inside a savepoint, the command prints `merged <drop id> into <keep id>
+   (<isin>)`, and the constituent is imported into the ISIN company. If the merge raises a database error, the
+   savepoint is rolled back, the command prints `could not merge <drop id> into <keep id> (<isin>); skipped`, and the
+   constituent counts as unmatched and imports nothing. Any other resolution that names two existing companies counts
+   as unmatched and imports nothing. (Amendment 1: the owner decided on 2026-12-06 that the 19 ISIN/CIK duplicate
+   pairs in the demo registry are merged.) A new company gets `name`, `country` (as given, e.g.
    `United States`) and `sector`; an existing company's name, country and sector are not changed. A `TICKER`
    identifier is added when the constituent has a ticker, the company has no `TICKER` identifier yet, and no other
    company holds `TICKER:<ticker>`. Two constituents may resolve to the same company (share classes such as Alphabet A
@@ -288,7 +299,7 @@ The provider metrics appear in the semantic layer as metrics `prov:strata_*:<cod
 | 1 | Two tables, `classify`, `show`, supply edges in Postgres | AC-1..AC-27, AC-51, AC-52 | high | 0009 |
 | 2a | One key, portfolio side | amendment | high | 0010 |
 | 2b | One key, StewardIQ, votes, Transition | amendment | high | 0012 |
-| 3 | `strata_extract.py`, `import-strata` | AC-28..AC-50, AC-53..AC-58 | normal | – |
+| 3 | `strata_extract.py`, `import-strata` | AC-28..AC-50, AC-53..AC-61 | normal | – |
 | 4 | Universe export, filings found for MSCI World, coverage report | amendment | normal | – |
 | 5 | `enrich`: SIC, mapped codes, GLEIF parents, grounded STRATA edges | amendment | normal | – |
 | 6 | Ledger API, Argus ledger on `company_facts` | amendment | normal | – |
@@ -391,8 +402,11 @@ Delta (4); observations Alpha 4 (revenue 2025, revenue 2024, capex, rnd), Delta 
 | AC-39 | AC-28 done | `arp db companies show TICKER:AAA`, then `show CIK:0000000001` | both print `Alpha Supply Inc` on line 1 | holdout |
 | AC-40 | company A registered with country `USA` and sector `Chemicals` before the import | `import-strata` with the fixture | prints `3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics` | holdout |
 | AC-41 | AC-40 done | read company A's row in `companies` | country `USA`, sector `Chemicals` | holdout |
-| AC-42 | company X with `ISIN:US0000000001` and another company Y with `CIK:0000000001`, both registered before the import | `import-strata` with the fixture | prints `2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics` | holdout |
-| AC-43 | AC-42 done | `GET /api/companies/ISIN:US0000000001/facts` | no fact whose `field_id` starts with `prov:strata_` | holdout |
+| AC-42 | company X `Alpha X Corp` with `ISIN:US0000000001` and another company Y `Alpha Y Corp` with `CIK:0000000001`, both registered before the import | `import-strata` with the fixture | prints exactly two lines: `merged <Y's id> into <X's id> (US0000000001)`, then `3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics` | holdout |
+| AC-43 | AC-42 done | `GET /api/companies/ISIN:US0000000001/facts` | exactly the 4 `prov:strata_sec_xbrl` facts listed in AC-32 | holdout |
+| AC-59 | AC-42 done | `arp db companies show CIK:0000000001` | prints `Alpha X Corp` on line 1 | holdout |
+| AC-60 | X and Y as in AC-42, plus a current relation `X supplier_of Y` (so the merge would make it self-referencing) | `import-strata` with the fixture | prints exactly two lines: `could not merge <Y's id> into <X's id> (US0000000001); skipped`, then `2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics` | holdout |
+| AC-61 | AC-60 done | `GET /api/companies/ISIN:US0000000001/facts` | no fact whose `field_id` starts with `prov:strata_` | holdout |
 | AC-44 | company A with one approved extraction fact on a field F that is not a `prov:` field | `import-strata` with the fixture, then `GET /api/companies/TICKER:AAA/facts?field_id=<F>` | the same `fact_id` and value as before the import | holdout |
 | AC-45 | the STRATA repository's `output/dataset.json` of 2026-12-05 at the path in env `ARP_STRATA_DATASET` (the test is skipped with that message when unset) | `python backend/scripts/strata_extract.py $ARP_STRATA_DATASET --out x.json` | exit 0; `x.json` has 1,200 constituents and no constituent's `fin` has a key `ev_b`, `ev_ebit`, `mkt_cap_b`, `pe_ratio`, `price_usd` or `chg_1y_pct` | unit |
 | AC-46 | the GICS reference CSV and the alias file | match the 72 industry names listed in the test (copied from the snapshot) with the step 2 rule | every name gets a 6-digit code | unit |
