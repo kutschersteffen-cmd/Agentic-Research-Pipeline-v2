@@ -39,7 +39,7 @@ describe("Argus tab row", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Overview", "#/argus"], ["New extraction", "#/argus/new"], ["Research Desk", "#/argus/desk"],
-      ["Company ledger", "#/argus/ledger"], ["Walkthrough", "#/argusWalkthrough"], ["Extraction settings", "#/argus/settings"],
+      ["Company ledger", "#/argus/ledger"], ["Ratings", "#/argus/ratings"], ["Walkthrough", "#/argusWalkthrough"], ["Extraction settings", "#/argus/settings"],
     ]);
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Company ledger"]);
   });
