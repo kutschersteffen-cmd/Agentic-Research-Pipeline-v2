@@ -507,6 +507,26 @@ def test_stewardship_reports_unbridged_keys(pg, client):  # AC-70
     assert [r["engagement_id"] for r in only_b["rows"]] == ["eng_b"] and only_b["provenance"]["unmapped_keys"] == []
 
 
+def test_stewardship_bridges_by_company_uuid_column(pg, client):
+    """A key outside the key rules (the war-room demo's `wrdemo_*`) bridges through its row's `company_uuid`."""
+    from sqlalchemy import text
+
+    from arp.db.session import transaction
+
+    b = _company(pg, "comp_b", "B")
+    _stw(pg, "wrdemo_b", "eng_wr")
+    with transaction(pg) as s:  # the test schema stops before 0004, which adds the column
+        s.execute(text("ALTER TABLE stw_companies ADD COLUMN company_uuid UUID"))
+        s.execute(text("UPDATE stw_companies SET company_uuid = :u WHERE company_id = 'wrdemo_b'"), {"u": b})
+    try:
+        body = _post(client, "stewardship", {"company_ids": [b]}).json()
+    finally:
+        with transaction(pg) as s:
+            s.execute(text("ALTER TABLE stw_companies DROP COLUMN company_uuid"))
+    assert [(r["engagement_id"], r["company_id"]) for r in body["rows"]] == [("eng_wr", b)]
+    assert body["provenance"]["unmapped_keys"] == []
+
+
 def test_open_engagements_count_over_holdings(pg, client, p1):
     _stw(pg, "comp_a", "eng_a")
     body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "open_engagements"}).json()

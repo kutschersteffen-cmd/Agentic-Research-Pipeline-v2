@@ -7,11 +7,10 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from arp.db.postgres_models import (
     StwCommitmentModel,
-    StwCompanyModel,
     StwEngagementModel,
     StwObjectiveModel,
     VoteMeetingModel,
@@ -33,11 +32,14 @@ class PostgresStewardshipSource:
 
     @staticmethod
     def _bridge(s) -> tuple[dict[str, str | None], dict[str, str | None]]:
-        """stw company key -> registry UUID (or None), and key -> name."""
+        """stw company key -> registry UUID (or None), and key -> name. A row's own `company_uuid` (added by migration
+        0004, set by the war-room and VOICE seeds) wins over the key rules. Read through to_jsonb so a schema without
+        that column (before 0004) still works."""
         keys, names = {}, {}
-        for c in s.scalars(select(StwCompanyModel)):
-            cid = stw_company_uuid(s, c.company_id)
-            keys[c.company_id], names[c.company_id] = (str(cid) if cid else None), c.name
+        rows = s.execute(text("SELECT company_id, name, to_jsonb(c) ->> 'company_uuid' FROM stw_companies c"))
+        for key, name, own in rows:
+            cid = own or stw_company_uuid(s, key)
+            keys[key], names[key] = (str(cid) if cid else None), name
         return keys, names
 
     def engagements(
