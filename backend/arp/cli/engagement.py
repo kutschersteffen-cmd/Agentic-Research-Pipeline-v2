@@ -141,7 +141,7 @@ def engagement_dossier_draft(
         dossier, needs_review, _usage = asyncio.run(
             research_company_issue(
                 company, issue, record, registry=_registry(), llm=llm,
-                fuzzy_threshold=settings.grounding_fuzzy_threshold, confidence_review_threshold=settings.confidence_review_threshold,
+                fuzzy_threshold=settings.grounding_fuzzy_threshold, confidence_review_threshold=settings.confidence_review_threshold, settings=settings,
             )
         )
     except NoDocuments as exc:

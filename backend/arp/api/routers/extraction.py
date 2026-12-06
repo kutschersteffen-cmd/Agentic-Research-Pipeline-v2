@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -19,6 +19,7 @@ from arp.api.run_scheduling import schedule_llm_run
 from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
 from arp.argus.run_review import review_after_run
+from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
@@ -216,25 +217,6 @@ async def start_extraction_run(
 
     run_id = schedule_llm_run(create_fn=_create, run=_run, settings=settings, run_store=run_store, started_by=principal)
     return {"run_id": run_id, "company_count": len(companies)}
-
-
-class StartRequest(BaseModel):
-    """One way to start any extraction pipeline. `profile` picks the
-    pipeline; the fields after it are what that pipeline needs."""
-
-    profile: ExtractionProfile
-    datapoint_schema: DataPointSchema | None = Field(default=None, description="custom: the schema to extract.")
-    schema_ref: SchemaRef | None = Field(default=None, description="custom: use a saved schema version by reference.")
-    as_of: str | None = Field(default=None, description="tnfd: the reporting period the run covers, e.g. FY2025.")
-    companies: list[CompanyRef] | None = None
-    universe_path: str | None = None
-    mode: Literal["cheap", "normal", "max"] | None = Field(
-        default=None, description="Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.",
-    )
-    step_settings: StepSettings | None = Field(default=None, description="Per-run step settings from the node editor.")
-    trial: bool = Field(default=False, description="custom: allow draft fields; the run is marked as a trial.")
-    batch: bool = Field(default=False, description="Run through the Message Batches API: 50% cheaper, slower.")
-    profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
 
 
 @router.post("/start")

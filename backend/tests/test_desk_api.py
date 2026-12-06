@@ -383,3 +383,16 @@ def test_universe_scope_is_labelled_by_its_name(env, monkeypatch):  # the chip s
     r = env.client.put(f"/api/desk/chats/{cid}/scope", json={"items": [{"kind": "universe", "ref": ref}]})
     assert r.status_code == 200, r.text
     assert r.json()["scope"] == [{"kind": "universe", "ref": ref, "label": "Showcase companies"}]
+
+
+def test_desk_report_sources_are_stored_chunks(env):  # central-evidence-pipeline AC-29
+    from sqlalchemy import select
+
+    from arp.db.postgres_models import DocumentChunkModel
+    out = env.wait(env.ask(env.chat()))
+    reports = [s for s in out["sources"] if s["kind"] == "report"]
+    assert reports
+    with transaction() as s:
+        stored = set(s.scalars(select(DocumentChunkModel.chunk_id)))
+    assert all(r["chunk_id"] in stored for r in reports)
+    assert all(set(r["scores"]) <= {"fulltext", "vector", "rrf", "rerank"} for r in reports)
