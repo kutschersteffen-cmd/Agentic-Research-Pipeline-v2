@@ -93,12 +93,28 @@ def companies_merge(keep: str, drop: str) -> None:
     """Moves DROP's identifiers and every row that references it onto KEEP (both company UUIDs)."""
     from uuid import UUID
 
+    from sqlalchemy.exc import DBAPIError
+
     from arp.db.companies import merge
     from arp.db.session import transaction
 
-    with transaction() as session:
-        merge(session, UUID(keep), UUID(drop))
+    try:
+        with transaction() as session:
+            merge(session, UUID(keep), UUID(drop))
+    except DBAPIError as exc:  # a table the merge does not know refuses the re-point; nothing was changed
+        typer.echo(f"merge failed: {str(exc.orig).splitlines()[0]}", err=True)
+        raise typer.Exit(1) from exc
     typer.echo(f"Merged {drop} into {keep}.")
+
+
+@companies_app.command("link")
+def companies_link() -> None:
+    """Fills the empty company reference of vote, security, holding and engagement rows from their ISIN or parent row."""
+    from arp.db.company_link import link_references
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        typer.echo(link_references(session))
 
 
 @companies_app.command("classify")
