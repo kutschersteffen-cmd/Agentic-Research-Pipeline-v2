@@ -42,7 +42,8 @@ test("p2_small_card_titles_keep_600", () => {
 test("p2_meta_lines_not_lead", () => {
   const src = (f: string) => readFileSync(new URL(`../src/pages/${f}`, import.meta.url), "utf8");
   assert.match(src("ThemeDossiers.tsx"), /<h1>\{dossier\.name\}<\/h1>\s*<p className="muted meta">/);
-  assert.match(src("BarrierCellDetail.tsx"), /<h1>\{cell\.code\}[^\n]*\n\s*<p className="muted meta">/);
+  // transition-intel-linear: the Barriers cell page's meta line is ScreenHead's `id` line (p.scr-id), not its lead.
+  assert.match(src("BarrierCellDetail.tsx"), /<ScreenHead [^\n]*title=\{`\$\{cell\.code\} — \$\{cell\.region\}`\} id=\{`\$\{cell\.sector\}/);
   assert.ok(css.includes(":where(.page, .page-body) > h1 + :is(.help-text, .muted):not(.meta) {"), "intro rule skips .meta");
 });
 
