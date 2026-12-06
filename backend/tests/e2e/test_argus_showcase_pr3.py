@@ -57,7 +57,7 @@ def _result(store, run_id, cid, name, fields, *, items=()):
 def _flow(run_id, step):
     from arp.api.auth import Principal
 
-    flows = FlowStore(Settings().postgres_dsn, Settings().runs_dir / "_flows")
+    flows = FlowStore(DSN, Settings().runs_dir / "_flows")
     flow = flows.create(Principal(user_id="dev", name="dev", role="approver"))
     flows.update(flow.flow_id, lambda f: (setattr(f, "run_id", run_id), setattr(f, "step", step)))
     return flow.flow_id
