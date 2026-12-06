@@ -32,7 +32,7 @@ export function ThemeGraphPanel({ node, distance, edges, names, onReview }: Prop
         <dt>Source quote</dt>
         <dd>{quote ? `“${quote}”` : "—"}</dd>
       </dl>
-      {onReview && node.status === "proposed" && <ReviewBox about={node.name} onReview={(d, r) => onReview(node.node_id, d, r)} />}
+      {onReview && node.status === "proposed" && <ReviewBox key={node.node_id} about={node.name} onReview={(d, r) => onReview(node.node_id, d, r)} />}
       <h3>Links</h3>
       <ul className="tg-links" aria-label="Links">
         {edges.map((e) => {
