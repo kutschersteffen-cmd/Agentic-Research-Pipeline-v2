@@ -12,6 +12,7 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.step_tally import on_company, record_step
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient
+from arp.research.match_graph import revenue_settles
 from arp.research.revenue_exposure.resolver import to_exposure
 from arp.research.taxonomy_schema import field_id_for
 from arp.schemas.common import CompanyRef
@@ -46,12 +47,6 @@ def missing_fields(theme: ThemeDefinition, screenings: dict, schema: DataPointSc
         if (e := _metric(m, metric)) is not None and e.source == "unresolved" and _has_field(schema, m.activity_id, metric)
     ]
     return sorted(found, key=lambda x: (x[0], order[x[1]], METRICS.index(x[2])))
-
-
-def revenue_resolved(match: CompanyMatch) -> bool:
-    """The revenue path settled the pair: a hard number, not a modelled one."""
-    revenue = match.revenue_exposure
-    return revenue is not None and revenue.revenue.value_pct is not None and revenue.revenue.source != "modelled"
 
 
 def _with_metric(match: CompanyMatch, metric: str, exposure: MetricExposure) -> CompanyMatch:
@@ -99,4 +94,9 @@ async def request_budgeted_fields(
         touched.add(company_id)
     for company_id in touched:
         save(screenings[company_id])
-    return {(m.company_id, m.activity_id) for c, a, _ in paid if revenue_resolved(m := screenings[c].matches[index[(c, a)][1]])}
+    resolved = set()
+    for company_id, activity_id, _ in paid:
+        sc, i = index[(company_id, activity_id)]
+        if revenue_settles(sc.matches[i].revenue_exposure):
+            resolved.add((company_id, activity_id))
+    return resolved
