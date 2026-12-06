@@ -19,8 +19,6 @@ permissions:
 env:
   REGISTRY: ghcr.io/kutschersteffen-cmd
   TRIVY_IMAGE_SRC: remote
-  TRIVY_USERNAME: ${{ github.actor }}
-  TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   scan:
@@ -33,6 +31,13 @@ jobs:
         image: [arp-backend, arp-frontend, arp-compute]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Trivy reads the registry credentials from this login; they reach ghcr.io only.
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Free disk space
         if: matrix.image == 'arp-compute'
@@ -74,11 +79,13 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open or update the issue
-        if: steps.fixable.outcome == 'failure'
+        if: steps.fixable.outcome == 'failure' && hashFiles(format('{0}/fixable.txt', runner.temp)) != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: "Nightly scan: ${{ matrix.image }}:main has fixable HIGH/CRITICAL vulnerabilities"
         run: |
+          # A scan that failed without a findings table (registry or network error) fails the run below but opens no issue.
+          grep -q "Total: [1-9]" "$RUNNER_TEMP/fixable.txt" || { echo "no findings table: not opening an issue"; exit 0; }
           body="Found by the nightly container scan: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
 
           $(head -c 6000 "$RUNNER_TEMP/fixable.txt")

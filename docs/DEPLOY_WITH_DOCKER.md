@@ -160,7 +160,9 @@ A scanner that does not read this file, such as Xray, flags those until docling 
 
 Digests are the same in an Artifactory Docker remote repository as on Docker Hub, so the pins hold behind a mirror. Point
 BuildKit's `docker.io` registry at the mirror in its `buildkitd.toml` (`[registry."docker.io"] mirrors = ["<host>"]`),
-or build with the base images already pulled through Artifactory. The exact mirror host form depends on how Artifactory
+or build with the base images already pulled through Artifactory and handed to BuildKit with
+`--build-context <name>=docker-image://<artifactory-host>/<repo>/<image>@sha256:…`, where `<name>` is the image name as the
+Dockerfile's `FROM` line writes it. The exact mirror host form depends on how Artifactory
 is set up (sub-domain or repository path) and has not been tried against the bank's instance. The published images can be
 pulled through a remote repository for `ghcr.io` the same way, and scanned there with
 `trivy image --image-src remote <artifactory-host>/<repo>/arp-backend:main`.

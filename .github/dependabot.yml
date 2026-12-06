@@ -16,8 +16,13 @@ updates:
       base-images:
         patterns: ["*"]
     ignore:
-      # The sandbox proxy exits unless Deno matches sandbox/py/versions.json, so a Deno bump is made by hand.
+      # Tags are moved by hand (python 3.11, node 22 and nginx 1.30 are chosen on purpose); Dependabot is here for the
+      # digest of the tag that is already there.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # The sandbox proxy exits unless Deno matches sandbox/py/versions.json, so even a Deno patch is made by hand.
       - dependency-name: "denoland/deno"
+        update-types: ["version-update:semver-patch"]
 
   - package-ecosystem: pip
     directory: "/backend"
