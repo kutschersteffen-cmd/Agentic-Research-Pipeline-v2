@@ -155,7 +155,7 @@ def test_a_draft_without_a_company_is_not_listed(page):
     assert listed() == n
 
     page.goto(URL + "/#/transitionPlan")  # AC-66
-    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/1$"))
+    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/(?:1|settings)$"))
     page.goto(URL + "/#/argus")
     assert listed() == n
     made = [f for fid, f in flows().items() if fid not in before]
