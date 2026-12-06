@@ -1,6 +1,6 @@
 # Theme graph view: see a theme's graph, trace it up and downstream, preview the schema it gives
 
-Status: Draft, two spec-critic rounds done (all findings resolved); waiting for the owner's approval of spec and mockup.
+Status: Approved by the owner on 2026-12-06 12:03 UTC (decision card, spec head `300b6a62`), after two spec-critic rounds.
 Slug: `theme-graph-view`
 Risk: `risk:normal` for all three slices (no table, no Alembic revision, no change to what the graph stores).
 Size: M as a feature, three slices of size S.
