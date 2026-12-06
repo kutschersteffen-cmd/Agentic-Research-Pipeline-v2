@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
 import { WorkspaceIcon } from "../components/WorkspaceIcon";
 import { activatable } from "../lib/activatable";
-import { ORDERED_WORKSPACES, homeRows, itemChip, itemValue, openCounts, pillWorkspaces, shortDate, workspaceOfItem } from "../lib/home";
-import { useRuns, useWaitingTotal } from "../lib/hubData";
+import { ORDERED_WORKSPACES, homeRows, itemChip, itemValue, openCounts, pillWorkspaces, workspaceOfItem } from "../lib/home";
+import { useRuns } from "../lib/hubData";
 import { itemTitle } from "../lib/itemTitle";
 import type { WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
@@ -25,7 +25,9 @@ const keyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 export function HomePage() {
   const { runs, error, retry } = useRuns();
   const { flow, error: flowError } = useHouseFlow();
-  const waiting = useWaitingTotal();
+  // The query App keeps for the sidebar count, so a decision here (announce() fires "arp:decided") refreshes both.
+  const waitingQuery = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() });
+  const waiting = waitingQuery.isError ? null : (waitingQuery.data?.total ?? null);
   const reviewer = useMe()?.name.trim() ?? "";
   const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
   const queryClient = useQueryClient();
@@ -47,26 +49,17 @@ export function HomePage() {
 
   const [filter, setFilter] = useState<WorkspaceId | null>(null);
   const [chosen, setChosen] = useState<ReviewItem | null>(null);
-  const [decidedKey, setDecidedKey] = useState<string | null>(null);
-  const { rows, total } = homeRows(items, runs ?? [], filter);
-
-  // A decided item leaves the list; its panel stays while the decision note shows, then closes.
-  useEffect(() => {
-    if (!decidedKey) return;
-    const t = window.setTimeout(() => {
-      setChosen((c) => (c && keyOf(c) === decidedKey ? null : c));
-      setDecidedKey(null);
-    }, DECIDED_NOTE_MS);
-    return () => window.clearTimeout(t);
-  }, [decidedKey]);
+  const { rows, total, dateOf } = homeRows(items, runs ?? [], filter);
 
   const panel = chosen && (
     <DecisionPanel
       item={chosen}
       onClose={() => setChosen(null)}
+      // The decided item leaves the list; its panel stays while the note shows, then closes.
       onDecided={() => {
-        setDecidedKey(keyOf(chosen));
         void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+        const decided = keyOf(chosen);
+        window.setTimeout(() => setChosen((c) => (c && keyOf(c) === decided ? null : c)), DECIDED_NOTE_MS);
       }}
     />
   );
@@ -158,7 +151,7 @@ export function HomePage() {
                     <span className="home-row-title">{itemTitle(item)}</span>
                     <span className="home-row-chip">{itemChip(item)}</span>
                     <span className="home-row-value">{itemValue(item)}</span>
-                    <span className="home-row-date">{shortDate(runs?.find((r) => r.run_id === item.run_id)?.created_at)}</span>
+                    <span className="home-row-date">{dateOf(item)}</span>
                   </div>
                 ))}
               </div>
