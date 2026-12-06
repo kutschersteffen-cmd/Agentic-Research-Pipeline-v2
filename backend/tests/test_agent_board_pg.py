@@ -12,8 +12,9 @@ from sqlalchemy import text
 from arp.agent_board.store import BoardStore
 from arp.api.routers import agent_board
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, universe
 
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="u.csv")\n'
+SCRIPT = plan(universe())
 BAR_C = {"mark": "bar", "data": {"values": [{"s": "Energy", "w": 0.125}, {"s": "Utilities", "w": 0.31}]},
          "encoding": {"x": {"field": "s", "type": "nominal"}, "y": {"field": "w", "type": "quantitative"}}}
 FLOW_F = "flowchart LR\n  a[Build universe] --> b[Extract]\n  b --> c[Report]"

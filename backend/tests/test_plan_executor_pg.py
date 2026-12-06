@@ -8,11 +8,10 @@ import pytest
 
 from arp.orchestration.plan_executor import PlanNotRunnable, Step, cancel_plan, run_plan
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, ref, step, universe
 
-CHAIN = """u = universe_build(taxonomy_id="t_grid storage", source="u.csv")
-e = extraction(universe_run_id=u.run_id, schema_id="green_capex")
-d = report_render(source_ids=[e.run_id])
-"""
+CHAIN = plan(universe(taxonomy_id="t_grid storage"), step("e", "extraction", universe_run_id=ref("u"), schema_id="green_capex"),
+             step("d", "report_render", source_ids=[ref("e")]))
 
 
 class Stubs:
@@ -201,10 +200,8 @@ def test_claim_marks_running_before_any_worker(store):  # mutation gap: claim mu
 
 # --- agent-panel-code-mode slice 1: start and finish, launch keys, attempts ---
 
-P3 = """u = universe_build(taxonomy_id="t", source="s.csv")
-e = extraction(universe_run_id=u.run_id, schema_id="x")
-r = report_render(source_ids=[e.run_id])
-"""
+P3 = plan(universe(source="s.csv"), step("e", "extraction", universe_run_id=ref("u"), schema_id="x"),
+          step("r", "report_render", source_ids=[ref("e")]))
 
 
 class P3Stubs:

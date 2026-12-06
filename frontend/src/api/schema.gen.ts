@@ -3038,7 +3038,7 @@ export interface paths {
         put?: never;
         /**
          * Instantiate Template
-         * @description A draft plan from the template, with `source` in every `universe_build` call; it runs only after approval.
+         * @description A draft plan from the template, with `source` in every `universe_build` step; it runs only after approval.
          */
         post: operations["instantiate_template_api_plan_templates__name__instantiate_post"];
         delete?: never;
@@ -3076,7 +3076,7 @@ export interface paths {
         get: operations["get_plan_api_plans__plan_id__get"];
         /**
          * Edit Plan
-         * @description A new script or budget returns the plan to draft for a new approval. A budget alone keeps every stored call.
+         * @description New steps or a budget return the plan to draft for a new approval. A budget alone keeps every stored call.
          */
         put: operations["edit_plan_api_plans__plan_id__put"];
         post?: never;
@@ -3131,7 +3131,7 @@ export interface paths {
         put?: never;
         /**
          * Replan
-         * @description The planner writes a script for the failed plan's remaining work; it comes back as a draft to approve.
+         * @description The planner writes the steps for the failed plan's remaining work; it comes back as a draft to approve.
          */
         post: operations["replan_api_plans__plan_id__replan_post"];
         delete?: never;

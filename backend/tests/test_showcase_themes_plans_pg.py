@@ -12,16 +12,17 @@ from arp.api.routers import plans
 from arp.config import get_settings
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.plan_executor import run_plan
-from arp.orchestration.plan_planner import PlanScript, planner_context
+from arp.orchestration.plan_planner import planner_context
 from arp.orchestration.plan_steps import build_steps
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, planned, step, universe
 
 M1_TAIL = ('is not a saved universe. Save one on the Thematic Universe page ("Save … as a universe") or upload one '
            "there, then name it in the brief. Saved universes: ")
 
 
-def _script(source: str) -> PlanScript:
-    return PlanScript(script=f'u = universe_build(taxonomy_id="t", source="{source}")\n')
+def _script(source: str):
+    return planned(universe(source=source))
 
 
 @pytest.fixture
@@ -56,7 +57,7 @@ def client(store, runs_dir, fake_llm, monkeypatch):
     app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="approver")
 
     def use(outputs):
-        llm = fake_llm({"PlanScript": list(outputs)})
+        llm = fake_llm({"PlanSteps": list(outputs)})
         monkeypatch.setattr("arp.api.deps.get_llm_client", lambda: llm)
         return llm
     with TestClient(app) as c:
@@ -116,7 +117,7 @@ def test_draft_refuses_existing_file_outside_saved(client, tmp_path):  # server-
 
 
 def test_replan_refuses_unknown_universe(client, store, runs_dir):  # AC-11
-    plan_id = store.create("b", 'u = universe_build(taxonomy_id="t", source="u.csv")\n')
+    plan_id = store.create("b", plan(universe()))
     store.set_status(plan_id, "failed", error="boom")
     client.use_llm([_script("invented.csv"), _script("invented.csv")])
     r = client.post(f"/api/plans/{plan_id}/replan")
@@ -153,7 +154,7 @@ def test_universe_build_loads_a_saved_universe(runs_dir, run_store, monkeypatch)
 
 
 def _run(store, run_store, source) -> dict:
-    plan_id = store.create("b", f'u = universe_build(taxonomy_id="t", source="{source}")\n')
+    plan_id = store.create("b", plan(universe(source=source)))
     store.approve(plan_id, "alice")
     run_plan(plan_id, store, build_steps(get_settings(), run_store), lambda c: True)
     return store.get(plan_id)
@@ -207,7 +208,7 @@ def test_cli_draft_refuses_a_source_outside(store, runs_dir, tmp_path, fake_llm,
     from arp.cli import plan as plan_cli
 
     source = _outside(tmp_path)
-    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanScript": [_script(source), _script(source)]}))
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [_script(source), _script(source)]}))
     monkeypatch.setattr(plan_cli, "_context", lambda: "CTX")
     result = CliRunner().invoke(plan_cli.plan_app, ["draft", "b"])
     assert result.exit_code != 0
@@ -220,10 +221,10 @@ def test_cli_replan_refuses_a_source_outside(store, runs_dir, tmp_path, fake_llm
 
     from arp.cli import plan as plan_cli
 
-    plan_id = store.create("b", 'e = extraction(universe_run_id="r", schema_id="s")\n')
+    plan_id = store.create("b", plan(step("e", "extraction", universe_run_id="r", schema_id="s")))
     store.set_status(plan_id, "failed", error="boom")
     source = _outside(tmp_path)
-    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanScript": [_script(source), _script(source)]}))
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [_script(source), _script(source)]}))
     monkeypatch.setattr(plan_cli, "_context", lambda: "CTX")
     result = CliRunner().invoke(plan_cli.plan_app, ["replan", plan_id])
     assert result.exit_code != 0
@@ -233,9 +234,9 @@ def test_cli_replan_refuses_a_source_outside(store, runs_dir, tmp_path, fake_llm
 
 def test_edit_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC-59
     _save(runs_dir, "u.csv", [])
-    plan_id = store.create("b", 'u = universe_build(taxonomy_id="t", source="u.csv")\n')
+    plan_id = store.create("b", plan(universe()))
     before = client.get(f"/api/plans/{plan_id}").json()
-    r = client.put(f"/api/plans/{plan_id}", json={"script": _script(_outside(tmp_path)).script})
+    r = client.put(f"/api/plans/{plan_id}", json={"script": plan(universe(source=_outside(tmp_path)))})
     assert r.status_code == 422
     assert "is not a saved universe" in r.json()["detail"]
     assert client.get(f"/api/plans/{plan_id}").json()["script"] == before["script"]
@@ -243,7 +244,7 @@ def test_edit_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC
 
 def test_instantiate_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC-70
     _save(runs_dir, "u.csv", [])
-    plan_id = store.create("b", 'u = universe_build(taxonomy_id="t", source="u.csv")\n')
+    plan_id = store.create("b", plan(universe()))
     store.approve(plan_id, "alice")
     assert client.post(f"/api/plans/{plan_id}/template", json={"name": "tpl70"}).status_code == 200
     before = client.get("/api/plans").json()
@@ -259,7 +260,7 @@ def test_replan_and_agent_route_refuse_a_source_outside(client, store, runs_dir,
     from tests.test_agent_exploration_plan_pg import _exploration
 
     source = _outside(tmp_path)
-    plan_id = store.create("b", 'e = extraction(universe_run_id="r", schema_id="s")\n')
+    plan_id = store.create("b", plan(step("e", "extraction", universe_run_id="r", schema_id="s")))
     store.set_status(plan_id, "failed", error="boom")
     client.use_llm([_script(source), _script(source)])
     r = client.post(f"/api/plans/{plan_id}/replan")

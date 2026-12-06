@@ -5,29 +5,30 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli import plan as plan_cli
-from arp.orchestration.plan_planner import PlanScript, draft_plan, planner_context, step_stubs
+from arp.orchestration.plan_planner import SYSTEM, draft_plan, planner_context, step_schemas
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import planned, ref, step, universe
 
-GOOD = PlanScript(script='u = universe_build(taxonomy_id="t_grid storage", source="u.csv")\n')
-BAD = PlanScript(script="import os\n")
-BAD2 = PlanScript(script="w = x * 2\n")
+GOOD = planned(universe(taxonomy_id="t_grid storage"))
+BAD = planned(step("x", "no_such_kind"))
+BAD2 = planned(step("x", "report_render", source_ids=[ref("nope")]))
 
 
 async def test_retry_once_then_store_draft(pg, fake_llm):  # AC-11
-    llm = fake_llm({"PlanScript": [BAD, GOOD]})
+    llm = fake_llm({"PlanSteps": [BAD, GOOD]})
     store = PlanStore(pg)
     plan_id = await draft_plan("grid storage", llm, store)
     assert store.get(plan_id)["status"] == "draft"
-    assert llm.calls == ["PlanScript", "PlanScript"]
-    assert "line 1: import not allowed" in llm.prompts[1]
+    assert llm.calls == ["PlanSteps", "PlanSteps"]
+    assert "step x: unknown kind no_such_kind" in llm.prompts[1]
 
 
 def test_cli_rejected_twice(pg, fake_llm, monkeypatch):  # AC-12
-    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanScript": [BAD, BAD2]}))
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [BAD, BAD2]}))
     monkeypatch.setattr(plan_cli, "_context", lambda: "")
     result = CliRunner().invoke(plan_cli.plan_app, ["draft", "x"])
     assert result.exit_code == 1
-    assert "line 1: arithmetic not allowed" in result.stdout
+    assert "step x: unknown ref nope.run_id" in result.stdout
 
 
 def test_cli_draft_prints_plan(pg, fake_llm, monkeypatch, tmp_path):
@@ -37,7 +38,7 @@ def test_cli_draft_prints_plan(pg, fake_llm, monkeypatch, tmp_path):
     (tmp_path / "runs" / "_universes" / "u.csv").write_text("company_id,name\n")
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
     get_settings.cache_clear()
-    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanScript": [GOOD]}))
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [GOOD]}))
     monkeypatch.setattr(plan_cli, "_context", lambda: "")
     result = CliRunner().invoke(plan_cli.plan_app, ["draft", "grid storage"])
     assert result.exit_code == 0, result.stdout
@@ -54,10 +55,12 @@ def test_context_lists_only_ratified():
     assert "- tax_a: Grid storage" in ctx and "tax_b" not in ctx
 
 
-def test_stubs_list_every_step():
-    stubs = step_stubs()
-    assert "def extraction(*, universe_run_id: str, schema_id: str, companies: list[str] | None = None)" in stubs
-    assert stubs.count("def ") == 6
+def test_prompt_lists_every_step_with_its_input_schema():  # AC-10, AC-16 (agent-panel-code-mode)
+    schemas = step_schemas()
+    assert schemas.count("\n- ") == 5 and len(schemas.splitlines()) == 6
+    assert '"required":["universe_run_id","schema_id"]' in next(
+        line for line in schemas.splitlines() if line.startswith("- extraction:"))
+    assert '"steps"' in SYSTEM and '"ref"' in SYSTEM and "Python" not in SYSTEM
 
 
 @pytest.fixture(autouse=True)
@@ -66,8 +69,8 @@ def _no_real_llm(monkeypatch):
 
 
 async def test_dry_run_error_is_retried(pg, fake_llm):  # review: dry-run failures get the one retry
-    undefined = PlanScript(script='extraction(universe_run_id=nope.run_id, schema_id="s")\n')
-    llm = fake_llm({"PlanScript": [undefined, GOOD]})
+    undefined = planned(step("e", "extraction", universe_run_id=ref("nope"), schema_id="s"))
+    llm = fake_llm({"PlanSteps": [undefined, GOOD]})
     plan_id = await draft_plan("b", llm, PlanStore(pg))
-    assert "name nope is not defined" in llm.prompts[1]
+    assert "step e: unknown ref nope.run_id" in llm.prompts[1]
     assert PlanStore(pg).get(plan_id)["status"] == "draft"

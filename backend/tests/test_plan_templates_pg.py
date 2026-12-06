@@ -7,9 +7,16 @@ from fastapi.testclient import TestClient
 
 from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
-from arp.orchestration.plan_store import PlanStore, with_source
+from arp.orchestration.plan_spec import with_source
+from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, ref, step, universe
 
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="<S>")\ne = extraction(universe_run_id=u.run_id, schema_id="s")\n'
+
+def _script(source="<S>", schema="s"):
+    return plan(universe(source=source), step("e", "extraction", universe_run_id=ref("u"), schema_id=schema))
+
+
+SCRIPT = _script()
 
 
 @pytest.fixture
@@ -64,7 +71,7 @@ def test_done_plan_can_be_saved(client, store):
 
 def test_second_save_is_version_2_and_first_unchanged(client, store):  # AC-18
     first = _approved(store)
-    other = SCRIPT.replace('"s"', '"s2"')
+    other = _script(schema="s2")
     client.post(f"/api/plans/{first}/template", json={"name": "grid_ac18"})
     body = client.post(f"/api/plans/{_approved(store, other)}/template", json={"name": "grid_ac18"}).json()
     assert body["version"] == 2
@@ -86,7 +93,7 @@ def test_instantiate_makes_a_draft_with_the_new_source(client, store):  # AC-20,
     assert res.status_code == 200
     plan = res.json()
     assert (plan["status"], plan["template_name"], plan["template_version"]) == ("draft", "grid_ac20", 1)
-    assert plan["script"] == SCRIPT.replace('"<S>"', '"us_listed.csv"')
+    assert plan["script"] == _script("us_listed.csv")
     assert plan["dry_run"][0]["params"]["source"] == "us_listed.csv"
     run = client.post(f"/api/plans/{plan['id']}/run")
     assert (run.status_code, run.json()) == (409, {"detail": "plan is not approved"})
@@ -100,7 +107,7 @@ def test_instantiate_given_version(client, store):
 
 
 def test_template_without_universe_build(client, store):  # AC-22
-    script = 'x = xbrl_facts(universe_run_id="r")\n'
+    script = plan(step("x", "xbrl_facts", universe_run_id="r"))
     client.post(f"/api/plans/{_approved(store, script)}/template", json={"name": "nub"})
     res = client.post("/api/plan-templates/nub/instantiate", json={"source": "x.csv"})
     assert res.status_code == 422
@@ -120,22 +127,9 @@ def test_unknown_version(client, store):
     assert client.get("/api/plan-templates/one", params={"version": 2}).status_code == 404
 
 
-def test_source_not_a_literal(client, store):  # AC-22c
-    script = 'name = "s.csv"\nu = universe_build(taxonomy_id="t", source=name)\n'
-    client.post(f"/api/plans/{_approved(store, script)}/template", json={"name": "var"})
-    res = client.post("/api/plan-templates/var/instantiate", json={"source": "x.csv"})
-    assert (res.status_code, res.json()) == (422, {"detail": "template source is not a string literal"})
-
-
-def test_with_source_replaces_every_call_and_nothing_else():
-    script = ('a = universe_build(taxonomy_id="é", source="ü.csv")  # "ü.csv"\n'
-              "b = universe_build(source='b.csv',\n    taxonomy_id=\"t\")\n")
-    assert with_source(script, 'n"ew.csv') == (
-        'a = universe_build(taxonomy_id="é", source="n\\"ew.csv")  # "ü.csv"\n'
-        'b = universe_build(source="n\\"ew.csv",\n    taxonomy_id="t")\n')
-
-
-def test_with_source_counts_a_lone_carriage_return_as_a_line_break():  # security review finding on PR #627
-    script = ('a = 1\rb = 2\nu = universe_build(taxonomy_id="t", source="old.csv")\n'
-              'e = extraction(schema_id="sch_one", universe_run_id=u.run_id)\n')
-    assert with_source(script, "new.csv") == script.replace('"old.csv"', '"new.csv"')
+def test_with_source_replaces_every_universe_build_and_nothing_else():
+    script = plan(universe(taxonomy_id="é", source="ü.csv"), universe("b", source="b.csv"),
+                  step("e", "extraction", universe_run_id=ref("u"), schema_id="source"))
+    assert with_source(script, 'n"ew.csv') == plan(
+        universe(taxonomy_id="é", source='n"ew.csv'), universe("b", source='n"ew.csv'),
+        step("e", "extraction", universe_run_id=ref("u"), schema_id="source"))

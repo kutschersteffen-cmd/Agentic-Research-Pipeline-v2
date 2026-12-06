@@ -1,6 +1,8 @@
 """Focus around "Turn into a plan…" (spec agent-panel-code-mode, slice 12; UI review on PR #665), against the running
 app with the exploration and plan routes answered by the test."""
 
+import json
+
 import pytest
 
 from tests.e2e.test_ui_polish_1 import URL, _open, page  # noqa: F401  (page is a fixture)
@@ -17,10 +19,11 @@ EXPLORATION = {
     "model": "stand-in", "cost_usd": 0.0, "created_at": "2026-11-22T10:00:00Z", "accepted_by": "alice",
     "accepted_at": "2026-11-22T10:01:00Z", "label": "accepted",
 }
-SCRIPT = "\n".join(f'u{i} = universe_build(taxonomy_id="t", source="s{i}.csv")' for i in range(30)) + "\n"
+SCRIPT = json.dumps({"steps": [{"id": f"u{i}", "kind": "universe_build", "args": {"taxonomy_id": "t", "source": f"s{i}.csv"}}
+                               for i in range(30)]}, indent=2)
 PLAN = {
     "id": "plan_e2e_turn", "brief": "Fetch the missing reports", "script": SCRIPT,
-    "dry_run": [{"seq": i + 1, "kind": "universe_build", "params": {"source": f"s{i}.csv", "taxonomy_id": "t"}, "depends_on": None}
+    "dry_run": [{"seq": i + 1, "id": f"u{i}", "kind": "universe_build", "params": {"source": f"s{i}.csv", "taxonomy_id": "t"}, "depends_on": None}
                 for i in range(30)],
     "status": "draft", "approved_by": None, "approved_at": None, "error": None, "version": 1, "previous_scripts": [],
     "created_at": "2026-11-22T10:02:00Z", "source_ask_id": None, "source_ask": None, "source_exploration_id": E,

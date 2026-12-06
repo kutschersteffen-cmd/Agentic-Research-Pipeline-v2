@@ -2,7 +2,7 @@
 
 Each step is a `Step`: `start` creates the run under the call's launch key (or finds the run that key already
 created), `finish` executes it, or attaches to it, in the executor's worker thread, driving its async run with
-`asyncio.run`. Results are what the script sees: {"id", "run_id", "companies": [{id, name, exposure, included}], "gate"}.
+`asyncio.run`. Results are what later steps read: {"id", "run_id", "companies": [{id, name, exposure, included}], "gate"}.
 """
 from __future__ import annotations
 

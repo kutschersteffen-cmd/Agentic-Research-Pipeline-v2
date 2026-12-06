@@ -25,9 +25,10 @@ GROUPED_G = "flowchart LR\n  a[Find flat]:::Housing --> b[Give notice]:::Berlin\
 def _plan(status="done"):
     """Done plan D: one stored call whose result holds the sector weights."""
     from arp.orchestration.plan_store import PlanStore
+    from tests.plan_fixtures import plan, universe
 
     plans = PlanStore(DSN)
-    pid = plans.create("Board e2e", 'u = universe_build(taxonomy_id="t", source="u.csv")\n')
+    pid = plans.create("Board e2e", plan(universe()))
     plans.set_status(pid, status)
     plans.record_call(pid, seq=1, kind="index_construct", params={}, status="done")
     plans.update_call(pid, 1, result=WEIGHTS)

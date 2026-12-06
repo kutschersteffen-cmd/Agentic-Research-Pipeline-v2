@@ -21,10 +21,10 @@ from arp.api.routers import agent, plans
 from arp.config import Settings
 from arp.db.engine import get_engine
 from arp.db.models import AppDocument
-from arp.orchestration.plan_planner import PlanScript
 from arp.orchestration.plan_store import PlanStore
 from arp.platform.agent import catalog as cat
 from arp.platform.semantic import query_engine as qe
+from tests.plan_fixtures import planned, ref, step, universe
 from tests.test_agent_explorations_pg import sandbox_service, standins  # noqa: F401  (fixtures)
 
 FACTS = {"field_ids": ["scope1_emissions"]}
@@ -35,11 +35,11 @@ def routing(route="read", capability=None, args=None, standalone="s") -> TurnRou
 
 
 class ScriptedRouter:
-    """Answers TurnRouting from a queue and PlanScript from `plans`; keeps every routing call's system and prompt."""
+    """Answers TurnRouting from a queue and PlanSteps from `plans`; keeps every routing call's system and prompt."""
 
     def __init__(self) -> None:
         self.routings: list[TurnRouting] = []
-        self.plans: list[PlanScript] = []
+        self.plans: list = []
         self.calls: list[tuple[str, str]] = []
 
     async def complete_structured(self, *, system, prompt, output_model, **_kw):
@@ -170,9 +170,9 @@ def test_documents_needs_a_company_and_an_unknown_one_fails_with_the_desks_detai
     assert (turn["status"], turn["error"], turn["desk_turn_id"]) == ("failed", "Unknown company: NoSuchCo", None)
 
 
-def test_a_plan_route_stores_a_draft_and_a_rejected_script_fails(client, llm, pg):
+def test_a_plan_route_stores_a_draft_and_a_rejected_plan_fails(client, llm, pg):
     llm.routings = [routing("plan"), routing("plan")]
-    llm.plans = [PlanScript(script='u = universe_build(taxonomy_id="t", source="u.csv")\n')] + [PlanScript(script="x = (")] * 3
+    llm.plans = [planned(universe())] + [planned(step("x", "no_such_kind"))] * 3
     ok = ask(client).json()
     assert ok["status"] == "draft" and PlanStore(pg).get(ok["plan_id"])["status"] == "draft"
     bad = ask(client).json()
@@ -259,7 +259,7 @@ def test_a_viewer_is_refused_before_any_routing(pg, llm):
 
 # --- Skills (spec agent-skills) ----------------------------------------------------------------------------------------
 
-DISCOVERY = PlanScript(script='u = universe_build(taxonomy_id="t", source="u.csv")\nd = document_discovery(universe_run_id=u.run_id)\n')
+DISCOVERY = planned(universe(), step("d", "document_discovery", universe_run_id=ref("u")))
 
 
 def test_the_skills_endpoint_lists_them_sorted_for_any_role(client):  # AC-1..3
@@ -314,7 +314,7 @@ def test_documents_under_a_skill_keeps_its_own_checks(client, llm):  # AC-12a
 
 def test_a_plan_step_outside_the_skill_is_rejected_twice_and_fails(client, llm):  # AC-10
     llm.routings = [routing("plan")]
-    llm.plans = [PlanScript(script='r = report_render(source_ids=["x"])\n')] * 2
+    llm.plans = [planned(step("r", "report_render", source_ids=["x"]))] * 2
     turn = ask(client, skill="disclosure-pipeline").json()
     assert (turn["status"], turn["plan_id"]) == ("failed", None)
     assert "step report_render is not allowed by skill disclosure-pipeline" in turn["error"]

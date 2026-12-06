@@ -16,13 +16,14 @@ from arp.api.routers import agent, plans
 from arp.config import get_settings
 from arp.db.agent_models import AgentExploration
 from arp.db.postgres import get_engine
-from arp.orchestration.plan_planner import PlanRejected, PlanScript
-from arp.orchestration.plan_store import PlanStore, _checked_dry_run
+from arp.orchestration import plan_spec
+from arp.orchestration.plan_planner import PlanRejected
+from arp.orchestration.plan_store import PlanStore
 from arp.orchestration.plan_worker import scan
+from tests.plan_fixtures import plan, planned, step, universe
 from tests.test_plan_worker_pg import P3, P3Stubs
 
 ZERO = "00000000-0000-0000-0000-000000000000"
-SCRIPT = 'u = universe_build(taxonomy_id="t", source="u.csv")\n'
 TAIL = "\n(result truncated at 20000 bytes)"
 
 
@@ -37,10 +38,10 @@ def _exploration(pg, question="q", result=None, status="done", accepted=True) ->
 
 @pytest.fixture
 def env(pg, fake_llm, monkeypatch):
-    """The agent and plans routers with a planner that writes `SCRIPT` and no saved-universe check."""
+    """The agent and plans routers with a planner that writes one universe step and no saved-universe check."""
     monkeypatch.setattr(plans, "_context", lambda: "CTX")
     monkeypatch.setattr(plans, "_check_sources", lambda steps: [])
-    llm = fake_llm({"PlanScript": [PlanScript(script=SCRIPT)]})
+    llm = fake_llm({"PlanSteps": [planned(universe())]})
     monkeypatch.setattr("arp.api.deps.get_llm_client", lambda: llm)
     app = FastAPI()
     app.include_router(agent.router)
@@ -160,16 +161,16 @@ def test_plan_context_shape():
 
 
 def test_rejected_twice_is_422_and_stores_nothing(env, fake_llm, monkeypatch):  # AC-63d
-    bad = PlanScript(script="x = exploration\n")
-    llm = fake_llm({"PlanScript": [bad, bad]})
+    bad = planned(step("x", "exploration"))
+    llm = fake_llm({"PlanSteps": [bad, bad]})
     monkeypatch.setattr("arp.api.deps.get_llm_client", lambda: llm)
     e = _exploration(env["pg"])
     r = env["client"].post(f"/api/agent/explorations/{e}/plan", json={"brief": "x"})
     assert r.status_code == 422
     with pytest.raises(ValueError) as checker:
-        _checked_dry_run("x = exploration\n")
+        plan_spec.dry_run(plan(step("x", "exploration")))
     assert r.json() == {"detail": str(checker.value)}
-    assert llm.calls == ["PlanScript", "PlanScript"]
+    assert llm.calls == ["PlanSteps", "PlanSteps"]
     assert [p for p in PlanStore(env["pg"]).list() if p["source_exploration_id"] == e] == []
 
 

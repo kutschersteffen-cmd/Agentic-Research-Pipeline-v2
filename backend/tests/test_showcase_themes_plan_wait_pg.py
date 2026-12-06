@@ -13,12 +13,12 @@ from arp.api.routers import plans
 from arp.config import get_settings
 from arp.orchestration import plan_worker
 from arp.orchestration.plan_store import PlanStore
+from tests.plan_fixtures import plan, ref, universe
+from tests.plan_fixtures import step as plan_step
 
-GATED = """u = universe_build(taxonomy_id="t", source="u.csv")
-e = extraction(universe_run_id=u.run_id, schema_id="s")
-d = report_render(source_ids=[e.run_id])
-"""
-PLAIN = 'u = universe_build(taxonomy_id="t", source="u.csv")\n'
+GATED = plan(universe(), plan_step("e", "extraction", universe_run_id=ref("u"), schema_id="s"),
+             plan_step("d", "report_render", source_ids=[ref("e")]))
+PLAIN = plan(universe())
 
 
 class World:

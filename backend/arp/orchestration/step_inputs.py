@@ -1,4 +1,4 @@
-"""Typed inputs of the six plan steps a plan script may call (spec agent-panel-code-mode)."""
+"""Typed inputs of the six plan steps a plan may use (spec agent-panel-code-mode)."""
 from __future__ import annotations
 
 from typing import Literal

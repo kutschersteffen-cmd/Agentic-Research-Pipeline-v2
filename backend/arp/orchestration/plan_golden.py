@@ -1,11 +1,11 @@
-"""Planner golden set: does the real model turn known briefs into scripts that pass and take the expected steps?"""
+"""Planner golden set: does the real model turn known briefs into plans that pass and take the expected steps?"""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from arp.orchestration import plan_spec
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
-from arp.orchestration.plan_store import _checked_dry_run
 from arp.platform.llm.base import LLMClient
 
 # The ids the planner may name in golden runs; fixed so a case does not depend on the local library.
@@ -27,7 +27,7 @@ class _MemoryStore:
     def create(self, brief: str, script: str, check=None, planner_cost_usd: float = 0.0, source_ask_id: str | None = None,
                source_exploration_id: str | None = None) -> str:
         plan_id = f"golden_{len(self.dry_runs) + 1}"
-        self.dry_runs[plan_id] = _checked_dry_run(script, check=check)
+        self.dry_runs[plan_id] = plan_spec.dry_run(script, check)
         return plan_id
 
 

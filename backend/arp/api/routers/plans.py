@@ -1,5 +1,5 @@
-"""Research Orchestrator API: draft, edit, approve, run and cancel plan scripts; save them as templates and
-instantiate those on another universe."""
+"""Research Orchestrator API: draft, edit, approve, run and cancel plans (JSON steps, see plan_spec); save them as
+templates and instantiate those on another universe."""
 from __future__ import annotations
 
 import asyncio
@@ -10,8 +10,10 @@ from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
 from arp.config import get_settings
+from arp.orchestration import plan_spec
 from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan
 from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
+from arp.orchestration.plan_spec import RetiredPlanFormat
 from arp.orchestration.plan_store import PlanNotFound, PlanNotReplannable, PlanNotTemplatable, PlanStore, TemplateNotFound
 from arp.orchestration.plan_worker import plan_store
 
@@ -45,6 +47,14 @@ def _get(store: PlanStore, plan_id: str) -> dict:
         raise HTTPException(404, f"Unknown plan: {plan_id}") from exc
 
 
+def _current(store: PlanStore, plan_id: str) -> dict:
+    """The plan; HTTP 409 when it is in the retired script format (checked before any status)."""
+    plan = _get(store, plan_id)
+    if not plan_spec.is_plan(plan["script"]):
+        raise HTTPException(409, plan_spec.RETIRED)
+    return plan
+
+
 def _context() -> str:
     from arp.orchestration.plan_planner import planner_context
     from arp.storage.taxonomy_store import TaxonomyStore
@@ -58,7 +68,7 @@ def _context() -> str:
 
 
 def _check_sources(steps: list[dict]) -> list[str]:
-    """A plan's script may only name a saved universe."""
+    """A plan may only name a saved universe."""
     from arp.universe import universe_source_errors
 
     return universe_source_errors(get_settings().runs_dir, steps)
@@ -91,7 +101,7 @@ def get_plan(plan_id: str, store: PlanStore = Depends(plan_store)) -> dict:
 
 @router.put("/{plan_id}")
 def edit_plan(plan_id: str, req: ScriptRequest, store: PlanStore = Depends(plan_store)) -> dict:
-    """A new script or budget returns the plan to draft for a new approval. A budget alone keeps every stored call."""
+    """New steps or a budget return the plan to draft for a new approval. A budget alone keeps every stored call."""
     if _get(store, plan_id)["status"] in {"running", "awaiting_review"}:
         raise HTTPException(409, "plan is already running")
     if req.script is None and "budget_usd" not in req.model_fields_set:
@@ -111,7 +121,7 @@ def edit_plan(plan_id: str, req: ScriptRequest, store: PlanStore = Depends(plan_
 @router.post("/{plan_id}/approve")
 def approve_plan(plan_id: str, store: PlanStore = Depends(plan_store),
                  principal: Principal = Depends(current_user)) -> dict:
-    if _get(store, plan_id)["status"] != "draft":
+    if _current(store, plan_id)["status"] != "draft":
         raise HTTPException(409, "only a draft plan can be approved")
     store.approve(plan_id, principal.user_id)
     return _get(store, plan_id)
@@ -120,10 +130,10 @@ def approve_plan(plan_id: str, store: PlanStore = Depends(plan_store),
 @router.post("/{plan_id}/replan")
 async def replan(plan_id: str, store: PlanStore = Depends(plan_store),
                  principal: Principal = Depends(current_user)) -> dict:
-    """The planner writes a script for the failed plan's remaining work; it comes back as a draft to approve."""
+    """The planner writes the steps for the failed plan's remaining work; it comes back as a draft to approve."""
     from arp.api.deps import get_llm_client
 
-    if _get(store, plan_id)["status"] != "failed":
+    if _current(store, plan_id)["status"] != "failed":
         raise HTTPException(409, "only a failed plan can be re-planned")
     try:
         await replan_plan(plan_id, get_llm_client(), store, await asyncio.to_thread(_context),
@@ -138,7 +148,7 @@ async def replan(plan_id: str, store: PlanStore = Depends(plan_store),
 @router.post("/{plan_id}/run", status_code=202)
 async def start_plan(plan_id: str, store: PlanStore = Depends(plan_store)) -> dict:
     """Claims the plan; the plan worker runs it on its next scan."""
-    _get(store, plan_id)
+    _current(store, plan_id)
     try:
         await asyncio.to_thread(claim_plan, store, plan_id, take_over=False)  # the worker takes over orphans
     except PlanNotRunnable as exc:
@@ -159,7 +169,7 @@ def cancel(plan_id: str, store: PlanStore = Depends(plan_store)) -> dict:
 @router.post("/{plan_id}/template")
 def save_template(plan_id: str, req: TemplateRequest, store: PlanStore = Depends(plan_store),
                   principal: Principal = Depends(current_user)) -> dict:
-    _get(store, plan_id)
+    _current(store, plan_id)
     try:
         return store.save_template(plan_id, req.name, principal.user_id)
     except PlanNotTemplatable as exc:
@@ -176,11 +186,13 @@ def get_template(name: str, version: int | None = None, store: PlanStore = Depen
 
 @templates_router.post("/{name}/instantiate")
 def instantiate_template(name: str, req: InstantiateRequest, store: PlanStore = Depends(plan_store)) -> dict:
-    """A draft plan from the template, with `source` in every `universe_build` call; it runs only after approval."""
+    """A draft plan from the template, with `source` in every `universe_build` step; it runs only after approval."""
     try:
         plan_id = store.instantiate(name, req.source, req.version, check=_check_sources)
     except TemplateNotFound as exc:
         raise HTTPException(404, "template not found") from exc
+    except RetiredPlanFormat as exc:
+        raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return _get(store, plan_id)
