@@ -182,6 +182,20 @@ def test_pinned_schema_starts_after_a_newer_draft(client, fid, calls, settings):
     assert request.schema_ref.model_dump() == {"schema_id": schema.schema_id, "version": schema.version}
 
 
+def test_the_rule_book_mirror_starts_by_reference_even_unpinned(client, fid, calls, settings):  # schema-workbench AC-47
+    from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
+    from arp.presets.registry import PRESETS
+
+    reg = SchemaRegistry(settings.postgres_dsn)
+    mirror = DataPointSchema(schema_id=RULEBOOK_SCHEMA_ID, name="Transition rule book", fields=[PRESETS["sch_green_lowcarbon"]().fields[0]])
+    saved = reg.release(reg.save(mirror).schema_id, 1, "system:builtin")
+    _choose(client, fid, saved)
+    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
+    request = calls[0][1]
+    assert request.datapoint_schema is None and request.trial is False
+    assert request.schema_ref.model_dump() == {"schema_id": RULEBOOK_SCHEMA_ID, "version": 1}
+
+
 def test_a_skip_for_a_company_not_listed_is_ignored(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=True))
     client.patch(f"/api/argus/flows/{fid}", json={"repeat": {"msft": "skip"}})  # stale: msft is not in the warning

@@ -23,6 +23,7 @@ from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.session import transaction
+from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
@@ -44,6 +45,13 @@ from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
+
+RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
+
+
+def _refuse_rulebook_body(schema: DataPointSchema | None) -> None:
+    if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
+        raise HTTPException(409, RULEBOOK_READ_ONLY)
 
 
 class DraftSchemaRequest(BaseModel):
@@ -80,6 +88,7 @@ def register_schema(
     principal: Principal = Depends(require_role("analyst")),
     base_version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DataPointSchema:
+    _refuse_rulebook_body(schema)
     try:
         return registry.save(schema, base_version=base_version)
     except SchemaVersionConflict as exc:
@@ -182,6 +191,7 @@ async def start_extraction_run(
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
     schema = req.datapoint_schema
+    _refuse_rulebook_body(schema)
     if req.schema_ref is not None:
         if schema is not None:
             raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
