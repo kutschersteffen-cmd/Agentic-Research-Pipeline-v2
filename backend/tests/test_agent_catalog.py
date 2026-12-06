@@ -20,7 +20,8 @@ from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import Dossier, DossierStore
 
 SANDBOX = ["aggregate_holdings", "describe_ontology", "query_facts", "query_operations", "query_stewardship",
-           "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "traverse_relations"]
+           "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "search_sections",
+           "traverse_relations"]
 PLAN = ["document_discovery", "extraction", "identity_resolution", "report_render", "universe_build", "xbrl_facts"]
 ROUTER = ["query_transition_plan"]
 
@@ -29,12 +30,12 @@ def _python(code: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
 
 
-def test_the_route_lists_17_capabilities_sandbox_then_plan_then_router_lane():  # AC-1, AC-2, AC-3; agent-turn-router AC-1
+def test_the_route_lists_18_capabilities_sandbox_then_plan_then_router_lane():  # AC-1, AC-2, AC-3; agent-turn-router AC-1
     body = TestClient(app).get("/api/capabilities").json()
     assert [c["id"] for c in body] == SANDBOX + PLAN + ROUTER
-    assert {(c["lane"], c["effect"], c["domain"]) for c in body[:10]} == {("sandbox", "read", "platform")}
-    assert {(c["lane"], c["effect"], c["domain"]) for c in body[10:16]} == {("plan", "run", "platform")}
-    assert (body[16]["lane"], body[16]["effect"], body[16]["domain"]) == ("router", "read", "transition")
+    assert {(c["lane"], c["effect"], c["domain"]) for c in body[:11]} == {("sandbox", "read", "platform")}
+    assert {(c["lane"], c["effect"], c["domain"]) for c in body[11:17]} == {("plan", "run", "platform")}
+    assert (body[17]["lane"], body[17]["effect"], body[17]["domain"]) == ("router", "read", "transition")
 
 
 def test_the_old_catalog_module_is_gone():  # AC-4
@@ -42,10 +43,10 @@ def test_the_old_catalog_module_is_gone():  # AC-4
     assert result.returncode != 0 and "ModuleNotFoundError" in result.stderr
 
 
-def test_wire_registers_the_17_once():  # AC-5
+def test_wire_registers_the_18_once():  # AC-5
     result = _python("from arp.runtime.container import wire; from arp.platform.agent import catalog\n"
                      "wire(); wire(); print(len(catalog.catalog()))")
-    assert result.stdout.strip() == "17", result.stderr
+    assert result.stdout.strip() == "18", result.stderr
 
 
 def test_the_catalog_is_empty_before_wire():  # AC-12c
@@ -58,7 +59,7 @@ def test_registering_a_known_id_raises_naming_it():  # AC-6
     facts = next(c for c in cat.catalog() if c.id == "query_facts")
     with pytest.raises(ValueError, match="query_facts"):
         cat.register(replace(facts))
-    assert len(cat.catalog()) == 17
+    assert len(cat.catalog()) == 18
 
 
 def test_the_openapi_schema_has_domain_and_the_propose_effect():  # AC-7

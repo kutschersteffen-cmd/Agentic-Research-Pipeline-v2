@@ -2,14 +2,16 @@
 
 `RdLabThemeSource` reads Theme Dossiers, Emerging Theme candidates, ratified taxonomies, approved research notes and
 the 3-layer exposure of the newest completed theme run. `RdLabRelationSource` traverses the company relations
-(`SUPPLIES_TO`) and the optional EXIOBASE value chain (`FLOWS_TO`). Store keys are bridged to canonical company
-UUIDs through `company_identifiers`; keys that do not bridge are listed in `provenance.unmapped_keys`."""
+(`SUPPLIES_TO`, `PPA_SUPPLIES_TO`, `PARENT_OF`) and the optional EXIOBASE value chain (`FLOWS_TO`). Store keys are
+bridged to canonical company UUIDs through `company_identifiers`; keys that do not bridge are listed in
+`provenance.unmapped_keys`."""
 
 from __future__ import annotations
 
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Literal
 
@@ -20,6 +22,7 @@ from arp.company_graph import edges_at
 from arp.config import Settings, get_settings
 from arp.db import models as m
 from arp.db.companies import company_for, company_for_ref, lookup
+from arp.db.company_data import relations_at
 from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
@@ -98,9 +101,11 @@ def _key_company(s: Session, key: str) -> uuid.UUID | None:
 
 
 class RdLabRelationSource:
-    """`SUPPLIES_TO` from `company_relations` and `FLOWS_TO` from EXIOBASE (`ARP_VALUE_CHAIN_DIR`), both optional."""
+    """`SUPPLIES_TO`, `PPA_SUPPLIES_TO` and `PARENT_OF` from `company_relations`, `FLOWS_TO` from EXIOBASE
+    (`ARP_VALUE_CHAIN_DIR`), all optional."""
 
-    traversable = frozenset({RelationKind.SUPPLIES_TO, RelationKind.FLOWS_TO})
+    traversable = frozenset({RelationKind.SUPPLIES_TO, RelationKind.PPA_SUPPLIES_TO, RelationKind.PARENT_OF,
+                             RelationKind.FLOWS_TO})
 
     def __init__(self, settings: Callable[[], Settings] = get_settings) -> None:
         self._settings = settings
@@ -112,8 +117,8 @@ class RdLabRelationSource:
         companies: set[uuid.UUID] = set()
         results: dict[str, RelationResult] = {}
         for rel in dict.fromkeys(req.relations):
-            if rel == RelationKind.SUPPLIES_TO:
-                results[rel.value] = self._supplies_to(req, settings, as_of, prov, companies)
+            if rel in _COMPANY_RELATIONS:
+                results[rel.value] = self._company_relation(rel, req, settings, as_of, prov, companies)
             else:
                 results[rel.value] = self._flows_to(req, settings, prov)
         if companies:
@@ -123,13 +128,13 @@ class RdLabRelationSource:
             prov.unmapped_keys = sorted(set(prov.unmapped_keys))
         return TraverseRelationsResponse(relations=results, provenance=prov)
 
-    def _supplies_to(self, req: TraverseRelationsRequest, settings: Settings, as_of: date, prov: ProvenanceEnvelope,
-                     companies: set[uuid.UUID]) -> RelationResult:
+    def _company_relation(self, rel: RelationKind, req: TraverseRelationsRequest, settings: Settings, as_of: date,
+                          prov: ProvenanceEnvelope, companies: set[uuid.UUID]) -> RelationResult:
         if req.start_kind != EntityKind.COMPANY:
-            prov.warnings.append(f"SUPPLIES_TO starts at {EntityKind.COMPANY}, not {req.start_kind}")
+            prov.warnings.append(f"{rel} starts at {EntityKind.COMPANY}, not {req.start_kind}")
             return RelationResult(available=True)
         with transaction(settings.postgres_dsn) as s:
-            edges, _names = edges_at(s, as_of)
+            edges = _supply_edges(s, as_of) if rel == RelationKind.SUPPLIES_TO else _relation_edges(s, as_of, rel)
             start_keys: set[str] = set()
             for raw in req.start_ids:
                 if (cid := resolve_company_id(s, raw)) is None:
@@ -139,16 +144,16 @@ class RdLabRelationSource:
                     companies.add(cid)
                     start_keys.add(str(cid))
             hops = _walk(start_keys, edges, req.depth)
-            canonical = {k: _key_company(s, k) for hop in hops for k in (hop[1].supplier_key, hop[1].customer_key)}
+            canonical = {k: _key_company(s, k) for hop in hops for k in (hop[1].source_key, hop[1].target_key)}
         prov.unmapped_keys += [k for k, cid in canonical.items() if cid is None]
         companies.update(cid for cid in canonical.values() if cid is not None)
         if len(hops) > MAX_EDGES_PER_RELATION:
-            prov.warnings.append(f"edge_cap_reached:{RelationKind.SUPPLIES_TO}")
+            prov.warnings.append(f"edge_cap_reached:{rel}")
         edges_out = [
             RelationEdge(
-                hop=hop, source_kind=EntityKind.COMPANY, source=_str(canonical[e.supplier_key]), source_key=e.supplier_key,
-                target_kind=EntityKind.COMPANY, target=_str(canonical[e.customer_key]), target_key=e.customer_key,
-                attributes={"revenue_share": e.revenue_share},
+                hop=hop, source_kind=EntityKind.COMPANY, source=_str(canonical[e.source_key]), source_key=e.source_key,
+                target_kind=EntityKind.COMPANY, target=_str(canonical[e.target_key]), target_key=e.target_key,
+                attributes=e.attributes,
             )
             for hop, e in hops[:MAX_EDGES_PER_RELATION]
         ]
@@ -193,25 +198,47 @@ class RdLabRelationSource:
         return RelationResult(available=True, edges=edges[:MAX_EDGES_PER_RELATION])
 
 
+@dataclass(frozen=True)
+class _Edge:
+    """One source -> target company edge (supplier -> customer, parent -> child, seller -> offtaker)."""
+
+    source_key: str
+    target_key: str
+    attributes: dict
+
+
+_COMPANY_RELATIONS = {RelationKind.SUPPLIES_TO: "supplier_of", RelationKind.PPA_SUPPLIES_TO: "ppa_supplier_of",
+                      RelationKind.PARENT_OF: "parent_of"}
+
+
+def _supply_edges(s: Session, as_of: date) -> list[_Edge]:
+    return [_Edge(e.supplier_key, e.customer_key, {"revenue_share": e.revenue_share}) for e in edges_at(s, as_of)[0]]
+
+
+def _relation_edges(s: Session, as_of: date, rel: RelationKind) -> list[_Edge]:
+    return [_Edge(str(r.subject_id), str(r.object_id), {"share_pct": None if r.share_pct is None else float(r.share_pct)})
+            for r in relations_at(s, as_of, kind=_COMPANY_RELATIONS[rel])]
+
+
 def _str(value: uuid.UUID | None) -> str | None:
     return str(value) if value is not None else None
 
 
-def _walk(start_keys: set[str], edges: list, depth: int) -> list[tuple[int, object]]:
-    """(hop, edge) for every supplier -> customer edge reached from `start_keys` in at most `depth` hops."""
+def _walk(start_keys: set[str], edges: list[_Edge], depth: int) -> list[tuple[int, _Edge]]:
+    """(hop, edge) for every source -> target edge reached from `start_keys` in at most `depth` hops."""
     out: dict[str, list] = defaultdict(list)
     for e in edges:
-        out[e.supplier_key].append(e)
-    found: list[tuple[int, object]] = []
+        out[e.source_key].append(e)
+    found: list[tuple[int, _Edge]] = []
     seen, frontier = set(start_keys), sorted(start_keys)
     for hop in range(1, depth + 1):
         nxt: list[str] = []
         for key in frontier:
-            for e in sorted(out.get(key, ()), key=lambda e: e.customer_key):
+            for e in sorted(out.get(key, ()), key=lambda e: e.target_key):
                 found.append((hop, e))
-                if e.customer_key not in seen:
-                    seen.add(e.customer_key)
-                    nxt.append(e.customer_key)
+                if e.target_key not in seen:
+                    seen.add(e.target_key)
+                    nxt.append(e.target_key)
         frontier = nxt
     return found
 

@@ -57,7 +57,7 @@ def test_ontology_route_lists_kinds_relations_and_tiers(client, tmp_path):  # AC
     assert resp.status_code == 200
     body = resp.json()
     assert len(body["entity_kinds"]) == 22 and "Sector" in {e["kind"] for e in body["entity_kinds"]}
-    assert len(body["relation_kinds"]) == 39  # 14 original + 25 theme graph pairs
+    assert len(body["relation_kinds"]) == 41  # 16 original + 25 theme graph pairs
     assert body["trust_tiers"] == TIERS
     rel = {r["kind"]: r for r in body["relation_kinds"] if r["store"] != "theme_graph_edges"}
     assert rel["SUPPLIES_TO"]["available"] is True
@@ -118,7 +118,7 @@ def test_skeleton_lists_v1_pairs_only(client):  # AC-4
 
 def test_existing_relations_keep_their_entries(client):  # AC-5, AC-47
     old = {r["kind"]: r for r in _ontology(client)["ontology"]["relation_kinds"] if r["store"] != "theme_graph_edges"}
-    assert len(old) == 14 and all(r["family"] is None for r in old.values())
+    assert len(old) == 16 and all(r["family"] is None for r in old.values())
     assert old["SUPPLIES_TO"]["optional"] is True
     assert old["HELD_IN"]["attributes"] == ["as_of_date", "weight", "market_value_eur"]
     assert old["EXPOSED_TO_THEME"]["store"] == "derived: theme run include verdicts + theme_graph_edges"

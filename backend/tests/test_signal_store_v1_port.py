@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -167,7 +168,7 @@ def test_post_run_without_fetch_calls_no_source(pg, store, monkeypatch, tmp_path
     source = _Source([item("x", "X", "x")])
     tasks = []
     monkeypatch.setattr(router, "default_sources", lambda settings: [source])
-    monkeypatch.setattr(router, "keep_task", tasks.append)
+    monkeypatch.setattr(router, "get_job_launcher", lambda: SimpleNamespace(launch=lambda _id, job, **_: tasks.append(job())))
     app.dependency_overrides.update({get_signal_store: lambda: store, get_llm_client: lambda: None, get_xbrl_source: lambda: None})
     try:
         r = TestClient(app).post("/api/emerging-themes/runs", json={"companies": [{"company_id": "a", "name": "A"}], "fetch": False})

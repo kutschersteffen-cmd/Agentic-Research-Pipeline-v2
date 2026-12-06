@@ -1,4 +1,4 @@
-"""The 17 capabilities registered by `wire()`: 10 sandbox-lane semantic reads, 6 plan-lane steps and 1 router-lane read.
+"""The 18 capabilities registered by `wire()`: 11 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -23,6 +23,7 @@ from arp.orchestration.step_inputs import (
 from arp.platform.agent.catalog import Capability
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
+from arp.retrieval.section_search import SearchSectionsRequest, search_sections
 
 
 def _run(id: str, summary: str, model: type[BaseModel]) -> Capability:
@@ -65,11 +66,14 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.QueryFactsRequest, "QueryFactsResponse", qe.query_facts),
     _read("aggregate_holdings", "A metric over portfolio holdings under its aggregation policy, with coverage.",
           qe.AggregateHoldingsRequest, "AggregateHoldingsResponse", qe.aggregate_holdings),
-    _read("traverse_relations", "Typed multi-hop relations (SUPPLIES_TO, FLOWS_TO) from companies or sectors.",
+    _read("traverse_relations",
+          "Typed multi-hop relations (SUPPLIES_TO, PPA_SUPPLIES_TO, PARENT_OF, FLOWS_TO) from companies or sectors.",
           qe.TraverseRelationsRequest, "TraverseRelationsResponse",
           lambda req, _who: qe.traverse_relations(req, registry.get("RelationSource"))),
     _read("query_themes", "R&D Lab dossiers, taxonomies, approved notes and 3-layer company exposures.",
           qe.QueryThemesRequest, "QueryThemesResponse", lambda req, _who: qe.query_themes(req, registry.get("ThemeSource"))),
+    _read("search_sections", "Full-text search over the stored filing chunks, with heading, page and document type.",
+          SearchSectionsRequest, "SearchSectionsResponse", lambda req, _who: search_sections(req)),
     _read("query_theme_graph", "The approved theme knowledge graph of a taxonomy version, with each node's distance to the theme.",
           qe.QueryThemeGraphRequest, "QueryThemeGraphResponse",
           lambda req, _who: registry.get("ThemeSource").query_theme_graph(req)),

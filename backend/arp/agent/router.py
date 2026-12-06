@@ -11,7 +11,9 @@ from pydantic import BaseModel, ValidationError
 
 from arp.agent.skills import ROUTE_ORDER, Skill
 from arp.core.auth import Principal
+from arp.db.companies import company_for
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import transaction
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
 from arp.platform.semantic.query_engine import (
@@ -20,6 +22,7 @@ from arp.platform.semantic.query_engine import (
     UnknownEntityError,
     UnknownMetricError,
     UnresolvedEntityReference,
+    check_company_ids,
 )
 
 HISTORY_TURNS = 5
@@ -84,6 +87,19 @@ def failed(error: str) -> dict:
     return {"status": "failed", "error": error}
 
 
+def read_company_id(value: str) -> str:
+    """The company id a read gets for the page's company (spec agent-turn-router D7): a UUID or typed id as it is, an
+    Argus universe id as its company's UUID, anything else as it is (the capability then refuses it)."""
+    try:
+        check_company_ids([value])
+        return value
+    except UnresolvedEntityReference:
+        pass
+    with transaction() as session:
+        found = company_for(session, universe_id=value.strip())
+    return str(found) if found else value
+
+
 def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Principal) -> dict:
     """Runs the routed read as the caller: `{status, result, error}`. The turn's company, taxonomy and trust floor
     fill the arguments the model left out."""
@@ -92,10 +108,10 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         return failed(f"{routing.capability} is not a read capability")
     args = dict(routing.args or {})
     fields = cap.input_model.model_fields
-    company_ids = [context["company_id"]] if context.get("company_id") else None
-    for name, value in (("company_ids", company_ids), ("taxonomy_id", context.get("taxonomy_id"))):
-        if value and name in fields and args.get(name) is None:
-            args[name] = value
+    if context.get("company_id") and "company_ids" in fields and args.get("company_ids") is None:
+        args["company_ids"] = [read_company_id(context["company_id"])]
+    if context.get("taxonomy_id") and "taxonomy_id" in fields and args.get("taxonomy_id") is None:
+        args["taxonomy_id"] = context["taxonomy_id"]
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
     try:
