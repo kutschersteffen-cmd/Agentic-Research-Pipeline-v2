@@ -52,8 +52,10 @@ from arp.domains.rd_lab.theme_graph_models import (
     QueryThemeGraphResponse,
     QueueItem,
     ReviewIn,
+    TraceResponse,
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
+from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -68,6 +70,7 @@ __all__ = [
     "DOMAIN_NAME",
     "CatalogError",
     "CatalogRow",
+    "Direction",
     "EdgeIn",
     "EntryIn",
     "Graph",
@@ -84,6 +87,7 @@ __all__ = [
     "TaxonomyStore",
     "ThemeGraphError",
     "TopicStateStore",
+    "TraceResponse",
     "add_edge",
     "add_entry",
     "add_node",
@@ -112,4 +116,5 @@ __all__ = [
     "seed_rows",
     "suggest_merges",
     "taxonomy_rows",
+    "trace_graph",
 ]
