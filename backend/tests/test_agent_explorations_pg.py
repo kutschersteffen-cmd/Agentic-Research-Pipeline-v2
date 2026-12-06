@@ -370,7 +370,7 @@ def test_the_system_prompt_carries_the_sdk_rules_and_the_metric_lines():  # AC-1
     assert "- holding_count: Holding count, aggregation count" in lines
     assert "- market_value_eur: Market value (EUR), aggregation sum" in lines
     for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}',
-                 "severity", *lines]:
+                 "severity", "ambiguous", *lines]:
         assert want in PYTHON_SYSTEM
     assert PYTHON_SYSTEM.index("am_sdk.<name>(...)") < PYTHON_SYSTEM.index(lines[0]) < PYTHON_SYSTEM.index("limit=5000")
 

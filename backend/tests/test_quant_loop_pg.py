@@ -274,6 +274,6 @@ def test_the_quant_system_prompt_carries_the_sdk_rules(fake_llm):  # AC-11
     asyncio.run(next_action(Settings(standins_dir=None, llm_model="claude-sonnet-5-5"), "p", llm))
     [system] = llm.systems
     assert system == QUANT_SYSTEM
-    for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}', "severity",
+    for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}', "severity", "ambiguous",
                  "- holding_count: Holding count, aggregation count", "- market_value_eur: Market value (EUR), aggregation sum"]:
         assert want in system and want in PYTHON_SYSTEM

@@ -150,6 +150,8 @@ SDK rules:
 - `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),
   `severity` (`block` or `warn`), `title`, `detail`, `subject` and `ref`; `subject` is the company name for `check`
   issues, which also carry `run_id`.
+- `resolve_entities` answers `ambiguous` for any match that is not an exact id or name, even a single one: use the
+  candidate whose name fits the question (the only one, if there is one); stop only on `not_found`.
 - Rows carry company UUIDs; `resolve_entities(query=<uuid>)` returns that company's name, sector and country (one
   call each; mind the call limit)."""
 
