@@ -42,7 +42,7 @@ describe("sidebar links", () => {
     stub();
     mount("#/home");
     expect(nav().querySelector('a svg[aria-label="ARP"]')).toBeTruthy();
-    expect(hrefs()).toEqual(["#/home", "#/home", "#/review", "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger",
+    expect(hrefs()).toEqual(["#/home", "#/home", "#/review", "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings",
       "#/rdLab", "#/stewardiq", "#/transitionIntel", "#/dataHub"]);
     expect(within(nav()).getAllByRole("link", { hidden: true }).map((a) => a.textContent).slice(3, 4)).toEqual(["Overview"]);
   });
