@@ -5,10 +5,8 @@ import { announce } from "../lib/announce";
 import { ARGUS_RUN_TYPES } from "../lib/argusStart";
 import { itemTitle } from "../lib/itemTitle";
 import { reasonSentence } from "../lib/routeReasons";
-import type { ReviewItem, ReviewItemKind } from "../types";
-
-// Kinds that need more than approve or reject: the panel only links to the item in Review.
-const OPEN_ONLY: ReviewItemKind[] = ["conflict", "identity", "security", "barrier_cell", "no_documents", "quarantined_document"];
+import { OPEN_ONLY } from "../lib/reviewRows";
+import type { ReviewItem } from "../types";
 
 /** Decide one review item in place: the value, why it is flagged and the quoted passage, with Approve and Send back. */
 export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; onDecided?: () => void; onClose?: () => void }) {
