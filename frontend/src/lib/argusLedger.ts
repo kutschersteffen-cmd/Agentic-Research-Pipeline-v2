@@ -1,9 +1,16 @@
 import { toCsv } from "./board";
-import type { Ledger } from "../types";
+import type { CompanyRating, Ledger } from "../types";
 
 // The Argus company ledger (#/argus/ledger/<company>): one company's approved values by year.
 
 export const ledgerHref = (companyId: string) => `#/argus/ledger/${encodeURIComponent(companyId)}`;
+
+/** The id the ratings API knows the company by: `isin_<ISIN>` where it has an ISIN. Without one it is the ledger's company id, which only matches when that is the fact-store id (a ticker-keyed demo duplicate finds no rating). */
+export const issuerRef = (l: Ledger): string => (l.isin ? `isin_${l.isin}` : l.company_id);
+
+/** The verdict screen of one company in one ratified rating version. */
+export const verdictHref = (r: CompanyRating, ref: string) =>
+  `#/argus/ratings/${encodeURIComponent(r.rating_id)}/v/${r.version}/company/${encodeURIComponent(ref)}`;
 
 /** The year columns, oldest first. */
 export const ledgerYears = (l: Ledger): string[] => [...new Set(l.rows.flatMap((r) => Object.keys(r.values)))].sort();

@@ -34,6 +34,8 @@
 .app-foot { margin-top: auto; padding-top: 12px; }
 .app-run { display: block; padding: 10px 8px 6px; border-top: 1px solid var(--arp-line); color: var(--arp-ink2); text-decoration: none; }
 .app-run-line { display: flex; justify-content: space-between; gap: 8px; font: 12px var(--font-mono); }
+.app-run-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-run-line > span:last-child { flex: none; white-space: nowrap; }
 .app-run-line > span:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 9px; background: var(--arp-run); }
 .app-run-line > span:last-child { color: var(--arp-run); }
 .app-run-bar { display: block; height: 3px; margin-top: 8px; background: var(--arp-line); }
