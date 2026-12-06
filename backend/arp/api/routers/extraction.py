@@ -298,7 +298,7 @@ async def start_extraction_batch(
 
 
 @router.post("/batches/{batch_id}/cancel")
-def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
+async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     """Cancels the running sub-run (as `/runs/{id}/cancel`) and every pending one."""
     if not batch_runs(run_store, batch_id):
         raise HTTPException(404, "Batch not found")

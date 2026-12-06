@@ -16,7 +16,6 @@ from sqlalchemy.pool import NullPool
 from arp.core.errors import NotConfigured
 from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
 from arp.job_runtime.job_manager import JobManager
-from arp.schemas.common import JobStatus
 from arp.storage.run_store import RunStore
 
 if TYPE_CHECKING:
@@ -123,12 +122,9 @@ class LocalJobLauncher:
         store = self._run_store()
         while queue:
             run_id, job = queue.pop(min(queue))
-            manifest = store.load_manifest(run_id)
-            if manifest is None or manifest.status != JobStatus.PENDING or manifest.cancel_requested:
-                continue
-            JobManager(store).mark_running(run_id)
-            self.launch(run_id, job)
-            return run_id
+            if JobManager(store).start_if_pending(run_id):
+                self.launch(run_id, job)
+                return run_id
         self._queued.pop(batch_id, None)
         return None
 

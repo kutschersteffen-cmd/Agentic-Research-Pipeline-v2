@@ -147,6 +147,23 @@ class JobManager:
 
         self._update(run_id, fn)
 
+    def start_if_pending(self, run_id: str) -> bool:
+        """One locked step for a batch's next sub-run: `running` if it is still pending and nobody asked to cancel it,
+        `cancelled` if someone did. False when it was not started."""
+        started = False
+
+        def fn(manifest: RunManifest) -> None:
+            nonlocal started
+            if manifest.status != JobStatus.PENDING:
+                return
+            if manifest.cancel_requested:
+                manifest.status = JobStatus.CANCELLED
+            else:
+                manifest.status, started = JobStatus.RUNNING, True
+
+        self._update(run_id, fn)
+        return started
+
     def stop_for_cost(self, run_id: str) -> RunManifest:
         """The run spent its profile's cost limit: no new item starts; the ones running finish (as a cancel does)."""
 

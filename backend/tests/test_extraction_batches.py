@@ -111,7 +111,7 @@ def test_cancel_stops_the_running_sub_run_and_cancels_the_pending_ones(env):
         env.gate = asyncio.Event()
         started = await env.start(5, 2)
         await asyncio.sleep(0.05)
-        cancelled = extraction.cancel_extraction_batch(started["batch_id"], run_store=env.store)
+        cancelled = await extraction.cancel_extraction_batch(started["batch_id"], run_store=env.store)
         env.gate.set()
         await env.launcher.drain()
         return started["run_ids"], cancelled
@@ -123,9 +123,24 @@ def test_cancel_stops_the_running_sub_run_and_cancels_the_pending_ones(env):
     assert env.store.read_results(ids[1]) == []
 
 
+def test_a_pending_sub_run_cancelled_on_its_own_ends_cancelled(env):
+    async def go():
+        env.gate = asyncio.Event()
+        started = await env.start(6, 2)
+        await asyncio.sleep(0.05)
+        JobManager(env.store).request_cancel(started["run_ids"][1])  # what /api/runs/{id}/cancel does
+        env.gate.set()
+        await env.launcher.drain()
+        return started["run_ids"]
+
+    ids = asyncio.run(go())
+    assert [_status(env, r) for r in ids] == [JobStatus.COMPLETED, JobStatus.CANCELLED, JobStatus.COMPLETED]
+    assert not [e for e in env.events if e[1] == ids[1]]
+
+
 def test_cancel_of_an_unknown_batch_is_404(env):
     with pytest.raises(extraction.HTTPException) as err:
-        extraction.cancel_extraction_batch("bat_nope", run_store=env.store)
+        asyncio.run(extraction.cancel_extraction_batch("bat_nope", run_store=env.store))
     assert err.value.status_code == 404
 
 
