@@ -22,6 +22,7 @@ from arp.orchestration.resume import NotResumable, resume_run
 from arp.presets.registry import PRESETS, install_preset
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
 from arp.schemas.datapoints import DataPointSchema
+from arp.transition_data.rule_book import RuleBookNotFound
 from arp.universe import load_company_universe
 
 extract_app = typer.Typer(help="Schema-driven data-point extraction.")
@@ -66,7 +67,7 @@ def presets_install_builtins() -> None:
         for built in _builtin_schemas(registry):
             schema, released = registry.release_builtin(built, released_by="system:builtin")
             typer.echo(f"{schema.schema_id} v{schema.version} {'released' if released else 'unchanged'}")
-    except ClientInputError as exc:
+    except (ClientInputError, RuleBookNotFound) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
 
