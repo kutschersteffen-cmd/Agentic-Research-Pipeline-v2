@@ -3058,6 +3058,141 @@
     "title": "BarrierScore",
     "type": "object"
    },
+   "BatchStartRequest": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "tnfd: the reporting period the run covers, e.g. FY2025.",
+      "title": "As Of"
+     },
+     "batch": {
+      "default": false,
+      "description": "Run through the Message Batches API: 50% cheaper, slower.",
+      "title": "Batch",
+      "type": "boolean"
+     },
+     "batch_size": {
+      "default": 50,
+      "description": "Companies per sub-run.",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Batch Size",
+      "type": "integer"
+     },
+     "companies": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/CompanyRef"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Companies"
+     },
+     "datapoint_schema": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataPointSchema"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "custom: the schema to extract."
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "cheap",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Run mode preset (arp/extraction/steps.py MODES); `step_settings` override it per setting.",
+      "title": "Mode"
+     },
+     "profile": {
+      "enum": [
+       "custom",
+       "transition_plan"
+      ],
+      "title": "Profile",
+      "type": "string"
+     },
+     "profile_params": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunParams"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: the settings profile the run was started with."
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "custom: use a saved schema version by reference."
+     },
+     "step_settings": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StepSettings"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Per-run step settings from the node editor."
+     },
+     "trial": {
+      "default": false,
+      "description": "custom: allow draft fields; the run is marked as a trial.",
+      "title": "Trial",
+      "type": "boolean"
+     },
+     "universe_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universe Path"
+     }
+    },
+    "required": [
+     "profile"
+    ],
+    "title": "BatchStartRequest",
+    "type": "object"
+   },
    "BenchmarkOut": {
     "properties": {
      "citation": {
@@ -5133,6 +5268,18 @@
       ],
       "description": "Start offset of the match in the document text.",
       "title": "Char Start"
+     },
+     "chunk_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The stored document chunk (document_chunks) the match starts in, set after grounding.",
+      "title": "Chunk Id"
      },
      "company_id": {
       "anyOf": [
@@ -34042,6 +34189,88 @@
     ]
    }
   },
+  "/api/argus/runs": {
+   "get": {
+    "description": "Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.\n`cursor` is the `next_cursor` of the page before.",
+    "operationId": "list_argus_runs_api_argus_runs_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "open",
+          "running",
+          "interrupted",
+          "review",
+          "completed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Cursor",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response List Argus Runs Api Argus Runs Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Argus Runs",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/runs/{run_id}/items/{item_key}/assist": {
    "post": {
     "description": "The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to\nand a sentence about it (the model's, the template when it cannot answer).",
@@ -38563,6 +38792,95 @@
     "summary": "Compute Overlap",
     "tags": [
      "overlap"
+    ]
+   }
+  },
+  "/api/extraction/batches": {
+   "post": {
+    "description": "Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are\ncreated now (`pending`); they run one after another, each started when the one before has ended.",
+    "operationId": "start_extraction_batch_api_extraction_batches_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BatchStartRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Start Extraction Batch Api Extraction Batches Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Extraction Batch",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/batches/{batch_id}/cancel": {
+   "post": {
+    "description": "Cancels the running sub-run (as `/runs/{id}/cancel`) and every pending one.",
+    "operationId": "cancel_extraction_batch_api_extraction_batches__batch_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Cancel Extraction Batch Api Extraction Batches  Batch Id  Cancel Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Extraction Batch",
+    "tags": [
+     "extraction"
     ]
    }
   },

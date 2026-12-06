@@ -27,6 +27,9 @@ from arp.extraction.pipeline import create_extraction_run, execute_extraction_ru
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
 from arp.ingestion.registry import ONLY_DOCUMENTS, DocumentSourceRegistry, for_run
+from arp.job_runtime.batches import batch_runs, cancel_batch
+from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot
+from arp.job_runtime.jobs import get_job_launcher
 from arp.job_runtime.review_queue import effective_decisions, item_states, public_decision, record_cosign
 from arp.job_runtime.step_tally import step_counts
 from arp.llm.factory import batch_settings
@@ -37,7 +40,7 @@ from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 from arp.review.context import run_field_names, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
 from arp.storage.document_store import DocumentContentStore
@@ -253,6 +256,53 @@ async def start_extraction(
     if req.step_settings:
         settings = req.step_settings.apply(settings)
     return await _dispatch(req, settings, run_store, registry, xbrl_source, principal)
+
+
+class BatchStartRequest(StartRequest):
+    batch_size: int = Field(default=50, ge=1, le=500, description="Companies per sub-run.")
+
+
+@router.post("/batches")
+async def start_extraction_batch(
+    req: BatchStartRequest,
+    settings: Settings = Depends(settings_dep),
+    run_store: RunStore = Depends(get_run_store),
+    registry: DocumentSourceRegistry = Depends(get_registry),
+    xbrl_source=Depends(get_xbrl_source),
+    principal: Principal = Depends(current_user),
+) -> dict:
+    """Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are
+    created now (`pending`); they run one after another, each started when the one before has ended."""
+    if req.mode:
+        settings = MODES[req.mode].apply(settings)
+    if req.step_settings:
+        settings = req.step_settings.apply(settings)
+    companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
+    if not companies:
+        raise HTTPException(400, "Provide either `companies` or `universe_path`.")
+    batch_id = new_id("bat")
+    run_ids: list[str] = []
+    try:
+        for index, start in enumerate(range(0, len(companies), req.batch_size)):
+            token = BATCH_SLOT.set(BatchSlot(batch_id, index, req.batch_size))
+            try:
+                sub = req.model_copy(update={"companies": companies[start:start + req.batch_size]})
+                run_ids.append((await _dispatch(sub, settings, run_store, registry, xbrl_source, principal))["run_id"])
+            finally:
+                BATCH_SLOT.reset(token)
+    except Exception:
+        cancel_batch(run_store, batch_id)  # no half-made batch is left waiting
+        raise
+    get_job_launcher().start_next(batch_id)
+    return {"batch_id": batch_id, "run_ids": run_ids}
+
+
+@router.post("/batches/{batch_id}/cancel")
+async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
+    """Cancels the running sub-run (as `/runs/{id}/cancel`) and every pending one."""
+    if not batch_runs(run_store, batch_id):
+        raise HTTPException(404, "Batch not found")
+    return cancel_batch(run_store, batch_id)
 
 
 async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, registry, xbrl_source, principal) -> dict:

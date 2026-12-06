@@ -30,6 +30,8 @@ from tests.test_walkthrough_field_graph import (  # noqa: F401 - pdf_doc is a fi
     pdf_doc,
 )
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 F150 = [_chunk(" ".join(["capex"] * (151 - i)) + f" filler {i}") for i in range(150)] + [
     _chunk(f"unrelated text {i}") for i in range(150, 160)
 ]
@@ -179,21 +181,11 @@ async def _long_entry(fake_llm, settings=None):
     return sink["scope1"]
 
 
-async def test_entry_ranking(fake_llm):  # AC-13, AC-18
+async def test_entry_passages_carry_the_evidence_services_scores(fake_llm):  # replaces AC-13, AC-14, AC-18 (BM25 ranks, pieces)
     e = await _long_entry(fake_llm)
-    r = e["ranking"]
-    assert set(r) == {"ranks", "ranked_count", "ranks_capped"} and r["ranks_capped"] is False
-    assert r["ranked_count"] == len(r["ranks"]) >= len(e["passages"]) + 4
-    for i, p in enumerate(e["passages"], start=1):
-        assert r["ranks"][f"chk_{p['doc_id']}_{p['char_start']}_{p['char_end']}"] == {"bm25": i}
-    assert e["sub_seconds"] == {}
-
-
-async def test_entry_ranking_small_to_big(fake_llm):  # AC-14
-    e = await _long_entry(fake_llm, Settings(small_to_big_enabled=True, hybrid_retrieval_enabled=False))
-    pieces = e["ranking"]["pieces"]
-    assert set(pieces) == {f"chk_{p['doc_id']}_{p['char_start']}_{p['char_end']}" for p in e["passages"]}
-    assert all(set(v) == {"bm25"} and v["bm25"].startswith(f"chk_{_LONG_DOC.doc_id}_") for v in pieces.values())
+    assert e["retrieval"]["method"] == "lean" and e["retrieval"]["candidates"] >= len(e["passages"])
+    assert e["passages"] and all({"fulltext", "vector", "rrf"} <= set(p["scores"]) for p in e["passages"])
+    assert e["ranking"] == {} and e["sub_seconds"] == {}
 
 
 async def test_grouped_and_tagged_ranking_is_none(fake_llm):  # AC-15

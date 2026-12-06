@@ -19,6 +19,8 @@ from arp.retrieval import embeddings, rerank
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 E5 = "intfloat/multilingual-e5-large@3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3"
 BGE = "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181"
 COLBERT = "lightonai/mLateOn@bbd883ae1fadb563056ff73b1061ae8172a3fcda"
@@ -320,10 +322,10 @@ def test_cli_compares_every_combination(pg, tmp_path, local, monkeypatch):  # AC
     prefixes = ["embed=minilm rerank=off", "embed=minilm rerank=colbert", "embed=e5-large rerank=off",
                 "embed=e5-large rerank=colbert"]
     assert [ln.split(":")[0] for ln in lines] == prefixes
-    assert [ln.rsplit("; ", 1)[1] for ln in lines] == ["fallback 0 field(s).", "fallback 2 field(s).",
-                                                       "fallback 2 field(s).", "fallback 2 field(s)."]
+    # the evidence service ignores embed_model and rerank_model (profiles pick the stages), so no field falls back
+    assert [ln.rsplit("; ", 1)[1] for ln in lines] == ["fallback 0 field(s)."] * 4
     reports = json.loads(out.read_text())
-    assert [r["fallback_fields"] for r in reports] == [0, 2, 2, 2]
+    assert [r["fallback_fields"] for r in reports] == [0, 0, 0, 0]
     assert [r["settings"]["rerank_model"] for r in reports] == [None, "colbert", None, "colbert"]
 
     bad = _cli("--cases", str(cases), "--embed-model", "foo")

@@ -176,6 +176,7 @@ class EvidenceRequest(BaseModel):
     k: int = 8
     profile: Literal["fulltext", "lean", "rerank"] | None = None   # None: settings.evidence_profile
     context_chars: int = 3500
+    spread: bool = False   # drop a chunk within context_chars // 3 of a better one in the same document (Argus sets it)
 ```
 
 Stage names, in order: `sections`, `fulltext`, `vector`, `fuse`, `rerank`. `stages` lists the stages that ran; a stage
@@ -186,14 +187,18 @@ that did not run is absent.
    company's sections, in its documents of the requested `doc_types` (all its documents when none is requested),
    whose role has such hits, ordered by hit count. When no such section exists, or `field_id` is unset, or there are
    no hits, the ranked sections are the 3 sections whose best chunk has the highest `fulltext` score.
-2. `fulltext` (always runs; it defines the candidates): `ts_rank_cd` over `tsv` with a `to_tsquery('simple', ...)` that OR-joins every word of `query` and
-   every keyword (a multi-word keyword becomes a phrase `a <-> b`). Chunks with score 0 are dropped. Only these
+2. `fulltext` (always runs; it defines the candidates): the chunks whose `tsv` matches a `to_tsquery('simple', ...)` that OR-joins every
+   content word of `query` and every single-word keyword (a multi-word keyword becomes a phrase `a <-> b`; stopwords such as
+   `the`, `for`, `der`, and one-letter words are not content words). The score is BM25 (k1 1.5, b 0.75, inverse document frequency from the
+   searched documents' chunks) over the keywords' words at weight 1 and the query's other words at weight 0.05; with no
+   keywords the query's words weigh 1. (Amended after the retrieval-recall gate: `ts_rank_cd` over every word, stopwords included, scored
+   26.5% recall@12 against the gate's 70.1%.) Chunks with score 0 are dropped. Only these
    chunks are candidates for every later stage; a chunk that shares no word with the query or keywords is never
    returned. An empty package (no passages) is what callers call "no matching evidence".
 3. `vector`: cosine similarity between the query, embedded with MiniLM (`embeddings.embed_texts`), and the stored
    `minilm` vectors of the candidate chunks (`settings.embed_model` is ignored by `find_evidence`). When no candidate
    has a stored vector, `vector` and `fuse` are skipped and `fallbacks` gets `vector_unavailable`.
-4. `fuse`: reciprocal-rank fusion of the `fulltext` and `vector` rankings, k = 60.
+4. `fuse`: reciprocal-rank fusion of the `fulltext` and `vector` rankings, k = 60, the `fulltext` ranking weighing 0.5 and the `vector` ranking 1.
 5. `rerank` (profile `rerank` only): `arp.retrieval.rerank._score(query, texts)` on the top 30 fused chunks; the
    chunks below the top 30 follow the reranked ones in `rrf` order with `scores.rerank` null.
 

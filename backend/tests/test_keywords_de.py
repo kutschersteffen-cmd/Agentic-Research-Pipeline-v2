@@ -1,8 +1,12 @@
+import pytest
+
 from arp.config import Settings
 from arp.extraction.field_graph import field_evidence
 from arp.retrieval.keywords_de import GLOSSARY, with_german
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 
 def test_keywords_come_first_then_their_german_terms_once():
@@ -35,5 +39,4 @@ def test_a_german_report_now_yields_evidence_for_an_english_keyword_field():
         seed_keywords=["remuneration report", "annual bonus"],  # low-risk: no unranked fallback
     )
     evidence = field_evidence(field, [_DE], Settings(hybrid_retrieval_enabled=False))
-    assert evidence and "Jahresbonus" in evidence[0].text
-    assert "Vergütungsbericht" in evidence[0].keyword_hits
+    assert evidence and "Jahresbonus" in evidence[0].text and "Vergütungsbericht" in evidence[0].text
