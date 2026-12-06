@@ -54,10 +54,12 @@ from arp.domains.rd_lab.theme_graph_models import (
     QueryThemeGraphResponse,
     QueueItem,
     ReviewIn,
+    SchemaPreview,
     Status,
     TraceResponse,
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
+from arp.domains.rd_lab.theme_graph_schema import preview_schema
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.emerging_themes.pipeline import run_emerging_themes
@@ -89,6 +91,7 @@ __all__ = [
     "RdLabRelationSource",
     "RdLabThemeSource",
     "ReviewIn",
+    "SchemaPreview",
     "Status",
     "TaxonomyStore",
     "ThemeGraphError",
@@ -115,6 +118,7 @@ __all__ = [
     "merge_candidates",
     "parse_csv",
     "parse_file",
+    "preview_schema",
     "radar_rows",
     "read_graph",
     "review_item",

@@ -251,7 +251,7 @@ async def test_research_agent_makes_no_model_call_without_documents():  # AC-113
     assert llm.calls == []
 
 
-async def test_research_agent_still_calls_the_model_with_one_document():  # AC-115 (must not change)
+async def test_research_agent_still_calls_the_model_with_one_document(pg, tmp_path):  # AC-115 (setup: evidence needs the index)
     doc = SourceDocument(company_id="C1", doc_type=DocType.SUSTAINABILITY_REPORT, title="AR", full_text="Climate plan text.")
     draft = ResearchDossierDraft(summary="s", controversy_context="c", peer_benchmark_notes="p", confidence=0.9)
     llm = FakeLLMClient({"ResearchDossierDraft": [draft]})
@@ -260,6 +260,7 @@ async def test_research_agent_still_calls_the_model_with_one_document():  # AC-1
         EngagementIssue(theme="climate", source=TriggerSource.MANUAL),
         EngagementRecord(company_id="C1", name="Acme"),
         registry=DocumentSourceRegistry([_FixedDocSource([doc])]), llm=llm, fuzzy_threshold=0.9, confidence_review_threshold=0.6,
+        settings=Settings(anthropic_api_key="unused", postgres_dsn=pg, document_store_dir=tmp_path / "store"),
     )
     assert llm.calls == ["ResearchDossierDraft"] and dossier.summary == "s"
 
