@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Orb } from "../components/Orb";
 import { useRuns, useWaitingTotal } from "../lib/hubData";
 import { pillText } from "../lib/landing";
+import { ACTIVE_STATUSES } from "../lib/runs";
 import { useMe } from "../lib/reviewer";
 import { WORKSPACE_ICONS } from "../lib/workspaceIcons";
 
@@ -26,7 +27,7 @@ export function Landing() {
   const [focus, setFocus] = useState(false);
   const { runs } = useRuns();
   const waiting = useWaitingTotal();
-  const running = runs && runs.filter((r) => r.status === "running" || r.status === "pending").length;
+  const running = runs && runs.filter((r) => ACTIVE_STATUSES.has(r.status)).length;
   const pill = pillText(running, waiting);
   // The loopback dev sign-in is called "dev"; "Signed in as dev" says nothing.
   const name = useMe()?.name.trim() ?? "";
