@@ -208,6 +208,30 @@
     "title": "ActivateRequest",
     "type": "object"
    },
+   "ActivitiesContent": {
+    "properties": {
+     "classifications": {
+      "items": {
+       "$ref": "#/components/schemas/ClassificationRow"
+      },
+      "title": "Classifications",
+      "type": "array"
+     },
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeRun"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "classifications",
+     "themes"
+    ],
+    "title": "ActivitiesContent",
+    "type": "object"
+   },
    "ActivityCatalogueMapping": {
     "description": "LLM-suggested (reviewable, never auto-applied) crosswalk from one\ntaxonomy activity to one or more catalogue labels, for one metric.",
     "properties": {
@@ -5130,6 +5154,54 @@
     "title": "CitationRole",
     "type": "string"
    },
+   "ClassificationRow": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "marks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Marks",
+      "type": "array"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "share_pct",
+     "basis",
+     "source",
+     "marks"
+    ],
+    "title": "ClassificationRow",
+    "type": "object"
+   },
    "CleanItem": {
     "properties": {
      "context_etag": {
@@ -5458,6 +5530,25 @@
      "activity"
     ],
     "title": "CompanyActivity",
+    "type": "object"
+   },
+   "CompanyBrief": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "CompanyBrief",
     "type": "object"
    },
    "CompanyError": {
@@ -6071,6 +6162,162 @@
     "title": "CompanyInputs",
     "type": "object"
    },
+   "CompanyList": {
+    "properties": {
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyListRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "countries"
+    ],
+    "title": "CompanyList",
+    "type": "object"
+   },
+   "CompanyListRow": {
+    "properties": {
+     "capex": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Money"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "capex_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Pct"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "latest_filing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Filing"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Money"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rnd": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Money"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rnd_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rnd Pct"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     },
+     "top_segment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SegmentShare"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "ticker",
+     "country",
+     "sector"
+    ],
+    "title": "CompanyListRow",
+    "type": "object"
+   },
    "CompanyProgress": {
     "properties": {
      "company_id": {
@@ -6640,6 +6887,25 @@
      "inputs"
     ],
     "title": "ComputedRule",
+    "type": "object"
+   },
+   "Concentration": {
+    "properties": {
+     "top_segment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SegmentShare"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "top_segment"
+    ],
+    "title": "Concentration",
     "type": "object"
    },
    "Condition": {
@@ -8367,6 +8633,42 @@
     "title": "DocType",
     "type": "string"
    },
+   "DocumentLine": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "title": "Doc Type",
+      "type": "string"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "doc_type",
+     "title",
+     "published_at"
+    ],
+    "title": "DocumentLine",
+    "type": "object"
+   },
    "DocumentPassages": {
     "properties": {
      "chunk_chars": {
@@ -9186,6 +9488,43 @@
      "last"
     ],
     "title": "Engaged",
+    "type": "object"
+   },
+   "EngagementLine": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "status",
+     "theme"
+    ],
+    "title": "EngagementLine",
     "type": "object"
    },
    "EngagementRow": {
@@ -10617,6 +10956,48 @@
      }
     },
     "title": "FileDecision",
+    "type": "object"
+   },
+   "Filing": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "title": "Doc Type",
+      "type": "string"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Year"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     }
+    },
+    "required": [
+     "doc_id",
+     "doc_type",
+     "fiscal_year",
+     "source_url"
+    ],
+    "title": "Filing",
     "type": "object"
    },
    "FindDocuments": {
@@ -12129,6 +12510,27 @@
      "source"
     ],
     "title": "HolderUpdate",
+    "type": "object"
+   },
+   "HoldingsContent": {
+    "properties": {
+     "holders": {
+      "items": {
+       "$ref": "#/components/schemas/HolderOut"
+      },
+      "title": "Holders",
+      "type": "array"
+     },
+     "holders_available": {
+      "title": "Holders Available",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "holders",
+     "holders_available"
+    ],
+    "title": "HoldingsContent",
     "type": "object"
    },
    "HoldingsOverlapResult": {
@@ -13653,6 +14055,213 @@
     "title": "LedgerCompany",
     "type": "object"
    },
+   "LedgerHead": {
+    "properties": {
+     "capex": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Money"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "capex_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Pct"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/IdentifierOut"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "latest_filing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Filing"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "parent": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CompanyBrief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Money"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rnd": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Money"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rnd_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rnd Pct"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "ticker",
+     "sector",
+     "country",
+     "identifiers",
+     "parent",
+     "latest_filing",
+     "revenue",
+     "capex",
+     "rnd",
+     "capex_pct",
+     "rnd_pct"
+    ],
+    "title": "LedgerHead",
+    "type": "object"
+   },
+   "LedgerOut": {
+    "properties": {
+     "content": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfileContent"
+       },
+       {
+        "$ref": "#/components/schemas/ActivitiesContent"
+       },
+       {
+        "$ref": "#/components/schemas/TrendsContent"
+       },
+       {
+        "$ref": "#/components/schemas/SeriesContent"
+       },
+       {
+        "$ref": "#/components/schemas/SegmentsContent"
+       },
+       {
+        "$ref": "#/components/schemas/RelationsContent"
+       },
+       {
+        "$ref": "#/components/schemas/TransitionContent"
+       },
+       {
+        "$ref": "#/components/schemas/StewardshipContent"
+       },
+       {
+        "$ref": "#/components/schemas/HoldingsContent"
+       },
+       {
+        "$ref": "#/components/schemas/SourcesContent"
+       }
+      ],
+      "title": "Content"
+     },
+     "head": {
+      "$ref": "#/components/schemas/LedgerHead"
+     },
+     "tab": {
+      "enum": [
+       "profile",
+       "activities",
+       "trends",
+       "finances",
+       "segments",
+       "relations",
+       "transition",
+       "stewardship",
+       "holdings",
+       "sources"
+      ],
+      "title": "Tab",
+      "type": "string"
+     }
+    },
+    "required": [
+     "head",
+     "tab",
+     "content"
+    ],
+    "title": "LedgerOut",
+    "type": "object"
+   },
    "LedgerRow": {
     "properties": {
      "change": {
@@ -14437,6 +15046,36 @@
      "mentions"
     ],
     "title": "MomentumSignals",
+    "type": "object"
+   },
+   "Money": {
+    "properties": {
+     "fy": {
+      "title": "Fy",
+      "type": "integer"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "fy"
+    ],
+    "title": "Money",
     "type": "object"
    },
    "MonitorEcho": {
@@ -17174,6 +17813,31 @@
     "title": "Profile",
     "type": "object"
    },
+   "ProfileContent": {
+    "properties": {
+     "concentration": {
+      "$ref": "#/components/schemas/Concentration"
+     },
+     "risk_count": {
+      "title": "Risk Count",
+      "type": "integer"
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/RiskLine"
+      },
+      "title": "Risks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "risks",
+     "risk_count",
+     "concentration"
+    ],
+    "title": "ProfileContent",
+    "type": "object"
+   },
    "ProfileCreate": {
     "properties": {
      "name": {
@@ -18022,6 +18686,32 @@
      "missing_count"
     ],
     "title": "ProvenanceEnvelope",
+    "type": "object"
+   },
+   "ProviderLoad": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "source_label": {
+      "title": "Source Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_label",
+     "as_of"
+    ],
+    "title": "ProviderLoad",
     "type": "object"
    },
    "QAAnswer": {
@@ -19966,6 +20656,63 @@
     "title": "RelationResult",
     "type": "object"
    },
+   "RelationRow": {
+    "properties": {
+     "company": {
+      "$ref": "#/components/schemas/CompanyBrief"
+     },
+     "effective_date": {
+      "format": "date",
+      "title": "Effective Date",
+      "type": "string"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "company",
+     "share_pct",
+     "source",
+     "quote",
+     "grounded",
+     "effective_date"
+    ],
+    "title": "RelationRow",
+    "type": "object"
+   },
    "RelationSpec": {
     "properties": {
      "attributes": {
@@ -20029,6 +20776,30 @@
      "available"
     ],
     "title": "RelationSpec",
+    "type": "object"
+   },
+   "RelationsContent": {
+    "properties": {
+     "in": {
+      "items": {
+       "$ref": "#/components/schemas/RelationRow"
+      },
+      "title": "In",
+      "type": "array"
+     },
+     "out": {
+      "items": {
+       "$ref": "#/components/schemas/RelationRow"
+      },
+      "title": "Out",
+      "type": "array"
+     }
+    },
+    "required": [
+     "out",
+     "in"
+    ],
+    "title": "RelationsContent",
     "type": "object"
    },
    "RepeatRow": {
@@ -21912,6 +22683,24 @@
     "title": "RiskFilingOut",
     "type": "object"
    },
+   "RiskLine": {
+    "properties": {
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "theme"
+    ],
+    "title": "RiskLine",
+    "type": "object"
+   },
    "RiskMitigationOut": {
     "properties": {
      "fact_id": {
@@ -22398,6 +23187,35 @@
      "company_errors"
     ],
     "title": "RunFailure",
+    "type": "object"
+   },
+   "RunLine": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "run_type": {
+      "title": "Run Type",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "run_type",
+     "status",
+     "created_at"
+    ],
+    "title": "RunLine",
     "type": "object"
    },
    "RunList": {
@@ -23798,6 +24616,110 @@
     "title": "SectorGapReport",
     "type": "object"
    },
+   "SegmentAxis": {
+    "properties": {
+     "axis": {
+      "title": "Axis",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SegmentItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "axis",
+     "items"
+    ],
+    "title": "SegmentAxis",
+    "type": "object"
+   },
+   "SegmentItem": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "value",
+     "share_pct"
+    ],
+    "title": "SegmentItem",
+    "type": "object"
+   },
+   "SegmentShare": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "name",
+     "share_pct"
+    ],
+    "title": "SegmentShare",
+    "type": "object"
+   },
+   "SegmentsContent": {
+    "properties": {
+     "axes": {
+      "items": {
+       "$ref": "#/components/schemas/SegmentAxis"
+      },
+      "title": "Axes",
+      "type": "array"
+     },
+     "fy": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fy"
+     }
+    },
+    "required": [
+     "fy",
+     "axes"
+    ],
+    "title": "SegmentsContent",
+    "type": "object"
+   },
    "SelAction": {
     "properties": {
      "action": {
@@ -24903,6 +25825,41 @@
     "title": "SentRequest",
     "type": "object"
    },
+   "SeriesContent": {
+    "description": "Trends and finances: each series is aligned with `years`.",
+    "properties": {
+     "series": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ValueRow"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "title": "Series",
+      "type": "object"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "years",
+     "series"
+    ],
+    "title": "SeriesContent",
+    "type": "object"
+   },
    "SeriesRule": {
     "properties": {
      "field": {
@@ -25501,6 +26458,50 @@
     "title": "SourceSelection",
     "type": "object"
    },
+   "SourcesContent": {
+    "properties": {
+     "argus_ledger": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Argus Ledger"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentLine"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "provider_loads": {
+      "items": {
+       "$ref": "#/components/schemas/ProviderLoad"
+      },
+      "title": "Provider Loads",
+      "type": "array"
+     },
+     "runs": {
+      "items": {
+       "$ref": "#/components/schemas/RunLine"
+      },
+      "title": "Runs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "documents",
+     "runs",
+     "provider_loads",
+     "argus_ledger"
+    ],
+    "title": "SourcesContent",
+    "type": "object"
+   },
    "SourcesRequest": {
     "properties": {
      "files": {
@@ -25879,6 +26880,30 @@
      }
     },
     "title": "StepSettings",
+    "type": "object"
+   },
+   "StewardshipContent": {
+    "properties": {
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/EngagementLine"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/VoteMeetingLine"
+      },
+      "title": "Votes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "engagements",
+     "votes"
+    ],
+    "title": "StewardshipContent",
     "type": "object"
    },
    "Storyline": {
@@ -27353,6 +28378,25 @@
     "title": "ThemePathway",
     "type": "object"
    },
+   "ThemeRun": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "created_at"
+    ],
+    "title": "ThemeRun",
+    "type": "object"
+   },
    "Threshold": {
     "properties": {
      "citations": {
@@ -27487,6 +28531,22 @@
      "rank"
     ],
     "title": "TopRow",
+    "type": "object"
+   },
+   "TransitionContent": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ValueRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "TransitionContent",
     "type": "object"
    },
    "TransitionOut": {
@@ -27913,6 +28973,52 @@
      "result"
     ],
     "title": "TrendPoint",
+    "type": "object"
+   },
+   "TrendsContent": {
+    "properties": {
+     "cagr_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cagr Pct"
+     },
+     "series": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ValueRow"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "title": "Series",
+      "type": "object"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "years",
+     "series",
+     "cagr_pct"
+    ],
+    "title": "TrendsContent",
     "type": "object"
    },
    "TriageItem": {
@@ -29621,6 +30727,96 @@
     "title": "ValueChainTreeNode",
     "type": "object"
    },
+   "ValueRow": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "fy": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fy"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "marks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Marks",
+      "type": "array"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "source_kind": {
+      "$ref": "#/components/schemas/SourceKind"
+     },
+     "source_label": {
+      "title": "Source Label",
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/FactStatus"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value"
+     }
+    },
+    "required": [
+     "fact_id",
+     "field_id",
+     "label",
+     "fy",
+     "period_end",
+     "value",
+     "unit",
+     "basis",
+     "source_kind",
+     "source_label",
+     "status",
+     "marks"
+    ],
+    "title": "ValueRow",
+    "type": "object"
+   },
    "ValueState": {
     "enum": [
      "found",
@@ -29805,6 +31001,49 @@
      "total"
     ],
     "title": "VoteList",
+    "type": "object"
+   },
+   "VoteMeetingLine": {
+    "properties": {
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "meeting_date",
+     "meeting_type",
+     "items"
+    ],
+    "title": "VoteMeetingLine",
     "type": "object"
    },
    "VotesBody": {
@@ -34745,6 +35984,71 @@
     ]
    }
   },
+  "/api/companies/{ref}/ledger": {
+   "get": {
+    "description": "The Company Ledger head and one tab of it.",
+    "operationId": "get_company_ledger_api_companies__ref__ledger_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tab",
+      "required": false,
+      "schema": {
+       "default": "profile",
+       "enum": [
+        "profile",
+        "activities",
+        "trends",
+        "finances",
+        "segments",
+        "relations",
+        "transition",
+        "stewardship",
+        "holdings",
+        "sources"
+       ],
+       "title": "Tab",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Ledger",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
   "/api/companies/{ref}/risk-factors": {
    "get": {
     "description": "The company's 10-K risk factors (`arp risk-view import`): newest period, current facts only.",
@@ -34874,6 +36178,123 @@
     "summary": "Get Company Transition",
     "tags": [
      "transition-alignment"
+    ]
+   }
+  },
+  "/api/company-list": {
+   "get": {
+    "description": "Companies by revenue (STRATA provider facts), largest first, with the figures the Company Ledger list shows.",
+    "operationId": "get_company_list_api_company_list_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 200,
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Country"
+      }
+     },
+     {
+      "in": "query",
+      "name": "nace",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 20,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nace"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company List",
+    "tags": [
+     "companies"
     ]
    }
   },
