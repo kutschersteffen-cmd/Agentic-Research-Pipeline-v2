@@ -102,17 +102,18 @@ class NoDocuments(ValueError):
 
 def _find_passages(documents: list[SourceDocument], keywords: list[str], k: int, settings: Settings) -> list[Passage]:
     """Indexes the documents (a document already in the index is skipped), then asks the evidence service for the keywords."""
-    index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
+    index_documents(documents, settings, embed=False)  # a first index must not wait for vectors; stored ones are used
     versions = {d.doc_id: d.parser_version or "none" for d in documents}  # how index_documents keys a document without one
     return find_evidence(EvidenceRequest(
-        doc_ids=list(versions), parser_versions=versions, query=" ".join(keywords), keywords=keywords, k=k), settings).passages
+        doc_ids=list(versions), parser_versions=versions, query=" ".join(keywords), keywords=keywords, k=k, spread=True), settings).passages
 
 
 def _prompt_chunk(passage: Passage, doc: SourceDocument) -> DocumentChunk:
     return DocumentChunk(
         chunk_id=passage.chunk_id, doc_id=passage.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
-        section=" > ".join(passage.heading_path) or None, page=passage.page, text=passage.text,
-        char_start=passage.char_start, char_end=passage.char_end)
+        section=" > ".join(passage.heading_path) or None, page=passage.page,
+        text=doc.full_text[passage.context_char_start:passage.context_char_end],  # the passage with the text around it
+        char_start=passage.context_char_start, char_end=passage.context_char_end)
 
 
 def _with_chunk_ids(citations: list[Citation], settings: Settings) -> list[Citation]:

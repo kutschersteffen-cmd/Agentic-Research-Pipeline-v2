@@ -279,7 +279,7 @@ def _pick_sources(keys: list[str]) -> dict[str, SourceDocument]:
             table_spans=parsed.table_spans, content_key=parsed.content_key,
             parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
         docs[doc.doc_id] = doc
-    index_documents(list(docs.values()), settings, embed=settings.evidence_profile != "fulltext")
+    index_documents(list(docs.values()), settings, embed=False)  # a first index must not wait for vectors; stored ones are used
     return docs
 
 
@@ -288,7 +288,7 @@ def _search(docs: dict[str, SourceDocument], questions: list[str], thorough: boo
     settings = get_settings()
     versions = {d.doc_id: d.parser_version or "none" for d in docs.values()}  # how index_documents keys a document without one
     packages = [find_evidence(EvidenceRequest(
-        doc_ids=list(docs), parser_versions=versions, query=q, profile=_profile(thorough, settings),
+        doc_ids=list(docs), parser_versions=versions, query=q, profile=_profile(thorough, settings), spread=True,
         k=THOROUGH_PASSAGES if thorough else QUICK_PASSAGES), settings) for q in questions]
     return ([p.passages for p in packages], sum(p.candidates for p in packages),
             any("rerank" in p.stages for p in packages))
@@ -327,7 +327,8 @@ def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument]
         {
             "n": n, "kind": "report", "company_id": doc.company_id,
             "company_name": names.get(doc.company_id.upper(), doc.company_id), "filename": doc.title,
-            "doc_type": doc.doc_type.value, "chunk_id": c.chunk_id, "text": c.text,
+            "doc_type": doc.doc_type.value, "chunk_id": c.chunk_id,
+            "text": doc.full_text[c.context_char_start:c.context_char_end],  # the passage with the text around it, as the model reads it
             "page": c.page, "scores": c.scores.model_dump(exclude_none=True),
             "used": False,
         }
@@ -415,7 +416,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
 
         start("check")
         answer = check_answer(out, {s["n"]: (s["text"], docs[passages[s["n"] - 1].doc_id].page_breaks,
-                                             passages[s["n"] - 1].char_start) if s["kind"] == "report"
+                                             passages[s["n"] - 1].context_char_start) if s["kind"] == "report"
                                     else (s["text"], [], 0) for s in sources})
         kinds = {s["n"]: s["kind"] for s in sources}
         for c in (c for s in answer["sentences"] for c in s["citations"]):
