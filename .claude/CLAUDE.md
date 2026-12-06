@@ -112,7 +112,7 @@ Run it by hand with `python3 .github/scripts/arch_guard.py --strict` (stdlib onl
 
 Layers in `backend/arp/`, each importing only the layers listed after the arrow:
 
-- Entrypoints `arp.api`, `arp.cli`, `arp.worker`, `arp.__main__` → anything.
+- Entrypoints `arp.api`, `arp.cli`, `arp.worker`, `arp.__main__` → anything, except `arp.worker` → `arp.api`.
 - `arp.runtime` (composition root, `runtime/container.py::wire()`) → domains, platform, core, legacy packages; never
   entrypoints. Every entrypoint calls `wire()` at startup.
 - `arp.domains.<x>` and the legacy top-level packages (`arp.extraction`, `arp.research`, `arp.stewardship`, …) →

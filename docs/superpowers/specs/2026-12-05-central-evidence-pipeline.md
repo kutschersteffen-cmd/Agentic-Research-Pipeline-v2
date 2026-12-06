@@ -206,11 +206,11 @@ Profiles (setting `evidence_profile`, env `ARP_EVIDENCE_PROFILE`, default `lean`
 
 | Profile | Stages | Needs |
 | --- | --- | --- |
-| `fulltext` | sections, fulltext | Postgres only |
+| `fulltext` | sections, fulltext | Postgres for search; indexing still needs the MiniLM tokenizer (`embeddings` extra, `tokenizer.json`) to cut chunks |
 | `lean` | sections, fulltext, vector, fuse | the ONNX MiniLM model (`fastembed`), no PyTorch |
 | `rerank` | all five | plus the BGE reranker |
 
-The profile decides the stages; `hybrid_retrieval_enabled`,
+Amendment 2026-12-06 (slice 2 review): chunking counts tokens with the MiniLM tokenizer, so `index_documents` and `arp documents index` need the `embeddings` extra under every profile, `--no-embed` included; `backend/scripts/jupyter_models.py` fetches `tokenizer.json` with the embed model. The profile decides the stages; `hybrid_retrieval_enabled`,
 `rerank_enabled` and `small_to_big_enabled` do not affect `find_evidence`. The embedding and rerank calls go through
 module attributes (`embeddings.embed_texts`, `rerank._score`). For tests outside the process, the environment
 variable `ARP_EVIDENCE_FAIL` (comma list of `vector`, `rerank`) makes the named call raise `RuntimeError`. When

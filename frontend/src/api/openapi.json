@@ -804,6 +804,17 @@
       "title": "Route",
       "type": "string"
      },
+     "skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill"
+     },
      "standalone_question": {
       "title": "Standalone Question",
       "type": "string"
@@ -851,6 +862,17 @@
       "minLength": 1,
       "title": "Question",
       "type": "string"
+     },
+     "skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill"
      },
      "thread_id": {
       "anyOf": [
@@ -24942,6 +24964,40 @@
     "title": "SignalScan",
     "type": "object"
    },
+   "SkillOut": {
+    "properties": {
+     "capabilities": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "routes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Routes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "description",
+     "routes",
+     "capabilities"
+    ],
+    "title": "SkillOut",
+    "type": "object"
+   },
    "SkippedUpload": {
     "properties": {
      "company_id": {
@@ -32027,6 +32083,32 @@
     "summary": "Get Presentation Sources",
     "tags": [
      "presentations"
+    ]
+   }
+  },
+  "/api/agent/skills": {
+   "get": {
+    "description": "The skills a turn may pick, sorted by id.",
+    "operationId": "list_skills_api_agent_skills_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SkillOut"
+         },
+         "title": "Response List Skills Api Agent Skills Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Skills",
+    "tags": [
+     "agent"
     ]
    }
   },

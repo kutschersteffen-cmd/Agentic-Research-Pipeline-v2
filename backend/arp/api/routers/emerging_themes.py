@@ -4,17 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import (
-    get_emerging_themes_scheduler,
-    get_light_scan_scheduler,
-    get_llm_client,
-    get_run_store,
-    get_signal_store,
-    get_taxonomy_store,
-    get_topic_store,
-    get_xbrl_source,
-    settings_dep,
-)
+from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, get_xbrl_source, settings_dep
 from arp.api.dossier_deps import get_dossier_store
 from arp.api.run_scheduling import keep_task
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
@@ -32,6 +22,7 @@ from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanSche
 from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.platform.llm.base import LLMClient
+from arp.runtime.schedulers import get_emerging_themes_scheduler, get_light_scan_scheduler, get_signal_store, get_topic_store
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
     EmergingThemesScheduleConfig,

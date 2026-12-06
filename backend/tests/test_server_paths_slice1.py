@@ -22,6 +22,7 @@ from arp.config import Settings
 from arp.core.safe_path import file_inside
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.emerging_themes.scheduler import EmergingThemesScheduler
+from arp.runtime import schedulers
 from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
 
@@ -71,7 +72,7 @@ def env(pg, tmp_path, monkeypatch):
     app.dependency_overrides[current_user] = lambda: PRINCIPAL
     app.dependency_overrides[deps.get_run_store] = lambda: rs
     for dep in (deps.get_registry, deps.get_xbrl_source, deps.get_edgar_source,
-                deps.get_web_search_client, deps.get_llm_client, deps.get_topic_store, deps.get_engagement_store):
+                schedulers.get_web_search_client, deps.get_llm_client, schedulers.get_topic_store, deps.get_engagement_store):
         app.dependency_overrides[dep] = lambda: None
     yield TestClient(app, raise_server_exceptions=False), u, outside, recorded
     app.dependency_overrides.clear()
@@ -115,7 +116,7 @@ def test_ac25_an_operator_set_emerging_themes_path_still_saves(tmp_path):
     settings = Settings(runs_dir=tmp_path / "runs", emerging_themes_state_dir=tmp_path / "et",
                         emerging_themes_schedule_universe_path=outside)
     scheduler = EmergingThemesScheduler(settings, None, None, llm_factory=lambda: None)
-    r = _put(emerging_themes.router, deps.get_emerging_themes_scheduler, scheduler, settings, "/api/emerging-themes/schedule")
+    r = _put(emerging_themes.router, schedulers.get_emerging_themes_scheduler, scheduler, settings, "/api/emerging-themes/schedule")
     assert r.status_code == 200
     assert r.json()["universe_path"] == str(outside)
 
@@ -126,7 +127,7 @@ def test_ac66_an_operator_set_discovery_path_still_saves(tmp_path):
     settings = Settings(runs_dir=tmp_path / "runs", discovery_state_dir=tmp_path / "disc",
                         discovery_schedule_universe_path=outside)
     scheduler = DiscoveryScheduler(settings, run_store=None)
-    r = _put(discovery.router, deps.get_scheduler, scheduler, settings, "/api/discovery/schedule")
+    r = _put(discovery.router, schedulers.get_scheduler, scheduler, settings, "/api/discovery/schedule")
     assert r.status_code == 200
     assert r.json()["universe_path"] == str(outside)
 

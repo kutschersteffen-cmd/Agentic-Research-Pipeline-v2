@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_scheduler, settings_dep
+from arp.api.deps import settings_dep
 from arp.api.run_scheduling import keep_task
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
@@ -13,6 +13,7 @@ from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.job_runtime.job_manager import JobManager
+from arp.runtime.schedulers import get_scheduler
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveryScheduleConfig
 from arp.storage.run_store import RunStore

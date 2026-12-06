@@ -460,10 +460,10 @@ def _prefetch_signals() -> None:
     run: GDELT answers a busy address with 429 or a reset, so each source is asked again until it answers every query."""
     import prep_patches  # noqa: F401 -- the scan clock, GDELT pacing and retry delays
 
-    from arp.api.deps import get_signal_store
     from arp.config import get_settings
     from arp.emerging_themes import pipeline
     from arp.emerging_themes.scheduler import default_sources
+    from arp.runtime.schedulers import get_signal_store
 
     settings, store = get_settings(), get_signal_store()
     since = pipeline.datetime.now(pipeline.UTC) - pipeline.timedelta(days=settings.emerging_themes_lookback_days)  # the patched clock

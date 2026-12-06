@@ -15,6 +15,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.cli import plan as plan_cli
 from arp.config import get_settings
+from arp.orchestration import plan_worker
 from arp.orchestration.plan_executor import Step, claim_plan, run_plan
 from arp.orchestration.plan_store import PlanStore
 from arp.orchestration.plan_worker import scan
@@ -124,7 +125,7 @@ def test_two_scans_at_once_start_each_step_once(store):  # AC-7
 @pytest.fixture
 def client(store, monkeypatch):
     stubs = P3Stubs()
-    monkeypatch.setattr(plans, "build_runtime", lambda settings: (stubs.steps(), lambda c: True))
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (stubs.steps(), lambda c: True))
     monkeypatch.setattr(plan_cli, "_runtime", lambda: (stubs.steps(), lambda c: True))
     app = FastAPI()
     app.include_router(plans.router)
@@ -152,13 +153,13 @@ def test_cli_worker_once_runs_the_plan(client, store):  # AC-9
     assert store.get(plan_id)["status"] == "done"
 
 
-def test_api_worker_scans_on_its_interval(store, monkeypatch):  # D1: the lifespan scheduler's loop
+def test_api_worker_scans_on_its_interval(store, monkeypatch):  # D1: the worker process's plan loop
     stubs = P3Stubs()
-    monkeypatch.setattr(plans, "build_runtime", lambda settings: (stubs.steps(), lambda c: True))
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (stubs.steps(), lambda c: True))
     plan_id = _running(store)
 
     async def go():
-        task = asyncio.create_task(plans.plan_worker(get_settings().model_copy(update={"plan_worker_seconds": 0.05})))
+        task = asyncio.create_task(plan_worker.plan_worker(get_settings().model_copy(update={"plan_worker_seconds": 0.05})))
         for _ in range(200):
             await asyncio.sleep(0.05)
             if store.get(plan_id)["status"] == "done":

@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
+from arp.agent.skills import ROUTE_ORDER, Skill
 from arp.core.auth import Principal
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.platform.agent.catalog import Capability, catalog
@@ -57,11 +58,16 @@ class TurnRouting(BaseModel):
     reason: str
 
 
-def system_prompt(has_document: bool) -> str:
-    routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
+def system_prompt(has_document: bool, skill: Skill | None = None) -> str:
+    """With a skill: only its routes and read capabilities, and its instructions at the end (spec agent-skills D4)."""
+    if skill is None:
+        routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
+    else:
+        routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(c.input_model.model_json_schema())}"
-             for c in catalog() if _is_read(c)]
-    return SYSTEM.format(routes=routes, capabilities="\n".join(reads))
+             for c in catalog() if _is_read(c) and (skill is None or c.id in skill.capabilities)]
+    prompt = SYSTEM.format(routes=routes, capabilities="\n".join(reads))
+    return prompt if skill is None else prompt + skill.prompt_block()
 
 
 def user_prompt(question: str, context: dict, history: list[str]) -> str:

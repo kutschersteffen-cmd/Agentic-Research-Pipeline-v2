@@ -14,13 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, pool, text
 
-from arp.api.deps import (
-    get_emerging_themes_scheduler,
-    get_light_scan_scheduler,
-    get_llm_client,
-    get_signal_store,
-    get_xbrl_source,
-)
+from arp.api.deps import get_llm_client, get_xbrl_source
 from arp.api.main import app
 from arp.api.routers import emerging_themes as router
 from arp.config import Settings, get_settings
@@ -38,6 +32,7 @@ from arp.emerging_themes.pipeline import (
 )
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler, default_sources
 from arp.emerging_themes.signal_store import SignalStore
+from arp.runtime.schedulers import get_emerging_themes_scheduler, get_light_scan_scheduler, get_signal_store
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
     ExtractedTag,

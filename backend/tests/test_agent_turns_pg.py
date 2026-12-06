@@ -255,3 +255,90 @@ def test_a_viewer_is_refused_before_any_routing(pg, llm):
         for dep in (current_user, get_llm_client):
             main_app.dependency_overrides.pop(dep, None)
     assert res.status_code == 403 and llm.calls == []
+
+
+# --- Skills (spec agent-skills) ----------------------------------------------------------------------------------------
+
+DISCOVERY = PlanScript(script='u = universe_build(taxonomy_id="t", source="u.csv")\nd = document_discovery(universe_run_id=u.run_id)\n')
+
+
+def test_the_skills_endpoint_lists_them_sorted_for_any_role(client):  # AC-1..3
+    body = client.get("/api/agent/skills").json()
+    assert [s["id"] for s in body] == ["disclosure-pipeline", "engagement-dossier", "theme-deep-dive"]
+    dossier = body[1]
+    assert dossier["routes"] == ["read", "documents"]
+    assert dossier["capabilities"] == ["query_stewardship", "query_facts", "query_transition_plan", "resolve_entities"]
+    assert set(dossier) == {"id", "description", "routes", "capabilities"}
+
+
+def test_an_unknown_skill_is_404_before_any_routing(client, llm):  # AC-4
+    res = ask(client, skill="nope")
+    assert (res.status_code, res.json()) == (404, {"detail": "skill not found"}) and llm.calls == []
+
+
+def test_a_skill_narrows_the_prompt_and_ends_it_with_its_instructions(client, llm):  # AC-5, AC-6
+    llm.routings = [routing("code")] * 2
+    ask(client, skill="engagement-dossier")
+    ask(client)
+    skilled, plain = (system for system, _ in llm.calls)
+    lines = skilled.splitlines()
+    assert "Routes: read, documents" in lines
+    assert any(line.startswith("query_stewardship: ") for line in lines)
+    assert not any(line.startswith("query_themes: ") for line in lines)
+    head, _, instructions = skilled.partition("\n\nSkill engagement-dossier:\n")
+    assert instructions.strip() and "Skill " not in head
+    assert "Routes: read, code, documents, plan" in plain and "Skill " not in plain
+
+
+def test_a_route_or_capability_outside_the_skill_fails_the_turn(client, llm):  # AC-7, AC-8
+    llm.routings = [routing("code"), routing(capability="query_themes", args={}), routing("edit")]
+    codes = [ask(client, skill="engagement-dossier").json() for _ in range(3)]
+    assert [(t["status"], t["error"], t["skill"]) for t in codes] == [
+        ("failed", "route code is not allowed by skill engagement-dossier", "engagement-dossier"),
+        ("failed", "query_themes is not allowed by skill engagement-dossier", "engagement-dossier"),
+        ("failed", "route edit is not allowed by skill engagement-dossier", "engagement-dossier")]
+    assert codes[0]["exploration_id"] is None
+
+
+def test_a_listed_read_runs_as_without_a_skill(client, llm):  # AC-9
+    llm.routings = [routing(capability="query_facts", args=FACTS)] * 2
+    skilled = ask(client, skill="engagement-dossier").json()
+    plain = ask(client).json()
+    assert (skilled["status"], skilled["result"]) == ("done", plain["result"])
+
+
+def test_documents_under_a_skill_keeps_its_own_checks(client, llm):  # AC-12a
+    llm.routings = [routing("documents")]
+    assert ask(client, skill="engagement-dossier").json()["error"] == "documents needs context.company_id"
+
+
+def test_a_plan_step_outside_the_skill_is_rejected_twice_and_fails(client, llm):  # AC-10
+    llm.routings = [routing("plan")]
+    llm.plans = [PlanScript(script='r = report_render(source_ids=["x"])\n')] * 2
+    turn = ask(client, skill="disclosure-pipeline").json()
+    assert (turn["status"], turn["plan_id"]) == ("failed", None)
+    assert "step report_render is not allowed by skill disclosure-pipeline" in turn["error"]
+
+
+def test_a_plan_with_listed_steps_is_drafted_and_the_planner_sees_the_skill(client, llm, pg):  # AC-11, AC-12
+    seen = []
+    complete = llm.complete_structured
+
+    async def spy(*, system, prompt, output_model, **kw):
+        seen.append(prompt)
+        return await complete(system=system, prompt=prompt, output_model=output_model, **kw)
+
+    llm.complete_structured = spy
+    llm.routings = [routing("plan")]
+    llm.plans = [DISCOVERY]
+    turn = ask(client, skill="disclosure-pipeline").json()
+    assert turn["status"] == "draft" and PlanStore(pg).get(turn["plan_id"])["status"] == "draft"
+    assert "Skill disclosure-pipeline:" in seen[-1]
+
+
+def test_the_stored_turn_keeps_its_skill(client, llm):  # AC-13, AC-14
+    llm.routings = [routing("code")] * 2
+    skilled = ask(client, skill="theme-deep-dive").json()
+    plain = ask(client).json()
+    assert client.get(f"/api/agent/turns/{skilled['turn_id']}").json()["skill"] == "theme-deep-dive"
+    assert plain["skill"] is None
