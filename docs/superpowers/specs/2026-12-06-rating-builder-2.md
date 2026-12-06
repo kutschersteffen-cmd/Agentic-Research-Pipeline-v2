@@ -109,7 +109,8 @@ slice 1, `indicator_rules_jsonb` `{}`. `ratings.py` validates and rebuilds forma
 `parse_definition`; a row whose `conditional_functions_jsonb.format` is 2 is read back as format 2. `GET /api/ratings/{id}`
 returns each format-2 version's `definition` with the keys `pillars`, `rules`, `rating_scale`, `provisional_below`.
 
-**Preview** (`POST /api/ratings/preview`) skips the pillar and theme weight-sum checks, as slice 1 does; all other
+**Preview** (`POST /api/ratings/preview`) and what-if are open to every signed-in user, `viewer` included (owner's
+decision 2026-12-06): they compute and store nothing. Preview skips the pillar and theme weight-sum checks, as slice 1 does; all other
 validation applies.
 
 Validation (422 with these details):
@@ -258,7 +259,7 @@ ratified rating it shows `No ratified rating covers this company yet.`
 
 | Slice | PR content | Rows | Risk | After |
 |---|---|---|---|---|
-| 1 | format 2, `ratings_engine.py`, what-if, diff, by-company, OpenAPI + client | AC-1 to AC-26, AC-60, AC-61, AC-63 to AC-65, AC-67, AC-68 | normal | `rating-builder` slice 1 |
+| 1 | format 2, `ratings_engine.py`, what-if, diff, by-company, OpenAPI + client | AC-1 to AC-26, AC-60, AC-61, AC-63 to AC-65, AC-67, AC-68, AC-77 | normal | `rating-builder` slice 1 |
 | 2 | overrides API | AC-27 to AC-33, AC-66 | normal | 1 |
 | 3 | list and Boards builder screen | AC-34 to AC-50, AC-62, AC-69 to AC-73, AC-76 | normal | 1 |
 | 4 | verdict and approve screens | AC-51 to AC-57, AC-74, AC-75 | normal | 2, 3 |
@@ -352,6 +353,7 @@ Fixture F ("the base format-2 rating"), `7_band`, `provisional_below` 50, no rul
 | AC-74 | approve screen, an override proposed by another user | press `Reject` | the override row is gone and the verdict screen shows the calculated letter | evaluator |
 | AC-75 | approve screen of a draft v1 with no ratified version | — | `No ratified version to compare with.` shows | evaluator |
 | AC-76 | keyboard only | `Add rule` › `Notch` | a notch block appears in the rules lane | evaluator |
+| AC-77 | role `viewer`, F | `POST /api/ratings/preview` | 200 | holdout |
 | AC-62 | builder open, preview shown | — | `Weights and bands are set by analysts, not calibrated.` is visible in the live result column | evaluator |
 
 Must not change: slice-1 format ratings (AC-60), transition scorecards (`rating-builder` AC-19, AC-20), no migration
