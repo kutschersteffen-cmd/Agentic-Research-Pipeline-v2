@@ -17,11 +17,13 @@ from arp.config import Settings
 from arp.db import trace_store
 from arp.db.session import transaction
 from arp.db.trace_models import RunAttempt, StageEvent
+from arp.extraction.aggregator import no_evidence_field
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
-from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
+from arp.extraction.pipeline import _restore_checkpoints, create_extraction_run, execute_extraction_run
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime import run_trace
 from arp.orchestration.resume import resume_run
 from arp.platform.llm.base import LLMUsage
 from arp.platform.trace import get_trace_recorder, register_trace_recorder
@@ -167,3 +169,17 @@ def _held(run_store, run_id):
     from arp.job_runtime.jobs import run_lease
 
     return run_lease(run_store, run_id)
+
+
+async def test_a_checkpoint_of_changed_input_is_not_restored(monkeypatch):
+    kept, stale, empty = (FieldDefinition(name=n, description=n, data_type=FieldDataType.NUMBER) for n in "kse")
+    def row(field, input_hash):
+        return no_evidence_field(field)[0].model_copy(update={"input_hash": input_hash}).model_dump(mode="json")
+
+    async def saved(_company):
+        return {kept.field_id: [row(kept, "h1")], stale.field_id: [row(stale, "old")], empty.field_id: []}
+
+    monkeypatch.setattr(run_trace, "stored_checkpoints", saved)
+    todo = [(f, "h1", []) for f in (kept, stale, empty)]
+    assert [f.name for f, _, _ in await _restore_checkpoints("c1", todo)] == ["s"]  # k and the empty result are kept
+    assert len(todo[0][2]) == 1 and todo[2][2] == []

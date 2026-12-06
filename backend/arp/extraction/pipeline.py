@@ -321,13 +321,14 @@ async def _restore_checkpoints(
     company_key: str, todo: list[tuple[FieldDefinition, str | None, list[ExtractedField]]]
 ) -> list[tuple[FieldDefinition, str | None, list[ExtractedField]]]:
     """A resumed company: the fields an earlier attempt finished are filled from their stored result and not run
-    again. Returns the fields still to run."""
+    again, unless the field's input changed since (a replaced file). Returns the fields still to run."""
     saved = await run_trace.stored_checkpoints(company_key)
     to_run = []
     for item in todo:
-        field, _, slot = item
-        if rows := saved.get(field.field_id):
-            slot.extend(ExtractedField.model_validate(r) for r in rows)
+        field, input_hash, slot = item
+        rows = [ExtractedField.model_validate(r) for r in saved[field.field_id]] if field.field_id in saved else None
+        if rows is not None and all(r.input_hash == input_hash for r in rows):
+            slot.extend(rows)
         else:
             to_run.append(item)
     return to_run
