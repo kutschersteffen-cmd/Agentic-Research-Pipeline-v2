@@ -165,6 +165,35 @@
   /* Brand orange (DESIGN.md, The Brand Colour Rule): the logo apex and the landing caption's square only. */
   --brand-apex: #ff6a2b;
   --orb: #ff6a2b;
+  /* The new app look (docs/superpowers/specs/2026-12-06-landing-linear.md): Marine here, Schneeweiß in the light block. Only the landing page uses these for now. */
+  --arp-ground: #0B0E14;
+  --arp-rail: #11151D;
+  --arp-wash: #07090D;
+  --arp-band: #131824;
+  --arp-hover: #171D2A;
+  --arp-sel: #1C2A46;
+  --arp-line: #222A38;
+  --arp-ink: #EAF1F7;
+  --arp-ink2: #A8B0BD;
+  --arp-ink3: #8B94A7;
+  --arp-btn: #A9D8E2;
+  --arp-onBtn: #071426;
+  --arp-ghost: #131824;
+  --arp-ghostEdge: #323C50;
+  --arp-card: #131824;
+  --arp-cardEdge: #2A3345;
+  --arp-teal: #73C4CA;
+  --arp-fill: #73C4CA;
+  --arp-amber: #F0A06E;
+  --arp-amberDot: #EC844A;
+  --arp-red: #F06A7D;
+  --arp-green: #6FD08C;
+  --arp-run: #B3A1EC;
+  --arp-navy: #A9C3EE;
+  --arp-segEdge: #465266;
+  --arp-segLine: #606E87;
+  --arp-chip: #1C2A46;
+  --arp-shadow: 0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28);
 }
 
 /* Light theme (docs/superpowers/specs/2026-12-01-light-theme-e.md): the same tokens, light values. Dark stays the
@@ -210,6 +239,35 @@
   --shadow-md: 0 0 0 1px #E2E7EE, 0 1px 2px rgb(26 31 44 / 0.05);
   --shadow-lg: 0 12px 32px rgb(26 31 44 / 0.14);
   --brand-apex: #E8914A; /* the logo's apex square: the app's amber, ink wordmark (owner, 2026-12-01) */
+  /* Schneeweiß: the light values of the --arp-* tokens. */
+  --arp-ground: #FFFFFF;
+  --arp-rail: #F2F2F4;
+  --arp-wash: #F6F6F8;
+  --arp-band: #F7FAFC;
+  --arp-hover: #F1F6FA;
+  --arp-sel: #E4EEFB;
+  --arp-line: #D5DFE6;
+  --arp-ink: #071426;
+  --arp-ink2: #455B6E;
+  --arp-ink3: #5B6F81;
+  --arp-btn: #071426;
+  --arp-onBtn: #FFFFFF;
+  --arp-ghost: #FFFFFF;
+  --arp-ghostEdge: #C1D1DE;
+  --arp-card: #F7FAFC;
+  --arp-cardEdge: #C1D1DE;
+  --arp-teal: #1C5E63;
+  --arp-fill: #226B70;
+  --arp-amber: #A65A1C;
+  --arp-amberDot: #D2731F;
+  --arp-red: #C8281E;
+  --arp-green: #1B7F31;
+  --arp-run: #6B55C2;
+  --arp-navy: #1F3A8A;
+  --arp-segEdge: #B5C6D4;
+  --arp-segLine: #7D8FA1;
+  --arp-chip: #EDF4F9;
+  --arp-shadow: 0 1px 2px rgba(7,20,38,.05), 0 4px 14px rgba(7,20,38,.06);
 }
 
 * { box-sizing: border-box; }
@@ -2531,40 +2589,60 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .source-excerpt-ctx:last-child { display: block; margin-top: var(--s-1); }
 .source-excerpt-page mark { background: var(--await); color: inherit; padding: 0 2px; box-shadow: inset 0 -2px var(--await-edge); }
 
-/* The landing page (expressive-ui-orb): the promise on the left, the Orb's stage on the right. */
-.landing { position: fixed; inset: 0; overflow: hidden auto; background: var(--bg); color: var(--text); display: grid; grid-template-rows: auto 1fr auto; }
-.landing-bar { padding: var(--s-6) max(var(--s-8), env(safe-area-inset-right, 0px)) var(--s-6) max(var(--s-8), env(safe-area-inset-left, 0px)); }
-.landing-brand { display: inline-flex; align-items: center; gap: var(--s-3); font-weight: 700; font-size: var(--text-md); }
-.landing-mark { height: 28px; width: auto; color: var(--text); }
-.landing-full { font-weight: 400; color: var(--muted); font-size: var(--text-sm); }
-.landing-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s-6); padding: 0 max(var(--s-8), env(safe-area-inset-right, 0px)) 0 max(var(--s-8), env(safe-area-inset-left, 0px)); }
-.landing-copy { align-self: center; display: grid; justify-items: start; gap: var(--s-6); padding: var(--s-8) 0 var(--s-12); }
-.landing-cap { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.landing-cap i { width: 8px; height: 8px; background: var(--brand-apex); }
-.landing-copy h1 { margin: 0; max-width: 13ch; font-family: var(--font-pixel); font-weight: 400; font-size: clamp(40px, 5.4vw, 80px); line-height: 0.96; letter-spacing: 0; }
-.landing-copy h1 + p { margin: 0; max-width: 34ch; font-size: 1.1875rem; line-height: 1.45; color: var(--muted); }
-.landing-open { display: inline-flex; align-items: center; gap: var(--s-3); height: 48px; padding: 0 22px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: var(--text-md); text-decoration: none; transition: transform var(--dur-slow) var(--ease-out); }
+/* The landing page (landing-linear): the promise on the left, the Orb straight on the ground on the right, in the
+   Linear layout and the --arp-* palette (Marine in dark, Schneeweiß in light). */
+.landing { position: fixed; inset: 0; overflow: hidden auto; background: var(--arp-ground); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; display: grid; grid-template-rows: auto 1fr auto; }
+.landing-bar { height: 64px; margin: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--arp-line); display: flex; align-items: center; gap: 14px; }
+.landing-brand { display: inline-flex; align-items: center; gap: 14px; }
+.landing-mark { height: 24px; width: auto; color: var(--arp-ink); }
+.landing-full { font-weight: 400; color: var(--arp-ink3); font-size: 14px; }
+.landing-brand, .landing-user { white-space: nowrap; }
+.landing-user { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--arp-ink3); }
+.landing-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 56px; padding: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); }
+.landing-copy { align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.landing-pill { margin: 0; height: 26px; padding: 0 10px; display: flex; align-items: center; gap: 8px; line-height: 1; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; font-size: 13px; color: var(--arp-ink2); }
+.landing-pill i { flex: none; width: 7px; height: 7px; background: var(--arp-run); }
+.landing-copy h1 { margin: 0; max-width: 13ch; text-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: clamp(40px, 4.45vw, 64px); line-height: 1.02; letter-spacing: -0.03em; }
+.landing-copy h1 + p { margin: 0; max-width: 40ch; font-size: 19px; line-height: 1.5; color: var(--arp-ink2); }
+.landing-actions { display: flex; gap: 12px; margin-top: 6px; }
+.landing-open, .landing-needs { display: inline-flex; align-items: center; height: 44px; border-radius: 6px; font-size: 15px; text-decoration: none; }
+.landing-open { gap: 10px; padding: 0 20px; background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; transition: transform var(--dur-slow) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .landing-open:hover { transform: translateY(-2px); } }
-.landing-open:focus-visible { outline: 2px solid var(--run); outline-offset: 3px; }
 .landing-open span { font-family: var(--font-mono); transition: transform var(--dur-slow) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .landing-open:hover span { transform: translateX(4px); } }
+.landing-needs { gap: 8px; padding: 0 18px; border: 1px solid var(--arp-ghostEdge); color: var(--arp-ink); }
+.landing-needs span { font-family: var(--font-mono); font-size: 13px; color: var(--arp-amber); }
+.landing-ws { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px; }
+.landing-ws a { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--arp-ink2); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .landing-ws a:hover { color: var(--arp-ink); } }
+@media (pointer: coarse) { .landing-ws a { min-height: 44px; } }
+.landing-ws svg { flex: none; fill: none; stroke: var(--arp-ink3); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.landing-ws svg .hot { fill: var(--arp-amberDot); stroke: var(--arp-amberDot); stroke-width: 1.6; }
+.landing a:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 /* The Orb's box is the largest square that fits the stage, at most 600px (radius 300px). */
 .landing-stage { position: relative; container-type: size; min-height: 480px; display: grid; place-items: center; }
 .landing-stage .orb { width: min(100cqw, 100cqh, 600px); height: min(100cqw, 100cqh, 600px); }
-.landing-promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-6); padding: var(--s-6) var(--s-8); border-top: 1px solid var(--panel-border); background: var(--bg); }
-.landing-promises div { display: grid; gap: var(--s-1); }
-.landing-promises span { color: var(--muted); font-size: var(--text-sm); }
-.landing-promises b::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 0; background: var(--text); margin-right: 9px; vertical-align: 2px; }
+/* The landing Orb is composited onto the page ground inside its canvas (Orb.tsx), so the canvas takes no filter or blend. */
+.landing .orb > canvas, :root[data-theme="light"] .landing .orb > canvas { filter: none; mix-blend-mode: normal; opacity: 1; }
+.landing-promises { margin: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); padding: 22px 0 30px; border-top: 1px solid var(--arp-line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.landing-promises div { display: flex; flex-direction: column; gap: 6px; }
+.landing-promises .landing-n { font-family: var(--font-mono); font-size: 13px; color: var(--arp-teal); }
+.landing-promises b { font-size: 15px; font-weight: 600; }
+.landing-promises .landing-line { font-size: 14px; line-height: 1.5; color: var(--arp-ink2); }
 @media (max-width: 860px) {
   .landing-main { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .landing-stage { order: -1; min-height: 0; height: min(calc(100vw - 2 * var(--s-4)), 400px); }
+  .landing-copy { padding-bottom: var(--s-8); }
+}
+@media (max-width: 480px) {
+  .landing-full { display: none; }
 }
 @media (max-width: 700px) {
   .landing { position: absolute; min-height: 100dvh; bottom: auto; overflow-y: auto; }
-  .landing-bar { padding: var(--s-4); }
+  .landing-bar { margin: 0; padding: 0 var(--s-4); }
   .landing-main { padding: 0 var(--s-4); }
-  .landing-copy { padding: var(--s-6) 0 var(--s-8); gap: var(--s-4); }
-  .landing-promises { grid-template-columns: 1fr; padding: var(--s-4); }
+  .landing-copy { gap: var(--s-4); }
+  .landing-promises { margin: 0; padding: var(--s-4); grid-template-columns: 1fr; gap: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-open, .landing-open span { transition: none; }

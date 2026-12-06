@@ -3,7 +3,8 @@ import { typedApi, unwrap } from "../api/typedClient";
 import { RdLabHead, WithAsk } from "../components/RdLabHead";
 import { latestThemeRun, universeCounts } from "../lib/radar";
 import { WORKSPACES } from "../lib/processes";
-import { ProcessFlow, useActivity, useHouseFlow, useRuns } from "./ProcessHub";
+import { ProcessFlow, useActivity, useHouseFlow } from "./ProcessHub";
+import { useRuns } from "../lib/hubData";
 
 const DESIGN = WORKSPACES.find((w) => w.id === "rdLab")!.processes.find((p) => p.id === "thematic")!;
 

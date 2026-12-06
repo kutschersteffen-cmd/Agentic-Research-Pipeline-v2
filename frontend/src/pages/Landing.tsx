@@ -1,17 +1,36 @@
 import { useState } from "react";
 import { Orb } from "../components/Orb";
+import { useRuns, useWaitingTotal } from "../lib/hubData";
+import { pillText } from "../lib/landing";
+import { ACTIVE_STATUSES } from "../lib/runs";
+import { useMe } from "../lib/reviewer";
+import { WORKSPACE_ICONS } from "../lib/workspaceIcons";
 
 const PROMISES = [
-  ["The LLM plans, code computes", "Models draft the plan; deterministic code does the maths."],
-  ["Every citation re-verified", "Each quote is checked against the source document, not trusted from the model."],
-  ["Nothing flagged ships", "No flagged item reaches an export until a named person approves it."],
-];
+  ["01 · Plan", "The LLM plans, code computes", "Models draft the plan; deterministic code does the maths."],
+  ["02 · Cite", "Every citation re-verified", "Each quote is checked against the source document, not trusted from the model."],
+  ["03 · Approve", "Nothing flagged ships", "No flagged item reaches an export until a named person approves it."],
+] as const;
+
+const WORKSPACES = [
+  ["Argus", "#/argus", "argus"],
+  ["R&D Lab", "#/rdLab", "rdlab"],
+  ["StewardIQ", "#/stewardiq", "stewardiq"],
+  ["Transition Intel", "#/transitionIntel", "transition"],
+  ["Data Hub", "#/dataHub", "datahub"],
+] as const;
 
 /** ARP's front door: the promise, one way in, and the Orb, which assembles when the page opens. */
 export function Landing() {
   // The Orb speaks while "Open ARP" is hovered or focused.
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const { runs } = useRuns();
+  const waiting = useWaitingTotal();
+  const running = runs && runs.filter((r) => ACTIVE_STATUSES.has(r.status)).length;
+  const pill = pillText(running, waiting);
+  // The loopback dev sign-in is called "dev"; "Signed in as dev" says nothing.
+  const name = useMe()?.name.trim() ?? "";
   return (
     <div className="landing">
       <header className="landing-bar">
@@ -22,35 +41,56 @@ export function Landing() {
           </svg>
           <span className="landing-full">Agentic Research Platform</span>
         </span>
+        {name && name !== "dev" && <span className="landing-user">Signed in as {name}</span>}
       </header>
       <main className="landing-main">
         <div className="landing-copy">
-          <p className="landing-cap">
-            <i aria-hidden="true" />
-            Agents at work
-          </p>
+          {pill && (
+            <p className="landing-pill">
+              <i aria-hidden="true" />
+              {pill}
+            </p>
+          )}
           <h1>Company research and stewardship at scale.</h1>
           <p>Leveraging expert judgement through Agents.</p>
-          <a
-            className="landing-open"
-            href="#/home"
-            onPointerEnter={() => setHover(true)}
-            onPointerLeave={() => setHover(false)}
-            onFocus={() => setFocus(true)}
-            onBlur={() => setFocus(false)}
-          >
-            Open ARP <span>→</span>
-          </a>
+          <div className="landing-actions">
+            <a
+              className="landing-open"
+              href="#/home"
+              onPointerEnter={() => setHover(true)}
+              onPointerLeave={() => setHover(false)}
+              onFocus={() => setFocus(true)}
+              onBlur={() => setFocus(false)}
+            >
+              Open ARP <span>→</span>
+            </a>
+            <a className="landing-needs" href="#/review">
+              Needs you
+              {waiting !== null && Number.isInteger(waiting) && waiting > 0 && <> <span>{waiting}</span></>}
+            </a>
+          </div>
+          <div className="landing-ws">
+            {WORKSPACES.map(([label, href, icon]) => (
+              <a key={href} href={href}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d={WORKSPACE_ICONS[icon].outline} />
+                  <path className="hot" d={WORKSPACE_ICONS[icon].hot} />
+                </svg>
+                {label}
+              </a>
+            ))}
+          </div>
         </div>
         <div className="landing-stage">
           <Orb place="landing" intro label speaking={hover || focus} />
         </div>
       </main>
       <footer className="landing-promises">
-        {PROMISES.map(([title, line]) => (
+        {PROMISES.map(([n, title, line]) => (
           <div key={title}>
+            <span className="landing-n">{n}</span>
             <b>{title}</b>
-            <span>{line}</span>
+            <span className="landing-line">{line}</span>
           </div>
         ))}
       </footer>

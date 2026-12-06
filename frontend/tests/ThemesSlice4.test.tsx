@@ -23,8 +23,8 @@ vi.mock("../src/pages/ProcessHub", () => ({
   ProcessFlow: () => <div data-testid="flow" />,
   useActivity: () => ({}),
   useHouseFlow: () => ({ flow: null }),
-  useRuns: () => ({ runs: hub.runs }),
 }));
+vi.mock("../src/lib/hubData", () => ({ useRuns: () => ({ runs: hub.runs }) }));
 import { DesignStrategy } from "../src/pages/DesignStrategy";
 
 afterEach(() => {
