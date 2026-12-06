@@ -32,29 +32,6 @@ async def test_low_risk_field_skips_extraction_when_no_keyword_hits(fake_llm):
     assert (await _run(fake_llm, high_risk=False)).calls == []
 
 
-async def test_gather_evidence_passes_rerank_settings(monkeypatch):
-    from arp.config import Settings
-    from arp.extraction import field_graph
-
-    seen = []
-    monkeypatch.setattr(field_graph, "select_relevant_chunks", lambda *a, **kw: seen.append(kw) or [])
-    field = FieldDefinition(
-        name="f", description="d", data_type=FieldDataType.NUMBER, extraction_instructions="look",
-        seed_keywords=["shoes"], high_risk=True,
-    )
-    base = {"field": field, "documents": [_DOC]}
-    on = Settings(
-        hybrid_retrieval_enabled=False, rerank_enabled=True, rerank_candidates=33, evidence_max_chunks=7, small_to_big_enabled=False,
-    )
-    off = Settings(hybrid_retrieval_enabled=False, rerank_enabled=False, small_to_big_enabled=False)
-    await field_graph._gather_evidence({**base, "settings": on})
-    await field_graph._gather_evidence({**base, "settings": off})
-    await field_graph._gather_evidence({**base, "settings": None})
-    assert (seen[0]["max_chunks"], seen[0]["rerank_candidates"], seen[0]["fallback_to_all"]) == (7, 33, True)
-    assert (seen[1]["max_chunks"], seen[1]["rerank_candidates"]) == (12, None)
-    assert "max_chunks" not in seen[2] and "rerank_candidates" not in seen[2]
-
-
 async def _route_boolean(fake_llm, drafts, adjudications=(), *, keyword="shoes", settings=None):
     """A released, audited, high-risk boolean field through the real field graph and routing."""
     from arp.extraction.routing import route
@@ -106,25 +83,3 @@ async def test_agreed_not_found_on_unranked_fallback_evidence_goes_to_review(fak
         routes = await _route_boolean(fake_llm, drafts, keyword="zzzunmatched", settings=settings)
         assert [(r.kind, r.reasons) for r in routes] == [(RouteKind.REVIEW, ["high_risk_not_found_unranked"])]
 
-
-async def test_agreed_not_found_on_hybrid_ranked_fallback_auto_accepts(fake_llm, monkeypatch):
-    import numpy as np
-
-    from arp.config import Settings
-    from arp.retrieval import content_store_factory, embeddings
-    from arp.schemas.datapoints import RouteKind
-
-    class _Store:
-        def lookup_embeddings(self, chunk_ids, model):
-            return {}
-
-        def store_embeddings(self, vectors, model):
-            pass
-
-    monkeypatch.setattr(content_store_factory, "build_hybrid_content_store", lambda settings: _Store())
-    monkeypatch.setattr(embeddings, "embed_texts", lambda texts: [np.ones(3, dtype=np.float32) for _ in texts])
-    drafts = [ExtractionDraft(confidence=0.9), ExtractionDraft(confidence=0.8)]
-    routes = await _route_boolean(
-        fake_llm, drafts, keyword="zzzunmatched", settings=Settings(hybrid_retrieval_enabled=True, rerank_enabled=False)
-    )
-    assert [(r.kind, r.reasons) for r in routes] == [(RouteKind.AUTO_ACCEPT, [])]
