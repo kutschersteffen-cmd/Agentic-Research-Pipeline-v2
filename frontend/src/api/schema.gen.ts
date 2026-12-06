@@ -975,6 +975,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boms/{taxonomy_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_boms__taxonomy_id___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boms/{taxonomy_id}/{version}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review */
+        post: operations["review_api_boms__taxonomy_id___version__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calibration/runs": {
         parameters: {
             query?: never;
@@ -9960,6 +9994,77 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Bom */
+        Bom: {
+            /** Bom Id */
+            bom_id: string;
+            /** Label */
+            label: string;
+            /** Lines */
+            lines: components["schemas"]["BomLine"][];
+            /** Node Id */
+            node_id: string;
+            /** Product */
+            product: string;
+        };
+        /** BomLine */
+        BomLine: {
+            /** Central */
+            central: number | null;
+            /** Component */
+            component: string | null;
+            /** Component Node Id */
+            component_node_id: string | null;
+            /** High */
+            high: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "capex" | "material" | "cost_share";
+            /** Line Id */
+            line_id: string;
+            /** Low */
+            low: number | null;
+            /** Note */
+            note: string;
+            /** Position */
+            position: number;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Proposed By */
+            proposed_by: string | null;
+            /** Review Reason */
+            review_reason: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            source: components["schemas"]["BomSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "rejected";
+            /** Unit */
+            unit: string;
+            /** Year */
+            year: number;
+        };
+        /** BomSource */
+        BomSource: {
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
         };
         /**
          * BreachType
@@ -21690,6 +21795,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_boms__taxonomy_id___version__get: {
+        parameters: {
+            query?: {
+                status?: ("proposed" | "approved" | "rejected") | null;
+            };
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bom"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_boms__taxonomy_id___version__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomLine"];
                 };
             };
             /** @description Validation Error */

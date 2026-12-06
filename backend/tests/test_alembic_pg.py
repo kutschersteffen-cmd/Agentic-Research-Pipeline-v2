@@ -30,7 +30,8 @@ TRANSITION_REV = "0005_transition_workbench"
 VOICE_REV = "0004_stewardiq_voice"
 THEME_GRAPH_REV = "0008_theme_graph"
 COMPANY_CLASS_REV = "0009_company_class_relations"
-HEAD_REV = "0011_document_index"
+HEAD_REV = "0015_bom_store"
+DOCUMENT_INDEX_REV = "0011_document_index"
 COMPANY_CLASS_TABLES = {"company_classifications", "company_relations"}
 THEME_GRAPH_TABLES = {"theme_graphs", "theme_graph_nodes", "theme_graph_edges", "theme_knowledge_entries"}
 DOCUMENT_INDEX_TABLES = {"document_sections", "document_chunks", "section_hits"}
@@ -115,7 +116,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == COMPANY_CLASS_REV
+    assert head_script.down_revision == DOCUMENT_INDEX_REV
+    assert script.get_revision(DOCUMENT_INDEX_REV).down_revision == COMPANY_CLASS_REV
     assert script.get_revision(COMPANY_CLASS_REV).down_revision == THEME_GRAPH_REV
     assert script.get_revision(THEME_GRAPH_REV).down_revision == VOICE_REV
     assert script.get_revision(VOICE_REV).down_revision == TRANSITION_REV
@@ -269,7 +271,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0015_bom_store.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
