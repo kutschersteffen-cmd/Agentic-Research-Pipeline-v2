@@ -120,7 +120,7 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, e
 export function FieldCard({ ctx }: { ctx: ItemContext | undefined }) {
   const def = ctx?.field_definition as (Partial<FieldDefinition> & { name?: string }) | null | undefined;
   if (!def) return null;
-  const rules = (def.rules ?? []).map((r) => ruleSentence(r, def.field_id ?? "", [def as FieldDefinition]));
+  const rules = (def.rules ?? []).filter((r) => typeof r === "object" && r !== null).map((r) => ruleSentence(r, def.field_id ?? "", [def as FieldDefinition]));
   return (
     <section className="rv-field" aria-label="Field definition">
       <h3>{def.name} <span>{def.field_id}{def.unit && ` · ${def.unit}`}</span></h3>
