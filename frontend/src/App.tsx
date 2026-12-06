@@ -40,6 +40,7 @@ import {
   EmergingThemesDetector,
   TaxonomyLibrary,
   ThemeBuilder,
+  ThemeGraph,
   ThemeDossiers,
   ValueChainExplorer,
 } from "./features/rd_lab";
@@ -317,7 +318,8 @@ function App() {
         {active === "outputs" && <Outputs />}
         {active === "theme" && <ThemeBuilder key={route.params[0]} initialRunId={route.params[0] ?? null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
-        {active === "taxonomy" && route.params[0] !== "authority" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} catalog={route.params[0] === "catalog"} openId={route.params[0] === "open" ? route.params[1] ?? null : null} />}
+        {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
+        {active === "taxonomy" && route.params[0] !== "authority" && route.params[0] !== "graph" && <TaxonomyLibrary onUseInTheme={sendToTheme} canAsk={canAsk} catalog={route.params[0] === "catalog"} openId={route.params[0] === "open" ? route.params[1] ?? null : null} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
         {active === "designStrategy" && <DesignStrategy canAsk={canAsk} />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}

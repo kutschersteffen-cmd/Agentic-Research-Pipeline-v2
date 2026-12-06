@@ -45,6 +45,18 @@ def _disable_rerank_by_default(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _offline_evidence_models(monkeypatch):
+    """The document index counts tokens with the MiniLM tokenizer and the evidence service embeds with MiniLM; both
+    would download from Hugging Face. A test of the real models patches them back itself."""
+    from arp.retrieval import embeddings
+    from arp.retrieval import sections as document_sections
+    from tests.evidence_stubs import BagOfWordsEmbedder, WordTokenizer
+
+    monkeypatch.setattr(document_sections, "_tokenizer", lambda: WordTokenizer())
+    monkeypatch.setattr(embeddings, "_get_model", lambda: BagOfWordsEmbedder())
+
+
+@pytest.fixture(autouse=True)
 def _no_remote_compute(monkeypatch):
     """A developer's backend/.env may name the Cloud Run compute services
     (arp/compute/); tests never send work there. Tests of the cloud path

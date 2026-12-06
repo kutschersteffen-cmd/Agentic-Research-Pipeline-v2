@@ -81,6 +81,12 @@ def test_caption_scale_applied_passes():
     assert r.outcome == "pass"
 
 
+def test_german_caption_scale_is_found():
+    cap = "Umsatz (in Mio. EUR)\nKonzern  21.460,2  21.156,4\n"
+    r = _run(check_caption_scale, _spec(), cap, "Konzern  21.460,2", value=21460.2, raw="21.460,2")
+    assert (r.check_id, r.outcome) == ("numeric.caption_scale", "fail")
+
+
 def test_row_label_mismatch_warns():
     spec = _spec(seed_keywords=["scope 1"])
     t = "Water withdrawal  1,234  1,100\n"

@@ -106,7 +106,7 @@ def flow(client, settings, run_store, tmp_path):
     (run_dir / "only_documents.json").write_text(json.dumps({"aapl": ["old"], "msft": ["m"]}))
     run_store.append_result("extraction_r", {"_key": "msft", "company_id": "msft", "name": "Microsoft Corporation", "fields": []})
     run_store.append_error("extraction_r", {"key": "aapl", "error": "No text could be read from old.pdf", "document_problem": True})
-    FlowStore(settings.runs_dir / "_flows").update(fid, lambda f: (setattr(f, "run_id", "extraction_r"), setattr(f, "step", 4)))
+    FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: (setattr(f, "run_id", "extraction_r"), setattr(f, "step", 4)))
     return fid
 
 

@@ -58,7 +58,7 @@ test("eo_ac54_55_ask_box", () => {
   // Without the ask handler (canAsk false) the overview renders no Ask ARP panel. Final layouts (owner, 2026-11-30): the
   // panel is the pinned chat of Argus Start, beside the process panels, not an Orb card beside the title.
   assert.match(hub, /const ask = askBox\(w, onAsk !== undefined\);/);
-  assert.match(hub, /\{ask && <PinnedAsk about=\{w\.short \?\? w\.name\} canAsk suggestions=\{ASK_SUGGESTIONS\} \/>\}/);
+  assert.match(hub, /\{ask && <PinnedAsk about=\{w\.short \?\? w\.name\} canAsk suggestions=\{ASK_SUGGESTIONS\} context=\{\{ workspace: TURN_WORKSPACE\[w\.id\] \}\} \/>\}/);
   assert.equal(hub.match(/<Orb place="workspace"/g), null);
   assert.match(hub, /import \{ PinnedAsk \} from "..\/components\/PinnedAsk";/);
   assert.doesNotMatch(hub, /hub-ask/);

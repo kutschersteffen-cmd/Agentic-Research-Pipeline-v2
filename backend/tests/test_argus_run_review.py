@@ -168,7 +168,7 @@ def test_missing_stand_in_gives_the_template_as_summary(env):
 
 
 def _flow_for_run(settings):
-    store = FlowStore(settings.runs_dir / "_flows")
+    store = FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows")
     flow = store.create(ANALYST)
     store.update(flow.flow_id, lambda f: setattr(f, "run_id", RUN))
 

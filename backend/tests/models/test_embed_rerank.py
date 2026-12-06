@@ -10,6 +10,7 @@ from arp.models import local
 from arp.retrieval import embeddings, rerank
 from tests.models import make_main_fixture
 
+REAL_GET_MODEL = embeddings._get_model  # conftest swaps it for a stub in every test
 BACKEND = Path(__file__).resolve().parents[2]
 FIXTURE = Path(__file__).with_name("fixtures") / "main_vectors.npz"
 
@@ -17,6 +18,7 @@ FIXTURE = Path(__file__).with_name("fixtures") / "main_vectors.npz"
 @pytest.fixture
 def stand_in_models(monkeypatch):
     monkeypatch.setattr(local, "_pipes", {})
+    monkeypatch.setattr(embeddings, "_get_model", REAL_GET_MODEL)
     monkeypatch.setattr(client, "models_configured", lambda: False)
     monkeypatch.setattr(client, "_configured", lambda cap: None)
     make_main_fixture.install(monkeypatch)

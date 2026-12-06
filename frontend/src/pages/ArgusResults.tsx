@@ -309,7 +309,7 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
         <span>J/K move · Enter review · A approve · E edit · / filter</span>
       </p>
     </section>
-    {ask && <PinnedAsk about="these results" canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} />}
+    {ask && <PinnedAsk about="these results" canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} context={{ workspace: "argus", run_id: runId }} />}
     </div>
   );
 }

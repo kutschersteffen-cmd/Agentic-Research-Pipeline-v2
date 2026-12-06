@@ -13,7 +13,7 @@ from arp.emerging_themes.pipeline import run_emerging_themes, run_light_scan
 from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.platform.llm.base import LLMClient
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig, LightScanScheduleConfig
@@ -36,7 +36,7 @@ def default_sources(
 
 class EmergingThemesScheduler(IntervalScheduler):
     """Scheduled emerging-themes run; config in
-    `<emerging_themes_state_dir>/schedule.json`. Manual trigger and
+    the `schedules` store. Manual trigger and
     scheduled firing share the same `run_emerging_themes` entry point.
     """
 
@@ -50,8 +50,10 @@ class EmergingThemesScheduler(IntervalScheduler):
         topic_store: TopicStateStore,
         llm_factory: Callable[[], LLMClient],
         signal_store: SignalStore | None = None,
+        *,
+        config_store: ConfigStore,
     ) -> None:
-        super().__init__(settings.emerging_themes_state_dir)
+        super().__init__(settings.emerging_themes_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.run_store = run_store
         self.topic_store = topic_store
@@ -98,13 +100,13 @@ class EmergingThemesScheduler(IntervalScheduler):
 
 
 class LightScanScheduler(IntervalScheduler):
-    """Scheduled daily light scan; config in `<emerging_themes_state_dir>/light_scan/schedule.json`."""
+    """Scheduled daily light scan; config in the `schedules` store."""
 
     config_cls = LightScanScheduleConfig
     job_id = "emerging-themes-light-scan"
 
-    def __init__(self, settings: Settings, signal_store: SignalStore) -> None:
-        super().__init__(settings.emerging_themes_state_dir / "light_scan")
+    def __init__(self, settings: Settings, signal_store: SignalStore, *, config_store: ConfigStore) -> None:
+        super().__init__(settings.emerging_themes_state_dir / "light_scan", config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.signal_store = signal_store
 
