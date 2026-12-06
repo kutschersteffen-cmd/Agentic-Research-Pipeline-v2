@@ -23,21 +23,51 @@ afterEach(() => {
 });
 
 describe("Argus company ledger", () => {
-  it("shows the company, the table by year with open cells, and the runs with RWE", async () => {
+  it("shows the company, the KPIs and the table by year with open cells", async () => {
     vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
     render(<ArgusLedger companyId="rwe" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("RWE");
+    expect([...document.querySelectorAll(".argus-ledger-kpis > div")].map((d) => d.textContent)).toEqual(["Approved values2", "Runs2", "Last run29 Nov"]);
     const table = screen.getByRole("table", { name: "Approved values over time" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["FIELD", "2023", "2024", "2025", "CHANGE", "LAST RUN"]);
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Field", "2023", "2024", "2025", "Change"]);
     const rows = within(table).getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent));
     expect(rows).toEqual([
-      ["Total capex", "8,690", "11,320", "11,887", "+5 %", "29 Nov"],
-      ["Total R&D spend", "33", "41", "open", "–", "12 Oct"],
+      ["Total capex", "8,690", "11,320", "11,887", "+5 %"],
+      ["Total R&D spend", "33", "41", "open", "–"],
     ]);
-    const box = screen.getByRole("region", { name: /Runs with RWE/ });
-    expect(box.textContent).toContain("2");
     expect(screen.getByRole("img", { name: "2023: 8,690, 2024: 11,320, 2025: 11,887" })).toBeTruthy();
-    expect(within(box).getAllByRole("link", { name: "Open" }).map((a) => a.getAttribute("href"))).toEqual(["#/review/extraction/r2", "#/review/extraction/r1"]);
+  });
+
+  it("has the tabs Values and Runs only, and the Runs tab links each run to its review", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    render(<ArgusLedger companyId="rwe" />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Values", "Runs"]);
+    expect(screen.queryByRole("button", { name: /Excel/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
+    const runs = screen.getByRole("list", { name: "Runs with RWE" });
+    expect(within(runs).getAllByRole("link").map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
+      ["#/argus/review/r2", "r2Capex v229 Nov"], ["#/argus/review/r1", "r1Capex v112 Oct"],
+    ]);
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows a dash for Last run when no run holds a value", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, rows: [], runs: [] });
+    render(<ArgusLedger companyId="rwe" />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(document.querySelectorAll(".argus-ledger-kpis > div")[2].textContent).toBe("Last run—");
+  });
+
+  it("adds the company to a new draft with its identifiers and opens the flow's settings", async () => {
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, name: "Acme", lei: "L1", isin: "I1", rows: [], runs: [] });
+    vi.spyOn(api, "createArgusFlow").mockResolvedValue({ flow_id: "f9" } as never);
+    const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue({} as never);
+    render(<ArgusLedger companyId="C" />);
+    fireEvent.click(await screen.findByRole("button", { name: "New extraction for Acme" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/f9/settings"));
+    expect(add).toHaveBeenCalledWith("f9", { company: { name: "Acme", lei: "L1", isin: "I1" } });
   });
 
   it("shows a transition-plan indicator's question beside its id, after the figures", async () => {

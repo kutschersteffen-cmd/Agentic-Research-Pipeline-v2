@@ -30,9 +30,9 @@ def test_ledger_page_shows_the_values_and_does_not_overflow(page, width):  # noq
     _open(page, "/#/argus/ledger/rwe", width, 900)
     page.get_by_role("heading", name="RWE", exact=True).wait_for()
     table = page.get_by_role("table", name="Approved values over time")
-    assert [c.strip() for c in table.locator("th").all_inner_texts()][:6] == ["FIELD", "2023", "2024", "2025", "CHANGE", "LAST RUN"]
+    assert [c.strip() for c in table.locator("th").all_inner_texts()][:5] == ["Field", "2023", "2024", "2025", "Change"]
     assert page.get_by_text("open", exact=True).count() == 1
-    assert page.get_by_role("region", name="Runs with RWE 2").count() == 1
+    assert [t.strip() for t in page.get_by_role("tab").all_inner_texts()] == ["Values", "Runs"]
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
 
 
