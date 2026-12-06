@@ -5,7 +5,7 @@ import type { CompanyRating, Ledger } from "../types";
 
 export const ledgerHref = (companyId: string) => `#/argus/ledger/${encodeURIComponent(companyId)}`;
 
-/** The id the ratings API knows the company by: `isin_<ISIN>` where it has an ISIN, else the company id (as `argus_values.py` builds it). */
+/** The id the ratings API knows the company by: `isin_<ISIN>` where it has an ISIN. Without one it is the ledger's company id, which only matches when that is the fact-store id (a ticker-keyed demo duplicate finds no rating). */
 export const issuerRef = (l: Ledger): string => (l.isin ? `isin_${l.isin}` : l.company_id);
 
 /** The verdict screen of one company in one ratified rating version. */
