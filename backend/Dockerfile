@@ -15,11 +15,11 @@
 # are opt-in via a build arg, matching their opt-in status locally:
 #   docker build -f backend/Dockerfile --build-arg EXTRAS=postgres .
 
-ARG PYTHON_VERSION=3.11-slim
-
+# Base image pinned by digest (Dependabot proposes the bump, see .github/dependabot.yml). To pull it through an
+# Artifactory mirror, set BuildKit's registry mirror for docker.io; the digest stays the same (docs/DEPLOY_WITH_DOCKER.md).
 # ---- builder: install into a venv so the runtime stage doesn't need a
 # compiler toolchain or pip's own footprint ----
-FROM python:${PYTHON_VERSION} AS builder
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
 
 # Some transitive dependencies (docling's PDF backends, fastembed's ONNX
 # runtime, emerging_themes' hdbscan/umap-learn) need a compiler and a few
@@ -52,15 +52,20 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     if [ -n "$EXTRAS" ]; then pip install -e ".[${EXTRAS}]"; else pip install -e .; fi
 
 # ---- runtime: slim image, non-root, only what's needed to run ----
-FROM python:${PYTHON_VERSION} AS runtime
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libatomic1 \
         libgomp1 \
-    # Base image ships openssl 3.5.9 (CVE-2026-107494, CVE-2026-124709); Debian fixed it in 3.5.10-1~deb13u1.
-    && apt-get install -y --only-upgrade openssl libssl3t64 openssl-provider-legacy \
+    # Debian's security fixes reach the official base image days after the package; upgrading here closes that gap
+    # (openssl 3.5.9 CVE-2026-107494 and CVE-2026-124709 needed it on 2026-12-05).
+    && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 --shell /usr/sbin/nologin arp
+
+# The app runs from /opt/venv; the base image's own setuptools and wheel (vendored jaraco.context, CVE-2026-23949 and
+# wheel CVE-2026-24049) are unused here.
+RUN pip uninstall -y setuptools wheel
 
 COPY --from=builder /opt/venv /opt/venv
 # PYTHONUTF8=1 pins text I/O to UTF-8 regardless of the image's locale, so a

@@ -1,6 +1,7 @@
 """Which CI jobs a pull request needs, from the files its merge commit changes (`git diff HEAD^1 HEAD`).
 
-Prints `backend=`, `frontend=`, `app=` (either of the two: E2E, container scan) and `sandbox_node=` (the
+Prints `backend=`, `frontend=`, `app=` (either of the two: E2E), `images=` (the container scan: a Dockerfile, the
+dependency manifests an image installs, nginx.conf, the Trivy allow-list or ci.yml changed) and `sandbox_node=` (the
 "Sandbox (node backend)" job: a file under sandbox/ or backend/scripts/e2e_stack.sh changed) lines for $GITHUB_OUTPUT.
 The first matching rule wins. A file no rule matches, or an empty list, runs everything, so a new folder is
 safe by default. A path counts for a job when that job's build or tests read it. `--selftest` checks fixed cases.
@@ -32,6 +33,12 @@ RULES = [
 ]
 
 
+IMAGE_FILES = (
+    "*Dockerfile*", "docker-compose.yml", ".dockerignore", "frontend/nginx.conf", "frontend/package*.json",
+    "backend/pyproject.toml", "sandbox/package*.json", ".github/allowlists/trivy.ignore", ".github/workflows/ci.yml",
+)
+
+
 def changed_files(cwd=None):
     # --no-renames: a move lists its old path too, so `git mv backend/x.py docs/` still runs the backend job
     cmd = ["git", "diff", "--no-renames", "--name-only", "HEAD^1", "HEAD"]
@@ -44,7 +51,10 @@ def jobs(files):
     for f in files:
         need |= next((areas for pattern, areas in RULES if fnmatch(f, pattern)), BF)
     sandbox_node = any(fnmatch(f, "sandbox/*") or f == "backend/scripts/e2e_stack.sh" for f in files)
-    return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need), "sandbox_node": sandbox_node}
+    # An empty list runs everything; otherwise only a change an image is built from is scanned (a nightly scan covers the rest).
+    images = not files or any(fnmatch(f, pattern) for f in files for pattern in IMAGE_FILES)
+    return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need), "images": images,
+            "sandbox_node": sandbox_node}
 
 
 CASES = [  # (name, changed files, jobs that run)
@@ -65,8 +75,11 @@ CASES = [  # (name, changed files, jobs that run)
     ("docs/INSTALLATION.md", ["docs/INSTALLATION.md"], "backend app"),
     ("DESIGN.md", ["DESIGN.md"], "frontend app"),
     ("stewardiq frontend", ["frontend/src/features/stewardiq/x.tsx"], "backend frontend app"),
-    ("unknown top-level file", ["docker-compose.yml"], "backend frontend app"),
-    ("empty list", [], "backend frontend app"),
+    ("unknown top-level file", ["docker-compose.yml"], "backend frontend app images"),
+    ("backend Dockerfile", ["backend/Dockerfile"], "backend app images"),
+    ("frontend lockfile", ["frontend/package-lock.json"], "frontend app images"),
+    ("trivy allow-list", [".github/allowlists/trivy.ignore"], "backend frontend app images"),
+    ("empty list", [], "backend frontend app images"),
     ("sandbox", ["sandbox/py/runner.mjs"], "backend frontend app sandbox_node"),
     ("e2e_stack.sh", ["backend/scripts/e2e_stack.sh"], "backend app sandbox_node"),
 ]

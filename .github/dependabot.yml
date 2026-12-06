@@ -1,6 +1,40 @@
 version: 2
+# Base images are pinned by digest in the Dockerfiles; Dependabot opens one PR a week to move the tag or digest, and
+# the Container image scan (Trivy) on that PR shows whether the new base is clean. Updates are grouped so a week
+# brings one PR per ecosystem, not one per package.
 updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+
+  - package-ecosystem: docker
+    directories: ["/backend", "/frontend", "/sandbox"]
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        patterns: ["*"]
+    ignore:
+      # The sandbox proxy exits unless Deno matches sandbox/py/versions.json, so a Deno bump is made by hand.
+      - dependency-name: "denoland/deno"
+
+  - package-ecosystem: pip
+    directory: "/backend"
+    schedule:
+      interval: weekly
+    groups:
+      python-deps:
+        update-types: ["minor", "patch"]
+    ignore:
+      # docling pins Pillow 12.x (accepted CVEs in .github/allowlists/trivy.ignore); lift when docling allows 13.
+      - dependency-name: "pillow"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directories: ["/frontend", "/sandbox"]
+    schedule:
+      interval: weekly
+    groups:
+      npm-deps:
+        update-types: ["minor", "patch"]
