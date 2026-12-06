@@ -96,9 +96,9 @@ async def _match_company(
     funnel_thresholds = None if funnel_on is False else thresholds_for(
         theme.theme_id, settings.funnel_thresholds_path, tuned_only=funnel_on is None)
     for activity in theme.activities:
-        query = schema_queries.get(activity.activity_id) if schema_queries else None
-        if query is None and funnel_thresholds is not None:
-            query = funnel_query(theme, activity)
+        query = None
+        if funnel_thresholds is not None:  # funnel off: evidence search keeps the activity's seed keywords
+            query = (schema_queries or {}).get(activity.activity_id) or funnel_query(theme, activity)
         match, activity_usages = await match_company_activity(
             company,
             activity,

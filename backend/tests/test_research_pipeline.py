@@ -93,6 +93,26 @@ async def test_match_company_include_with_grounded_citation(tmp_path, fake_llm):
     assert match.flagged_for_review is False
 
 
+async def test_match_company_funnel_off_keeps_seed_keywords_even_with_schema_queries(tmp_path, monkeypatch, fake_llm):  # schema-workbench AC-41
+    from arp.research import pipeline
+    from arp.research.funnel import funnel_query
+
+    theme, activity = _theme()
+    seen = []
+
+    async def match(*_args, funnel_query, **_kwargs):
+        seen.append(funnel_query)
+        return None, []
+
+    monkeypatch.setattr(pipeline, "match_company_activity", match)
+    registry = DocumentSourceRegistry([_FixedDocSource([])])
+    queries = {activity.activity_id: funnel_query(theme, activity)}
+    settings = _settings(tmp_path).model_copy(update={"models_universe_funnel_enabled": False})
+    company = CompanyRef(company_id="c1", name="Acme Motors", ticker="ACME")
+    await _match_company(company, theme, registry=registry, llm=fake_llm({}), settings=settings, schema_queries=queries)
+    assert seen == [None]
+
+
 async def test_match_company_hallucinated_citation_flags_for_review(tmp_path, fake_llm):
     doc = SourceDocument(
         company_id="c1",
