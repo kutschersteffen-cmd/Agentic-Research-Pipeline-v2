@@ -84,3 +84,8 @@ def test_filings_coverage_lists_the_missing(portfolio, tmp_path):  # AC-78
 def test_unknown_portfolio_exits_1(pg, args):  # AC-79
     res = _invoke(*args, "--portfolio", "NOPE")
     assert res.exit_code == 1 and "unknown portfolio NOPE" in res.output
+
+
+def test_an_unwritable_out_path_is_a_message_not_a_traceback(portfolio, tmp_path):
+    res = _invoke("export-universe", "--portfolio", "P1", "--out", str(tmp_path / "nope" / "u.csv"))
+    assert res.exit_code == 1 and "No such file" in res.output and res.exception.__class__ is SystemExit

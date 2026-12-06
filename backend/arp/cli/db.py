@@ -151,7 +151,7 @@ def companies_export_universe(
     try:
         with transaction(require_dsn(get_settings())) as session:
             count = write_universe(session, portfolio, out)
-    except UnknownPortfolio as exc:
+    except (UnknownPortfolio, OSError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"{count} companies written to {out}")
@@ -177,7 +177,7 @@ def companies_filings_coverage(
             lines, without = filings_coverage(session, portfolio, day)
             if missing is not None:
                 write_missing(session, without, missing)
-    except UnknownPortfolio as exc:
+    except (UnknownPortfolio, OSError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo("\n".join(lines))
