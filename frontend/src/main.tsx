@@ -5,6 +5,7 @@ import './styles/argusReview.css'
 import './styles/themeGraph.css'
 import './styles/ratingBoard.css'
 import './styles/appShell.css'
+import './styles/argusScreens.css'
 import App from './App.tsx'
 
 // A tab left open across a deploy still points at old hashed page chunks, which

@@ -1,5 +1,6 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
+import type { Attempt, CallDetail, CallSummary, RunProgress } from "../lib/runTrace";
 import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
@@ -367,6 +368,11 @@ export const api = {
   stewardshipReportingUrl: (path: string) => `${API_BASE}/api/stewardship/reporting${path}`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
+  getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
+  getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
+  getRunCalls: (runId: string, q: { company_id?: string; field_id?: string; stage?: string } = {}) =>
+    request<CallSummary[]>(`/api/runs/${encodeURIComponent(runId)}/calls${buildQuery(q)}`),
+  getModelCall: (callId: number) => request<CallDetail>(`/api/model-calls/${callId}`),
   getWaiting: () => typedApi.GET("/api/waiting").then((r) => unwrap(r) as unknown as WaitingCounts),
   getItemContext: (runId: string, itemKey: string) =>
     request<ItemContext>(`/api/review/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/context`),

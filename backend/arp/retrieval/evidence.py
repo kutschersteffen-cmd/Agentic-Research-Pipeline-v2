@@ -315,11 +315,12 @@ def _texts(dsn: str, chunk_ids: list[str]) -> dict[str, str]:
 
 
 def _spread(order: list[_Match], gap: int) -> list[_Match]:
-    """`order` without the chunks that sit within `gap` characters of a better one in the same document: their context
-    windows would mostly show the same text."""
+    """`order` without the chunks that sit within `gap` characters of a better one in the same section: their context
+    windows would mostly show the same text. Windows are clipped to their section, so neighbours across a section
+    boundary both stay (a ranked section must not lose its chunks to the section next door)."""
     kept: list[_Match] = []
     for m in order:
-        if all(k.doc_id != m.doc_id or abs(k.centre - m.centre) >= gap for k in kept):
+        if all(k.section_id != m.section_id or abs(k.centre - m.centre) >= gap for k in kept):
             kept.append(m)
     return kept
 
