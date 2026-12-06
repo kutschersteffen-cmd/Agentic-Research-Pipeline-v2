@@ -119,3 +119,32 @@ def test_real_tokenizer_counts_stay_within_the_limit():
     tok = sec._tokenizer()
     assert all(c.token_count == len(tok.encode(sec.embedded_string(["Item 1. Business"], c.text)).ids) for c in chunks)
     assert all(c.token_count <= sec.MAX_TOKENS for c in chunks)
+
+
+def test_real_tokenizer_never_exceeds_the_limit_on_a_long_pipe_table_row():
+    try:
+        sec._tokenizer()
+    except (OSError, RuntimeError):
+        pytest.skip("MiniLM tokenizer not available here (needs the embeddings extra and the model download)")
+    # forced cuts re-tokenise: a cut after a `|` once came out one token over (SentencePiece segments the tail again)
+    row = "| Revenue | " + " | ".join(f"{4_188 + i:,}" for i in range(400)) + " |"
+    text = f"# Segments\n{row}\n"
+    doc = _doc(text, [(text.index("| Revenue"), len(text))])
+    chunks = sec.chunks_of(doc, [s for s in sec.sections_of(doc) if s.kind == "table"])
+    assert len(chunks) > 2 and all(c.token_count <= sec.MAX_TOKENS for c in chunks)
+    assert "".join(c.text for c in chunks) == text[text.index("| Revenue"):]
+
+
+def test_forced_cuts_encode_only_the_long_sentence(words):
+    seen: list[int] = []
+
+    class Spy(WordTokenizer):
+        def encode(self, text: str):
+            seen.append(len(text))
+            return super().encode(text)
+
+    sec._tokenizer = lambda: Spy()  # restored by the `words` fixture's monkeypatch
+    text = "# A\n" + ("word " * 300 + "end. ") * 100
+    doc = _doc(text)
+    sec.chunks_of(doc, sec.sections_of(doc))
+    assert max(seen) < 2_000  # one 1.5 kB sentence at a time, never the 150 kB rest of the section

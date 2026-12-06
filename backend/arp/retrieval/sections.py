@@ -17,6 +17,7 @@ from arp.schemas.common import SourceDocument
 
 CHUNKER_VERSION = "1"
 MAX_TOKENS = 128  # of the embedded string, [CLS] and [SEP] included
+_PROBE_CHARS = 2000  # text this long that already exceeds MAX_TOKENS tells the size of a longer one without encoding it
 
 _WORDS = r"(?:item|note|part|section|chapter|anhang|abschnitt)"
 _ROMAN = r"(?:xx|xix|xviii|xvii|xvi|xv|xiv|xiii|xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)"
@@ -67,7 +68,7 @@ def sections_of(doc: SourceDocument) -> list[Section]:
     for head, path in spans:
         tables = sorted((t.char_start, t.char_end) for t in doc.table_spans if head.char_start <= t.char_start < head.char_end)
         cuts = [head.char_start, *(p for t in tables for p in t), head.char_end]
-        for i, (start, end) in enumerate(zip(cuts, cuts[1:], strict=False)):
+        for i, (start, end) in enumerate(zip(cuts, cuts[1:], strict=False)):  # pieces alternate text, table, text, ...
             if end <= start or not text[start:end].strip():
                 continue
             found.append(Section(
@@ -114,6 +115,8 @@ def _tile(text: str, sec: Section, tok) -> list[tuple[int, int, int]]:
     cuts = _boundaries(text, sec)
 
     def count(start: int, end: int) -> int:
+        if end - start > _PROBE_CHARS and count(start, start + _PROBE_CHARS) > MAX_TOKENS:
+            return MAX_TOKENS + 1  # a sentence of 100 kB is not encoded in full to learn that it does not fit
         return len(tok.encode(embedded_string(sec.heading_path, text[start:end])).ids)
 
     pieces, start = [], sec.char_start
@@ -125,7 +128,7 @@ def _tile(text: str, sec: Section, tok) -> list[tuple[int, int, int]]:
                 break
             end, tokens = cut, n
         if end is None:
-            end = _cut_at_token_limit(text, sec, start, tok)
+            end = _cut_at_token_limit(text, sec, start, cuts, tok)
             tokens = count(start, end)
         pieces.append((start, end, tokens))
         start = end
@@ -142,11 +145,19 @@ def _boundaries(text: str, sec: Section) -> list[int]:
     return sorted({*cuts, sec.char_end})
 
 
-def _cut_at_token_limit(text: str, sec: Section, start: int, tok) -> int:
-    """End of the longest prefix from `start` that fits MAX_TOKENS, at least one character."""
+def _cut_at_token_limit(text: str, sec: Section, start: int, cuts: list[int], tok) -> int:
+    """End of the longest prefix from `start` that fits MAX_TOKENS, at least one character. Encodes a window of the
+    over-long sentence or row (grown until it holds the tokens needed), never the rest of the section."""
+    sentence_end = cuts[bisect.bisect_right(cuts, start)]
     prefix = embedded_string(sec.heading_path, "")
-    enc = tok.encode(prefix + text[start:sec.char_end])
-    real = [o for o in enc.offsets if o != (0, 0)]  # [CLS] and [SEP] have no offsets
-    keep = real[: MAX_TOKENS - 2]
-    cut = (keep[-1][1] - len(prefix)) if keep else 0
-    return start + max(1, min(cut, sec.char_end - start))
+    window = _PROBE_CHARS
+    while True:
+        end = min(sentence_end, start + window)
+        ends = [o[1] - len(prefix) for o in tok.encode(prefix + text[start:end]).offsets if o != (0, 0)]
+        if end == sentence_end or len(ends) >= MAX_TOKENS:  # the last token of a cut-off window may be partial
+            break
+        window *= 4
+    for cut in reversed([e for e in ends[: MAX_TOKENS - 2] if e > 0]):  # re-tokenising the cut text can add a token
+        if len(tok.encode(embedded_string(sec.heading_path, text[start:start + cut])).ids) <= MAX_TOKENS:
+            return start + cut
+    return start + 1

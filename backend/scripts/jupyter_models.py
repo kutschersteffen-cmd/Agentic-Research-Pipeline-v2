@@ -19,6 +19,17 @@ import sys
 DEFAULT_KEYS = "embed rerank nli docling"
 
 
+def _fetch_tokenizer(offline: bool) -> None:
+    """The stored document index counts tokens with the MiniLM tokenizer.json (arp/retrieval/sections.py), which
+    fastembed's own cache does not hold."""
+    from huggingface_hub import hf_hub_download
+
+    from arp.core.model_registry import entry
+
+    e = entry("embed")
+    hf_hub_download(e.hf_id, "tokenizer.json", revision=e.revision, local_files_only=offline)
+
+
 def load(key: str, *, offline: bool) -> None:
     if key == "embed":  # the names arp.retrieval loads through fastembed, which keeps its own cache
         from fastembed import TextEmbedding
@@ -26,6 +37,7 @@ def load(key: str, *, offline: bool) -> None:
         from arp.retrieval.embeddings import EMBED_MODEL_NAME
 
         TextEmbedding(EMBED_MODEL_NAME, lazy_load=True, local_files_only=offline)
+        _fetch_tokenizer(offline)
     elif key == "rerank":
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
