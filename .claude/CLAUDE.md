@@ -136,7 +136,7 @@ Rules:
   a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
   applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through
   `arp/db/json_document_repo.py` (`app_documents` JSONB), not files. DDL and data migrations are `risk:high`.
-- **Extras.** Heavy dependencies are optional extras in `backend/pyproject.toml` (`parsing`, `reporting`, `graph`,
+- **Extras.** Heavy dependencies are optional extras in `backend/pyproject.toml` (`parsing`, `reporting`,
   `embeddings`, `all`, plus `emerging_themes`, `replication`, `models`). Import them lazily and fail with a clear
   message naming the extra; never move one into the core `dependencies`.
 - **Frontend.** One barrel per domain, `frontend/src/features/<domain>/index.ts`, with lazy pages; `HashRouter`;
