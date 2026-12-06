@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from arp.config import Settings
 from arp.ingestion.outline import OutlineEntry, outline, page_at, page_count, page_starts
+from arp.job_runtime.run_trace import recording
 from arp.schemas.common import SourceDocument, now_iso
 from arp.storage.parsed_content_cache import DOC_TREE_SCHEMA
 
@@ -140,7 +141,7 @@ def _parent_block(node: TreeNode) -> str:
 async def _summarise(doc: SourceDocument, root: TreeNode, settings: Settings) -> None:
     from arp.llm.factory import build_llm_client
 
-    client = build_llm_client(settings, model=settings.tree_summary_model)
+    client = recording(build_llm_client(settings, model=settings.tree_summary_model), "summary", settings.tree_summary_model)
     todo = [n for n in _walk(root) if n is not root and n.summary is None]
     for height in sorted({_height(n) for n in todo}):  # bottom-up: a parent reads its children's summaries
         level = [n for n in todo if _height(n) == height]
