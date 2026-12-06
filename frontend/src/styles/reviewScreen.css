@@ -58,7 +58,7 @@
 .rv-source-doc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-source-bar button { width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink2); cursor: pointer; }
 .rv-source-bar button:disabled { opacity: 0.4; cursor: default; }
-.rv-page { position: relative; height: 300px; border: 1px solid var(--arp-cardEdge); overflow-y: auto; padding: 20px 24px; border-radius: 4px; background: var(--paper); color: var(--ink); font-family: Georgia, serif; line-height: 1.55; }
+.rv-page { position: relative; height: clamp(300px, 46vh, 560px); border: 1px solid var(--arp-cardEdge); overflow-y: auto; padding: 20px 24px; border-radius: 4px; background: var(--paper); color: var(--ink); font-family: Georgia, serif; line-height: 1.55; }
 .rv-page p { margin: 0; white-space: pre-wrap; }
 .rv-page .rv-empty { color: var(--ink); }
 .rv-mark { background: var(--paper-mark); color: inherit; }

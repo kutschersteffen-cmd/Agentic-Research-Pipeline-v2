@@ -13,7 +13,7 @@ const run = { run_id: "R", run_type: "extraction", status: "completed", created_
 
 const value = (key: string, codes: string[], runId = "R", runType = "extraction"): ReviewItem => ({
   run_id: runId, run_type: runType as ReviewItem["run_type"], kind: "value", item_key: key, state: "pending", escalated: false, high_risk: false, decision: null,
-  payload: { name: `Co ${key}`, field_id: `f_${key}`, period_end: "2025-12-31", reason_codes: codes, field: { field_name: `Field ${key}`, value: 61.4, unit: "Mt", confidence: 0.71, verifier_confidence: 0.8 } },
+  payload: { name: `Co ${key}`, field_id: `f_${key}`, period_end: "2025-12-31", reason_codes: codes, field: { field_name: `Field ${key}`, value: 61.4, value_state: "found", unit: "Mt", confidence: 0.71, verifier_confidence: 0.8 } },
 });
 const ITEMS = [value("a", ["verifier_disagrees"]), value("b", ["verifier_disagrees"]), value("c", ["extraction_failed"]), value("d", ["low_confidence"])];
 const context = (item: ReviewItem) => ({

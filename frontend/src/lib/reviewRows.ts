@@ -1,4 +1,5 @@
-import type { EvidenceSpan, ItemContext, ReviewItem, ReviewItemKind } from "../types";
+import { valueLabel } from "./fieldValue";
+import type { EvidenceSpan, ExtractedField, ItemContext, ReviewItem, ReviewItemKind } from "../types";
 import { reasonSentence } from "./routeReasons";
 
 /** Kinds that need more than approve or reject: they are decided in Needs you, so a panel only links there. */
@@ -38,10 +39,10 @@ const periodLabel = (end: unknown) => (typeof end === "string" && /^\d{4}/.test(
 /** One table line of a review item. */
 export function reviewRow(item: ReviewItem): ReviewRow {
   const p = item.payload;
-  const field = (p.field ?? {}) as { field_name?: string; value?: unknown; unit?: string | null; confidence?: number; verifier_confidence?: number | null };
+  const field = (p.field ?? {}) as Partial<ExtractedField>;
   const codes = reasonCodes(item);
   const verifier = codes.includes("extraction_failed") ? "failed" : codes.includes("verifier_disagrees") ? "disagrees" : typeof field.verifier_confidence === "number" ? "agrees" : "—";
-  const value = field.value === null || field.value === undefined ? "—" : [String(field.value), field.unit].filter(Boolean).join(" ");
+  const value = valueLabel(field as Pick<ExtractedField, "value" | "value_state" | "unit">);
   return {
     key: `${item.run_id}/${item.item_key}`,
     item,
@@ -69,6 +70,8 @@ export function passageLines(ctx: ItemContext): PassageLine[] {
 /** What the page text says before and after the quote, so the quote sits in its paragraph. */
 export function aroundQuote(evidence: EvidenceSpan): [before: string, after: string] {
   const text = evidence.page_text ?? "";
-  const at = text.indexOf(evidence.quote);
+  // The span's own offsets place a quote that occurs twice on the page; the first match is the fallback.
+  const offset = evidence.char_start - (evidence.page_start ?? 0);
+  const at = text.slice(offset, offset + evidence.quote.length) === evidence.quote && offset >= 0 ? offset : text.indexOf(evidence.quote);
   return at < 0 ? ["", ""] : [text.slice(0, at), text.slice(at + evidence.quote.length)];
 }
