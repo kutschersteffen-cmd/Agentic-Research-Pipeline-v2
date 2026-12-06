@@ -140,7 +140,8 @@ def _by_revenue():
     f = m.CompanyFact
     number = cast(f.value.op("#>>")(text("'{}'")), Numeric)
     return (select(f.company_id, number.label("revenue"))
-            .where(f.valid_to.is_(None), f.basis == "", f.field_id.like(strata_like("revenue"), escape="\\"))
+            .where(f.valid_to.is_(None), f.basis == "", f.field_id.like(strata_like("revenue"), escape="\\"),
+                   func.jsonb_typeof(f.value) == "number")
             .distinct(f.company_id).order_by(f.company_id, f.period_end.desc().nulls_last(), f.field_id).subquery())
 
 

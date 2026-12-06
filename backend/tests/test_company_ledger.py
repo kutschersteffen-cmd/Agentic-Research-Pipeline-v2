@@ -286,3 +286,11 @@ def test_a_list_page_costs_the_same_few_queries_for_every_row(ledger_fixture, pg
     finally:
         event.remove(engine, "before_cursor_execute", count)
     assert len(statements) <= 8, f"{len(statements)} SQL statements for 3 companies"
+
+
+def test_a_revenue_that_is_not_a_number_does_not_break_the_list(ledger_fixture, pg):
+    with transaction(pg) as s:
+        s.execute(text("UPDATE company_facts SET value = '\"n/a\"'::jsonb WHERE field_id LIKE 'prov:strata%revenue' AND basis = ''"
+                       " AND company_id = (SELECT company_id FROM company_identifiers WHERE value = 'FR0000000005')"))
+    r = _get(ledger_fixture, "/api/company-list")
+    assert r.status_code == 200 and r.json()["total"] == 3
