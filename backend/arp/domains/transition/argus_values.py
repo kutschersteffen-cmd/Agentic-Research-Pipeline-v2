@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from arp.db import models as m
 from arp.domains.argus.public import PRESETS
@@ -88,14 +88,16 @@ def transition_field_ids() -> list[str]:
     return [f.field_id for pid in TRANSITION_PRESETS for f in PRESETS[pid]().fields]
 
 
-def citations(observation_ids: list[int]) -> dict[int, dict]:
-    """observation id -> its primary citation (quote, page and the filed document the viewer opens)."""
+def citations(observation_ids: list[int], primary_only: bool = False) -> dict[int, dict]:
+    """observation id -> its primary citation (quote, page and the filed document the viewer opens); a fact with
+    none falls back to another citation unless `primary_only`."""
     if not observation_ids:
         return {}
     c, d = m.ValueCitation, m.Document
     q = (select(c.observation_id, c.quote, c.page, d.doc_id, d.title, d.doc_type, d.local_path, d.source_url, d.universe_id,
                 d.company_id)
          .join(d, d.doc_id == c.doc_id).where(c.observation_id.in_(observation_ids))
+         .where(c.role == m.CitationRole.PRIMARY if primary_only else true())
          .order_by(c.role == m.CitationRole.PRIMARY, c.id.desc()))
     out: dict[int, dict] = {}
     with tx() as s:

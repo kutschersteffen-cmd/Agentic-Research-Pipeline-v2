@@ -42841,6 +42841,53 @@
     ]
    }
   },
+  "/api/ratings/by-company/{issuer_ref}": {
+   "get": {
+    "operationId": "by_company_api_ratings_by_company__issuer_ref__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response By Company Api Ratings By Company  Issuer Ref  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "By Company",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
   "/api/ratings/fields": {
    "get": {
     "operationId": "list_fields_api_ratings_fields_get",
@@ -43083,6 +43130,248 @@
     ]
    }
   },
+  "/api/ratings/{rating_id}/versions/{version}/diff": {
+   "get": {
+    "operationId": "diff_api_ratings__rating_id__versions__version__diff_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "against",
+      "required": true,
+      "schema": {
+       "title": "Against",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Diff Api Ratings  Rating Id  Versions  Version  Diff Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Diff",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides": {
+   "post": {
+    "operationId": "propose_override_api_ratings__rating_id__versions__version__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Override Api Ratings  Rating Id  Versions  Version  Overrides Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}": {
+   "delete": {
+    "operationId": "remove_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}/approve": {
+   "post": {
+    "operationId": "approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issuer_ref",
+      "required": true,
+      "schema": {
+       "title": "Issuer Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Approve Override Api Ratings  Rating Id  Versions  Version  Overrides  Issuer Ref  Approve Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Override",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
   "/api/ratings/{rating_id}/versions/{version}/ratify": {
    "post": {
     "operationId": "ratify_api_ratings__rating_id__versions__version__ratify_post",
@@ -43233,6 +43522,71 @@
      }
     },
     "summary": "Results Csv",
+    "tags": [
+     "ratings"
+    ]
+   }
+  },
+  "/api/ratings/{rating_id}/versions/{version}/what-if": {
+   "post": {
+    "operationId": "what_if_api_ratings__rating_id__versions__version__what_if_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rating_id",
+      "required": true,
+      "schema": {
+       "title": "Rating Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response What If Api Ratings  Rating Id  Versions  Version  What If Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "What If",
     "tags": [
      "ratings"
     ]

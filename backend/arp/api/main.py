@@ -191,7 +191,7 @@ app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
 app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
-app.include_router(ratings.router, dependencies=[Depends(authorize)])
+app.include_router(ratings.router, dependencies=[Depends(current_user)])  # own role checks: preview and what-if are open to viewers
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst
