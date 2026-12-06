@@ -130,7 +130,6 @@ multidict==7.2.1
 multiprocess==0.70.19
 mypy-extensions==1.2.0
 narwhals==2.29.0
-neo4j==5.28.8
 nest-asyncio==1.6.0
 networkx==3.7
 nltk==3.10.4

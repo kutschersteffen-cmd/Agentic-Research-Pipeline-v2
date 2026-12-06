@@ -19,7 +19,6 @@
 #   docker compose up --build                        # everything
 #   docker compose up backend frontend --build        # just the app (starts `sandbox` too: Agent explorations)
 #   docker compose up -d postgres                      # required; then: arp db init-postgres
-#   docker compose up -d neo4j                         # optional: company graph for theme exposure layers
 #   docker compose --profile compute up -d compute     # optional: compute service (rerank, embeddings, ...)
 #
 # Published images (docs/DEPLOY_WITH_DOCKER.md): `backend`, `frontend` and
@@ -63,8 +62,6 @@ services:
       ARP_DEV_TRUSTED_NETWORKS: '["172.16.0.0/12"]'
       ARP_USERS_FILE: /app/config/users.json
       ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@postgres:5432/arp  # required; run `arp db init-postgres` once
-      ARP_NEO4J_URI: bolt://neo4j:7687  # optional (`docker compose up -d neo4j`); no depends_on on purpose
-      ARP_NEO4J_PASSWORD: arp_neo4j_test
       ARP_SANDBOX_URL: http://sandbox:8790
       # The page calls the API on its own origin (localhost:5173/api/...), and
       # the frontend's nginx forwards it here as Host: localhost, which the
@@ -103,8 +100,6 @@ services:
         required: false
     environment:
       ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@postgres:5432/arp
-      ARP_NEO4J_URI: bolt://neo4j:7687
-      ARP_NEO4J_PASSWORD: arp_neo4j_test
       ARP_SANDBOX_URL: http://sandbox:8790
     volumes:
       - arp_runs:/app/runs
@@ -193,17 +188,6 @@ services:
       timeout: 3s
       retries: 10
 
-  neo4j:
-    # Optional: the company graph behind the theme exposure layers (arp/company_graph.py).
-    # Without it every other screen works; the Layers table says the graph is not configured.
-    image: neo4j:5.26-community
-    environment:
-      NEO4J_AUTH: neo4j/arp_neo4j_test
-    ports:
-      - "127.0.0.1:7687:7687"
-    volumes:
-      - arp_neo4j_data:/data
-
 volumes:
   arp_runs:
   arp_schemas:
@@ -215,4 +199,3 @@ volumes:
   arp_discovery_state:
   arp_document_store:
   arp_postgres_data:
-  arp_neo4j_data:
