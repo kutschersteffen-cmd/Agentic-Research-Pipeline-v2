@@ -162,4 +162,5 @@ def list_companies(
     rows = [CompanyListRow(id=x.id, name=x.name, ticker=ticker.get(x.id), country=x.country, sector=x.sector,
                            **dict(metrics_of(points.get(x.id, []), filings.get(x.id))))
             for x in page]
-    return CompanyList(total=total, rows=rows)
+    countries = session.scalars(select(c.country).where(*_filters(q, None, nace, portfolio), c.country.is_not(None)).distinct().order_by(c.country)).all()
+    return CompanyList(total=total, rows=rows, countries=list(countries))

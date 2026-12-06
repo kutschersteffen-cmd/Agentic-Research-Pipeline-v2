@@ -17,11 +17,12 @@ class StartError(ClientInputError):
 
 def start_request(
     flow: ArgusFlow, files: list[FlowFile], repeats: list[RepeatRow], schema: DataPointSchema | None,
-    profile: tuple[ProfileSettings, str] | None = None,
+    profile: tuple[ProfileSettings, str] | None = None, *, by_reference: bool,
 ) -> tuple[dict, dict[str, set[str]]]:
     """The `StartRequest` body for the flow, and the kept content keys per company in it (`only`).
     `profile` is the flow's settings profile with this run's overrides on top, and its label (`profiles.resolve`); without one the flow's own
-    `mode` and `evidence_passages` apply, as before profiles."""
+    `mode` and `evidence_passages` apply, as before profiles. `by_reference` starts the stored schema version by
+    reference (a pinned choice, or a schema that cannot be sent as a body) instead of sending its body."""
     choice = flow.schema_choice
     if choice is None:
         raise StartError("Choose what to extract first.")
@@ -44,7 +45,7 @@ def start_request(
     trial = not schema.release_flag  # a draft runs as a trial on one company and writes no facts
     companies = companies[:1] if trial else companies
     body |= {"profile": "custom", "trial": trial}
-    if choice.pinned:
+    if by_reference:
         body["schema_ref"] = SchemaRef(schema_id=schema.schema_id, version=schema.version)
     else:
         body["datapoint_schema"] = schema

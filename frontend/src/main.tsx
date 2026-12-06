@@ -4,6 +4,7 @@ import './index.css'
 import './styles/argusReview.css'
 import './styles/themeGraph.css'
 import './styles/appShell.css'
+import './styles/argusScreens.css'
 import './styles/reviewScreen.css'
 import App from './App.tsx'
 

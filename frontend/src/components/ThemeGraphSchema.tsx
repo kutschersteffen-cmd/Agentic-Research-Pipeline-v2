@@ -12,7 +12,7 @@ interface Props {
 export function ThemeGraphSchema({ taxonomyId, version }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const preview = useQuery({
-    queryKey: ["theme-graph-schema-preview", taxonomyId, version],
+    queryKey: ["theme-graph", taxonomyId, version, "schema-preview"],
     queryFn: async () =>
       unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}/schema-preview", { params: { path: { taxonomy_id: taxonomyId, version } } })),
     retry: false,
@@ -62,7 +62,7 @@ export function ThemeGraphSchema({ taxonomyId, version }: Props) {
           <h2>{current.name}</h2>
           <p className="tg-panel-kind">{current.field_count} fields · {current.words.length} words from the graph</p>
           <ul className="tg-fields" aria-label="Fields">
-            {current.fields.map((f) => <li key={f.field_id}><span>{f.name}</span><span>{f.data_type}</span></li>)}
+            {current.fields.map((f) => <li key={f.field_id}><span>{f.name.replace(`${current.name}: `, "")}</span><span>{f.data_type}</span></li>)}
           </ul>
           <p className="tg-panel-kind">Words added:</p>
           <p className="tg-words" aria-label="Words">{current.words.join(", ")}</p>

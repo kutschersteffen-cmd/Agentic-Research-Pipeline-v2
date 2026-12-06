@@ -122,22 +122,23 @@ async def test_passing_pair_reaches_debate(tmp_path, fake_llm, monkeypatch):  # 
     assert match.verdict == MatchVerdict.INCLUDE
 
 
-async def test_screened_pair_no_llm(tmp_path, fake_llm, monkeypatch):  # AC-4, AC-5, AC-6
+async def test_below_threshold_pair_still_reaches_debate(tmp_path, fake_llm, monkeypatch):  # AC-2: the funnel only orders
     Models(monkeypatch, {P_LOW: (0.9, 0.5, {POS: 0.99})})
-    llm = fake_llm({})
+    llm = _debate_script(fake_llm)
     match = await _run(tmp_path, llm, [_doc("c1", P_LOW)])
-    assert match.verdict == MatchVerdict.EXCLUDE
-    assert match.adjudicator_rationale == "screened out by funnel"
-    assert llm.calls == []
+    assert len(llm.calls) == 3
+    assert match.verdict == MatchVerdict.INCLUDE
+    assert match.adjudicator_rationale != "screened out by funnel"
     assert match.funnel.passed is False
-    assert match.advocate is None
+    assert match.evidence_status == "selected"
 
 
-async def test_contrast_screens_out(tmp_path, fake_llm, monkeypatch):  # AC-7, AC-8
+async def test_contrast_is_recorded_not_screened(tmp_path, fake_llm, monkeypatch):  # AC-7, AC-8
     Models(monkeypatch, {P_PASS: (0.9, 3.0, {POS: 0.95, CON: 0.97})})
-    match = await _run(tmp_path, fake_llm({}), [_doc("c1", P_PASS)])
-    assert match.verdict == MatchVerdict.EXCLUDE
+    match = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)])
+    assert match.funnel.passed is False
     assert match.funnel.entail_negatives[CON] == 0.97
+    assert match.verdict == MatchVerdict.INCLUDE
 
 
 async def test_second_passage_reaches_debate(tmp_path, fake_llm, monkeypatch):  # AC-9, AC-10
@@ -149,9 +150,11 @@ async def test_second_passage_reaches_debate(tmp_path, fake_llm, monkeypatch):  
     assert match.funnel.best_passage == p2
 
 
-async def test_tie_screens_out(tmp_path, fake_llm, monkeypatch):  # AC-11
+async def test_tie_does_not_pass(tmp_path, fake_llm, monkeypatch):  # AC-11
     Models(monkeypatch, {P_PASS: (0.9, 3.0, {POS: 0.90, NEG: 0.90})})
-    assert (await _run(tmp_path, fake_llm({}), [_doc("c1", P_PASS)])).verdict == MatchVerdict.EXCLUDE
+    match = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)])
+    assert match.funnel.passed is False
+    assert match.verdict == MatchVerdict.INCLUDE  # reaches the debate all the same
 
 
 @pytest.fixture
@@ -170,20 +173,22 @@ G_ROWS = {P_PASS: (0.9, 3.0, {POS: 0.95, NEG: 0.1, CON: 0.1})}
 async def test_theme_specific_threshold(tmp_path, fake_llm, monkeypatch, thresholds_file):  # AC-13
     thresholds_file({"default": D, "t1": {"t_rerank": 5.0}})
     Models(monkeypatch, G_ROWS)
-    match = await _run(tmp_path, fake_llm({}), [_doc("c1", P_PASS)], theme=_theme("t1")[0])
-    assert match.verdict == MatchVerdict.EXCLUDE
+    match = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)], theme=_theme("t1")[0])
+    assert match.funnel.passed is False
+    assert match.funnel.thresholds["t_rerank"] == 5.0
 
 
 async def test_default_threshold(tmp_path, fake_llm, monkeypatch, thresholds_file):  # AC-14
     thresholds_file({"default": {**D, "t_rerank": 5.0}})
     Models(monkeypatch, G_ROWS)
-    match = await _run(tmp_path, fake_llm({}), [_doc("c1", P_PASS)], theme=_theme("t2")[0])
-    assert match.verdict == MatchVerdict.EXCLUDE
+    match = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)], theme=_theme("t2")[0])
+    assert match.funnel.passed is False
+    assert match.funnel.thresholds["t_rerank"] == 5.0
 
 
 async def test_run_json_funnel_keys(tmp_path, fake_llm, monkeypatch):  # AC-17
     Models(monkeypatch, {P_LOW: (0.9, 0.5, {POS: 0.99})})
-    match = await _run(tmp_path, fake_llm({}), [_doc("c1", P_LOW)])
+    match = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_LOW)])
     assert set(json.loads(match.model_dump_json())["funnel"]) == {
         "passed", "rerank_max", "entail_positive", "entail_negatives", "best_passage", "best_doc_id",
         "passages_scored", "thresholds", "models", "query", "rerank_query", "positive", "positives"}
@@ -235,7 +240,9 @@ async def test_warmed_store_means_one_embed_per_activity(tmp_path, fake_llm, mon
     funnel.passage_vectors(funnel.chunks_for(docs), Store())  # what `documents warm --embed` does
     m.calls = 0
     await _run(tmp_path, _debate_script(fake_llm), docs)
-    assert m.calls == 3  # embed (the in-scope statement only), rerank, classify
+    # The funnel scores the evidence passages (context windows), which the warmed per-chunk store does not hold:
+    # embed (passage), embed (the in-scope statement), rerank, classify.
+    assert m.calls == 4
 
 
 # --- amendment B: the whole taxonomy version and schema feed the funnel (AC-33...AC-51) ----------------------
@@ -304,10 +311,12 @@ async def test_query_with_technologies_and_definitions(tmp_path, fake_llm, monke
         "Definitions: stack: cell assembly; BoP: balance of plant")
 
 
-async def test_all_chunks_scored(tmp_path, fake_llm, monkeypatch):  # AC-43
+async def test_funnel_scores_exactly_the_evidence(tmp_path, fake_llm, monkeypatch):  # AC-43, central-evidence AC-25
     Models(monkeypatch, _pass_rows(PILOT, WEATHER))
-    f = (await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", PILOT), _doc("c1", WEATHER)], theme=_b_theme())).funnel
-    assert f.passages_scored == 2
+    llm = _debate_script(fake_llm)
+    f = (await _run(tmp_path, llm, [_doc("c1", PILOT), _doc("c1", WEATHER)], theme=_b_theme())).funnel
+    assert f.passages_scored == 1  # the passage the debate reads, not every chunk of the documents
+    assert f.best_passage == PILOT
 
 
 async def test_debate_sees_keyword_selection(tmp_path, fake_llm, monkeypatch):  # AC-44, AC-49
@@ -341,8 +350,8 @@ TUNED = {"set_id": "s", "taxonomy_id": "x", "taxonomy_version": 1, "created_at":
 async def test_default_funnels_tuned_theme_only(tmp_path, fake_llm, monkeypatch, thresholds_file):  # AC-11, AC-13
     Models(monkeypatch, G_ROWS)
     thresholds_file({"default": D, "t1": {"t_rerank": 5.0, "tuned": TUNED}, "t2": {"t_rerank": 5.0}})
-    tuned = await _run(tmp_path, fake_llm({}), [_doc("c1", P_PASS)], theme=_theme("t1")[0], on=None)
-    assert tuned.adjudicator_rationale == "screened out by funnel"
+    tuned = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)], theme=_theme("t1")[0], on=None)
+    assert tuned.funnel is not None and tuned.funnel.passed is False
     untuned = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)], theme=_theme("t2")[0], on=None)
     assert untuned.funnel is None
 
@@ -360,8 +369,8 @@ async def test_thresholds_path_setting(tmp_path, fake_llm, monkeypatch):  # funn
     p = tmp_path / "f.json"
     p.write_text(json.dumps({"default": D, "t1": {"t_rerank": 5.0, "tuned": TUNED}}))
     monkeypatch.setenv("ARP_FUNNEL_THRESHOLDS_PATH", str(p))
-    match = await _run(tmp_path, fake_llm({}), [_doc("c1", P_PASS)], theme=_theme("t1")[0], on=None)
-    assert match.adjudicator_rationale == "screened out by funnel"
+    match = await _run(tmp_path, _debate_script(fake_llm), [_doc("c1", P_PASS)], theme=_theme("t1")[0], on=None)
+    assert match.funnel is not None and match.funnel.passed is False
 
 
 async def test_model_failure_goes_to_debate(tmp_path, fake_llm, monkeypatch, thresholds_file, caplog):  # AC-17

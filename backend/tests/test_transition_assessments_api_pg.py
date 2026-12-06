@@ -276,6 +276,8 @@ def test_publish_preset(api):  # AC-84, AC-86 to AC-89
     assert bad.status_code == 422 and "derived_rule needs a boolean field" in bad.json()["detail"]
     clash = api.post(url, json=_schema("sch_green_lowcarbon"))
     assert (clash.status_code, clash.json()) == (409, {"detail": "preset id sch_green_lowcarbon is bundled"})
+    mirror = api.post(url, json=_schema("sch_transition_rulebook"))  # the rule-book mirror is read-only too
+    assert (mirror.status_code, mirror.json()) == (409, {"detail": "preset id sch_transition_rulebook is bundled"})
     published = api.post(url, json=_schema())
     assert published.status_code == 201, published.text
     listed = api.get("/api/extraction/presets").json()
