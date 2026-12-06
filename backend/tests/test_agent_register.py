@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,14 @@ def test_an_unknown_capability_stops_wire_before_anything_is_registered(empty, m
     monkeypatch.setattr(container, "PLATFORM_CAPABILITIES",
                         tuple(c for c in container.PLATFORM_CAPABILITIES if c.id != "query_facts"))
     with pytest.raises(ValueError, match="^agent present: unknown capability query_facts$"):
+        wire()
+    assert reg.agents() == [] and cat.catalog() == []
+
+
+def test_a_mistyped_selector_stops_wire(empty, monkeypatch):
+    typo = replace(PLATFORM_AGENTS[1], capabilities=("lane:sandbx",))
+    monkeypatch.setattr(container, "PLATFORM_AGENTS", (PLATFORM_AGENTS[0], typo))
+    with pytest.raises(ValueError, match="^agent explore: unknown capability lane:sandbx$"):
         wire()
     assert reg.agents() == [] and cat.catalog() == []
 

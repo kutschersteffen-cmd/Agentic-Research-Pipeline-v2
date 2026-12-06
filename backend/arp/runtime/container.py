@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from types import ModuleType
+from typing import get_args
 
 from arp.agent.skills import load_skills, set_skills
 from arp.domains import DOMAINS
 from arp.platform.agent.agents import register_agents
+from arp.platform.agent.catalog import Lane
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
     register_extraction_runner,
@@ -41,11 +43,11 @@ def domain_facades() -> dict[str, ModuleType]:
 
 
 def _check_agent_capabilities() -> None:
-    """Raise before anything is registered if an agent names a capability that `PLATFORM_CAPABILITIES` lacks."""
-    known = {cap.id for cap in PLATFORM_CAPABILITIES}
+    """Raise before anything is registered if an agent names a capability or selector that does not exist."""
+    known = {cap.id for cap in PLATFORM_CAPABILITIES} | {"reads", *(f"lane:{lane}" for lane in get_args(Lane))}
     for agent in PLATFORM_AGENTS:
         for cap in agent.capabilities:
-            if not cap.startswith("lane:") and cap != "reads" and cap not in known:
+            if cap not in known:
                 raise ValueError(f"agent {agent.id}: unknown capability {cap}")
 
 
