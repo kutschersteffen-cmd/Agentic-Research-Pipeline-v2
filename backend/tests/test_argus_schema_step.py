@@ -35,7 +35,7 @@ def test_schema_choice_and_settings_round_trip(client, fid):
             "settings": {"mode": "max", "evidence_passages": 3, "batch": True}}
     assert client.patch(f"/api/argus/flows/{fid}", json=body).status_code == 200
     flow = client.get(f"/api/argus/flows/{fid}").json()
-    assert flow["schema_choice"] == {"kind": "schema", "schema_id": "sch_x", "version": 2, "profile": None}
+    assert flow["schema_choice"] == {"kind": "schema", "schema_id": "sch_x", "version": 2, "profile": None, "pinned": False}
     nothing = {k: None for k in ("mode", "passages_per_field", "batch_size", "send_below_score", "model", "ocr", "cost_limit_usd", "run_review")}
     assert flow["settings"] == {"mode": "max", "evidence_passages": 3, "batch": True, "profile": None, "overrides": nothing}  # profile keys: argus-target-state slice 8
 
