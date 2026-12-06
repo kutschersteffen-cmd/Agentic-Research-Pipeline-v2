@@ -147,8 +147,6 @@ jobs:
           cache: "pip"
           cache-dependency-path: backend/pyproject.toml
 
-      # On 3.14 pip builds pystemmer 2.2 (llama-index-retrievers-bm25 pins <3) from source: the runner has a compiler,
-      # the corporate workspace takes it from conda-forge instead (environment.jupyter.yml).
       - name: Install backend package (dev extras)
         run: pip install -e ".[all,dev,postgres,emerging_themes]"
 

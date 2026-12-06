@@ -6,8 +6,7 @@
 #   pip install -e "backend[all,postgres,models]"
 #
 # postgresql + pgvector: the database `launch_jupyter.sh up` runs itself with ARP_LAUNCH_POSTGRES=conda.
-# nodejs 22: the exploration sandbox (sandbox/). pystemmer: PyPI has no Python 3.14 wheel of the 2.x line that
-# llama-index-retrievers-bm25 needs, so pip would compile it; conda-forge has it built.
+# nodejs 22: the exploration sandbox (sandbox/). Only for workspaces that use conda; pip alone works too (docs/INSTALLATION.md).
 # Python 3.14 is the workspace default. With python=3.12 instead, pgserver (pip) is a fallback for postgresql here.
 name: arp-jupyter
 channels:
@@ -18,4 +17,3 @@ dependencies:
   - nodejs=22
   - postgresql=16
   - pgvector
-  - pystemmer=2.2.0.3
