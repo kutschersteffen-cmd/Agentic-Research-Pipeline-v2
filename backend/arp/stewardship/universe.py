@@ -114,13 +114,13 @@ def _value_by_company(holdings, companies: dict[str, str]) -> dict[str, float]:
 def fill_observation_cache(store: PortfolioStore) -> None:
     """Warms the observations. File store: the per-file cache, from `observations_latest.json` first, then every
     entry is checked against its file and the changed ones read; if any file had to be read, the compact file is
-    written again. Postgres store: runs the one-time import of the old observation files, then one bulk read. One
+    written again. Postgres store: runs the one-time import of the old observation files. One
     thread: on the showcase house 8 threads made the check 3x and a cold read 5x slower (the GIL)."""
     seeded = store.seed_latest_observations()
     dates = store.all_snapshot_dates()
     if not dates:
         return
-    store.latest_observations(dates[-1])
+    store.warm_observations(dates[-1])
     store.save_latest_observations(store.list_observation_keys(), unchanged_from=seeded)
 
 

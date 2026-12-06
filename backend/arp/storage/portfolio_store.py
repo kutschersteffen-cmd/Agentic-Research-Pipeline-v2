@@ -344,6 +344,15 @@ class PortfolioStore:
     def append_observation(self, obs: DataPointObservation) -> None:
         self._append_jsonl(self.observations_path(obs.company_id, obs.field_id), json.loads(obs.model_dump_json()))
 
+    def load_field_observations(self, company_ids: Iterable[str], field_id: str) -> dict[str, list[DataPointObservation]]:
+        """`load_observations` of one field for many companies; a company without any is absent."""
+        found = {cid: self.load_observations(cid, field_id) for cid in company_ids}
+        return {cid: obs for cid, obs in found.items() if obs}
+
+    def warm_observations(self, as_of: str) -> None:
+        """Reads the latest observation of every pair as of `as_of`, which fills the per-file cache."""
+        self.latest_observations(as_of)
+
     def append_new_observations(self, new: list[DataPointObservation]) -> int:
         """Appends the observations whose (company, field, source, period, value) is not stored yet; returns how many."""
         by_pair: dict[tuple[str, str], list[DataPointObservation]] = {}

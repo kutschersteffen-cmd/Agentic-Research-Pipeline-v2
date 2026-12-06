@@ -258,6 +258,17 @@ class PortfolioRecords:
         with self._session() as session:
             return [DataPointObservation.model_validate(p) for p in session.scalars(stmt)]
 
+    def load_field_observations(self, company_ids: Collection[str], field_id: str) -> dict[str, list[DataPointObservation]]:
+        """`load_observations` of one field for many companies in one query; a company without any is absent."""
+        self._ready()
+        M = PortfolioObservationModel
+        stmt = select(M.company_id, M.payload).where(M.field_id == field_id, M.company_id.in_(list(company_ids))).order_by(M.id)
+        out: dict[str, list[DataPointObservation]] = {}
+        with self._session() as session:
+            for company_id, payload in session.execute(stmt):
+                out.setdefault(company_id, []).append(DataPointObservation.model_validate(payload))
+        return out
+
     def list_observation_keys(self) -> list[tuple[str, str]]:
         self._ready()
         cols = (PortfolioObservationModel.company_id, PortfolioObservationModel.field_id)
@@ -290,6 +301,10 @@ class PortfolioRecords:
         """No compact cache file any more; runs the one-time import, which start-up waits for (universe.start_fill)."""
         self._ready()
         return {}
+
+    def warm_observations(self, as_of: str) -> None:
+        """What `fill_observation_cache` needs here: the one-time import has run. There is no cache to fill."""
+        self._ready()
 
     def save_latest_observations(self, keys, unchanged_from: dict | None = None) -> bool:
         return False

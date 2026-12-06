@@ -272,3 +272,14 @@ def test_ac54_downgrade_drops_all_three_tables_and_upgrade_brings_them_back(pg):
         assert tables <= set(inspect(engine).get_table_names())
     finally:
         engine.dispose()
+
+
+def test_load_field_observations_reads_one_field_of_many_companies_in_one_query(store, tmp_path):
+    for company, value in (("c1", 1.0), ("c1", 2.0), ("c2", 3.0)):
+        store.append_observation(_obs(company, "f1", value=value))
+    store.append_observation(_obs("c1", "f2", value=9.0))
+    got = store.load_field_observations(["c1", "c2", "c3"], "f1")
+    assert {c: [o.value for o in obs] for c, obs in got.items()} == {"c1": [1.0, 2.0], "c2": [3.0]}
+    files = PortfolioStore(tmp_path / "plain")
+    files.append_observation(_obs("c1", "f1", value=1.0))
+    assert list(files.load_field_observations(["c1", "c2"], "f1")) == ["c1"]
