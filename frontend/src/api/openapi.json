@@ -3627,6 +3627,255 @@
     "title": "Body_upload_universe_api_universe_upload_post",
     "type": "object"
    },
+   "Bom": {
+    "properties": {
+     "bom_id": {
+      "title": "Bom Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/BomLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "product": {
+      "title": "Product",
+      "type": "string"
+     }
+    },
+    "required": [
+     "bom_id",
+     "node_id",
+     "product",
+     "label",
+     "lines"
+    ],
+    "title": "Bom",
+    "type": "object"
+   },
+   "BomLine": {
+    "properties": {
+     "central": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Central"
+     },
+     "component": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Component"
+     },
+     "component_node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Component Node Id"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "kind": {
+      "enum": [
+       "capex",
+       "material",
+       "cost_share"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "line_id": {
+      "title": "Line Id",
+      "type": "string"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed By"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "source": {
+      "$ref": "#/components/schemas/BomSource"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "line_id",
+     "position",
+     "kind",
+     "component",
+     "component_node_id",
+     "low",
+     "central",
+     "high",
+     "unit",
+     "year",
+     "note",
+     "source",
+     "status",
+     "proposed_by",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason"
+    ],
+    "title": "BomLine",
+    "type": "object"
+   },
+   "BomSource": {
+    "additionalProperties": false,
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "title",
+     "quote"
+    ],
+    "title": "BomSource",
+    "type": "object"
+   },
    "BreachType": {
     "description": "Not a binary \"trade-caused\" -- this system has no transaction\nblotter, so a holdings-snapshot change could be a trade, a price mark,\nor an FX move. Only `portfolio_aggregate_threshold` alerts run a real\ncomparison (see monitoring/evaluator.py::_classify_aggregate_drift);\n`field_threshold` is always DATA_CAUSED and `concentration_threshold`\nis always HOLDINGS_CAUSED by construction.",
     "enum": [
@@ -34430,6 +34679,143 @@
     "summary": "Read Code",
     "tags": [
      "backbone"
+    ]
+   }
+  },
+  "/api/boms/{taxonomy_id}/{version}": {
+   "get": {
+    "operationId": "read_api_boms__taxonomy_id___version__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "proposed",
+          "approved",
+          "rejected"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Bom"
+         },
+         "title": "Response Read Api Boms  Taxonomy Id   Version  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read",
+    "tags": [
+     "boms"
+    ]
+   }
+  },
+  "/api/boms/{taxonomy_id}/{version}/review": {
+   "post": {
+    "operationId": "review_api_boms__taxonomy_id___version__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BomLine"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Review",
+    "tags": [
+     "boms"
     ]
    }
   },
