@@ -19,6 +19,7 @@ from arp.config import Settings
 from arp.db.session import transaction
 from arp.db.trace_models import ScheduledRun
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import run_lease
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 
@@ -123,6 +124,18 @@ def test_create_needs_name_request_and_schedule(api):
 
 
 @pytest.mark.usefixtures("pg")
+def test_create_refuses_a_request_without_one_schema(api):
+    both = _body()
+    both["start_request"]["schema_ref"] = {"schema_id": "s", "version": 1}
+    none = _body()
+    none["start_request"]["datapoint_schema"] = None
+    plan_ref = _body()
+    plan_ref["start_request"] |= {"profile": "transition_plan", "datapoint_schema": None, "schema_ref": {"schema_id": "s", "version": 1}}
+    for body in (both, none, plan_ref):
+        assert api.post("/api/argus/schedules", json=body).status_code == 400
+
+
+@pytest.mark.usefixtures("pg")
 def test_create_refuses_a_request_without_companies(api):
     body = _body()
     body["start_request"]["companies"] = []
@@ -213,14 +226,23 @@ def test_a_still_running_last_run_skips_the_slot(run_store):  # AC-28
     running = JobManager(run_store).create_run("extraction", {}, 1).run_id
     _add(last_run_id=running)
     start = _Starter(run_store)
-    assert run_due(run_store, start, NOW) == [] and start.calls == []
-    assert run_store.load_manifest(running).params["skipped_slots"] == 1
-    row = _row()
-    assert row.last_run_id == running and row.next_run_at == _berlin(2026, 12, 8, 6, 0)
+    with run_lease(run_store, running):  # a worker holds the run
+        assert run_due(run_store, start, NOW) == [] and start.calls == []
+        assert run_store.load_manifest(running).params["skipped_slots"] == 1
+        row = _row()
+        assert row.last_run_id == running and row.next_run_at == _berlin(2026, 12, 8, 6, 0)
 
-    _add("sch_2", next_run_at=NOW - timedelta(days=1), last_run_id=running)  # a second skip adds up
-    run_due(run_store, start, NOW)
-    assert run_store.load_manifest(running).params["skipped_slots"] == 2
+        _add("sch_2", next_run_at=NOW - timedelta(days=1), last_run_id=running)  # a second skip adds up
+        run_due(run_store, start, NOW)
+        assert run_store.load_manifest(running).params["skipped_slots"] == 2
+
+
+@pytest.mark.usefixtures("pg")
+def test_a_run_left_running_by_a_dead_worker_does_not_skip_for_good(run_store):
+    stale = JobManager(run_store).create_run("extraction", {}, 1).run_id  # status running, nobody holds its lease
+    _add(last_run_id=stale)
+    assert len(run_due(run_store, _Starter(run_store), NOW)) == 1
+    assert "skipped_slots" not in run_store.load_manifest(stale).params
 
 
 @pytest.mark.usefixtures("pg")
@@ -271,3 +293,16 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, mo
     assert manifest.params["started_by"] == "schedule:sch_1"
     saved = StartRequest.model_validate_json((run_store.run_dir(run_id) / "start_request.json").read_text())
     assert saved.companies == req.companies and (run_store.run_dir(run_id) / "step_settings.json").is_file()
+
+
+@pytest.mark.usefixtures("pg")
+def test_a_batch_schedule_marks_its_run_as_batch(run_store, tmp_path, monkeypatch):
+    monkeypatch.setattr(scheduled_start, "get_job_launcher", lambda: type("L", (), {"launch": lambda self, *a, **k: None})())
+    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+                        documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
+                        schema_registry_dir=tmp_path / "schemas")
+    _add()
+    row = _row()
+    req = StartRequest.model_validate(row.start_request).model_copy(update={"batch": True})
+    run_id = scheduled_start.start_scheduled_run(req, row, settings, run_store)
+    assert run_store.load_manifest(run_id).params["batch"] is True

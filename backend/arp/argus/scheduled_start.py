@@ -42,7 +42,10 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
         schema, companies, settings, run_store, trial=req.trial, already_registered=req.schema_ref is not None,
         extra_params=req.profile_params.model_dump() if req.profile_params else None,
     )
-    JobManager(run_store).set_started_by(run_id, f"schedule:{schedule.schedule_id}", schedule.name)
+    jobs = JobManager(run_store)
+    jobs.set_started_by(run_id, f"schedule:{schedule.schedule_id}", schedule.name)
+    if settings.llm_batch:
+        jobs.mark_batch(run_id)
     run_dir = run_store.run_dir(run_id)
     effective = StepSettings.effective(settings)
     (run_dir / "step_settings.json").write_text(effective.model_dump_json())

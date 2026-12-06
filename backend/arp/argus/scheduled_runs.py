@@ -14,6 +14,7 @@ from arp.db import schedule_store
 from arp.db.session import transaction
 from arp.db.trace_models import ScheduledRun
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import RunBusy, run_lease
 from arp.schemas.common import JobStatus
 from arp.storage.run_store import RunStore
 
@@ -58,20 +59,31 @@ def next_slot(schedule: str, after: datetime) -> datetime:
     raise ValueError(FORMAT_HELP)  # not reached for a checked schedule
 
 
+def _still_going(run_store: RunStore, run_id: str | None) -> bool:
+    """The run is pending or running and a worker holds its lease: a run left "running" by a crashed worker is not going."""
+    last = run_store.load_manifest(run_id) if run_id else None
+    if last is None or last.status not in (JobStatus.PENDING, JobStatus.RUNNING):
+        return False
+    try:
+        with run_lease(run_store, run_id):
+            return False
+    except RunBusy:
+        return True
+
+
 Starter = Callable[[StartRequest, ScheduledRun], str]
 
 
 def run_due(run_store: RunStore, start: Starter, now: datetime | None = None) -> list[str]:
-    """Starts every due schedule and returns the new run ids. A schedule whose last run is still going skips the slot
+    """Starts every due schedule and returns the new run ids. A schedule whose last run is still going (its lease is held) skips the slot
     (counted on that run as `params.skipped_slots`); missed slots are not run: `next_run_at` becomes the first slot after now."""
     now = now or datetime.now(UTC)
     started: list[str] = []
     with transaction() as s:
         for row in schedule_store.due_schedules(s, now):
             try:
-                last = run_store.load_manifest(row.last_run_id) if row.last_run_id else None
-                if last is not None and last.status in (JobStatus.PENDING, JobStatus.RUNNING):
-                    JobManager(run_store).add_skipped_slot(last.run_id)
+                if _still_going(run_store, row.last_run_id):
+                    JobManager(run_store).add_skipped_slot(row.last_run_id)
                 else:
                     row.last_run_id = start(StartRequest.model_validate(row.start_request), row)
                     started.append(row.last_run_id)

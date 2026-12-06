@@ -53,8 +53,10 @@ def _resolved(req: StartRequest, settings: Settings) -> dict:
     companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
     if not companies:
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
-    if req.profile == "custom" and req.datapoint_schema is None and req.schema_ref is None:
-        raise HTTPException(400, "The custom profile needs `datapoint_schema` or `schema_ref`.")
+    if req.profile == "transition_plan" and req.schema_ref is not None:
+        raise HTTPException(400, "schema_ref is for the custom profile.")
+    if req.profile == "custom" and (req.datapoint_schema is None) == (req.schema_ref is None):
+        raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
     return req.model_copy(update={"companies": companies, "universe_path": None}).model_dump(mode="json")
 
 
