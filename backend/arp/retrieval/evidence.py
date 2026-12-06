@@ -7,8 +7,10 @@ caller's. Spec: central-evidence-pipeline, slice 3.
 
 from __future__ import annotations
 
+import math
 import os
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
@@ -31,6 +33,16 @@ RANKED_SECTIONS = 3  # sections whose best chunk scores highest, when no confirm
 NEAR_MISSES = 5
 # shortcut: only the best-scoring matches are candidates; a query whose words every chunk shares stops at this many
 MAX_CANDIDATES = 1000
+BM25_K1, BM25_B = 1.5, 0.75
+QUERY_ONLY_WEIGHT = 0.05  # a word of the query that is no keyword still makes a chunk a candidate, but barely ranks it
+FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, where the vector ranking is the better half
+# words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
+STOPWORDS = frozenset(re.findall(
+    r"\w+", "a an the and or of to in on at by for with from as is are was were be been being does do did has have had it its this "
+    "that these those which who whom what when where how not no than then there their they them his her he she we our us you "
+    "your i if into over under about per also can could may might will would shall should s "
+    "der die das den dem des ein eine einer einem einen und oder von zu im am auf bei für mit aus als ist sind war waren "
+    "wird werden wurde wurden hat haben es sich dass nicht kein keine welche wie auch nach über unter durch zur zum"))
 
 
 class EvidenceRequest(BaseModel):
@@ -44,6 +56,7 @@ class EvidenceRequest(BaseModel):
     k: int = 8
     profile: Profile | None = None  # None: settings.evidence_profile
     context_chars: int = 3500
+    spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
 
 
 class Scores(BaseModel):
@@ -84,6 +97,8 @@ class _Match:
     chunk_id: str
     section_id: str
     role: str
+    doc_id: str = ""
+    centre: int = 0  # middle of the chunk in its document
     scores: Scores = field(default_factory=Scores)
 
 
@@ -100,7 +115,7 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         order = _vector_and_fuse(dsn, req, found, stages, fallbacks)
         if profile == "rerank" and "fuse" in stages:
             order = _rerank(dsn, req, order, stages, fallbacks)
-    picked, near = _select(order, ranked, req.k)
+    picked, near = _select(_spread(order, req.context_chars // 3) if req.spread else order, ranked, req.k)
     passages = _passages(dsn, req, picked + near)
     return EvidencePackage(
         profile=profile, section_map=req.section_map, stages=stages, fallbacks=fallbacks,
@@ -138,28 +153,60 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
     return where
 
 
-def _tsquery(req: EvidenceRequest) -> str | None:
-    """Every word of the query and every keyword, OR-joined; a multi-word keyword is a phrase. None: nothing to search."""
-    def words(text: str) -> list[str]:
-        return re.findall(r"[^\W_]+", text.lower())
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", text.lower())
 
-    terms = {*words(req.query), *(" <-> ".join(w) for w in map(words, req.keywords) if w)}
+
+def _content_words(text: str) -> list[str]:
+    return [w for w in _words(text) if w not in STOPWORDS and len(w) > 1]
+
+
+def _tsquery(req: EvidenceRequest) -> str | None:
+    """Every content word of the query and every keyword, OR-joined; a multi-word keyword is a phrase. None: nothing to search."""
+    keywords = [_words(k) for k in req.keywords]
+    phrases = (" <-> ".join(w) for w in keywords if len(w) > 1)
+    singles = (w for k in keywords if len(k) == 1 for w in _content_words(k[0]))
+    terms = {*_content_words(req.query), *singles, *phrases}
     return " | ".join(sorted(terms)) or None
 
 
+def _term_weights(req: EvidenceRequest) -> dict[str, float]:
+    """The words that rank a chunk: the keywords' at full weight, the query's other words at a trickle (all at full weight
+    when there are no keywords)."""
+    keyword_words = {w for k in req.keywords for w in _content_words(k)}
+    query_weight = QUERY_ONLY_WEIGHT if keyword_words else 1.0
+    return {w: 1.0 if w in keyword_words else query_weight for w in sorted({*keyword_words, *_content_words(req.query)})}
+
+
 def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
-    """The chunks that share a word with the query or keywords, best `ts_rank_cd` first. Only these are ever returned."""
+    """The chunks that share a word with the query or keywords, best BM25 first. Only these are ever returned."""
     query = _tsquery(req)
     if query is None:
         return []
+    weights = _term_weights(req)
     c, s = DocumentChunkModel, DocumentSectionModel
-    tsquery = func.to_tsquery("simple", query)
-    score = func.ts_rank_cd(c.tsv, tsquery)
-    stmt = (select(c.chunk_id, c.section_id, s.role, score).join(s, s.section_id == c.section_id)
-            .where(*_scope(req), c.tsv.op("@@")(tsquery), score > 0)
-            .order_by(score.desc(), c.chunk_id).limit(MAX_CANDIDATES))
+    matches = c.tsv.op("@@")(func.to_tsquery("simple", query))
     with transaction(dsn) as session:
-        return [_Match(cid, sid, role, Scores(fulltext=float(sc))) for cid, sid, role, sc in session.execute(stmt)]
+        total = session.scalar(select(func.count()).where(*_scope(req)).select_from(c))
+        doc_freq = dict(zip(weights, session.execute(select(*(
+            func.count().filter(c.tsv.op("@@")(func.to_tsquery("simple", w))) for w in weights)).where(*_scope(req)))
+            .one(), strict=True))
+        rows = session.execute(select(c.chunk_id, c.section_id, s.role, c.doc_id, c.char_start, c.char_end, c.text)
+                               .join(s, s.section_id == c.section_id).where(*_scope(req), matches)).all()
+    if not rows:
+        return []
+    counts = [Counter(_words(row.text)) for row in rows]
+    lengths = [sum(count.values()) for count in counts]
+    average = sum(lengths) / len(lengths) or 1.0
+    idf = {w: math.log(1 + (total - n + 0.5) / (n + 0.5)) for w, n in doc_freq.items()}
+    found = []
+    for row, count, length in zip(rows, counts, lengths, strict=True):
+        norm = BM25_K1 * (1 - BM25_B + BM25_B * length / average)
+        score = sum(weights[w] * idf[w] * count[w] * (BM25_K1 + 1) / (count[w] + norm) for w in weights if count[w])
+        if score > 0:
+            found.append(_Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
+                                Scores(fulltext=score)))
+    return sorted(found, key=lambda m: (-m.scores.fulltext, m.chunk_id))[:MAX_CANDIDATES]
 
 
 # --- stage `sections`: which sections get the places ----------------------------------------------------------------
@@ -210,9 +257,9 @@ def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages
     for m in found:
         m.scores.vector = similarity.get(m.chunk_id)
     by_vector = sorted((m for m in found if m.scores.vector is not None), key=lambda m: -m.scores.vector)
-    for ranking in (found, by_vector):
+    for weight, ranking in ((FULLTEXT_WEIGHT, found), (1.0, by_vector)):
         for rank, m in enumerate(ranking, start=1):
-            m.scores.rrf = (m.scores.rrf or 0.0) + 1 / (RRF_K + rank)
+            m.scores.rrf = (m.scores.rrf or 0.0) + weight / (RRF_K + rank)
     stages += ["vector", "fuse"]
     return sorted(found, key=lambda m: -m.scores.rrf)  # stable: ties keep full-text order
 
@@ -250,6 +297,16 @@ def _texts(dsn: str, chunk_ids: list[str]) -> dict[str, str]:
 
 
 # --- the answer ---------------------------------------------------------------------------------------------------------
+
+
+def _spread(order: list[_Match], gap: int) -> list[_Match]:
+    """`order` without the chunks that sit within `gap` characters of a better one in the same document: their context
+    windows would mostly show the same text."""
+    kept: list[_Match] = []
+    for m in order:
+        if all(k.doc_id != m.doc_id or abs(k.centre - m.centre) >= gap for k in kept):
+            kept.append(m)
+    return kept
 
 
 def _select(order: list[_Match], ranked: set[str] | None, k: int) -> tuple[list[_Match], list[_Match]]:

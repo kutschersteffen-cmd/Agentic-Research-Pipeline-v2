@@ -142,7 +142,7 @@ async def test_reused_row_keeps_one_correction(tmp_path):  # AC-13
 async def test_moved_row_is_reused_under_planned_field(tmp_path):  # AC-9, AC-17
     quote = "Capital expenditures for 2026 are estimated to be approximately $2.5 billion"
     answers = {_field("Total capex"): (2.5, quote, "USD billions", "2026")}
-    schema, docs = _capex("tc_capex_total", "tc_capex_total_planned"), [_doc(f"Annual Report 2025. {quote}.")]
+    schema, docs = _capex("tc_capex_total", "tc_capex_total_planned"), [_doc(f"Annual Report 2025. Capex outlook. {quote}.")]  # a word shared with the planned field
     run1, store, _ = await _run(tmp_path, schema, docs, answers, trial=False)  # only non-trial runs are reused
     moved = _row(store, run1, "tc_capex_total_planned", "2026-12-31")
     assert moved["value"] == 2.5 and [(c["rule"], c["attribute"]) for c in moved["corrections"]] == [("planned_move", "field_id")]

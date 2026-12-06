@@ -62,7 +62,7 @@ async def test_evidence_is_recorded_and_the_judge_reads_it(fake_llm):
     assert match.evidence_status == "selected"
     assert [e.chunk_id for e in match.evidence] == [c.chunk_id for c in expected]
     assert [e.rank for e in match.evidence] == list(range(1, len(expected) + 1))
-    assert match.evidence[0].page == 1
+    assert sorted(e.page for e in match.evidence) == [1, 2]  # both sentences match the keyword equally; the order is the ranking's
     block = "Evidence:\n" + format_evidence(expected, ("doc_id", "doc_type", "section", "speaker")) + "\n\nAdvocate opinion:\n"
     assert block in llm.prompts[2]
 

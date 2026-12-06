@@ -140,7 +140,7 @@ def field_evidence(
     doc_ids = [d.doc_id for d in routed]
     package = find_evidence(EvidenceRequest(
         doc_ids=doc_ids, query=f"{field.name} {field.description}", keywords=with_german(field.seed_keywords),
-        field_id=field.field_id, k=settings.evidence_max_chunks), settings)
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(doc_ids, settings.evidence_max_chunks, settings)

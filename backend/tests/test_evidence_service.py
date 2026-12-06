@@ -238,3 +238,37 @@ def test_a_later_lean_run_embeds_chunks_that_were_indexed_without_vectors(settin
     assert search(settings, query="gas stations", profile="lean").fallbacks == ["vector_unavailable"]
     again = index_documents([doc], settings, embed=True)
     assert again.unchanged == 1 and search(settings, query="gas stations", profile="lean").fallbacks == []
+
+
+def own_chunk(sentence: str) -> str:
+    """A sentence padded to fill a chunk by itself (the test tokenizer counts words, 128 to a chunk)."""
+    return sentence + " " + "pad " * 130
+
+
+def test_words_every_chunk_has_do_not_make_a_candidate(settings):
+    indexed(settings, source("d1", sectioned("Business", [own_chunk("The coffee is for sale."), own_chunk("We operate gas stations.")])))
+    pkg = search(settings, query="the gas for", profile="fulltext", section_map=False)
+    assert len(pkg.passages) == 1 and "gas stations" in pkg.passages[0].text and pkg.candidates == 1
+
+
+def test_a_rare_keyword_outranks_a_common_one(settings):
+    sentences = [own_chunk(f"Fuel sales rose in quarter {i}.") for i in range(6)] + [own_chunk("Hydrogen sales began.")]
+    indexed(settings, source("d1", sectioned("Business", sentences)))
+    pkg = search(settings, query="sales", keywords=["fuel", "hydrogen"], profile="fulltext", section_map=False, context_chars=1)
+    assert "Hydrogen" in pkg.passages[0].text
+
+
+def test_a_query_word_that_is_no_keyword_makes_a_candidate_but_ranks_below_keyword_matches(settings):
+    indexed(settings, source("d1", sectioned("Business", [own_chunk("Coffee shops opened."), own_chunk("Gas stations opened.")])))
+    pkg = search(settings, query="coffee", keywords=["gas stations"], profile="fulltext", section_map=False)
+    assert ["Gas" in p.text for p in pkg.passages] == [True, False] and len(pkg.passages) == 2
+
+
+def test_spread_skips_a_chunk_next_to_a_better_one(settings):
+    sentences = [own_chunk("Gas stations here.")] * 3 + [own_chunk("Filler.")] * 4 + [own_chunk("Gas stations far away.")]
+    indexed(settings, source("d1", sectioned("Business", sentences)))
+    ask = dict(query="gas stations", profile="fulltext", section_map=False, k=3, context_chars=6000)
+    close = [p.char_start for p in search(settings, **ask).passages]
+    spread = [p.char_start for p in search(settings, **ask, spread=True).passages]
+    assert min(abs(a - b) for a in close for b in close if a != b) < 2000  # neighbours
+    assert len(spread) == 2 and min(abs(a - b) for a in spread for b in spread if a != b) >= 2000  # one neighbour, and the far one
