@@ -14,6 +14,7 @@ from arp import ask
 from arp.agent import quant_loop
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
 from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, user_prompt
+from arp.agent.skills import Skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, settings_dep
 from arp.api.routers import desk, plans, refine
@@ -333,6 +334,7 @@ class AgentTurnRequest(BaseModel):
     context: TurnContext
     thread_id: str | None = None
     trust_floor: TrustFloor = "accepted"
+    skill: str | None = None  # a skill id from `GET /api/agent/skills` (spec agent-skills)
 
 
 class AgentTurn(BaseModel):
@@ -351,6 +353,7 @@ class AgentTurn(BaseModel):
     desk_turn_id: int | None = None
     plan_id: str | None = None
     refine_turn_id: int | None = None
+    skill: str | None = None
 
 
 def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
@@ -383,9 +386,17 @@ async def _documents(question: str, company_id: str | None, user: Principal) -> 
     return {"status": "running", "desk_chat_id": chat["id"], "desk_turn_id": started.turn_id}
 
 
-async def _plan(question: str, llm: LLMClient, store: PlanStore) -> dict:
+async def _plan(question: str, llm: LLMClient, store: PlanStore, skill: Skill | None) -> dict:
+    """Drafts a plan; with a skill, the planner sees its instructions and a step the skill does not list is an error."""
+    context = await run_in_threadpool(plans._context)
+
+    def check(steps: list[dict]) -> list[str]:
+        refused = [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps
+                   if skill and s["kind"] not in skill.capabilities]
+        return [*plans._check_sources(steps), *refused]
+
     try:
-        plan_id = await draft_plan(question, llm, store, await run_in_threadpool(plans._context), check=plans._check_sources)
+        plan_id = await draft_plan(question, llm, store, context + (skill.prompt_block() if skill else ""), check=check)
     except PlanRejected as exc:
         return failed(str(exc))
     return {"status": "draft", "plan_id": plan_id}
@@ -414,6 +425,9 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
                           run_store: RunStore = Depends(get_run_store)) -> dict:
     """Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed."""
+    skill = next((s for s in skills() if s.id == req.skill), None) if req.skill is not None else None
+    if req.skill is not None and skill is None:
+        raise HTTPException(404, "skill not found")
     history = []
     if req.thread_id is not None:
         history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)
@@ -422,28 +436,44 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     context = req.context.model_dump(exclude_none=True)
     try:
         routing, _usage = await llm.complete_structured(
-            system=system_prompt(req.context.document is not None), prompt=user_prompt(req.question, context, history),
+            system=system_prompt(req.context.document is not None, skill), prompt=user_prompt(req.question, context, history),
             output_model=TurnRouting)
     except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
         raise HTTPException(502, "router model failed") from exc
     question = routing.standalone_question
-    if routing.route == "read":
+    refusal = skill.refusal(routing.route, routing.capability) if skill else None
+    if refusal:
+        outcome = failed(refusal)
+    elif routing.route == "read":
         outcome = await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
     elif routing.route == "code":
         outcome = await _code(question, explorations, settings, principal)
     elif routing.route == "documents":
         outcome = await _documents(question, req.context.company_id, principal)
     elif routing.route == "plan":
-        outcome = await _plan(question, llm, plan_store_)
+        outcome = await _plan(question, llm, plan_store_, skill)
     else:
         outcome = await _edit(req.question, req.context.document, principal, reports, run_store)
     turn_id = str(uuid.uuid4())
     turn = AgentTurn(
         turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
         capability=routing.capability if routing.route == "read" else None, question=req.question,
-        standalone_question=question, reason=routing.reason, **outcome).model_dump(mode="json")
+        standalone_question=question, reason=routing.reason, skill=req.skill, **outcome).model_dump(mode="json")
     await run_in_threadpool(turns.add, turn, principal.user_id, context)
     return turn
+
+
+class SkillOut(BaseModel):
+    id: str
+    description: str
+    routes: list[str]
+    capabilities: list[str]
+
+
+@router.get("/skills", response_model=list[SkillOut])
+def list_skills() -> list[Skill]:
+    """The skills a turn may pick, sorted by id."""
+    return skills()
 
 
 @router.get("/turns/{turn_id}", response_model=AgentTurn)
