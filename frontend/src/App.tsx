@@ -2,7 +2,8 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
-import { ProcessBar, StartPage, WorkspaceOverview } from "./pages/ProcessHub";
+import { ProcessBar, StartPage } from "./pages/ProcessHub";
+import { WorkspacePage } from "./pages/WorkspacePage";
 import { singleFlight, stepFromUrl } from "./lib/argusFlow";
 import { WORKSPACES, workspaceOfProcess, type WorkspaceId } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
@@ -305,7 +306,7 @@ function App() {
         {active === "argus" && (route.params[0] === "monitor" || route.params[0] === "inspector") && <RunHistory onOpenReview={openReview} focusRunId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "review" && <ReviewQueue key={route.params[1] ?? "review"} pendingReview={route.params[1] ? { kind: "extraction", runId: route.params[1] } : null} waiting={waiting} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
-        {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
+        {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

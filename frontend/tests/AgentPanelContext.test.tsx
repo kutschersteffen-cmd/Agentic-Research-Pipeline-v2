@@ -10,7 +10,7 @@ import { ArgusDetail } from "../src/pages/ArgusDetail";
 import { ArgusLedger } from "../src/pages/ArgusLedger";
 import { ArgusResults } from "../src/pages/ArgusResults";
 import { ArgusStart } from "../src/pages/ArgusStart";
-import { WorkspaceOverview } from "../src/pages/ProcessHub";
+import { WorkspacePage } from "../src/pages/WorkspacePage";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
 import { turn } from "./agentTurn";
@@ -90,6 +90,7 @@ describe("context per page", () => {
   });
 
   it("the workspace hubs: the router's name of each workspace", async () => {
+    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [] } as never);
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
     vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
@@ -98,7 +99,8 @@ describe("context per page", () => {
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
     const seen: unknown[] = [];
     for (const [id, about] of [["transitionIntel", "Transition Intel"], ["rdLab", "R&D Lab"], ["dataHub", "Data Hub"]] as const) {
-      render(<QueryClientProvider client={createQueryClient()}><WorkspaceOverview id={id} onAsk={() => undefined} /></QueryClientProvider>);
+      render(<QueryClientProvider client={createQueryClient()}><WorkspacePage id={id} canAsk /></QueryClientProvider>);
+      fireEvent.click(await screen.findByRole("button", { name: `Ask about ${about}` }));
       seen.push((await askAndRead(about)).workspace);
       cleanup();
     }

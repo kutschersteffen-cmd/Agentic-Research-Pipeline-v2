@@ -9,6 +9,7 @@ import type { RunManifest } from "../src/types.ts";
 const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const css = src("index.css");
 const hub = src("pages/ProcessHub.tsx");
+const page = src("pages/WorkspacePage.tsx");
 const agent = src("pages/Agent.tsx");
 const T = "2026-11-22T10:00:00Z";
 const run = (run_id: string, run_type: string, status: string, extra: Partial<RunManifest> = {}) =>
@@ -28,7 +29,8 @@ test("eo_ac48_status_line", () => {
   assert.equal(v.status.word, "Running");
   assert.equal(runningDetail(ws("rdLab"), R1, null, true), "Build a thematic universe · Spot · step 1 of 5");
   assert.equal(runningDetail(ws("rdLab"), R1, null), "Spot · step 1 of 5"); // the start card keeps its detail
-  assert.match(hub, /data-ws-status/);
+  // app-layout-linear slice 4: the status line is the head pill of the workspace page (AC-46, AC-48)
+  assert.match(page, /pill=\{itemsQuery\.data \? headPill\(items\.length, stepsRunning\) : undefined\}/);
 });
 
 test("eo_ac49_51_step_rail", () => {
@@ -57,16 +59,16 @@ test("eo_ac54_55_ask_box", () => {
   assert.equal(askBox(ws("rdLab"), false), null);
   // Without the ask handler (canAsk false) the overview renders no Ask ARP panel. Final layouts (owner, 2026-11-30): the
   // panel is the pinned chat of Argus Start, beside the process panels, not an Orb card beside the title.
-  assert.match(hub, /const ask = askBox\(w, onAsk !== undefined\);/);
-  assert.match(hub, /\{ask && <PinnedAsk about=\{w\.short \?\? w\.name\} canAsk suggestions=\{ASK_SUGGESTIONS\} context=\{\{ workspace: TURN_WORKSPACE\[w\.id\] \}\} \/>\}/);
+  // app-layout-linear slice 4 (AC-47, AC-51): the ask box is a head button that opens the pinned chat in a popover
+  assert.match(page, /\{canAsk && \(\s*<button type="button" className="wsp-btn wsp-ghost" aria-expanded=\{asking\}/);
+  assert.match(page, /<PinnedAsk about=\{about\} canAsk suggestions=\{ASK_SUGGESTIONS\} context=\{\{ workspace: TURN_WORKSPACE\[id\] \}\} \/>/);
   assert.equal(hub.match(/<Orb place="workspace"/g), null);
-  assert.match(hub, /import \{ PinnedAsk \} from "..\/components\/PinnedAsk";/);
   assert.doesNotMatch(hub, /hub-ask/);
 });
 
 test("eo_ac56_sends_trimmed", () => {
   assert.match(src("components/PinnedAsk.tsx"), /const q = question\.trim\(\);\s*if \(!q \|\| asking !== null \|\| !canAsk\) return;/);
-  assert.match(src("App.tsx"), /<WorkspaceOverview key=\{active\} id=\{active\} onAsk=\{canAsk \? askAgent : undefined\} \/>/);
+  assert.match(src("App.tsx"), /<WorkspacePage key=\{active\} id=\{active\} canAsk=\{canAsk\} \/>/);
 });
 
 test("eo_ac57_58_agent_orb", () => {
@@ -88,6 +90,7 @@ test("eo_panels_and_figure", () => {
   // final layouts: the drawing is a small mark left of the title, not a 300 x 240 figure box
   assert.match(css, /\.hub-ws-fig \{[^}]*width: 96px; height: var\(--cap\); margin-top: calc\(14px \+ var\(--cap-top\)\);/);
   assert.match(css, /\.page\.hub-ws \{ display: grid; grid-template-columns: 96px minmax\(0, 1fr\); grid-template-areas: "\. cap" "fig title"/);
-  assert.match(hub, /<WorkspaceDrawing id=\{w\.id\} accent=\{lit\} known=\{[^}]*\} fit \/>/);
+  // the workspace page draws it in the shared head (WorkspaceHead), left of the title
+  assert.match(src("components/WorkspaceHead.tsx"), /<WorkspaceDrawing id=\{id\} accent=\{accent\} known=\{known\} fit \/>/);
   assert.match(css, /\.hub-rail \[data-seg="planned"\] \{[^}]*dashed/);
 });

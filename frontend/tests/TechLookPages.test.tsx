@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
-import { StartPage, WorkspaceOverview, centreStep } from "../src/pages/ProcessHub";
+import { StartPage, centreStep } from "../src/pages/ProcessHub";
+import { WorkspacePage } from "../src/pages/WorkspacePage";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createQueryClient } from "../src/lib/queryClient";
+import { WORKSPACES, type WorkspaceId } from "../src/lib/processes";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
@@ -37,65 +41,57 @@ describe("Argus flow title (F1)", () => {
   });
 });
 
-describe("StewardIQ workspace status (F9) and process boards (F3)", () => {
-  it("counts triage items and engagements when no run exists, and fades an overflowing board", async () => {
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
-    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
-    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
-    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 4 } as never);
-    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{}, {}] } as never);
-    const { container } = render(<WorkspaceOverview id="stewardiq" />);
-    expect(await screen.findByText("4 items to ratify · 2 engagements")).toBeTruthy();
-    const board = container.querySelector<HTMLElement>(".hub-flow");
-    expect(board).not.toBeNull();
-    Object.defineProperty(board!, "scrollWidth", { configurable: true, value: 900 });
-    Object.defineProperty(board!, "clientWidth", { configurable: true, value: 400 });
-    fireEvent.scroll(board!);
-    expect(board!.hasAttribute("data-more-end")).toBe(true);
-    expect(board!.hasAttribute("data-more-start")).toBe(false);
-  });
-});
+// app-layout-linear slice 4 replaced the workspace overview (flow viewer, pinned ask box, status line): these cover the new page.
+function stubWorkspace(runs: unknown[] = [], items: unknown[] = []) {
+  vi.spyOn(api, "listRuns").mockResolvedValue({ runs } as never);
+  vi.spyOn(api, "listReviewItems").mockResolvedValue({ items } as never);
+  vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
+  vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
+  vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
+  vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+}
+const renderWorkspace = (id: WorkspaceId, canAsk = false) => render(<QueryClientProvider client={createQueryClient()}><WorkspacePage id={id} canAsk={canAsk} /></QueryClientProvider>);
 
-describe("Ask ARP in a workspace (final layouts)", () => {
-  it("is the pinned chat beside the process panels, and absent without the right to ask", async () => {
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
-    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
-    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
-    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
-    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
-    const { container, unmount } = render(<WorkspaceOverview id="stewardiq" onAsk={() => undefined} />);
-    const panel = await screen.findByRole("complementary", { name: "Ask ARP" });
-    expect(container.querySelector(".hub-ws-main > .hub-ws-body + .ask-panel")).toBe(panel);
-    expect(screen.getByLabelText("Ask about StewardIQ")).toBeTruthy();
-    unmount();
-    render(<WorkspaceOverview id="stewardiq" />);
-    await screen.findByRole("heading", { name: "StewardIQ" });
+describe("Workspace page (slice 4)", () => {
+  it("has four pills with the first pressed, and one band per process with a card per step", async () => {
+    stubWorkspace();
+    const { container } = renderWorkspace("stewardiq");
+    const pills = await screen.findAllByRole("button", { pressed: true });
+    expect(pills.map((b) => b.textContent)).toEqual(["Needs you 0"]);
+    expect(screen.getAllByRole("button", { pressed: false }).map((b) => b.textContent)).toEqual(["Running 0", "Runs this month 0", "Last run —"]);
+    const w = WORKSPACES.find((x) => x.id === "stewardiq")!;
+    expect(container.querySelectorAll(".wsp-band")).toHaveLength(w.processes.length);
+    expect(container.querySelectorAll(".wsp-step")).toHaveLength(w.processes.reduce((n, p) => n + p.steps.length, 0));
+    expect(container.querySelector(".hub-step")).toBeNull();
+  });
+
+  it("asks from a head button that opens the pinned chat, and has no button without the right to ask", async () => {
+    stubWorkspace();
+    const { unmount } = renderWorkspace("stewardiq", true);
     expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask about StewardIQ" }));
+    expect(screen.getByRole("complementary", { name: "Ask ARP" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
+    unmount();
+    renderWorkspace("stewardiq");
+    await screen.findByRole("heading", { level: 1, name: "StewardIQ" });
+    expect(screen.queryByRole("button", { name: /^Ask about/ })).toBeNull();
   });
-});
 
-describe("Workspace overview when the backend does not answer", () => {
-  it("says so above the processes, in the column beside the pinned chat", async () => {
+  it("says so when the backend does not answer", async () => {
+    stubWorkspace();
     vi.spyOn(api, "listRuns").mockRejectedValue(new Error("runs down"));
-    vi.spyOn(api, "listDrafts").mockRejectedValue(new Error("flow down"));
-    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
-    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
-    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
-    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
-    const { container } = render(<WorkspaceOverview id="stewardiq" onAsk={() => undefined} />);
-    expect((await screen.findByText(/Runs could not be loaded: runs down/)).closest(".hub-ws-body")).not.toBeNull();
-    expect((await screen.findByText(/The stewardship flow could not be loaded/)).closest(".hub-ws-main")).toBe(container.querySelector(".hub-ws-main"));
+    renderWorkspace("stewardiq");
+    expect(await screen.findByText(/Runs could not be loaded: runs down/)).toBeTruthy();
   });
-});
 
-describe("Workspace overview with a failed run", () => {
-  it("names the failed process above the process panels", async () => {
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "r1", run_type: "transition_barrier_refresh", status: "failed", created_at: "2026-11-30T08:00:00Z" }] } as never);
-    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    render(<WorkspaceOverview id="transitionIntel" />);
-    expect(await screen.findByText(/Last run failed: /, { selector: ".hub-failed-line" })).toBeTruthy();
+  it("lists a failed run under Activity with Resume", async () => {
+    stubWorkspace([{ run_id: "r1", run_type: "theme", status: "failed", created_at: "2026-11-30T08:00:00Z", company_count: 0, completed_count: 0, failed_count: 0 }]);
+    const resume = vi.spyOn(api, "resumeRun").mockResolvedValue({} as never);
+    renderWorkspace("rdLab");
+    fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(resume).toHaveBeenCalledWith("r1"));
   });
 });
 
