@@ -295,6 +295,18 @@ def test_the_section_map_never_returns_more_than_k_passages(settings):
     assert len(search(settings, query="gas stations", profile="fulltext", k=1).passages) == 1
 
 
+def test_spread_keeps_a_ranked_section_chunk_next_to_a_better_one_across_the_section_boundary(settings):
+    # RWE's capex table: its section is ranked, but a better chunk sits right before it in the section next door
+    text = sectioned("Other", [own_chunk("Gas stations gas stations gas stations.")]) + sectioned(
+        "Segment information", [own_chunk("Gas stations.")])
+    indexed(settings, source("d1", text))
+    with transaction(settings.postgres_dsn) as session:
+        session.add(SectionHitModel(field_id="F", doc_type=DocType.ANNUAL_REPORT_10K.value, role="segment information",
+                                    doc_id="d1", section_id="x"))
+    pkg = search(settings, query="gas stations", profile="fulltext", field_id="F", k=8, context_chars=6000, spread=True)
+    assert [p.role for p in pkg.passages] == ["segment information", "other"]
+
+
 def test_callers_of_the_service_no_longer_cut_documents_themselves():  # central-evidence-pipeline AC-32 (slice 4 adds match_graph, funnel)
     from pathlib import Path
 

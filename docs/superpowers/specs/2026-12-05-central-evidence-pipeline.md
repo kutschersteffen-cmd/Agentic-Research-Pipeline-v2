@@ -176,7 +176,7 @@ class EvidenceRequest(BaseModel):
     k: int = 8
     profile: Literal["fulltext", "lean", "rerank"] | None = None   # None: settings.evidence_profile
     context_chars: int = 3500
-    spread: bool = False   # drop a chunk within context_chars // 3 of a better one in the same document (Argus sets it)
+    spread: bool = False   # drop a chunk within context_chars // 3 of a better one in the same section (Argus sets it)
 ```
 
 Stage names, in order: `sections`, `fulltext`, `vector`, `fuse`, `rerank`. `stages` lists the stages that ran; a stage
