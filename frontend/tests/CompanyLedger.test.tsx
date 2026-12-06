@@ -139,15 +139,15 @@ describe("company list", () => {
     expect(screen.getByText("Energy costs")).toBeTruthy();
   });
 
-  it("below 1100 px the row is a plain link to the company's page, and no ledger opens", async () => {
+  it("below 1100 px a click anywhere on the row opens the company's page, and no ledger opens beside the list", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     renderAt("/companies");
     const link = await screen.findByRole("link", { name: "Linde plc" });
     expect(link.getAttribute("href")).toBe("#/companies/c-lin");
-    fireEvent.click(link);
+    fireEvent.click(screen.getByText("34,000 USD m"));
+    expect(window.location.hash).toBe("#/companies/c-lin");
     expect(screen.queryByRole("tablist")).toBeNull();
-    // jsdom without matchMedia behaves as narrow
-    vi.unstubAllGlobals();
+    window.location.hash = "";
   });
 
   it("the country filter sends the country, and Show more asks for another page", async () => {
@@ -222,6 +222,16 @@ describe("company ledger", () => {
     await screen.findByRole("heading", { name: "Linde plc" });
     fireEvent.click(screen.getByRole("button", { name: "147 USD m" }));
     expect((await screen.findByRole("alert")).textContent).toContain("no fact trail");
+  });
+
+  it("a head figure whose Trends lookup fails shows the error", async () => {
+    const ok = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((i: RequestInfo | URL) =>
+      urlOf(i).includes("tab=trends") ? Promise.resolve(json({ detail: "trends down" }, 500)) : (ok as typeof fetch)(i)));
+    renderAt("/companies/c-lin");
+    await screen.findByRole("heading", { name: "Linde plc" });
+    fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("trends down");
   });
 
   it("a citation opens the stored URL, the stored file in the viewer, or says there is none", async () => {

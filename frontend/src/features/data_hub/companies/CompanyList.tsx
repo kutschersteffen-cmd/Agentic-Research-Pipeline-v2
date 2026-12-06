@@ -46,8 +46,11 @@ export function CompanyList() {
   }, [rows]);
 
   function select(e: React.MouseEvent, row: Row) {
-    if (!sideBySide()) return; // the link navigates
     e.preventDefault();
+    if (!sideBySide()) {
+      window.location.hash = ledgerHref(row.id).slice(1);
+      return;
+    }
     setOpen(row.id);
     setTab("profile");
   }

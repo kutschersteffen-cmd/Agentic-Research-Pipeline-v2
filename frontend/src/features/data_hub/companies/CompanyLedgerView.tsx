@@ -57,10 +57,14 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
 
   /** A head figure has no fact id of its own: its fact is the same-year value in the Trends tab. */
   async function openFigure(kind: Figure, fy: number, el: HTMLElement) {
-    const trends = await qc.fetchQuery({ queryKey: ["ledger", companyRef, "trends"], queryFn: () => companyLedger(companyRef, "trends"), staleTime: LEDGER_STALE_MS });
-    const row = (trends.content as S["TrendsContent"]).series[kind]?.find((r) => r?.fy === fy);
-    if (row) openFact(row.fact_id, el);
-    else setTrailError("This value has no fact trail.");
+    try {
+      const trends = await qc.fetchQuery({ queryKey: ["ledger", companyRef, "trends"], queryFn: () => companyLedger(companyRef, "trends"), staleTime: LEDGER_STALE_MS });
+      const row = (trends.content as S["TrendsContent"]).series[kind]?.find((r) => r?.fy === fy);
+      if (row) openFact(row.fact_id, el);
+      else setTrailError("This value has no fact trail.");
+    } catch (err) {
+      setTrailError((err as Error).message);
+    }
   }
 
   function openCitation(c: FactCitation) {
