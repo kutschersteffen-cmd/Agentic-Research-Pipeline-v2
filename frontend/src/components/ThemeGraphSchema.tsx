@@ -32,6 +32,7 @@ export function ThemeGraphSchema({ taxonomyId, version }: Props) {
         </p>
         {leftOut.length > 0 && (
           <p className="tg-banner" role="status">
+            <span className="tg-dot" data-proposed aria-hidden="true" />
             {leftOut.length === 1 ? "1 proposed activity is left out until it is approved: " : `${leftOut.length} proposed activities are left out until they are approved: `}
             {leftOut.map((a) => a.name).join(", ")}.
           </p>

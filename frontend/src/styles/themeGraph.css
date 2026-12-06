@@ -54,7 +54,6 @@
 .tg-schema h2 { margin: 0; font-size: var(--text-lg); }
 .tg-schema > p { max-width: 640px; color: var(--muted); }
 .tg-banner { display: flex; gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); color: var(--text); }
-.tg-banner::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hi); }
 .tg-table { width: 100%; border-collapse: collapse; }
 .tg-table th { text-align: left; font-weight: 400; color: var(--muted); font-size: var(--text-sm); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--panel-border); }
 .tg-table td { vertical-align: middle; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--panel-border); font-family: var(--font-mono, ui-monospace, monospace); }
