@@ -247,3 +247,31 @@ class TraceResponse(BaseModel):
     nodes: list[TraceNode]
     edges: list[GraphEdge]
     more: dict[str, int]
+
+
+class PreviewField(BaseModel):
+    field_id: str
+    name: str
+    data_type: str
+
+
+class PreviewActivity(BaseModel):
+    node_id: str
+    name: str
+    field_count: int
+    words: list[str]
+    fields: list[PreviewField]
+
+
+class LeftOut(BaseModel):
+    node_id: str
+    name: str
+
+
+class SchemaPreview(BaseModel):
+    """What the approved graph would give an extraction schema. Nothing is saved."""
+
+    taxonomy_id: str
+    version: int
+    activities: list[PreviewActivity]
+    left_out: list[LeftOut]

@@ -23,6 +23,7 @@ from arp.domains.rd_lab.public import (
     NodeIn,
     QueueItem,
     ReviewIn,
+    SchemaPreview,
     TaxonomyStore,
     TraceResponse,
 )
@@ -54,6 +55,11 @@ def trace(
     taxonomy: Taxonomy = Depends(taxonomy_version),
 ) -> TraceResponse:
     return rd_lab.trace_graph(rd_lab.read_graph(taxonomy), node, direction, depth, include_proposed, datetime.now(UTC).date())
+
+
+@router.get("/schema-preview", response_model=SchemaPreview)
+def schema_preview(taxonomy: Taxonomy = Depends(taxonomy_version)) -> SchemaPreview:
+    return rd_lab.preview_schema(rd_lab.read_graph(taxonomy), taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())
 
 
 @router.post("/nodes", status_code=201, response_model=GraphNode)
