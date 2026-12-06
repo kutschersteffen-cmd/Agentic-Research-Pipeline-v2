@@ -288,7 +288,7 @@ def _search(docs: dict[str, SourceDocument], questions: list[str], thorough: boo
     settings = get_settings()
     versions = {d.doc_id: d.parser_version or "none" for d in docs.values()}  # how index_documents keys a document without one
     packages = [find_evidence(EvidenceRequest(
-        doc_ids=list(docs), parser_versions=versions, query=q, profile=_profile(thorough, settings), spread=True,
+        doc_ids=list(docs), parser_versions=versions, query=q, profile=_profile(thorough, settings),
         k=THOROUGH_PASSAGES if thorough else QUICK_PASSAGES), settings) for q in questions]
     return ([p.passages for p in packages], sum(p.candidates for p in packages),
             any("rerank" in p.stages for p in packages))
