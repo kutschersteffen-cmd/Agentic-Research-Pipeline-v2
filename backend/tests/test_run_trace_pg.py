@@ -262,3 +262,14 @@ def test_a_resume_opens_the_next_attempt_and_ends_a_stale_one(run_store):
     with transaction() as s:
         rows = {a.attempt_no: (a.status, a.resumed_from) for a in s.scalars(select(RunAttempt))}
     assert rows == {1: ("interrupted", None), 2: ("completed", 1)}
+
+
+async def test_a_store_that_cannot_open_the_attempt_never_fails_the_run(run_store, settings, fake_llm, monkeypatch, recorder):  # AC-8
+    def boom(*_a, **_k):
+        raise RuntimeError("database away")
+
+    monkeypatch.setattr(recorder, "start_attempt", boom)
+    llm = fake_llm({"ExtractionDraft": [_answers("c1")[0]], "VerifierOutput": [_answers("c1")[1]]})
+    run_id = await _run_extraction(run_store, settings, llm, companies=("c1",))
+    assert run_store.load_manifest(run_id).status == JobStatus.COMPLETED
+    assert step_counts(run_store, run_id)[0]["counts"]["trace_write_failed"] >= 1

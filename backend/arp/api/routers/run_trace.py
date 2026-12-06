@@ -15,7 +15,7 @@ from arp.api.deps import get_run_store
 from arp.core.auth import ROLE_RANK
 from arp.db import trace_store
 from arp.db.session import transaction
-from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt
+from arp.db.trace_models import ModelCall, ModelCallChunk
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.run_progress import RunCompanyProgress, run_company_progress
 from arp.storage.run_store import RunStore
@@ -86,7 +86,7 @@ def _known_run(run_store: RunStore, run_id: str) -> None:
 
 
 @router.get("/api/runs/{run_id}/attempts", response_model=list[Attempt])
-def read_attempts(run_id: str, run_store: RunStore = Depends(get_run_store)) -> list[RunAttempt]:
+def read_attempts(run_id: str, run_store: RunStore = Depends(get_run_store)) -> list[Attempt]:
     _known_run(run_store, run_id)
     with transaction() as s:
         return [Attempt.model_validate(a, from_attributes=True) for a in trace_store.attempts(s, run_id)]

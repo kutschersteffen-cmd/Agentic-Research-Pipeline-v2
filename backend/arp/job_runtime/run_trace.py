@@ -77,15 +77,16 @@ async def _write(write: Callable[..., None], *args: Any) -> None:
 
 @contextmanager
 def attempt(run_store: RunStore, run_id: str) -> Iterator[None]:
-    """The run's next attempt, open while the caller's block runs and closed with the run's status."""
+    """The run's next attempt, open while the caller's block runs and closed with the run's status. When the store
+    cannot open one, the run goes on and each trace write it would have made is counted as `trace_write_failed`."""
     recorder = get_trace_recorder()
     try:
         attempt_no = recorder.start_attempt(run_id)
     except Exception:  # noqa: BLE001 - see _write
         logger.warning("could not open an attempt for run %s", run_id, exc_info=True)
         run_store.append_event(run_id, {"type": "trace_write_failed", "at": now().isoformat()})
-        attempt_no = 0
-    if not attempt_no:  # no recorder registered, or the store is away
+        recorder, attempt_no = _StoreAway(), 0
+    if not attempt_no and not isinstance(recorder, _StoreAway):  # no recorder registered
         yield
         return
     token = _run.set(_Run(recorder, run_id, attempt_no))
@@ -100,6 +101,18 @@ def attempt(run_store: RunStore, run_id: str) -> Iterator[None]:
             recorder.end_attempt(run_id, attempt_no, status)
         except Exception:  # noqa: BLE001 - see _write
             logger.warning("could not close attempt %s of run %s", attempt_no, run_id, exc_info=True)
+
+
+class _StoreAway:
+    """Stands in for a store that could not open the attempt: every write fails, so `_write` counts it."""
+
+    def end_attempt(self, *_: Any) -> None:
+        pass
+
+    def record_stage(self, *_: Any) -> None:
+        raise RuntimeError("the trace store is away")
+
+    record_call = record_stage
 
 
 def note_evidence(sent: Sequence[DocumentChunk], unsent: Sequence[DocumentChunk]) -> None:
