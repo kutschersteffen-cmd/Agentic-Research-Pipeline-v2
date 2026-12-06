@@ -258,3 +258,52 @@ async def test_a_failing_poll_does_not_end_the_poll(tmp_path, fast_clock):
     await fast_clock(3 / 50)
     assert len(calls) >= 2
     s.shutdown()
+
+
+async def test_a_schedule_saved_during_a_run_survives_the_runs_write(tmp_path, fast_clock):
+    store = FakeScheduleStore()
+    store.put("counting", {"enabled": True, "interval_hours": 1})
+    gate = asyncio.Event()
+
+    class _Slow(_Counting):
+        async def _run(self, config: _Cfg) -> None:
+            await gate.wait()
+            await super()._run(config)
+
+    s = _Slow(tmp_path, store)
+    s.start()
+    await fast_clock(7 / 50)  # the first run is in progress
+    _Counting(tmp_path, store).save_config(_Cfg(enabled=False, interval_hours=1))
+    await fast_clock(4 / 50)  # the poll applies it: no further run is scheduled
+    assert s._task is None
+    gate.set()
+    await fast_clock(3 / 50)
+    assert store.rows["counting"][0]["enabled"] is False
+    assert store.rows["counting"][0]["last_run_id"] == "run-1"
+    s.shutdown()
+
+
+async def test_a_save_after_the_last_poll_is_applied_when_the_run_ends(tmp_path):
+    store = FakeScheduleStore()
+    store.put("counting", {"enabled": True, "interval_hours": 1})
+    s = _Counting(tmp_path, store)
+    s._loop = asyncio.get_running_loop()
+    s._reschedule(s.load_config())
+    assert s._task is not None
+    store.put("counting", {"enabled": False, "interval_hours": 1})  # saved elsewhere, not polled yet
+    await s._run_scheduled()  # reads the disabled row: no run
+    assert s.runs == 0
+    store.put("counting", {"enabled": True, "interval_hours": 1})
+    s._run = _save_disable_then_run(s, store)
+    await s._run_scheduled()
+    assert s._task is None  # applied at the end of the run
+    assert store.rows["counting"][0]["enabled"] is False and store.rows["counting"][0]["last_run_id"] == "run-x"
+    s.shutdown()
+
+
+def _save_disable_then_run(s, store):
+    async def run(config):
+        store.put("counting", {"enabled": False, "interval_hours": 1})
+        config.last_run_id = "run-x"
+
+    return run

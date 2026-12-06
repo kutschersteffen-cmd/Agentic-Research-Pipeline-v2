@@ -95,6 +95,7 @@ class IntervalScheduler:
             legacy = self.config_cls.model_validate_json(self._legacy_path.read_text())
         except (OSError, ValueError):
             return self._default_config(), None
+        # Also on an instance that is never started (API routes): harmless, it only matters to the poll.
         self._seen_version = self._store.put(self.job_id, legacy.model_dump(mode="json"))
         return legacy, self._seen_version
 
@@ -125,7 +126,10 @@ class IntervalScheduler:
         while True:
             await asyncio.sleep(self._poll_seconds)
             try:
-                found = self._store.get_with_version(self.job_id)
+                seen = self._seen_version
+                found = await asyncio.to_thread(self._store.get_with_version, self.job_id)
+                if self._seen_version != seen:  # this instance wrote meanwhile; the next poll compares again
+                    continue
                 if found is not None and found[1] != self._seen_version:
                     self._seen_version = found[1]
                     self._reschedule(self._from_payload(found[0]))
@@ -159,6 +163,16 @@ class IntervalScheduler:
             await asyncio.shield(self._run_task)
             await asyncio.sleep(seconds)
 
+    def _record_outcome(self, config: Any, outcome: dict[str, Any]) -> None:
+        """Store what a run changed (last_run_id, ...) on the row as it is now, so a schedule saved
+        while the run was going is kept; apply that save if the poll has not done so yet."""
+        found = self._store.get_with_version(self.job_id)
+        current = self._from_payload(found[0]) if found else config
+        saved_elsewhere = found is not None and found[1] != self._seen_version
+        self._write(current.model_copy(update=outcome))
+        if saved_elsewhere:
+            self._reschedule(current)
+
     async def _run_scheduled(self) -> None:
         config = self.load_config()
         if not self._ready(config):
@@ -172,9 +186,10 @@ class IntervalScheduler:
             if due is None:
                 return
         try:
+            before = config.model_dump()
             await self._run(config)
             if due:
                 config.last_calendar_fire = due
-            self._write(config)
+            self._record_outcome(config, {k: v for k, v in config.model_dump().items() if before.get(k) != v})
         except Exception:  # noqa: BLE001 - a scheduled run failing must not kill the scheduler
             logger.exception("Scheduled %s run failed", self.job_id)
