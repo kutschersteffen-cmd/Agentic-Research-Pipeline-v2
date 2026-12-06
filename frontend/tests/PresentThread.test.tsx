@@ -339,6 +339,14 @@ describe("Steps tab (declarative-plans slice 2)", () => {
     expect(within(stage()).queryByRole("tab", { name: "Script" })).toBeNull();
   });
 
+  it("the Diff tab of a plan without a re-plan says there are no earlier steps (AC-21)", async () => {
+    routeFetch(routes());
+    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
+    await waitFor(() => expect(within(stage()).getByRole("tab", { name: "Diff" })).toBeTruthy());
+    tab("Diff");
+    expect(await screen.findByText("No re-plan yet, so there are no earlier steps to compare.")).toBeTruthy();
+  });
+
   it("says an exploration has no steps (AC-20)", async () => {
     routeFetch(routes());
     render(<Screen initial={{ kind: "exploration", id: "e1" }} />);
