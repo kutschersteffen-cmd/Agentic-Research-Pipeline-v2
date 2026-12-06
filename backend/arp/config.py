@@ -316,6 +316,11 @@ class Settings(BaseSettings):
         default=None, description="Absolute path to the arp-client service-account JSON key."
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
+    evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
+        default="lean",
+        description="Stages of the evidence service (arp/retrieval/evidence.py): fulltext = section map + Postgres "
+        "full-text; lean = plus MiniLM vectors fused with it (no PyTorch); rerank = plus the BGE reranker.",
+    )
     evidence_gate_enabled: bool = Field(
         default=False,
         description="Evidence gate (arp/extraction/evidence_gate.py): a cheap model drops retrieved passages that cannot "
@@ -356,6 +361,7 @@ class Settings(BaseSettings):
     )
     review_analytics_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".review_analytics_state")
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
+    schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
     sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of an exploration's tool token, longer than its 60 s run; at most 120 s.")
@@ -636,6 +642,11 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    trace_retention_days: int = Field(
+        default=365, ge=0,
+        description="Model calls of extraction runs (prompts, answers, chunks) older than this are deleted nightly by the "
+        "worker; 0 keeps them forever.",
     )
 
     @field_validator("model_device", mode="before")

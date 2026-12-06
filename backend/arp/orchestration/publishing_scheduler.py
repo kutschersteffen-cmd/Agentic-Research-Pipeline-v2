@@ -13,7 +13,7 @@ from arp.config import Settings
 from arp.core.jsonl_io import append_jsonl
 from arp.db.session import require_dsn
 from arp.orchestration.reground import reground_if_parser_changed
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.publish.facts import Fact, PublishStore, ts_now
 from arp.publish.gate import reground, sample
 from arp.publish.reader import facts_as_of
@@ -55,8 +55,8 @@ class PublishingScheduler(IntervalScheduler):
     config_cls = PublishingScheduleConfig
     job_id = "publishing-schedule"
 
-    def __init__(self, settings: Settings, portfolio_store, run_store) -> None:
-        super().__init__(settings.publish_state_dir)
+    def __init__(self, settings: Settings, portfolio_store, run_store, *, config_store: ConfigStore) -> None:
+        super().__init__(settings.publish_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.portfolio_store = portfolio_store
         self.run_store = run_store

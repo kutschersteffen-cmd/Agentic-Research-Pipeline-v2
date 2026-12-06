@@ -7,13 +7,13 @@ import uuid
 import numpy as np
 import pytest
 
-import arp.extraction.field_graph as fg
 from arp.config import Settings, get_settings
-from arp.extraction.field_graph import field_evidence
 from arp.retrieval import embeddings, rerank
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 QUERY = "Scope 1 emissions\nDirect GHG emissions.\nUse the group total."
 
@@ -169,40 +169,3 @@ def _report() -> list[SourceDocument]:
     return [SourceDocument(doc_id=f"d-{uuid.uuid4().hex[:8]}", company_id="c", doc_type=DocType.ANNUAL_REPORT_10K,
                            title="Report", full_text=body)]
 
-
-def test_field_evidence_switches(monkeypatch):
-    docs = _report()
-    base = dict(hybrid_retrieval_enabled=False, rerank_enabled=True, retrieval_backend="bm25")
-    stub, calls = _recorder()
-    monkeypatch.setattr(rerank, "_score", stub)
-    off = field_evidence(_field(), docs, Settings(**base))
-    off_calls = list(calls)
-    calls.clear()
-    field_evidence(_field(), docs, Settings(**base, retrieval_field_query_enabled=True))
-    assert off and calls and all(q == QUERY for q, _ in calls) and all(q != QUERY for q, _ in off_calls)
-    calls.clear()
-    field_evidence(_field(name="", description=" ", extraction_instructions=""), docs,
-                   Settings(**base, retrieval_field_query_enabled=True))
-    assert [q for q, _ in calls] == [q for q, _ in off_calls]  # empty field query: keyword query as before
-    calls.clear()
-    field_evidence(_field(), docs, Settings(**base, rerank_small_pieces_enabled=True, small_chunk_chars=800))
-    assert calls and all(len(t) <= 800 for _, ts in calls for t in ts)
-    calls.clear()
-    assert field_evidence(_field(seed_keywords=[]), docs, Settings(**base, retrieval_field_query_enabled=True)) is not None
-    assert not calls
-
-
-def test_field_evidence_drops_overlap_with_switch(monkeypatch):
-    text = "capex capex capex plant spend. " * 6
-    doc = SourceDocument(doc_id=f"d-{uuid.uuid4().hex[:8]}", company_id="c", doc_type=DocType.ANNUAL_REPORT_10K,
-                         title="Report", full_text=text)
-    field = _field(seed_keywords=["capex"])
-    base = dict(hybrid_retrieval_enabled=False, rerank_enabled=False, small_to_big_enabled=False)
-    a = DocumentChunk(chunk_id=f"{doc.doc_id}-a", doc_id=doc.doc_id, company_id="c", doc_type=doc.doc_type,
-                      text="capex capex capex", char_start=0, char_end=100)
-    b = DocumentChunk(chunk_id=f"{doc.doc_id}-b", doc_id=doc.doc_id, company_id="c", doc_type=doc.doc_type,
-                      text="capex plant", char_start=10, char_end=100)
-    monkeypatch.setattr(fg, "chunk_document", lambda d, keywords=None: [a, b])
-    assert [c.chunk_id for c in field_evidence(field, [doc], Settings(**base))] == [a.chunk_id, b.chunk_id]
-    on = field_evidence(field, [doc], Settings(**base, evidence_overlap_removal_enabled=True))
-    assert [c.chunk_id for c in on] == [a.chunk_id]

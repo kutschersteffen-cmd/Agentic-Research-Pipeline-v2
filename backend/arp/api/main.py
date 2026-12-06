@@ -55,6 +55,7 @@ from arp.api.routers import (
     revenue_catalogue,
     review,
     rfp,
+    run_trace,
     runs,
     search,
     security_master,
@@ -170,6 +171,7 @@ app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
+app.include_router(run_trace.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
@@ -191,7 +193,7 @@ app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
 app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
-app.include_router(ratings.router, dependencies=[Depends(authorize)])
+app.include_router(ratings.router, dependencies=[Depends(current_user)])  # own role checks: preview and what-if are open to viewers
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst

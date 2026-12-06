@@ -51,6 +51,8 @@ def _strip_new_defaults(saved: dict) -> dict:
     for activity in theme["activities"]:
         for key, default in NEW_ACTIVITY_FIELDS.items():
             assert activity.pop(key) == default
+        if activity.get("source_citation"):
+            assert activity["source_citation"].pop("chunk_id") is None  # Citation.chunk_id, evidence slice 3
     return saved
 
 

@@ -216,13 +216,14 @@ def test_existing_company_keeps_its_attributes(pg, tmp_path):  # AC-40, AC-41
         assert (alpha.country, alpha.sector) == ("USA", "Chemicals")
 
 
-def _two_registered_companies(pg, *, x_supplies_y=False):
+def _two_registered_companies(pg, *, in_one_run=False):
     with transaction(pg) as s:
         x = resolve(s, [("ISIN", "US0000000001")], name="Alpha X Corp", allow_create=True).company_id
         y = resolve(s, [("CIK", "0000000001")], name="Alpha Y Corp", allow_create=True).company_id
-        if x_supplies_y:  # the merge would make this relation a company supplying itself
-            s.add(m.CompanyRelation(subject_id=x, object_id=y, kind="supplier_of", source="t",
-                                    effective_date=date(2025, 1, 1), published_at=date(2025, 1, 1)))
+        if in_one_run:  # the merge would give this run the same company twice (primary key of run_companies)
+            s.add(m.Run(run_id="r1", run_type="extraction", status=m.RunStatus.COMPLETED))
+            s.flush()
+            s.add_all(m.RunCompany(run_id="r1", company_id=c, ordinal=i, ref={}) for i, c in enumerate((x, y)))
     return x, y
 
 
@@ -236,7 +237,7 @@ def test_isin_and_cik_of_two_companies_merge_the_cik_company_into_the_isin_one(p
 
 
 def test_a_merge_the_database_refuses_skips_the_constituent(pg, tmp_path):  # AC-60, AC-61
-    x, y = _two_registered_companies(pg, x_supplies_y=True)
+    x, y = _two_registered_companies(pg, in_one_run=True)
     assert _import(tmp_path).stdout.splitlines() == [
         f"could not merge {y} into {x} (US0000000001); skipped",
         "2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics"]

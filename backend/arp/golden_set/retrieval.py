@@ -25,8 +25,6 @@ from arp.normalise.locale import decimal_for, detect_language
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.presets.registry import PRESETS
 from arp.retrieval.content_store_factory import content_store_for
-from arp.retrieval.embeddings import EMBED_KEYS
-from arp.retrieval.rerank import RERANK_KEYS
 from arp.schemas.common import CompanyRef, DocType, DocumentChunk, SourceDocument
 from arp.schemas.review import DecisionKind, ReviewDecision, field_item_key, period_key
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
@@ -79,13 +77,9 @@ def recall_at(ranks: list[int | None], k: int) -> float | None:
     return sum(r is not None and r < k for r in ranks) / len(ranks) if ranks else None
 
 
-def _fell_back(explain: dict, evidence: list[DocumentChunk], settings: Settings) -> bool:
-    """The requested embedder, or the requested reranker, did not rank this field (local MiniLM or a local
-    cross-encoder is the requested model, so not a fallback)."""
-    embedder = explain.get("embed_model")
-    if embedder is not None and embedder != EMBED_KEYS[settings.embed_model]:
-        return True
-    return bool(settings.rerank_enabled and evidence and explain.get("rerank_model") != RERANK_KEYS[settings.rerank_model])
+def _fell_back(explain: dict) -> bool:
+    """The evidence service skipped a stage it was asked for (no vector, no reranker) for this field."""
+    return bool(explain.get("fallbacks"))
 
 
 def _registry(documents_dir: Path, settings: Settings) -> DocumentSourceRegistry:
@@ -157,7 +151,7 @@ async def run_retrieval_eval(
             explain: dict = {}
             evidence = field_evidence(fields[field_id], documents, settings, explain=explain)
             seconds.append(time.perf_counter() - started)
-            fallback += _fell_back(explain, evidence, settings)
+            fallback += _fell_back(explain)
             for g in field_spans:
                 rank = hit_rank(evidence, g)
                 ranks.append(rank)
@@ -282,7 +276,7 @@ async def run_cases_retrieval_eval(
             explain: dict = {}
             evidence = field_evidence(field, documents, settings, explain=explain)
             seconds.append(time.perf_counter() - started)
-            fallback += _fell_back(explain, evidence, settings)
+            fallback += _fell_back(explain)
             for span in live:
                 rank = next((i for i, e in enumerate(evidence) if e.doc_id == doc.doc_id and _contains(e.text, span)), None)
                 ranks.append(rank)

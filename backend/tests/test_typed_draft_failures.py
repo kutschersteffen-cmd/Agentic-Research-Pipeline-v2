@@ -16,6 +16,8 @@ from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefiniti
 from arp.storage.run_store import RunStore
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 TEXT = "Acme Corp report. Acme has a net zero target. Total capex was 11,887 million euros in 2025."
 DOC = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG", full_text=TEXT)
 BOOL = FieldDefinition(field_id="nz", name="Net zero target", description="d", data_type=FieldDataType.BOOLEAN,

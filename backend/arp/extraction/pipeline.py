@@ -24,7 +24,7 @@ from arp.extraction.routing import route
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import ChainedFactSource, FactSource, XbrlFactSource
-from arp.job_runtime import trace
+from arp.job_runtime import run_trace, trace
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.history import RunHistory
 from arp.job_runtime.job_manager import JobManager
@@ -255,13 +255,11 @@ async def _extract_field_group(
         shared_explain = {**(first or {}), "near_miss_chunks": [],
                           "scores": {cid: explains[i].get("scores", {}).get(cid, {}) for cid, i in source.items()}}
     drafts, usage = {}, None
-    if sum(1 for e in evidence if e) > 1:
+    asked = [f for (f, _, _), e in zip(items, evidence, strict=True) if e]
+    if len(asked) > 1:
         try:
-            async with limit:
-                drafts, usage = await extract_group(
-                    company.name, [f for (f, _, _), e in zip(items, evidence, strict=True) if e], shared, llm,
-                    planned_periods,
-                )
+            async with limit, run_trace.field_scope([f.field_id for f in asked], sent=shared):
+                drafts, usage = await extract_group(company.name, asked, shared, llm, planned_periods)
         except Exception as exc:  # noqa: BLE001 -- any failure: extract each field on its own, as without grouping
             logger.warning("Group extraction failed for %s, extracting fields one by one: %s", company.company_id, exc)
     if usage:  # a call outside the per-field graph: step 4's running cost would miss it
@@ -449,9 +447,10 @@ async def _extract_company(
 
     `traces`, when supplied, is filled with the company's walkthrough trace: `fields` (an entry per field processed
     this run; reused fields add none) and `plans` (per plan document). Built from values already held: no extra call."""
-    kept, held, documents_by_id, all_held = await _load_company_documents(
-        company, registry, documents, history, identifier_map
-    )
+    async with run_trace.company_stage("read"):
+        kept, held, documents_by_id, all_held = await _load_company_documents(
+            company, registry, documents, history, identifier_map
+        )
     usages: list[LLMUsage] = []
     to_extract, fields = _plan_company_fields(schema, company, all_held=all_held, traces=traces)
     key, scheme = issuer_key(company, identifier_map)
@@ -524,6 +523,7 @@ async def _extract_company(
         )
     for field_usages in await asyncio.gather(*pending):
         usages.extend(field_usages)
+    combine_started = run_trace.now()
     asked = {f.field_id for f, _, _ in todo}
     for slot, rows in moved:  # re-asking this field never yields a moved row; R4 redoes a move only if its source is re-asked
         covered = {r.period_end for r in slot}
@@ -553,6 +553,7 @@ async def _extract_company(
     )
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
+    await run_trace.company_stage_done("combine", combine_started)
 
     confidences = [f.confidence for f in fields if f.value is not None]
     overall_confidence = sum(confidences) / len(confidences) if confidences else 0.0
@@ -679,6 +680,8 @@ async def execute_extraction_run(
     manifest = run_store.load_manifest(run_id)
     trial = bool(manifest and manifest.params.get("trial"))
     field_limit = asyncio.Semaphore(settings.max_concurrent_llm_calls)
+    verifier_llm = run_trace.recording(verifier_llm or llm, "verifier", settings.llm_verifier_model)
+    llm = run_trace.recording(llm, "extractor", settings.llm_model)
 
     async def _worker(company: CompanyRef) -> ExtractionRecordResult:
         traces: dict = {}
@@ -696,7 +699,8 @@ async def execute_extraction_run(
         open_restatement_candidates(run_store, run_id, result.record, history)
         return result
 
-    with gate_run(settings, run_id):  # the evidence gate, when on: one per run, so its breaker spans the run
+    # the evidence gate, when on: one per run, so its breaker spans the run
+    with run_trace.attempt(run_store, run_id), gate_run(settings, run_id):
         await run_company_batch(
             run_id,
             companies,

@@ -149,6 +149,7 @@ class DocumentChunk(BaseModel):
     speaker: str | None = None
     unit_note: str | None = None  # a table passage's unit caption, e.g. "in EUR millions"
     table_id: str | None = None  # set on whole-table passages
+    page: int | None = None  # 1-indexed page of the stored chunk the passage is built around (a context window may start earlier)
     text: str
     char_start: int
     char_end: int
@@ -183,6 +184,9 @@ class Citation(BaseModel):
     match_score: float | None = None
     passage_id: str | None = Field(
         default=None, description="passage_id of the evidence block the quote was copied from"
+    )
+    chunk_id: str | None = Field(
+        default=None, description="The stored document chunk (document_chunks) the match starts in, set after grounding."
     )
     table_ref: TableRef | None = Field(default=None, description="Table cell the match lies in, set by grounding.")
 

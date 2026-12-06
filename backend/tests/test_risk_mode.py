@@ -16,6 +16,8 @@ from arp.research.risk_mode import assess_risk, build_risk_theme, create_risk_th
 from arp.schemas.common import CompanyRef, RunManifest, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, CompanyMatch, ThemeDefinition
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 T = build_risk_theme("Water scarcity", ["water scarcity", "drought"])
 DOCS = {
     "d_sec": ["Item 1A. Risk Factors", "Competition is intense.", "Drought could stop production at two plants.",

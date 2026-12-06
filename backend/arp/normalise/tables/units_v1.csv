@@ -45,3 +45,7 @@ CNY,CNY,1,currency,0
 £,GBP,1,currency,0
 $,USD,1,currency,1
 ¥,JPY,1,currency,1
+tCO2eq,tCO2e,1,emissions,0
+t CO2eq,tCO2e,1,emissions,0
+tCO2-eq,tCO2e,1,emissions,0
+tonnes CO2eq,tCO2e,1,emissions,0
