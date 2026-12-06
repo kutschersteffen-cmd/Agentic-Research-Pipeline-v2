@@ -172,8 +172,16 @@ export function pixelRatio(q: OrbQuality, dpr: number, w: number, h: number): nu
 /** Bloom strength gain, bloom radius and glow sprite scale. The Orb on white (light theme) glows softer than on the dark ground. */
 export const orbGlow = (light: boolean) => (light ? { gain: 0.65, radius: 0.5, sprite: 2.5 } : { gain: 1, radius: 0.62, sprite: 3.2 });
 
-/** "#RRGGBB" as raw 0-1 components (no sRGB decoding), or null when it is not that. */
+/** "#RRGGBB" or "#RGB" (a minifier writes #fff for #FFFFFF) as raw 0-1 components (no sRGB decoding), or null when it is neither. */
 export function hexRgb(hex: string): [number, number, number] | null {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
-  return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : null;
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
+}
+
+/** What the landing Orb composites onto: the --arp-ground token's value and whether the light theme is on; undefined when the token is not a colour. */
+export function landingGround(token: string, light: boolean) {
+  const rgb = hexRgb(token);
+  return rgb ? { rgb, light } : undefined;
 }

@@ -6,7 +6,7 @@ import {
   PHASE_LABEL,
   QualityRule,
   MAX_STEP,
-  hexRgb,
+  landingGround,
   pinnedLevel,
   type OrbColour,
   type OrbLevel,
@@ -38,11 +38,6 @@ interface Live {
 
 const PIN_KEY = "arp.orb";
 const SESSION_KEY = "arp.orb.level";
-/** The landing page's Orb sits straight on the page ground: its colour comes from the --arp-ground token, read once at mount. */
-function landingGround() {
-  const rgb = hexRgb(getComputedStyle(document.documentElement).getPropertyValue("--arp-ground"));
-  return rgb ? { rgb, light: document.documentElement.dataset.theme === "light" } : undefined;
-}
 const read = (s: () => Storage, k: string) => { try { return s().getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* storage blocked: this page only */ } };
 
@@ -230,7 +225,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
     import("../orb/orbScene")
       .then(({ createOrbScene }) => {
         if (done) return;
-        scene = createOrbScene(canvas, gl, { quality, intro, ground: place === "landing" ? landingGround() : undefined });
+        scene = createOrbScene(canvas, gl, { quality, intro, ground: place === "landing" ? landingGround(getComputedStyle(document.documentElement).getPropertyValue("--arp-ground"), document.documentElement.dataset.theme === "light") : undefined });
         scene.resize(side(), dpr());
         io.observe(el);
         ro.observe(el);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { entryTab } from "../src/lib/nav.ts";
 import { pillText } from "../src/lib/landing.ts";
-import { hexRgb, orbGlow } from "../src/lib/orbMotion.ts";
+import { hexRgb, landingGround, orbGlow } from "../src/lib/orbMotion.ts";
 
 // Night Desk release 5 (docs/superpowers/specs/2026-11-09-night-desk-landing-design.md).
 test("r5_ac1", () => { for (const h of ["", "#", "#/", "#/welcome"]) assert.equal(entryTab(h), "welcome", h); });
@@ -65,6 +65,9 @@ test("landing_ac12c_orb_glow", () => {
 test("landing_hex_rgb", () => {
   assert.deepEqual(hexRgb(" #FFFFFF "), [1, 1, 1]);
   assert.deepEqual(hexRgb("#000000"), [0, 0, 0]);
+  assert.deepEqual(hexRgb("#fff"), [1, 1, 1]); // a minified build writes #FFFFFF as #fff
+  assert.deepEqual(hexRgb("#0b0e14"), [11 / 255, 14 / 255, 20 / 255]);
+  assert.equal(hexRgb("#ffff"), null);
   assert.equal(hexRgb("rgb(0, 0, 0)"), null);
   assert.equal(hexRgb(""), null);
 });
@@ -97,3 +100,9 @@ test("landing_ac23_hub_data_moved", async () => {
   assert.match(hub, /export function useWaitingTotal/);
   assert.doesNotMatch(await read("../src/pages/ProcessHub.tsx"), /export function (useRuns|useWaitingTotal)/);
 });
+test("landing_ground_from_token", () => {
+  assert.deepEqual(landingGround(" #fff", true), { rgb: [1, 1, 1], light: true });
+  assert.deepEqual(landingGround("#0B0E14", false), { rgb: [11 / 255, 14 / 255, 20 / 255], light: false });
+  assert.equal(landingGround("", false), undefined);
+});
+test("landing_headline_wraps_not_balances", async () => assert.match(rule(await css(), ".landing-copy h1"), /text-wrap: wrap;/));

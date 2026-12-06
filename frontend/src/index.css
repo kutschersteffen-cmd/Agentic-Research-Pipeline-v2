@@ -2596,12 +2596,13 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .landing-brand { display: inline-flex; align-items: center; gap: 14px; }
 .landing-mark { height: 24px; width: auto; color: var(--arp-ink); }
 .landing-full { font-weight: 400; color: var(--arp-ink3); font-size: 14px; }
+.landing-brand, .landing-user { white-space: nowrap; }
 .landing-user { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--arp-ink3); }
 .landing-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 56px; padding: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); }
 .landing-copy { align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
 .landing-pill { margin: 0; height: 26px; padding: 0 10px; display: flex; align-items: center; gap: 8px; line-height: 1; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; font-size: 13px; color: var(--arp-ink2); }
 .landing-pill i { flex: none; width: 7px; height: 7px; background: var(--arp-run); }
-.landing-copy h1 { margin: 0; max-width: 13ch; font-family: var(--font-display); font-weight: 600; font-size: clamp(40px, 4.45vw, 64px); line-height: 1.02; letter-spacing: -0.03em; }
+.landing-copy h1 { margin: 0; max-width: 13ch; text-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: clamp(40px, 4.45vw, 64px); line-height: 1.02; letter-spacing: -0.03em; }
 .landing-copy h1 + p { margin: 0; max-width: 40ch; font-size: 19px; line-height: 1.5; color: var(--arp-ink2); }
 .landing-actions { display: flex; gap: 12px; margin-top: 6px; }
 .landing-open, .landing-needs { display: inline-flex; align-items: center; height: 44px; border-radius: 6px; font-size: 15px; text-decoration: none; }
@@ -2632,6 +2633,9 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
   .landing-main { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .landing-stage { order: -1; min-height: 0; height: min(calc(100vw - 2 * var(--s-4)), 400px); }
   .landing-copy { padding-bottom: var(--s-8); }
+}
+@media (max-width: 480px) {
+  .landing-full { display: none; }
 }
 @media (max-width: 700px) {
   .landing { position: absolute; min-height: 100dvh; bottom: auto; overflow-y: auto; }
