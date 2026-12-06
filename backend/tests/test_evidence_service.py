@@ -305,3 +305,12 @@ def test_spread_keeps_a_ranked_section_chunk_next_to_a_better_one_across_the_sec
                                     doc_id="d1", section_id="x"))
     pkg = search(settings, query="gas stations", profile="fulltext", field_id="F", k=8, context_chars=6000, spread=True)
     assert [p.role for p in pkg.passages] == ["segment information", "other"]
+
+
+def test_callers_of_the_service_no_longer_cut_documents_themselves():  # central-evidence-pipeline AC-32 (slice 4 adds match_graph, funnel)
+    from pathlib import Path
+
+    import arp
+    root = Path(arp.__file__).parent
+    for name in ("extraction/field_graph.py", "research_desk/turn.py", "domains/stewardiq/agents/research_agent.py"):
+        assert "chunk_document(" not in (root / name).read_text(), name

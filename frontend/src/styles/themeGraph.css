@@ -45,9 +45,29 @@
 .tg-links li > span:nth-child(2) { flex: 1; min-width: 0; }
 .tg-link-status { flex: none; font-size: var(--text-xs); color: var(--high); }
 .tg-link-status[data-status="proposed"] { color: var(--hi-ink); }
-.tg-tabs { display: flex; gap: var(--s-4); border-bottom: 1px solid var(--panel-border); margin-bottom: var(--s-3); }
-.tg-tabs a, .tg-tabs span { padding: var(--s-2) 0; color: var(--muted); text-decoration: none; }
-.tg-tabs a[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.tg-tabs { display: flex; align-items: stretch; gap: var(--s-4); border-bottom: 1px solid var(--panel-border); margin-bottom: var(--s-3); }
+.tg-tabs span { display: flex; align-items: center; padding: var(--s-2) 0; color: var(--muted); }
+.tg-tabs button { border: 0; border-radius: 0; background: transparent; padding: var(--s-2) 0; color: var(--muted); }
+.tg-tabs button:hover:not(:disabled) { background: transparent; color: var(--text); }
+.tg-tabs button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.tg-schema { flex: 1 1 520px; min-width: 0; max-width: 860px; }
+.tg-schema h2 { margin: 0; font-size: var(--text-lg); }
+.tg-schema > p { max-width: 640px; color: var(--muted); }
+.tg-banner { display: flex; gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); color: var(--text); }
+.tg-table { width: 100%; border-collapse: collapse; }
+.tg-table th { text-align: left; font-weight: 400; color: var(--muted); font-size: var(--text-sm); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--panel-border); }
+.tg-table td { vertical-align: middle; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--panel-border); font-family: var(--font-mono, ui-monospace, monospace); }
+.tg-table td:first-child { font-family: inherit; }
+.tg-table td button { background: transparent; border: 0; padding: 0; color: var(--text); font-weight: 500; text-align: left; }
+.tg-table td button:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+.tg-table tr[data-selected] { background: var(--accent-tint); }
+.tg-workbench { display: flex; gap: var(--s-3); align-items: center; }
+.tg-workbench span { color: var(--muted); font-size: var(--text-sm); }
+.tg-fields { margin: 0; padding: 0; list-style: none; }
+.tg-fields li { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1_5) 0; border-bottom: 1px solid var(--panel-border); }
+.tg-fields li span:last-child { color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
+.tg-words { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--text-xs); line-height: 1.7; }
+.tg-panel h2 { margin-top: 0; }
 .tg-panel-kind { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .tg-status { margin-left: var(--s-2); padding: 0 var(--s-2); border: 1px solid var(--high); border-radius: var(--r-sm); color: var(--high); font-size: var(--text-xs); }
 .tg-status[data-status="proposed"] { border-color: var(--hi); color: var(--hi-ink); }
