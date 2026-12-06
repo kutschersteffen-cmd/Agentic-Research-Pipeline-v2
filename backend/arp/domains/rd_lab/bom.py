@@ -8,7 +8,6 @@ Errors are the theme graph's, so the API answers them the same way.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from decimal import Decimal
 from typing import NamedTuple
 
 from pydantic import ValidationError
@@ -69,7 +68,7 @@ def _insert_line(session: Session, taxonomy: Taxonomy, bom: BomModel, product: s
     _check_numbers(prefix, line)
     material = _node(session, taxonomy, "InputMaterial", line.component or "") if line.kind == "material" else None
     session.add(BomLineModel(
-        line_id=new_id("bml"), bom_id=bom.bom_id, position=position, component_node_id=material and material.node_id,
+        line_id=new_id("bml"), bom_id=bom.bom_id, position=position, component_node_id=material.node_id if material else None,
         proposed_by=bom.created_by, **line.model_dump(exclude={"source"}), source=line.source.model_dump()))
 
 
@@ -140,7 +139,7 @@ def review_line(taxonomy: Taxonomy, body: ReviewIn, reviewer: str) -> BomLine:
         require_graph(session, taxonomy)
         line = session.get(BomLineModel, body.item_id, with_for_update=True)
         bom = line and session.get(BomModel, line.bom_id)
-        if bom is None or not (bom.taxonomy_id, bom.taxonomy_version) == (taxonomy.taxonomy_id, taxonomy.version):
+        if bom is None or (bom.taxonomy_id, bom.taxonomy_version) != (taxonomy.taxonomy_id, taxonomy.version):
             raise NotFound("unknown item")
         _check_transition(line.status, body.decision)
         if body.decision == "approve":
@@ -151,7 +150,3 @@ def review_line(taxonomy: Taxonomy, body: ReviewIn, reviewer: str) -> BomLine:
             _RESULT_STATUS[body.decision], reviewer, datetime.now(UTC), body.reason)
         session.flush()
         return BomLine.model_validate(line)
-
-
-def format_number(value: float | None) -> str:
-    return "-" if value is None else format(Decimal(str(value)).normalize(), "f")

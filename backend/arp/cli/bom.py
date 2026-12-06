@@ -4,6 +4,7 @@ strata-electrolyser-pilot, slice 2)."""
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import typer
@@ -12,6 +13,11 @@ from arp.cli._shared import _taxonomy_store
 from arp.domains.rd_lab import public as rd_lab
 
 bom_app = typer.Typer(help="Import and show the bills of materials of a theme graph.")
+
+
+def _number(value: float | None) -> str:
+    """`-` for a missing number, else without trailing zeros (`2.5`, `1500`)."""
+    return "-" if value is None else format(Decimal(str(value)).normalize(), "f")
 
 
 def _fail(message: str) -> typer.Exit:
@@ -42,7 +48,7 @@ def show(taxonomy_id: str, version: int, product: str) -> None:
         raise _fail(str(e)) from e
     typer.echo(f"{bom.label} ({bom.product})")
     for line in bom.lines:
-        numbers = "/".join(rd_lab.format_number(v) for v in (line.low, line.central, line.high))
+        numbers = "/".join(_number(v) for v in (line.low, line.central, line.high))
         typer.echo(f"{line.kind}\t{line.component or '-'}\t{numbers}\t{line.unit}\t{line.year}\t{line.status}")
         typer.echo(f"  source: {line.source.url} p{line.source.page}")
         typer.echo(f"  quote: {line.source.quote}")

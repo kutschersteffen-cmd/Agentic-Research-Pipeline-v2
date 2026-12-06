@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arp.domains.rd_lab.bom import format_number, import_boms, list_boms, parse_file, review_line, show_bom
+from arp.domains.rd_lab.bom import import_boms, list_boms, parse_file, review_line, show_bom
 from arp.domains.rd_lab.bom_models import Bom, BomLine
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
@@ -96,7 +96,6 @@ __all__ = [
     "check_graph",
     "create_theme_run",
     "execute_theme_run",
-    "format_number",
     "export_json",
     "export_turtle",
     "import_boms",
