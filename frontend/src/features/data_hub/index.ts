@@ -8,3 +8,4 @@ export const SmartSearch = lazy(() => import("../../pages/SmartSearch").then((x)
 export const Outputs = lazy(() => import("../../pages/Outputs").then((x) => ({ default: x.Outputs })));
 export const DataLibrary = lazy(() => import("../../pages/DataLibrary").then((x) => ({ default: x.DataLibrary })));
 export const Company = lazy(() => import("../../pages/Company").then((x) => ({ default: x.Company })));
+export const CompanyLedger = lazy(() => import("./companies/CompanyLedger").then((x) => ({ default: x.CompanyLedger })));
