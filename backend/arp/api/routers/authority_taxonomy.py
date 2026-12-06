@@ -6,12 +6,13 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, get_web_search_client, settings_dep
+from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, settings_dep
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename
 from arp.job_runtime.jobs import get_job_launcher
 from arp.research.authority_taxonomy import run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
+from arp.runtime.schedulers import get_web_search_client
 from arp.schemas.thematic import ThemeDefinition
 
 router = APIRouter(prefix="/api/authority-taxonomy", tags=["authority-taxonomy"])

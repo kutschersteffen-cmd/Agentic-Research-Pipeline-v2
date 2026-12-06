@@ -11,12 +11,12 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from arp import standins
-from arp.api import deps
 from arp.config import Settings
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.llm.gemini_client import GeminiClient
 from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.research.taxonomy_sources.fetch import fetch_source_original, fetch_source_text
+from arp.runtime import schedulers
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -33,9 +33,9 @@ def _settings(folder: Path, **kw) -> Settings:
 def on(tmp_path, monkeypatch) -> Path:
     settings = _settings(tmp_path)
     monkeypatch.setattr(standins, "get_settings", lambda: settings)
-    deps.get_web_search_client.cache_clear()
+    schedulers.get_web_search_client.cache_clear()
     yield tmp_path
-    deps.get_web_search_client.cache_clear()
+    schedulers.get_web_search_client.cache_clear()
 
 
 def _write(folder: Path, name: str, data) -> None:
@@ -150,14 +150,14 @@ async def test_search(on):  # AC-16
         {"title": f"t{i}", "url": f"https://r.example/{i}", "snippet": "s"} for i in range(1, 14)
     ]
     _write(on, "search.json", {"results": results})
-    got = await deps.get_web_search_client().search("q", max_results=5)
+    got = await schedulers.get_web_search_client().search("q", max_results=5)
     assert [r.url for r in got] == [r["url"] for r in results]
     assert got[0].snippet == ""
     assert _calls(on) == [{"kind": "search", "query": "q"}]
 
 
 async def test_search_failures(on):
-    client = deps.get_web_search_client()
+    client = schedulers.get_web_search_client()
     with pytest.raises(RuntimeError, match="^no stand-in for web search$"):
         await client.search("q")
     _write(on, "search.json", {"error": "down"})
@@ -167,7 +167,7 @@ async def test_search_failures(on):
 
 async def test_concurrent_calls_log_whole_lines(on):  # AC-32
     _write(on, "search.json", {"results": []})
-    client = deps.get_web_search_client()
+    client = schedulers.get_web_search_client()
     await asyncio.gather(*(asyncio.to_thread(asyncio.run, client.search("q" * 5000)) for _ in range(50)))
     assert len(_calls(on)) == 50
 
@@ -197,16 +197,16 @@ async def test_switch_off_keeps_the_ssrf_guard(monkeypatch):  # AC-19
 async def test_homepage_lookup_survives_a_stand_in_search_failure(on):
     from arp.discovery.site_finder import resolve_company_homepage
 
-    assert await resolve_company_homepage("Acme", deps.get_web_search_client()) is None
+    assert await resolve_company_homepage("Acme", schedulers.get_web_search_client()) is None
     _write(on, "search.json", {"error": "down"})
-    assert await resolve_company_homepage("Acme", deps.get_web_search_client()) is None
+    assert await resolve_company_homepage("Acme", schedulers.get_web_search_client()) is None
 
 
 async def test_search_fixture_of_the_wrong_shape(on):
     for content in ([], {"results": [{"title": "no url"}]}):
         _write(on, "search.json", content)
         with pytest.raises(RuntimeError, match="^stand-in search.json does not match"):
-            await deps.get_web_search_client().search("q")
+            await schedulers.get_web_search_client().search("q")
 
 
 def test_cli_prints_the_guard_message_on_one_line(tmp_path, monkeypatch):  # AC-2

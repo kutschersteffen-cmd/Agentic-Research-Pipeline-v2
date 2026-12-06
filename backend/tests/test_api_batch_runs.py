@@ -13,6 +13,7 @@ from arp.db.fields import SchemaRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.batching_client import BatchingLLMClient
 from arp.research.taxonomy_schema import build_taxonomy_schema
+from arp.runtime import schedulers
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.run_store import RunStore
@@ -76,7 +77,7 @@ def start(tmp_path, monkeypatch, pg):
         app.dependency_overrides[deps.settings_dep] = lambda: settings
         app.dependency_overrides[deps.get_run_store] = lambda: store
         for dep in (deps.get_registry, deps.get_xbrl_source, deps.get_taxonomy_store,
-                    deps.get_engagement_store, deps.get_edgar_source, deps.get_web_search_client):
+                    deps.get_engagement_store, deps.get_edgar_source, schedulers.get_web_search_client):
             app.dependency_overrides[dep] = lambda: None
         if name == "themes":
             taxonomies, taxonomy_id = _released_taxonomy(tmp_path)

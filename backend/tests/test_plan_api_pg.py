@@ -39,7 +39,7 @@ def client(store, gate, monkeypatch):
             return {"id": "e_1", "run_id": "r_1", "companies": []}
         return {"universe_build": universe_build, "extraction": extraction}
 
-    monkeypatch.setattr(plans, "build_runtime", lambda settings: (steps(), lambda c: True))
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (steps(), lambda c: True))
     monkeypatch.setattr(plan_cli, "_runtime", lambda: (steps(), lambda c: True))
     app = FastAPI()
     app.include_router(plans.router)
@@ -52,7 +52,7 @@ def client(store, gate, monkeypatch):
 
 def _scan(store):
     """The plan worker's scan, in the background: the stub extraction waits for `gate`."""
-    steps, reviewed = plans.build_runtime(None)
+    steps, reviewed = plan_worker.build_runtime(None)
     threading.Thread(target=plan_worker.scan, args=(store, steps, reviewed), daemon=True).start()
 
 
@@ -177,7 +177,7 @@ def test_failed_worker_is_logged(caplog):  # mutation gap: a worker failure must
     async def go():
         task = asyncio.ensure_future(boom())
         await asyncio.gather(task, return_exceptions=True)
-        plans._done(task)
+        plan_worker._done(task)
 
     asyncio.run(go())
     assert "plan worker failed" in caplog.text

@@ -5,9 +5,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from arp.api.deps import get_run_store, get_topic_store
+from arp.api.deps import get_run_store
 from arp.api.main import app
 from arp.emerging_themes import radar
+from arp.runtime.schedulers import get_topic_store
 from arp.schemas.emerging_themes import (
     EmergingThemeCandidate,
     ExtractedTag,

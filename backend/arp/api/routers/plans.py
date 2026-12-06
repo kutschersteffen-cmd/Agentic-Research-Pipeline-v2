@@ -3,38 +3,20 @@ instantiate those on another universe."""
 from __future__ import annotations
 
 import asyncio
-import logging
 import math
-import threading
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
-from arp.config import Settings, get_settings
-from arp.db.session import require_dsn
-from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan, run_plan
+from arp.config import get_settings
+from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan
 from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
 from arp.orchestration.plan_store import PlanNotFound, PlanNotReplannable, PlanNotTemplatable, PlanStore, TemplateNotFound
-from arp.orchestration.plan_worker import scan
+from arp.orchestration.plan_worker import plan_store
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/plans", tags=["plans"])
 templates_router = APIRouter(prefix="/api/plan-templates", tags=["plans"])
-_running: set[asyncio.Task] = set()  # strong refs: the plan worker's task is never garbage-collected
-
-
-def plan_store() -> PlanStore:
-    return PlanStore(require_dsn(get_settings()))
-
-
-def build_runtime(settings: Settings):
-    """The real step functions and review check; tests replace this."""
-    from arp.db.runs import RunStore
-    from arp.orchestration.plan_steps import build_reviewed, build_steps
-
-    run_store = RunStore(require_dsn(settings), settings.runs_dir)
-    return build_steps(settings, run_store), build_reviewed(run_store)
 
 
 class DraftRequest(BaseModel):
@@ -162,45 +144,6 @@ async def start_plan(plan_id: str, store: PlanStore = Depends(plan_store)) -> di
     except PlanNotRunnable as exc:
         raise HTTPException(409, str(exc)) from exc
     return {"plan_id": plan_id, "status": "running"}
-
-
-def start_plan_worker(settings: Settings) -> asyncio.Task:
-    """Started in the API lifespan when `plan_worker_seconds` is above 0; the caller cancels it on shutdown."""
-    task = asyncio.create_task(plan_worker(settings))
-    _running.add(task)
-    task.add_done_callback(_done)
-    return task
-
-
-async def plan_worker(settings: Settings) -> None:
-    """The API's plan worker: a scan every `plan_worker_seconds`. Each plan it picks up runs in its own thread, so a
-    long plan never holds up a new one; the plan lease keeps two threads off the same plan."""
-    store = plan_store()
-    steps, reviewed = build_runtime(settings)
-    while True:
-        try:
-            await asyncio.to_thread(scan, store, steps, reviewed, run=_in_thread)
-        except Exception:  # noqa: BLE001 - a failed scan (database away) must not end the worker
-            logger.exception("plan worker scan failed")
-        await asyncio.sleep(settings.plan_worker_seconds)
-
-
-def _in_thread(*args, **kwargs) -> None:
-    def go():
-        try:
-            run_plan(*args, **kwargs)
-        except PlanNotRunnable:
-            pass  # another thread or process took it first
-        except Exception:  # noqa: BLE001
-            logger.exception("plan worker failed")
-
-    threading.Thread(target=go, daemon=True).start()  # daemon: a restart drops it and the next scan resumes the plan
-
-
-def _done(task: asyncio.Task) -> None:
-    _running.discard(task)
-    if not task.cancelled() and task.exception() is not None:
-        logger.error("plan worker failed", exc_info=task.exception())
 
 
 @router.post("/{plan_id}/cancel")

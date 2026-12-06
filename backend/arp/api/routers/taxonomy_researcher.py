@@ -8,16 +8,12 @@ from arp.agents.taxonomy_researcher import (
     create_taxonomy_research_run,
     execute_taxonomy_research_run,
 )
-from arp.api.deps import (
-    get_taxonomy_researcher_scheduler,
-    get_taxonomy_store,
-    get_web_search_client,
-    settings_dep,
-)
+from arp.api.deps import get_taxonomy_store, settings_dep
 from arp.api.run_scheduling import schedule_llm_run
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.platform.llm.base import LLMClient
+from arp.runtime.schedulers import get_taxonomy_researcher_scheduler, get_web_search_client
 from arp.schemas.taxonomy_researcher import TaxonomyResearcherScheduleConfig
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
