@@ -70,7 +70,7 @@ function InspectorRun({ run, companyId, fieldId }: { run: RunManifest; companyId
 
   return (
     <section className="scr">
-      <ScreenHead screen="Inspector" crumbs={<><span className="mono scr-run">{run.run_id}</span> <span>/</span> {companyId ? `${company} · ${fieldId}` : label(run)}</>}>
+      <ScreenHead screen="Inspector" crumbs={<><span className="mono scr-run">{run.run_id}</span> <span className="scr-sep">/</span> {companyId ? `${company} · ${fieldId}` : label(run)}</>}>
         <a className="button-link secondary" href={`#/argus/monitor/${encodeURIComponent(run.run_id)}`}>Run overview</a>
         <a className="button-link secondary" href={review}>Open in review</a>
       </ScreenHead>
