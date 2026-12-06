@@ -12,6 +12,7 @@ import json
 from typing import Literal
 
 from arp.config import Settings
+from arp.core.atomic_io import atomic_write_bytes, atomic_write_text
 from arp.job_runtime.review_queue import effective_decisions
 from arp.retrieval.index import EMBED_MODEL, indexed_content_keys
 from arp.retrieval.sections import CHUNKER_VERSION
@@ -106,9 +107,9 @@ def write_outputs(run_store: RunStore, run_id: str, outputs: list[str]) -> None:
     """`excel` and `csv` as files in the run folder; `database` is written per company while the run goes."""
     run_dir = run_store.run_dir(run_id)
     if "excel" in outputs:
-        (run_dir / "export.xlsx").write_bytes(extraction_xlsx(run_store, run_id))
+        atomic_write_bytes(run_dir / "export.xlsx", extraction_xlsx(run_store, run_id))
     if "csv" in outputs:
-        (run_dir / "export.csv").write_text(extraction_csv(run_store, run_id), newline="")
+        atomic_write_bytes(run_dir / "export.csv", extraction_csv(run_store, run_id).encode())  # bytes: keep the CSV line ends
 
 
 def documents_read(run_store: RunStore, run_id: str, settings: Settings) -> list[dict]:
@@ -126,7 +127,8 @@ def documents_read(run_store: RunStore, run_id: str, settings: Settings) -> list
 
 def write_documents(run_store: RunStore, run_id: str, settings: Settings) -> None:
     """`documents.json` in the run folder; `GET /api/runs/{id}` serves it as the manifest's `documents`."""
-    (run_store.run_dir(run_id) / "documents.json").write_text(json.dumps(documents_read(run_store, run_id, settings)))
+    # atomic: GET /api/runs/{id} may read it while it is written
+    atomic_write_text(run_store.run_dir(run_id) / "documents.json", json.dumps(documents_read(run_store, run_id, settings)))
 
 
 def read_documents(run_store: RunStore, run_id: str) -> list[dict]:

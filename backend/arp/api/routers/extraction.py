@@ -199,11 +199,12 @@ async def start_extraction_run(
     if schema is None:
         raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
 
+    params = req.profile_params.model_dump() if req.profile_params else {}
+    params["outputs"] = req.outputs
+
     def _create() -> str:
         return create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                     already_registered=req.schema_ref is not None,
-                                     extra_params={**(req.profile_params.model_dump() if req.profile_params else {}),
-                                                   "outputs": req.outputs})
+                                     already_registered=req.schema_ref is not None, extra_params=params)
 
     async def _run(run_id: str, llm, verifier_llm) -> None:
         await execute_extraction_run(

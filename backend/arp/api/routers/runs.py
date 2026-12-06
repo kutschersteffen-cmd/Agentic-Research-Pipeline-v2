@@ -268,22 +268,17 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
 
 @router.get("/{run_id}/export.xlsx")
 def export_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
-    """Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py). Theme runs, the other
-    run types' CSV branches above aren't retrofitted here: two sheets: "Matches" (the same ranked,
-    full-field row set as export.csv, minus the JSON-encoded citations
-    cell) and "Citations" (one row per citation, keyed back to its match
-    by company_id/activity_id) -- Excel affords a clean multi-sheet
-    citations table, avoiding the JSON-in-a-cell workaround the flat CSV
-    format needs.
-    """
-    from openpyxl import Workbook
+    """The run as an Excel workbook.
 
+    Extraction runs: sheets Values, Citations and Review (arp/extraction/run_outputs.py).
+    Theme runs: "Matches" (the ranked rows of export.csv without the JSON citations cell) and "Citations" (one row
+    per citation, keyed by company_id/activity_id). Other run types have no workbook.
+    """
     manifest = run_store.load_manifest(run_id)
     if manifest is not None and manifest.run_type == "extraction":
-        return StreamingResponse(
-            iter([extraction_xlsx(run_store, run_id)]), media_type=_XLSX,
-            headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"},
-        )
+        return _xlsx_response(run_id, extraction_xlsx(run_store, run_id))
+    from openpyxl import Workbook
+
     matches = _load_ranked_theme_matches(run_id, run_store)
 
     wb = Workbook()
@@ -302,8 +297,10 @@ def export_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
+    return _xlsx_response(run_id, buf.getvalue())
+
+
+def _xlsx_response(run_id: str, data: bytes) -> StreamingResponse:
     return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type=_XLSX,
-        headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"},
+        iter([data]), media_type=_XLSX, headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"},
     )
