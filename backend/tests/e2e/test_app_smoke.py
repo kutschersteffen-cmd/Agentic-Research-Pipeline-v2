@@ -7,6 +7,7 @@ holdout acceptance tests and the evaluator agent drive the same stack the same w
 import os
 
 import pytest
+from playwright.sync_api import expect
 
 from arp.config import Settings
 
@@ -74,8 +75,9 @@ def test_navigating_to_the_review_queue_loads_it_from_the_api(page):
     assert resp.value.ok
 
     page.wait_for_load_state("networkidle")
+    # The sidebar's own review-items request can answer first; wait for the lazy page itself.
+    expect(page.get_by_role("heading", name="Needs you")).to_be_visible()
     assert page.title() == "Needs you · ARP"
-    assert page.get_by_role("heading", name="Needs you").is_visible()
     assert page.console_errors == []
 
 
