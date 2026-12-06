@@ -114,6 +114,19 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
+  it("the company routes: the list, one company's ledger, and the facts view of that company (company-data-model AC-106, AC-108)", async () => {
+    renderEntry(["/companies"]);
+    expect(await screen.findByRole("heading", { name: "Companies", level: 1 })).toBeTruthy();
+    cleanup();
+
+    renderEntry(["/companies/c-1/facts"]);
+    expect(await screen.findByRole("heading", { name: "Facts" })).toBeTruthy();
+    cleanup();
+
+    renderEntry(["/companies/c-1"]);
+    expect(await screen.findByText("← All companies")).toBeTruthy();
+  });
+
   it("redirects retired routes and legacy aliases to their target screens", async () => {
     renderEntry(["/extraction"]);
     await waitFor(() => expect(document.title).toContain("Argus"));

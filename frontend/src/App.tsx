@@ -44,7 +44,7 @@ import {
   ThemeDossiers,
   ValueChainExplorer,
 } from "./features/rd_lab";
-import { Company, DataLibrary, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
+import { Company, CompanyLedger, DataLibrary, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -340,7 +340,7 @@ function App() {
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
-        {active === "companies" && <Company companyRef={route.params[0]} />}
+        {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
