@@ -9,23 +9,20 @@ from typing import TypedDict
 from langgraph.graph import END, StateGraph
 
 from arp.config import Settings
-from arp.domains.argus.public import field_evidence
+from arp.domains.argus.public import document_evidence
 from arp.grounding import _page_for_offset, ground_citations
-from arp.ingestion.parsing import chunk_document
 from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.arbitration import compute_arbitration
 from arp.research.company_role import derive_company_role
-from arp.research.funnel import FunnelQuery, score_pair
+from arp.research.funnel import FunnelQuery, score_passages, standin_record
 from arp.research.indirect_exposure.company_mapper import company_nace
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.matcher_agents import run_adjudicator, run_advocate, run_opposing
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
-from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
-from arp.schemas.datapoints import FieldDataType, FieldDefinition
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
 from arp.schemas.revenue_exposure import RevenueExposureResult
@@ -76,6 +73,8 @@ class MatchState(TypedDict):
     funnel_thresholds: dict[str, float] | None
     funnel_query: FunnelQuery | None
     funnel: FunnelRecord | None
+    screened: CompanyMatch | None  # the pair's match from the screening phase: its resolver results and funnel score are reused
+    screen_only: bool  # stop before the debate: a deep-check budget picks the pairs that get one
     advocate: AgentOpinion | None
     opposing: AgentOpinion | None
     usages: list[LLMUsage]
@@ -99,7 +98,7 @@ async def _compute_indirect(state: MatchState) -> dict:
 
 async def _resolve_revenue(state: MatchState) -> dict:
     revenue_resolver = state["revenue_resolver"]
-    if revenue_resolver is None:
+    if revenue_resolver is None or state["screened"] is not None:  # a screened pair already has its (unresolved) result
         return {"revenue_exposure": None}
     revenue_exposure, usage = await resolve_company_activity_exposure(
         state["company"],
@@ -115,7 +114,7 @@ async def _resolve_revenue(state: MatchState) -> dict:
 
 async def _resolve_rd(state: MatchState) -> dict:
     rd_resolver = state["rd_resolver"]
-    if rd_resolver is None:
+    if rd_resolver is None or state["screened"] is not None:
         return {"rd_exposure": None}
     rd_exposure, usage = await resolve_company_activity_rd_exposure(
         state["company"],
@@ -196,34 +195,12 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     # With the funnel on, its wider keyword list (schema fields, stage words) chooses the evidence (spec amendment B).
     keywords = state["funnel_query"].keywords if state["funnel_query"] else activity.seed_keywords
     explain: dict = {}
-    if state["phrase_hits"]:  # risk themes: a chunk counts only with a whole seed keyword, not one of its words
-        return _phrase_hit_evidence(state, keywords, explain), explain
-    field = FieldDefinition(
-        name=activity.name, description=activity.in_scope_description, data_type=FieldDataType.STRING,
-        extraction_instructions="", seed_keywords=keywords,
-    )
-    return field_evidence(field, state["documents"], state["settings"], explain=explain), explain
-
-
-def _phrase_hit_evidence(state: MatchState, keywords: list[str], explain: dict) -> list[DocumentChunk]:
-    """Risk themes keep their own evidence path: only chunks holding a whole seed keyword are ranked."""
-    settings = state["settings"]
-    phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in state["activity"].seed_keywords]
-    all_chunks = [c for doc in state["documents"] for c in chunk_document(doc, keywords=keywords)
-                  if any(p.search(c.text) for p in phrases)]
-    content_store = None
-    if settings.hybrid_retrieval_enabled:
-        from arp.retrieval.content_store_factory import build_hybrid_content_store
-
-        content_store = build_hybrid_content_store(settings)
-    return select_relevant_chunks(
-        all_chunks,
-        keywords,
-        max_chunks=settings.evidence_max_chunks,
-        hybrid_retrieval_enabled=settings.hybrid_retrieval_enabled,
-        content_store=content_store,
-        explain=explain,
-    )
+    chunks = document_evidence(
+        state["documents"], f"{activity.name} {activity.in_scope_description}", keywords, state["settings"], explain)
+    if state["phrase_hits"]:  # risk themes: a passage counts only with a whole seed keyword, not one of its words
+        phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in activity.seed_keywords]
+        chunks = [c for c in chunks if any(p.search(c.text) for p in phrases)]
+    return chunks, explain
 
 
 def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
@@ -242,11 +219,13 @@ def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
 def _route_after_evidence(state: MatchState) -> str:
     if not state["evidence"]:
         return "finalize_no_evidence"
-    return "run_advocate" if state["funnel_thresholds"] is None else "funnel"
+    if state["funnel_thresholds"] is not None:
+        return "funnel"
+    return _route_after_funnel(state)
 
 
 def _funnel_content_store(settings: Settings):
-    """The chunk-embeddings store the funnel reads precomputed vectors from (None without Postgres)."""
+    """The chunk-embeddings store the funnel CLIs read precomputed vectors from (None without Postgres)."""
     if not settings.postgres_dsn:
         return None
     from arp.retrieval.content_store_factory import build_hybrid_content_store
@@ -255,20 +234,22 @@ def _funnel_content_store(settings: Settings):
 
 
 async def _funnel(state: MatchState) -> dict:
+    if state["funnel"] is not None:  # scored in the screening phase
+        return {}
+    company, activity, evidence = state["company"], state["activity"], state["evidence"]
     try:
-        record = await asyncio.to_thread(  # sync model inference must not block the batch runner's event loop
-            score_pair, state["documents"], state["activity"], state["funnel_thresholds"],
-            _funnel_content_store(state["settings"]), state["funnel_query"],
-        )
+        record = standin_record(state["settings"], company.company_id, activity.activity_id, evidence, state["funnel_thresholds"])
+        if record is None:
+            record = await asyncio.to_thread(  # sync model inference must not block the batch runner's event loop
+                score_passages, evidence, activity, state["funnel_thresholds"], None, state["funnel_query"])
     except Exception as exc:  # a model failure never ends the match: the pair goes to the debate
-        logger.warning("Funnel could not run for %s / %s: %s; sent to the debate.",
-                       state["company"].company_id, state["activity"].activity_id, exc)
+        logger.warning("Funnel could not run for %s / %s: %s; sent to the debate.", company.company_id, activity.activity_id, exc)
         return {"funnel": None}
     return {"funnel": record}
 
 
 def _route_after_funnel(state: MatchState) -> str:
-    return "run_advocate" if state["funnel"] is None or state["funnel"].passed else "finalize_screened_out"
+    return "defer" if state["screen_only"] else "run_advocate"
 
 
 def _structural_flag(state: MatchState) -> bool:
@@ -280,13 +261,12 @@ def _structural_flag(state: MatchState) -> bool:
     )
 
 
-async def _finalize_screened_out(state: MatchState) -> dict:
+async def _defer_to_budget(state: MatchState) -> dict:
+    """The pair as it stands if no deep check follows: the pipeline replaces the rationale with the budget's words."""
     match = (await _finalize_no_evidence(state))["match"]
     return {"match": match.model_copy(update={
-        # Until the funnel only orders pairs (slice 4), a screened-out pair keeps today's "no".
-        "verdict": MatchVerdict.EXCLUDE, "confidence": 0.5 if _structural_flag(state) else 1.0,
-        "adjudicator_rationale": "screened out by funnel", "advocate": None, "opposing": None, "funnel": state["funnel"],
-        "evidence_status": "selected", "evidence": _evidence_refs(state),
+        "adjudicator_rationale": "Not checked in depth.", "funnel": state["funnel"], "evidence_status": "not_assessed",
+        "evidence": _evidence_refs(state), "advocate": None, "opposing": None,
     })}
 
 
@@ -426,7 +406,7 @@ def _build_graph():
     graph.add_node("gather_evidence", _gather_evidence)
     graph.add_node("finalize_no_evidence", _finalize_no_evidence)
     graph.add_node("funnel", _funnel)
-    graph.add_node("finalize_screened_out", _finalize_screened_out)
+    graph.add_node("defer", _defer_to_budget)
     graph.add_node("run_advocate", _run_advocate_node)
     graph.add_node("run_opposing", _run_opposing_node)
     graph.add_node("run_adjudicator", _run_adjudicator_node)
@@ -440,13 +420,11 @@ def _build_graph():
     graph.add_edge("finalize_from_revenue", END)
     graph.add_conditional_edges(
         "gather_evidence", _route_after_evidence,
-        {"run_advocate": "run_advocate", "finalize_no_evidence": "finalize_no_evidence", "funnel": "funnel"},
+        {"run_advocate": "run_advocate", "finalize_no_evidence": "finalize_no_evidence", "funnel": "funnel", "defer": "defer"},
     )
     graph.add_edge("finalize_no_evidence", END)
-    graph.add_conditional_edges(
-        "funnel", _route_after_funnel, {"run_advocate": "run_advocate", "finalize_screened_out": "finalize_screened_out"}
-    )
-    graph.add_edge("finalize_screened_out", END)
+    graph.add_conditional_edges("funnel", _route_after_funnel, {"run_advocate": "run_advocate", "defer": "defer"})
+    graph.add_edge("defer", END)
     graph.add_edge("run_advocate", "run_opposing")
     graph.add_edge("run_opposing", "run_adjudicator")
     graph.add_edge("run_adjudicator", END)
@@ -475,6 +453,8 @@ async def match_company_activity(
     funnel_thresholds: dict[str, float] | None = None,
     funnel_query: FunnelQuery | None = None,
     phrase_hits: bool = False,
+    screen_only: bool = False,
+    screened: CompanyMatch | None = None,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -487,8 +467,10 @@ async def match_company_activity(
     short-circuits the debate the way a resolved revenue number does --
     it's a supplementary signal, always attached to the final match
     regardless of which branch produced it. With `funnel_thresholds` set
-    (the theme funnel is on), a pair with evidence is scored by
-    arp/research/funnel.py first and only goes to the debate if it passes.
+    (the theme funnel is on), a pair with evidence is scored by arp/research/funnel.py over the evidence passages;
+    the score orders pairs, it never stops one. With `screen_only`, a pair that would go to the debate stops
+    before it with `evidence_status` `not_assessed` (the deep-check budget decides who goes on; `screened`
+    carries the match the screening phase made: its resolver results and funnel score are reused).
     With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
@@ -506,14 +488,16 @@ async def match_company_activity(
         "rd_resolver": rd_resolver,
         "company_sectors": company_sectors or set(),
         "indirect": None,
-        "revenue_exposure": None,
-        "rd_exposure": None,
+        "revenue_exposure": screened.revenue_exposure if screened else None,
+        "rd_exposure": screened.rd_exposure if screened else None,
         "evidence": [],
         "evidence_explain": {},
         "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
-        "funnel": None,
+        "funnel": screened.funnel if screened else None,
+        "screened": screened,
+        "screen_only": screen_only,
         "advocate": None,
         "opposing": None,
         "usages": [],

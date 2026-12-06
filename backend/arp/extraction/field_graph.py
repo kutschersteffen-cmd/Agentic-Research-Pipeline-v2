@@ -22,7 +22,7 @@ from arp.job_runtime.step_tally import run_graph
 from arp.normalise.value import typed_value
 from arp.planning.doc_routing import route_documents
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.retrieval.evidence import EvidenceRequest, Passage, chunk_ids_at, find_evidence, first_passages
+from arp.retrieval.evidence import EvidencePackage, EvidenceRequest, Passage, chunk_ids_at, find_evidence, first_passages
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
 from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
@@ -151,12 +151,31 @@ def field_evidence(
             on_unranked_fallback()
     by_id = {d.doc_id: d for d in routed}
     if explain is not None:
-        explain.update(
-            method=package.profile, reranked="rerank" in package.stages, candidates=package.candidates,
-            fallbacks=package.fallbacks, near_misses=[p.chunk_id for p in package.near_misses],
-            near_miss_chunks=[_prompt_chunk(p, by_id[p.doc_id]) for p in package.near_misses],
-            scores={p.chunk_id: p.scores.model_dump(exclude_none=True) for p in [*passages, *package.near_misses]})
+        _explain_package(explain, package, passages, by_id)
     return [_prompt_chunk(p, by_id[p.doc_id]) for p in passages]
+
+
+def document_evidence(
+    documents: list[SourceDocument], query: str, keywords: list[str], settings: Settings, explain: dict | None = None,
+) -> list[DocumentChunk]:
+    """The same service for a caller that has a question, not a field (the R&D Lab match graph): the documents are
+    indexed once, then `find_evidence` ranks their stored chunks, `settings.evidence_max_chunks` of them."""
+    index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
+    package = find_evidence(EvidenceRequest(
+        doc_ids=[d.doc_id for d in documents], parser_versions={d.doc_id: d.parser_version or "none" for d in documents},
+        query=query, keywords=with_german(keywords), k=settings.evidence_max_chunks), settings)
+    by_id = {d.doc_id: d for d in documents}
+    if explain is not None:
+        _explain_package(explain, package, package.passages, by_id)
+    return [_prompt_chunk(p, by_id[p.doc_id]) for p in package.passages]
+
+
+def _explain_package(explain: dict, package: EvidencePackage, passages: list[Passage], by_id: dict[str, SourceDocument]) -> None:
+    explain.update(
+        method=package.profile, reranked="rerank" in package.stages, candidates=package.candidates,
+        fallbacks=package.fallbacks, near_misses=[p.chunk_id for p in package.near_misses],
+        near_miss_chunks=[_prompt_chunk(p, by_id[p.doc_id]) for p in package.near_misses],
+        scores={p.chunk_id: p.scores.model_dump(exclude_none=True) for p in [*passages, *package.near_misses]})
 
 
 def _prompt_chunk(passage: Passage, doc: SourceDocument) -> DocumentChunk:

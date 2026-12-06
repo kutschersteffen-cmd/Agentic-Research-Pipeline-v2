@@ -59,6 +59,7 @@ class CompanyListRow(Metrics):
 class CompanyList(BaseModel):
     total: int
     rows: list[CompanyListRow]
+    countries: list[str]  # the countries of the companies matching every filter but `country`, so a country filter can be switched
 
 
 class CompanyBrief(BaseModel):
