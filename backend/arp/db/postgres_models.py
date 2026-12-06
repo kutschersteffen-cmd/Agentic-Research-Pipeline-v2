@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -34,6 +35,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -827,6 +829,61 @@ class ThemeGraphEdgeModel(_GraphItemMixin, Base):
     dependency: Mapped[str | None] = mapped_column(String, nullable=True)
     substitutability: Mapped[str | None] = mapped_column(String, nullable=True)
     geography: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class BomModel(Base):
+    """One bill of materials of a `ProductTechnology` node of a theme graph (spec strata-electrolyser-pilot, slice 2)."""
+
+    __tablename__ = "boms"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        UniqueConstraint("taxonomy_id", "taxonomy_version", "node_id", name="uq_boms_node"),
+    )
+
+    bom_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_by: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class BomLineModel(Base):
+    """One sourced number of a bill of materials: capex, a material quantity or a cost share, reviewed on its own."""
+
+    __tablename__ = "bom_lines"
+    __table_args__ = (
+        UniqueConstraint("bom_id", "position", name="uq_bom_lines_position"),
+        CheckConstraint("kind IN ('capex', 'material', 'cost_share')", name="ck_bom_lines_kind"),
+        CheckConstraint("status IN ('proposed', 'approved', 'rejected')", name="ck_bom_lines_status"),
+        CheckConstraint("low IS NOT NULL OR central IS NOT NULL OR high IS NOT NULL", name="ck_bom_lines_number"),
+        CheckConstraint("(low IS NULL OR central IS NULL OR low <= central) AND "
+                        "(central IS NULL OR high IS NULL OR central <= high) AND "
+                        "(low IS NULL OR high IS NULL OR low <= high)", name="ck_bom_lines_order"),
+    )
+
+    line_id: Mapped[str] = mapped_column(String, primary_key=True)
+    bom_id: Mapped[str] = mapped_column(ForeignKey("boms.bom_id"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    component: Mapped[str | None] = mapped_column(Text, nullable=True)
+    component_node_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    low: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    central: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    high: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    unit: Mapped[str] = mapped_column(Text, nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    source: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="proposed", server_default="proposed")
+    proposed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):

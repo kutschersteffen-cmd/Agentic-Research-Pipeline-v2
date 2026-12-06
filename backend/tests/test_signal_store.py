@@ -7,6 +7,7 @@ import asyncio
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -363,7 +364,7 @@ def test_ac11_post_run_without_fetch_calls_no_source(pg, store, monkeypatch, tmp
     source = _Source([item("https://x.example", "X", "x")])
     tasks = []
     monkeypatch.setattr(router, "default_sources", lambda _settings: [source])
-    monkeypatch.setattr(router, "keep_task", tasks.append)
+    monkeypatch.setattr(router, "get_job_launcher", lambda: SimpleNamespace(launch=lambda _id, job, **_: tasks.append(job())))
     app.dependency_overrides.update(
         {get_signal_store: lambda: store, get_llm_client: lambda: None, get_xbrl_source: lambda: None}
     )

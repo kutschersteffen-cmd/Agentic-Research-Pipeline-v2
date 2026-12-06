@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from dataclasses import dataclass
 
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
@@ -10,6 +11,18 @@ from arp.storage.run_store import RunStore
 # Set by a plan step's `start` around its run type's create call: the run's manifest stores it in
 # `params["launch_key"]`, in the same write that creates the run, so a resumed step finds the run again.
 LAUNCH_KEY: ContextVar[str | None] = ContextVar("launch_key", default=None)
+
+
+@dataclass(frozen=True)
+class BatchSlot:
+    batch_id: str
+    index: int
+    size: int
+
+
+# Set by `POST /api/extraction/batches` around each sub-run's create call: the run is stored `pending` with the
+# slot in its params, and waits for the launcher to start it (see LocalJobLauncher.start_next).
+BATCH_SLOT: ContextVar[BatchSlot | None] = ContextVar("batch_slot", default=None)
 
 
 class JobManager:
@@ -34,10 +47,12 @@ class JobManager:
     ) -> RunManifest:
         if (key := LAUNCH_KEY.get()) is not None:
             params = {**params, "launch_key": key}
+        if (slot := BATCH_SLOT.get()) is not None:
+            params = {**params, "batch_id": slot.batch_id, "batch_index": slot.index, "batch_size": slot.size}
         manifest = RunManifest(
             run_id=new_id(run_type),
             run_type=run_type,
-            status=JobStatus.RUNNING,
+            status=JobStatus.PENDING if slot else JobStatus.RUNNING,
             params=params,
             company_count=company_count,
             model=model,
@@ -122,6 +137,32 @@ class JobManager:
             manifest.batch_wait = None  # a hard-killed attempt's wait; a reattach records it afresh
 
         return self._update(run_id, fn)
+
+    def cancel_if_pending(self, run_id: str) -> None:
+        """A batch's sub-run that never started: `cancelled`, so the launcher skips it. A started run is left as it is."""
+
+        def fn(manifest: RunManifest) -> None:
+            if manifest.status == JobStatus.PENDING:
+                manifest.status = JobStatus.CANCELLED
+
+        self._update(run_id, fn)
+
+    def start_if_pending(self, run_id: str) -> bool:
+        """One locked step for a batch's next sub-run: `running` if it is still pending and nobody asked to cancel it,
+        `cancelled` if someone did. False when it was not started."""
+        started = False
+
+        def fn(manifest: RunManifest) -> None:
+            nonlocal started
+            if manifest.status != JobStatus.PENDING:
+                return
+            if manifest.cancel_requested:
+                manifest.status = JobStatus.CANCELLED
+            else:
+                manifest.status, started = JobStatus.RUNNING, True
+
+        self._update(run_id, fn)
+        return started
 
     def stop_for_cost(self, run_id: str) -> RunManifest:
         """The run spent its profile's cost limit: no new item starts; the ones running finish (as a cancel does)."""
