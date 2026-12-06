@@ -6693,6 +6693,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-graph/{taxonomy_id}/{version}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace */
+        get: operations["trace_api_theme_graph__taxonomy_id___version__trace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/themes/decompose": {
         parameters: {
             query?: never;
@@ -18413,6 +18430,90 @@ export interface components {
             rank: number;
             /** Score */
             score: number;
+        };
+        /**
+         * TraceNode
+         * @description A node of a trace: `step` is negative upstream of the focus, positive downstream, 0 the focus.
+         */
+        TraceNode: {
+            /** Abbreviations */
+            abbreviations: string[];
+            /** Activity Id */
+            activity_id: string | null;
+            /** Definition */
+            definition: string;
+            /** Distance */
+            distance: number | null;
+            /** Effective From */
+            effective_from: string | null;
+            /** Effective To */
+            effective_to: string | null;
+            /** External Ids */
+            external_ids: components["schemas"]["ExternalId"][];
+            /** Industry Codes */
+            industry_codes: components["schemas"]["IndustryCode"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Theme" | "SubTheme" | "BusinessActivity" | "ProductTechnology" | "InputMaterial" | "Application";
+            /** Methodology Version */
+            methodology_version: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Path To Theme */
+            path_to_theme: string[];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            proposer: components["schemas"]["Proposer"];
+            /** Review Reason */
+            review_reason: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "rejected";
+            /** Step */
+            step: number;
+            /** Synonyms */
+            synonyms: string[];
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * TraceResponse
+         * @description `more` maps `str(step)` to how many nodes of that step the 50-per-step cap left out.
+         */
+        TraceResponse: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /** Focus */
+            focus: string;
+            /** More */
+            more: {
+                [key: string]: number;
+            };
+            /** Nodes */
+            nodes: components["schemas"]["TraceNode"][];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Status */
+            taxonomy_status: string;
+            /** Version */
+            version: number;
         };
         /** TransitionOut */
         TransitionOut: {
@@ -32275,6 +32376,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphNode"] | components["schemas"]["GraphEdge"] | components["schemas"]["GraphEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trace_api_theme_graph__taxonomy_id___version__trace_get: {
+        parameters: {
+            query: {
+                node: string;
+                direction?: "up" | "down" | "both";
+                depth?: number;
+                include_proposed?: boolean;
+            };
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceResponse"];
                 };
             };
             /** @description Validation Error */
