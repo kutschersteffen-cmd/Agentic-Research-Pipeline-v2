@@ -49,7 +49,6 @@ class ProviderRow:
     data_type: str
     period_end: date | None
     value: Any
-    basis: str = ""  # a breakdown of the value, e.g. `segment:Grid`; empty for the total
 
 
 @dataclass
@@ -112,9 +111,7 @@ def _company(session: Session, src: DataSource, ids: list[tuple[str, str]]):
     return resolve(session, own + known, name="", allow_create=False).company_id
 
 
-def _ingest(
-    session: Session, load: SourceLoad, rows: list[ProviderRow], field_definition: dict | None = None
-) -> IngestReport:
+def _ingest(session: Session, load: SourceLoad, rows: list[ProviderRow]) -> IngestReport:
     src = session.get(DataSource, load.source_id)
     report = IngestReport()
     first = {}
@@ -134,8 +131,7 @@ def _ingest(
         r = first[codes[0]]
         try:
             field_of[r.metric_code] = register_provider_field(
-                session, src.source_id, r.metric_code, name=r.metric_name, unit=r.unit, data_type=r.data_type,
-                definition=field_definition,
+                session, src.source_id, r.metric_code, name=r.metric_name, unit=r.unit, data_type=r.data_type
             )
         except FieldIdCollision:
             report.collisions.append(r.metric_code)
@@ -158,7 +154,7 @@ def _ingest(
             continue
         observations.append(ObservationIn(
             company_id=companies[ids], field_id=fid, field_version=versions[fid], source_kind=SourceKind.PROVIDER,
-            source_id=src.source_id, load_id=load.load_id, period_end=r.period_end, basis=r.basis, value=r.value,
+            source_id=src.source_id, load_id=load.load_id, period_end=r.period_end, value=r.value,
             value_state=ValueState.NOT_FOUND if r.value is None else ValueState.FOUND,
             unit=r.unit, canonical_value=r.value, canonical_unit=r.unit,
         ))
@@ -166,15 +162,13 @@ def _ingest(
     return report
 
 
-def _guarded(
-    session: Session, load_id: int, make_rows: Callable[[], list[ProviderRow]], field_definition: dict | None = None
-) -> IngestReport:
+def _guarded(session: Session, load_id: int, make_rows: Callable[[], list[ProviderRow]]) -> IngestReport:
     """Runs the ingest in a savepoint; on failure the load is marked failed (in the caller's
     transaction) and the exception re-raised."""
     load = session.get(SourceLoad, load_id)
     try:
         with session.begin_nested():
-            report = _ingest(session, load, make_rows(), field_definition)
+            report = _ingest(session, load, make_rows())
     except Exception as exc:
         load.status, load.error = LoadStatus.FAILED, str(exc)
         session.flush()
@@ -184,11 +178,8 @@ def _guarded(
     return report
 
 
-def ingest_rows(
-    session: Session, load_id: int, rows: list[ProviderRow], field_definition: dict | None = None
-) -> IngestReport:
-    """`field_definition` is merged into the definition of each field the load registers."""
-    return _guarded(session, load_id, lambda: rows, field_definition)
+def ingest_rows(session: Session, load_id: int, rows: list[ProviderRow]) -> IngestReport:
+    return _guarded(session, load_id, lambda: rows)
 
 
 def reingest(session: Session, load_id: int, parse: Callable[[bytes], list[ProviderRow]]) -> IngestReport:
