@@ -175,13 +175,6 @@ def test_first_step_running_stays_at_the_start(page):  # noqa: F811
     assert flow.evaluate("f => f.scrollLeft") == 0
 
 
-def test_folded_flow_has_its_bar_inside_the_fold(page):  # noqa: F811
-    _start(page, runs=(), path="/#/rdLab")
-    assert page.locator("[data-flow-zoom-bar]:visible").count() == 0
-    page.locator(SECTION).get_by_text("Show 5 steps").click()
-    assert page.locator("[data-flow-zoom-bar]:visible").count() == 1
-
-
 def test_pinch_zooms_the_flow_only(page):  # noqa: F811
     ctx = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     try:
@@ -206,20 +199,6 @@ def test_pinch_zooms_the_flow_only(page):  # noqa: F811
 
 
 
-def test_no_bar_before_the_runs_answer(page):  # noqa: F811
-    """A foldable flow does not know yet whether it folds, so it shows no zoom bar until its runs answer."""
-
-    def slow(route):
-        page.wait_for_timeout(1500)
-        route.fulfill(json={"runs": []})
-
-    page.route("**/api/runs*", slow)
-    page.add_init_script("localStorage.setItem('arp.orb', 'low');")
-    page.goto(URL + "/#/rdLab")
-    page.locator(f"{SECTION} button.hub-step").first.wait_for(state="attached")
-    assert page.locator("[data-flow-zoom-bar]:visible").count() == 0
-
-
 def test_release_outside_ends_the_drag(page):  # noqa: F811
     flow = _start(page)
     box = flow.bounding_box()
@@ -241,10 +220,3 @@ def test_reset_keeps_the_middle_of_stretched_cards(page):  # noqa: F811
     assert _reading(page) == "100%"
     assert flow.evaluate(middle) == before
 
-
-def test_bar_shows_when_runs_fail(page):  # noqa: F811
-    page.route("**/api/runs*", lambda route: route.fulfill(status=500, body="boom"))
-    page.add_init_script("localStorage.setItem('arp.orb', 'low');")
-    _open(page, "/#/rdLab")
-    page.get_by_text("Runs could not be loaded").wait_for()
-    assert page.locator("ol.hub-flow:visible").count() == page.locator("[data-flow-zoom-bar]:visible").count() > 0

@@ -11,7 +11,7 @@ import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/pro
 import { queryKeys } from "../lib/queryClient";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
 import { useResume } from "../lib/useResume";
-import { stepState, type Activity as StepActivity } from "../lib/workspaceCard";
+import { cardView, stepState, type Activity as StepActivity } from "../lib/workspaceCard";
 import { headPill, itemsOf, kindPills, oldestFirst, percentDone, workspaceActivity, workspaceKpis, type Kpi, type KpiId } from "../lib/workspacePage";
 import type { ReviewItem, RunManifest, StewardshipFlow, TurnContext } from "../types";
 import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./ProcessHub";
@@ -34,8 +34,6 @@ const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [stri
 
 const ASK_SUGGESTIONS = ["Which runs failed?", "Which outputs has nothing used yet?", "Which issues are open?"];
 
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
 export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean }) {
   const w = WORKSPACES.find((x) => x.id === id)!;
   const { runs, error, retry } = useRuns();
@@ -50,12 +48,14 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
   const stepsRunning = w.processes.flatMap((p) => p.steps).filter((s) => !s.planned && runs && stepState(s, runs, flow, activity) === "now").length;
   const kpis = runs ? workspaceKpis(w, runs, allItems, new Date()) : null;
   const activityNow = runs ? workspaceActivity(w, runs) : null;
-  const accent = items.length > 0 ? "wait" : activityNow?.running.length ? "now" : null;
+  // The drawing lights up as the workspace's start-page card did: waiting on a person, running, or not at all.
+  const tone = cardView(w, runs, flow, new Date(), activity).status.tone;
+  const accent = tone === "wait" || tone === "now" ? tone : null;
   const [primary, ghost] = HEAD_BUTTONS[id];
 
   return (
     <div className="page wsp">
-      <WorkspaceHead id={id} pill={itemsQuery.data ? headPill(items.length, stepsRunning) : undefined} accent={accent} known={runs !== null}>
+      <WorkspaceHead id={id} pill={itemsQuery.data ? headPill(items.length, stepsRunning) : undefined} accent={accent} known={runs !== null && (flow !== null || flowError !== null)}>
         <a className="wsp-btn" href={primary[1]}>{primary[0]}</a>
         <a className="wsp-btn wsp-ghost" href={ghost[1]}>{ghost[0]}</a>
         {canAsk && (
@@ -153,7 +153,7 @@ function Band({ p, runs, flow, activity }: { p: Process; runs: RunManifest[] | n
         <span className="chip">{p.cadence}</span>
         {p.run && <RunProcess p={p} compact />}
       </div>
-      <p className="wsp-done">Done when {lowerFirst(p.outcome)}</p>
+      <p className="wsp-done"><strong>Done when</strong> {p.outcome}</p>
       <ol className="wsp-steps">
         {p.steps.map((s, i) => {
           const view = stepView(s, runs, flow, activity);

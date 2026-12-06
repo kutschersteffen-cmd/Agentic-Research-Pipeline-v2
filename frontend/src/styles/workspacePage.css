@@ -45,6 +45,7 @@
 .wsp-band-head .hub-run { margin: 0 0 0 auto; }
 .wsp-band-head .hub-run a, .wsp-band-head .hub-run button { min-height: 0; padding: 7px 18px; border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); }
 .wsp-done { margin: 10px 0 16px; color: var(--arp-ink2); }
+.wsp-done strong { color: var(--arp-ink); font-weight: 500; }
 .wsp-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .wsp-step { display: grid; align-content: start; gap: 8px; height: 100%; padding: 14px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); box-shadow: var(--arp-shadow); color: var(--arp-ink); text-decoration: none; }
 a.wsp-step:hover { background: var(--arp-hover); }
