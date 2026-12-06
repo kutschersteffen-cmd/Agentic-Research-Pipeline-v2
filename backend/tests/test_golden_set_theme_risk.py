@@ -53,7 +53,7 @@ def _set(root, split="tune"):
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch, pg):  # the match graph reads the stored document index
     monkeypatch.setattr("arp.db.session.require_postgres", lambda s: None)
     monkeypatch.setattr("arp.db.session.require_cutover", lambda s: None)
     docs, standins, scorecards = tmp_path / "docs", tmp_path / "standins", tmp_path / "S"

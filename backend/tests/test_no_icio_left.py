@@ -10,6 +10,8 @@ ALLOWED = {  # AC-50
     "backend/arp/research/indirect_exposure/migrate/exiobase_ixi_to_icio2025.csv",
     "backend/arp/research/pipeline.py",
     "backend/arp/cli/io_tables.py",
+    "frontend/src/api/openapi.json",  # generated: CompanyMatch.isic_code's description (from schemas/thematic.py)
+    "frontend/src/api/schema.gen.ts",
 }
 
 
