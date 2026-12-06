@@ -62,6 +62,11 @@ def shared_ciks(constituents: list[dict]) -> set[str]:
     return {cik for cik, n in counts.items() if n > 1}
 
 
+def has_shared_cik(c: dict, shared: set[str]) -> bool:
+    """A CIK that several constituents share names no single company, so it is neither matched nor used for financials."""
+    return normalise_identifier("CIK", c.get("sec_cik") or "") in shared
+
+
 def source_slug(c: dict) -> str | None:
     """The STRATA source a constituent's `fin` comes from, or None when it has no financials."""
     tier = (c.get("fin") or {}).get("fin_tier")
@@ -87,17 +92,13 @@ def gics_code(codes: dict[str, str], industry: str | None) -> str | None:
     return codes.get(_normalise_label(industry or ""))
 
 
-def _day_in_year(year: int, month: int, day: int) -> date:
-    try:
-        return date(year, month, day)
-    except ValueError:  # 29 February in a year without one
-        return date(year, month, 28)
-
-
 def period_end_in(fiscal_year: int, fiscal_year_end: str | None) -> date:
     """Decision 5: the registry's `MM-DD` fiscal year end in that year, else 31 December."""
     month, day = map(int, (fiscal_year_end or "12-31").split("-"))
-    return _day_in_year(fiscal_year, month, day)
+    try:
+        return date(fiscal_year, month, day)
+    except ValueError:  # 29 February in a year without one
+        return date(fiscal_year, month, 28)
 
 
 def financial_rows(c: dict, period_end_of: Callable[[int], date]) -> list[ProviderRow]:

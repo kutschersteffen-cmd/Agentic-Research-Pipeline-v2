@@ -21,6 +21,7 @@ from arp.db.strata_dataset import (
     financial_rows,
     gics_code,
     gics_codes,
+    has_shared_cik,
     period_end_in,
     segment_rows,
     shared_ciks,
@@ -80,7 +81,7 @@ def register_constituents(session: Session, constituents: list[dict], shared: se
             unmatched += 1
             continue
         ids = [(m.IdScheme.ISIN, c["isin"])]
-        if c.get("sec_cik") and normalise_identifier("CIK", c["sec_cik"]) not in shared:
+        if c.get("sec_cik") and not has_shared_cik(c, shared):
             ids.append((m.IdScheme.CIK, c["sec_cik"]))
         attrs = {k: c[k] for k in ("country", "sector") if c.get(k)}
         res = resolve(session, ids, name=c.get("name", ""), allow_create=True, attrs=attrs)
@@ -133,16 +134,20 @@ def _rows_of(session: Session, i: Imported, deep: dict[str, dict]) -> list[Provi
     return financial_rows(c, lambda fy: period_end_in(fy, fiscal_year_end))
 
 
-def _load_request_and_payload(slug: str, mine: list[Imported], deep: dict[str, dict], generated_at: str) -> tuple[dict, bytes]:
-    """What identifies a source's load: its request (with the XBRL revenue concept per ISIN) and its payload,
-    the trimmed constituents followed by their deep companies."""
-    request = {"dataset_generated_at": generated_at}
+def _load_request(slug: str, mine: list[Imported], generated_at: str) -> dict:
+    """What identifies a source's load: the dataset's date and, for XBRL sources, the revenue concept per ISIN."""
+    request: dict = {"dataset_generated_at": generated_at}
     if slug != "strata_jrc":
         request["xbrl_concepts"] = {
             i.constituent["isin"]: i.constituent["fin"]["rev_tag"] for i in mine if i.constituent["fin"].get("rev_tag")}
+    return request
+
+
+def _load_payload(mine: list[Imported], deep: dict[str, dict]) -> bytes:
+    """The trimmed constituents followed by their deep companies."""
     live_ids = {i.constituent.get("live_company_id") for i in mine}
     objects = [*(trim_constituent(i.constituent) for i in mine), *(x for key, x in deep.items() if key in live_ids)]
-    return request, json.dumps(objects, sort_keys=True).encode()
+    return json.dumps(objects, sort_keys=True).encode()
 
 
 def load_financials(session: Session, imported: list[Imported], data: dict, shared: set[str]) -> int:
@@ -152,13 +157,13 @@ def load_financials(session: Session, imported: list[Imported], data: dict, shar
     recorded = 0
     for slug, name in SOURCES.items():
         mine = [i for i in imported
-                if source_slug(i.constituent) == slug
-                and normalise_identifier("CIK", i.constituent.get("sec_cik") or "") not in shared]
+                if source_slug(i.constituent) == slug and not has_shared_cik(i.constituent, shared)]
         if not mine:
             continue
-        request, payload = _load_request_and_payload(slug, mine, deep, generated_at)
         source_id = ensure_source(session, slug, name=name, kind="file", licence=m.Licence.INTERNAL_ONLY, id_scheme="ISIN")
-        load = record_load(session, source_id, payload, request=request, as_of=date.fromisoformat(generated_at[:10]))
+        load = record_load(
+            session, source_id, _load_payload(mine, deep), request=_load_request(slug, mine, generated_at),
+            as_of=date.fromisoformat(generated_at[:10]))
         if not load.unchanged:
             rows = [r for i in mine for r in _rows_of(session, i, deep)]
             recorded += ingest_rows(session, load.load_id, rows, _FIELD_DEFINITION).observations
