@@ -46,6 +46,8 @@ LISTED = {
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "table_ref"): "not a server path: Citation.table_ref",
     ("POST /api/transition-projects/{project_id}/assessments/{assessment_id}/overrides", "issuer_ref"):
         "not a server path: the StewardIQ issuer id of an assessed company",
+    ("POST /api/extraction/runs", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/extraction/start", "schema_ref"): "not a server path: a schema id and version in the register",
 }
 
 

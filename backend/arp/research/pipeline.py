@@ -12,7 +12,7 @@ from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.research.funnel import FunnelQuery, funnel_query
+from arp.research.funnel import funnel_query
 from arp.research.funnel_thresholds import thresholds_for
 from arp.research.indirect_exposure.company_mapper import company_nace_sectors, resolve_company_sector
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
@@ -73,7 +73,7 @@ async def _match_company(
     indirect_model: LeontiefModel | None = None,
     revenue_resolver: RevenueResolverContext | None = None,
     rd_resolver: RDResolverContext | None = None,
-    schema_queries: dict[str, FunnelQuery] | None = None,
+    schema: DataPointSchema | None = None,
 ) -> CompanyMatchesResult:
     documents = await registry.fetch_all(company)
     documents_by_id = {d.doc_id: d for d in documents}
@@ -96,9 +96,6 @@ async def _match_company(
     funnel_thresholds = None if funnel_on is False else thresholds_for(
         theme.theme_id, settings.funnel_thresholds_path, tuned_only=funnel_on is None)
     for activity in theme.activities:
-        query = None
-        if funnel_thresholds is not None:  # funnel off: evidence search keeps the activity's seed keywords
-            query = (schema_queries or {}).get(activity.activity_id) or funnel_query(theme, activity)
         match, activity_usages = await match_company_activity(
             company,
             activity,
@@ -112,7 +109,8 @@ async def _match_company(
             rd_resolver=rd_resolver,
             company_sectors=company_sectors,
             funnel_thresholds=funnel_thresholds,
-            funnel_query=query,
+            # funnel off: no query, so the evidence search keeps the activity's seed keywords
+            funnel_query=funnel_query(theme, activity, schema) if funnel_thresholds is not None else None,
             phrase_hits=theme.kind == "risk",
         )
         matches.append(match)
@@ -297,12 +295,9 @@ async def execute_theme_run(
     """
     manifest = run_store.load_manifest(run_id)
     params = manifest.params if manifest else {}
-    schema_id = params.get("extraction_schema_id")
-    schema_version = params.get("extraction_schema_version")
-    schema_queries = None
-    if schema_id is not None and schema_version is not None:
-        schema = SchemaRegistry(settings.postgres_dsn).get(schema_id, schema_version)
-        schema_queries = {activity.activity_id: funnel_query(theme, activity, schema) for activity in theme.activities}
+    schema = None  # the run's schema version: with the funnel on, its fields give the search terms
+    if params.get("extraction_schema_id") and params.get("extraction_schema_version"):
+        schema = SchemaRegistry(settings.postgres_dsn).get(params["extraction_schema_id"], params["extraction_schema_version"])
 
     await run_company_batch(
         run_id,
@@ -318,7 +313,7 @@ async def execute_theme_run(
             indirect_model=indirect_model,
             revenue_resolver=revenue_resolver,
             rd_resolver=rd_resolver,
-            schema_queries=schema_queries,
+            schema=schema,
         ),
         result_to_json=lambda r: {
             "company_matches": [m.model_dump(mode="json") for m in r.matches],

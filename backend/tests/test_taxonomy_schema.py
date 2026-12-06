@@ -18,6 +18,7 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research import pipeline
+from arp.research.funnel import funnel_query
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, resolve_company_activity_exposure
 from arp.research.taxonomy_schema import EVIDENCE_KEYS, _evidence_field, activity_fields, build_taxonomy_schema
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
@@ -80,9 +81,8 @@ async def test_workbench_release_drives_the_saved_runs_search(api, monkeypatch):
 
     seen = []
 
-    async def match(company, theme, *, schema_queries, **_kwargs):
-        query = schema_queries[theme.activities[0].activity_id]
-        seen.append(query)
+    async def match(company, theme, *, schema, **_kwargs):
+        seen.append(funnel_query(theme, theme.activities[0], schema))
 
     async def batch(_run_id, companies, *, worker, **_kwargs):
         await worker(companies[0])

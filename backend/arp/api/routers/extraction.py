@@ -81,7 +81,7 @@ def register_schema(
     base_version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DataPointSchema:
     try:
-        return registry.save(schema, base_version=base_version) if base_version is not None else registry.save(schema)
+        return registry.save(schema, base_version=base_version)
     except SchemaVersionConflict as exc:
         raise HTTPException(409, str(exc)) from exc
 
