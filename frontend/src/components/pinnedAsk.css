@@ -38,7 +38,9 @@
 .ask-panel-empty { margin: auto 0; }
 .ask-panel-empty ul { display: grid; gap: var(--s-2); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
 .ask-panel-empty button { width: 100%; text-align: left; }
-.ask-panel-form { display: flex; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-top: 1px solid var(--panel-border); }
+.ask-panel-form { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-top: 1px solid var(--panel-border); }
+.ask-panel-skill { flex: 1 1 100%; display: flex; align-items: center; gap: var(--s-2); color: var(--muted); font-size: var(--text-xs); }
+.ask-panel-skill select { flex: 1; min-width: 0; height: 30px; margin: 0; }
 .ask-panel-form input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; }
 .ask-panel-form input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .ask-panel-form button { height: 38px; margin: 0; }
