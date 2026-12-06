@@ -886,6 +886,53 @@ class BomLineModel(Base):
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class PortfolioEventModel(Base):
+    """One line of an append-only portfolio log (spec postgres-only-state, slice 3). `stream` is `alert` (scope_id =
+    the alert scope), `governance`, `holdings_audit`, `news` or `risk_flag` (company_id); `payload` is the JSON object
+    the file line held. Read back in `id` order, which is the order lines were appended."""
+
+    __tablename__ = "portfolio_events"
+    __table_args__ = (
+        Index("ix_portfolio_events_scope", "stream", "scope_id", "id"),
+        Index("ix_portfolio_events_company", "stream", "company_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    stream: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class HoldingsRevisionModel(Base):
+    """A write-once corrected holdings list of one holder and date (`holdings` = the `Holding` objects)."""
+
+    __tablename__ = "holdings_revisions"
+
+    kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    holder_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    as_of_date: Mapped[str] = mapped_column(Text, primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    holdings: Mapped[list] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class PortfolioObservationModel(Base):
+    """One appended data-point observation (`payload` = the JSON line the file held), read back in `id` order."""
+
+    __tablename__ = "portfolio_observations"
+    __table_args__ = (Index("ix_portfolio_observations_pair", "company_id", "field_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    company_id: Mapped[str] = mapped_column(Text, nullable=False)
+    field_id: Mapped[str] = mapped_column(Text, nullable=False)
+    observed_at: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
     """A boundary case, metric pattern or reference company next to the graph (written from slice 3)."""
 

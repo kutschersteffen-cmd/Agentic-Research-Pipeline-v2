@@ -3,10 +3,7 @@ indicator columns side by side, and a priority score from 0 to 100 that is one c
 
 Everything is computed on read from what the app already stores: holdings in the house universe, confirmed or
 proposed coverage tiers, stored triggers, engagement records, the vote ledger's meetings and the portfolio
-observations. No score is stored. One thing is cached (owner decision, 15 Nov 2026): the latest value of each
-portfolio observation file, per process, re-read whenever the file's modification time or size changes
-(`PortfolioStore.latest_observation`), so it is never stale. At start-up the cache is filled from
-`observations_latest.json`; each entry is still checked against its file's modification time and size before use.
+observations (one bulk read of the latest value per company and field, `latest_observations`). No score is stored.
 Holdings, tiers, triggers, engagements, selections, notes, programmes and the vote ledger are read fresh on every
 request.
 
@@ -609,10 +606,10 @@ def latest_observations(store, issuer_ids: list[str]) -> dict[str, dict]:
     dates = store.all_snapshot_dates()
     if not dates:
         return {}
-    wanted, keys = set(issuer_ids), {*OBSERVED.values(), NORMS, EVIC, *EXTRA}
+    wanted = set(issuer_ids)
     out: dict[str, dict] = {}
-    for cid, fid in store.list_observation_keys():
-        if cid in wanted and fid in keys and (obs := store.latest_observation(cid, fid, dates[-1])) is not None:
+    for (cid, fid), obs in store.latest_observations(dates[-1], {*OBSERVED.values(), NORMS, EVIC, *EXTRA}).items():
+        if cid in wanted:
             out.setdefault(cid, {})[fid] = obs
     return out
 

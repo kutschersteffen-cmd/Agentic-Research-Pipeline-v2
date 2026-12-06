@@ -416,6 +416,12 @@ def _reject(session: Session, obs: FieldObservation, at: datetime | None = None)
             session.flush()
 
 
+def applies_facts(run_params: dict | None) -> bool:
+    """Whether a run's values become facts: not for a trial run, nor for one whose `outputs` leave out `database`."""
+    params = run_params or {}
+    return not params.get("trial") and "database" in params.get("outputs", ["database"])
+
+
 def apply_decision(
     session: Session, review_item_id: int, decision: DecisionKind, edited_value: Any | None, decision_id: int,
     *, at: datetime | None = None,
@@ -423,13 +429,13 @@ def apply_decision(
     """A final review decision on the observations its item is linked to (`queue_item`): the item's
     observation, or for a whole-record item every observation of its run and company routed to review.
     approve/edit/correct/hold set the fact; reject retires a pending fact the rejected
-    observation made current; escalate changes nothing. Trial runs never make facts. `at` dates the
+    observation made current; escalate changes nothing. Runs that make no facts (`applies_facts`) never do. `at` dates the
     change (default: now)."""
     item = session.get(ReviewItem, review_item_id)
     if item is None or decision == DecisionKind.ESCALATE:
         return
     run = session.get(Run, item.run_id)
-    if run is not None and (run.params or {}).get("trial"):
+    if run is not None and not applies_facts(run.params):
         return
     whole_record = item.observation_id is None
     observations = session.scalars(

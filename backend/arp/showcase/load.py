@@ -38,15 +38,6 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _append_new(store, company_id: str, field_id: str, new: list[DataPointObservation]) -> int:
-    """Appends the observations not stored yet (same source, period and value), so a re-run adds nothing."""
-    have = {(o.source, o.period, o.value) for o in store.load_observations(company_id, field_id)}
-    fresh = [o for o in new if (o.source, o.period, o.value) not in have]
-    for obs in fresh:
-        store.append_observation(obs)
-    return len(fresh)
-
-
 def _import(store, holdings_dir: Path) -> list[tuple[Path, dict]]:
     imported = []
     for stem in reversed(FILE_ORDER):  # the last file sets a company's sector: end on MSCI World's GICS label, not the DAX legacy one
@@ -91,12 +82,12 @@ def _esg(store, rows: list[dict], dataset: Path) -> int:
     """The seven climate values per company and month, then the month's `simulated` ESG load."""
     fields = {f.field_id: f for f in build_climate_schema().fields}
     days = {m: DATASET_DATE if m == MONTHS[-1] else month_end(m) for m in MONTHS}
-    written = 0
+    new: list[DataPointObservation] = []
     for row in rows:
         drift = _DRIFT[row["transition_grade"]]
         for fid in CLIMATE_FIELD_IDS:
             value = float(row[fid])
-            written += _append_new(store, row["company_id"], fid, [
+            new += [
                 DataPointObservation(
                     company_id=row["company_id"], field_id=fid, field_name=fields[fid].name, unit=fields[fid].unit,
                     value=round(value * (1 + drift * (len(MONTHS) - 1 - k)), 6) if fid in _DRIFTING else value,
@@ -104,7 +95,8 @@ def _esg(store, rows: list[dict], dataset: Path) -> int:
                     notes=f"simulated: {dataset.name}",
                 )
                 for k, month in enumerate(MONTHS)
-            ])
+            ]
+    written = store.append_new_observations(new)  # the ones not stored yet, so a re-run adds nothing
     digest = _sha256(dataset)
     for month in MONTHS:
         record_load_once(store, LoadRecord(kind="esg", source_id="simulated", month=month, status="ok", content_hash=digest,
@@ -114,7 +106,7 @@ def _esg(store, rows: list[dict], dataset: Path) -> int:
 
 def _scores(store, rows: list[dict], dataset: Path) -> int:
     """The 25 `simulated_esg` fields per company, for 2026-11."""
-    written = 0
+    new: list[DataPointObservation] = []
     for field in build_simulated_schema().fields:
         column = "sector" if field.field_id == "peer_group" else field.field_id
         for row in rows:
@@ -125,14 +117,12 @@ def _scores(store, rows: list[dict], dataset: Path) -> int:
                 value = cell == "true"
             else:
                 value = cell
-            written += _append_new(store, row["company_id"], field.field_id, [
-                DataPointObservation(
-                    company_id=row["company_id"], field_id=field.field_id, field_name=field.name, unit=field.unit, value=value,
-                    period=MONTHS[-1], observed_at=f"{DATASET_DATE}T00:00:00+00:00", source="simulated",
-                    notes=f"simulated: {dataset.name}",
-                )
-            ])
-    return written
+            new.append(DataPointObservation(
+                company_id=row["company_id"], field_id=field.field_id, field_name=field.name, unit=field.unit, value=value,
+                period=MONTHS[-1], observed_at=f"{DATASET_DATE}T00:00:00+00:00", source="simulated",
+                notes=f"simulated: {dataset.name}",
+            ))
+    return store.append_new_observations(new)
 
 
 def _register(rows: list[dict]) -> None:
@@ -190,7 +180,7 @@ def load(store, settings: Settings, holdings_dir: Path, dataset: Path, echo: Cal
         echo(f"ok run {month}: {result.alerts} alerts, {result.triggers} triggers")
     from arp.stewardship.universe import fill_observation_cache
 
-    try:  # writes observations_latest.json, so the first Workbench load after a restart is fast; best effort
+    try:  # warms the observations (the file store writes observations_latest.json); best effort
         fill_observation_cache(store)
     except Exception:  # noqa: BLE001 -- the data is loaded; without the file the next start-up reads the files itself
         logging.getLogger(__name__).warning("Could not write the observation cache file", exc_info=True)
