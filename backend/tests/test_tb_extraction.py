@@ -206,13 +206,13 @@ def test_extraction_ranks_with_keywords_only(monkeypatch):
     seen = []
     real = field_graph.field_evidence
     monkeypatch.setattr(field_graph, "field_evidence", lambda f, d, settings, *a: seen.append(settings) or real(f, d, settings, *a))
-    hybrid = Settings(hybrid_retrieval_enabled=True, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN"))
+    hybrid = Settings(evidence_profile="lean", postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN"))
     d = doc("D1")
     stub = FactStub({("price", d["title"]): pv(72, QUOTES["D1"][12])}, {f"tbsrc_{d['id']}": d["title"]}.__getitem__)
     out = asyncio.run(extraction.extract(FACTS["price"], CELL, d, BOOK.conversions, llm=stub, verifier_llm=stub, settings=hybrid))
-    assert out.counted and [s.hybrid_retrieval_enabled for s in seen] == [False]
+    assert out.counted and [s.evidence_profile for s in seen] == ["fulltext"]
     assert seen[0].evidence_max_chunks == hybrid.evidence_max_chunks == 12  # everything else stays Argus's
-    assert hybrid.hybrid_retrieval_enabled  # the caller's settings are left alone
+    assert hybrid.evidence_profile == "lean"  # the caller's settings are left alone
 
 
 def test_lone_surrogate_in_pdf_text_is_replaced(monkeypatch):
