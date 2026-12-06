@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import typer
@@ -9,7 +10,9 @@ import typer
 from arp.checks.effectiveness import effectiveness
 from arp.cli._shared import _and_drain, _registry, _run_store, _xbrl_source
 from arp.config import get_settings
+from arp.core.errors import ClientInputError
 from arp.db.fields import SchemaRegistry
+from arp.domains.transition.public import RULEBOOK_SCHEMA_ID, mirror_from_data_dir
 from arp.extraction.pipeline import run_extraction
 from arp.extraction.schema_builder import draft_schema
 from arp.extraction.steps import StepSettings
@@ -19,6 +22,7 @@ from arp.orchestration.resume import NotResumable, resume_run
 from arp.presets.registry import PRESETS, install_preset
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
 from arp.schemas.datapoints import DataPointSchema
+from arp.transition_data.rule_book import RuleBookNotFound
 from arp.universe import load_company_universe
 
 extract_app = typer.Typer(help="Schema-driven data-point extraction.")
@@ -53,6 +57,28 @@ def presets_install(preset_id: str) -> None:
         typer.echo(f"Unknown preset '{preset_id}'.", err=True)
         raise typer.Exit(1) from None
     typer.echo(f"Installed {saved.schema_id} v{saved.version}")
+
+
+@presets_app.command("install-builtins")
+def presets_install_builtins() -> None:
+    """Release every bundled preset and the rule-book mirror in the register; stops at the first error."""
+    registry = SchemaRegistry()
+    try:
+        for built in _builtin_schemas(registry):
+            schema, released = registry.release_builtin(built, released_by="system:builtin")
+            typer.echo(f"{schema.schema_id} v{schema.version} {'released' if released else 'unchanged'}")
+    except (ClientInputError, RuleBookNotFound) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+
+
+def _builtin_schemas(registry: SchemaRegistry) -> Iterator[DataPointSchema]:
+    yield from (build() for build in PRESETS.values())
+    try:
+        released = registry.latest_released(RULEBOOK_SCHEMA_ID)
+    except KeyError:
+        released = None
+    yield mirror_from_data_dir(released)
 
 
 @extract_app.command("run")

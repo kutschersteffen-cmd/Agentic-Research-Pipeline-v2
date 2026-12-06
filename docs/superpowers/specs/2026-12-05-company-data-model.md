@@ -412,7 +412,7 @@ run.
 
 ### Slice 6: Company Ledger API (no DDL)
 
-`GET /api/company-list?q=&country=&nace=&portfolio=&limit=50&offset=0` (limit 1–200) returns `{total, rows}`; a row:
+`GET /api/company-list?q=&country=&nace=&portfolio=&limit=50&offset=0` (limit 1–200) returns `{total, rows, countries}`; `countries` lists, ordered by name, the distinct countries of the companies that match `q`, `nace` and `portfolio` (not `country`), so the page's country filter offers every country; a row:
 `id`, `name`, `ticker`, `country`, `sector`, `latest_filing` (`{doc_id, doc_type, fiscal_year, source_url}` of the
 newest document with `doc_type` in `10-K`, `20-F`, `40-F`, `annual_report`, `esef`, with no date window, `fiscal_year` = the year of `published_at` minus 1 when `published_at` is in January–June, else
 that year; null when none), `revenue`, `capex`, `rnd` (each `{value, unit, fy}` from the company's current fact of

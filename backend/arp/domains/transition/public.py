@@ -71,6 +71,7 @@ from arp.transition_barrier.dataset import check_rule_book
 from arp.transition_barrier.dataset import filter_scores as barrier_scores
 from arp.transition_barrier.dataset import sectors as barrier_sectors
 from arp.transition_barrier.ratings import Ratings, current_cell
+from arp.transition_barrier.register_mirror import RULEBOOK_SCHEMA_ID, build_rulebook_schema, mirror_from_data_dir
 from arp.transition_data.benchmarks import check_benchmarks, load_benchmarks, sector_for_isic
 
 DOMAIN_NAME = "transition"
@@ -79,6 +80,7 @@ __all__ = [
     "BARRIER_RUN_TYPE",
     "CompanyInputs",
     "DOMAIN_NAME",
+    "RULEBOOK_SCHEMA_ID",
     "Ratings",
     "RunTransitionSource",
     "ScorecardDefinition",
@@ -89,6 +91,7 @@ __all__ = [
     "barrier_matrix",
     "barrier_scores",
     "barrier_sectors",
+    "build_rulebook_schema",
     "cell_history",
     "check_benchmarks",
     "check_rule_book",
@@ -119,6 +122,7 @@ __all__ = [
     "live_grades",
     "load_benchmarks",
     "load_draft_golden_cases",
+    "mirror_from_data_dir",
     "new_version",
     "pathways",
     "plan_analysis",
