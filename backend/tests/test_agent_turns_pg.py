@@ -342,3 +342,65 @@ def test_the_stored_turn_keeps_its_skill(client, llm):  # AC-13, AC-14
     plain = ask(client).json()
     assert client.get(f"/api/agent/turns/{skilled['turn_id']}").json()["skill"] == "theme-deep-dive"
     assert plain["skill"] is None
+
+
+def _company_with_universe_alias(pg, universe_id="RWE"):
+    from arp.db.companies import resolve
+    from arp.db.models import IdScheme
+    from arp.db.session import transaction
+
+    with transaction() as s:
+        return str(resolve(s, [(IdScheme.UNIVERSE, universe_id)], name="RWE AG", allow_create=True).company_id)
+
+
+def _capture_facts(monkeypatch):
+    seen = []
+    facts = next(c for c in cat.catalog() if c.id == "query_facts")
+    monkeypatch.setitem(cat._CATALOG, "query_facts", replace(facts, handler=lambda req, who: seen.append(req.model_dump()) or {}))
+    return seen
+
+
+def test_an_argus_universe_id_in_the_context_reaches_the_read_as_the_company_uuid(client, llm, pg, monkeypatch):  # AC-33
+    uuid_ = _company_with_universe_alias(pg)
+    seen = _capture_facts(monkeypatch)
+    llm.routings = [routing(capability="query_facts", args=FACTS)] * 2
+    ask(client, context={"workspace": "argus", "company_id": "RWE"})
+    ask(client, context={"workspace": "argus", "company_id": "UNIVERSE:RWE"})
+    assert [s["company_ids"] for s in seen] == [[uuid_], ["UNIVERSE:RWE"]]
+
+
+def test_an_unknown_universe_id_still_fails_the_read(client, llm):  # AC-34
+    llm.routings = [routing(capability="query_facts", args=FACTS)]
+    turn = ask(client, context={"workspace": "argus", "company_id": "NOPE"}).json()
+    assert turn["status"] == "failed" and "Pass a canonical company UUID or typed ID" in turn["error"]
+
+
+def test_the_desk_scope_keeps_the_universe_id(client, llm, pg, monkeypatch):  # AC-35
+    _company_with_universe_alias(pg)
+    scopes = []
+
+    async def fake_documents(question, company_id, user):
+        scopes.append(company_id)
+        return {"status": "done"}
+
+    monkeypatch.setattr(agent, "_documents", fake_documents)
+    llm.routings = [routing("documents")]
+    ask(client, context={"workspace": "argus", "company_id": "RWE"})
+    assert scopes == ["RWE"]
+
+
+def test_the_stored_turn_keeps_the_universe_id(client, llm, pg, monkeypatch):  # AC-36
+    _company_with_universe_alias(pg)
+    _capture_facts(monkeypatch)
+    llm.routings = [routing(capability="query_facts", args=FACTS)]
+    turn_id = ask(client, context={"workspace": "argus", "company_id": "RWE"}).json()["turn_id"]
+    with Session(get_engine(pg)) as s:
+        doc = s.scalars(select(AppDocument).where(AppDocument.namespace == "agent_turn", AppDocument.doc_key == turn_id)).one()
+    assert doc.payload["context"]["company_id"] == "RWE"
+
+
+def test_company_ids_the_model_wrote_are_not_translated(client, llm, pg):  # AC-37
+    _company_with_universe_alias(pg)
+    llm.routings = [routing(capability="query_facts", args={**FACTS, "company_ids": ["RWE"]})]
+    turn = ask(client, context={"workspace": "argus", "company_id": "RWE"}).json()
+    assert turn["status"] == "failed" and "Pass a canonical company UUID or typed ID" in turn["error"]

@@ -6,7 +6,6 @@ from pydantic import BaseModel
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, get_xbrl_source, settings_dep
 from arp.api.dossier_deps import get_dossier_store
-from arp.api.run_scheduling import keep_task
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
 from arp.emerging_themes.pipeline import (
@@ -21,6 +20,7 @@ from arp.emerging_themes.radar import build_radar
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler, default_sources
 from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.xbrl import XbrlFactSource
+from arp.job_runtime.jobs import get_job_launcher
 from arp.platform.llm.base import LLMClient
 from arp.runtime.schedulers import get_emerging_themes_scheduler, get_light_scan_scheduler, get_signal_store, get_topic_store
 from arp.schemas.common import CompanyRef
@@ -78,7 +78,7 @@ async def start_emerging_themes_run(
             fetch=req.fetch,
         )
 
-    keep_task(_background())
+    get_job_launcher().launch(run_id, _background, run_store=run_store)
     return {"run_id": run_id, "company_count": len(companies)}
 
 
