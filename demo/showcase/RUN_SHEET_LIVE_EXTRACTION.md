@@ -52,13 +52,14 @@ Fallback for each: the prepared results of the 9-company run.
 
 ## Dependency
 
-The stored index is read by the live run since PR #302 (evidence service, slice 3). On `main` without it, a run still
-works but cuts the report into chunks itself and, with `ARP_EMBED_MODEL=gemini`, embeds the candidate chunks through the
-gateway on the first field (cached afterwards; falls back to MiniLM if the gateway refuses). Check that #302 is merged
-before relying on the "straight to the model" start.
+The live run reads the stored index since PR #302 (evidence service), merged on 2026-12-06 (ca34f6f). Use a checkout of
+`main` from that commit or later. Before it, a run cut the report into chunks itself and, with `ARP_EMBED_MODEL=gemini`,
+embedded the candidate chunks through the gateway on the first field.
 
 ## Checked in the cloud (2026-12-06, model replaced by a stand-in)
 
 Fresh database from the package: 53,132 chunks and vectors present, `arp documents index` prints unchanged for RWE,
-HEI and NUE. RWE (5 indicators) ran through with no parsing and no indexing; HEI and NUE started the same way. Not
+HEI and NUE. RWE (5 indicators) ran through with no parsing and no indexing; HEI and NUE started the same way. Repeated on `main` ca34f6f (with #302) from a fresh import of the final package: the
+RWE run read the stored chunks and vectors (full-text and vector scores in its trace), added no chunks, and finished at
+once because the stand-in's answers were cached. Not
 checked: real Gemini answers, real gateway, speed of a full 72-indicator run.
