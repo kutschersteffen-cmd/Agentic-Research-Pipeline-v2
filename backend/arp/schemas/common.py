@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 
 def now_iso() -> str:
@@ -215,6 +215,11 @@ class ProvenanceInfo(BaseModel):
     field_version: int | None = None
 
 
+# the app setting that names each model role of an extraction run (arp/extraction/model_roles.py)
+ROLE_SETTING = {"extractor": "llm_model", "verifier": "llm_verifier_model", "adjudicator": "adjudicator_model",
+                "vision": "vision_model", "gate": "evidence_gate_model", "summary": "tree_summary_model"}
+
+
 class RunManifest(BaseModel):
     run_id: str
     run_type: str  # "theme" | "extraction" | "discovery"
@@ -241,3 +246,14 @@ class RunManifest(BaseModel):
     cancel_requested: bool = Field(
         default=False, description="Set by POST /api/runs/{id}/cancel; checked cooperatively before each new item starts. In-flight items still finish."
     )
+
+    @computed_field(description="The model each role (extractor, verifier, adjudicator, vision, gate, summary) ran on at start; a resume keeps them.")
+    @property
+    def models(self) -> dict[str, str]:
+        return self.params.get("models", {})  # in params, so no column; an older run has none
+
+    def model_settings(self) -> dict[str, str]:
+        """The settings that put a resume on the models the run started with."""
+        kept = {"llm_model": self.model, "llm_verifier_model": self.verifier_model,
+                **{ROLE_SETTING[role]: model for role, model in self.models.items() if role in ROLE_SETTING}}
+        return {setting: model for setting, model in kept.items() if model}

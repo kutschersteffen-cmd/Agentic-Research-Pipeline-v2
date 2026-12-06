@@ -697,6 +697,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/model-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Model Roles
+         * @description The model roles of an extraction run and the model each would use now.
+         */
+        get: operations["list_model_roles_api_argus_model_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles": {
         parameters: {
             query?: never;
@@ -13921,6 +13941,23 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** ModelRole */
+        ModelRole: {
+            /** Default */
+            default: string;
+            /** Independent Of */
+            independent_of: string[];
+            /** Inputs */
+            inputs: string;
+            /** Note */
+            note: string;
+            /** Role */
+            role: string;
+            /** Setting */
+            setting: string;
+            /** Stage */
+            stage: string;
+        };
         /** MomentumSignals */
         MomentumSignals: {
             /** Capex */
@@ -18005,8 +18042,12 @@ export interface components {
          * @description Per-run overrides; a field left out keeps the app's setting.
          */
         StepSettings: {
+            /** Adjudicator Model */
+            adjudicator_model?: string | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
+            /** Evidence Gate Model */
+            evidence_gate_model?: string | null;
             /** Evidence Max Chunks */
             evidence_max_chunks?: number | null;
             /** Extraction Group Size */
@@ -18029,8 +18070,12 @@ export interface components {
             pre_parse_index_enabled?: boolean | null;
             /** Rerank Enabled */
             rerank_enabled?: boolean | null;
+            /** Tree Summary Model */
+            tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
             vision_fallback_enabled?: boolean | null;
+            /** Vision Model */
+            vision_model?: string | null;
             /** Xbrl Facts Enabled */
             xbrl_facts_enabled?: boolean | null;
         };
@@ -21295,6 +21340,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_model_roles_api_argus_model_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRole"][];
                 };
             };
         };
