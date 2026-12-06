@@ -18,7 +18,7 @@ FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review
 def test_head_pills_and_bands(page, ws):  # noqa: F811  AC-46, AC-48, AC-50
     _open(page, f"/#/{ws}", 1440, 900)
     assert page.locator("h1").count() == 1 and page.locator("h1").inner_text().startswith(WORKSPACES[ws])
-    pills = page.get_by_role("group", name=f"{WORKSPACES[ws]} at a glance").get_by_role("button")
+    pills = page.get_by_role("group", name=f"{page.locator('h1').inner_text()} at a glance").get_by_role("button")
     assert [p.get_attribute("aria-pressed") for p in pills.all()] == ["true", "false", "false", "false"]
     assert page.locator(".wsp-band").count() >= 1
     assert page.locator(".hub-step").count() == 0

@@ -47,7 +47,7 @@
 .wsp-done { margin: 10px 0 16px; color: var(--arp-ink2); }
 .wsp-done strong { color: var(--arp-ink); font-weight: 500; }
 .wsp-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.wsp-step { display: grid; align-content: start; gap: 8px; height: 100%; padding: 14px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); box-shadow: var(--arp-shadow); color: var(--arp-ink); text-decoration: none; }
+.wsp-step { display: grid; align-content: start; gap: 8px; height: 100%; padding: 14px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ghost); box-shadow: var(--arp-shadow); color: var(--arp-ink); text-decoration: none; }
 a.wsp-step:hover { background: var(--arp-hover); }
 .wsp-step-wait { border-color: var(--arp-amber); }
 .wsp-planned { color: var(--arp-ink3); box-shadow: none; }
@@ -61,7 +61,7 @@ a.wsp-step:hover { background: var(--arp-hover); }
 
 /* Right column */
 .wsp-side { display: grid; gap: 20px; min-width: 0; }
-.wsp-needs { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 12px; background: var(--arp-card); }
+.wsp-needs { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 12px; background: var(--arp-ground); }
 .wsp-needs .wsp-kinds { margin-block: 0; }
 .wsp-needs .wsp-count { margin: 0; }
 .wsp-needs .decision { background: var(--arp-sel); box-shadow: none; }
@@ -85,7 +85,7 @@ a.wsp-step:hover { background: var(--arp-hover); }
 @media (max-width: 640px) {
   .wsp { --inset: 0px; }
   .wsp .wk-head { padding-inline: 0; }
-  .wsp .wk-head-crumb { padding-inline: var(--pad-x); }
+  .wsp .wk-head-crumb { display: none; } /* the phone bar names the page */
   .wsp .wk-head-main { flex-direction: column; align-items: flex-start; gap: 16px; }
   .wsp .wk-head > :not(.wk-head-crumb) { margin-inline: var(--pad-x); }
   .wsp > :not(.wk-head, .wsp-ask-wrap) { margin-inline: 0; }
