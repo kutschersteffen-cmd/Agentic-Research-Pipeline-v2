@@ -232,7 +232,7 @@ def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
     return [
         EvidenceRef(
             **trace.passage(c, scores.get(c.chunk_id, {})), chunk_id=c.chunk_id, rank=i,
-            page=_page_for_offset(state["documents_by_id"][c.doc_id].page_breaks, c.char_start),
+            page=c.page or _page_for_offset(state["documents_by_id"][c.doc_id].page_breaks, c.char_start),
             ranks=ranks.get(c.chunk_id, {}),
         )
         for i, c in enumerate(state["evidence"], start=1)

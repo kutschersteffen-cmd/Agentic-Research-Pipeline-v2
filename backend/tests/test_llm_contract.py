@@ -1,3 +1,4 @@
+import pytest
 from pydantic import BaseModel
 
 from arp.config import Settings
@@ -10,6 +11,8 @@ from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 
 class _Out(BaseModel):

@@ -1,3 +1,5 @@
+import pytest
+
 from arp.config import Settings
 from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.verifier_agent import VerifierOutput
@@ -17,6 +19,8 @@ from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, CatalogueDataPoint
 from arp.schemas.thematic import ActivityDefinition, ExposureEstimate
 from tests.taxonomy_schema_helpers import released_schema
+
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
 MOTOR_VEHICLES = "Manufacture of motor vehicles, trailers and semi-trailers"
 RETAIL = "Retail trade, except of motor vehicles and motorcycles; repair of personal and household goods"

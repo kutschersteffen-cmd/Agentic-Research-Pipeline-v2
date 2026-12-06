@@ -13,6 +13,8 @@ from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 from tests.test_compute_client import Recorder, _settings
 
+pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+
 RERANK = ("POST", "/rerank")
 EMBED = ("POST", "/embed")
 

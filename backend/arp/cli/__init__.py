@@ -13,6 +13,7 @@ from arp.cli.db import db_app
 from arp.cli.discovery import discover_app
 from arp.cli.documents import documents_app
 from arp.cli.engagement import engagement_app
+from arp.cli.evidence import evidence_app
 from arp.cli.extraction import extract_app
 from arp.cli.golden_set import golden_set_app
 from arp.cli.holdings import holdings_app
@@ -133,6 +134,7 @@ app.add_typer(engagement_app, name="engagement")
 app.add_typer(stewardship_app, name="stewardship")
 app.add_typer(portfolio_app, name="portfolio")
 app.add_typer(documents_app, name="documents")
+app.add_typer(evidence_app, name="evidence")
 app.add_typer(compute_app, name="compute")
 app.add_typer(identity_app, name="identity")
 app.add_typer(golden_set_app, name="golden-set")
