@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useRuns } from "../lib/hubData";
-import { label as runLabel } from "../lib/argusStart";
+import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { WORKSPACES } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
 import { useMe, useReviewer } from "../lib/reviewer";
@@ -102,7 +102,7 @@ export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYo
   const running = (runs ?? []).filter((r) => r.status === "running").sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const newest = running[0];
   const done = newest && newest.company_count > 0 ? Math.floor((100 * (newest.completed_count + newest.failed_count)) / newest.company_count) : null;
-  const linkCount = (href: string) => (href === "#/argus/monitor" ? argusRunning : href === "#/argus/review" ? openIn(["extraction", "transition_plan"]) : null);
+  const linkCount = (href: string) => (href === "#/argus/monitor" ? argusRunning : href === "#/argus/review" ? openIn(ARGUS_RUN_TYPES) : null);
 
   // The phone's drawer. Closing it, however it closes, puts focus back on its button.
   const [open, setOpen] = useState(false);

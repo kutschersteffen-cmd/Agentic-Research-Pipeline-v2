@@ -14,6 +14,7 @@ import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { AppSidebar } from "./components/AppSidebar";
+import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
 import { api } from "./api/client";
@@ -88,9 +89,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
-
-/** The second segments of `#/argus/<segment>` that are screens, not flow ids. */
-const ARGUS_SCREENS = ["new", "desk", "ledger", "settings", "monitor", "inspector", "review"];
 
 const hubOf = (id: TabId) => HUBS.find((h) => h.tabs.some(([t]) => t === id));
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
@@ -306,7 +304,7 @@ function App() {
         {/* Monitor, Inspector and Review keep their sidebar links until their own screens land: they open the screens that do the job now. */}
         {active === "argus" && (route.params[0] === "monitor" || route.params[0] === "inspector") && <RunHistory onOpenReview={openReview} focusRunId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "review" && <ReviewQueue key={route.params[1] ?? "review"} pendingReview={route.params[1] ? { kind: "extraction", runId: route.params[1] } : null} waiting={waiting} />}
-        {active === "argus" && !ARGUS_SCREENS.includes(route.params[0]) && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
