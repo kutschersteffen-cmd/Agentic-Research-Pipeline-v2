@@ -293,3 +293,15 @@ def test_a_reparsed_document_is_searched_in_the_version_in_hand_only(settings):
 def test_the_section_map_never_returns_more_than_k_passages(settings):
     indexed(settings, source("d1", wide_section("Business", "a", 6) + wide_section("Other", "b", 6)))
     assert len(search(settings, query="gas stations", profile="fulltext", k=1).passages) == 1
+
+
+def test_spread_keeps_a_ranked_section_chunk_next_to_a_better_one_across_the_section_boundary(settings):
+    # RWE's capex table: its section is ranked, but a better chunk sits right before it in the section next door
+    text = sectioned("Other", [own_chunk("Gas stations gas stations gas stations.")]) + sectioned(
+        "Segment information", [own_chunk("Gas stations.")])
+    indexed(settings, source("d1", text))
+    with transaction(settings.postgres_dsn) as session:
+        session.add(SectionHitModel(field_id="F", doc_type=DocType.ANNUAL_REPORT_10K.value, role="segment information",
+                                    doc_id="d1", section_id="x"))
+    pkg = search(settings, query="gas stations", profile="fulltext", field_id="F", k=8, context_chars=6000, spread=True)
+    assert [p.role for p in pkg.passages] == ["segment information", "other"]
