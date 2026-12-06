@@ -229,3 +229,21 @@ class QueryThemeGraphResponse(BaseModel):
     edges: list[GraphEdge]
     entries: list[GraphEntry]
     provenance: ProvenanceEnvelope
+
+
+class TraceNode(ThemeGraphNode):
+    """A node of a trace: `step` is negative upstream of the focus, positive downstream, 0 the focus."""
+
+    step: int
+
+
+class TraceResponse(BaseModel):
+    """`more` maps `str(step)` to how many nodes of that step the 50-per-step cap left out."""
+
+    taxonomy_id: str
+    version: int
+    taxonomy_status: str
+    focus: str
+    nodes: list[TraceNode]
+    edges: list[GraphEdge]
+    more: dict[str, int]

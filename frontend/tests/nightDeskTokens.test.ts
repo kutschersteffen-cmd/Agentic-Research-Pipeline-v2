@@ -148,8 +148,10 @@ test("ac13_amber_usage_unchanged", (t) => {
   // Expressive UI Orb, slice 2: the rail's wait segment, the waiting glow of a start card and its figure area, the
   // drawing's status part, and the hero's "n items need you" link, which the spec sets in the signal colour.
   // Slice 3: the waiting glow of a workspace's figure area and of a process panel.
+  // Theme graph view (spec theme-graph-view, owner-approved mockup 2026-12-06): a proposed node, edge or status waits for
+  // an approver, so it is amber: the dashed edge, the dashed card border, the status chip and the empty dot.
   // Final layouts (owner, 2026-11-30): warnings are amber; --warn is the one alias, the warning rules read --warn.
-  const allowed = /--warn: var\(--hi\);|\.hub-ws-fig\[data-tone="wait"\] \{|\.hub-process\[data-state="wait"\] \{|\.hub-rail \[data-seg="wait"\] \{|@keyframes rail-breathe \{|\.hub-card-await \.hub-card-fig \{|\.ws-drawing \.ws-lit-wait \{|\.hub-hero-lead a \{|\.source-excerpt-page mark|\.hub-status-wait|\.hub-mark-wait|\.ws-accent-wait|\.hub-card-await \{|td\[data-status="needs-you"\]::before|tr\.argus-row-await \{|<rect x="26" y="2" width="10" height="10" fill="var\(--hi\)" \/>/;
+  const allowed = /--warn: var\(--hi\);|\.hub-ws-fig\[data-tone="wait"\] \{|\.hub-process\[data-state="wait"\] \{|\.hub-rail \[data-seg="wait"\] \{|@keyframes rail-breathe \{|\.hub-card-await \.hub-card-fig \{|\.ws-drawing \.ws-lit-wait \{|\.hub-hero-lead a \{|\.source-excerpt-page mark|\.hub-status-wait|\.hub-mark-wait|\.ws-accent-wait|\.hub-card-await \{|td\[data-status="needs-you"\]::before|tr\.argus-row-await \{|\.tg-edge\[data-proposed\] \{|\.tg-card\[data-proposed\] \{|\.tg-status\[data-status="proposed"\] \{|\.tg-dot\[data-proposed\] \{|\.tg-link-status\[data-status="proposed"\] \{|<rect x="26" y="2" width="10" height="10" fill="var\(--hi\)" \/>/;
   const cmd = (ref: string) => `git grep -h -E "var\\(--(hi|hi-ink|await|await-edge)\\)" ${ref} -- src`;
   const main = onMain(t, cmd("origin/main"));
   const head = onMain(t, cmd("HEAD"));
