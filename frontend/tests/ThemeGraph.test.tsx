@@ -1,4 +1,4 @@
-// Theme graph view slice 1 (spec theme-graph-view): AC-16 to AC-19, AC-22 to AC-24, AC-26, AC-27 against a stubbed API.
+// Theme graph view (spec theme-graph-view): AC-16 to AC-19, AC-22 to AC-24, AC-26, AC-27, AC-38 to AC-41 against a stubbed API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -36,6 +36,16 @@ const traceFor = (focus: string, includeProposed: boolean) => {
   return { taxonomy_id: "tax_e", version: 1, taxonomy_status: "draft", focus, nodes, edges: EDGES.filter((e) => ids.has(e.from_node_id) && ids.has(e.to_node_id) && (includeProposed || e.status === "approved")), more: {} };
 };
 
+const WORDS = ["PEM stack manufacturing", "PEM electrolyser stack", "PEM stack", "Bipolar plate", "Catalyst-coated membrane", "CCM"];
+const PREVIEW = {
+  taxonomy_id: "tax_e", version: 1,
+  activities: [{
+    node_id: "mfg", name: "PEM stack manufacturing", field_count: 16, words: WORDS,
+    fields: Array.from({ length: 16 }, (_, i) => ({ field_id: `f${i}`, name: `PEM stack manufacturing: field ${i}`, data_type: "percentage" })),
+  }],
+  left_out: [{ node_id: "scs", name: "Stack component supply" }],
+};
+
 let graphResponse: () => Response;
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -44,6 +54,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
     const url = new URL(urlOf(input), "http://localhost");
     if (url.pathname.endsWith("/trace")) return json(traceFor(url.searchParams.get("node")!, url.searchParams.get("include_proposed") === "true"));
+    if (url.pathname.endsWith("/schema-preview")) return json(PREVIEW);
     if (url.pathname.endsWith("/graph") || url.pathname === "/api/theme-graph/tax_e/1") return graphResponse();
     return json({ detail: "not found" }, 404);
   }));
@@ -158,5 +169,34 @@ describe("theme graph page", () => {
     renderPage();
     expect(await screen.findByText("No graph yet for this taxonomy version")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start the graph" })).toBeNull();
+  });
+});
+
+describe("schema preview tab", () => {
+  const open = async () => {
+    renderPage("stack");
+    fireEvent.click(await screen.findByRole("tab", { name: "Schema preview" }));
+  };
+
+  it("AC-38, AC-39: a row per approved activity with 16 fields and 6 words, and a banner for the left-out one", async () => {
+    await open();
+    const row = (await screen.findByRole("button", { name: "PEM stack manufacturing" })).closest("tr")!;
+    expect([...row.children].map((c) => c.textContent)).toEqual(["PEM stack manufacturing", "16", "+6"]);
+    expect(screen.getByRole("status").textContent).toContain("Stack component supply");
+  });
+
+  it("AC-40: the side list shows the 16 fields and the words of the picked activity", async () => {
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "PEM stack manufacturing" }));
+    const fields = within(screen.getByRole("complementary", { name: "Activity fields" })).getByRole("list", { name: "Fields" });
+    expect(within(fields).getAllByRole("listitem")).toHaveLength(16);
+    expect(screen.getByLabelText("Words").textContent).toBe(WORDS.join(", "));
+  });
+
+  it("AC-41: the Workbench button is disabled and says why", async () => {
+    await open();
+    const button = (await screen.findByRole("button", { name: "Create in Schema Workbench" })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText("Available when the Schema Workbench is released")).toBeTruthy();
   });
 });

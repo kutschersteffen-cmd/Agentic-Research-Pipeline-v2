@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { RdLabHead } from "../components/RdLabHead";
+import { ThemeGraphSchema } from "../components/ThemeGraphSchema";
 import { ThemeGraphPanel } from "../components/ThemeGraphPanel";
 import { TraceColumns, TraceList } from "../components/ThemeGraphCanvas";
 import { useNarrow } from "../lib/useNarrow";
@@ -33,6 +34,7 @@ export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
   });
   const versions = useQuery({ queryKey: ["taxonomy-versions", taxonomyId], queryFn: () => api.listTaxonomyVersions(taxonomyId) });
   const taxonomy = versions.data?.versions.find((v) => v.version === version);
+  const [tab, setTab] = useState<"graph" | "schema">("graph");
   const noGraph = graph.isError && errorDetail(graph.error) === "no graph";
 
   return (
@@ -42,8 +44,9 @@ export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
       {graph.isPending && <p className="muted" role="status">Loading the graph…</p>}
       {graph.isError && !noGraph && <p className="error-text" role="alert">The graph could not be loaded: {errorDetail(graph.error)}</p>}
       {noGraph && <NoGraph taxonomyId={taxonomyId} version={version} draft={taxonomy?.status === "draft"} />}
-      {graph.data && <TabRow queue={queueSize(graph.data)} />}
-      {graph.data && <GraphBody nodes={graph.data.nodes} edges={graph.data.edges} taxonomyId={taxonomyId} version={version} nodeId={nodeId} />}
+      {graph.data && <TabRow tab={tab} onTab={setTab} queue={queueSize(graph.data)} />}
+      {graph.data && tab === "graph" && <GraphBody nodes={graph.data.nodes} edges={graph.data.edges} taxonomyId={taxonomyId} version={version} nodeId={nodeId} />}
+      {graph.data && tab === "schema" && <ThemeGraphSchema taxonomyId={taxonomyId} version={version} />}
     </div>
   );
 }
@@ -53,10 +56,11 @@ function queueSize(g: { nodes: GraphNode[]; edges: GraphEdge[]; entries?: { stat
   return [...g.nodes, ...g.edges, ...(g.entries ?? [])].filter((x) => x.status === "proposed").length;
 }
 
-function TabRow({ queue }: { queue: number }) {
+function TabRow({ tab, onTab, queue }: { tab: "graph" | "schema"; onTab: (t: "graph" | "schema") => void; queue: number }) {
   return (
     <div role="tablist" className="tg-tabs">
-      <a role="tab" aria-selected="true" href={window.location.hash}>Graph</a>
+      <button type="button" role="tab" aria-selected={tab === "graph"} onClick={() => onTab("graph")}>Graph</button>
+      <button type="button" role="tab" aria-selected={tab === "schema"} onClick={() => onTab("schema")}>Schema preview</button>
       <span>Review queue · {queue}</span>
     </div>
   );

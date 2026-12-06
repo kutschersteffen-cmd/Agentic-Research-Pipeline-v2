@@ -150,15 +150,15 @@ def test_the_drop_list_removes_only_its_triples():  # AC-115 on a small dataset
 
 
 @pytest.mark.skipif(not os.environ.get("ARP_STRATA_DATASET"), reason="ARP_STRATA_DATASET is not set")
-def test_the_real_extract_holds_the_29_supply_edges_without_the_dropped_ones(tmp_path):  # AC-114, AC-115
+def test_the_real_extract_holds_the_19_supply_edges_without_the_dropped_ones(tmp_path):  # AC-114, AC-115
     out = tmp_path / "x.json"
     script = Path(__file__).parent.parent / "scripts" / "strata_extract.py"
     subprocess.run([sys.executable, str(script), os.environ["ARP_STRATA_DATASET"], "--out", str(out)], check=True)
     edges = json.loads(out.read_text())["l2_supply_chain"]["edges"]
     kinds = sorted(e["relation"] for e in edges)
-    assert (len(edges), kinds.count("CUSTOMER_LINK"), kinds.count("SUPPLIER_FOUNDRY"), kinds.count("PPA_CUSTOMER")) == (29, 19, 7, 3)
+    assert (len(edges), kinds.count("CUSTOMER_LINK"), kinds.count("SUPPLIER_FOUNDRY"), kinds.count("PPA_CUSTOMER")) == (19, 10, 6, 3)
     drop = {(r["source_ticker"], r["target_ticker"], r["relation"]) for r in json.loads((script.parent / "strata_edge_drop.json").read_text())}
-    assert len(drop) == 12 and not drop & {(e["source_ticker"], e["target_ticker"], e["relation"]) for e in edges}
+    assert len(drop) == 22 and not drop & {(e["source_ticker"], e["target_ticker"], e["relation"]) for e in edges}
     dataset = json.loads(Path(os.environ["ARP_STRATA_DATASET"]).read_text())
     assert edges == supply_edges(dataset, frozenset(drop))
     wanted = {(e["source_ticker"], e["target_ticker"], e["relation"]) for e in supply_edges(dataset)} - drop
