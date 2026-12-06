@@ -331,7 +331,7 @@ While a run waits, its progress shows "Waiting on batch · N requests · submitt
 | `langchain-core` | `>=0.3` | Core LangChain abstractions the app's `LLMClient` interface is built on. |
 | `langgraph` | `>=0.2` | State-graph orchestration for every multi-step agent pipeline. |
 | `llama-index-core` | `>=0.12` | Document chunking (`SentenceSplitter`). |
-| `llama-index-retrievers-bm25` | `>=0.5` | BM25-ranked evidence retrieval. |
+| `bm25s`, `pystemmer` | `>=0.3`, `>=3.0` | BM25-ranked evidence retrieval (`arp/retrieval/index_cache.py`). |
 | `pydantic` | `>=2.7` | Every schema in the system — LLM structured-output shapes, API request/response models, file-backed record shapes. |
 | `pydantic-settings` | `>=2.3` | `ARP_`-prefixed environment/`.env`-driven configuration. |
 | `fastapi` | `>=0.111` | The HTTP API. |

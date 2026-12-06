@@ -41,6 +41,8 @@ class RelationKind(StrEnum):
     CITES = "CITES"
     EXPOSED_TO_THEME = "EXPOSED_TO_THEME"
     SUPPLIES_TO = "SUPPLIES_TO"
+    PPA_SUPPLIES_TO = "PPA_SUPPLIES_TO"
+    PARENT_OF = "PARENT_OF"
     FLOWS_TO = "FLOWS_TO"
     IN_SECTOR = "IN_SECTOR"
     SUBJECT_TO_BARRIER = "SUBJECT_TO_BARRIER"
@@ -129,6 +131,9 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
      "derived: theme run include verdicts + theme_graph_edges", False),
     (R.SUPPLIES_TO, E.COMPANY, E.COMPANY, ["revenue_share", "effective_date", "published_at"],
      "company_relations", True),
+    (R.PPA_SUPPLIES_TO, E.COMPANY, E.COMPANY, ["share_pct", "effective_date", "published_at"],
+     "company_relations", True),
+    (R.PARENT_OF, E.COMPANY, E.COMPANY, ["share_pct", "effective_date", "published_at"], "company_relations", True),
     (R.FLOWS_TO, E.VALUE_CHAIN_SECTOR, E.VALUE_CHAIN_SECTOR, ["upstream", "downstream"], "EXIOBASE value_chain", True),
     (R.IN_SECTOR, E.COMPANY, E.SECTOR, ["scheme"], "companies + IssuerSectorStore + crosswalk", False),
     (R.SUBJECT_TO_BARRIER, E.COMPANY, E.TRANSITION_BARRIER, ["sector", "jurisdiction"], "barrier_facts", False),

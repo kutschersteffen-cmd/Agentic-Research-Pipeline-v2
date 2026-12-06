@@ -4,7 +4,7 @@ Spec: docs/superpowers/specs/2026-12-06-argus-run-backend.md. Idempotent (also a
 exists is left alone. Imports nothing from `arp`, so later model changes cannot change this revision.
 
 Revision ID: 0016_run_trace
-Revises: 0014_classification_backbone
+Revises: 0015_bom_store
 Create Date: 2026-12-06
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision: str = "0016_run_trace"
-down_revision: str | Sequence[str] | None = "0014_classification_backbone"
+down_revision: str | Sequence[str] | None = "0015_bom_store"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
