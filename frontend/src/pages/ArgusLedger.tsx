@@ -223,18 +223,20 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
           <LedgerKpis ledger={ledger} />
           <div className="argus-ledger-tabs" role="tablist" aria-label="Ledger sections">
             {(["values", "runs"] as const).map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === "values" ? "Values" : "Runs"}</button>
+              <button key={t} type="button" role="tab" id={`ledger-tab-${t}`} aria-controls="ledger-tabpanel" aria-selected={tab === t} onClick={() => setTab(t)}>{t === "values" ? "Values" : "Runs"}</button>
             ))}
           </div>
+          <div role="tabpanel" id="ledger-tabpanel" aria-labelledby={`ledger-tab-${tab}`}>
           {tab === "runs" ? <LedgerRuns ledger={ledger} /> : (
             <div className="argus-ledger-grid">
-              <LedgerTable ledger={ledger} picked={picked} onPick={setPicked} />
+              <LedgerTable ledger={ledger} picked={chartField} onPick={setPicked} />
               <div className="argus-ledger-side">
                 <LedgerChart ledger={ledger} field={chartField} />
                 <PinnedAsk about={ledger.name} canAsk={canEdit} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} context={{ workspace: "argus", company_id: companyId }} />
               </div>
             </div>
           )}
+          </div>
         </>
       )}
     </div>
