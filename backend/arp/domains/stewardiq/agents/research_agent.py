@@ -117,9 +117,12 @@ def _prompt_chunk(passage: Passage, doc: SourceDocument) -> DocumentChunk:
 
 def _with_chunk_ids(citations: list[Citation], settings: Settings) -> list[Citation]:
     """Each grounded citation gets the stored chunk its match starts in."""
-    grounded = [c for c in citations if c.grounded and c.char_start is not None]
-    ids = iter(chunk_ids_at(settings, [(c.doc_id, c.parser_version, c.char_start) for c in grounded]))
-    return [c.model_copy(update={"chunk_id": next(ids)}) if c in grounded else c for c in citations]
+    grounded = [i for i, c in enumerate(citations) if c.grounded and c.char_start is not None]
+    ids = chunk_ids_at(settings, [(citations[i].doc_id, citations[i].parser_version, citations[i].char_start) for i in grounded])
+    out = list(citations)
+    for i, chunk_id in zip(grounded, ids, strict=True):
+        out[i] = out[i].model_copy(update={"chunk_id": chunk_id})
+    return out
 
 
 async def research_company_issue(
@@ -153,6 +156,7 @@ async def research_company_issue(
     dossier, needs_review = build_dossier(
         company.company_id, issue.issue_id, draft, documents_by_id, fuzzy_threshold, confidence_review_threshold
     )
-    dossier = dossier.model_copy(update={"citations": await asyncio.to_thread(_with_chunk_ids, dossier.citations, settings)})
-    dossier = dossier.model_copy(update={"engagement_history_summary": _format_engagement_history(record, issue)})
+    citations = await asyncio.to_thread(_with_chunk_ids, dossier.citations, settings)
+    dossier = dossier.model_copy(update={
+        "citations": citations, "engagement_history_summary": _format_engagement_history(record, issue)})
     return dossier, needs_review, usage

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select, update
 
-from arp.config import get_settings
+from arp.config import Settings, get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.company_view import risk_factors
@@ -25,7 +25,7 @@ from arp.ingestion.xbrl_models import _full_year
 from arp.platform.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
 from arp.retrieval.content_store_factory import content_store_for
-from arp.retrieval.evidence import EvidenceRequest, Passage, find_evidence
+from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evidence
 from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
@@ -287,13 +287,20 @@ def _search(docs: dict[str, SourceDocument], questions: list[str], thorough: boo
     """One `find_evidence` call per question: the passages of each, how many chunks matched in all, whether any was reranked."""
     settings = get_settings()
     versions = {d.doc_id: d.parser_version or "none" for d in docs.values()}  # how index_documents keys a document without one
-    # a thorough turn reranks when the setting is on; a quick one never does, whatever the profile
-    profile = "rerank" if thorough and settings.rerank_enabled else "lean" if settings.evidence_profile == "rerank" else None
     packages = [find_evidence(EvidenceRequest(
-        doc_ids=list(docs), parser_versions=versions, query=q, profile=profile,
+        doc_ids=list(docs), parser_versions=versions, query=q, profile=_profile(thorough, settings),
         k=THOROUGH_PASSAGES if thorough else QUICK_PASSAGES), settings) for q in questions]
     return ([p.passages for p in packages], sum(p.candidates for p in packages),
             any("rerank" in p.stages for p in packages))
+
+
+def _profile(thorough: bool, settings: Settings) -> Profile | None:
+    """A thorough turn reranks when `rerank_enabled` is on; a quick one never reranks, whatever the profile."""
+    if thorough and settings.rerank_enabled:
+        return "rerank"
+    if settings.evidence_profile == "rerank":
+        return "lean"
+    return None  # the configured profile
 
 
 def _prompt(question: str, history: list[tuple[str, dict]], sources: list[dict]) -> str:
