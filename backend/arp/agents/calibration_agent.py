@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from arp.config import Settings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
-from arp.platform.interval_scheduler import IntervalScheduler
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.research.pipeline import load_theme_run_matches
 from arp.schemas.calibration import CalibrationScheduleConfig, DriftFlag
 from arp.schemas.common import CompanyRef, JobStatus, SourceDocument
@@ -129,13 +129,13 @@ async def run_calibration_pass(
 
 class CalibrationAgentScheduler(IntervalScheduler):
     """Scheduled calibration pass; config in
-    `<calibration_agent_state_dir>/schedule.json`."""
+    the `schedules` store."""
 
     config_cls = CalibrationScheduleConfig
     job_id = "calibration-agent-schedule"
 
-    def __init__(self, settings: Settings, run_store: RunStore, registry: DocumentSourceRegistry) -> None:
-        super().__init__(settings.calibration_agent_state_dir)
+    def __init__(self, settings: Settings, run_store: RunStore, registry: DocumentSourceRegistry, *, config_store: ConfigStore) -> None:
+        super().__init__(settings.calibration_agent_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.run_store = run_store
         self.registry = registry

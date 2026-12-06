@@ -350,6 +350,7 @@ class Settings(BaseSettings):
     )
     review_analytics_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".review_analytics_state")
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
+    schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
     sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of an exploration's tool token, longer than its 60 s run; at most 120 s.")

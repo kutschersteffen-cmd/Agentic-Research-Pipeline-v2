@@ -7,6 +7,8 @@ import typer
 
 from arp.cli._shared import _and_drain, _run_store
 from arp.config import get_settings
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import require_dsn
 from arp.discovery.pipeline import run_discovery
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.schemas.common import DocType
@@ -47,11 +49,10 @@ def discover_schedule(
     interval_hours: float = typer.Option(24.0),
     enable: bool = typer.Option(True, help="Pass --no-enable to disable."),
 ) -> None:
-    """Configures the automatic recurring discovery run. Takes effect the
-    next time the API server process starts (it owns the scheduler); this
-    command just persists the config file the scheduler reads."""
+    """Configures the automatic recurring discovery run. Saves the schedule in the database;
+    a running worker applies it within `ARP_SCHEDULE_POLL_SECONDS`."""
     settings = get_settings()
-    scheduler = DiscoveryScheduler(settings, _run_store())
+    scheduler = DiscoveryScheduler(settings, _run_store(), config_store=JsonDocumentRepo(require_dsn(settings), "schedules"))
     config = DiscoveryScheduleConfig(enabled=enable, interval_hours=interval_hours, universe_path=str(universe))
     scheduler.save_config(config)
     typer.echo(f"Schedule saved: enabled={enable}, every {interval_hours}h, universe={universe}")
