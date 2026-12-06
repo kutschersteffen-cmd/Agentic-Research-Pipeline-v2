@@ -16,17 +16,15 @@ def learn_sections(session: Session, observation_id: int, field_id: str) -> None
     s, c = DocumentSectionModel, DocumentChunkModel
     cited = session.scalars(select(ValueCitation).where(
         ValueCitation.observation_id == observation_id, ValueCitation.char_start.is_not(None)))
+    seen = set(session.scalars(select(SectionHitModel.section_id).where(SectionHitModel.observation_id == observation_id)))
     for cite in cited:
         # a re-indexed document has sections of two parser versions: the newest one counts
         found = session.execute(
             select(s.section_id, s.role, c.doc_type).join(c, c.section_id == s.section_id)
             .where(c.doc_id == cite.doc_id, s.char_start <= cite.char_start, cite.char_start < s.char_end)
             .order_by(s.parser_version.desc()).limit(1)).first()
-        if found is None:
+        if found is None or found.section_id in seen:
             continue
-        section_id, role, doc_type = found
-        already = session.scalar(select(SectionHitModel.hit_id).where(
-            SectionHitModel.observation_id == observation_id, SectionHitModel.section_id == section_id).limit(1))
-        if already is None:
-            session.add(SectionHitModel(field_id=field_id, doc_type=doc_type, role=role, doc_id=cite.doc_id,
-                                        section_id=section_id, observation_id=observation_id))
+        seen.add(found.section_id)
+        session.add(SectionHitModel(field_id=field_id, doc_type=found.doc_type, role=found.role, doc_id=cite.doc_id,
+                                    section_id=found.section_id, observation_id=observation_id))
