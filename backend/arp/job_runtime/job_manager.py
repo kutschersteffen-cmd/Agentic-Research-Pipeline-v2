@@ -44,9 +44,12 @@ class JobManager:
         model: str | None = None,
         verifier_model: str | None = None,
         companies: list[CompanyRef] | None = None,
+        models: dict[str, str] | None = None,
     ) -> RunManifest:
         if (key := LAUNCH_KEY.get()) is not None:
             params = {**params, "launch_key": key}
+        if models:
+            params = {**params, "models": models}
         if (slot := BATCH_SLOT.get()) is not None:
             params = {**params, "batch_id": slot.batch_id, "batch_index": slot.index, "batch_size": slot.size}
         manifest = RunManifest(

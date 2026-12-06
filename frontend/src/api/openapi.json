@@ -15953,6 +15953,52 @@
     "title": "MetricRelation",
     "type": "object"
    },
+   "ModelRole": {
+    "properties": {
+     "default": {
+      "title": "Default",
+      "type": "string"
+     },
+     "independent_of": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Independent Of",
+      "type": "array"
+     },
+     "inputs": {
+      "title": "Inputs",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "setting": {
+      "title": "Setting",
+      "type": "string"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "stage",
+     "setting",
+     "default",
+     "inputs",
+     "independent_of",
+     "note"
+    ],
+    "title": "ModelRole",
+    "type": "object"
+   },
    "MomentumSignals": {
     "properties": {
      "capex": {
@@ -28022,6 +28068,18 @@
    "StepSettings": {
     "description": "Per-run overrides; a field left out keeps the app's setting.",
     "properties": {
+     "adjudicator_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adjudicator Model"
+     },
      "confidence_review_threshold": {
       "anyOf": [
        {
@@ -28034,6 +28092,18 @@
        }
       ],
       "title": "Confidence Review Threshold"
+     },
+     "evidence_gate_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Gate Model"
      },
      "evidence_max_chunks": {
       "anyOf": [
@@ -28164,6 +28234,18 @@
       ],
       "title": "Rerank Enabled"
      },
+     "tree_summary_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tree Summary Model"
+     },
      "vision_fallback_enabled": {
       "anyOf": [
        {
@@ -28174,6 +28256,18 @@
        }
       ],
       "title": "Vision Fallback Enabled"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      },
      "xbrl_facts_enabled": {
       "anyOf": [
@@ -36206,6 +36300,32 @@
      }
     },
     "summary": "Get Ledger",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/model-roles": {
+   "get": {
+    "description": "The model roles of an extraction run and the model each would use now.",
+    "operationId": "list_model_roles_api_argus_model_roles_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ModelRole"
+         },
+         "title": "Response List Model Roles Api Argus Model Roles Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Model Roles",
     "tags": [
      "argus"
     ]
