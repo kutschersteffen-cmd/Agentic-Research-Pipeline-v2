@@ -64,11 +64,12 @@ def dry_run(text: str, check: StepCheck | None = None, kept: int = 0) -> list[di
     """What the plan will do, without starting anything: one entry per step. Raises ValueError, one line per error.
     `check` sees every entry after the first `kept`, the done steps of a re-planned plan."""
     steps, errors = _parse(text)
-    if not errors:
-        errors = _check_steps(steps)
+    errors = errors or _check_steps(steps)
+    if errors:
+        raise ValueError("\n".join(errors))
     seqs = {s.id: seq for seq, s in enumerate(steps, 1)}
-    entries = [] if errors else [_entry(seq, s, seqs) for seq, s in enumerate(steps, 1)]
-    errors = errors or (check(entries[kept:]) if check else [])
+    entries = [_entry(seq, s, seqs) for seq, s in enumerate(steps, 1)]
+    errors = check(entries[kept:]) if check else []
     if errors:
         raise ValueError("\n".join(errors))
     return entries
@@ -115,19 +116,25 @@ def _check_steps(steps: list[PlanStep]) -> list[str]:
 
 
 def _check_args(step: PlanStep, model: type[BaseModel], earlier: set[str]) -> list[str]:
-    errors: list[str] = []
-    for field, value in step.args.items():
-        found: list[tuple[str, Any]] = []
-        _walk(value, True, found)
-        for kind, obj in found:
-            errors += _check_special(step.id, field, kind, obj, earlier)
+    errors = [e for field, value in step.args.items() for e in _check_value(step.id, field, value, earlier)]
     if errors:
         return errors
     try:
-        model.model_validate({k: _stand_in(v, True) for k, v in step.args.items()})
+        model.model_validate({k: _map(v, _stand_in) for k, v in step.args.items()})
     except ValidationError as exc:
         return [f"step {step.id}: {_where(e)}{e['msg']}" for e in exc.errors()]
     return []
+
+
+def _check_value(step_id: str, field: str, value: Any, earlier: set[str]) -> list[str]:
+    errors: list[str] = []
+
+    def check(kind: str, obj: dict, whole: bool) -> dict:
+        errors.extend(_check_special(step_id, field, kind, obj, whole, earlier))
+        return obj
+
+    _map(value, check)
+    return errors
 
 
 def _special(value: Any) -> str | None:
@@ -141,36 +148,26 @@ def _special(value: Any) -> str | None:
     return None
 
 
-def _walk(value: Any, whole: bool, found: list[tuple[str, Any]]) -> None:
-    """Collects (kind, object) for every special object in `value`, depth-first in argument order; a `companies_of`
-    that is not the whole argument value is reported with kind "nested"."""
+def _map(value: Any, special: Callable[[str, dict, bool], Any], whole: bool = True) -> Any:
+    """`value` with each special object replaced by `special(kind, object, whole)`, lists and dicts rebuilt around
+    them. `whole` is true when the special object is the whole argument value, not part of a list or dict."""
     kind = _special(value)
     if kind:
-        found.append(("nested" if kind == "companies_of" and not whole else kind, value))
-    elif isinstance(value, list):
-        for item in value:
-            _walk(item, False, found)
-    elif isinstance(value, dict):
-        for item in value.values():
-            _walk(item, False, found)
-
-
-def _stand_in(value: Any, whole: bool) -> Any:
-    """`value` with each special object replaced by a value of the type it resolves to, as the dry run checks it."""
-    kind = _special(value)
-    if kind == "ref":
-        return "x"
-    if kind == "companies_of":
-        return ["x"] if whole else "x"
+        return special(kind, value, whole)
     if isinstance(value, list):
-        return [_stand_in(v, False) for v in value]
+        return [_map(v, special, False) for v in value]
     if isinstance(value, dict):
-        return {k: _stand_in(v, False) for k, v in value.items()}
+        return {k: _map(v, special, False) for k, v in value.items()}
     return value
 
 
-def _check_special(step_id: str, field: str, kind: str, obj: dict, earlier: set[str]) -> list[str]:
-    if kind == "nested":
+def _stand_in(kind: str, obj: dict, whole: bool) -> Any:
+    """A value of the type the special object resolves to, as the dry run validates it."""
+    return ["x"] if kind == "companies_of" and whole else "x"
+
+
+def _check_special(step_id: str, field: str, kind: str, obj: dict, whole: bool, earlier: set[str]) -> list[str]:
+    if kind == "companies_of" and not whole:
         return [f"step {step_id}: {field}: companies_of must be the whole value"]
     if kind == "ref":
         ref = obj["ref"]
@@ -190,40 +187,26 @@ def _check_special(step_id: str, field: str, kind: str, obj: dict, earlier: set[
 def _entry(seq: int, step: PlanStep, seqs: dict[str, int]) -> dict:
     depends: list[int] = []
 
-    def shown(value: Any, whole: bool) -> Any:
-        kind = _special(value)
-        if kind:
-            source = seqs[value["ref"].partition(".")[0] if kind == "ref" else value["companies_of"]]
-            depends.append(source)
-            label = f"<from step {source}>"
-            return [label] if kind == "companies_of" else label
-        if isinstance(value, list):
-            return [shown(v, False) for v in value]
-        if isinstance(value, dict):
-            return {k: shown(v, False) for k, v in value.items()}
-        return value
+    def shown(kind: str, obj: dict, whole: bool) -> Any:
+        source = seqs[obj["ref"].partition(".")[0] if kind == "ref" else obj["companies_of"]]
+        depends.append(source)
+        label = f"<from step {source}>"
+        return [label] if kind == "companies_of" else label
 
-    params = {k: shown(v, True) for k, v in step.args.items()}
+    params = {k: _map(v, shown) for k, v in step.args.items()}
     return {"seq": seq, "id": step.id, "kind": step.kind, "params": params, "depends_on": depends[0] if depends else None}
 
 
 def resolve(args: dict[str, Any], results: dict[str, dict]) -> dict[str, Any]:
     """The step's real params: each ref replaced by that field of the earlier step's result, each `companies_of` by
     the matching company ids in result order."""
-    def value(v: Any) -> Any:
-        kind = _special(v)
+    def value(kind: str, obj: dict, whole: bool) -> Any:
         if kind == "ref":
-            name, _, attr = v["ref"].partition(".")
+            name, _, attr = obj["ref"].partition(".")
             return results[name][attr]
-        if kind == "companies_of":
-            return _companies_of(v, results[v["companies_of"]])
-        if isinstance(v, list):
-            return [value(x) for x in v]
-        if isinstance(v, dict):
-            return {k: value(x) for k, x in v.items()}
-        return v
+        return _companies_of(obj, results[obj["companies_of"]])
 
-    return {k: value(v) for k, v in args.items()}
+    return {k: _map(v, value) for k, v in args.items()}
 
 
 def _companies_of(spec: dict, result: dict) -> list[str]:
