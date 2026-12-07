@@ -1,6 +1,6 @@
 """Pure leaf SQLAlchemy Engine cache for Postgres.
 
-Kept separate from `arp.db.postgres_schema` and `arp.db.session` so low-level
+Kept separate from `arp.db.schema_check` and `arp.db.session` so low-level
 repositories (such as `JsonDocumentRepo`) can open sessions without introducing
 import cycles into the schema migration layer.
 """

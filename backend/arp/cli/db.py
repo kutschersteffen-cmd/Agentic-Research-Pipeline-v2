@@ -14,71 +14,62 @@ db_app = typer.Typer(
 )
 
 
+def _upgrade_or_exit(dsn: str) -> None:
+    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) as a plain error line."""
+    from arp.db.migrations import upgrade_head
+
+    try:
+        upgrade_head(dsn)
+    except RuntimeError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+
+
 @db_app.command("init-postgres")
 def db_init_postgres() -> None:
-    """Creates or updates the pgvector extension and every table, idempotently.
+    """Brings the database to the Alembic head (`arp db upgrade`), then links legacy-keyed rows to
+    companies registered since.
 
-    Run it against a fresh database before the first start, and again after
-    upgrading this codebase: it also adds columns and applies recorded schema
-    steps to a database created by an earlier version (see
-    arp/db/postgres_schema.py), and links legacy-keyed rows to companies
-    registered since. It never drops anything. Re-running
-    against an already-current database changes nothing. `arp db
+    Run it against a fresh database before the first start, and again after upgrading this codebase.
+    It never drops anything; against an already-current database it changes nothing. `arp db
     check-postgres` reports what a database has without touching it."""
     settings = get_settings()
-    from arp.db.postgres import ensure_schema, get_engine
-    from arp.db.postgres_schema import rekey_company_ids
-
-    result = ensure_schema(settings.postgres_dsn)
-    with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
-        rekey_company_ids(conn)
     from sqlalchemy import make_url
 
-    typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
-    for label, key in (
-        ("Tables created", "tables_created"),
-        ("Columns added", "columns_added"),
-        ("Steps applied", "steps_applied"),
-    ):
-        if result[key]:
-            typer.echo(f"  {label}: {', '.join(result[key])}")
-    if not any(result[key] for key in ("tables_created", "columns_added", "steps_applied")):
-        typer.echo("  Already current -- nothing to change.")
-    from arp.db.migrations import current_revision, upgrade_head
+    from arp.db.company_rekey import rekey_company_ids
+    from arp.db.migrations import current_revision
+    from arp.db.postgres import get_engine
 
-    upgrade_head(settings.postgres_dsn)  # stewardiq-voice-schema-design D2: Alembic revisions not in the ORM
+    _upgrade_or_exit(settings.postgres_dsn)
+    with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
+        rekey_company_ids(conn)
+    typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
 
 
 @db_app.command("check-postgres")
 def db_check_postgres() -> None:
-    """Reports whether a Postgres database matches what this codebase's
-    models expect -- missing tables/columns, unapplied schema steps, and
-    drift this codebase won't fix on its own (a column the models no longer
-    define, a nullability mismatch). Read-only: safe against production.
-    Exits non-zero when the database is not current, so it can gate a
-    deploy."""
+    """Reports whether a Postgres database matches what this codebase expects: the pgvector extension, the
+    Alembic revision against the head, missing tables and columns, and drift this codebase won't fix on its
+    own (a column the models no longer define, a nullability mismatch). Read-only: safe against production.
+    Exits non-zero when the database is not current, so it can gate a deploy."""
     settings = get_settings()
     from sqlalchemy import make_url
 
-    from arp.db.postgres_schema import schema_report
+    from arp.db.schema_check import schema_report
 
     report = schema_report(settings.postgres_dsn)
     typer.echo(f"Postgres schema at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}:")
     typer.echo(f"  pgvector extension: {'present' if report['vector_extension'] else 'MISSING'}")
-    typer.echo(f"  applied schema steps: {', '.join(report['applied_steps']) or 'none'}")
-    for label, key in (
-        ("missing tables", "missing_tables"),
-        ("missing columns", "missing_columns"),
-        ("pending schema steps", "pending_steps"),
-    ):
-        typer.echo(f"  {label}: {', '.join(report[key]) or 'none'}")
+    typer.echo(f"  alembic revision: {report['revision'] or 'none'} (head {report['head']})")
+    typer.echo(f"  missing tables: {', '.join(report['missing_tables']) or 'none'}")
+    typer.echo(f"  missing columns: {', '.join(report['missing_columns']) or 'none'}")
     for note in report["drift"]:
         typer.echo(f"  drift: {note}")
     for table, count in report["unmatched_company_rows"].items():
         typer.echo(f"  rows without a company: {table}={count} (matched by `arp db init-postgres` once the company exists)")
     if report["current"]:
-        typer.echo("Current -- every table, column and schema step this codebase expects is present.")
+        typer.echo("Current -- the database is at the Alembic head and has every table and column the models define.")
         return
     typer.echo("NOT current -- run `arp db init-postgres` to apply what's missing.", err=True)
     raise typer.Exit(1)
@@ -252,10 +243,10 @@ def companies_show(ref: str) -> None:
 @db_app.command("upgrade")
 def db_upgrade() -> None:
     """Apply all pending Alembic migrations up to `head`."""
-    from arp.db.migrations import current_revision, upgrade_head
+    from arp.db.migrations import current_revision
 
     dsn = require_dsn(get_settings())
-    upgrade_head(dsn)
+    _upgrade_or_exit(dsn)
     typer.echo(f"Alembic upgraded to {current_revision(dsn)}.")
 
 

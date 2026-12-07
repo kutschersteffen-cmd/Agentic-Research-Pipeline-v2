@@ -156,34 +156,6 @@ def test_isin_company_id_and_isin_only_row_share_a_meeting(pg):
         assert s.scalar(select(func.count()).select_from(VoteMeetingModel)) == 1
 
 
-def test_old_format_keys_rewritten_so_resend_finds_them(pg):
-    from arp.db.postgres_schema import _vote_meeting_key_namespaces
-
-    PostgresEngagementStore(pg).get_or_create("acme", "Acme")
-    rows = [
-        # issuer_name equal to the company id: the stored company_id must win (#450 round-2 B2)
-        {"external_id": "d1", "company_id": "acme", "issuer_name": "acme", "meeting_date": "2026-05-01", "item_number": "1", "vote": "for"},
-        {"external_id": "d2", "isin": "US0378331005", "meeting_date": "2026-05-01", "item_number": "1", "vote": "for"},
-        {"external_id": "d3", "cusip": "037833100", "meeting_date": "2026-05-01", "item_number": "1", "vote": "for"},
-    ]
-    intake_votes(rows, pg, "api")
-    old = {"cid:acme": "acme", "isin:US0378331005": "isin_US0378331005", "cusip:037833100": "037833100"}
-    with transaction(pg) as s:  # put the rows back into #440's key format
-        for m in s.scalars(select(VoteMeetingModel)):
-            new_key, _, date = m.external_id.rpartition(":")
-            m.external_id = f"{old[new_key]}:{date}"
-        for i in s.scalars(select(VoteItemModel)):
-            new_key, _, rest = i.external_id.partition(":20")
-            i.external_id = f"{old[new_key]}:20{rest}"
-    with transaction(pg) as s:
-        _vote_meeting_key_namespaces(s.connection())
-        _vote_meeting_key_namespaces(s.connection())  # idempotent
-    report = intake_votes(rows, pg, "api")
-    assert (report.created, report.updated, report.unchanged) == (0, 0, 9)
-    with transaction(pg) as s:
-        assert s.scalar(select(func.count()).select_from(VoteMeetingModel)) == 3
-
-
 def test_keyless_rows_rejected_not_merged(pg):
     # #440 code review B1: rows without the spec's meeting/item key merged into one meeting and item
     a = {"external_id": "a", "vote": "for", "management_recommendation": "for", "issuer_name": "Acme", "meeting_type": "annual"}
@@ -273,53 +245,6 @@ def test_isin_company_id_with_cusip_stays_on_its_isin_listing(pg):  # #552 code 
         assert (m.external_id, m.company_id, m.cusip) == ("isin:US0378331005:2026-05-01", "isin_US0378331005", "037833100")
 
 
-def _set_meeting_key(pg, new):
-    with transaction(pg) as s:
-        m = s.scalars(select(VoteMeetingModel)).one()
-        old, m.external_id = m.external_id, new
-        for i in s.scalars(select(VoteItemModel)):
-            i.external_id = new + i.external_id[len(old):]
-
-
-def _run_steps(pg, *steps):
-    with transaction(pg) as s:
-        for step in steps:
-            step(s.connection())
-
-
-def test_unknown_company_id_with_isin_rekeyed_by_repair_step(pg):
-    # #450 round-3 code review B1: #440 keyed this row `NOPE:<date>`; the first step made it cid:NOPE, intake keys isin:
-    from arp.db.postgres_schema import _vote_meeting_key_namespaces, _vote_meeting_key_repair
-
-    row = {**_row(), "company_id": "NOPE"}
-    intake_votes([row], pg, "api")
-    _set_meeting_key(pg, "NOPE:2026-05-01")
-    _run_steps(pg, _vote_meeting_key_namespaces, _vote_meeting_key_repair, _vote_meeting_key_repair)  # repair is idempotent
-    report = intake_votes([row], pg, "api")
-    assert (report.created, report.updated, report.unchanged, report.rejected) == (0, 0, 3, [])
-    with transaction(pg) as s:
-        assert [m.external_id for m in s.scalars(select(VoteMeetingModel))] == ["isin:US0378331005:2026-05-01"]
-
-
-def test_repair_step_keeps_resolved_cid_and_skips_taken_key(pg, caplog):
-    from arp.db.postgres_schema import _vote_meeting_key_repair
-
-    with transaction(pg) as s:
-        ensure_universe_company(s, "C9", name="Nine")
-    intake_votes([{**_row(), "company_id": "C9"}], pg, "api")
-    _set_meeting_key(pg, "cid:C9:2026-05-01")  # a registry id, keyed cid:C9 as main wrote it before listing keys
-    intake_votes([{**_row(2), "meeting_date": "2026-06-01"}], pg, "api")  # isin:US0378331005:2026-06-01
-    intake_votes([{**_row(3), "isin": "US5949181045", "meeting_date": "2026-06-01"}], pg, "api")
-    with transaction(pg) as s:  # turn the second meeting into a mis-keyed cid:NOPE one whose isin target is taken
-        m = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.isin == "US5949181045")).one()
-        m.external_id, m.isin = "cid:NOPE:2026-06-01", "US0378331005"
-    _run_steps(pg, _vote_meeting_key_repair)
-    with transaction(pg) as s:
-        keys = sorted(m.external_id for m in s.scalars(select(VoteMeetingModel)))
-    assert keys == ["cid:C9:2026-05-01", "cid:NOPE:2026-06-01", "isin:US0378331005:2026-06-01"]
-    assert "1 meeting(s) left under their old key" in caplog.text
-
-
 def test_ids_filled_in_by_a_later_row_are_written(pg):
     # #470 post-merge code review B1: the check accepted x2's ISIN for the meeting but the write used only x1's values,
     # so [x1, x2] then [x3] stored no ISIN and accepted x3's conflicting one; one batch rejected x3
@@ -354,34 +279,6 @@ def test_two_listings_of_one_company_are_two_meetings(pg):  # AC-24
     report = intake_votes(rows, pg, "api")
     assert (report.rejected, report.created) == ([], 6)
     assert _keys(pg) == {("isin:US0000000001:2026-05-01", "SYN01"), ("isin:US0000000002:2026-05-01", "SYN01")}
-
-
-def test_listing_key_step_rekeys_cid_meeting_so_resend_updates(pg, caplog):  # AC-25
-    from arp.db.postgres_schema import _vote_meeting_listing_key
-
-    _syn(pg)
-    row = {**_row(1, isin="US0000000001"), "company_id": "SYN01"}
-    intake_votes([row], pg, "api")
-    _set_meeting_key(pg, "cid:SYN01:2026-05-01")  # as main keyed it before this change
-    _run_steps(pg, _vote_meeting_listing_key, _vote_meeting_listing_key)  # idempotent
-    report = intake_votes([row], pg, "api")
-    assert (report.created, report.unchanged, report.rejected) == (0, 3, [])
-    with transaction(pg) as s:
-        assert [i.external_id for i in s.scalars(select(VoteItemModel))] == ["isin:US0000000001:2026-05-01:1"]
-    assert _keys(pg) == {("isin:US0000000001:2026-05-01", "SYN01")}
-    intake_votes([{**row, "external_id": "d9", "isin": "US0000000009", "item_number": "9"}], pg, "api")
-    _set_meeting_key_of(pg, "US0000000009", "cid:SYN01:2026-05-01", isin="US0000000001")  # its target key is taken
-    _run_steps(pg, _vote_meeting_listing_key)
-    assert ("cid:SYN01:2026-05-01", "SYN01") in _keys(pg)
-    assert "vote_meeting_listing_key: 1 meeting(s) left under their old key; their new key is taken: api/cid:SYN01:2026-05-01" in caplog.text
-
-
-def _set_meeting_key_of(pg, stored_isin, new, **values):
-    with transaction(pg) as s:
-        m = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.isin == stored_isin)).one()
-        m.external_id = new
-        for k, v in values.items():
-            setattr(m, k, v)
 
 
 def test_conflicting_cusip_on_one_listing_still_rejected(pg):  # AC-26

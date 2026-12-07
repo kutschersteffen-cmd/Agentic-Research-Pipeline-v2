@@ -23,7 +23,7 @@ depends_on: str | Sequence[str] | None = None
 
 _STAGES = "'read', 'find', 'extract', 'check', 'combine'"
 _STATUSES = "'running', 'done', 'failed', 'skipped', 'not_reached'"
-_ROLES = "'extractor', 'verifier', 'adjudicator', 'vision', 'gate', 'summary'"
+_ROLES = "'summary', 'gate', 'extractor', 'verifier', 'adjudicator', 'vision'"  # same order as ROLE_STAGE: the old 0001 built this table from the ORM
 
 
 def _ts(name: str, *, nullable: bool = False, default: bool = False) -> sa.Column:

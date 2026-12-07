@@ -1,4 +1,4 @@
-"""Baseline Postgres schema preserving all existing ORM tables (including desk_*).
+"""Baseline Postgres schema: the frozen SQL file next to this one.
 
 Revision ID: 0001_baseline
 Revises:
@@ -8,6 +8,7 @@ Create Date: 2026-11-27
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 
 from alembic import context, op
 
@@ -16,21 +17,23 @@ down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+_SQL = Path(__file__).with_suffix(".sql")
+_REFUSAL = (
+    "0001_baseline: this database already has ARP tables but no Alembic revision. "
+    "Build a fresh database with `arp db init-postgres`, or run `arp db stamp-head` if it already has the "
+    "current schema."
+)
+
 
 def upgrade() -> None:
-    """Converge fresh or pre-Alembic databases idempotently to the current ORM schema."""
-    bind = op.get_bind()
+    sql = _SQL.read_text(encoding="utf-8")
     if context.is_offline_mode():
-        import arp.db.models  # noqa: F401
-        from arp.db.postgres_models import Base
-
-        op.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        Base.metadata.create_all(bind=bind)
+        op.execute(sql)
         return
-
-    from arp.db.postgres_schema import ensure_schema_on_connection
-
-    ensure_schema_on_connection(bind)
+    bind = op.get_bind()
+    if bind.exec_driver_sql("SELECT to_regclass('public.runs') IS NOT NULL").scalar():
+        raise RuntimeError(_REFUSAL)
+    bind.exec_driver_sql(sql)
 
 
 def downgrade() -> None:

@@ -77,10 +77,10 @@ def _seed(store) -> None:
 def stores(tmp_path):
     """The same dataset in both backends, plus the securities/companies
     lookups `execute` takes."""
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     # Emptied before seeding, not only after: the by-sector/by-country
     # assertions below are unfiltered, so any row left in this scratch
     # database by another suite would change their totals.

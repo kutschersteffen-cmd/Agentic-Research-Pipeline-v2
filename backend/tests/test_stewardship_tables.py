@@ -1,12 +1,12 @@
-"""Stewardship and vote-ledger tables: created by ensure_schema, idempotent, legacy tables untouched."""
+"""Stewardship and vote-ledger tables: created by the migrations, idempotent, legacy tables untouched."""
 
 import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
+from arp.db.migrations import upgrade_head
 from arp.db.postgres import get_engine
 from arp.db.postgres_models import STEWARDSHIP_TABLES
-from arp.db.postgres_schema import ensure_schema
 
 
 def _snapshot(dsn):
@@ -23,16 +23,16 @@ def _snapshot(dsn):
 
 
 def test_init_creates_tables(pg):
-    ensure_schema(pg)
-    ensure_schema(pg)
+    upgrade_head(pg)
+    upgrade_head(pg)
     assert set(STEWARDSHIP_TABLES) <= set(inspect(get_engine(pg)).get_table_names())
     assert len(STEWARDSHIP_TABLES) == 11
 
 
 def test_second_init_changes_nothing(pg):
-    ensure_schema(pg)
+    upgrade_head(pg)
     before = _snapshot(pg)
-    ensure_schema(pg)
+    upgrade_head(pg)
     assert _snapshot(pg) == before
 
 
@@ -59,7 +59,7 @@ def test_legacy_tables_untouched(pg):
     try:
         before = counts()
         assert min(before) >= 1
-        ensure_schema(pg)
+        upgrade_head(pg)
         assert counts() == before
     finally:  # not model tables, so the pg fixture never empties them
         with engine.begin() as conn:
@@ -72,7 +72,7 @@ def test_legacy_tables_untouched(pg):
 
 
 def test_unique_source_external_id(pg):
-    ensure_schema(pg)
+    upgrade_head(pg)
     engine = get_engine(pg)
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO stw_companies (company_id, source) VALUES ('c1', 'app')"))

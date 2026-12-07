@@ -94,10 +94,10 @@ def test_gics_missing_files_gives_none(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres backend")
 def test_pg_store_parity_pg(tmp_path):
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)
     pg = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
     file_store = PortfolioStore(tmp_path / "files")

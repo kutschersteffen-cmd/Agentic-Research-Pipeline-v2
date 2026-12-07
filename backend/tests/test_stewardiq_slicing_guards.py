@@ -1,4 +1,4 @@
-"""stewardiq-slicing-design rule 9: the cross-slice guard rows AC-1 to AC-10, one test each.
+"""stewardiq-slicing-design rule 9: the cross-slice guard rows AC-1 to AC-10 (AC-5 retired by postgres-only-state), one test each.
 
 They hold for every StewardIQ slice PR. AC-6, AC-8 and AC-9 need ARP_TEST_POSTGRES_DSN and skip without it; each
 creates its own database, so the shared test database is never left at the newest revision.
@@ -23,7 +23,6 @@ DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 needs_pg = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-SCHEMA_FILE = "backend/arp/db/postgres_schema.py"
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -86,13 +85,6 @@ def test_ac_3_no_gorules():
 
 def test_ac_4_no_npmrc():
     assert not (REPO / "frontend" / ".npmrc").exists()
-
-
-def test_ac_5_schema_step_count_unchanged():
-    base = _merge_base()
-    on_main = _git("show", f"{base}:{SCHEMA_FILE}")
-    assert on_main.returncode == 0, on_main.stderr
-    assert (REPO / SCHEMA_FILE).read_text().count("SchemaStep(") == on_main.stdout.count("SchemaStep(")
 
 
 @needs_pg

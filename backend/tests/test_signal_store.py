@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import httpx
 import numpy as np
 import pytest
+from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, pool, text
 
@@ -20,7 +21,7 @@ from arp.api.main import app
 from arp.api.routers import emerging_themes as router
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
-from arp.db.postgres import ensure_schema
+from arp.db.migrations import alembic_config, upgrade_head
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes import scheduler as scheduler_module
 from arp.emerging_themes.ingestion import base as ingestion_base
@@ -652,10 +653,8 @@ def test_record_scan_invalid_timestamp_raises(store):
 
 
 def test_ac13_ac41_legacy_signal_scans_upgrade_and_read_coercion(pg):
-    # Create a fresh, isolated database, build a legacy signal_scans table without
-    # fetch_failures / lag_hours / unclustered_share, insert one row, then run ensure_schema twice.
-    # A fresh database, not a schema on search_path=<schema>,public: create_all treats a table that
-    # is visible through public as existing and would skip creating signal_items.
+    # Create a fresh, isolated database at the baseline, swap its signal_scans for a legacy one without
+    # fetch_failures / lag_hours / unclustered_share, insert one row, then upgrade to head twice (0002 adds the columns).
     fresh_db = f"t_ac41_{uuid.uuid4().hex[:10]}"
     schema_dsn = make_url(pg).set(database=fresh_db).render_as_string(hide_password=False)
     schema = "public"
@@ -663,7 +662,9 @@ def test_ac13_ac41_legacy_signal_scans_upgrade_and_read_coercion(pg):
     admin_engine = create_engine(pg, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
     with admin_engine.connect() as conn:
         conn.execute(text(f"CREATE DATABASE {fresh_db}"))
+    command.upgrade(alembic_config(schema_dsn), "0001_baseline")
     with create_engine(schema_dsn, poolclass=pool.NullPool).begin() as conn:
+        conn.execute(text(f'DROP TABLE "{schema}".signal_scans'))
         conn.execute(
             text(
                 f"""
@@ -692,9 +693,9 @@ def test_ac13_ac41_legacy_signal_scans_upgrade_and_read_coercion(pg):
         )
 
     try:
-        # AC-13 & AC-41: ensure_schema run twice is idempotent and upgrades signal_scans + creates signal_items
-        ensure_schema(schema_dsn)
-        ensure_schema(schema_dsn)
+        # AC-13 & AC-41: the upgrade run twice is idempotent and adds the three columns to signal_scans
+        upgrade_head(schema_dsn)
+        upgrade_head(schema_dsn)
 
         with get_engine(schema_dsn).connect() as conn:
             cols = {

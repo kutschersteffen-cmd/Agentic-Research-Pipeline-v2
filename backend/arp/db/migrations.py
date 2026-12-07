@@ -7,6 +7,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, pool
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +32,11 @@ def upgrade_head(dsn: str) -> None:
 def stamp_head(dsn: str) -> None:
     """Stamp an already-initialized database at Alembic `head` without running DDL."""
     command.stamp(alembic_config(dsn), "head")
+
+
+def head_revision() -> str:
+    """The revision of the newest migration script (what `arp db upgrade` ends on)."""
+    return ScriptDirectory(str(ALEMBIC_DIR)).get_current_head()
 
 
 def current_revision(dsn: str) -> str | None:

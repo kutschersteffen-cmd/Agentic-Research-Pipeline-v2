@@ -31,7 +31,7 @@ from arp.platform.semantic.trust import (
     is_entitled,
     pick_fact,
 )
-from tests.postgres_helpers import leave_stewardiq_voice
+from tests.postgres_helpers import leave_stewardiq_voice, rebuild_database
 
 BACKEND = Path(__file__).resolve().parents[1]
 TIERS = ["published", "approved", "auto_accepted", "xbrl", "provider", "pending_review", "held",
@@ -358,18 +358,30 @@ def test_users_file_carries_entitlements(tmp_path):
 
 
 def test_init_postgres_seeds_the_capex_schema(pg):
-    """`arp db init-postgres` (ensure_schema) seeds the same released schema as Alembic 0003, idempotently."""
-    from arp.db.fields import SchemaRegistry, released_fields
-    from arp.db.postgres_schema import ensure_schema
+    """`arp db init-postgres` on a new database seeds the released schema of Alembic 0003, and a second run keeps it."""
+    from typer.testing import CliRunner
 
-    ensure_schema(pg)  # the fixture truncated the tables; this is what init-postgres runs
-    ensure_schema(pg)
-    schema = SchemaRegistry(pg).get("sch_transition_capex_v1")
-    assert schema.release_flag is True
-    assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
-    released = released_fields(pg)
-    for fid in ("tp_aligned_capex_eur", "tp_total_capex_eur"):
-        assert released[fid]["data_type"] == "currency_amount" and released[fid]["unit"] == "EUR"
+    from arp.cli import app
+    from arp.config import get_settings
+    from arp.db.fields import SchemaRegistry, released_fields
+    from tests.postgres_helpers import fresh_database
+
+    with fresh_database(pg) as fresh:
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setenv("ARP_POSTGRES_DSN", fresh)
+            get_settings.cache_clear()
+            try:
+                for _ in range(2):
+                    result = CliRunner().invoke(app, ["db", "init-postgres"])
+                    assert result.exit_code == 0, result.output
+            finally:
+                get_settings.cache_clear()
+        schema = SchemaRegistry(fresh).get("sch_transition_capex_v1")
+        assert schema.release_flag is True
+        assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
+        released = released_fields(fresh)
+        for fid in ("tp_aligned_capex_eur", "tp_total_capex_eur"):
+            assert released[fid]["data_type"] == "currency_amount" and released[fid]["unit"] == "EUR"
 
 
 def _company_is_restricted_column(conn) -> dict:
@@ -378,30 +390,6 @@ def _company_is_restricted_column(conn) -> dict:
     return dict(conn.execute(text(
         "SELECT is_nullable, column_default FROM information_schema.columns "
         "WHERE table_name = 'companies' AND column_name = 'is_restricted'")).mappings().one())
-
-
-def test_init_postgres_tightens_is_restricted_on_an_existing_database(pg):
-    """A database from before the column: reconciliation adds it nullable, the step backfills false and sets
-    default and NOT NULL, so `WHERE NOT is_restricted` matches the old rows and check-postgres reports no drift."""
-    from sqlalchemy import text
-
-    from arp.db.postgres import get_engine
-    from arp.db.postgres_schema import ensure_schema, schema_report
-
-    with get_engine(pg).begin() as conn:
-        conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))
-        conn.execute(text("DELETE FROM schema_migrations WHERE name = 'companies_is_restricted_not_null'"))
-        conn.execute(text("INSERT INTO companies (name) VALUES ('Old Co')"))
-    result = ensure_schema(pg)
-    assert "companies.is_restricted" in result["columns_added"]
-    assert "companies_is_restricted_not_null" in result["steps_applied"]
-    with get_engine(pg).begin() as conn:
-        col = _company_is_restricted_column(conn)
-        assert col["is_nullable"] == "NO" and col["column_default"] == "false"
-        assert conn.execute(text("SELECT count(*) FROM companies WHERE NOT is_restricted")).scalar() == 1
-        conn.execute(text("INSERT INTO companies (name) VALUES ('New Co')"))
-        assert conn.execute(text("SELECT count(*) FROM companies WHERE is_restricted IS NULL")).scalar() == 0
-    assert not [d for d in schema_report(pg)["drift"] if "is_restricted" in d]
 
 
 def test_alembic_0003_tightens_a_nullable_is_restricted(pg):
@@ -420,12 +408,12 @@ def test_alembic_0003_tightens_a_nullable_is_restricted(pg):
     command.stamp(alembic_config(pg), "0002_signal_store_desk_uploads")
     try:
         upgrade_head(pg)
+        with get_engine(pg).begin() as conn:
+            col = _company_is_restricted_column(conn)
+            assert col["is_nullable"] == "NO" and col["column_default"] == "false"
+            assert conn.execute(text("SELECT is_restricted FROM companies")).scalar() is False
     finally:
-        leave_stewardiq_voice(pg)
-    with get_engine(pg).begin() as conn:
-        col = _company_is_restricted_column(conn)
-        assert col["is_nullable"] == "NO" and col["column_default"] == "false"
-        assert conn.execute(text("SELECT is_restricted FROM companies")).scalar() is False
+        rebuild_database(pg)
 
 
 def test_pick_fact_compares_aware_times_in_utc():

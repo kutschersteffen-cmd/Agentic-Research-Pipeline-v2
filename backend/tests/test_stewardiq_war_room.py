@@ -344,13 +344,6 @@ def test_ac_42_only_get_routes():
     assert {m for ops in paths.values() for m in ops} == {"get"}
 
 
-def test_ac_44_no_orm_classes_for_0004_tables():
-    r = subprocess.run(["git", "grep", "-n", "-E", '__tablename__ = "stw_(programmes|programme_expectations|'
-                        'programme_assessments|sector_material_risks|evidence_assessments|objective_vote_links|'
-                        'programme_lifecycle_events)"', "--", "backend/arp"], cwd=REPO, capture_output=True, text=True)
-    assert r.returncode == 1, r.stdout
-
-
 def test_ac_35_needs_a_token(tmp_path, monkeypatch):
     from arp.api.auth import authorize, current_user
     from arp.api.main import app

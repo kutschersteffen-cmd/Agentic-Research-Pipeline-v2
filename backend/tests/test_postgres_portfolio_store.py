@@ -28,10 +28,10 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -
 
 @pytest.fixture
 def store(tmp_path):
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     reset_postgres_tables(DSN)  # own the scratch database for this test
     pg = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "files"))
     yield pg
@@ -196,10 +196,10 @@ def test_governance_events_delegate_to_file_store(store):
 
 
 def test_pgvector_embeddings_store_roundtrip():
-    from arp.db.postgres import ensure_schema
+    from arp.db.migrations import upgrade_head
     from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
 
-    ensure_schema(DSN)
+    upgrade_head(DSN)
     pg_embeddings = PgVectorEmbeddingsStore(DSN)
 
     vectors = {"chunk-a": np.array([0.1, 0.2, 0.3], dtype=np.float32)}

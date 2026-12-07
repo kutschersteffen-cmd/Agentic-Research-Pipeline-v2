@@ -515,14 +515,9 @@ def test_stewardship_bridges_by_company_uuid_column(pg, client):
 
     b = _company(pg, "comp_b", "B")
     _stw(pg, "wrdemo_b", "eng_wr")
-    with transaction(pg) as s:  # the test schema stops before 0004, which adds the column
-        s.execute(text("ALTER TABLE stw_companies ADD COLUMN company_uuid UUID"))
+    with transaction(pg) as s:
         s.execute(text("UPDATE stw_companies SET company_uuid = :u WHERE company_id = 'wrdemo_b'"), {"u": b})
-    try:
-        body = _post(client, "stewardship", {"company_ids": [b]}).json()
-    finally:
-        with transaction(pg) as s:
-            s.execute(text("ALTER TABLE stw_companies DROP COLUMN company_uuid"))
+    body = _post(client, "stewardship", {"company_ids": [b]}).json()
     assert [(r["engagement_id"], r["company_id"]) for r in body["rows"]] == [("eng_wr", b)]
     assert body["provenance"]["unmapped_keys"] == []
 

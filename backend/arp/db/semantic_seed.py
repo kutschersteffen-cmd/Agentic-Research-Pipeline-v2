@@ -1,15 +1,13 @@
 """Semantic layer Slice 1 data and column fixes (spec agent-semantic-layer-ontology): the released schema
 `sch_transition_capex_v1` and the NOT NULL default of `companies.is_restricted`.
 
-One source for both paths that build a database: Alembic revision `0003_semantic_layer_slice1` and
-`ensure_schema_on_connection` (`arp db init-postgres`), so the stack, CI and upgraded databases end the same."""
+Used by Alembic revision `0003_semantic_layer_slice1`."""
 
 from __future__ import annotations
 
 import json
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection
 from sqlalchemy.sql.elements import TextClause
 
 CAPEX_SCHEMA_ID = "sch_transition_capex_v1"
@@ -20,8 +18,8 @@ CAPEX_FIELDS = (
 )
 _RELEASED_AT = "2026-11-28T00:00:00+00:00"
 
-# companies.is_restricted (MNPI flag, D15) is NOT NULL DEFAULT false. `ensure_schema` reconciliation adds a missing
-# column nullable and without a default, so both paths run these three afterwards; each is safe to repeat.
+# companies.is_restricted (MNPI flag, D15) is NOT NULL DEFAULT false; revision 0003 runs these three after adding the
+# column; each is safe to repeat.
 IS_RESTRICTED_STATEMENTS = (
     "UPDATE companies SET is_restricted = false WHERE is_restricted IS NULL",
     "ALTER TABLE companies ALTER COLUMN is_restricted SET DEFAULT false",
@@ -69,15 +67,3 @@ def capex_schema_statements() -> list[TextClause]:
             "VALUES (:sid, 1, :fid, 1) ON CONFLICT ON CONSTRAINT uq_data_schema_fields DO NOTHING"
         ).bindparams(sid=CAPEX_SCHEMA_ID, fid=body["field_id"]))
     return stmts
-
-
-def tighten_is_restricted(conn: Connection) -> None:
-    """Backfill NULLs with false, then set the default and NOT NULL on companies.is_restricted."""
-    for stmt in IS_RESTRICTED_STATEMENTS:
-        conn.execute(sa.text(stmt))
-
-
-def seed_capex_schema(conn: Connection) -> None:
-    """Seed `sch_transition_capex_v1` on `conn`; safe to repeat."""
-    for stmt in capex_schema_statements():
-        conn.execute(stmt)

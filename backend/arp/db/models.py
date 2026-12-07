@@ -1,6 +1,6 @@
 """Company-foundation tables (spec §2): UUID companies, identifiers, fields, runs, documents,
-sources, observations, review and current facts. Same `Base` as the legacy store so
-`ensure_schema` creates them. arp.db.runs.RunStore writes the run and review tables."""
+sources, observations, review and current facts. Same `Base` as the legacy store, so
+Alembic autogenerate and `arp db check-postgres` see them. arp.db.runs.RunStore writes the run and review tables."""
 
 from __future__ import annotations
 
@@ -314,7 +314,7 @@ class SourceLoad(Base):
 
 
 # --- 2.2 fields --------------------------------------------------------------
-# The field_id CHECK is added by the `fields_id_check` schema step.
+# The field_id CHECK is in the frozen baseline (migrations/versions/0001_baseline.sql).
 
 
 class Field(Base):

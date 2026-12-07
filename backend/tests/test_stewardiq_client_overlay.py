@@ -1,5 +1,5 @@
 """Spec stewardiq-client-overlay-design: mandates, overlay and client exceptions against a database at Alembic head
-(`stw_client_exceptions` comes from 0004, which `ensure_schema` does not create)."""
+(`stw_client_exceptions` comes from 0004)."""
 
 from __future__ import annotations
 
