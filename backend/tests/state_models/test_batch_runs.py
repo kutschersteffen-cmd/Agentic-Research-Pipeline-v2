@@ -85,15 +85,14 @@ class BatchMachine(RuleBasedStateMachine):
         self.launcher._start_batch_successor(self.store, run.run_id)
         self.after_step()
 
-    def cancel(self, run_ids) -> None:
-        """B2 follows the sub-runs that were pending when a cancel reached them."""
+    def note_cancel(self, run_ids) -> None:
+        """Called before a cancel: B2 follows the sub-runs that were still pending when it reached them."""
         self.cancelled_while_pending |= {m.run_id for m in self.pending() if m.run_id in run_ids}
 
-    @precondition(lambda self: self.run_ids)
     @rule(which=st.integers(0, 3))
     def request_cancel(self, which):
         run_id = self.run_ids[which % len(self.run_ids)]
-        self.cancel({run_id})
+        self.note_cancel({run_id})
         self.jobs.request_cancel(run_id)
         self.after_step()
 
@@ -102,19 +101,18 @@ class BatchMachine(RuleBasedStateMachine):
     @rule(which=st.integers(0, 3))
     def cancel_if_pending(self, which):
         run_id = self.run_ids[which % len(self.run_ids)]
-        self.cancel({run_id})
+        self.note_cancel({run_id})
         self.jobs.cancel_if_pending(run_id)
         self.after_step()
 
     @precondition(lambda self: self.pending() or self.running())
     @rule()
     def cancel_batch(self):
-        self.cancel(set(self.run_ids))
+        self.note_cancel(set(self.run_ids))
         batches.cancel_batch(self.store, self.batch_id)
         self.after_step()
 
-    @precondition(lambda self: self.run_ids)
-    @invariant()
+    @invariant()  # first checked after create_and_start, so start_next_results is never empty
     def rules_hold(self):
         """One invariant, because Hypothesis reports the first one that fails and runs them by name: B2 goes before B1,
         since a cancelled run that starts next to the running one breaks both and the cancel is the better message."""

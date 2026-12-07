@@ -11,16 +11,11 @@ from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_stat
 
 from arp.orchestration.plan_executor import PlanNotRunnable, Step, cancel_plan, claim_plan, run_plan
 from arp.orchestration.plan_store import PlanStore
-from tests.plan_fixtures import plan, ref, step, universe
+from tests.test_plan_executor_pg import CHAIN
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
 
-CHAIN = plan(
-    universe(taxonomy_id="t_grid storage"),
-    step("e", "extraction", universe_run_id=ref("u"), schema_id="green_capex"),
-    step("d", "report_render", source_ids=[ref("e")]),
-)
 KINDS = {1: "universe_build", 2: "extraction", 3: "report_render"}
 GATED_SEQ = 2
 STATUSES = {"draft", "approved", "running", "awaiting_review", "done", "failed", "cancelled"}
