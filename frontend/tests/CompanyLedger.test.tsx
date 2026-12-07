@@ -24,7 +24,7 @@ const FACT = (id: number, field: string, fy: number, value: number, extra = {}) 
   source_label: "STRATA SEC XBRL", status: "auto_accepted", marks: [], ...extra,
 });
 const HEAD = {
-  id: "c-lin", name: "Linde plc", ticker: "LIN", sector: "Materials", country: "Ireland", identifiers: [{ scheme: "ISIN", value: "IE000S9YS762", valid_from: "2026-12-05", valid_to: null }], parent: null, latest_filing: FILING,
+  id: "c-lin", name: "Linde plc", ticker: "LIN", sector: "Materials", country: "Ireland", identifiers: [{ scheme: "ISIN", value: "IE000S9YS762", valid_from: "2026-12-05", valid_to: null }, { scheme: "USER", value: "LIN-OWN", valid_from: "2026-12-05", valid_to: null }], parent: null, latest_filing: FILING,
   revenue: money(34000), capex: money(5300), rnd: money(147), capex_pct: 15.5, rnd_pct: 0.4,
 };
 const CONTENT: Record<string, unknown> = {
@@ -197,6 +197,7 @@ describe("company ledger", () => {
     expect(screen.getByRole("link", { name: "All facts" }).getAttribute("href")).toBe("#/companies/c-lin/facts");
     expect(screen.getByText("Showing 1 of 12.")).toBeTruthy();
     expect(screen.getByText("IE000S9YS762")).toBeTruthy();
+    expect(screen.queryByText("LIN-OWN")).toBeNull();
   });
 
   it("a Filing link only for http(s) URLs; a parent is linked", async () => {
