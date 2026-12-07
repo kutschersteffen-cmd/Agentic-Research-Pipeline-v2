@@ -98,6 +98,9 @@ describe("DecisionPanel", () => {
     const { unmount } = panel(item({ payload: { name: "A", field_id: "f", field: { value: 7 } } }));
     expect(await screen.findByText("7")).toBeTruthy();
     unmount();
+    const { unmount: unmountMatch } = panel(item({ run_type: "theme", kind: "other", payload: { name: "Sunfire GmbH", activity_name: "Electrolyser manufacturing", verdict: "include" } }));
+    expect(await screen.findByText("include")).toBeTruthy(); // a theme match shows its verdict
+    unmountMatch();
     panel(item({ payload: {} }));
     expect(await screen.findByText("—")).toBeTruthy();
   });

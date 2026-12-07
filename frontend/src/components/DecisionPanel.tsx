@@ -34,7 +34,8 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
   }, [onClose]);
 
   const ctx = context.data;
-  const raw = ctx?.value?.value ?? (item.payload.field as { value?: unknown } | undefined)?.value;
+  // An extraction value, else the item's own field, else a theme match's verdict.
+  const raw = ctx?.value?.value ?? (item.payload.field as { value?: unknown } | undefined)?.value ?? item.payload.verdict;
   const evidence = ctx?.evidence[0];
   const reasons = (ctx?.route_reasons ?? []).filter((r) => !r.startsWith("check:")).map(reasonSentence).join(" ");
 
