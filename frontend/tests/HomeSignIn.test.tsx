@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
-import { StartPage } from "../src/pages/ProcessHub";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { HomePage } from "../src/pages/Home";
+import { createQueryClient } from "../src/lib/queryClient";
 import { clearToken, setToken } from "../src/lib/auth";
 import { triageApi } from "../src/features/stewardiq/triage/triage";
 
@@ -21,7 +23,11 @@ describe("Home after the first sign-in", () => {
     vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<StartPage />);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <HomePage />
+      </QueryClientProvider>,
+    );
     expect(await screen.findByText(/Runs could not be loaded: 401/)).toBeTruthy();
     act(() => setToken("tok"));
     await waitFor(() => expect(screen.queryByText(/Runs could not be loaded/)).toBeNull());
