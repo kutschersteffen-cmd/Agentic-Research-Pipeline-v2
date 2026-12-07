@@ -54,6 +54,18 @@ describe("sidebar links", () => {
     expect(hrefs().slice(3)).toEqual([...own, "#/argus", "#/stewardiq", "#/transitionIntel", "#/dataHub"]);
   });
 
+  it("every screen link of every workspace has its own icon, not the generic list", () => {
+    stub();
+    for (const hash of ["#/argus", "#/rdLab", "#/stewardiq", "#/transitionIntel", "#/dataHub"]) {
+      const { unmount } = mount(hash);
+      const screens = [...nav().querySelectorAll(".app-group")].slice(0, -1).flatMap((g) => [...g.querySelectorAll<HTMLElement>(".app-row > a")]).filter((a) => a.getAttribute("href") !== hash);
+      const paths = screens.map((a) => a.querySelector("path")?.getAttribute("d"));
+      expect(paths.filter((d) => d === "M3 4h10M3 8h10M3 12h6"), hash).toEqual([]);
+      expect(new Set(paths).size, hash).toBe(paths.length);
+      unmount();
+    }
+  });
+
   it("AC-13 and AC-14: exactly one current link", () => {
     stub();
     for (const [hash, name] of [["#/argus/new", "New extraction"], ["#/argus/desk", "Research Desk"], ["#/argus/F/2", "New extraction"], ["#/home", "Home"]]) {
