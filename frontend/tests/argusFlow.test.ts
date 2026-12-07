@@ -23,9 +23,9 @@ test("continue label and flow href", () => {
   assert.equal(flowHref("f1", 3), "#/argus/f1/3");
 });
 
-test("identifiers: the company's own first, then master ones not already shown", () => {
-  const r = row({ identifiers: { LEI: ["L1"], USER: ["AAPL-X"] }, master_identifiers: { LEI: ["L1"], ISIN: ["US1"] } });
-  assert.deepEqual(identifierList(r), ["LEI L1", "USER AAPL-X", "ISIN US1"]);
+test("identifiers: the company's own first, then master ones not already shown; the user's own id is left out", () => {
+  const r = row({ identifiers: { LEI: ["L1"], USER: ["AAPL-X"] }, master_identifiers: { LEI: ["L1"], ISIN: ["US1"], USER: ["AAPL-X"] } });
+  assert.deepEqual(identifierList(r), ["LEI L1", "ISIN US1"]);
 });
 
 test("a draft lists as Draft at its step, newest first, opening the flow", () => {

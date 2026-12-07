@@ -117,9 +117,13 @@ export function searchStatusText(status: string, files: number): string {
   return `Search ${status.replace("_", " ")}.`;
 }
 
+/** USER (the id from the user's own list) is left out: "USER RWE" reads like a person, and the table already names the company. */
+const listed = (ids: Record<string, string[]>) =>
+  Object.entries(ids).filter(([s]) => s !== "USER").flatMap(([s, vs]) => vs.map((v) => `${s} ${v}`));
+
 export function identifierList(r: FlowRow): string[] {
-  const own = Object.entries(r.identifiers).flatMap(([s, vs]) => vs.map((v) => `${s} ${v}`));
-  const master = Object.entries(r.master_identifiers).flatMap(([s, vs]) => vs.map((v) => `${s} ${v}`));
+  const own = listed(r.identifiers);
+  const master = listed(r.master_identifiers);
   return [...own, ...master.filter((x) => !own.includes(x))];
 }
 
