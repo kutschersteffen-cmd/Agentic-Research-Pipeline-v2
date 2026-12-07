@@ -2,7 +2,8 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
-import { ProcessBar, StartPage, WorkspaceOverview } from "./pages/ProcessHub";
+import { HomePage } from "./pages/Home";
+import { ProcessBar, WorkspaceOverview } from "./pages/ProcessHub";
 import { singleFlight, stepFromUrl } from "./lib/argusFlow";
 import { WORKSPACES, workspaceOfProcess, type WorkspaceId } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
@@ -22,7 +23,7 @@ import { listAllRuns } from "./lib/poll";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusNew, ArgusRunReview, ArgusSettings, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusNew, ArgusRunReview, ArgusSettings, ArgusStart, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
   IssuerWarRoom,
@@ -296,16 +297,15 @@ function App() {
         )}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-        {active === "home" && <StartPage />}
+        {active === "home" && <HomePage />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
         {active === "argus" && route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
-        {/* Review keeps its sidebar link until its own screen lands: it opens the screen that does the job now. */}
         {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1] ?? "monitor"} runId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
-        {active === "argus" && route.params[0] === "review" && <ReviewQueue key={route.params[1] ?? "review"} pendingReview={route.params[1] ? { kind: "extraction", runId: route.params[1] } : null} waiting={waiting} />}
+        {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? (route.params[1] === "review" ? <ArgusRunReview key={route.params[0]} flowId={route.params[0]} /> : <ArgusFlow key={route.params[0]} flowId={route.params[0]} step={stepFromUrl(route.params[1])} itemKey={route.params[2]} view={route.params[3]} />) : <ArgusStart />)}
         {isWorkspace(active) && active !== "argus" && <WorkspaceOverview key={active} id={active} onAsk={canAsk ? askAgent : undefined} />}
         {active === "search" && <Search />}

@@ -237,8 +237,8 @@ def test_a_failed_build_is_not_kept(store_s, logs, monkeypatch):
 def test_a_change_during_a_running_check_is_seen(store_s, monkeypatch):
     # AC-23, with a kept build in place, so a check that started before the change would return it unchanged
     house.house_universe()
-    real = universe._observation_files
-    monkeypatch.setattr(universe, "_observation_files", lambda d: (real(d), time.sleep(1))[0])
+    real = universe.input_version
+    monkeypatch.setattr(universe, "input_version", lambda settings: (real(settings), time.sleep(1))[0])
     results: dict = {}
     a = threading.Thread(target=lambda: results.setdefault("a", house.house_universe()))
     a.start()
@@ -338,6 +338,13 @@ def test_one_check_per_request(store_s, logs):
             assert len(logs(CHECKED)) - before == 1, url
 
 
+def test_a_new_observation_rebuilds_the_kept_build(store_s, logs):
+    # spec postgres-only-state AC-62b: input_version reads portfolio_observations
+    assert _ghg(house.house_universe()) == 120.0
+    _append(store_s, 555.0)
+    assert _ghg(house.house_universe()) == 555.0 and len(logs(BUILT)) == 2
+
+
 def test_a_read_through_the_observation_cache_does_not_hide_a_change(store_s):
     # AC-30
     house.house_universe()
@@ -348,9 +355,7 @@ def test_a_read_through_the_observation_cache_does_not_hide_a_change(store_s):
 
 def test_every_input_change_rebuilds(store_s, logs):
     # AC-31
-    settings = get_settings()
     house.house_universe()
-    datapoints = settings.portfolios_dir / "datapoints"
 
     def fresh() -> dict:
         universe.clear_kept_build()
@@ -361,7 +366,6 @@ def test_every_input_change_rebuilds(store_s, logs):
         lambda: _sql("UPDATE security_resolutions SET confidence = 0.5 WHERE security_id = 'C2-EQ'"),
         lambda: _sql("UPDATE portfolios SET name = 'Fund P1 renamed' WHERE portfolio_id = 'P1'"),
         lambda: store_s.append_observation(DataPointObservation(company_id="C2", field_id="esg_score", field_name="esg_score", value=5.0, source="internal_api", observed_at="2026-10-01")),
-        lambda: (datapoints / "C2" / "esg_score.jsonl").unlink(),
     ]  # fmt: skip
     for change in changes:
         builds = len(logs(BUILT))
@@ -422,7 +426,7 @@ def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path):
     settings = get_settings()
     house.house_universe()
     new = tmp_path / "moved"
-    shutil.copytree(settings.portfolios_dir / "datapoints", new / "portfolios" / "datapoints")
+    (new / "portfolios").mkdir(parents=True)
     from arp.storage.issuer_sectors import IssuerSectorStore
 
     (new / "map").mkdir()
@@ -434,21 +438,6 @@ def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path):
     HouseUniverseSetting(get_settings().stewardship_streams_dir).set("portfolio", "tests")
     c1 = next(i for i in house.house_universe()["issuers"] if i["issuer_id"] == "C1")
     assert c1["sector"] == "S2 Sector" and len(logs(BUILT)) == 2
-
-
-def test_the_compact_file_written_before_the_build_stays_valid(store_s):
-    # AC-39
-    from arp.stewardship.universe import fill_observation_cache
-
-    fill_observation_cache(store_s)
-    path = get_settings().portfolios_dir / portfolio_store.LATEST_FILE
-    data = json.loads(path.read_text())
-    assert data["format"] == json.loads((FIXTURES / "main_latest_format.json").read_text())["format"]
-    content, mtime = path.read_bytes(), path.stat().st_mtime_ns
-    portfolio_store._LATEST.clear()
-    with TestClient(app):  # start-up waits for the fill
-        pass
-    assert path.read_bytes() == content and path.stat().st_mtime_ns == mtime
 
 
 def test_the_monthly_run_is_unchanged(store_s, monkeypatch):
@@ -484,19 +473,6 @@ def test_a_change_during_a_builds_pause_is_seen_by_the_next_caller(store_s, monk
     results["b"] = house.house_universe()
     a.join()
     assert _ghg(results["b"]) == 702.0
-
-
-def test_a_symlinked_observation_file_is_never_stale(store_s):
-    # code review B2: the check follows a link to its target, as latest_observation does
-    path = get_settings().portfolios_dir / "datapoints" / "C1" / "ghg_intensity.jsonl"
-    target = path.with_name("target.data")
-    path.rename(target)
-    path.symlink_to(target)
-    assert _ghg(house.house_universe()) == 120.0
-    with target.open("a") as f:
-        f.write(json.dumps({"company_id": "C1", "field_id": "ghg_intensity", "field_name": "ghg_intensity", "value": 999.0,
-                            "source": "internal_api", "observed_at": "2026-10-01"}) + "\n")  # fmt: skip
-    assert _ghg(house.house_universe()) == 999.0
 
 
 def test_the_walk_needs_nothing_posix_only(store_s, monkeypatch):

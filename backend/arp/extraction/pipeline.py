@@ -21,6 +21,7 @@ from arp.extraction.model_roles import effective_models
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.routing import route
+from arp.extraction.run_outputs import write_documents, write_outputs
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import ChainedFactSource, FactSource, XbrlFactSource
@@ -229,6 +230,16 @@ async def _load_fact_source(
     return ChainedFactSource(sources) if sources else None
 
 
+async def _gather_all(*awaitables):
+    """Awaits every one, then raises the first failure: a failing field never cancels its siblings, so the ones that
+    finished have stored their checkpoints before the company fails."""
+    results = await asyncio.gather(*awaitables, return_exceptions=True)
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result
+    return results
+
+
 async def _extract_field_group(
     items: list[tuple[FieldDefinition, str | None, list[ExtractedField]]],
     *,
@@ -266,7 +277,7 @@ async def _extract_field_group(
         record_call_cost(estimate_cost_usd(usage.model or settings.llm_model, usage))
     calls = [extract_field(f, h, slot, (drafts[f.field_id], shared, usage), shared_explain) if f.field_id in drafts
              else extract_field(f, h, slot) for f, h, slot in items]
-    return [*([usage] if usage else []), *(u for us in await asyncio.gather(*calls) for u in us)]
+    return [*([usage] if usage else []), *(u for us in await _gather_all(*calls) for u in us)]
 
 
 async def _extract_transition_plans(
@@ -311,6 +322,23 @@ async def _extract_transition_plans(
                 seen.add(key)
             plan_slots[r.field_id].append(r)
     return out
+
+
+async def _restore_checkpoints(
+    company_key: str, todo: list[tuple[FieldDefinition, str | None, list[ExtractedField]]]
+) -> list[tuple[FieldDefinition, str | None, list[ExtractedField]]]:
+    """A resumed company: the fields an earlier attempt finished are filled from their stored result and not run
+    again, unless the field's input changed since (a replaced file). Returns the fields still to run."""
+    saved = await run_trace.stored_checkpoints(company_key)
+    to_run = []
+    for item in todo:
+        field, input_hash, slot = item
+        rows = [ExtractedField.model_validate(r) for r in saved[field.field_id]] if field.field_id in saved else None
+        if rows is not None and all(r.input_hash == input_hash for r in rows):
+            slot.extend(rows)
+        else:
+            to_run.append(item)
+    return to_run
 
 
 def _schedule_field_slots(
@@ -490,7 +518,9 @@ async def _extract_company(
                 trace_sink=None if traces is None else traces.setdefault("fields", {}),
                 grouped_explain=grouped_explain,
             )
-        slot.extend(f.model_copy(update={"input_hash": h}) for f in extracted)
+        rows = [f.model_copy(update={"input_hash": h}) for f in extracted]
+        slot.extend(rows)
+        await run_trace.checkpoint_field(field.field_id, [r.model_dump(mode="json") for r in rows])
         return field_usages
 
     slots, plan_slots, todo, moved, input_hashes = _schedule_field_slots(
@@ -503,10 +533,11 @@ async def _extract_company(
         history=history,
         reuse=reuse,
     )
+    to_run = await _restore_checkpoints(company.company_id, todo)
     size = settings.extraction_group_size
-    grouping = [size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in todo]
-    groupable = [t for t, g in zip(todo, grouping, strict=True) if g]
-    pending = [_extract(*t) for t, g in zip(todo, grouping, strict=True) if not g]
+    grouping = [size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
+    groupable = [t for t, g in zip(to_run, grouping, strict=True) if g]
+    pending = [_extract(*t) for t, g in zip(to_run, grouping, strict=True) if not g]
     pending += [
         _extract_field_group(
             groupable[i:i + size],
@@ -522,7 +553,7 @@ async def _extract_company(
                 company=company, schema=schema, kept=kept, llm=llm, settings=settings, limit=limit, traces=traces,
             )
         )
-    for field_usages in await asyncio.gather(*pending):
+    for field_usages in await _gather_all(*pending):
         usages.extend(field_usages)
     combine_started = run_trace.now()
     asked = {f.field_id for f, _, _ in todo}
@@ -700,6 +731,14 @@ async def execute_extraction_run(
         open_restatement_candidates(run_store, run_id, result.record, history)
         return result
 
+    def _write_outputs() -> None:
+        """The run's `excel` and `csv` files and the documents it read; none for a run that was stopped."""
+        current = run_store.load_manifest(run_id)
+        if current is None or current.cancel_requested:
+            return
+        write_outputs(run_store, run_id, current.params.get("outputs", ["database"]))
+        write_documents(run_store, run_id, settings)
+
     # the evidence gate, when on: one per run, so its breaker spans the run
     with run_trace.attempt(run_store, run_id), gate_run(settings, run_id):
         await run_company_batch(
@@ -711,6 +750,7 @@ async def execute_extraction_run(
             review_items=review_items,
             cost_usd=lambda r: r.cost_usd,
             concurrency=settings.max_concurrent_llm_calls,
+            before_finish=_write_outputs,
         )
     return run_id
 

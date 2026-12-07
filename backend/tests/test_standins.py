@@ -87,6 +87,15 @@ async def test_model_failures(on, content, message):
     assert str(exc.value) == message
 
 
+async def test_an_error_can_be_limited_to_prompts_with_a_text(on):  # argus-run-backend AC-10
+    _write(on, "model/X.json", {"output": {"answer": "ok"}, "error": "down", "error_when_prompt_contains": "Field: b\n"})
+    client = build_llm_client(_settings(on))
+    out, _ = await client.complete_structured(system="s", prompt="Field: a\n", output_model=X)
+    assert out.answer == "ok"
+    with pytest.raises(RuntimeError, match="down"):
+        await client.complete_structured(system="s", prompt="Field: b\n", output_model=X)
+
+
 async def test_model_output_that_does_not_match(on):  # AC-30
     _write(on, "model/X.json", {"output": {}})
     with pytest.raises(RuntimeError) as exc:
