@@ -286,6 +286,8 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     setResults(res.results);
   }
 
+  // The Structural column only shows when a run has input-output exposure; otherwise it would stay empty.
+  const hasStructural = results.some((m) => m.indirect_exposure);
   const filteredResults = useMemo(() => {
     let rows = chipRows(results, chip);
     if (activityFilter !== "all") rows = rows.filter((m) => m.activity_id === activityFilter);
@@ -546,7 +548,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
         <section className="card">
           {results.length > 0 && (
             <>
-              <div className="inline-fields">
+              <div className="inline-fields theme-toolbar">
                 <div className="theme-chips" role="group" aria-label="Show companies">
                   {CHIPS.map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={chip === key} onClick={() => setChip(key)}>
@@ -566,6 +568,11 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                   <input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} />
                   Flagged for review only
                 </label>
+              </div>
+              <div className="theme-list-head">
+                <p className="muted">
+                  Showing {filteredResults.length} of {results.length} results.
+                </p>
                 <select aria-label="Sort results" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
                   <option value="exposure_desc">Sort: strongest exposure first</option>
                   <option value="confidence_desc">Sort: confidence (high to low)</option>
@@ -573,9 +580,6 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                   <option value="name_asc">Sort: company name (A-Z)</option>
                 </select>
               </div>
-              <p className="muted">
-                Showing {filteredResults.length} of {results.length} results.
-              </p>
             </>
           )}
           {filteredResults.length > 0 && (
@@ -590,8 +594,8 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                         <th>Verdict</th>
                         <th>Exposure</th>
                         <th>Confidence</th>
-                        <th>Source</th>
-                        <th>Structural</th>
+                        <th className="col-source">Source</th>
+                        {hasStructural && <th className="col-structural">Structural</th>}
                         <th>Review</th>
                       </tr>
                     </thead>
@@ -607,7 +611,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                             <td><VerdictBadge verdict={m.verdict} /></td>
                             <td>{EXPOSURE_LABEL[m.exposure_estimate] ?? m.exposure_estimate}</td>
                             <td><ConfidenceBadge value={m.calibrated_confidence ?? m.confidence} /></td>
-                            <td>
+                            <td className="col-source">
                               {revenue && revenue.value_pct != null ? (
                                 <span className={revenue.source === "catalogue" ? "badge badge-high" : "badge badge-mid"}>
                                   {revenue.source} ({(revenue.value_pct * 100).toFixed(1)}%)
@@ -616,15 +620,17 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                                 <span className="muted">qualitative</span>
                               )}
                             </td>
-                            <td>
-                              {io ? (
-                                <span className="muted">
-                                  &uarr;{Math.round(io.upstream_exposure * 100)}% &darr;{Math.round(io.downstream_exposure * 100)}%
-                                </span>
-                              ) : (
-                                ""
-                              )}
-                            </td>
+                            {hasStructural && (
+                              <td className="col-structural">
+                                {io ? (
+                                  <span className="muted">
+                                    &uarr;{Math.round(io.upstream_exposure * 100)}% &darr;{Math.round(io.downstream_exposure * 100)}%
+                                  </span>
+                                ) : (
+                                  ""
+                                )}
+                              </td>
+                            )}
                             <td>{m.flagged_for_review ? <ProposedTag /> : ""}</td>
                           </tr>
                         );

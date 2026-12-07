@@ -11,6 +11,12 @@
 .theme-chips button { background: transparent; color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-sm); padding: var(--s-1) var(--s-3); font-size: var(--text-sm); font-weight: 500; }
 .theme-chips button:hover:not(:disabled) { background: var(--hover-fill); }
 .theme-chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-tint); }
+/* Chips, activity and the flag box share one row; the selects keep their content width instead of stretching. */
+.card .inline-fields.theme-toolbar > select { flex: 0 1 auto; } /* beats the stretching rule in index.css */
+/* "Showing n of m" on the left, sort on the right, right above the table. */
+.theme-list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
+.theme-list-head > p { margin: 0; }
+.theme-list-head > select { width: auto; }
 
 /* The table with its company panel to the right; below 900 px the panel opens under the table. */
 .theme-results { display: flex; align-items: flex-start; gap: var(--s-3); }
@@ -38,5 +44,5 @@
 .theme-quality { margin-top: var(--s-6); }
 /* With the panel open the table keeps the columns the panel does not repeat: Source and Structural go, Review stays in view. */
 @media (min-width: 901px) {
-  .theme-results[data-panel] .data-table :is(th, td):nth-child(n+6):nth-child(-n+7) { display: none; }
+  .theme-results[data-panel] .data-table :is(.col-source, .col-structural) { display: none; }
 }
