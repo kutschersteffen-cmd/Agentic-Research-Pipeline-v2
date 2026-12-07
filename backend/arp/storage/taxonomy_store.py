@@ -195,6 +195,11 @@ class TaxonomyStore:
                 continue
         return sorted(versions, key=lambda t: t.version)
 
+    def latest_ratified(self, taxonomy_id: str) -> Taxonomy | None:
+        """The highest ratified version of a taxonomy, or None."""
+        ratified = [t for t in self.list_versions(taxonomy_id) if t.status == TaxonomyStatus.RATIFIED]
+        return ratified[-1] if ratified else None
+
     def list_all(self) -> list[Taxonomy]:
         """The latest version of every taxonomy in the library."""
         if self._latest_repo is not None:

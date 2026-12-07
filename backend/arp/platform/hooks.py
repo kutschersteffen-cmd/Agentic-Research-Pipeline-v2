@@ -50,3 +50,19 @@ def register_preset_provider(fn: PresetProvider) -> None:
 def get_preset_provider() -> PresetProvider | None:
     """The registered preset provider, or None before `wire()` (bundled presets only then)."""
     return _preset_provider
+
+
+ThemeTracker = Callable[..., None]
+
+_theme_tracker: ThemeTracker | None = None
+
+
+def register_theme_tracker(fn: ThemeTracker) -> None:
+    """Register `fn(settings, signal_store, period)`: tracks the catalog's tracked themes after a full radar run."""
+    global _theme_tracker
+    _theme_tracker = fn
+
+
+def get_theme_tracker() -> ThemeTracker | None:
+    """The registered tracker, or None before `wire()` (no tracking then)."""
+    return _theme_tracker

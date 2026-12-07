@@ -24,6 +24,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.platform.llm.base import LLMClient
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.taxonomy import Taxonomy
+from arp.storage.taxonomy_store import TaxonomyStore
 
 NAMESPACE = "theme_catalog"
 CANDIDATE, DRAFTED, FAILED, MERGED = "candidate", "drafted", "failed", "merged"
@@ -205,9 +206,38 @@ def list_lines(records: dict[str, dict], status: str | None = None) -> list[str]
     lines = [
         f"{r['candidate_id']}  {r['status']}  {r['name']}  ({len(r['sources'])} sources)"
         + (f"  -> {r['taxonomy_id']}" if r["taxonomy_id"] else "")
+        + (" [tracked]" if r.get("tracked") else "")
         for r in shown
     ]
     return [*lines, f"{len(shown)} candidates"]
+
+
+def track_candidate(dsn: str, taxonomies: TaxonomyStore, candidate_id: str) -> str:
+    """Marks a drafted candidate with a ratified taxonomy version as tracked (spec theme-tracking); returns the line to print."""
+    record = _stored(dsn, candidate_id)
+    if record["status"] != DRAFTED:
+        raise CatalogError("not drafted")
+    taxonomy = taxonomies.latest_ratified(record["taxonomy_id"])
+    if taxonomy is None:
+        raise CatalogError(f"no ratified version of {record['taxonomy_id']}")
+    _set_tracked(dsn, candidate_id, True)
+    return f"tracking {candidate_id} with {taxonomy.taxonomy_id} v{taxonomy.version} ({len(taxonomy.theme.activities)} activities)"
+
+
+def untrack_candidate(dsn: str, candidate_id: str) -> None:
+    _stored(dsn, candidate_id)
+    _set_tracked(dsn, candidate_id, False)
+
+
+def _stored(dsn: str, candidate_id: str) -> dict:
+    record = JsonDocumentRepo(dsn, NAMESPACE).get(candidate_id)
+    if record is None:
+        raise CatalogError(f"unknown candidate {candidate_id}")
+    return record
+
+
+def _set_tracked(dsn: str, candidate_id: str, tracked: bool) -> None:
+    JsonDocumentRepo(dsn, NAMESPACE).update(candidate_id, lambda stored: {**stored, "tracked": tracked})
 
 
 class MergePair(BaseModel):

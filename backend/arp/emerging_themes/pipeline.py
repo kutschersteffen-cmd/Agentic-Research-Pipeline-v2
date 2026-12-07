@@ -27,6 +27,7 @@ from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.batch_runner import BatchSinks, run_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform.hooks import get_theme_tracker
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.taxonomy_sources.corpus_synthesis import synthesize_activities_from_corpus
 from arp.schemas.common import CompanyRef, new_id, now_iso
@@ -139,6 +140,17 @@ async def _ingest_for_run(
     for mention in mentions:
         run_store.append_jsonl(run_store.run_dir(run_id) / "mentions.jsonl", mention.model_dump(mode="json"))
     return mentions, stats
+
+
+def _track_themes(settings: Settings, signal_store: SignalStore, period: str) -> None:
+    """Spec theme-tracking: measures the catalog's tracked themes on this run's week; an error never touches the run."""
+    tracker = get_theme_tracker()
+    if tracker is None:
+        return
+    try:
+        tracker(settings, signal_store, period)
+    except Exception:  # noqa: BLE001 - tracking is a side product of the scan
+        logger.exception("Theme tracking failed")
 
 
 def _record_scan(
@@ -377,6 +389,7 @@ async def execute_emerging_themes_run(
             fetch_failures=fetch_failures,
             unclustered_share=unclustered_share,
         )
+        _track_themes(settings, signal_store, period)
 
     mentions_by_id = {m.mention_id: m for m in mentions}
     if not mentions:

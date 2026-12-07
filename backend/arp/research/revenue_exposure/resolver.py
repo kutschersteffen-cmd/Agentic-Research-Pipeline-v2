@@ -8,6 +8,7 @@ from arp.domains.argus.public import request_fields
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.leontief import LeontiefModel
+from arp.research.keywords import activity_match, kw_match
 from arp.research.revenue_exposure.catalogue import CatalogueDataPoint, total_value
 from arp.research.taxonomy_schema import field_id_for
 from arp.schemas.common import CompanyRef, SourceDocument
@@ -124,18 +125,6 @@ async def extract_schema_fields(
     return {fid: to_exposure(extracted[fid], f"{schema.schema_id}:v{schema.version}") for fid in field_ids}, usage
 
 
-def _kw_match(keyword: str, text: str) -> bool:
-    return bool(keyword.strip()) and re.search(
-        r"(?<!\w)" + r"\s+".join(map(re.escape, keyword.split())) + r"(?!\w)", text, re.IGNORECASE
-    ) is not None
-
-
-def _activity_match(activity: ActivityDefinition, text: str) -> bool:
-    return any(_kw_match(k, text) for k in activity.seed_keywords) and not any(
-        _kw_match(k, text) for k in activity.exclusion_keywords
-    )
-
-
 def resolve_from_segments(
     company: CompanyRef, activity: ActivityDefinition, store: XbrlStore, settings: Settings
 ) -> tuple[MetricExposure, MetricExposure]:
@@ -166,7 +155,7 @@ def resolve_from_segments(
         return unresolved, unresolved
 
     for g in (group("product", "company"), group("segment", None)):
-        hits = [r for r in g if _activity_match(activity, r.segment)]
+        hits = [r for r in g if activity_match(activity, r.segment)]
         if hits:
             reported = MetricExposure(
                 value_pct=min(sum(r.value for r in hits) / total, 1.0), source="reported",
@@ -178,7 +167,7 @@ def resolve_from_segments(
     if not note:
         return unresolved, unresolved
     sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", note) if x.strip()]
-    hits = [r for r in group("segment", None) if any(_kw_match(r.segment, x) and _activity_match(activity, x) for x in sentences)]
+    hits = [r for r in group("segment", None) if any(kw_match(r.segment, x) and activity_match(activity, x) for x in sentences)]
     if not hits:
         return unresolved, unresolved
     share = min(sum(r.value for r in hits) / total, 1.0)

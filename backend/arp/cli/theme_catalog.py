@@ -115,3 +115,23 @@ def gaps() -> None:
     report = rd_lab.sector_gaps(_taxonomy_store().list_all())
     lines = [f"{sector}  NACE {', '.join(codes)}" for sector, codes in report.uncovered.items()]
     typer.echo("\n".join([*lines, f"covered {report.covered} of {report.total} sectors"]))
+
+
+@theme_catalog_app.command("track")
+def track(candidate_id: str = typer.Argument(...)) -> None:
+    """Track a drafted candidate whose taxonomy has a ratified version (spec theme-tracking)."""
+    try:
+        line = rd_lab.track_candidate(require_dsn(get_settings()), _taxonomy_store(), candidate_id)
+    except rd_lab.CatalogError as e:
+        raise _fail(str(e)) from e
+    typer.echo(line)
+
+
+@theme_catalog_app.command("untrack")
+def untrack(candidate_id: str = typer.Argument(...)) -> None:
+    """Stop tracking a candidate; its stored weeks stay."""
+    try:
+        rd_lab.untrack_candidate(require_dsn(get_settings()), candidate_id)
+    except rd_lab.CatalogError as e:
+        raise _fail(str(e)) from e
+    typer.echo(f"stopped tracking {candidate_id}")
