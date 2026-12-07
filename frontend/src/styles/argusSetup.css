@@ -82,9 +82,9 @@
 .argus-flow .argus-schema-cols { gap: 0; align-items: stretch; margin: 0 calc(-1 * var(--pad-x)) 24px; border-bottom: 1px solid var(--arp-line); }
 .argus-flow .argus-schema-pick { align-content: start; padding: 18px 20px 24px var(--pad-x); border: 0; border-right: 1px solid var(--arp-line); border-radius: 0; background: none; box-shadow: none; }
 .argus-flow .argus-schema-pick h2 { color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.argus-flow .argus-schema-pick h2:first-child { color: var(--arp-ink); font: 500 18px var(--font-display, inherit); text-transform: none; letter-spacing: normal; }
+.argus-flow .argus-schema-pick h2:first-child { color: var(--arp-ink); font: 600 18px var(--font-display, inherit); text-transform: none; letter-spacing: normal; }
 .argus-flow .argus-schema-fields { align-content: start; padding: 18px var(--pad-x) 24px 24px; }
-.argus-flow .argus-schema-fields h2 { font-size: 18px; font-weight: 500; }
+.argus-flow .argus-schema-fields h2 { font-size: 18px; }
 .argus-flow .argus-schema-fields .table-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; }
 .argus-flow .argus-schema-fields .data-table { width: 100%; border-collapse: collapse; background: none; }
 .argus-flow .argus-schema-fields .data-table th { padding: 8px 10px; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 12px var(--font-mono); letter-spacing: 0; text-transform: none; }
