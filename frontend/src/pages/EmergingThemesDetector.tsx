@@ -1,4 +1,5 @@
 import "../components/radar.css";
+import "../styles/rdLabOverview.css";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { RdLabHead } from "../components/RdLabHead";
@@ -158,68 +159,70 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
         )}
       </div>
 
-      <section className="card">
-        <h2>Run a scan now</h2>
-        <UniversePicker
-          onResolved={(path, count) => {
-            setUniversePath(path);
-            setCompanyCount(count);
-          }}
-        />
-        <button onClick={runNow} disabled={busy || !universePath}>
-          Scan for emerging themes across {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
-        </button>
-        {error && <p className="error-text" role="alert">{error}</p>}
-        {runId && <RunProgress runId={runId} runType="emerging_themes" onFinish={() => radar.refetch()} />}
-      </section>
-
-      {scheduleError && !schedule && (
+      <div className="radar-forms">
         <section className="card">
-          <h2>Automatic schedule</h2>
-          <p className="error-text" role="alert">{scheduleError}</p>
-        </section>
-      )}
-      {schedule && (
-        <section className="card">
-          <h2>Automatic schedule</h2>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={schedule.enabled}
-              onChange={(e) => setSchedule({ ...schedule, enabled: e.target.checked })}
-            />
-            Enabled
-          </label>
-          <label className="field-label">
-            Interval (hours)
-            <input
-              type="number"
-              min={1}
-              aria-invalid={scheduleStatus?.ok === false || undefined}
-              aria-describedby={scheduleStatus ? "et-schedule-status" : undefined}
-              value={schedule.interval_hours}
-              onChange={(e) => setSchedule({ ...schedule, interval_hours: Number(e.target.value) })}
-            />
-          </label>
-          <label className="field-label">
-            Universe path (server-side, from an upload above)
-            <input
-              value={schedule.universe_path ?? ""}
-              onChange={(e) => setSchedule({ ...schedule, universe_path: e.target.value })}
-              placeholder={universePath ?? "runs/_universes/your_file.csv"}
-            />
-          </label>
-          <button onClick={saveSchedule} disabled={busy}>
-            Save schedule
+          <h2>Run a scan now</h2>
+          <UniversePicker
+            onResolved={(path, count) => {
+              setUniversePath(path);
+              setCompanyCount(count);
+            }}
+          />
+          <button onClick={runNow} disabled={busy || !universePath}>
+            Scan for emerging themes across {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
           </button>
-          {scheduleStatus && (
-            <p id="et-schedule-status" className={scheduleStatus.ok ? "status-text" : "error-text"} role={scheduleStatus.ok ? "status" : "alert"}>
-              {scheduleStatus.text}
-            </p>
-          )}
-          {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
+          {error && <p className="error-text" role="alert">{error}</p>}
+          {runId && <RunProgress runId={runId} runType="emerging_themes" onFinish={() => radar.refetch()} />}
         </section>
-      )}
+
+        {scheduleError && !schedule && (
+          <section className="card">
+            <h2>Automatic schedule</h2>
+            <p className="error-text" role="alert">{scheduleError}</p>
+          </section>
+        )}
+        {schedule && (
+          <section className="card">
+            <h2>Automatic schedule</h2>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={schedule.enabled}
+                onChange={(e) => setSchedule({ ...schedule, enabled: e.target.checked })}
+              />
+              Enabled
+            </label>
+            <label className="field-label">
+              Interval (hours)
+              <input
+                type="number"
+                min={1}
+                aria-invalid={scheduleStatus?.ok === false || undefined}
+                aria-describedby={scheduleStatus ? "et-schedule-status" : undefined}
+                value={schedule.interval_hours}
+                onChange={(e) => setSchedule({ ...schedule, interval_hours: Number(e.target.value) })}
+              />
+            </label>
+            <label className="field-label">
+              Universe path (server-side, from an upload above)
+              <input
+                value={schedule.universe_path ?? ""}
+                onChange={(e) => setSchedule({ ...schedule, universe_path: e.target.value })}
+                placeholder={universePath ?? "runs/_universes/your_file.csv"}
+              />
+            </label>
+            <button onClick={saveSchedule} disabled={busy}>
+              Save schedule
+            </button>
+            {scheduleStatus && (
+              <p id="et-schedule-status" className={scheduleStatus.ok ? "status-text" : "error-text"} role={scheduleStatus.ok ? "status" : "alert"}>
+                {scheduleStatus.text}
+              </p>
+            )}
+            {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

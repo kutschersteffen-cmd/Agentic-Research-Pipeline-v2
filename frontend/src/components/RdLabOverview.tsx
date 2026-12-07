@@ -1,4 +1,5 @@
 import "./rdlab-overview.css";
+import "../styles/rdLabOverview.css";
 import { useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import { RadarChart } from "./RadarChart";

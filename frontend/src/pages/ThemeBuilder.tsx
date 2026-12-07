@@ -1,4 +1,5 @@
 import "../components/themeBuilder.css";
+import "../styles/rdLabThemeBuilder.css";
 import { BatchToggle } from "../components/BatchToggle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileLink } from "../components/FileLink";
@@ -366,8 +367,8 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const states = stepStates({ taxonomyActivities: theme?.activities.length ?? 0, runId, manifestStatus, results });
 
   const formCards = (
-    <>
-      <section className="card">
+    <div className="tb-stage">
+      <section className="card tb-card">
         <h2>1. Define the theme</h2>
         <label className="field-label">
           Macro theme name
@@ -391,7 +392,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           </p>
         )}
 
-        <p className="help-text" style={{ marginTop: 16 }}>
+        <p className="help-text tb-sub">
           Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
         </p>
         <div className="inline-fields">
@@ -428,7 +429,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       </section>
 
       {theme && (
-        <section className="card">
+        <section className="card tb-card">
           <h2>2. Review &amp; edit activities</h2>
           {theme.activities.map((a, idx) => (
             <div className="activity-editor" key={a.activity_id}>
@@ -464,7 +465,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
         </section>
       )}
 
-      <section className="card">
+      <section className={`card tb-card${theme ? " tb-wide" : ""}`}>
         <h2>{2 + Number(Boolean(theme))}. Choose the company universe</h2>
         <UniversePicker
           onResolved={(path, count) => {
@@ -480,7 +481,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           Finds companies that never mention the theme but buy from or sell to those that do. The sample data is for trying this out only; for a real run, set ARP_VALUE_CHAIN_DIR on the backend and leave this off.
         </p>
 
-        <p className="help-text" style={{ marginTop: 16 }}>
+        <p className="help-text tb-sub">
           Optional: upload a CSV of company revenue and capital spending by activity. Where a company is in the file, its figures are used first; the written debate above is used only when there are none.
         </p>
         <input type="file" accept=".csv" aria-label="Revenue and capital spending file (CSV)" onChange={uploadCatalogue} />
@@ -529,12 +530,12 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           {runBlocked && <span className="muted" role="status">{runBlocked}</span>}
         </div>
       </section>
-    </>
+    </div>
   );
   const errorLine = error && <p className="error-text" role="alert">{error}</p>;
 
   return (
-    <div className="page scr-page">
+    <div className="page scr-page tb-page">
       <RdLabHead title="Theme Builder" purpose="Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations." />
       {runId && <ThemeStepBar states={states} />}
       {runId && results.length > 0 && (
@@ -543,10 +544,10 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       {runId && errorLine}
 
       {runId && (
-        <section className="card">
+        <section className="card tb-card tb-results">
           {results.length > 0 && (
             <>
-              <div className="inline-fields">
+              <div className="inline-fields tb-filters">
                 <div className="theme-chips" role="group" aria-label="Show companies">
                   {CHIPS.map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={chip === key} onClick={() => setChip(key)}>

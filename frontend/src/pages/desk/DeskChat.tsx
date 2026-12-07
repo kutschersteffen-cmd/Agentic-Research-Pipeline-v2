@@ -12,6 +12,7 @@ import { answerTableRows, copyText, cut, STATUS_WORD } from "../../lib/deskAnswe
 import { DeskChatNav } from "./DeskChatNav";
 import { ModeToggle, type DeskMode } from "./DeskStart";
 import type { DeskChat as Chat, DeskScopeItem, DeskStage, DeskTurn } from "../../types";
+import "../../styles/rdLabDesk.css";
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 

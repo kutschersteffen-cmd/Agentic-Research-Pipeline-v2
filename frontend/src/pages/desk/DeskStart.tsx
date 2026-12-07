@@ -7,6 +7,7 @@ import { ScopeChips } from "../../components/argus/ScopeChips";
 import { UniverseSelect } from "../../components/UniverseSelect";
 import { DeskChatNav } from "./DeskChatNav";
 import type { DeskCompanies, DeskScopeItem } from "../../types";
+import "../../styles/rdLabDesk.css";
 
 export type DeskMode = "quick" | "thorough";
 

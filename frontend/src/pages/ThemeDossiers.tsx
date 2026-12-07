@@ -6,6 +6,7 @@ import { ContextBriefBody } from "../components/ContextBrief";
 import { RdLabHead } from "../components/RdLabHead";
 import { NO_BRIEF } from "../lib/contextBrief";
 import { ThemeResearch } from "./ThemeResearch";
+import "../styles/rdLabThemes.css";
 
 type Props = { params: string[]; onFindCompanies: (taxonomyId: string) => void; onAsk?: (question: string) => void };
 
@@ -106,7 +107,7 @@ function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
 
   const shown = visibleDossiers(items ?? [], showShelved);
   return (
-    <div className="page scr-page">
+    <div className="page scr-page rdl-themes">
       <RdLabHead title="Theme dossiers" purpose="One record per theme: where it stands in the four research steps and what waits on someone." />
       {onAsk && <AskBanner onAsk={onAsk} />}
       <form className="card" onSubmit={create} aria-label="New theme">
@@ -152,10 +153,10 @@ function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
                   <a href={dossierHref(d.dossier_id)}>{d.name}</a>
                   {d.status === "shelved" && <span className="muted"> · shelved</span>}
                 </td>
-                <td>{d.origin === "candidate" ? "Emerging Themes" : "Topic"}</td>
-                <td className="mono">{d.current_step ?? "—"}</td>
+                <td data-label="Origin">{d.origin === "candidate" ? "Emerging Themes" : "Topic"}</td>
+                <td className="mono" data-label="Current step">{d.current_step ?? "—"}</td>
                 <StepCells id={d.dossier_id} />
-                <td className="mono">{d.created_at.slice(0, 10)}</td>
+                <td className="mono" data-label="Created">{d.created_at.slice(0, 10)}</td>
               </tr>
             ))}
           </tbody>
@@ -206,11 +207,11 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
     [id],
   );
 
-  if (error) return <div className="page scr-page"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
+  if (error) return <div className="page scr-page rdl-dossier"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
   if (!dossier) return <p className="muted" role="status">Loading…</p>;
   const banner = shelvedBanner(dossier);
   return (
-    <div className="page scr-page">
+    <div className="page scr-page rdl-dossier">
       <p><a href="#/themes">All theme dossiers</a></p>
       <h1>{dossier.name}</h1>
       <p className="muted meta">

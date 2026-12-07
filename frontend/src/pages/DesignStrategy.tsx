@@ -5,6 +5,7 @@ import { latestThemeRun, universeCounts } from "../lib/radar";
 import { WORKSPACES } from "../lib/processes";
 import { ProcessFlow, useActivity, useHouseFlow } from "./ProcessHub";
 import { useRuns } from "../lib/hubData";
+import "../styles/rdLabThemes.css";
 
 const DESIGN = WORKSPACES.find((w) => w.id === "rdLab")!.processes.find((p) => p.id === "thematic")!;
 
@@ -23,12 +24,9 @@ export function DesignStrategy({ canAsk = false }: { canAsk?: boolean }) {
   });
   const counts = exposure.data ? universeCounts(exposure.data.rows) : null;
   return (
-    <div className="page scr-page">
-      <RdLabHead title="Build a thematic universe" purpose="From an idea to a portfolio you can report on." />
+    <div className="page scr-page rdl-universe">
+      <RdLabHead title="Build a thematic universe" purpose="From an idea to a portfolio you can report on." actions={<a className="button-link" href="#/themes">Start from a theme</a>} />
       <WithAsk about="Build a thematic universe" canAsk={canAsk} suggestions={ASK}>
-        <div className="toolbar">
-          <a className="button-link" href="#/themes">Start from a theme</a>
-        </div>
         <ProcessFlow p={DESIGN} runs={runs} flow={flow} activity={activity} foldable={false} />
         {run && counts && (
           <section className="card universe-card" aria-labelledby="universe-result">

@@ -1,3 +1,4 @@
+import "../styles/rdLabOverview.css";
 import { Fragment, useEffect, useState } from "react";
 import { FileLink } from "../components/FileLink";
 import { RdLabHead, WithAsk } from "../components/RdLabHead";

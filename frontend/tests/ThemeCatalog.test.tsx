@@ -99,7 +99,8 @@ describe("catalog states and tabs", () => {
       json(urlOf(input).includes("/gaps") ? { uncovered: [], covered: 0, total: 0 } : { candidates: [candidate("tc_9", "Old name", "merged", "tax_old", 1), CANDIDATES[1]] })));
     renderCatalog();
     expect((await screen.findByRole("link", { name: "Open taxonomy Offshore wind" })).getAttribute("href")).toBe("#/taxonomy/open/tax_wind");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // the head's "R&D Lab" breadcrumb is a link too; only taxonomy links count here
+    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/taxonomy/"))).toHaveLength(1);
   });
 
   it("says so while loading and when the catalog is empty", async () => {
