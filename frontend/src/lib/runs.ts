@@ -77,6 +77,12 @@ export function dateText(iso: string | number | Date): string {
   return Number.isNaN(d.getTime()) ? String(iso) : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** Day and month, in local time: "29 Nov". An unreadable value comes back as given. */
+export function dayMonth(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
 /** A date and a 24-hour time, in local time: "29 Nov 2026, 21:59". */
 export function when(iso: string): string {
   const d = new Date(iso);
