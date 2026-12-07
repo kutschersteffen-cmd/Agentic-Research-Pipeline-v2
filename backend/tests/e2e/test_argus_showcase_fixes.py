@@ -155,7 +155,7 @@ def test_a_draft_without_a_company_is_not_listed(page):
     assert listed() == n
 
     page.goto(URL + "/#/transitionPlan")  # AC-66
-    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/1$"))
+    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/(?:1|settings)$"))
     page.goto(URL + "/#/argus")
     assert listed() == n
     made = [f for fid, f in flows().items() if fid not in before]
@@ -276,7 +276,7 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
         page.goto(f"{URL}/#/argus/{fid}/{bad}")
         page.wait_for_function(f"() => location.hash === '#/argus/{fid}/2'")
         page.get_by_role("table", name="Files").wait_for()
-        assert page.get_by_role("navigation", name="Steps").get_by_role("listitem").nth(1).get_attribute("aria-current") == "step"
+        assert page.get_by_role("navigation", name="Setup steps").get_by_role("link").nth(2).get_attribute("aria-current") == "step"
     new = _flow(page.request)  # AC-105: a real step the flow has not reached still opens
     page.goto(f"{URL}/#/argus/{new}/3")
     page.get_by_role("region", name="What to extract").wait_for()

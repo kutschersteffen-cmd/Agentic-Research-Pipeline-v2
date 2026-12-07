@@ -25,18 +25,19 @@ const flow = (schema_choice: unknown) => ({
   settings: {}, repeat: {}, repeat_rows: [], source: "upload", reporting_year: 2025,
 });
 
-describe("Argus flow title (F1)", () => {
-  it("shows the chosen schema's name, and New extraction before one is known", async () => {
+describe("Argus flow head (F1, app-layout-linear slice 5)", () => {
+  // The page title is no longer the chosen schema's name: the head reads `New extraction / <flow id>` (AC-54).
+  it("names the flow whether or not a schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ kind: "schema", schema_id: "sch_capex", version: 1 }) as never);
     vi.spyOn(api, "getSchema").mockResolvedValue({ name: "Transition capex facts" } as never);
-    render(<ArgusFlow flowId="f1" step={4} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Transition capex facts" })).toBeTruthy();
+    render(<ArgusFlow flowId="f1" param="settings" />);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
   });
 
-  it("keeps New extraction while no schema is chosen", async () => {
+  it("keeps the same head while no schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(null) as never);
-    render(<ArgusFlow flowId="f1" step={4} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "New extraction" })).toBeTruthy();
+    render(<ArgusFlow flowId="f1" param="settings" />);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
   });
 });
 

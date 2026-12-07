@@ -34,7 +34,7 @@ afterEach(() => {
 describe("Argus step 1", () => {
   it("has a Matched column and an Ask ARP card whose buttons open the edit forms", async () => {
     stub(base, { message: "Check E.ON.", template: "t", issues: 2, actions: [{ kind: "edit_company", label: "Edit E.ON SE", company_id: "eon" }] });
-    render(<ArgusFlow flowId="f1" step={1} />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     const table = await screen.findByRole("table", { name: "Companies" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Matched");
     const rows = within(table).getAllByRole("row");
@@ -50,7 +50,7 @@ describe("Argus step 1", () => {
 
   it("shows no card when the server finds no issue, or cannot answer", async () => {
     stub(base, { message: "", template: "", issues: 0, actions: [] });
-    render(<ArgusFlow flowId="f1" step={1} />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     await screen.findByRole("table", { name: "Companies" });
     await waitFor(() => expect(calls.some((c) => c.path.endsWith("/assist"))).toBe(true));
     expect(screen.queryByRole("region", { name: "Ask ARP" })).toBeNull();
@@ -63,7 +63,7 @@ describe("Argus step 2", () => {
 
   it("reads each file's pages, offers the Research Desk and finds documents for one company", async () => {
     stub(two, { message: "Nucor Corp has no document yet.", template: "t", issues: 1, actions: [{ kind: "find_documents", label: "Find documents for Nucor Corp", company_id: "nuc" }] });
-    render(<ArgusFlow flowId="f1" step={2} />);
+    render(<ArgusFlow flowId="f1" param="2" />);
     const table = await screen.findByRole("table", { name: "Files" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("How it will be read");
     expect(within(table).getByText("scanned, 34 pages need OCR")).toBeTruthy();
@@ -78,11 +78,11 @@ describe("Argus step 2", () => {
 
   it("says 1 page needs OCR for a single scanned page, and has no box without files", async () => {
     stub({ ...two, files: [file("eon", "E.ON SE", { scanned_pages: 1 })] }, { message: "", template: "", issues: 0, actions: [] });
-    const { unmount } = render(<ArgusFlow flowId="f1" step={2} />);
+    const { unmount } = render(<ArgusFlow flowId="f1" param="2" />);
     expect(await screen.findByText("scanned, 1 page needs OCR")).toBeTruthy();
     unmount();
     stub({ ...two, files: [] }, { message: "", template: "", issues: 0, actions: [] });
-    render(<ArgusFlow flowId="f1" step={2} />);
+    render(<ArgusFlow flowId="f1" param="2" />);
     await screen.findByText(/No documents yet/);
     expect(screen.queryByRole("region", { name: "Ask these documents first" })).toBeNull();
   });

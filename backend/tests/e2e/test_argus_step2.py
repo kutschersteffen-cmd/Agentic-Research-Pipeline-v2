@@ -68,7 +68,7 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     page.reload()
     page.get_by_role("button", name="Continue with 1 file for 1 company").wait_for()
     assert page.locator('[role="tablist"]').count() == 0
-    bar = page.get_by_role("navigation", name="Steps")
-    assert bar.get_by_role("listitem").nth(1).get_attribute("aria-current") == "step"
-    assert bar.get_by_role("link", name="1 Companies").count() == 1
+    bar = page.get_by_role("navigation", name="Setup steps")
+    assert bar.get_by_role("link").nth(2).get_attribute("aria-current") == "step"
+    assert bar.get_by_role("link", name="Companies").count() == 1
     assert page.console_errors == []
