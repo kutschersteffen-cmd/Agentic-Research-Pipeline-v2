@@ -584,7 +584,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
             <SourceSplit source={activeSource} onClose={closeSource}>
               <div className="theme-results" data-panel={selected ? "" : undefined}>
                 <div className="table-wrap">
-                  <table className="data-table tb-results">
+                  <table className="data-table tb-review-table">
                     <thead>
                       <tr>
                         <th>Company</th>
@@ -605,7 +605,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                         return (
                           <tr key={key} {...activatable(() => (selectedKey === key ? closeDetail() : setSelectedKey(key)))} aria-current={selectedKey === key ? "true" : undefined} className="clickable-row">
                             <td>{m.name} {m.ticker && <span className="muted">({m.ticker})</span>}</td>
-                            <td>{m.activity_name}</td>
+                            <td className="tb-activity">{m.activity_name}</td>
                             <td><VerdictBadge verdict={m.verdict} /></td>
                             <td>{EXPOSURE_LABEL[m.exposure_estimate] ?? m.exposure_estimate}</td>
                             <td><ConfidenceBadge value={m.calibrated_confidence ?? m.confidence} /></td>

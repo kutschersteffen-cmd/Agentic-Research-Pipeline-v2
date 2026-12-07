@@ -40,5 +40,6 @@
 @media (min-width: 901px) {
   .theme-results[data-panel] .data-table .tb-aside { display: none; }
 }
-/* Short cells stay on one line, so rows keep one height and the review tag never breaks over three lines. */
-.tb-results td:nth-child(2), .tb-results .proposed-tag { white-space: nowrap; }
+/* Short cells stay on one line so the review tag never breaks over three lines; long company names wrap instead, so Review stays in view. */
+.tb-review-table .tb-activity, .tb-review-table .proposed-tag { white-space: nowrap; }
+.data-table.tb-review-table td:first-child { white-space: normal; max-width: 220px; }
