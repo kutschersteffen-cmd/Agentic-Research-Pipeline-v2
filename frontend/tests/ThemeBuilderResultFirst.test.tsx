@@ -135,6 +135,16 @@ describe("Theme Builder result first", () => {
     expect(within(screen.getByRole("complementary", { name: "Company detail" })).getByText("Nothing recorded for this company.")).toBeTruthy();
   });
 
+  it("shows the Structural column only when a shown row has structural exposure", async () => {
+    const io = { company_id: "A", isic_code: "2710", isic_label: "", upstream_exposure: 0.25, downstream_exposure: 0.5, core_sector: true, io_edition: "", generated_at: "" };
+    setup([match("A", "include"), match("B", "exclude")]);
+    await screen.findByRole("cell", { name: "A" });
+    expect(screen.queryByRole("columnheader", { name: "Structural" })).toBeNull();
+    cleanup();
+    setup([match("A", "include", { indirect_exposure: io })]);
+    expect(await screen.findByRole("columnheader", { name: "Structural" })).toBeTruthy();
+  });
+
   it("saves the shown companies as a universe and hands it to Argus", async () => {
     const send = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(api, "universeFromCompanies").mockResolvedValue({ path: "u.json", company_count: 1, sample: [] } as never);

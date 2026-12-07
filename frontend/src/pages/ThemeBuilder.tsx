@@ -314,6 +314,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     }
     return sorted;
   }, [results, chip, activityFilter, flaggedOnly, sortBy]);
+  const hasStructural = filteredResults.some((m) => m.indirect_exposure);
 
   async function sendToExtraction() {
     setSendBusy(true);
@@ -583,7 +584,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
             <SourceSplit source={activeSource} onClose={closeSource}>
               <div className="theme-results" data-panel={selected ? "" : undefined}>
                 <div className="table-wrap">
-                  <table className="data-table">
+                  <table className="data-table tb-results">
                     <thead>
                       <tr>
                         <th>Company</th>
@@ -591,8 +592,8 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                         <th>Verdict</th>
                         <th>Exposure</th>
                         <th>Confidence</th>
-                        <th>Source</th>
-                        <th>Structural</th>
+                        <th className="tb-aside">Source</th>
+                        {hasStructural && <th className="tb-aside">Structural</th>}
                         <th>Review</th>
                       </tr>
                     </thead>
@@ -608,7 +609,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                             <td><VerdictBadge verdict={m.verdict} /></td>
                             <td>{EXPOSURE_LABEL[m.exposure_estimate] ?? m.exposure_estimate}</td>
                             <td><ConfidenceBadge value={m.calibrated_confidence ?? m.confidence} /></td>
-                            <td>
+                            <td className="tb-aside">
                               {revenue && revenue.value_pct != null ? (
                                 <span className={revenue.source === "catalogue" ? "badge badge-high" : "badge badge-mid"}>
                                   {revenue.source} ({(revenue.value_pct * 100).toFixed(1)}%)
@@ -617,15 +618,15 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
                                 <span className="muted">qualitative</span>
                               )}
                             </td>
-                            <td>
-                              {io ? (
-                                <span className="muted">
-                                  &uarr;{Math.round(io.upstream_exposure * 100)}% &darr;{Math.round(io.downstream_exposure * 100)}%
-                                </span>
-                              ) : (
-                                ""
-                              )}
-                            </td>
+                            {hasStructural && (
+                              <td className="tb-aside">
+                                {io && (
+                                  <span className="muted">
+                                    &uarr;{Math.round(io.upstream_exposure * 100)}% &darr;{Math.round(io.downstream_exposure * 100)}%
+                                  </span>
+                                )}
+                              </td>
+                            )}
                             <td>{m.flagged_for_review ? <ProposedTag /> : ""}</td>
                           </tr>
                         );
