@@ -102,4 +102,26 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/monitor/R9"));
   });
+
+  it("Review and start: a failed start shows the error and allows another try; Cancel closes the panel", async () => {
+    vi.spyOn(api, "listSchemas").mockResolvedValue([]);
+    vi.spyOn(api, "listPresets").mockResolvedValue([]);
+    vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
+    vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
+    vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES as never);
+    vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: {} } as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", name: "S", version: 1, fields: [], release_flag: true } as never);
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
+    const start = vi.spyOn(api, "startArgusFlow").mockRejectedValue(new Error("No model key"));
+    render(<ArgusFlow flowId="F" param="3" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Review and start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start run" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("No model key");
+    await waitFor(() => expect((screen.getByRole("button", { name: "Start run" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Start run" }));
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Review and start" })).toBeNull();
+  });
 });
