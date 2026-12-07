@@ -218,9 +218,9 @@
 .scr-page.rdl-universe .hub-rail [data-seg="wait"] { background: var(--arp-amberDot); animation: none; }
 .scr-page.rdl-universe .hub-rail [data-seg]::before, .scr-page.rdl-universe .hub-rail [data-seg]::after { content: none; }
 
-.scr-page.rdl-universe .hub-flow { margin-top: 12px; padding: 12px; max-height: none; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); column-gap: calc(20px * var(--fz, 1)); scrollbar-color: var(--arp-segEdge) transparent; align-items: stretch; }
+.scr-page.rdl-universe .hub-flow { margin-top: 12px; max-height: none; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); scrollbar-color: var(--arp-segEdge) transparent; align-items: stretch; }
 .scr-page.rdl-universe .hub-flow:focus-visible { outline: 2px solid var(--arp-navy); }
-.scr-page.rdl-universe .hub-flow-item + .hub-flow-item::before { left: -20px; width: 16px; background: var(--arp-segEdge); }
+.scr-page.rdl-universe .hub-flow-item + .hub-flow-item::before { left: -18px; width: 16px; background: var(--arp-segEdge); }
 .scr-page.rdl-universe .hub-flow-item.reached + .hub-flow-item::before { background: var(--arp-ink3); }
 .scr-page.rdl-universe .hub-flow-item + .hub-flow-item.run-into::before { background: var(--arp-run); }
 
@@ -234,7 +234,7 @@
 .scr-page.rdl-universe .hub-step-wait, .scr-page.rdl-universe .hub-step:has(.hub-step-banner), .scr-page.rdl-universe .hub-step-wait:hover, .scr-page.rdl-universe .hub-step:has(.hub-step-banner):hover { border-color: color-mix(in srgb, var(--arp-amber) 60%, transparent); box-shadow: none; }
 .scr-page.rdl-universe .hub-step-failed, .scr-page.rdl-universe .hub-step-failed:hover { border-color: var(--arp-red); }
 .scr-page.rdl-universe .hub-step-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.scr-page.rdl-universe .hub-step-num { width: 22px; height: 22px; flex: none; border-radius: 6px; background: var(--arp-chip); color: var(--arp-ink2); font-family: var(--font-mono); font-size: 12px; }
+.scr-page.rdl-universe .hub-step-num { flex: none; border-radius: 6px; background: var(--arp-chip); color: var(--arp-ink2); font-family: var(--font-mono); font-size: 12px; }
 .scr-page.rdl-universe .hub-step-done .hub-step-num { background: var(--arp-btn); color: var(--arp-onBtn); }
 .scr-page.rdl-universe .hub-step-title { min-width: 0; font-family: var(--font-display); font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--arp-ink); overflow-wrap: anywhere; }
 .scr-page.rdl-universe .hub-step-title .muted { font-weight: 400; color: var(--arp-ink3); }
