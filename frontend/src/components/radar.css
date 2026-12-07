@@ -34,7 +34,9 @@
 .radar-dot[data-selected] { stroke: var(--text); stroke-width: 2; }
 @media (max-width: 640px) { .radar-label { display: none; } }
 
-.radar-table-wrap { overflow-x: auto; margin: var(--s-3) 20px 0; }
+/* A fixed window onto the themes: a long scan scrolls inside it, the header stays put. */
+.radar-table-wrap { overflow: auto; max-height: 440px; margin: var(--s-3) 20px 0; overscroll-behavior: contain; }
+.radar-table thead th { position: sticky; top: 0; z-index: 1; background: var(--radar-table-bg, var(--bg)); }
 .radar-table tr[data-selected] td { background: var(--accent-tint); }
 .radar-table th, .radar-table td { padding-inline: var(--s-2); }
 .radar-table td:first-child { font-weight: 600; min-width: 11rem; }
