@@ -71,7 +71,7 @@ export function DeskStart() {
 
   return (
     <div className="page desk-page scr-page">
-      <RdLabHead title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
+      <RdLabHead workspace={["Argus", "#/argus"]} title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
       <div className="desk-shell">
       <DeskChatNav />
       <div className="desk-content">
