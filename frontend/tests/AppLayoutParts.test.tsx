@@ -77,6 +77,10 @@ describe("DecisionPanel", () => {
   it("titles an item by its company and field, else by its kind", () => {
     expect(itemTitle(item())).toBe("RWE AG · scope1");
     expect(itemTitle(item({ payload: { name: "RWE AG" } }))).toBe("value");
+    // a theme match has no field id: its title is the company and the activity it was screened against
+    const match = item({ run_type: "theme", kind: "other", payload: { name: "Sunfire GmbH", activity_id: "act_electrolyser_making", activity_name: "Electrolyser manufacturing" } });
+    expect(itemTitle(match)).toBe("Sunfire GmbH · Electrolyser manufacturing");
+    expect(itemTitle(item({ kind: "other", payload: { name: "Sunfire GmbH", activity_id: "act_x" } }))).toBe("other");
   });
 
   it("AC-33: shows the value, why it is flagged and the quoted passage", async () => {
