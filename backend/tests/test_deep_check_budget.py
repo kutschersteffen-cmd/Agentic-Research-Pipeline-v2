@@ -229,3 +229,5 @@ async def test_the_deep_phase_reuses_the_screenings_revenue_result(tmp_path, pg,
                             run_store=store, revenue_resolver=resolver)
     assert llm.calls.count("AdjudicatorOutput") == 1
     assert calls == ["a"]  # once, in the screening phase
+    match = CompanyMatch.model_validate(store.read_results(run_id)[0]["company_matches"][0])
+    assert match.revenue_exposure is not None and match.revenue_exposure.revenue.source == "unresolved"  # kept on the debated match

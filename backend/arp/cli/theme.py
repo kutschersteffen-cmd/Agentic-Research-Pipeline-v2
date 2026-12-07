@@ -495,7 +495,7 @@ async def _compare_arm(theme: ThemeDefinition, cases: list, documents_dir: Path,
         if settings.models_universe_funnel_enabled is False:
             result = await _match_company(company, theme, **run)
         else:
-            r = await _match_company(company, theme, budget=0, **run)
+            r = await _match_company(company, theme, screening=True, **run)
             screen = Screening.of(company.company_id, r)
             deep = {(m.company_id, m.activity_id) for m in r.matches if m.evidence_status == "not_assessed" and m.funnel and m.funnel.passed}
             result = await _match_company(company, theme, screen=screen, deep=deep, budget=len(deep), **run)

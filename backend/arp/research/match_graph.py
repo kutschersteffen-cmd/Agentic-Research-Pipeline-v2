@@ -98,7 +98,9 @@ async def _compute_indirect(state: MatchState) -> dict:
 
 async def _resolve_revenue(state: MatchState) -> dict:
     revenue_resolver = state["revenue_resolver"]
-    if revenue_resolver is None or state["screened"] is not None:  # a screened pair already has its (unresolved) result
+    if state["screened"] is not None:  # a screened pair keeps the result the screening phase seeded
+        return {}
+    if revenue_resolver is None:
         return {"revenue_exposure": None}
     revenue_exposure, usage = await resolve_company_activity_exposure(
         state["company"],
@@ -114,7 +116,9 @@ async def _resolve_revenue(state: MatchState) -> dict:
 
 async def _resolve_rd(state: MatchState) -> dict:
     rd_resolver = state["rd_resolver"]
-    if rd_resolver is None or state["screened"] is not None:
+    if state["screened"] is not None:
+        return {}
+    if rd_resolver is None:
         return {"rd_exposure": None}
     rd_exposure, usage = await resolve_company_activity_rd_exposure(
         state["company"],
@@ -127,9 +131,13 @@ async def _resolve_rd(state: MatchState) -> dict:
     return {"rd_exposure": rd_exposure, "usages": state["usages"] + [usage]}
 
 
+def revenue_settles(revenue_exposure: RevenueExposureResult | None) -> bool:
+    """A hard revenue figure (not a modelled one): the pair is decided by it and skips the debate."""
+    return revenue_exposure is not None and revenue_exposure.revenue.value_pct is not None and revenue_exposure.revenue.source != "modelled"
+
+
 def _route_after_revenue(state: MatchState) -> str:
-    revenue_exposure = state["revenue_exposure"]
-    if revenue_exposure is not None and revenue_exposure.revenue.value_pct is not None and revenue_exposure.revenue.source != "modelled":
+    if revenue_settles(state["revenue_exposure"]):
         # Path 1 (catalogue) or path 2 (extraction) resolved a hard
         # number -- the qualitative debate (path 3) is skipped entirely,
         # both for cost and because a real disclosed/extracted figure

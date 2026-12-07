@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ScreenHead } from "../components/ScreenHead";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
 import { RATING_CLASS, RATING_LABEL, REFRESH_OFF_NOTE, cellHash, errorDetail } from "../lib/barrier";
@@ -286,20 +287,26 @@ function BarrierMatrixPage() {
     }
   }
 
-  if (error) return <p className="error-text" role="alert">{error}</p>;
-  if (!matrix) return <p className="muted">Loading the transition barrier matrix...</p>;
+  const headOnly = (body: ReactNode) => (
+    <div className="page scr-page"><ScreenHead crumbs={[["Transition Barriers"]]} title="Transition Barriers" />{body}</div>
+  );
+  if (error) return headOnly(<p className="error-text" role="alert">{error}</p>);
+  if (!matrix) return headOnly(<p className="muted">Loading the transition barrier matrix...</p>);
 
   const dist = matrix.distribution.overall;
 
   return (
-    <div className="page">
-      <h1>Transition Barriers</h1>
-      <p className="muted">
-        How feasible decarbonisation is for {matrix.sectors.length} hard-to-abate sectors across{" "}
-        {matrix.regions.length} regions — {matrix.criteria.length} criteria x {matrix.regions.length} regions ={" "}
-        {matrix.criteria.length * matrix.regions.length} rated cells. <strong>H means transition is more feasible</strong>{" "}
-        (fewer barriers), not that the barrier is high.
-      </p>
+    <div className="page scr-page">
+      <ScreenHead
+        crumbs={[["Transition Barriers"]]}
+        title="Transition Barriers"
+        lead={<>
+          How feasible decarbonisation is for {matrix.sectors.length} hard-to-abate sectors across{" "}
+          {matrix.regions.length} regions — {matrix.criteria.length} criteria x {matrix.regions.length} regions ={" "}
+          {matrix.criteria.length * matrix.regions.length} rated cells. <strong>H means transition is more feasible</strong>{" "}
+          (fewer barriers), not that the barrier is high.
+        </>}
+      />
 
       <div className="stat-tile-grid">
         <div className="stat-tile">

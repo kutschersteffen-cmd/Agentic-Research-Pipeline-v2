@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -16,29 +17,24 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const go = (ref: string, t: CompanyTab) => navigate(`/transition/company/${encodeURIComponent(ref)}?tab=${t}`);
   const d = q.data;
   return (
-    <div className="page ti-page">
-      <nav className="ti-crumbs" aria-label="Breadcrumb">
-        <a href="#/transition/plans">← Back to Plan Analysis</a>
-      </nav>
+    <div className="page ti-page scr-page">
+      <ScreenHead
+        crumbs={[["Plan Analysis", "#/transition/plans"], [d?.company ?? "Company"]]}
+        title={d?.company ?? "Company"}
+        id={d ? [d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ") : undefined}
+        aside={d && d.companies.length > 1 && (
+          <label className="ti-switch">
+            Company{" "}
+            <select value={d.issuer_ref} onChange={(e) => go(e.target.value, tab)}>
+              {d.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
+            </select>
+          </label>
+        )}
+      />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {d && (
         <>
-          <header className="ti-head ti-company-head">
-            <div>
-              <p className="ti-kicker">{[d.sector, d.region].filter(Boolean).join(" · ") || "Sector not set"}</p>
-              <h1>{d.company}</h1>
-              <p className="muted mono">{d.issuer_ref}</p>
-            </div>
-            {d.companies.length > 1 && (
-              <label className="ti-switch">
-                Company{" "}
-                <select value={d.issuer_ref} onChange={(e) => go(e.target.value, tab)}>
-                  {d.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
-                </select>
-              </label>
-            )}
-          </header>
           <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
             {COMPANY_TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
