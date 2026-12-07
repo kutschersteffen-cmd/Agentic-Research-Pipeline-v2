@@ -95,3 +95,16 @@ test("the momentum map numbers the ten strongest, draws them last and splits its
   for (const d of map.dots) assert.ok(d.x >= map.plot.left && d.x <= map.plot.right && d.y >= map.plot.top && d.y <= map.plot.bottom);
   assert.deepEqual(layoutMomentumMap([]).dots, []);
 });
+
+test("numbered dots with identical values do not cover each other, and stay inside the plot", () => {
+  const same = Array.from({ length: 5 }, (_, i) => withMentions(`s${i}`, 7.6, 10));
+  const edge = [withMentions("hi", 40, 30), withMentions("hi2", 40, 30)];
+  for (const themes of [same, edge, [...same, ...edge]]) {
+    const map = layoutMomentumMap(themes);
+    const ranked = map.dots.filter((d) => d.rank);
+    for (let i = 0; i < ranked.length; i++) {
+      for (let j = i + 1; j < ranked.length; j++) assert.ok(Math.hypot(ranked[i].x - ranked[j].x, ranked[i].y - ranked[j].y) >= 18, `dots ${i} and ${j} overlap`);
+    }
+    for (const d of ranked) assert.ok(d.x >= map.plot.left && d.x <= map.plot.right && d.y >= map.plot.top && d.y <= map.plot.bottom);
+  }
+});

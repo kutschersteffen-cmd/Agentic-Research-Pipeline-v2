@@ -97,7 +97,7 @@ function Momentum({ themes, period, hover, setHover }: { themes: RadarTheme[]; p
         </div>
       </div>
       <p className="rdlab-caption">
-        Zones split at burst {map.split.burst} (the accelerating threshold) and at the median of {map.split.mentions} mentions.
+        Zones split at burst {map.split.burst} (the accelerating threshold) and at the median of {map.split.mentions} mentions. Numbered dots that would cover each other are moved a few pixels apart.
       </p>
     </>
   );

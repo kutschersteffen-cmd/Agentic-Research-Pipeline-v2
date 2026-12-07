@@ -187,6 +187,33 @@ const MAP_W = 760, MAP_H = 400;
 const MAP_M = { left: 44, right: 18, top: 14, bottom: 42 };
 const MAP_PAD = 16;
 
+const RANKED_R = 9.5;
+/** Moves numbered dots that would cover each other a few pixels apart (themes with identical values share one spot). */
+function spreadRanked(dots: MapDot[], plot: { left: number; right: number; top: number; bottom: number }): void {
+  const ranked = dots.filter((d) => d.rank !== null);
+  for (let pass = 0; pass < 40; pass++) {
+    let moved = false;
+    for (let i = 0; i < ranked.length; i++) {
+      for (let j = i + 1; j < ranked.length; j++) {
+        const a = ranked[i], b = ranked[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= 2 * RANKED_R) continue;
+        if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+        const push = (2 * RANKED_R - d) / 2 + 0.25;
+        a.x -= (dx / d) * push; a.y -= (dy / d) * push;
+        b.x += (dx / d) * push; b.y += (dy / d) * push;
+        moved = true;
+      }
+    }
+    for (const d of ranked) {
+      d.x = Math.min(plot.right - RANKED_R, Math.max(plot.left + RANKED_R, d.x));
+      d.y = Math.min(plot.bottom - RANKED_R, Math.max(plot.top + RANKED_R, d.y));
+    }
+    if (!moved) break;
+  }
+}
+
 /** The momentum map: mentions in the latest scan against burst, in four named zones, the ten strongest themes numbered. */
 export function layoutMomentumMap(themes: RadarTheme[], n = 10): MomentumMap {
   const mentionsOf = (t: RadarTheme) => t.history[t.history.length - 1]?.mention_count ?? 0;
@@ -205,6 +232,7 @@ export function layoutMomentumMap(themes: RadarTheme[], n = 10): MomentumMap {
     id: t.radar_id, label: t.label, flag: t.flag, mentions: mentionsOf(t), burst: t.burst,
     rank: top.findIndex((x) => x.radar_id === t.radar_id) + 1 || null, x: px(mentionsOf(t)), y: py(t.burst),
   })).sort((a, b) => (b.rank ?? 99) - (a.rank ?? 99));
+  spreadRanked(dots, plot);
   return {
     width: MAP_W, height: MAP_H, plot, dots, split,
     xTicks: ticks(xs).map((v) => ({ v, x: px(v) })), yTicks: ticks(ys).map((v) => ({ v, y: py(v) })),
