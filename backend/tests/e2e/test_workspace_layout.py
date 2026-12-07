@@ -1,4 +1,4 @@
-"""Workspace overview layout (expressive-ui-orb slice 3, review of #674) against the running app."""
+"""Workspace page layout (expressive-ui-orb slice 3, reshaped by app-layout-linear slice 4) against the running app."""
 
 import pytest
 
@@ -25,7 +25,7 @@ WORD_LINES = """e => { const r = document.createRange(); const t = e.firstChild;
 def test_title_wraps_between_words(page, width):  # noqa: F811
     for ws in WORKSPACES:
         _open(page, f"/#/{ws}", width, 900)
-        h1 = page.locator(".page > h1")
+        h1 = page.locator(".wk-head h1")
         split = [w for w, lines in h1.evaluate(WORD_LINES) if lines > 1]
         assert split == [], (ws, width, split)
 
@@ -34,41 +34,23 @@ def test_title_wraps_between_words(page, width):  # noqa: F811
 def test_step_text_stays_in_its_card(page, width):  # noqa: F811
     page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": [R1]}))
     _open(page, "/#/rdLab", width, 900)
-    sec = page.locator("section.hub-process", has=page.get_by_role("heading", name="Build a thematic universe"))
-    sec.locator("button.hub-step").first.wait_for()
-    over = sec.evaluate("""s => [...s.querySelectorAll('button.hub-step')].flatMap((b) => {
+    sec = page.locator(".wsp-band", has=page.get_by_role("heading", name="Build a thematic universe"))
+    sec.locator("a.wsp-step").first.wait_for()
+    over = sec.evaluate("""s => [...s.querySelectorAll('a.wsp-step')].flatMap((b) => {
         const box = b.getBoundingClientRect();
         return [...b.querySelectorAll('span')].filter((x) => x.getBoundingClientRect().right > box.right + 0.5).map((x) => x.textContent); })""")
     assert over == [], (width, over)
 
 
-def test_no_empty_ask_column_for_a_viewer(page):  # noqa: F811
+def test_no_ask_button_for_a_viewer(page):  # noqa: F811
     def me(route):
         resp = route.fetch()
         route.fulfill(response=resp, json={**resp.json(), "role": "viewer"})
 
     page.route("**/api/me", me)
     _open(page, "/#/rdLab")
+    assert page.get_by_role("button", name="Ask about R&D Lab").count() == 0
     assert page.get_by_role("complementary", name="Ask ARP").count() == 0
-    page_box = page.locator(".page.hub-ws").bounding_box()
-    panel = page.locator("section.hub-process").first.bounding_box()
-    assert panel["width"] >= page_box["width"] - 1, (panel, page_box)  # the process panels take the whole width
-
-
-def test_ask_panel_starts_beside_the_first_panel_not_beside_the_title(page):  # noqa: F811
-    _open(page, "/#/rdLab", 1440, 900)
-    ask = page.get_by_role("complementary", name="Ask ARP").bounding_box()
-    h1 = page.locator(".page > h1").bounding_box()
-    body = page.locator(".hub-ws-body").bounding_box()
-    assert ask["y"] >= h1["y"] + h1["height"] - 0.5, (ask, h1)
-    assert abs(ask["y"] - body["y"]) <= 1, (ask, body)
-
-
-def test_ask_box_is_on_the_first_screen_in_every_workspace(page):  # noqa: F811
-    for ws in ("stewardiq", "argus", "rdLab", "transitionIntel"):
-        _open(page, f"/#/{ws}", 1440, 900)
-        field = page.get_by_role("complementary", name="Ask ARP").get_by_role("textbox").bounding_box()
-        assert field is not None and field["y"] + field["height"] <= 900, (ws, field)
 
 
 def test_argus_start_drawing_is_left_of_the_title(page):  # noqa: F811
@@ -94,19 +76,6 @@ ART = """() => { const s = document.querySelector('.hub-ws-fig svg, .argus-head-
   const l = Math.min(...r.map((x) => x.left)), t = Math.min(...r.map((x) => x.top));
   return { x: l, y: t, w: Math.max(...r.map((x) => x.right)) - l, h: Math.max(...r.map((x) => x.bottom)) - t }; }"""
 CAP = "e => { const fs = parseFloat(getComputedStyle(e).fontSize); return { cap: fs * 0.72, top: fs * 0.1 }; }"
-
-
-@pytest.mark.parametrize("ws", WORKSPACES)
-def test_workspace_drawing_matches_the_titles_capitals(page, ws):  # noqa: F811
-    _open(page, f"/#/{ws}", 1440, 900)
-    h1 = page.locator(".page > h1")
-    box, cap = h1.bounding_box(), h1.evaluate(CAP)
-    art = page.evaluate(ART)
-    assert abs(art["h"] - cap["cap"]) <= 3, (ws, art, cap)  # visible height = the capitals' height
-    assert abs(art["y"] - (box["y"] + cap["top"])) <= 3, (ws, art, box, cap)  # its top on the capitals' top
-    col = page.locator(".page.hub-ws").bounding_box()
-    assert abs(box["x"] - (col["x"] + 96 + 24)) <= 1, (ws, box, col)  # one fixed 96px column: every title starts at the same x
-    assert col["x"] - 1 <= art["x"] and art["x"] + art["w"] <= col["x"] + 96 + 1, (ws, art, col)  # the drawing stays in its column
 
 
 def test_argus_start_head_is_aligned(page):  # noqa: F811
