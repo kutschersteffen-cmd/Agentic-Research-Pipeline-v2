@@ -1652,6 +1652,7 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
   border-radius: var(--r-sm);
   cursor: pointer;
 }
+/* The palette panel is --arp-band (= --well), so the selected item needs the selection colour to show. */
 .palette-item.active { background: var(--arp-sel); }
 
 /* Start page and process overview pages (pages/ProcessHub.tsx). Peach marks
