@@ -46,6 +46,15 @@ describe("R&D Lab Overview cards", () => {
     expect(screen.getByRole("link", { name: "Open Theme Radar" }).getAttribute("href")).toBe("#/emergingThemes");
   });
 
+  it("labels only the ten strongest themes in the overview chart", async () => {
+    const themes = Array.from({ length: 14 }, (_, i) => ({ ...theme(`x${i}`, "rising"), burst: 1 + i * 0.5, history: [{ period: "2026-W45", mention_count: 10 + i * 6, share: 0.1, burst: 5 }] }));
+    setup({ periods: ["2026-W45"], companies: [], themes });
+    await waitFor(() => expect(document.querySelectorAll("svg[aria-label='Theme Radar chart'] circle[data-radar-id]")).toHaveLength(14));
+    const labels = Array.from(document.querySelectorAll("svg[aria-label='Theme Radar chart'] text.radar-label"));
+    expect(labels.length).toBeLessThanOrEqual(10);
+    expect(labels.length).toBeGreaterThan(0);
+  });
+
   it("opens a theme from its dot", async () => {  // AC-83
     setup(radar([]));
     await screen.findByRole("heading", { name: "What is gaining momentum" });

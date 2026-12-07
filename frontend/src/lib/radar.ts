@@ -93,8 +93,9 @@ const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 &&
 const LABEL_PX = 6.3; // the 11.5px label font, per character
 const LABEL_H = 13;
 
-/** Positions every dot, its tail and (where one fits without touching another label or dot) its label. */
-export function layoutRadar(themes: RadarTheme[], height: number): Layout {
+/** Positions every dot, its tail and (where one fits without touching another label or dot) its label.
+ * `maxLabels` limits labels to the strongest themes (highest burst, then most mentions); the other dots stay unlabelled. */
+export function layoutRadar(themes: RadarTheme[], height: number, maxLabels = Infinity): Layout {
   const plot = { left: M.left, right: CHART_W - M.right, top: M.top, bottom: height - M.bottom };
   const last = (t: RadarTheme) => t.history[t.history.length - 1];
   const points = themes.flatMap((t) => t.history.map((h) => [h.mention_count, h.burst] as const));
@@ -115,7 +116,9 @@ export function layoutRadar(themes: RadarTheme[], height: number): Layout {
 
   // Labels, biggest dot first: right of the dot, else left, above, below; none when every spot is taken.
   const taken: Box[] = dots.map((d) => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
-  const order = dots.map((_, i) => i).sort((a, b) => dots[b].r - dots[a].r);
+  const strength = (i: number) => themes[i].burst * 1e6 + (last(themes[i])?.mention_count ?? 0);
+  const strongest = new Set(dots.map((_, i) => i).sort((a, b) => strength(b) - strength(a)).slice(0, maxLabels));
+  const order = dots.map((_, i) => i).filter((i) => strongest.has(i)).sort((a, b) => dots[b].r - dots[a].r);
   for (const i of order) {
     const d = dots[i];
     const w = d.label.length * LABEL_PX;

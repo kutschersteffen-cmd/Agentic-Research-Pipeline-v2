@@ -30,7 +30,7 @@ export function RdLabOverview({ link = true }: { link?: boolean }) {
               <p className="muted">No scans yet.</p>
             ) : (
               <div className="rdlab-chart">
-                <RadarChart themes={themes} height={236} onSelect={(id) => { window.location.hash = `#/emergingThemes/${encodeURIComponent(id)}`; }} />
+                <RadarChart themes={themes} height={236} maxLabels={10} onSelect={(id) => { window.location.hash = `#/emergingThemes/${encodeURIComponent(id)}`; }} />
               </div>
             )}
           </section>

@@ -10,13 +10,15 @@ export function RadarChart({
   selectedId,
   onSelect,
   height = 250,
+  maxLabels,
 }: {
   themes: RadarTheme[];
   selectedId?: string | null;
   onSelect: (radarId: string) => void;
   height?: number;
+  maxLabels?: number;
 }) {
-  const layout = useMemo(() => layoutRadar(themes, height), [themes, height]);
+  const layout = useMemo(() => layoutRadar(themes, height, maxLabels), [themes, height, maxLabels]);
   const { plot, width } = layout;
   return (
     <svg className="radar-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Theme Radar chart">
