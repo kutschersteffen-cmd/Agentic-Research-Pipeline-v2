@@ -44,7 +44,6 @@
     "arp.portfolio.monthly_run -> arp.stewardship.vote_ledger_feed",
     "arp.presets.transition_plan -> arp.transition_plan.indicators",
     "arp.research.matcher_agents -> arp.extraction.extractor_agent",
-    "arp.research.revenue_exposure.resolver -> arp.extraction.pipeline",
     "arp.research.stock_inference.pick -> arp.extraction.schema_builder",
     "arp.research.stock_inference.profile -> arp.extraction.pipeline",
     "arp.research.stock_inference.run -> arp.extraction.pipeline",

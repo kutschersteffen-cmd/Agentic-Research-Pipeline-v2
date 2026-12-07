@@ -241,6 +241,9 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
         <div className="wk-head-crumb">
           Company ledger {ledger && <><span>/</span> <span>{ledger.name}</span></>}
           <CompanySwitch />
+          <a className="button-link" href={ledger?.isin ? `#/companies/${encodeURIComponent(`ISIN:${ledger.isin}`)}` : "#/companies"}>
+            {ledger?.isin ? "All company data" : "All companies"}
+          </a>
         </div>
         <div className="argus-ledger-title">
           <div>

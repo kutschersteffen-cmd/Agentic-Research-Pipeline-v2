@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PRESET_LABEL, companyHref, fmtPct, segments, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
@@ -21,12 +22,8 @@ export function PlanAnalysis() {
   }, [q.data, sector, breached, talkHeavy, search]);
   const t = q.data?.tiles;
   return (
-    <div className="page ti-page">
-      <header className="ti-head">
-        <p className="ti-kicker">Climate Transition (ACT / IEA)</p>
-        <h1>Plan Analysis</h1>
-        <p className="muted">Each issuer's transition plan against the live, ratified barriers and sector pathways. Click a company for its page, or a cell to open that dimension.</p>
-      </header>
+    <div className="page ti-page scr-page">
+      <ScreenHead crumbs={[["Plan Analysis"]]} title="Plan Analysis" lead="Each issuer's transition plan against the live, ratified barriers and sector pathways. Click a company for its page, or a cell to open that dimension." />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {t && (

@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { CompanyTransition } from "./CompanyTransition";
 import { EvidenceAudit } from "./EvidenceAudit";
 import { PlanAnalysis } from "./PlanAnalysis";
@@ -19,11 +20,8 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "assessments") return <Assessments />;
   if (screen === "schemas") return <SchemaStudio />;
   return (
-    <div className="page ti-page">
-      <header className="ti-head">
-        <p className="ti-kicker">Climate Transition (ACT / IEA)</p>
-        <h1>Not found</h1>
-      </header>
+    <div className="page ti-page scr-page">
+      <ScreenHead crumbs={[["Not found"]]} title="Not found" />
       <div className="card ti-empty">
         <p>This Transition Intel screen does not exist.</p>
         <a href="#/transition/plans">Open Plan Analysis →</a>

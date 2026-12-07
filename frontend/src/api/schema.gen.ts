@@ -15234,7 +15234,7 @@ export interface components {
              * @default unresolved
              * @enum {string}
              */
-            source: "catalogue" | "extracted" | "qualitative" | "unresolved" | "news" | "reported" | "modelled";
+            source: "catalogue" | "extracted" | "qualitative" | "unresolved" | "news" | "reported" | "modelled" | "budget_exhausted";
             /** Value Pct */
             value_pct?: number | null;
         };
@@ -21824,7 +21824,7 @@ export interface components {
             enable_rd_exposure: boolean;
             /**
              * Field Request Budget
-             * @description How many missing metrics the run may ask the Argus extraction for. Stored with the run; it takes effect with the budgeted field requests (not built yet).
+             * @description How many missing metrics (revenue, CapEx, OpEx, R&D intensity) the run may ask the Argus extraction for, after the screening phase, in company order. 0: none, and no pair is extracted. The metrics beyond the budget get the source `budget_exhausted`.
              * @default 0
              */
             field_request_budget: number;
