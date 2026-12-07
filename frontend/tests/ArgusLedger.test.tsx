@@ -76,6 +76,16 @@ describe("Argus company ledger", () => {
     expect(add).toHaveBeenCalledWith("f9", { company: { name: "Acme", lei: "L1", isin: "I1" } });
   });
 
+  it("links to all of the company's data by ISIN, else to the company list", async () => {
+    const get = vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, isin: "DE0007037129" });
+    const { unmount } = render(<ArgusLedger companyId="rwe" />);
+    expect((await screen.findByRole("link", { name: "All company data" })).getAttribute("href")).toBe("#/companies/ISIN%3ADE0007037129");
+    unmount();
+    get.mockResolvedValue(LEDGER);
+    render(<ArgusLedger companyId="rwe" />);
+    expect((await screen.findByRole("link", { name: "All companies" })).getAttribute("href")).toBe("#/companies");
+  });
+
   it("shows a transition-plan indicator's question beside its id, after the figures", async () => {
     vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, rows: [
       { field: "A_headline_1", values: { "2025": true }, change: null, last_run: "29 Nov" },
