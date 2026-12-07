@@ -29,7 +29,13 @@ class BatchMachine(RuleBasedStateMachine):
         self.launcher.launch = lambda run_id, job: None  # a started sub-run does no work here
         self.start_next_results: list[str | None] = []  # every start_next call, also those made by cancel_batch
         real_start_next = self.launcher.start_next
-        self.launcher.start_next = lambda batch_id: self.start_next_results.append(real_start_next(batch_id)) or self.start_next_results[-1]
+
+        def recording_start_next(batch_id):
+            started = real_start_next(batch_id)
+            self.start_next_results.append(started)
+            return started
+
+        self.launcher.start_next = recording_start_next
         monkeypatch.setattr(batches, "get_job_launcher", lambda: self.launcher)
         self.run_ids: list[str] = []
         self.cancelled_while_pending: set[str] = set()
