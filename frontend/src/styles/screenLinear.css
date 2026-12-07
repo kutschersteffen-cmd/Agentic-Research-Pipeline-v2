@@ -4,6 +4,8 @@
 
 /* Head */
 .scr-head { margin: 0 0 20px; }
+/* argusScreens.css has its own .scr-head (the Argus bar); inside a .scr-page the head is the block below, whatever loads first */
+.scr-page .scr-head { display: block; min-height: 0; margin: 0 0 20px; padding: 0; border-bottom: 0; }
 .scr-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; height: 48px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--arp-ink2); }
 .scr-crumbs li + li::before { content: "/"; margin: 0 8px; color: var(--arp-ink3); }
 .scr-crumbs a { color: var(--arp-ink2); text-decoration: none; }
@@ -76,3 +78,11 @@
   .scr-page .stat-tile:nth-child(n+3) { border-top: 1px solid var(--arp-line); }
   .scr-page .table-wrap { max-width: 100%; }
 }
+
+/* Inner R&D Lab screens: the small workspace drawing left of the title (spec rd-lab-linear) */
+.scr-title:has(> .scr-icon) { justify-content: flex-start; align-items: center; }
+.scr-title:has(> .scr-icon) > .scr-aside { margin-left: auto; }
+.scr-icon { flex: none; display: block; width: 76px; height: 60px; }
+.scr-icon .scr-drawing { display: block; width: 100%; height: 100%; }
+@media (max-width: 640px) { .scr-title:has(> .scr-icon) { flex-direction: row; flex-wrap: wrap; } .scr-title:has(> .scr-icon) > .scr-title-text { flex: 1 1 0; min-width: 0; } .scr-icon { width: 56px; height: 44px; } }
+.scr-icon .ws-drawing { width: 100%; height: 100%; }

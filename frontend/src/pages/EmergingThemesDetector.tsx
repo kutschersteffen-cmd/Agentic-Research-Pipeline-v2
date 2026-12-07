@@ -1,4 +1,5 @@
 import "../components/radar.css";
+import "../styles/rdLabOverview.css";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { RdLabHead } from "../components/RdLabHead";
@@ -88,7 +89,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
   }
 
   return (
-    <div className="page">
+    <div className="page scr-page">
       <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans." />
 
       <div className="radar-layout" data-open={selected ? "" : undefined}>
@@ -158,7 +159,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
         )}
       </div>
 
-      <section className="card">
+      <section className="card radar-form">
         <h2>Run a scan now</h2>
         <UniversePicker
           onResolved={(path, count) => {
@@ -174,13 +175,13 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
       </section>
 
       {scheduleError && !schedule && (
-        <section className="card">
+        <section className="card radar-form">
           <h2>Automatic schedule</h2>
           <p className="error-text" role="alert">{scheduleError}</p>
         </section>
       )}
       {schedule && (
-        <section className="card">
+        <section className="card radar-form">
           <h2>Automatic schedule</h2>
           <label className="checkbox-label">
             <input

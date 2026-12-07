@@ -1,3 +1,4 @@
+import "../styles/rdLabOverview.css";
 import { Fragment, useEffect, useState } from "react";
 import { FileLink } from "../components/FileLink";
 import { RdLabHead, WithAsk } from "../components/RdLabHead";
@@ -95,7 +96,7 @@ export function TaxonomyLibrary({ onUseInTheme, canAsk = false, catalog = false,
   }
 
   return (
-    <div className="page">
+    <div className="page scr-page">
       <RdLabHead title="Taxonomies" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
       <WithAsk about="Taxonomies" canAsk={canAsk} suggestions={ASK}>
       <div className="inline-block">

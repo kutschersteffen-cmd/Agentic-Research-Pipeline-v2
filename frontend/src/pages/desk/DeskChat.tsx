@@ -12,6 +12,7 @@ import { answerTableRows, copyText, cut, STATUS_WORD } from "../../lib/deskAnswe
 import { DeskChatNav } from "./DeskChatNav";
 import { ModeToggle, type DeskMode } from "./DeskStart";
 import type { DeskChat as Chat, DeskScopeItem, DeskStage, DeskTurn } from "../../types";
+import "../../styles/rdLabDesk.css";
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
@@ -84,8 +85,8 @@ export function DeskChat({ chatId }: { chatId: string }) {
     (view === "how" ? howHeading.current : howLink.current)?.focus();
   }, [view]);
 
-  if (notFound) return <div className="page desk-page"><p role="alert">Chat not found.</p><p><a href="#/argus/desk">New chat</a></p></div>;
-  if (!chat) return <div className="page desk-page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
+  if (notFound) return <div className="page desk-page scr-page"><p role="alert">Chat not found.</p><p><a href="#/argus/desk">New chat</a></p></div>;
+  if (!chat) return <div className="page desk-page scr-page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
 
   const running = turn?.status === "running";
   const answer = turn?.status === "done" ? turn.answer : null;
@@ -121,8 +122,8 @@ export function DeskChat({ chatId }: { chatId: string }) {
   };
 
   return (
-    <div className="page desk-page">
-      <RdLabHead title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
+    <div className="page desk-page scr-page">
+      <RdLabHead workspace={["Argus", "#/argus"]} title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
       <div className="desk-shell">
       <DeskChatNav current={chatId} />
       <div className="desk-content">
