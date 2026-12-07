@@ -1,11 +1,6 @@
 /* R&D Lab Overview cards (spec theme-radar-screen, slice 3). Colours and radii come from the tokens in index.css. */
 .rdlab-overview { display: flex; flex-direction: column; gap: var(--s-4); margin-bottom: var(--s-6); min-width: 0; }
 .rdlab-overview .card { margin-bottom: 0; }
-.rdlab-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); }
-.rdlab-kpis .stat-tile { margin: 0; }
-.rdlab-kpis .stat-tile p { margin: 0; }
-.rdlab-kpi-note { color: var(--mid); }
-.rdlab-kpi-wait { border-color: var(--accent); }
 .rdlab-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
 .rdlab-card-head h2 { margin-bottom: var(--s-2); }
 .rdlab-companies td, .rdlab-companies th { padding-inline: var(--s-2); }

@@ -1,26 +1,11 @@
 /* R&D Lab Overview cards, Theme Radar and its forms in the Linear look. Colours only through the --arp-* tokens.
    Scope: the Overview's `.rdlab-overview` (inside `.wsp`) and `.scr-page` (inner pages). */
 
-/* ---- Overview: the cards under the bands ---- */
-.wsp .rdlab-overview { gap: 20px; margin-bottom: 0; color: var(--arp-ink); }
+/* ---- Overview: the two radar cards, directly under the head, above the pills and bands ---- */
+.wsp .rdlab-overview { gap: 20px; margin: 16px 8px 20px; color: var(--arp-ink); }
 
-/* The four counts repeat the pills in the head, so they are a quiet strip between two hairlines */
-.wsp .rdlab-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border-block: 1px solid var(--arp-line); }
-.wsp .rdlab-kpis .stat-tile { padding: 14px 20px; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.wsp .rdlab-kpis .stat-tile + .stat-tile { border-left: 1px solid var(--arp-line); }
-.wsp .rdlab-kpis .stat-value { font-family: var(--font-display); font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--arp-ink); }
-.wsp .rdlab-kpis .stat-label { font-family: var(--font-display); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--arp-ink2); }
-.wsp .rdlab-kpi-note { color: var(--arp-amber); }
-.wsp .rdlab-kpi-wait { border-color: transparent; }
-.wsp .rdlab-kpi-wait .stat-value { color: var(--arp-amber); }
-@media (max-width: 640px) {
-  .wsp .rdlab-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wsp .rdlab-kpis .stat-tile:nth-child(odd) { border-left: 0; }
-  .wsp .rdlab-kpis .stat-tile:nth-child(n+3) { border-top: 1px solid var(--arp-line); }
-}
-
-.wsp .rdlab-overview .card { padding: 18px 20px 20px; background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: 10px; box-shadow: var(--arp-shadow); }
-.wsp .rdlab-overview .card h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
+.wsp .rdlab-overview .card { padding: 20px 22px 22px; background: color-mix(in srgb, var(--arp-teal) 7%, var(--arp-ground)); border: 1px solid color-mix(in srgb, var(--arp-teal) 55%, var(--arp-cardEdge)); border-radius: 10px; box-shadow: inset 0 3px 0 var(--arp-teal), var(--arp-shadow); }
+.wsp .rdlab-overview .card h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
 .wsp .rdlab-card-head h2 { margin-bottom: 8px; }
 .wsp .rdlab-overview .help-text { margin: 0 0 12px; color: var(--arp-ink2); }
 .wsp .rdlab-overview .muted { color: var(--arp-ink2); }
