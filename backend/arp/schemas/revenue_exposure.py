@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 from arp.schemas.common import Citation
 
 RevenueCapexMetric = Literal["revenue", "capex"]
-ExposureDataSource = Literal["catalogue", "extracted", "qualitative", "unresolved", "news", "reported", "modelled"]
+ExposureDataSource = Literal[
+    "catalogue", "extracted", "qualitative", "unresolved", "news", "reported", "modelled", "budget_exhausted"]
 
 
 class CatalogueDataPoint(BaseModel):

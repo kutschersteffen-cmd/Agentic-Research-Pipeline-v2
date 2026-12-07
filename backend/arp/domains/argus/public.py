@@ -8,6 +8,7 @@ from arp.db.fields import SchemaRegistry
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import document_evidence, field_evidence
+from arp.extraction.field_requests import request_fields
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.review_queue import queue_for_review
 from arp.presets.registry import PRESETS
@@ -49,6 +50,7 @@ __all__ = [
     "execute_extraction_run",
     "document_evidence",
     "field_evidence",
+    "request_fields",
     "format_evidence",
     "queue_for_review",
     "release_schema",

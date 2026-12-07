@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 from arp.config import Settings
-from arp.extraction.pipeline import _extract_company
+from arp.domains.argus.public import request_fields
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.leontief import LeontiefModel
@@ -119,14 +119,9 @@ async def extract_schema_fields(
     over only `field_ids` of the run's released taxonomy schema. The subset
     keeps the schema's id, version and release flag, so every citation
     names the released schema."""
-    subset = schema.model_copy(update={"fields": [f for f in schema.fields if f.field_id in field_ids]})
-    result = await _extract_company(
-        company, subset, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings, documents=documents
-    )
-    first = {}
-    for f in result.record.fields:
-        first.setdefault(f.field_id, f)
-    return {fid: to_exposure(first.get(fid), f"{schema.schema_id}:v{schema.version}") for fid in field_ids}, result.usage
+    extracted, usage = await request_fields(
+        company, schema, field_ids, documents=documents, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings)
+    return {fid: to_exposure(extracted[fid], f"{schema.schema_id}:v{schema.version}") for fid in field_ids}, usage
 
 
 def _kw_match(keyword: str, text: str) -> bool:
