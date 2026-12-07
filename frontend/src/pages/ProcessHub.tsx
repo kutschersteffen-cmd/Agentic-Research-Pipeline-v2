@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api/client";
-import type { RunManifest, StewardshipFlow, StewardshipStage, TurnContext } from "../types";
+import type { RunManifest, StewardshipFlow, StewardshipStage } from "../types";
 import { REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
-import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type WorkspaceId } from "../lib/processes";
+import { PROCESSES, stepHref, workspaceOfProcess, type Process, type Step } from "../lib/processes";
 import { useToken } from "../lib/reviewer";
-import { triageApi } from "../features/stewardiq/triage/triage";
-import { STATE_LABEL, askBox, cardView, runningDetail, stewardActivityWord, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
-import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
-import { PinnedAsk } from "../components/PinnedAsk";
+import { STATE_LABEL, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
 import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
-import { RdLabOverview } from "../components/RdLabOverview";
-import { useRuns } from "../lib/hubData";
 
 // The five workspace pages and the process bar. Workspaces and
 // their processes live in lib/processes.ts; this file draws them and reads
@@ -64,21 +59,6 @@ export function useActivity(): Activity | null {
   return activity;
 }
 
-/** StewardIQ's open triage items and engagement records, loaded once; null until each answers or when it fails. */
-function useStewardCounts(on: boolean): string | null {
-  const [counts, setCounts] = useState<[number | null, number | null]>([null, null]);
-  useEffect(() => {
-    if (!on) return;
-    let live = true;
-    triageApi.queue().then((q) => live && setCounts((c) => [q.pending_count, c[1]]), () => undefined);
-    api.listEngagementRecords().then((r) => live && setCounts((c) => [c[0], r.records.length]), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, [on]);
-  return stewardActivityWord(counts[0], counts[1]);
-}
-
 // The process a person is walking through, remembered for this browser tab
 // only, so a step's screen can show where it sits and what comes next.
 const WALK_KEY = "arp.processWalk";
@@ -92,7 +72,7 @@ function readWalk(): Walk | null {
   }
 }
 
-function writeWalk(walk: Walk | null) {
+export function writeWalk(walk: Walk | null) {
   try {
     if (walk) sessionStorage.setItem(WALK_KEY, JSON.stringify(walk));
     else sessionStorage.removeItem(WALK_KEY);
@@ -460,11 +440,14 @@ export function ProcessFlow({ p, runs, flow, activity, foldable = true, flowSett
   );
 }
 
+const EXTRACTION_HINT = "Pick the companies; Identify, Documents and Extract then follow on their own and stop wherever something is flagged.";
+const MONTH_HINT = "Runs last month: alerts from the loaded holdings, ESG data and news, then stewardship triggers.";
+
 type MonthResult = Awaited<ReturnType<typeof api.runMonth>>;
 
 /** End to end where an engine exists. It never skips a person: Extraction stops wherever something is flagged, and a
  * blocked month says what it is missing. */
-function RunProcess({ p }: { p: Process }) {
+export function RunProcess({ p, compact = false }: { p: Process; compact?: boolean }) {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<(MonthResult & { month: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -472,10 +455,10 @@ function RunProcess({ p }: { p: Process }) {
   if (p.run === "extraction") {
     return (
       <p className="hub-run">
-        <a className="button-link" href="#/argus/new" onClick={() => writeWalk({ id: p.id, step: 1 })}>
-          Run process
+        <a className="button-link" href="#/argus/new" title={EXTRACTION_HINT} onClick={() => writeWalk({ id: p.id, step: 1 })}>
+          {compact ? "Run" : "Run process"}
         </a>{" "}
-        <span className="muted">Pick the companies; Identify, Documents and Extract then follow on their own and stop wherever something is flagged.</span>
+        {!compact && <span className="muted">{EXTRACTION_HINT}</span>}
       </p>
     );
   }
@@ -498,8 +481,8 @@ function RunProcess({ p }: { p: Process }) {
 
   return (
     <div className="hub-run">
-      <button onClick={() => void runMonth()} disabled={running}>{running ? "Running…" : "Run process"}</button>{" "}
-      <span className="muted">Runs last month: alerts from the loaded holdings, ESG data and news, then stewardship triggers.</span>
+      <button title={MONTH_HINT} onClick={() => void runMonth()} disabled={running}>{running ? "Running…" : compact ? "Run" : "Run process"}</button>{" "}
+      {!compact && <span className="muted">{MONTH_HINT}</span>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {result?.status === "ran" && (
         <p role="status">
@@ -520,7 +503,7 @@ function RunProcess({ p }: { p: Process }) {
 type StepView = { state: StepState; line: ReturnType<typeof stepStatusLine>; last: RunManifest | undefined; stage: StewardshipStage | undefined; fromRuns: boolean };
 
 /** What a step shows, worked out once for its card and its details panel. */
-function stepView(s: Step, runs: RunManifest[] | null, flow: StewardshipFlow | null, activity: Activity | null): StepView {
+export function stepView(s: Step, runs: RunManifest[] | null, flow: StewardshipFlow | null, activity: Activity | null): StepView {
   const state = stepState(s, runs, flow, activity);
   const mine = s.runTypes && runs ? runs.filter((r) => s.runTypes!.includes(decisionRunType(r))).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)) : null;
   const last = mine?.[0];
@@ -620,71 +603,6 @@ function StepPanel({ s, i, p, view }: { s: Step; i: number; p: Process; view: St
       <a className="button-link" href={stepHref(s)} onClick={() => writeWalk({ id: p.id, step: i })}>
         Open {s.label} →
       </a>
-    </div>
-  );
-}
-
-/** The one legend line under the flows. */
-export const HandoffLegend = () => (
-  <p className="muted">
-    <span className="hub-step-handoff-key">Dashed line</span>: typed in by hand, not passed on.
-  </p>
-);
-
-/** Questions Ask ARP's tools can answer today (issues, outputs and portfolio data); it cannot see review state or steps. */
-const ASK_SUGGESTIONS = ["Which runs failed?", "Which outputs has nothing used yet?", "Which issues are open?"];
-
-/** The agent turn router's name for each workspace (spec agent-panel D2). */
-const TURN_WORKSPACE: Record<WorkspaceId, TurnContext["workspace"]> = {
-  stewardiq: "stewardiq", argus: "argus", transitionIntel: "transition", rdLab: "rd_lab", dataHub: "data_hub",
-};
-
-/** A workspace: a header (the workspace's drawing left of caption, pixel title, purpose and status line), then its
- * processes as panels, each drawn step by step, with Ask ARP pinned beside them for those who may ask. */
-export function WorkspaceOverview({ id, onAsk }: { id: WorkspaceId; onAsk?: (question: string) => void }) {
-  const w = WORKSPACES.find((x) => x.id === id)!;
-  const { runs, error } = useRuns();
-  const { flow, error: flowError } = useHouseFlow();
-  const usesFlow = w.processes.some((p) => p.steps.some((s) => s.stage));
-  const activity = useActivity();
-  // The header lights up like the workspace's start-page card: waiting, running, or not at all.
-  const view = cardView(w, runs, flow, new Date(), activity).status;
-  // StewardIQ's work leaves no run: when nothing else is said, the status line counts its triage items and engagements
-  const counted = useStewardCounts(id === "stewardiq");
-  const { word, tone, detail } = view.tone === "idle" && counted ? { ...view, word: counted } : view;
-  const shown = (tone === "now" && runningDetail(w, runs, flow, true)) || detail;
-  const lit = tone === "wait" ? "wait" : tone === "now" ? "now" : null;
-  const ask = askBox(w, onAsk !== undefined);
-
-  return (
-    <div className="page hub hub-ws">
-      <p className="hub-ws-cap">{workspaceCaption(w)}</p>
-      <h1>{w.name}</h1>
-      <p className="help-text">{w.purpose}</p>
-      <p className="hub-ws-status" data-ws-status>
-        <span className={`hub-mark hub-mark-${tone}`} aria-hidden />
-        <span className={`hub-status-${tone}`}>{word}</span> {shown && <span className="hub-status-detail">{shown}</span>}
-      </p>
-      <div className="hub-ws-fig" data-tone={lit ?? "none"}>
-        <WorkspaceDrawing id={w.id} accent={lit} known={runs !== null && (flow !== null || flowError !== null)} fit />
-      </div>
-      <div className={`hub-ws-main${ask ? " argus-layout" : ""}`}>
-        <div className="hub-ws-body">
-          {id === "rdLab" && <RdLabOverview runs={runs} />}
-          {error && <p className="error-text" role="alert">Runs could not be loaded: {error}. Step states are unknown until the backend responds.</p>}
-          {usesFlow && flowError && <p className="error-text" role="alert">The stewardship flow could not be loaded: {flowError}. Stage numbers are unknown.</p>}
-          {failedProcesses(w, runs, flow, activity).map((title) => (
-            <p key={title} className="hub-failed-line">
-              Last run failed: {title}. <a href="#/history">Open Run history →</a>
-            </p>
-          ))}
-          {w.processes.map((p) => (
-            <ProcessFlow key={p.id} p={p} runs={runs} flow={flow} activity={activity} flowSettled={flow !== null || flowError !== null} runsSettled={runs !== null || error !== null} />
-          ))}
-          <HandoffLegend />
-        </div>
-        {ask && <PinnedAsk about={w.short ?? w.name} canAsk suggestions={ASK_SUGGESTIONS} context={{ workspace: TURN_WORKSPACE[w.id] }} />}
-      </div>
     </div>
   );
 }

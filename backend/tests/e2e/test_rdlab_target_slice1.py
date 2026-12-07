@@ -64,7 +64,9 @@ def test_no_panel_on_sub_views(page, path):  # noqa: F811  AC-13
 
 
 def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
-    _open(page, "/#/rdLab")
+    _open(page, "/#/rdLab")  # app-layout-linear slice 4: the ask box is a popover that the head's button opens
+    assert page.get_by_role("complementary", name="Ask ARP").count() == 0
+    page.get_by_role("button", name="Ask about R&D Lab").click()
     assert page.get_by_role("complementary", name="Ask ARP").count() == 1
     assert page.get_by_label("Ask about R&D Lab").bounding_box()["y"] + 38 <= 900
     _open(page, "/#/argus")

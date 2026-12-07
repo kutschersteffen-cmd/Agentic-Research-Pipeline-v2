@@ -9,24 +9,8 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-STATE_WORDS = {"has a finished run", "running", "waiting on a person", "last run failed", "no activity yet"}
-
-
 def _box(loc):
     return loc.bounding_box()
-
-
-def test_ac25_process_state_square(page):  # noqa: F811
-    _open(page, "/#/stewardiq")
-    states = page.locator(".hub-process-state")
-    assert states.count() >= 1
-    for s in states.all():
-        marks = s.locator(".hub-mark")
-        assert marks.count() == 1
-        b = _box(marks.first)
-        assert round(b["width"]) == 8 and round(b["height"]) == 8
-        assert s.inner_text().strip() in STATE_WORDS, s.inner_text()
-    assert page.locator(".hub-dot").count() == 0
 
 
 def _stub_pending_draft(pg):
@@ -40,7 +24,7 @@ def _stub_pending_draft(pg):
 def test_step_focus_visible(page):  # noqa: F811
     _stub_pending_draft(page)
     _open(page, "/#/stewardiq")
-    step = page.locator("button.hub-step:visible").first  # the waiting process is open; steps are buttons (top bar PR 3)
+    step = page.locator("a.wsp-step").first  # workspace page slice 4: a step card is a link
     step.focus()
     page.keyboard.press("Shift+Tab")
     page.keyboard.press("Tab")
@@ -70,18 +54,19 @@ def test_ac28_running_status_is_run_blue(page):  # noqa: F811
     assert pill.inner_text().strip() == "running"
 
 
-# Final layouts (owner, 2026-11-30) supersede the 300 x 240 px figure box of expressive-ui-orb slice 3: the drawing is a
-# small mark (no box) left of the title, in a fixed 96 px column and as tall as the title's capitals (page-head fixes, same
-# day); on phones it sits above the caption.
-HEAD_DRAWING = ".hub-ws-fig > svg.ws-drawing"
-FIG = ".hub-ws-fig"
+# app-layout-linear slice 4: the drawing is the shared head's (WorkspaceHead), 150 px wide left of the title; on phones the
+# head stacks and it sits above the title.
+HEAD_DRAWING = ".wk-head-drawing > svg.ws-drawing"
+FIG = ".wk-head-drawing"
+TITLE = ".wk-head h1"
+PURPOSE = ".wk-head-purpose"
 
 
 def test_ac30_drawing_left_of_title(page):  # noqa: F811
     _open(page, "/#/stewardiq")
     assert page.locator(".page svg.ws-drawing").count() == 1
-    d, h1 = _box(page.locator(FIG)), _box(page.locator(".page > h1"))
-    assert abs(d["width"] - 96) <= 1, d  # the fixed drawing column
+    d, h1 = _box(page.locator(FIG)), _box(page.locator(TITLE))
+    assert abs(d["width"] - 150) <= 1, d  # the head's drawing size
     assert d["x"] + d["width"] <= h1["x"] + 0.5, (d, h1)
 
 
@@ -111,7 +96,7 @@ def _overlap(a, b):
 @pytest.mark.parametrize("width", [1100, 1280, 1440])
 def test_drawing_clears_intro(page, width):  # noqa: F811
     _open(page, "/#/stewardiq", width, 900)
-    d, intro = _box(page.locator(FIG)), _box(page.locator(".page > h1 + p"))
+    d, intro = _box(page.locator(FIG)), _box(page.locator(PURPOSE))
     assert d["x"] + d["width"] <= intro["x"] + 0.5, (intro, d)
 
 
@@ -119,6 +104,6 @@ def test_drawing_clears_intro(page, width):  # noqa: F811
 def test_drawing_clears_head_tablet(page, width):  # noqa: F811
     _open(page, "/#/stewardiq", width, 900)
     d = _box(page.locator(FIG))
-    assert d and abs(d["width"] - 96) <= 1
-    for sel in (".page > h1", ".page > h1 + p"):
+    assert d and abs(d["width"] - 150) <= 1
+    for sel in (TITLE, PURPOSE):
         assert not _overlap(_box(page.locator(sel)), d), sel
