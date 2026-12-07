@@ -57,6 +57,13 @@ test("no two labels overlap and every dot stays inside the plot", () => {
   for (const d of layout.dots) assert.ok(d.x >= layout.plot.left && d.x <= layout.plot.right && d.y >= layout.plot.top && d.y <= layout.plot.bottom);
 });
 
+test("maxLabels labels only the strongest themes, by burst then mentions", () => {
+  const spread = [theme("low", { burst: 1 }), theme("high", { burst: 9 }), theme("mid", { burst: 4 }), theme("midMore", { burst: 4, history: [{ period: "p1", mention_count: 5, share: 0.1, burst: 0 }, { period: "p2", mention_count: 30, share: 0.1, burst: 4 }] })];
+  const labelled = (max?: number) => layoutRadar(spread, 250, max).dots.filter((d) => d.text).map((d) => d.id).sort();
+  assert.deepEqual(labelled(2), ["high", "midMore"]);
+  assert.deepEqual(labelled(), ["high", "low", "mid", "midMore"]);
+});
+
 test("a tail needs two scans with mentions and ends at its dot", () => {
   const one = layoutRadar([theme("a", { history: [{ period: "p1", mention_count: 0, share: 0, burst: 0 }, { period: "p2", mention_count: 5, share: 0.1, burst: 2 }] })], 250);
   assert.equal(one.dots[0].tail, null);

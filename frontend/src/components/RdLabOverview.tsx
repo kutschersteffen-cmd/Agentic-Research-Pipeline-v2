@@ -1,39 +1,20 @@
 import "./rdlab-overview.css";
 import "../styles/rdLabOverview.css";
-import { useQuery } from "@tanstack/react-query";
-import { typedApi, unwrap } from "../api/typedClient";
 import { RadarChart } from "./RadarChart";
-import { COMPANY_ROWS, exposureCounts, latestThemeRun, whatTheyDid } from "../lib/radar";
+import { COMPANY_ROWS, whatTheyDid } from "../lib/radar";
 import { errorDetail } from "../lib/themeLayers";
 import { useRadar } from "../lib/useRadar";
-import type { RunManifest } from "../types";
 
-/** The R&D Lab Overview's cards (spec theme-radar-screen, slice 3): what is gaining momentum, who is acting on it.
+/** The R&D Lab Overview's two radar cards (spec theme-radar-screen, slice 3): what is gaining momentum, who is acting on it.
  * `link` is the card's own "Open Theme Radar"; the workspace page leaves it out, its head has that button. */
-export function RdLabOverview({ runs, link = true }: { runs: RunManifest[] | null; link?: boolean }) {
+export function RdLabOverview({ link = true }: { link?: boolean }) {
   const radar = useRadar();
   const themes = radar.data?.themes ?? [];
   const companies = radar.data?.companies ?? [];
-  const run = latestThemeRun(runs);
-  const exposure = useQuery({
-    queryKey: ["theme-exposure", run?.run_id],
-    queryFn: async () => unwrap(await typedApi.GET("/api/themes/runs/{run_id}/exposure", { params: { path: { run_id: run!.run_id } } })),
-    enabled: run !== null,
-  });
-  const counts = exposure.data ? exposureCounts(exposure.data.rows) : null;
-  const accelerating = themes.filter((t) => t.flag === "accelerating").length;
-  const toReview = themes.filter((t) => t.status === "candidate" || t.status === "under_review").length;
   const maxStrength = 100;
 
   return (
     <div className="rdlab-overview">
-      <div className="rdlab-kpis" role="group" aria-label="R&D Lab at a glance">
-        <div className="stat-tile"><p className="stat-value">{radar.data ? themes.length : "–"}</p><p className="stat-label">ON THE RADAR{accelerating > 0 && <span className="rdlab-kpi-note"> · {accelerating} accelerating</span>}</p></div>
-        <div className="stat-tile"><p className="stat-value">{counts ? counts.screened : "–"}</p><p className="stat-label">COMPANIES SCREENED</p></div>
-        <div className="stat-tile"><p className="stat-value">{counts ? counts.exposed : "–"}</p><p className="stat-label">EXPOSED</p></div>
-        <div className={`stat-tile${toReview > 0 ? " rdlab-kpi-wait" : ""}`}><p className="stat-value">{radar.data ? toReview : "–"}</p><p className="stat-label">THEMES TO REVIEW</p></div>
-      </div>
-
       {radar.isError ? (
         <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>
       ) : (
@@ -48,7 +29,9 @@ export function RdLabOverview({ runs, link = true }: { runs: RunManifest[] | nul
             ) : themes.length === 0 ? (
               <p className="muted">No scans yet.</p>
             ) : (
-              <RadarChart themes={themes} height={236} onSelect={(id) => { window.location.hash = `#/emergingThemes/${encodeURIComponent(id)}`; }} />
+              <div className="rdlab-chart">
+                <RadarChart themes={themes} height={236} maxLabels={10} onSelect={(id) => { window.location.hash = `#/emergingThemes/${encodeURIComponent(id)}`; }} />
+              </div>
             )}
           </section>
 

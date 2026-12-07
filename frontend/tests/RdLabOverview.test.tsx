@@ -6,7 +6,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import { typedApi } from "../src/api/typedClient";
 import { RdLabOverview } from "../src/components/RdLabOverview";
-import type { RadarCompany, RadarResponse, RadarTheme, RunManifest } from "../src/types";
+import type { RadarCompany, RadarResponse, RadarTheme } from "../src/types";
 
 const hist = (n: number) => [{ period: "2026-W45", mention_count: n, share: 0.1, burst: 5 }];
 const theme = (id: string, flag: RadarTheme["flag"], status: RadarTheme["status"] = "none"): RadarTheme => ({
@@ -20,11 +20,10 @@ const company = (n: number, over: Partial<RadarCompany> = {}): RadarCompany => (
 const radar = (companies: RadarCompany[]): RadarResponse => ({
   periods: ["2026-W45"], companies, themes: [theme("r1", "accelerating", "candidate"), theme("r2", "rising"), theme("r3", "steady")],
 });
-const run = (over: Partial<RunManifest>) => ({ run_id: "t1", run_type: "theme", status: "completed", created_at: "2026-11-29T10:00:00Z", params: {}, ...over }) as RunManifest;
 
-function setup(response: RadarResponse | Error, runs: RunManifest[] | null = []) {
+function setup(response: RadarResponse | Error) {
   vi.spyOn(api, "getEmergingThemesRadar").mockImplementation(() => (response instanceof Error ? Promise.reject(response) : Promise.resolve(response)));
-  return render(<QueryClientProvider client={createQueryClient()}><RdLabOverview runs={runs} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><RdLabOverview /></QueryClientProvider>);
 }
 
 afterEach(() => {
@@ -47,6 +46,15 @@ describe("R&D Lab Overview cards", () => {
     expect(screen.getByRole("link", { name: "Open Theme Radar" }).getAttribute("href")).toBe("#/emergingThemes");
   });
 
+  it("labels only the ten strongest themes in the overview chart", async () => {
+    const themes = Array.from({ length: 14 }, (_, i) => ({ ...theme(`x${i}`, "rising"), burst: 1 + i * 0.5, history: [{ period: "2026-W45", mention_count: 10 + i * 6, share: 0.1, burst: 5 }] }));
+    setup({ periods: ["2026-W45"], companies: [], themes });
+    await waitFor(() => expect(document.querySelectorAll("svg[aria-label='Theme Radar chart'] circle[data-radar-id]")).toHaveLength(14));
+    const labels = Array.from(document.querySelectorAll("svg[aria-label='Theme Radar chart'] text.radar-label"));
+    expect(labels.length).toBeLessThanOrEqual(10);
+    expect(labels.length).toBeGreaterThan(0);
+  });
+
   it("opens a theme from its dot", async () => {  // AC-83
     setup(radar([]));
     await screen.findByRole("heading", { name: "What is gaining momentum" });
@@ -66,16 +74,11 @@ describe("R&D Lab Overview cards", () => {
     expect(await screen.findByText("No scans yet.")).toBeTruthy();
   });
 
-  it("counts screened and exposed companies from the newest theme run, and the themes waiting for review", async () => {
-    vi.spyOn(typedApi, "GET").mockResolvedValue({
-      data: { run_id: "t2", thresholds: { pure_play: 0.5, majority: 0.3, partial: 0.1 }, rows: [{ tier: "pure_play", needs_check: false }, { tier: "out", needs_check: true }, { tier: "partial", needs_check: false }] },
-      response: new Response(null, { status: 200 }),
-    } as never);
-    setup(radar([]), [run({ run_id: "t1" }), run({ run_id: "t2", created_at: "2026-11-30T10:00:00Z" }), run({ run_id: "t3", run_type: "extraction", created_at: "2026-12-01T10:00:00Z" })]);
-    const kpis = within(await screen.findByRole("group", { name: "R&D Lab at a glance" }));
-    await waitFor(() => expect(kpis.getByText("COMPANIES SCREENED").parentElement!.textContent).toContain("3"));
-    expect(kpis.getByText("EXPOSED").parentElement!.textContent).toContain("2");
-    expect(kpis.getByText("THEMES TO REVIEW").parentElement!.textContent).toContain("1");
-    expect(kpis.getByText(/ON THE RADAR/).parentElement!.textContent).toContain("1 accelerating");
+  it("shows only the two radar cards, without a statistics row", async () => {
+    const get = vi.spyOn(typedApi, "GET");
+    setup(radar([]));
+    await screen.findByRole("heading", { name: "What is gaining momentum" });
+    expect(screen.queryByRole("group", { name: "R&D Lab at a glance" })).toBeNull();
+    expect(get).not.toHaveBeenCalled();
   });
 });

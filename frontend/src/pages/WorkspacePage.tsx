@@ -74,6 +74,8 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
       )}
       {id === "stewardiq" && flowError && <p className="error-text" role="alert">The stewardship flow could not be loaded: {flowError}. Stage numbers are unknown.</p>}
 
+      {id === "rdLab" && <RdLabOverview link={false} />}
+
       <div className="wsp-pills" role="group" aria-label={`${w.name} at a glance`}>
         {(kpis ?? []).map((k) => (
           <button key={k.id} type="button" className="wsp-pill" aria-pressed={pressed === k.id} onClick={() => setPressed(k.id)}>
@@ -88,7 +90,6 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
           {w.processes.map((p) => (
             <Band key={p.id} p={p} runs={runs} flow={flow} activity={activity} />
           ))}
-          {id === "rdLab" && <RdLabOverview runs={runs} link={false} />}
         </div>
         <aside className="wsp-side" aria-label={`Needs you in ${w.name}`}>
           <NeedsYou name={w.name} items={items} loaded={itemsQuery.isSuccess} />
