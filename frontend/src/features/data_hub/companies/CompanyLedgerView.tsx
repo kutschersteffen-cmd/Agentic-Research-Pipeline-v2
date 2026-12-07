@@ -10,6 +10,8 @@ import { LedgerBody } from "./LedgerTabs";
 import { LEDGER_TABS, ledgerHref, filingText, pctText, valueText, webUrl, type LedgerTab } from "./ledgerFormat";
 import "./ledger.css";
 
+const shownId = (i: { scheme: string }) => i.scheme !== "USER" && i.scheme !== "UNIVERSE";
+
 type Head = S["LedgerHead"];
 const LEDGER_STALE_MS = 60_000; // a ledger is point-in-time data: switching back to a tab does not refetch it
 type Figure = "revenue" | "capex" | "rnd";
@@ -97,9 +99,10 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
           <HeadLinks head={head} />
         </div>
         <p className="muted mono">{[head.ticker, head.sector, head.country, head.latest_filing && filingText(head.latest_filing)].filter(Boolean).join(" · ")}</p>
-        {head.identifiers.length > 0 && (
+        {/* USER (the id from the user's own list) and UNIVERSE (a saved universe's internal ref) are left out, as in Argus step 1 */}
+        {head.identifiers.some(shownId) && (
           <p className="muted ledger-ids">
-            {head.identifiers.map((i) => <span key={`${i.scheme}:${i.value}`}>{i.scheme} <span className="mono">{i.value}</span></span>)}
+            {head.identifiers.filter(shownId).map((i) => <span key={`${i.scheme}:${i.value}`}>{i.scheme} <span className="mono">{i.value}</span></span>)}
           </p>
         )}
         {head.parent && <p className="muted">Part of <a href={ledgerHref(head.parent.id)}>{head.parent.name}</a></p>}

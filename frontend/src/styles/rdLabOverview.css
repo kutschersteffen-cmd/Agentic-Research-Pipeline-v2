@@ -37,7 +37,7 @@
 .radar-chart .radar-dot:hover, .radar-chart .radar-dot[data-selected] { stroke: var(--arp-ink); }
 
 /* ---- Theme Radar page ---- */
-.scr-page .radar-card { padding: 18px 0 8px; }
+.scr-page .radar-card { padding: 18px 0 8px; --radar-table-bg: var(--arp-ground); }
 .scr-page .radar-card h2, .scr-page .radar-panel h2, .scr-page .scr-form h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
 .scr-page .radar-head h2 { margin: 0 0 12px; }
 .scr-page .radar-card > p { color: var(--arp-ink2); }
