@@ -129,7 +129,8 @@ def test_completed_run_has_no_failure(client, store):
     seed(store, status=JobStatus.COMPLETED)
     r = failure(client)
     assert r.status_code == 200
-    assert r.json() == {"run_id": "r1", "status": "completed", "error": None, "traceback": None, "company_errors": []}
+    assert r.json() == {"run_id": "r1", "status": "completed", "error": None, "traceback": None, "company_errors": [],
+                        "attempt_no": None, "last_checkpoint_at": None}  # no attempt yet: slice 2 added the two keys
 
 
 def test_unknown_run_404(client):

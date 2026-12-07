@@ -102,6 +102,9 @@ def read_progress(run_id: str, run_store: RunStore = Depends(get_run_store)) -> 
         by_company = defaultdict(list)
         for e in trace_store.stage_rows(s, run_id):
             by_company[e.company_key].append(e)
+        for key, rows in by_company.items():  # a company shows its newest attempt; one finished earlier keeps that one
+            newest = max(e.attempt_no for e in rows)
+            by_company[key] = [e for e in rows if e.attempt_no == newest]
         return RunProgress(companies=[
             run_company_progress(c.company_id, c.name, by_company[c.company_id], total) for c in companies])
 
