@@ -26,6 +26,13 @@
 .argus-flow :is(.stp, .stp-docs) .data-table :is(th, td):first-child { padding-left: 0; }
 .argus-flow .stp .data-table td[data-label="Company"] { min-width: 8rem; }
 .argus-flow .stp .data-table td[data-label="Company"] .xbrl-sub { display: block; margin: 2px 0 0; overflow-wrap: anywhere; }
+/* Next to the 300 px column the companies table has about 860 px at 1440: identifiers one per line and the
+   long columns in 13 px, so every column fits without sideways scrolling. */
+.argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { display: block; margin: 0; white-space: nowrap; }
+.argus-flow .stp .data-table td:is([data-label="Extracted before"], [data-label="Documents on file"], [data-label="Matched"]) { font-size: 13px; }
+.argus-flow .stp .data-table td[data-label="Extracted before"] { min-width: 9rem; }
+.argus-flow .stp .data-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
+.argus-flow .stp .data-table td:last-child .row-actions { flex-direction: column; align-items: flex-start; gap: 4px; }
 .argus-flow :is(.stp, .stp-docs) .data-table tbody tr:hover { background: var(--arp-hover); }
 .argus-flow :is(.stp, .stp-docs) .data-table .xbrl-name { display: block; color: var(--arp-ink); font-size: 15px; }
 .argus-flow :is(.stp, .stp-docs) .data-table .xbrl-sub { display: inline; margin-right: 10px; color: var(--arp-ink3); font: 12px var(--font-mono); }
@@ -71,8 +78,9 @@
 .stp-docs .argus-state { font: 500 12px var(--font-mono); }
 .stp-docs .argus-state-kept { color: var(--arp-green); }
 
-/* Below the board's width the right column goes under the table, its parts side by side. */
-@media (max-width: 1359px) {
+/* Below the board's 1440 px the right column goes under the table, its parts side by side: next to it the
+   eight-column companies table would scroll sideways. */
+@media (max-width: 1439px) {
   .stp { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; min-height: 0; }
   .stp-rail { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; padding: 16px var(--pad-x); border-left: 0; border-top: 1px solid var(--arp-line); }
   .stp-rail > .stp-rail-head { grid-column: 1 / -1; }
