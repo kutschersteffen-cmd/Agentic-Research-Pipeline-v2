@@ -89,7 +89,7 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     dialogs = []
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
     rows.filter(has_text=cedar).get_by_role("button", name="Remove").click()  # AC-149
-    page.get_by_role("button", name="Continue with 2 companies").wait_for()
+    page.locator(".stp-rail-head .mono", has_text="2").wait_for()  # two companies left
     assert dialogs == [] and table.get_by_text(cedar).count() == 0
 
     def started(route):  # AC-59: the flow as it reads once it has a run
@@ -261,7 +261,8 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
         pdf = make_pdf(tmp_path / f"{stem}-2025.pdf", [f"{name} Annual Report 2025", FILLER], n_pages=2)
         page.get_by_label(name, exact=True).set_input_files(str(pdf))
         files.get_by_text(pdf.name).wait_for()
-    go = page.get_by_role("button", name="Continue with 2 files for 2 companies")  # AC-81: nothing else was clicked
+    page.get_by_text("Continue with 2 files for 2 companies").wait_for()  # AC-81: nothing else was clicked
+    go = page.get_by_role("button", name="Continue to schema")
     go.wait_for()
     assert go.is_enabled()
     assert files.locator("tr", has_text="a-2025.pdf").locator('td[data-label="Type"]').inner_text() == "Annual report"  # AC-83

@@ -5,6 +5,7 @@ import re
 from uuid import uuid4
 
 import pytest
+from playwright.sync_api import expect
 
 from arp.config import Settings
 from tests.pdf_fixtures import FILLER, make_pdf
@@ -43,7 +44,7 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     csv.write_text(CSV)
     page.locator('input[type="file"]').set_input_files(str(csv))
     page.get_by_role("table", name="Companies").get_by_text(SAP).wait_for()
-    page.get_by_role("button", name="Continue with 3 companies").click()
+    page.get_by_role("button", name="Continue to documents").click()
     page.wait_for_url(re.compile(r"/2$"))
     page.locator("#argus-reporting-year").fill("2025")
     page.locator("#argus-reporting-year").blur()
@@ -59,14 +60,15 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     other = files.locator("tr", has_text="apple-other.pdf")
     assert "Company not found in document" in other.inner_text() and "argus-row-await" in other.get_attribute("class")
     page.get_by_role("button", name="Keep all that pass").click()
-    page.get_by_role("button", name="Continue with 1 file for 1 company").wait_for()
+    page.get_by_text("Continue with 1 file for 1 company").wait_for()  # the strip says what moves on; the head button is enabled
+    expect(page.get_by_role("button", name="Continue to schema")).to_be_enabled()
     assert "Kept" in files.locator("tr", has_text="apple-2025.pdf").inner_text()
     page.get_by_role("button", name="apple-2025.pdf").hover()
     page.get_by_role("img", name="First page of apple-2025.pdf").wait_for()
     page.get_by_role("button", name="apple-2025.pdf").click()
     page.locator(".source-panel").wait_for()
     page.reload()
-    page.get_by_role("button", name="Continue with 1 file for 1 company").wait_for()
+    page.get_by_text("Continue with 1 file for 1 company").wait_for()
     assert page.locator('[role="tablist"]').count() == 0
     bar = page.get_by_role("navigation", name="Setup steps")
     assert bar.get_by_role("link").nth(2).get_attribute("aria-current") == "step"

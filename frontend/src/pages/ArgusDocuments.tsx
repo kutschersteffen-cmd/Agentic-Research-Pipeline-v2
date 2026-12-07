@@ -17,12 +17,11 @@ const SOURCES: [Source, string][] = [
 const SOURCE_WORDS: Record<FlowFile["source"], string> = { upload: "Uploaded", filings: "Official filing", web: "Company website" };
 
 /** Step 2 of an Argus flow: find or take the companies' documents, check each, keep or remove it in this flow. */
-export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
+export function ArgusDocuments({ flow, busy, act, refresh }: {
   flow: Flow;
   busy: boolean;
   act: (fn: () => Promise<Flow | void>) => void;
   refresh: () => void;
-  onContinue: () => void;
 }) {
   const [docType, setDocType] = useState("10-K");
   const [hover, setHover] = useState<{ key: string; top: number; left: number } | null>(null);
@@ -47,11 +46,21 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
   const real = flow.files.filter((f) => !f.duplicate_of);
   const uploaded = new Map<string, FlowFile[]>();
   for (const f of real) if (f.source === "upload" && f.state !== "removed") uploaded.set(f.company_id, [...(uploaded.get(f.company_id) ?? []), f]);
+  const kept = real.filter((f) => f.state === "kept").length;
+  const needLook = real.filter((f) => !f.passes && f.state !== "removed").length;
+  const noFile = flow.companies.filter((c) => !real.some((f) => f.company_id === c.company_id && f.state !== "removed")).length;
   const rawUrl = (f: FlowFile) => api.documentRawUrl(f.company_id, f.doc_type, f.filename);
 
   return (
-    <div className={open ? "argus-docs argus-docs-open" : "argus-docs"}>
+    <div className={open ? "argus-docs stp-docs argus-docs-open" : "argus-docs stp-docs"}>
       <div className="argus-docs-main">
+        <p className="stp-strip" aria-label="Documents of this run">
+          <span><b>{real.length}</b> {real.length === 1 ? "document" : "documents"}</span>
+          <span><b>{kept}</b> kept</span>
+          <span><b>{needLook}</b> {needLook === 1 ? "needs" : "need"} a look</span>
+          <span><b>{noFile}</b> {noFile === 1 ? "company" : "companies"} without a file</span>
+          <span className="stp-strip-end">{go.text}</span>
+        </p>
         <section className="card argus-docs-setup" aria-label="Where the documents come from">
           <label className="field-label argus-year">
             Reporting year
@@ -253,11 +262,6 @@ export function ArgusDocuments({ flow, busy, act, refresh, onContinue }: {
           </table>
         </div>
         {flow.files.length === 0 && <p className="muted">No documents yet. Choose where they come from above.</p>}
-        <div className="row-actions argus-flow-actions">
-          <button type="button" disabled={busy || go.disabled} onClick={onContinue}>
-            {go.text}
-          </button>
-        </div>
       </div>
       {open && <SourcePanel source={open} onClose={() => setOpen(null)} />}
     </div>
