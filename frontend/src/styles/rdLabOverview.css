@@ -78,19 +78,19 @@
 .scr-page .radar-panel td { border-top-color: var(--arp-line); }
 
 /* The two forms side by side, each one labelled the same way */
-.scr-page .radar-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.scr-page .radar-forms .card { margin: 0; padding: 18px 20px 20px; }
-.scr-page .radar-forms h2 { margin: 0 0 14px; }
-.scr-page .radar-forms .field-label { display: block; margin: 0 0 14px; font-size: 14px; color: var(--arp-ink2); }
-.scr-page .radar-forms .field-label > :is(input, select) { margin-top: 6px; width: 100%; max-width: 100%; }
-.scr-page .radar-forms .field-label.checkbox-label { display: flex; color: var(--arp-ink); }
-.scr-page .radar-forms .field-label.checkbox-label > input { width: auto; margin: 0; }
-.scr-page .radar-forms input[type="file"] { color: var(--arp-ink2); font-size: 14px; }
-.scr-page .radar-forms input[type="number"] { max-width: 160px; }
-.scr-page .radar-forms .help-text { color: var(--arp-ink2); }
-.scr-page .radar-forms button:not(.link-button) { height: auto; min-height: 32px; padding-block: 6px; text-align: left; white-space: normal; }
-.scr-page .radar-forms .muted { color: var(--arp-ink2); }
-@media (max-width: 1100px) { .scr-page .radar-forms { grid-template-columns: minmax(0, 1fr); max-width: 720px; } }
+.scr-page .radar-form { box-sizing: border-box; display: inline-block; vertical-align: top; width: calc(50% - 10px); margin: 0 20px 20px 0; padding: 18px 20px 20px; }
+.scr-page .radar-form + .radar-form { margin-right: 0; }
+.scr-page .radar-form h2 { margin: 0 0 14px; }
+.scr-page .radar-form .field-label { display: block; margin: 0 0 14px; font-size: 14px; color: var(--arp-ink2); }
+.scr-page .radar-form .field-label > :is(input, select) { margin-top: 6px; width: 100%; max-width: 100%; }
+.scr-page .radar-form .field-label.checkbox-label { display: flex; color: var(--arp-ink); }
+.scr-page .radar-form .field-label.checkbox-label > input { width: auto; margin: 0; }
+.scr-page .radar-form input[type="file"] { color: var(--arp-ink2); font-size: 14px; }
+.scr-page .radar-form input[type="number"] { max-width: 160px; }
+.scr-page .radar-form .help-text { color: var(--arp-ink2); }
+.scr-page .radar-form button:not(.link-button) { height: auto; min-height: 32px; padding-block: 6px; text-align: left; white-space: normal; }
+.scr-page .radar-form .muted { color: var(--arp-ink2); }
+@media (max-width: 1100px) { .scr-page .radar-form { display: block; width: auto; max-width: 720px; margin-right: 0; } }
 
 /* Taxonomies: the action above the sub-nav gets air */
 .scr-page .inline-block:has(> button) { margin: 0 0 12px; }
