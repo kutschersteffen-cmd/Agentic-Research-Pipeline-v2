@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -11,6 +12,7 @@ from pydantic import BaseModel
 from arp.api.auth import require_role
 from arp.api.deps import get_registry, get_run_store, settings_dep
 from arp.config import Settings
+from arp.db import trace_store
 from arp.db.company_view import known_companies
 from arp.db.session import transaction
 from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
@@ -153,6 +155,8 @@ class RunFailure(BaseModel):
     error: str | None
     traceback: str | None
     company_errors: list[CompanyError]
+    attempt_no: int | None  # the run's newest attempt
+    last_checkpoint_at: datetime | None  # when a field of any attempt was last stored; a resume continues from there
 
 
 @router.get("/{run_id}/failure", response_model=RunFailure, dependencies=[Depends(require_role("analyst"))])
@@ -170,11 +174,15 @@ def get_run_failure(run_id: str, run_store: RunStore = Depends(get_run_store)) -
     for event in run_store.read_events(run_id):
         if event.get("type") == "run_failed":
             traceback = event.get("traceback")
+    with transaction() as s:
+        attempt_no, last_checkpoint_at = trace_store.attempt_and_checkpoint(s, run_id)
     return RunFailure(
         run_id=run_id,
         status=manifest.status,
         error=manifest.error,
         traceback=traceback,
+        attempt_no=attempt_no,
+        last_checkpoint_at=last_checkpoint_at,
         company_errors=[
             CompanyError(key=r["key"], error=r["error"], traceback=r.get("traceback")) for r in latest.values()
         ],

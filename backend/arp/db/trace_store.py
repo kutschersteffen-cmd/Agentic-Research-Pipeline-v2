@@ -79,6 +79,14 @@ class PostgresTraceRecorder:
                     "ON CONFLICT DO NOTHING"),
                     [{"call_id": row.call_id, "chunk_id": c.chunk_id, "rank": c.rank, "sent": c.sent} for c in call.chunks])
 
+    def load_checkpoints(self, run_id: str, company_key: str) -> dict[str, list[dict]]:
+        with transaction() as s:
+            rows = s.execute(
+                select(StageEvent.field_id, StageEvent.result)
+                .where(StageEvent.run_id == run_id, StageEvent.company_key == company_key, StageEvent.checkpoint)
+                .order_by(StageEvent.event_id))
+            return {field_id: result["fields"] for field_id, result in rows}  # a later row of a field wins
+
 
 def delete_expired_calls(retention_days: int, now: datetime | None = None) -> int:
     """Deletes the model calls (and their chunk rows) older than `retention_days`; 0 keeps everything. Returns the
@@ -90,15 +98,36 @@ def delete_expired_calls(retention_days: int, now: datetime | None = None) -> in
         return s.execute(delete(ModelCall).where(ModelCall.created_at < cutoff)).rowcount
 
 
+def running_attempts() -> list[tuple[str, int]]:
+    """(run id, attempt number) of every attempt that says it is still running."""
+    with transaction() as s:
+        return [(r.run_id, r.attempt_no) for r in s.scalars(select(RunAttempt).where(RunAttempt.status == "running"))]
+
+
+def interrupt_attempt(run_id: str, attempt_no: int) -> None:
+    """Marks the attempt `interrupted`, unless it ended in the meantime."""
+    with transaction() as s:
+        s.execute(update(RunAttempt).where(RunAttempt.run_id == run_id, RunAttempt.attempt_no == attempt_no,
+                                           RunAttempt.status == "running").values(status="interrupted", ended_at=func.now()))
+
+
+def attempt_and_checkpoint(s: Session, run_id: str) -> tuple[int | None, datetime | None]:
+    """The run's newest attempt number, and when its newest checkpoint (any attempt) was stored; None for none yet."""
+    newest = s.scalar(select(func.max(RunAttempt.attempt_no)).where(RunAttempt.run_id == run_id))
+    last = s.scalar(select(func.max(StageEvent.ended_at)).where(StageEvent.run_id == run_id, StageEvent.checkpoint))
+    return newest, last
+
+
 def attempts(s: Session, run_id: str) -> list[RunAttempt]:
     return list(s.scalars(select(RunAttempt).where(RunAttempt.run_id == run_id).order_by(RunAttempt.attempt_no)))
 
 
 def stage_rows(s: Session, run_id: str, attempt_no: int | None = None) -> list[StageEvent]:
-    """The run's stage events, oldest first; one attempt's, or the latest attempt's when none is named."""
-    wanted = attempt_no or s.scalar(select(func.max(StageEvent.attempt_no)).where(StageEvent.run_id == run_id))
-    return list(s.scalars(select(StageEvent).where(StageEvent.run_id == run_id, StageEvent.attempt_no == wanted)
-                          .order_by(StageEvent.event_id)))
+    """The run's stage events, oldest first; one attempt's when it is named, else every attempt's."""
+    query = select(StageEvent).where(StageEvent.run_id == run_id).order_by(StageEvent.event_id)
+    if attempt_no is not None:
+        query = query.where(StageEvent.attempt_no == attempt_no)
+    return list(s.scalars(query))
 
 
 def calls(s: Session, run_id: str, *, company_key: str | None, field_id: str | None, stage: str | None,
