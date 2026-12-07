@@ -150,7 +150,7 @@
 .scr-page.rdl-research article p { margin: 0; max-width: 80ch; font-size: 14px; line-height: 1.55; color: var(--arp-ink2); }
 .scr-page.rdl-research .citation-marker { display: inline; height: auto; min-height: 0; padding: 0 0 0 4px; border: 0; background: none; color: var(--arp-teal); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 1; vertical-align: baseline; position: relative; top: -0.4em; cursor: pointer; }
 .scr-page.rdl-research .citation-marker:hover:not(:disabled) { background: none; text-decoration: underline; }
-.scr-page.rdl-research blockquote.card { margin: 8px 0 0; padding: 10px 14px; border-left: 3px solid var(--arp-teal); border-radius: 6px; background: var(--arp-band); box-shadow: none; }
+.scr-page.rdl-research blockquote.card { margin: 8px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--arp-band); box-shadow: none; }
 .scr-page.rdl-research blockquote.card p { margin: 0; color: var(--arp-ink); }
 .scr-page.rdl-research blockquote.card p + p { margin-top: 4px; color: var(--arp-ink3); font-size: 13px; }
 .scr-page.rdl-research .muted { color: var(--arp-ink3); }

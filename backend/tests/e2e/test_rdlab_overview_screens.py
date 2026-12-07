@@ -12,8 +12,6 @@ pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
-COMPANY = {"company_id": "varn", "name": "Varn Cell Works", "radar_id": "r1", "theme": "Sodium-ion batteries", "action_strength": 94,
-           "strongest_action": "capex", "strongest_claim": "New 8 GWh cell line, start 2027.", "source_count": 6}
 
 
 @pytest.fixture
@@ -29,14 +27,16 @@ def page():
         browser.close()
 
 
-def test_overview_shows_chart_and_ranked_companies(page):  # AC-81, AC-82, AC-83
-    page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json={**RADAR, "companies": [COMPANY]}))
+def test_overview_shows_the_momentum_map_and_the_top_themes(page):  # AC-81, AC-82, AC-83
+    page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
     page.get_by_role("heading", name="What is gaining momentum").wait_for()
     page.wait_for_function("document.querySelectorAll(\"svg[aria-label='Theme Radar chart'] circle[data-radar-id]\").length === 5")  # the circles render after the heading; an immediate count() raced them
     assert page.locator("svg[aria-label='Theme Radar chart'] circle[data-radar-id]").count() == 5
-    row = page.get_by_role("table", name="Companies by action strength").locator("tbody tr").first
-    assert row.locator("td").all_inner_texts() == ["1", "Varn Cell Works", "Sodium-ion batteries", "Capex · New 8 GWh cell line, start 2027.", "94", "6"]
+    rows = page.get_by_role("list", name="Top 5 themes").get_by_role("listitem")
+    assert rows.count() == 5
+    assert rows.first.inner_text().split() == ["1", "Sodium-ion", "batteries", "20", "·", "73.6"]
+    assert page.get_by_role("table", name="Companies by action strength").count() == 0
     page.get_by_role("link", name="Open Theme Radar").wait_for()
     page.locator("circle[data-radar-id=r2]").dispatch_event("click")
     page.wait_for_function("location.hash === '#/emergingThemes/r2'")
@@ -61,7 +61,7 @@ def test_other_workspaces_do_not_load_the_radar(page):  # AC-86
 @pytest.mark.parametrize("width", [1440, 390])
 def test_overview_fits_the_width(page, width):  # AC-88
     page.set_viewport_size({"width": width, "height": 900})
-    page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json={**RADAR, "companies": [COMPANY]}))
+    page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    page.get_by_role("table", name="Companies by action strength").wait_for()
+    page.get_by_role("list", name="Top 5 themes").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width

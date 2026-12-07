@@ -1,8 +1,0 @@
-/* R&D Lab Overview cards (spec theme-radar-screen, slice 3). Colours and radii come from the tokens in index.css. */
-.rdlab-overview { display: flex; flex-direction: column; gap: var(--s-4); margin-bottom: var(--s-6); min-width: 0; }
-.rdlab-overview .card { margin-bottom: 0; }
-.rdlab-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
-.rdlab-card-head h2 { margin-bottom: var(--s-2); }
-.rdlab-companies td, .rdlab-companies th { padding-inline: var(--s-2); }
-.rdlab-companies td:nth-child(4) { min-width: 14rem; overflow-wrap: anywhere; }
-.rdlab-bar { display: inline-block; height: 6px; margin-right: var(--s-2); border-radius: 1px; background: var(--accent); vertical-align: middle; }

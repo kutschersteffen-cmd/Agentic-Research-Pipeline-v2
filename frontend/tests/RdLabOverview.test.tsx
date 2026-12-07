@@ -1,4 +1,4 @@
-// R&D Lab Overview cards (spec theme-radar-screen, slice 3): AC-81 to AC-85.
+// R&D Lab Overview radar card (spec theme-radar-screen, slice 3, AC-81 to AC-85, changed 2026-12-07): the momentum map and its top-10 list.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -6,25 +6,21 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import { typedApi } from "../src/api/typedClient";
 import { RdLabOverview } from "../src/components/RdLabOverview";
-import type { RadarCompany, RadarResponse, RadarTheme } from "../src/types";
+import type { RadarResponse, RadarTheme } from "../src/types";
 
 const hist = (n: number) => [{ period: "2026-W45", mention_count: n, share: 0.1, burst: 5 }];
-const theme = (id: string, flag: RadarTheme["flag"], status: RadarTheme["status"] = "none"): RadarTheme => ({
-  radar_id: id, label: `Theme ${id}`, flag, burst: 5, share: 0.1, baseline_share: 0.05, first_period: "2026-W45", last_period: "2026-W45", status,
-  candidate: null, source_mix: { news: 4 }, company_count: 3, labels: [], history: hist(20 + id.length),
+const theme = (id: string, flag: RadarTheme["flag"], over: Partial<RadarTheme> = {}): RadarTheme => ({
+  radar_id: id, label: `Theme ${id}`, flag, burst: 5, share: 0.1, baseline_share: 0.05, first_period: "2026-W45", last_period: "2026-W45", status: "none",
+  candidate: null, source_mix: { news: 4 }, company_count: 3, labels: [], history: hist(20 + id.length), ...over,
 });
-const company = (n: number, over: Partial<RadarCompany> = {}): RadarCompany => ({
-  company_id: `c${n}`, name: `Company ${n}`, radar_id: "r1", theme: "Theme r1", action_strength: 90 - n, strongest_action: "capex",
-  strongest_claim: "New 8 GWh cell line, start 2027.", source_count: 6, ...over,
-});
-const radar = (companies: RadarCompany[]): RadarResponse => ({
-  periods: ["2026-W45"], companies, themes: [theme("r1", "accelerating", "candidate"), theme("r2", "rising"), theme("r3", "steady")],
-});
+const radar = (themes: RadarTheme[]): RadarResponse => ({ periods: ["2026-W44", "2026-W45"], companies: [], themes });
+const many = (n: number) => Array.from({ length: n }, (_, i) => theme(`m${i}`, i === 0 ? "accelerating" : "rising", { label: `Name ${i}`, burst: 20 - i, history: hist(5 + i) }));
 
-function setup(response: RadarResponse | Error) {
+function setup(response: RadarResponse | Error, props: { link?: boolean } = {}) {
   vi.spyOn(api, "getEmergingThemesRadar").mockImplementation(() => (response instanceof Error ? Promise.reject(response) : Promise.resolve(response)));
-  return render(<QueryClientProvider client={createQueryClient()}><RdLabOverview /></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><RdLabOverview {...props} /></QueryClientProvider>);
 }
+const dots = () => document.querySelectorAll("svg[aria-label='Theme Radar chart'] circle[data-radar-id]");
 
 afterEach(() => {
   cleanup();
@@ -32,53 +28,71 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-describe("R&D Lab Overview cards", () => {
-  it("ranks the first ten companies and shows the chart", async () => {  // AC-81, AC-82
-    setup(radar(Array.from({ length: 12 }, (_, i) => company(i + 1, i === 0 ? { name: "Varn Cell Works", action_strength: 94 } : i === 10 ? { name: "Eleventh Co" } : {}))));
-    expect(await screen.findByRole("heading", { name: "Who is putting money behind the rising themes" })).toBeTruthy();
-    const table = await screen.findByRole("table", { name: "Companies by action strength" });
-    const rows = within(table).getAllByRole("row").slice(1);
+describe("R&D Lab Overview radar card", () => {
+  it("numbers the ten strongest themes on the map and lists them beside it", async () => {  // AC-81, AC-82
+    setup(radar(many(12)));
+    expect(await screen.findByRole("heading", { name: "What is gaining momentum" })).toBeTruthy();
+    const list = within(await screen.findByRole("list", { name: "Top 10 themes" }));
+    const rows = list.getAllByRole("listitem");
     expect(rows).toHaveLength(10);
-    expect(Array.from(rows[0].querySelectorAll("td")).map((c) => c.textContent)).toEqual(["1", "Varn Cell Works", "Theme r1", "Capex · New 8 GWh cell line, start 2027.", "94", "6"]);
-    expect(screen.queryByText("Eleventh Co")).toBeNull();
-    expect(screen.getByRole("heading", { name: "What is gaining momentum" })).toBeTruthy();
-    expect(document.querySelectorAll("svg[aria-label='Theme Radar chart'] circle[data-radar-id]")).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "Open Theme Radar" }).getAttribute("href")).toBe("#/emergingThemes");
+    expect(rows[0].textContent).toBe("1Name 05 · 20.0");
+    expect(rows[9].textContent).toContain("Name 9");
+    expect(screen.queryByText("Name 10")).toBeNull();
+    expect(dots()).toHaveLength(12);
+    expect(Array.from(document.querySelectorAll("text.rdlab-num")).map((n) => n.textContent)).toEqual(["10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]);
+    expect(screen.getByText("+ 2 more themes, the grey dots")).toBeTruthy();
+    expect(screen.getByText("12 themes in the latest scan (2026-W45). The 10 strongest are numbered.")).toBeTruthy();
+    expect(screen.getByText("Breaking out")).toBeTruthy();
+    expect(screen.queryByText("Who is putting money behind the rising themes")).toBeNull();
   });
 
-  it("labels only the ten strongest themes in the overview chart", async () => {
-    const themes = Array.from({ length: 14 }, (_, i) => ({ ...theme(`x${i}`, "rising"), burst: 1 + i * 0.5, history: [{ period: "2026-W45", mention_count: 10 + i * 6, share: 0.1, burst: 5 }] }));
-    setup({ periods: ["2026-W45"], companies: [], themes });
-    await waitFor(() => expect(document.querySelectorAll("svg[aria-label='Theme Radar chart'] circle[data-radar-id]")).toHaveLength(14));
-    const labels = Array.from(document.querySelectorAll("svg[aria-label='Theme Radar chart'] text.radar-label"));
-    expect(labels.length).toBeLessThanOrEqual(10);
-    expect(labels.length).toBeGreaterThan(0);
-  });
-
-  it("opens a theme from its dot", async () => {  // AC-83
-    setup(radar([]));
+  it("shows the Open Theme Radar link unless the page has its own button", async () => {  // AC-82
+    setup(radar(many(3)));
+    expect((await screen.findByRole("link", { name: "Open Theme Radar" })).getAttribute("href")).toBe("#/emergingThemes");
+    cleanup();
+    setup(radar(many(3)), { link: false });
     await screen.findByRole("heading", { name: "What is gaining momentum" });
-    await waitFor(() => expect(document.querySelector("circle[data-radar-id=r2]")).not.toBeNull());
-    fireEvent.click(document.querySelector("circle[data-radar-id=r2]")!);
-    expect(window.location.hash).toBe("#/emergingThemes/r2");
+    expect(screen.queryByRole("link", { name: "Open Theme Radar" })).toBeNull();
+    expect(screen.queryByText(/more themes/)).toBeNull();
   });
 
-  it("says once when the radar cannot load, and when nobody has acted", async () => {  // AC-84, AC-85
+  it("opens a theme from its dot and from its list row", async () => {  // AC-83
+    setup(radar(many(3)));
+    await screen.findByRole("heading", { name: "What is gaining momentum" });
+    await waitFor(() => expect(document.querySelector("circle[data-radar-id=m1]")).not.toBeNull());
+    fireEvent.click(document.querySelector("circle[data-radar-id=m1]")!);
+    expect(window.location.hash).toBe("#/emergingThemes/m1");
+    expect(screen.getByRole("link", { name: /Name 2/ }).getAttribute("href")).toBe("#/emergingThemes/m2");
+  });
+
+  it("lights a theme in the map and in the list while the pointer is on either", async () => {
+    setup(radar(many(3)));
+    const row = (await screen.findByRole("link", { name: /Name 1/ })).closest("li")!;
+    const group = document.querySelector("circle[data-radar-id=m1]")!.closest("g")!;
+    fireEvent.mouseEnter(row);
+    expect(row.hasAttribute("data-on")).toBe(true);
+    expect(group.hasAttribute("data-on")).toBe(true);
+    expect(document.querySelector("[data-hl]")).not.toBeNull();
+    fireEvent.mouseLeave(row);
+    expect(group.hasAttribute("data-on")).toBe(false);
+    fireEvent.mouseEnter(group);
+    expect(row.hasAttribute("data-on")).toBe(true);
+  });
+
+  it("says once when the radar cannot load, and when there is no scan", async () => {  // AC-84, AC-85
     setup(new Error("500: boom"));
     expect((await screen.findByRole("alert")).textContent).toBe("The radar could not be loaded: boom");
-    cleanup();
-    setup(radar([]));
-    expect(await screen.findByText("No company has acted on a rising theme yet.")).toBeTruthy();
     cleanup();
     setup({ periods: [], themes: [], companies: [] });
     expect(await screen.findByText("No scans yet.")).toBeTruthy();
   });
 
-  it("shows only the two radar cards, without a statistics row", async () => {
+  it("shows only the radar card, without a statistics row or a company table", async () => {
     const get = vi.spyOn(typedApi, "GET");
-    setup(radar([]));
+    setup(radar(many(2)));
     await screen.findByRole("heading", { name: "What is gaining momentum" });
     expect(screen.queryByRole("group", { name: "R&D Lab at a glance" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
     expect(get).not.toHaveBeenCalled();
   });
 });
