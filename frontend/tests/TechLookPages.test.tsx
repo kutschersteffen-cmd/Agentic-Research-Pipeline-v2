@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
-import { StartPage, WorkspaceOverview, centreStep } from "../src/pages/ProcessHub";
+import { WorkspaceOverview, centreStep } from "../src/pages/ProcessHub";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
@@ -100,7 +100,7 @@ describe("Workspace overview with a failed run", () => {
   });
 });
 
-describe("StewardIQ card on the start page (F9)", () => {
+describe("StewardIQ overview status line (F9)", () => {
   it("counts triage items and engagements instead of No runs yet", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
@@ -109,7 +109,7 @@ describe("StewardIQ card on the start page (F9)", () => {
     vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 4 } as never);
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{}, {}] } as never);
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<StartPage />);
+    render(<WorkspaceOverview id="stewardiq" />);
     expect(await screen.findByText("4 items to ratify · 2 engagements")).toBeTruthy();
   });
 });

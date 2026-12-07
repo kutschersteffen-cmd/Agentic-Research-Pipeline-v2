@@ -2,20 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState }
 import { api } from "../api/client";
 import type { RunManifest, StewardshipFlow, StewardshipStage, TurnContext } from "../types";
 import { REVIEWABLE_RUN_TYPES, decisionRunType, waitingCount } from "../lib/runs";
-import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type Workspace, type WorkspaceId } from "../lib/processes";
-import { useMe, useToken } from "../lib/reviewer";
+import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess, type Process, type Step, type WorkspaceId } from "../lib/processes";
+import { useToken } from "../lib/reviewer";
 import { triageApi } from "../features/stewardiq/triage/triage";
-import { STATE_LABEL, askBox, cardView, heroCaption, needsYouText, runningDetail, stewardActivityWord, workingSentence, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
+import { STATE_LABEL, askBox, cardView, runningDetail, stewardActivityWord, workspaceCaption, failedProcesses, flowTrack, openCount, processState, stepActivity, stepCount, stepRail, stepState, stepStatusLine, type Activity, type StepState } from "../lib/workspaceCard";
 import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
-import { Orb } from "../components/Orb";
 import { PinnedAsk } from "../components/PinnedAsk";
 import { announce } from "../lib/announce";
 import { previousMonth } from "../lib/holdings";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_KEY, clampZoom, fitZoom, readStoredZoom, stepZoom, wheelZoom } from "../lib/flowZoom";
 import { RdLabOverview } from "../components/RdLabOverview";
-import { useRuns, useWaitingTotal } from "../lib/hubData";
+import { useRuns } from "../lib/hubData";
 
-// The start page, the five workspace pages and the process bar. Workspaces and
+// The five workspace pages and the process bar. Workspaces and
 // their processes live in lib/processes.ts; this file draws them and reads
 // their live state from the runs list and the house stewardship flow.
 
@@ -78,98 +77,6 @@ function useStewardCounts(on: boolean): string | null {
     };
   }, [on]);
   return stewardActivityWord(counts[0], counts[1]);
-}
-
-/** A workspace as a card: a way into it. A drawing whose status part lights up, its purpose, a rail with one
- * segment per process and one status line naming what matters now; the label carries each process's state for
- * screen readers. */
-function WorkspaceCard({ w, runs, flow, known }: { w: Workspace; runs: RunManifest[] | null; flow: StewardshipFlow | null; known: boolean }) {
-  const v = cardView(w, runs, flow, new Date());
-  // StewardIQ leaves no run: when nothing else is said, the card counts its triage items and engagements.
-  const counted = useStewardCounts(w.id === "stewardiq");
-  const { word, tone } = v.status.tone === "idle" && counted ? { ...v.status, word: counted } : v.status;
-  // Running: name the step and where it sits; every other detail stays as cardStatus() gives it.
-  const detail = (tone === "now" && runningDetail(w, runs, flow)) || v.status.detail;
-  const n = w.processes.length;
-  const lit = tone === "wait" ? "wait" : tone === "now" ? "now" : null;
-  return (
-    <a className={`hub-card${tone === "wait" ? " hub-card-await" : tone === "now" ? " hub-card-run" : ""}`} href={`#/${w.id}`} aria-label={v.label}>
-      <span className="hub-card-fig">
-        <span className="hub-card-cap">{`${n} ${n === 1 ? "process" : "processes"}`}</span>
-        <WorkspaceDrawing id={w.id} accent={lit} known={known} />
-      </span>
-      <span className="hub-card-body">
-        <span className="hub-card-name">{w.name}</span>
-        <span className="hub-card-purpose">{w.purpose}</span>
-        <span className="hub-card-status">
-          <span className="hub-card-line">
-            <span className={`hub-status-${tone}`}>{word}</span>
-            {detail && <span className="hub-status-detail">{detail}</span>}
-          </span>
-          <span className="hub-rail" data-rail aria-hidden="true">
-            {v.dots.map((d, i) => (
-              <span key={i} data-seg={d} />
-            ))}
-          </span>
-        </span>
-      </span>
-    </a>
-  );
-}
-
-export function StartPage() {
-  const { runs, error, retry } = useRuns();
-  const { flow, error: flowError } = useHouseFlow();
-  // A drawing's first known status is drawn in place. A workspace that reads the stewardship flow waits for it
-  // too, so its answer arriving after the runs does not read as a change.
-  const flowSettled = flow !== null || flowError !== null;
-  const drawnKnown = (w: Workspace) => runs !== null && (flowSettled || !w.processes.some((p) => p.steps.some((s) => s.stage)));
-  const reviewer = useMe()?.name ?? "";
-  const [opened] = useState(() => new Date());
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  // The loopback dev sign-in is called "dev"; a greeting without a name reads better than "Good morning, dev."
-  const name = reviewer.trim() === "dev" ? "" : reviewer.trim();
-  const known = runs !== null;
-  const waiting = useWaitingTotal();
-  // Unknown counts are left out, never shown as zero.
-  const working = known && !error ? workingSentence(runs) : null;
-  const needs = needsYouText(waiting);
-
-  return (
-    <div className="page hub hub-start">
-      <header className="hub-hero">
-        <div className="hub-hero-copy">
-          <p className="hub-hero-cap">{heroCaption(opened)}</p>
-          <h1>
-            {greeting}
-            {name ? `, ${name}` : ""}.
-          </h1>
-          <p className="hub-hero-lead" data-hero-lead>
-            {working}
-            {working && needs ? " " : ""}
-            {needs && <a href="#/review">{needs}</a>}
-          </p>
-        </div>
-        <div className="hub-hero-stage">
-          <Orb place="start" label />
-        </div>
-      </header>
-      {error && (
-        <p className="error-text" role="alert">
-          Runs could not be loaded: {error}. {known ? "Showing the last answer." : "Counts are unknown until the backend responds."}{" "}
-          <button className="link-button" onClick={retry}>
-            Retry
-          </button>
-        </p>
-      )}
-      <div className="hub-cards">
-        {WORKSPACES.map((w) => (
-          <WorkspaceCard key={w.id} w={w} runs={runs} flow={flow} known={drawnKnown(w)} />
-        ))}
-      </div>
-    </div>
-  );
 }
 
 // The process a person is walking through, remembered for this browser tab
