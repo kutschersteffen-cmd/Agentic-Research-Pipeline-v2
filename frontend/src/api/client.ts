@@ -111,6 +111,7 @@ import type {
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { DocType, DocumentPassages, Readiness } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
+import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -788,6 +789,16 @@ export const api = {
     request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
     request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
+  listRatings: () => request<RatingSummary[]>("/api/ratings"),
+  getRating: (id: string) => request<RatingSummary>(`/api/ratings/${encodeURIComponent(id)}`),
+  ratingFields: () => request<RatingField[]>("/api/ratings/fields"),
+  previewRating: (name: string, definition: unknown) => request<PreviewResult>("/api/ratings/preview", jsonBody("POST", { name, definition })),
+  createRating: (name: string, definition: unknown) => request<RatingSummary>("/api/ratings", jsonBody("POST", { name, definition })),
+  saveRatingVersion: (id: string, version: number, name: string, definition: unknown) =>
+    request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions/${version}`, jsonBody("PUT", { name, definition })),
+  newRatingVersion: (id: string) => request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions`, { method: "POST" }),
+  downloadRatingCsv: (id: string, version: number) =>
+    downloadFile(`${API_BASE}/api/ratings/${encodeURIComponent(id)}/versions/${version}/results.csv`, `${id}-v${version}.csv`),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),

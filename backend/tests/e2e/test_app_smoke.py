@@ -110,8 +110,8 @@ def test_sidebar_on_argus(page):
     assert page.locator(".ws-row").count() == 0
     links = page.get_by_role("navigation", name="Main").get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "New extraction", "Monitor", "Review", "Inspector", "Research Desk", "Company ledger")] == [
-        "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger"]
+    assert [got[k] for k in ("Overview", "New extraction", "Monitor", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings")] == [
+        "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings"]
     assert "Walkthrough" not in got
     assert page.get_by_role("link", name="Overview", exact=True).get_attribute("aria-current") == "page"
 
