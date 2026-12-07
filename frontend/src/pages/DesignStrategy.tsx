@@ -23,7 +23,7 @@ export function DesignStrategy({ canAsk = false }: { canAsk?: boolean }) {
   });
   const counts = exposure.data ? universeCounts(exposure.data.rows) : null;
   return (
-    <div className="page">
+    <div className="page scr-page">
       <RdLabHead title="Build a thematic universe" purpose="From an idea to a portfolio you can report on." />
       <WithAsk about="Build a thematic universe" canAsk={canAsk} suggestions={ASK}>
         <div className="toolbar">

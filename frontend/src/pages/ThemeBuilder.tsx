@@ -534,7 +534,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const errorLine = error && <p className="error-text" role="alert">{error}</p>;
 
   return (
-    <div className="page">
+    <div className="page scr-page">
       <RdLabHead title="Theme Builder" purpose="Break a theme into checkable activities, then screen a universe against each one. An advocate, an opponent and an adjudicator argue every call, with grounded citations." />
       {runId && <ThemeStepBar states={states} />}
       {runId && results.length > 0 && (

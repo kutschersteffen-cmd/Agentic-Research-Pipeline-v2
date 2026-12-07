@@ -106,7 +106,7 @@ function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
 
   const shown = visibleDossiers(items ?? [], showShelved);
   return (
-    <div className="page">
+    <div className="page scr-page">
       <RdLabHead title="Theme dossiers" purpose="One record per theme: where it stands in the four research steps and what waits on someone." />
       {onAsk && <AskBanner onAsk={onAsk} />}
       <form className="card" onSubmit={create} aria-label="New theme">
@@ -206,11 +206,11 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
     [id],
   );
 
-  if (error) return <div className="page"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
+  if (error) return <div className="page scr-page"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
   if (!dossier) return <p className="muted" role="status">Loading…</p>;
   const banner = shelvedBanner(dossier);
   return (
-    <div className="page">
+    <div className="page scr-page">
       <p><a href="#/themes">All theme dossiers</a></p>
       <h1>{dossier.name}</h1>
       <p className="muted meta">

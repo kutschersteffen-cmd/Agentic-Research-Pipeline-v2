@@ -84,8 +84,8 @@ export function DeskChat({ chatId }: { chatId: string }) {
     (view === "how" ? howHeading.current : howLink.current)?.focus();
   }, [view]);
 
-  if (notFound) return <div className="page desk-page"><p role="alert">Chat not found.</p><p><a href="#/argus/desk">New chat</a></p></div>;
-  if (!chat) return <div className="page desk-page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
+  if (notFound) return <div className="page desk-page scr-page"><p role="alert">Chat not found.</p><p><a href="#/argus/desk">New chat</a></p></div>;
+  if (!chat) return <div className="page desk-page scr-page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
 
   const running = turn?.status === "running";
   const answer = turn?.status === "done" ? turn.answer : null;
@@ -121,7 +121,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
   };
 
   return (
-    <div className="page desk-page">
+    <div className="page desk-page scr-page">
       <RdLabHead title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
       <div className="desk-shell">
       <DeskChatNav current={chatId} />

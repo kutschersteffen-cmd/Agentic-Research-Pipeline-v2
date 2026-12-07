@@ -80,7 +80,7 @@ function Picker({ onError }: { onError: (message: string | null) => void }) {
 export function ValueChainExplorer({ params, canAsk = false }: { params: string[]; canAsk?: boolean }) {
   if (params[0] === "portfolio") {
     return (
-      <div className="page">
+      <div className="page scr-page">
         <nav className="vc-crumb" aria-label="Breadcrumb">
           <a href="#/valueChain">Value Chain Explorer</a>
         </nav>
@@ -99,7 +99,7 @@ function Recipes({ params }: { params: string[] }) {
   const [rid, sub, from] = params;
   const [title, setTitle] = useState<string | null>(null);
   return (
-    <div className="page">
+    <div className="page scr-page">
       <nav className="vc-crumb" aria-label="Breadcrumb">
         <a href="#/valueChain">Value Chain Explorer</a> · <a href={recipesHash()}>Recipes</a>
       </nav>
@@ -141,7 +141,7 @@ function NodeExplorer({ params, canAsk }: { params: string[]; canAsk: boolean })
   const message = status.error ?? searchError;
 
   return (
-    <div className="page">
+    <div className="page scr-page">
       {id ? (
         <>
           <nav className="vc-crumb" aria-label="Breadcrumb">
