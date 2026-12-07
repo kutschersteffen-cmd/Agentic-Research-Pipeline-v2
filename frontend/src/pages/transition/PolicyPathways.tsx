@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../lib/reviewer";
@@ -20,12 +21,8 @@ export function PolicyPathways({ params }: { params: string[] }) {
   if (mode === "cell" && a && b) return <CellWorkbench code={a} region={b} />;
   if (mode === "sector" && a) return <SectorWorkbench sector={a} />;
   return (
-    <div className="page ti-page">
-      <header className="ti-head">
-        <p className="ti-kicker">Climate Transition (ACT / IEA)</p>
-        <h1>Policies &amp; Pathways</h1>
-        <p className="muted">Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments.</p>
-      </header>
+    <div className="page ti-page scr-page">
+      <ScreenHead crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments." />
       <div className="sub-nav" role="tablist" aria-label="Mode">
         <a role="tab" aria-selected={mode !== "sectors"} className={mode !== "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways">Regulatory &amp; Transition Barriers</a>
         <a role="tab" aria-selected={mode === "sectors"} className={mode === "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways/sectors">Sector Pathways &amp; Benchmarks</a>
@@ -107,9 +104,8 @@ function PathwayTable() {
 /** The 58/42 full-window layout: research and drafting on the left, the pinned document viewer on the right. */
 export function FocusLayout({ back, title, kicker, children, viewer }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode; viewer: React.ReactNode }) {
   return (
-    <div className="page ti-page ti-focus">
-      <nav className="ti-crumbs" aria-label="Breadcrumb"><a href={back[0]}>← {back[1]}</a></nav>
-      <header className="ti-head"><p className="ti-kicker">{kicker}</p><h1>{title}</h1></header>
+    <div className="page ti-page ti-focus scr-page">
+      <ScreenHead crumbs={[[back[1], back[0]], [title]]} title={title} id={kicker} />
       <div className="ti-focus-grid">
         <div className="ti-focus-main">{children}</div>
         {viewer}
@@ -135,7 +131,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   const cited = citationsOf(cell?.proposed?.approved_sources);
   return (
     <FocusLayout
-      back={["#/transition/pathways", "Back to Feasibility Matrix"]}
+      back={["#/transition/pathways", "Policies & Pathways"]}
       kicker={`${crit?.sector ?? ""} · ${region}`}
       title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
       viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
@@ -250,7 +246,7 @@ function SectorWorkbench({ sector }: { sector: string }) {
   const cited = citationsOf(p?.proposed?.approved_sources);
   return (
     <FocusLayout
-      back={["#/transition/pathways/sectors", "Back to Sector Pathways"]}
+      back={["#/transition/pathways/sectors", "Policies & Pathways"]}
       kicker="Sector pathway & benchmarks"
       title={sector}
       viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}

@@ -1,3 +1,4 @@
+import { ScreenHead } from "../components/ScreenHead";
 import { useState } from "react";
 import { PortfolioPaneProvider } from "../context/PortfolioPaneContext";
 import { PersistentSelectionPane } from "../components/PersistentSelectionPane";
@@ -26,9 +27,8 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
   const [sub, setSub] = useState<SubId>(() => openingSubTab(initialSub));
 
   return (
-    <div className="page">
-      <h1>Risk Monitoring</h1>
-      <p className="help-text">Pick portfolios and a date. The choice applies to every tab.</p>
+    <div className="page scr-page">
+      <ScreenHead crumbs={[["Risk Monitoring"]]} title="Risk Monitoring" lead="Pick portfolios and a date. The choice applies to every tab." />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />
 
       <nav className="sub-nav">

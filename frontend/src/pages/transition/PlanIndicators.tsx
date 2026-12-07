@@ -1,3 +1,4 @@
+import { ScreenHead } from "../../components/ScreenHead";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../lib/reviewer";
@@ -50,15 +51,13 @@ function Overview() {
   }, [q.data, category, kind, rule, status, search]);
   const proposed = (q.data ?? []).filter((i) => i.status === "proposed").length;
   return (
-    <div className="page ti-page">
-      <header className="ti-head ti-company-head">
-        <div>
-          <p className="ti-kicker">Climate Transition (ACT / IEA)</p>
-          <h1>Plan Indicators</h1>
-          <p className="muted">The walk/talk indicators the audit and scorecard read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence, Scorecard and Extraction Schemas.</p>
-        </div>
-        <a className="button-link" href={href("new")}>+ Add Indicator</a>
-      </header>
+    <div className="page ti-page scr-page">
+      <ScreenHead
+        crumbs={[["Plan Indicators"]]}
+        title="Plan Indicators"
+        lead="The walk/talk indicators the audit and scorecard read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence, Scorecard and Extraction Schemas."
+        aside={<a className="button-link" href={href("new")}>+ Add Indicator</a>}
+      />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (
@@ -120,7 +119,7 @@ function IndicatorWorkbench({ id }: { id: string | null }) {
   const cited = citationsOf(item?.proposed?.approved_sources);
   return (
     <FocusLayout
-      back={["#/transition/indicators", "Back to Plan Indicators"]}
+      back={["#/transition/indicators", "Plan Indicators"]}
       kicker={id ? `${item?.category ?? "indicator"} · ${item?.classification ?? ""}` : "New indicator"}
       title={id ?? "Add indicator"}
       viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
