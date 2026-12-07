@@ -82,7 +82,7 @@ def test_upload_shows_rows_and_survives_reload(page, tmp_path):
     assert "ISIN US0378331005" in rows.nth(0).inner_text() and "LEI HWUPKR0MPOU8FGXBT394" in rows.nth(0).inner_text()
     assert "argus-row-await" in rows.nth(3).get_attribute("class")
     assert "No identifier: add an ISIN, LEI or CIK" in rows.nth(3).inner_text()
-    assert page.get_by_role("button", name="Continue with 4 companies").is_enabled()
+    assert page.get_by_role("button", name="Continue to documents").is_enabled()
     page.reload()
     table.get_by_text("Acme").wait_for()
     assert _names(page) == ["Apple", "Microsoft", "SAP", "Acme"]

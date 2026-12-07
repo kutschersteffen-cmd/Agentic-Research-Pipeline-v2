@@ -124,4 +124,67 @@ describe("New extraction setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Review and start" })).toBeNull();
   });
+
+  it("5.3: Companies has its Continue in the head and Selected <n> in the right column; the head button moves to step 2", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows: [{ company_id: "c1", name: "Acme", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }] }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ step: 2 }) as never);
+    render(<ArgusFlow flowId="F" param="1" />);
+    const rail = await screen.findByRole("complementary", { name: "Selected companies" });
+    expect(within(rail).getByRole("heading", { name: "Selected" }).nextElementSibling?.textContent).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: "Continue to documents" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { step: 2 }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/F/2"));
+  });
+
+  it("5.4: Documents counts its files in a strip and Continue to schema waits for a kept file", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const file = (key: string, state: string | null, passes: boolean) => ({ key, company_id: "c1", company_name: "Acme", filename: `${key}.pdf`, doc_type: "10-K", year: 2025, source: "upload", state, passes, check: "ok", content_key: key });
+    const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ step: 2, source: "upload", files: [file("a", null, false)] }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ step: 3 }) as never);
+    render(<ArgusFlow flowId="F" param="2" />);
+    const strip = await screen.findByLabelText("Documents of this run");
+    expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*Continue with 0 files for 0 companies/);
+    expect((screen.getByRole("button", { name: "Continue to schema" }) as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    get.mockResolvedValue(flow({ step: 2, source: "upload", files: [file("a", "kept", true)] }) as never);
+    render(<ArgusFlow flowId="F" param="2" />);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Continue to schema" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Continue to schema" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { step: 3 }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/F/3"));
+  });
+
+  it("5.3: the rows keep Edit and Remove, the rail keeps Ask ARP's fixes, Resolve identities and the ways to add companies", async () => {
+    const row = (id: string, name: string, problem: string | null) => ({ company_id: id, name, problem, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null });
+    const f = flow({ rows: [row("c1", "Acme", null), row("c2", "Beta", "No identifier")] });
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 1, message: "Beta: no identifier.", actions: [{ kind: "edit_company", company_id: "c2", label: "Edit Beta" }] } as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(f as never);
+    const update = vi.spyOn(api, "updateFlowCompany").mockResolvedValue(f as never);
+    const remove = vi.spyOn(api, "removeFlowCompany").mockResolvedValue(f as never);
+    const identity = vi.spyOn(api, "startIdentityRun").mockResolvedValue({ run_id: "I1" } as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(f as never);
+    const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue(f as never);
+    const upload = vi.spyOn(api, "uploadFlowCompanies").mockResolvedValue(f as never);
+    render(<ArgusFlow flowId="F" param="1" />);
+    const rail = await screen.findByRole("complementary", { name: "Selected companies" });
+    fireEvent.click(await within(rail).findByRole("button", { name: "Edit Beta" })); // Ask ARP's fix opens the row's form
+    fireEvent.change(within(await screen.findByRole("form", { name: "Edit Beta" })).getByLabelText("ISIN"), { target: { value: "XS0000000001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith("F", "c2", expect.objectContaining({ name: "Beta", isin: "XS0000000001" })));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Acme" })); // a row's own Edit, then Cancel
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Acme" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("F", "c1"));
+    fireEvent.click(within(rail).getByRole("button", { name: "Resolve identities" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { identity_run_id: "I1" }));
+    expect(identity).toHaveBeenCalled();
+    fireEvent.change(within(rail).getByLabelText("Name"), { target: { value: "Gamma" } });
+    fireEvent.click(within(rail).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company: expect.objectContaining({ name: "Gamma" }) }));
+    fireEvent.change(within(rail).getByLabelText("Upload a list"), { target: { files: [new File(["name\nZed"], "z.csv")] } });
+    await waitFor(() => expect(upload).toHaveBeenCalled());
+  });
 });

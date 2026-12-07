@@ -4,13 +4,14 @@ import { CompanyFields, CompanyPicker, type OneCompany } from "../components/Com
 import { AskArpCard } from "../components/argus/AskArpCard";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { SetupChain } from "../components/argus/SetupChain";
-import { companiesLocked, continueLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusFlowSettings } from "./ArgusFlowSettings";
 import { ReviewAndStart } from "./ReviewAndStart";
+import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
 import type { ArgusFlow as Flow } from "../types";
 
@@ -155,6 +156,36 @@ export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: s
     <div className="page argus-flow">
       <ScreenHead screen="New extraction" crumbs={<><span className="mono scr-run">{flow.flow_id}</span>{n > 0 && <> · {companiesSummary(flow.companies.map((c) => c.name))}</>}</>}>
         {step === "settings" && <a className="button-link" href={flowHref(flow.flow_id, 1)}>Continue to companies</a>}
+        {step === 1 && (
+          <button
+            type="button"
+            disabled={busy || n === 0}
+            onClick={() =>
+              act(async () => {
+                const f = await api.patchArgusFlow(flow.flow_id, { step: 2 });
+                window.location.hash = flowHref(flow.flow_id, 2);
+                return f;
+              })
+            }
+          >
+            Continue to documents
+          </button>
+        )}
+        {step === 2 && (
+          <button
+            type="button"
+            disabled={busy || continueFilesLabel(flow.files).disabled}
+            onClick={() =>
+              act(async () => {
+                const f = await api.patchArgusFlow(flow.flow_id, { step: 3 });
+                window.location.hash = flowHref(flow.flow_id, 3);
+                return f;
+              })
+            }
+          >
+            Continue to schema
+          </button>
+        )}
         {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => setReviewing(true)}>Review and start</button>}
       </ScreenHead>
       <SetupChain flowId={flow.flow_id} current={step} />
@@ -168,140 +199,128 @@ export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: s
           busy={busy}
           act={act}
           refresh={refresh}
-          onContinue={() =>
-            act(async () => {
-              const f = await api.patchArgusFlow(flow.flow_id, { step: 3 });
-              window.location.hash = flowHref(flow.flow_id, 3);
-              return f;
-            })
-          }
         />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : (
-        <>
-          <AskArpCard
-            flowId={flow.flow_id}
-            step={1}
-            watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
-            disabled={busy || locked}
-            onAction={(a) => {
-              const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
-              if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id });
-            }}
-          />
-          <CompanyPicker
-            busy={busy}
-            onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
-            onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
-            onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
-          />
-          <div className="table-wrap">
-            <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
-              <thead>
-                <tr>
-                  <th scope="col">Company</th>
-                  <th scope="col">Matched</th>
-                  <th scope="col">Identifiers</th>
-                  <th scope="col">Sector</th>
-                  <th scope="col">Country</th>
-                  <th scope="col">Extracted before</th>
-                  <th scope="col">Documents on file</th>
-                  {!locked && <th scope="col"><span className="visually-hidden">Actions</span></th>}
-                </tr>
-              </thead>
-              <tbody>
-                {flow.rows.map((r, i) => !locked && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
-                  <EditCompanyRow
-                    key={`edit:${editing.opened}`}
-                    company={flow.companies.find((c) => c.company_id === r.company_id)!}
-                    busy={busy}
-                    onCancel={() => (setEditing(null), focusRow(r.company_id))}
-                    onSave={async (company) => {
-                      if (!(await act(() => api.updateFlowCompany(flow.flow_id, r.company_id, company)))) return;
-                      setEditing(null);
-                      focusRow(r.company_id); // a row whose key the edit changed is not found: the table takes focus
-                    }}
-                  />
-                ) : (
-                  <tr key={r.company_id} data-row={r.company_id} className={r.problem ? "argus-row-await argus-row-issue" : undefined}>
-                    <td data-label="Company">
-                      <div>
-                        <span className="xbrl-name">{r.name}</span>
-                        {r.central_id && <span className="xbrl-sub mono">Central ID {r.central_id}</span>}
-                      </div>
-                    </td>
-                    <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>
-                    <td data-label="Identifiers" className="mono">
-                      {/* one block, so the identifiers stack inside a phone's label/value row */}
-                      {identifierList(r).length > 0 && <div>{identifierList(r).map((x) => <span key={x} className="xbrl-sub">{x}</span>)}</div>}
-                    </td>
-                    <td data-label="Sector">{r.sector ?? ""}</td>
-                    <td data-label="Country">{r.country ?? ""}</td>
-                    <td data-label="Extracted before">{extractedBeforeText(r.extracted_before)}</td>
-                    <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
-                    {!locked && (
-                      <td>
-                        <span className="row-actions">
-                          <button type="button" className="link-button" aria-label={`Edit ${r.name}`} disabled={busy} onClick={() => setEditing({ row: i, name: r.name, opened: r.company_id })}>Edit</button>
-                          <button
-                            type="button"
-                            className="link-button"
-                            aria-label={`Remove ${r.name}`}
-                            aria-disabled={busy} // as Save: the button keeps the focus while, and after, a Remove fails
-                            onClick={async () => {
-                              if (busy || !(await act(() => api.removeFlowCompany(flow.flow_id, r.company_id)))) return;
-                              setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
-                              focusRow(neighbour(flow.rows, i)?.company_id);
-                            }}
-                          >
-                            Remove
-                          </button>
-                        </span>
-                      </td>
-                    )}
+        <div className="stp">
+          <div className="stp-main">
+            <div className="table-wrap">
+              <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
+                <thead>
+                  <tr>
+                    <th scope="col">Company</th>
+                    <th scope="col">Matched</th>
+                    <th scope="col">Identifiers</th>
+                    <th scope="col">Sector</th>
+                    <th scope="col">Country</th>
+                    <th scope="col">Extracted before</th>
+                    <th scope="col">Documents on file</th>
+                    {!locked && <th scope="col"><span className="visually-hidden">Actions</span></th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {flow.rows.map((r, i) => !locked && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
+                    <EditCompanyRow
+                      key={`edit:${editing.opened}`}
+                      company={flow.companies.find((c) => c.company_id === r.company_id)!}
+                      busy={busy}
+                      onCancel={() => (setEditing(null), focusRow(r.company_id))}
+                      onSave={async (company) => {
+                        if (!(await act(() => api.updateFlowCompany(flow.flow_id, r.company_id, company)))) return;
+                        setEditing(null);
+                        focusRow(r.company_id); // a row whose key the edit changed is not found: the table takes focus
+                      }}
+                    />
+                  ) : (
+                    <tr key={r.company_id} data-row={r.company_id} className={r.problem ? "argus-row-await argus-row-issue" : undefined}>
+                      <td data-label="Company">
+                        <div>
+                          <span className="xbrl-name">{r.name}</span>
+                          {r.central_id && <span className="xbrl-sub mono">Central ID {r.central_id}</span>}
+                        </div>
+                      </td>
+                      <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>
+                      <td data-label="Identifiers" className="mono">
+                        {/* one block, so the identifiers stack inside a phone's label/value row */}
+                        {identifierList(r).length > 0 && <div>{identifierList(r).map((x) => <span key={x} className="xbrl-sub">{x}</span>)}</div>}
+                      </td>
+                      <td data-label="Sector">{r.sector ?? ""}</td>
+                      <td data-label="Country">{r.country ?? ""}</td>
+                      <td data-label="Extracted before">{extractedBeforeText(r.extracted_before)}</td>
+                      <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
+                      {!locked && (
+                        <td>
+                          <span className="row-actions">
+                            <button type="button" className="link-button" aria-label={`Edit ${r.name}`} disabled={busy} onClick={() => setEditing({ row: i, name: r.name, opened: r.company_id })}>Edit</button>
+                            <button
+                              type="button"
+                              className="link-button"
+                              aria-label={`Remove ${r.name}`}
+                              aria-disabled={busy} // as Save: the button keeps the focus while, and after, a Remove fails
+                              onClick={async () => {
+                                if (busy || !(await act(() => api.removeFlowCompany(flow.flow_id, r.company_id)))) return;
+                                setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
+                                focusRow(neighbour(flow.rows, i)?.company_id);
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </span>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {n === 0 && <p className="muted">No companies yet. Upload a list, pick a saved universe or add one company.</p>}
           </div>
-          {n === 0 && <p className="muted">No companies yet. Upload a list, pick a saved universe or add one company.</p>}
-          <div className="row-actions argus-flow-actions">
-            {identity && (
-              <span role="status">
-                {identity.text} <a href="#/history">Open identity runs</a>
-              </span>
-            )}
-            {unmatched.length > 0 && (!identity || identity.again) && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={() =>
-                  act(async () => {
-                    const run = await api.startIdentityRun({ companies: unmatchedCompanies });
-                    return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
-                  })
-                }
-              >
-                Resolve identities
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={busy || n === 0}
-              onClick={() =>
-                act(async () => {
-                  const f = await api.patchArgusFlow(flow.flow_id, { step: 2 });
-                  window.location.hash = flowHref(flow.flow_id, 2);
-                  return f;
-                })
-              }
-            >
-              {continueLabel(n)}
-            </button>
-          </div>
-        </>
+          <aside className="stp-rail" aria-label="Selected companies">
+            <div className="stp-rail-head">
+              <h2>Selected</h2>
+              <span className="mono">{n}</span>
+            </div>
+            <AskArpCard
+              flowId={flow.flow_id}
+              step={1}
+              watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
+              disabled={busy || locked}
+              onAction={(a) => {
+                const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
+                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id });
+              }}
+            />
+            <div className="row-actions argus-flow-actions">
+              {identity && (
+                <span role="status">
+                  {identity.text} <a href="#/history">Open identity runs</a>
+                </span>
+              )}
+              {unmatched.length > 0 && (!identity || identity.again) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    act(async () => {
+                      const run = await api.startIdentityRun({ companies: unmatchedCompanies });
+                      return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
+                    })
+                  }
+                >
+                  Resolve identities
+                </button>
+              )}
+            </div>
+            <CompanyPicker
+              busy={busy}
+              onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
+              onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+              onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
+            />
+          </aside>
+        </div>
       )}
     </div>
   );
