@@ -126,7 +126,7 @@
 .desk-page .desk-citation-head { gap: 10px; font-size: 14px; }
 .desk-page.scr-page .desk-citation-head button { min-width: 32px; padding: 0; }
 .desk-page.scr-page .desk-citation-head .desk-cite { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-band); color: var(--arp-ink2); font-family: var(--font-mono); font-size: 12px; }
-.desk-page .desk-citation blockquote { margin: 12px 0; padding: 12px; border-left: 2px solid var(--arp-teal); border-radius: 6px; background: var(--arp-band); font-size: 14px; line-height: 1.55; color: var(--arp-ink); }
+.desk-page .desk-citation blockquote { margin: 12px 0; padding: 12px; border-radius: 6px; background: var(--arp-band); font-size: 14px; line-height: 1.55; color: var(--arp-ink); }
 .desk-page .desk-grounded { padding: 2px 8px; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-band); font-family: var(--font-display); font-size: 13px; color: var(--arp-green); }
 .desk-page .desk-grounded[data-grounded="false"] { color: var(--arp-amber); }
 .desk-page .desk-citation-nav { margin-top: 12px; gap: 8px; flex-wrap: wrap; }

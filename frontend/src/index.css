@@ -1044,7 +1044,7 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .activity-row .progress-bar { margin: var(--s-1_5) 0 0; }
 .activity-meta { color: var(--muted); font-size: var(--text-xs); display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: baseline; margin-top: var(--s-0_5); }
 /* A pending answer from Argus under a watch item: set off from the item, quote in the reading voice. */
-.suggestion { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-left: 3px solid var(--panel-border); display: grid; gap: var(--s-1); }
+.suggestion { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-1); }
 .suggestion blockquote { margin: 0; font-style: italic; }
 .activity-meta .link-button { padding: 0; font-size: inherit; font-weight: 600; }
 
@@ -1652,7 +1652,8 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
   border-radius: var(--r-sm);
   cursor: pointer;
 }
-.palette-item.active { background: var(--well); box-shadow: inset 2px 0 0 var(--accent); }
+/* The palette panel is --arp-band (= --well), so the selected item needs the selection colour to show. */
+.palette-item.active { background: var(--arp-sel); }
 
 /* Start page and process overview pages (pages/ProcessHub.tsx). Peach marks
    only what waits on a person, as everywhere else. */
@@ -3133,7 +3134,7 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .desk-chats li a span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .desk-chats li a span:last-child { flex: none; font-size: var(--text-sm); }
 .desk-chats li a:hover { background: var(--accent-tint); }
-.desk-chats li a[aria-current="page"] { background: var(--well); box-shadow: inset 2px 0 0 var(--text); }
+.desk-chats li a[aria-current="page"] { background: var(--well); }
 .desk-new-chat { display: inline-block; text-decoration: underline; text-underline-offset: 3px; }
 .desk-try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .desk-try-chip { margin: 0; border-radius: var(--r-pill); }
@@ -3152,7 +3153,7 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .risk-list p { margin: 0 0 var(--s-1); }
 .risk-heading { font-weight: 600; }
 .risk-theme { font-size: var(--text-sm); }
-.risk-mitigation { font-size: var(--text-sm); border-left: 3px solid var(--accent); padding-left: var(--s-2); }
+.risk-mitigation { font-size: var(--text-sm); }
 .risk-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-1); }
 .risk-list .risk-meta-row p { margin: 0; }
 .risk-meta-row button { flex: none; margin: 0; padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); }
