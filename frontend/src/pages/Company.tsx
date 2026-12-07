@@ -138,7 +138,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
               .join(" · ") || "No country or sector recorded"}
           </p>
           <dl className="company-ids">
-            {company.identifiers.filter((i) => !i.valid_to && i.scheme !== "MERGED_INTO" && i.scheme !== "USER").map((i) => (
+            {company.identifiers.filter((i) => !i.valid_to && !["MERGED_INTO", "USER", "UNIVERSE"].includes(i.scheme)).map((i) => (
               <div key={`${i.scheme}:${i.value}`}>
                 <dt>{i.scheme}</dt>
                 <dd className="mono">{i.value}</dd>
