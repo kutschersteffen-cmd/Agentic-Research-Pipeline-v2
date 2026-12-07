@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
-import { StartPage, centreStep } from "../src/pages/ProcessHub";
+import { centreStep } from "../src/pages/ProcessHub";
 import { WorkspacePage } from "../src/pages/WorkspacePage";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -12,7 +12,6 @@ import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
 import { ReviewControls } from "../src/components/ReviewControls";
-import { triageApi } from "../src/features/stewardiq/triage/triage";
 import * as reviewer from "../src/lib/reviewer";
 
 afterEach(() => {
@@ -116,20 +115,6 @@ describe("Workspace page with data (slice 4)", () => {
     const link = container.querySelector("a.wsp-step") as HTMLAnchorElement;
     fireEvent.click(link);
     expect(link.getAttribute("href")).toMatch(/^#\//);
-  });
-});
-
-describe("StewardIQ card on the start page (F9)", () => {
-  it("counts triage items and engagements instead of No runs yet", async () => {
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
-    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
-    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
-    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 4 } as never);
-    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{}, {}] } as never);
-    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<StartPage />);
-    expect(await screen.findByText("4 items to ratify · 2 engagements")).toBeTruthy();
   });
 });
 

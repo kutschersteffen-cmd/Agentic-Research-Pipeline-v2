@@ -112,8 +112,8 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
 def test_ac10_captions_and_passes_on(page):
     _open(page, "/#/home")
     import re
-    for cap in page.locator(".hub-cards .hub-card-cap").all_inner_texts():  # the Cockpit entry below the cards is not a workspace card
-        assert re.fullmatch(r"\d+ process(es)?", cap.strip(), re.I), cap
+    for cap in page.locator(".home-cards .home-card-meta").all_inner_texts():  # app-layout-linear slice 2: the card's mono line
+        assert re.fullmatch(r"\d+ process(es)?( · \d+ need you)?", cap.strip(), re.I), cap
 
 
 # ui-trim-workspaces removed the Library hub; rd-lab-target-state removed the Themes hub: Run history is the only hub.

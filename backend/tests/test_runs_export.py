@@ -141,6 +141,7 @@ def test_csv_export_leaves_out_values_that_still_wait_for_review(tmp_path, pg, m
 
     from arp.api.deps import get_run_store
     from arp.api.routers import runs
+    from arp.extraction import run_outputs
     from arp.schemas.common import RunManifest
     from arp.storage.run_store import RunStore
 
@@ -156,7 +157,7 @@ def test_csv_export_leaves_out_values_that_still_wait_for_review(tmp_path, pg, m
         {**f, "field_id": "old", "field_name": "old", "value": 6.0, "canonical_value": 6.0},  # written before routing
     ]
     replace_results(store, "r1", [{"company_id": "c", "issuer_key": "ISS", "ticker": "T", "name": "N", "needs_review": True, "fields": fields}])
-    monkeypatch.setattr(runs, "effective_decisions", lambda run_store, run_id: {
+    monkeypatch.setattr(run_outputs, "effective_decisions", lambda run_store, run_id: {
         "ISS:ok:2024-12-31": {"decision": "approve"},
         "ISS:fixed:2024-12-31": {"decision": "correct", "corrected_value": {"value": 44.0}},
         "ISS:no:2024-12-31": {"decision": "reject"},

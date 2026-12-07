@@ -92,6 +92,16 @@ def _is_indexed(dsn: str, doc: SourceDocument) -> bool:
             DocumentChunkModel.chunker_version == CHUNKER_VERSION).exists())) is True
 
 
+def indexed_content_keys(settings: Settings, doc_ids: list[str]) -> dict[tuple[str, str], str]:
+    """(doc_id, parser_version) -> content_key for the given documents that have chunks of the current chunker version."""
+    if not doc_ids:
+        return {}
+    stmt = select(DocumentChunkModel.doc_id, DocumentChunkModel.parser_version, DocumentChunkModel.content_key).where(
+        DocumentChunkModel.doc_id.in_(doc_ids), DocumentChunkModel.chunker_version == CHUNKER_VERSION).distinct()
+    with transaction(require_dsn(settings)) as session:
+        return {(doc_id, version): key for doc_id, version, key in session.execute(stmt).all()}
+
+
 def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
     key, version = _identity(doc)
     sections = sections_of(doc)

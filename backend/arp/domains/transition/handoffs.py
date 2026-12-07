@@ -23,6 +23,7 @@ from arp.domains.transition.overlays import indicators
 from arp.domains.transition.projects import get_project
 from arp.domains.transition.store import Conflict, Invalid, NotFound, now, tx
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.transition_barrier.register_mirror import RULEBOOK_SCHEMA_ID
 
 log = logging.getLogger(__name__)
 GRADES, PROGRAMME = "stewardship_grades", "stewardship_programme"
@@ -198,17 +199,17 @@ def compose_schema(project_id: str) -> dict:
 
 
 def publish_preset(project_id: str, body: dict, by: str) -> dict:
-    """Validates the schema (422 with the invariant's message), refuses a bundled id (409, D17), saves it to the
+    """Validates the schema (422 with the invariant's message), refuses a bundled id or the rule-book mirror (409, D17), saves it to the
     schema registry and lists it among the Argus presets under its own `schema_id`."""
     get_project(project_id)
     schema_id = body.get("schema_id") if isinstance(body, dict) else None
-    if schema_id in argus.PRESETS:
+    if schema_id in (*argus.PRESETS, RULEBOOK_SCHEMA_ID):
         raise Conflict(f"preset id {schema_id} is bundled")
     try:
         schema = DataPointSchema.model_validate(body)
     except ValidationError as exc:
         raise Invalid("; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())) from None
-    if schema.schema_id in argus.PRESETS:
+    if schema.schema_id in (*argus.PRESETS, RULEBOOK_SCHEMA_ID):
         raise Conflict(f"preset id {schema.schema_id} is bundled")
     saved = argus.save_schema(schema)
     dump = schema.model_dump(mode="json")

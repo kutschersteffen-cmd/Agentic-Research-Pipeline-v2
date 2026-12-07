@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TypeVar
 
+from arp.db.observations import applies_facts
 from arp.db.session import retrying
 from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
@@ -143,6 +144,7 @@ async def run_company_batch(
     review_items: Callable[[CompanyRef, ResultT], list[tuple[str, dict]]] | None = None,
     cost_usd: Callable[[ResultT], float] | None = None,
     concurrency: int,
+    before_finish: Callable[[], None] | None = None,
 ) -> None:
     """The per-company run every pipeline shares: `run_batch` over the
     universe, keyed by company_id, checkpointed into the run's results and
@@ -151,7 +153,7 @@ async def run_company_batch(
     and records completed/review/token/cost progress (tokens from
     `result.usage`, when the result has one); each failure records
     failed_delta, except a ReviewRequired stop, whose report is queued for
-    review instead. When the batch is done, finishes the run.
+    review instead. When the batch is done, runs `before_finish` (the run's output files), then finishes the run.
     """
     job_manager = JobManager(run_store)
     # The run's stored companies when it has them: resolved (entity_id set), identity conflicts
@@ -163,7 +165,8 @@ async def run_company_batch(
 
     manifest = run_store.load_manifest(run_id)
     run_type = manifest.run_type if manifest else ""
-    trial = bool(manifest and manifest.params.get("trial"))
+    # A trial run, or one whose `outputs` leave out `database`, writes its results and observations but applies no facts.
+    trial = bool(manifest) and not applies_facts(manifest.params)
 
     def _commit(company: CompanyRef, result: ResultT, row: dict) -> None:
         """The result row, its observations and facts, and its review items, in one transaction
@@ -238,4 +241,6 @@ async def run_company_batch(
                 cancel_check=_cancel_check,
                 write_result=_write_result,
             )
+        if before_finish:  # the files exist before the run reads as finished
+            await asyncio.to_thread(before_finish)
         retrying(job_manager.finish_run, run_id)
