@@ -14,7 +14,7 @@
 .argus-rr-box { padding: var(--s-4); margin-bottom: var(--s-4); }
 .argus-rr-summary { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4); border-color: var(--panel-border-strong); }
 .argus-rr-summary h2 { margin: 0; font-size: var(--text-base); }
-.argus-rr-summary p { margin: var(--s-2) 0 0; padding-left: var(--s-3); border-left: 2px solid var(--accent); line-height: 1.55; max-width: 80ch; }
+.argus-rr-summary p { margin: var(--s-2) 0 0; line-height: 1.55; max-width: 80ch; }
 .argus-rr-orb { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8ed2d4, var(--accent) 45%, #14303a 90%); }
 .argus-rr-table { overflow: hidden; margin-bottom: var(--s-4); }
 .argus-rr-table h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--panel-border); font-size: var(--text-base); }

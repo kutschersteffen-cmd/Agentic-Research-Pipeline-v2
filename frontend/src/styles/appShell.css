@@ -102,7 +102,7 @@
 .decision-title { margin: 0; font-weight: 500; }
 .decision-value { margin: 0; font: 24px var(--font-mono); }
 .decision-reason { margin: 0; color: var(--arp-ink2); }
-.decision-quote { margin: 0; padding-left: 12px; border-left: 2px solid var(--arp-cardEdge); color: var(--arp-ink2); font-style: italic; }
+.decision-quote { margin: 0; color: var(--arp-ink2); font-style: italic; }
 .decision-quote cite { display: block; margin-top: 4px; color: var(--arp-ink3); font: 12px var(--font-mono); font-style: normal; }
 .decision-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .decision-actions a { margin-left: auto; color: var(--arp-ink2); }
