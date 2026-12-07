@@ -10,6 +10,7 @@ from arp.config import Settings
 from tests.pdf_fixtures import FILLER, make_pdf
 
 URL = os.environ.get("ARP_E2E_URL")
+API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
 pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
@@ -36,9 +37,8 @@ def page():
 
 
 def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
-    page.goto(URL + "/#/argus")
-    page.get_by_role("button", name="Start new extraction").click()
-    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/1$"))
+    flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
+    page.goto(f"{URL}/#/argus/{flow_id}/1")
     csv = tmp_path / "u.csv"
     csv.write_text(CSV)
     page.locator('input[type="file"]').set_input_files(str(csv))

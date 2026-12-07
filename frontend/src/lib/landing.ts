@@ -6,3 +6,10 @@ export function pillText(running: number | null, waiting: number | null): string
   if (waiting !== null) parts.push(waiting === 0 ? "Nothing needs you" : waiting === 1 ? "1 item needs you" : `${waiting} items need you`);
   return parts.length ? parts.join(" · ") : null;
 }
+
+/** The three promises under the landing page's head and under the Argus Overview. */
+export const PROMISES = [
+  ["01 · Plan", "The LLM plans, code computes", "Models draft the plan; deterministic code does the maths."],
+  ["02 · Cite", "Every citation re-verified", "Each quote is checked against the source document, not trusted from the model."],
+  ["03 · Approve", "Nothing flagged ships", "No flagged item reaches an export until a named person approves it."],
+] as const;

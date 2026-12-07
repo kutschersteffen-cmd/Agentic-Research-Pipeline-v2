@@ -88,7 +88,8 @@ def test_ac5_heading_weights(page):
 
 def test_ac6_dark_hairline(page):
     _open(page, "/#/argus")
-    assert _style(page.locator(".argus-waiting"), "borderTopColor") == "rgb(42, 51, 69)"  # Marine card edge #2A3345 (--arp-cardEdge, spec app-layout-linear)
+    # The Argus Overview's chat card replaced the start page's waiting card (spec app-layout-linear 3.3).
+    assert _style(page.locator(".ov-chat"), "borderTopColor") == "rgb(42, 51, 69)"  # Marine card edge #2A3345 (--arp-cardEdge, spec app-layout-linear)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")
     field.wait_for()

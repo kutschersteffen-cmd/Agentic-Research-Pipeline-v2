@@ -53,115 +53,6 @@ def _flow(api, csv: str | None = None, **patch) -> str:
     return fid
 
 
-def _run(run_id, status, schema_name, version=2):
-    at = "2026-10-01T10:00:00Z"
-    return {"run_id": run_id, "run_type": "extraction", "status": status, "created_at": at, "updated_at": at,
-            "params": {"started_by": "dev", "schema_name": schema_name, "schema_version": f"s:v{version}"}, "company_count": 3,
-            "completed_count": 0, "failed_count": 0, "review_count": 0, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0}
-
-
-def _stub_start_page(page, runs, flows=None):
-    page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": runs}))
-    page.route("**/api/review/items*", lambda route: route.fulfill(json={"items": []}))
-    if flows is not None:
-        page.route("**/api/argus/flows", lambda route: route.fulfill(json={"flows": flows}))
-
-
-# --- start page ---
-
-
-def test_a_filtered_start_page_says_so_and_offers_show_all(page):
-    runs = [_run("r1", "running", "Green capex")]
-    _stub_start_page(page, runs, flows=[])
-    page.goto(URL + "/#/argus")
-    table = page.get_by_role("table", name="Runs")
-    table.get_by_text("Green capex v2").wait_for()
-    process = page.get_by_role("region", name="Process")
-    assert "Extractions at each step. Click a step to list only its extractions." in process.inner_text()  # AC-75
-    # AC-80; ui-trim-workspaces moved the link from the workspace row to "How it works" under the intro.
-    assert page.get_by_role("link", name="How it works").get_attribute("href") == "#/argusWalkthrough"
-
-    page.get_by_role("button", name="Only mine").click()  # UI polish 2 L8: chips, not a checkbox
-    process.get_by_role("link").nth(2).click()  # 3 Fields and settings: no run is there
-    page.get_by_text("Showing step 3 Fields and settings only.").wait_for()  # AC-76
-    assert "No run matches this filter." in table.inner_text() and "No runs yet" not in table.inner_text()  # AC-72
-    table.get_by_role("button", name="Show all").click()  # AC-73
-    table.get_by_text("Green capex v2").wait_for()
-    assert page.get_by_role("button", name="Only mine").get_attribute("aria-pressed") == "false"
-    assert process.locator('[aria-pressed="true"]').count() == 0 and page.get_by_text("Showing step").count() == 0
-
-    runs.clear()  # AC-74: nothing at all still reads as before
-    page.reload()
-    table.get_by_text("No runs yet.").wait_for()
-    assert table.get_by_role("button", name="Start one").count() == 1 and "No run matches" not in table.inner_text()
-
-
-def test_a_long_run_name_wraps_and_phone_cells_are_labelled(page):
-    # 1440 wide: the 240 px sidebar leaves the page the width the 1280 px top-bar layout had.
-    page.set_viewport_size({"width": 1440, "height": 800})
-    _stub_start_page(page, [_run("r1", "running", "Supercalifragilistic" * 3)], flows=[])
-    page.goto(URL + "/#/argus")
-    table = page.get_by_role("table", name="Runs")
-    row = table.locator("tbody tr").first
-    row.wait_for()
-    box = row.get_by_role("link", name="Open").bounding_box()
-    wrap = page.locator(".argus-start .table-wrap")
-    assert box["x"] + box["width"] <= 1440 and wrap.evaluate("el => el.scrollWidth <= el.clientWidth")  # AC-77
-    page.set_viewport_size({"width": 390, "height": 800})
-    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")  # AC-78
-    assert wrap.evaluate("el => el.scrollWidth <= el.clientWidth")
-    labels = row.locator("td").evaluate_all("tds => tds.map(td => td.dataset.label || '')")
-    assert labels[:6] == ["Run", "Companies", "Step", "Started from", "Settings", "Status"]  # AC-79, slice 1 adds two columns
-
-
-def test_a_draft_row_names_its_companies_and_can_be_deleted(page):
-    names = [f"Apple {TAG}", f"Microsoft {TAG}"] + [f"Co{i} {TAG}" for i in range(13)]
-    fid = _flow(page.request, "name\n" + "\n".join(names) + "\n")
-    _stub_start_page(page, [_run("r1", "completed", "Green capex", version=3)])
-    page.goto(URL + "/#/argus")
-    table = page.get_by_role("table", name="Runs")
-    row = table.locator("tbody tr").filter(has=page.locator(f'a[href="#/argus/{fid}/1"]'))
-    row.wait_for()
-    text = row.inner_text()
-    assert "New extraction" in text and re.search(rf"\d{{2}}:\d{{2}} · Apple {TAG}, Microsoft {TAG} \+13", text), text  # AC-67
-    assert table.locator("tbody tr").filter(has_text="Green capex v3").get_by_role("button", name="Delete").count() == 0  # AC-71
-
-    asked = []
-    page.once("dialog", lambda d: (asked.append(d.message), d.dismiss()))
-    row.get_by_role("button", name="Delete").click()
-    assert asked == ["Delete this draft? Its company list and file choices are removed. Documents stay on the companies."]  # AC-68
-    assert row.count() == 1  # AC-69
-    page.once("dialog", lambda d: d.accept())
-    row.get_by_role("button", name="Delete").click()
-    row.wait_for(state="detached")  # AC-70
-    assert page.request.get(f"{API}/api/argus/flows/{fid}").status == 404
-
-
-def test_a_draft_without_a_company_is_not_listed(page):
-    rows = page.get_by_role("table", name="Runs").locator("tbody tr")
-
-    def listed():  # the table has at least one row once runs and drafts have loaded: a run, a draft or the empty line
-        rows.first.wait_for()
-        return rows.count()
-
-    def flows():
-        return {f["flow_id"]: f for f in _ok(page.request.get(API + "/api/argus/flows"))["flows"]}
-
-    page.goto(URL + "/#/argus")
-    n, before = listed(), flows()
-    page.get_by_role("button", name="Start new extraction").click()  # AC-65
-    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/1$"))
-    page.go_back()
-    assert listed() == n
-
-    page.goto(URL + "/#/transitionPlan")  # AC-66
-    page.wait_for_url(re.compile(r"#/argus/[0-9a-f]{32}/(?:1|settings)$"))
-    page.goto(URL + "/#/argus")
-    assert listed() == n
-    made = [f for fid, f in flows().items() if fid not in before]
-    assert len(made) == 2 and all(not f["companies"] for f in made)  # both drafts exist; they are only not listed
-
-
 # --- step 1 and the flow shell ---
 
 
@@ -336,39 +227,9 @@ def test_row_actions_name_their_row_and_keep_keyboard_focus(page):
     table.get_by_role("button", name=f"Remove {a} Corp", exact=True).press("Enter")
     page.wait_for_function(FOCUSED, arg="Companies")  # no row left: the table itself
 
-    older, newer = f"Dee {TAG}f", f"Eff {TAG}f"  # start page: newest first, so the older draft is the next row
-    d1 = _flow(api, f"name\n{older}\n")
-    _flow(api, f"name\n{newer}\n")
-    page.on("dialog", lambda d: d.accept())
-    page.goto(URL + "/#/argus")
-    delete = page.get_by_role("table", name="Runs").get_by_role("button", name=f"Delete draft {newer}", exact=True)
-    delete.press("Enter")
-    page.wait_for_function(FOCUSED, arg=f"#/argus/{d1}/1")  # Delete: the next row's Open
-    _ok_status = api.post(f"{API}/api/argus/flows/{d1}/discard").status
-    assert _ok_status == 204
-
-
-def test_a_delete_that_fails_keeps_the_keyboard_and_one_already_gone_counts_as_done(page):
-    name = f"Gee {TAG}d"
-    fid = _flow(page.request, f"name\n{name}\n")
-    answer = {"status": 500, "detail": "store down"}
-    page.route(f"**/api/argus/flows/{fid}/discard", lambda route: route.fulfill(status=answer["status"], json={"detail": answer["detail"]}))
-    page.on("dialog", lambda d: d.accept())
-    page.goto(URL + "/#/argus")
-    delete = page.get_by_role("table", name="Runs").get_by_role("button", name=f"Delete draft {name}", exact=True)
-    delete.press("Enter")
-    page.get_by_role("alert").filter(has_text="The draft could not be deleted: store down").wait_for()
-    page.wait_for_function(FOCUSED, arg=f"Delete draft {name}")  # still on the button, not on the page
-    answer.update(status=404, detail="Extraction not found")  # someone else deleted it meanwhile
-    delete.press("Enter")
-    delete.wait_for(state="detached")
-    assert page.get_by_role("alert").count() == 0
-    assert page.request.post(f"{API}/api/argus/flows/{fid}/discard").status == 204  # clean up: the stub never reached the server
-
 
 def test_phone_labels_stay_on_one_line(page):
     fid = _flow(page.request, f"name,isin\nApple {TAG}p,{_isin()}\n")
-    _stub_start_page(page, [_run("r1", "running", "Supercalifragilistic" * 3)], flows=[])  # a value that squeezes its label
     page.set_viewport_size({"width": 390, "height": 844})
     # the label is as wide as its text needs, so no word of it is broken
     one_line = """td => {
@@ -376,11 +237,6 @@ def test_phone_labels_stay_on_one_line(page):
         c.font = `${s.fontSize} ${s.fontFamily}`;
         return parseFloat(s.width) >= c.measureText(td.dataset.label).width - 1;
     }"""
-    page.goto(URL + "/#/argus")
-    cell = page.get_by_role("table", name="Runs").locator('td[data-label="Run"]').first
-    cell.wait_for()
-    # UI polish 2 (L9, AC-15) supersedes the runs half: the Argus phone card shows no field labels at all.
-    assert cell.evaluate("td => getComputedStyle(td, '::before').content") == "none"
     page.goto(f"{URL}/#/argus/{fid}/1")
     cell = page.get_by_role("table", name="Companies").locator('td[data-label="Company"]').first
     cell.wait_for()

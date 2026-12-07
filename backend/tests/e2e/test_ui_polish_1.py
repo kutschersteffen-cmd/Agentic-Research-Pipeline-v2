@@ -98,15 +98,14 @@ def test_ac8_badge_padding(page):
 
 def test_ac2_argus_head_has_no_duplicate_links(page):
     _open(page, "/#/argus")
-    head = page.locator(".argus-head")
+    head = page.locator(".wk-head")
     assert head.get_by_role("link", name="Walkthrough").count() == 0
     assert head.get_by_role("link", name="XBRL Facts").count() == 0
-    assert head.get_by_role("button", name="Start new extraction").count() == 1
+    assert head.get_by_role("link", name="New extraction run →").count() == 1
     nav = page.get_by_role("navigation", name="Main")
     assert nav.get_by_role("link", name="XBRL Facts").count() == 0
-    # The Walkthrough left the navigation (spec app-layout-linear); "How it works" under the intro still opens it.
+    # The Walkthrough left the navigation (spec app-layout-linear), and the Overview has no "How it works" link.
     assert nav.get_by_role("link", name="Walkthrough").count() == 0
-    assert page.get_by_role("link", name="How it works").count() == 1
 
 
 def test_ac10_captions_and_passes_on(page):
