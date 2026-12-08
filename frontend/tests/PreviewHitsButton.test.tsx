@@ -47,6 +47,41 @@ describe("Preview hits", () => {
   });
 });
 
+describe("Preview hits, edge cases", () => {
+  it("drops the old result after an error and when the terms change", async () => {
+    vi.spyOn(api, "trialSample").mockResolvedValue({ companies: [co("e1")] });
+    const preview = vi.spyOn(api, "previewHits").mockResolvedValueOnce(hits).mockRejectedValueOnce(new Error("500: boom"));
+    const view = render(<PreviewHitsButton schemaId="sch_a" version={1} keywords={["PEM stack"]} docTypes={[]} />);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Preview hits" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Preview hits" }));
+    await screen.findByText("2 passages in 1 of 1 companies");
+    view.rerender(<QueryClientProvider client={new QueryClient()}><PreviewHitsButton schemaId="sch_a" version={1} keywords={["PEM"]} docTypes={[]} /></QueryClientProvider>);
+    expect(screen.queryByText(/passages in/)).toBeNull();
+    expect(preview).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<PreviewHitsButton schemaId="sch_a" version={1} keywords={["PEM stack"]} docTypes={[]} />);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Preview hits" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Preview hits" }));
+    await screen.findByRole("alert");
+    expect(screen.queryByText(/passages in/)).toBeNull();
+  });
+
+  it("is disabled without search terms, and sends the first 40 of more with a note", async () => {
+    vi.spyOn(api, "trialSample").mockResolvedValue({ companies: [co("e1")] });
+    const preview = vi.spyOn(api, "previewHits").mockResolvedValue(hits);
+    render(<PreviewHitsButton schemaId="sch_a" version={1} keywords={[]} docTypes={[]} />);
+    expect(await screen.findByText("Add a search term to preview hits.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Preview hits" }) as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    const many = Array.from({ length: 45 }, (_, i) => `term${i}`);
+    render(<PreviewHitsButton schemaId="sch_a" version={1} keywords={many} docTypes={[]} />);
+    expect(screen.getByText("Previewing the first 40 of 45 search terms.")).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Preview hits" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Preview hits" }));
+    await waitFor(() => expect(preview).toHaveBeenCalledWith(many.slice(0, 40), ["id-e1"], []));
+  });
+});
+
 describe("searchTerms", () => {
   it("joins seed and graph keywords once and leaves out the graph terms the editor struck", () => {
     const field = { field_id: "f1", seed_keywords: ["PEM stack", "electrolyser"], graph_keywords: ["electrolyser", "membrane"] } as FieldDefinition;
