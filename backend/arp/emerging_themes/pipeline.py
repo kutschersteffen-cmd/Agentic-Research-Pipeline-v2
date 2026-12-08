@@ -142,13 +142,13 @@ async def _ingest_for_run(
     return mentions, stats
 
 
-def _track_themes(settings: Settings, signal_store: SignalStore, period: str) -> None:
+async def _track_themes(settings: Settings, signal_store: SignalStore, period: str, companies: list[CompanyRef], llm: LLMClient) -> None:
     """Spec theme-tracking: measures the catalog's tracked themes on this run's week; an error never touches the run."""
     tracker = get_theme_tracker()
     if tracker is None:
         return
     try:
-        tracker(settings, signal_store, period)
+        await tracker(settings, signal_store, period, companies, llm)
     except Exception:  # noqa: BLE001 - tracking is a side product of the scan
         logger.exception("Theme tracking failed")
 
@@ -374,7 +374,7 @@ async def execute_emerging_themes_run(
         max_items=settings.emerging_themes_full_scan_max_items,
     )
 
-    def _record_full(unclustered_share: float | None) -> None:
+    async def _record_full(unclustered_share: float | None) -> None:
         if signal_store is None or scan_stats is None:
             return
         items_fetched, items_new, fetch_failures = scan_stats
@@ -389,12 +389,12 @@ async def execute_emerging_themes_run(
             fetch_failures=fetch_failures,
             unclustered_share=unclustered_share,
         )
-        _track_themes(settings, signal_store, period)
+        await _track_themes(settings, signal_store, period, companies, llm)
 
     mentions_by_id = {m.mention_id: m for m in mentions}
     if not mentions:
         job_manager.finish_run(run_id)
-        _record_full(None)
+        await _record_full(None)
         return run_id
 
     # The manifest's company_count starts as the universe size (set at
@@ -439,7 +439,7 @@ async def execute_emerging_themes_run(
     all_tags = [ExtractedTag.model_validate(t) for row in run_store.read_jsonl(extracted_path) for t in row.get("tags", [])]
     if len(all_tags) < settings.emerging_themes_min_cluster_size:
         job_manager.finish_run(run_id)
-        _record_full(1.0)
+        await _record_full(1.0)
         return run_id
 
     # --- entity resolution (feeds Detect's company_ids and Synthesize's candidate_sectors_companies) ---
@@ -457,7 +457,7 @@ async def execute_emerging_themes_run(
         )
     except ImportError as exc:
         job_manager.finish_run(run_id, error=f"Clustering dependencies missing ({exc}). Install the `emerging_themes` extra: pip install -e '.[emerging_themes]'.")
-        _record_full(1.0)
+        await _record_full(1.0)
         return run_id
 
     prior_period = topic_store.latest_period_before(period)
@@ -498,7 +498,7 @@ async def execute_emerging_themes_run(
         )
 
     job_manager.finish_run(run_id)
-    _record_full(_unclustered_share(mentions_by_id, all_tags, clusters))
+    await _record_full(_unclustered_share(mentions_by_id, all_tags, clusters))
     return run_id
 
 

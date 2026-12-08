@@ -66,8 +66,11 @@ from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.domains.rd_lab.theme_tracking import (
     TrackingError,
+    ledger_themes,
     load_documents,
     run_line,
+    theme_detail,
+    theme_trends,
     track_after_scan,
     track_week,
     tracking_lines,
@@ -120,6 +123,7 @@ __all__ = [
     "import_json",
     "import_rows",
     "init_graph",
+    "ledger_themes",
     "list_boms",
     "list_lines",
     "listed",
@@ -144,6 +148,8 @@ __all__ = [
     "show_bom",
     "suggest_merges",
     "taxonomy_rows",
+    "theme_detail",
+    "theme_trends",
     "trace_graph",
     "track_after_scan",
     "track_candidate",

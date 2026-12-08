@@ -127,9 +127,37 @@ class ThemeRun(BaseModel):
     created_at: datetime
 
 
+class ThemeEvidence(BaseModel):
+    """A text that matched a tracked theme's activity: the keyword that made it match and the sentence around it."""
+
+    content_hash: str
+    title: str
+    url: str
+    published_at: str | None
+    activity_id: str
+    keyword: str
+    snippet: str
+
+
+class TrackedThemeLine(BaseModel):
+    """A tracked theme (spec theme-tracking) that texts tied to this company; the router fills it, as this module may not
+    import a domain."""
+
+    candidate_id: str
+    name: str
+    flag: str
+    period: str
+    mention_count: int
+    role: str | None
+    role_rationale: str | None
+    in_company_search: bool
+    evidence: list[ThemeEvidence]
+
+
 class ActivitiesContent(BaseModel):
     classifications: list[ClassificationRow]
     themes: list[ThemeRun]
+    tracked_themes: list[TrackedThemeLine] = []
 
 
 class SeriesContent(BaseModel):

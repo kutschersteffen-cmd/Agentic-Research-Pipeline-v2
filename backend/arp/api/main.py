@@ -69,6 +69,7 @@ from arp.api.routers import (
     taxonomy_researcher,
     theme_catalog,
     theme_graph,
+    theme_tracking,
     themes,
     transition_alignment,
     transition_barrier,
@@ -185,6 +186,7 @@ app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
+app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])

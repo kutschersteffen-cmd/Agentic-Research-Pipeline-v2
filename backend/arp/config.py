@@ -530,6 +530,10 @@ class Settings(BaseSettings):
     )
     emerging_themes_min_cluster_size: int = Field(default=3, description="HDBSCAN min_cluster_size.")
     emerging_themes_gdelt_max_records: int = Field(default=75, description="Per-query cap on GDELT DOC 2.0 API results.")
+    theme_tracking_max_role_calls: int = Field(
+        default=100, ge=0,
+        description="Company role calls per tracked week (a live run tracks two weeks); the most mentioned theme-company pairs first, 0 means none.",
+    )
     theme_tracking_enabled: bool = Field(
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
