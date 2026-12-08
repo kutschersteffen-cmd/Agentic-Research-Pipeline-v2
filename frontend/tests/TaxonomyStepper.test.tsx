@@ -26,6 +26,8 @@ const tabs = () => within(screen.getByRole("tablist", { name: "Steps" })).getAll
 const renderStepper = (step?: string) => render(<QueryClientProvider client={createQueryClient()}><TaxonomyStepper taxonomyId="tax_s" step={step} onUseInTheme={onUse} /></QueryClientProvider>);
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute("open"); };
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.spyOn(api, "listTaxonomyVersions").mockImplementation(async () => ({ versions }) as never);
   vi.spyOn(api, "getTaxonomySchema").mockRejectedValue(new Error("404: no schema"));
@@ -108,5 +110,56 @@ describe("the theme stepper", () => {
     expect(await screen.findByText("v2 · draft")).toBeTruthy();
     expect(screen.getByText("v1 · ratified")).toBeTruthy();
     await waitFor(() => expect(within(tabs()[3]).getByText("v1 · Not released")).toBeTruthy());
+  });
+
+  it("step 1 saves a new version, maps standards and reports a failure", async () => {
+    versions = [tax(1, "draft")];
+    const save = vi.spyOn(api, "newTaxonomyVersion").mockResolvedValue({} as never);
+    const map = vi.spyOn(api, "mapStandards").mockResolvedValueOnce({ ...tax(2, "draft") } as never).mockRejectedValueOnce(new Error("409: boom"));
+    renderStepper("activities");
+    fireEvent.click(await screen.findByRole("button", { name: "Save as new version" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("tax_s", expect.objectContaining({ source_notes: "Manual edit." })));
+    fireEvent.click(screen.getByLabelText(/sample input-output model/));
+    fireEvent.click(screen.getByRole("button", { name: "Map to NACE / NAICS / SIC / GICS" }));
+    expect(await screen.findByText("Standards mapped and saved as v2.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Map to NACE / NAICS / SIC / GICS" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("boom");
+    expect(map).toHaveBeenCalledTimes(2);
+    expect(within(screen.getByRole("list", { name: "Versions" })).getByText("v1 · draft")).toBeTruthy();
+  });
+
+  it("AC-23: a ratified latest version offers to start the next one", async () => {
+    versions = [tax(1, "ratified")];
+    renderStepper("activities");
+    expect(await screen.findByRole("button", { name: "Start version 2" })).toBeTruthy();
+  });
+
+  it("AC-18, AC-19: ratifying asks for confirmation, calls the API and refreshes; a refusal is shown", async () => {
+    setMe({ user_id: "u", name: "approver1", role: "approver" });
+    versions = [tax(1, "draft")];
+    const ratify = vi.spyOn(api, "ratifyTaxonomy").mockRejectedValueOnce(new Error("409: 1 graph proposals are still open")).mockImplementationOnce(async () => {
+      versions = [tax(1, "ratified")];
+      return {} as never;
+    });
+    renderStepper("ratify");
+    const ask = async () => {
+      const open = await screen.findByRole("button", { name: "Ratify version 1…" });
+      await waitFor(() => expect((open as HTMLButtonElement).disabled).toBe(false)); // not while the graph loads
+      fireEvent.click(open);
+      fireEvent.click(await screen.findByRole("button", { name: "Ratify version 1" }));
+    };
+    await ask();
+    expect((await screen.findByRole("alert")).textContent).toBe("1 graph proposals are still open");
+    await ask();
+    await waitFor(() => expect(screen.getAllByText("Ratified by approver1 on 2026-12-01")).toHaveLength(2)); // the tab and the panel
+    expect(ratify).toHaveBeenCalledWith("tax_s", { version: 1 });
+    expect(screen.queryByRole("button", { name: "Ratify version 1…" })).toBeNull();
+  });
+
+  it("AC-20: the schema step shows the line of the ratified version", async () => {
+    versions = [tax(1, "ratified")];
+    vi.spyOn(api, "getTaxonomySchema").mockResolvedValue({ schema_id: "s", version: 1, release_flag: false, fields: [] } as never);
+    renderStepper("schema");
+    expect(await screen.findByText("Schema: Not released")).toBeTruthy();
   });
 });
