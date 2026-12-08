@@ -16,7 +16,7 @@ merge it, or close it when a fix is already on the way.
 To run a feature through all of this, start a cloud session and type `/factory <feature>`: the
 `factory` skill starts one session per stage, tracks them and updates the Factory Board; `/factory`
 alone shows where each feature stands.
-Factory model rule: the implement and simplify stages `claude-sonnet-5-5`, reviewers and the evaluator
+Factory model rule: the implement stage `claude-sonnet-5-5`, reviewers and the evaluator
 `claude-opus-5-5`, both at effort high.
 Every Monday a scheduled task runs the `retro` skill: it logs the week's failures in
 `docs/FACTORY_RETRO_LOG.md` and opens a `Factory retro <date>` PR with at most three rule changes.
@@ -48,8 +48,8 @@ phase:
   Show the owner every spec or plan for approval as a claude.ai artifact (Artifact tool), never only as chat text or a file path.
 - **Implementation → ponytail.** Smallest working diff; follow the plan's tasks, not more. Read
   `docs/CODE_STYLE.md` first (ten rules, each with an example from our code; reference domain
-  `backend/arp/domains/transition/`), and run `/simplify` on your own diff before the PR. The factory then
-  runs a separate simplify stage on the PR, and its reviewer asks: would a new developer understand this in
+  `backend/arp/domains/transition/`), and run `/simplify` on your own diff before the PR. The factory's
+  reviewer then asks: would a new developer understand this in
   5 minutes? A no is a blocking finding. There is no CI gate on function or file size.
 - **Frontend design → impeccable and ui-ux-pro-max**, as before. After a UI change, screenshot
   the affected page with Playwright and run `/impeccable:impeccable audit`. Both skills are also

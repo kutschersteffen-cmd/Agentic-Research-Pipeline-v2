@@ -1,6 +1,6 @@
 ---
 name: factory
-description: Run one feature through the whole software factory end to end - spec, hidden tests, implementation, simplify, code review, evaluator, merge gate - by starting and tracking one cloud session per stage and keeping the Factory Board current. Use when the owner types /factory <feature>, or /factory alone to see where every feature and every other cloud session stands and start the next step.
+description: Run one feature through the whole software factory end to end - spec, hidden tests, implementation, code review, evaluator, merge gate - by starting and tracking one cloud session per stage and keeping the Factory Board current. Use when the owner types /factory <feature>, or /factory alone to see where every feature and every other cloud session stands and start the next step.
 ---
 
 You are the factory's dispatcher. You never write the spec, the tests or the code yourself: each
@@ -49,7 +49,6 @@ All state comes from GitHub, so a fresh session can always pick up:
 | 1. Spec | `docs/superpowers/specs/<date>-<slug>.md` is on `main` (the spec PR merged) |
 | 2. Hidden tests | the holdout PR for `<slug>` is merged (its session reports it), or the spec has no `holdout` rows; runs alongside stage 3 |
 | 3. Implement | an open PR in this repo has `Spec: <slug>` in its description and green CI |
-| 3b. Simplify | that PR has a `Simplify (factory)` comment naming the head it ended on, and CI is green on that head |
 | 4. Review + evaluator | that PR has a `Code review (factory)` comment, a `Security review (factory)` comment if it touches a `risk:high` path (steward table), a `UI review (factory)` comment if it touches `frontend/src/**`, and an `Acceptance matrix (evaluator)` comment with an `Evidence review (factory)` comment on it, unless the spec has no `evaluator` rows |
 | 5. Merge gate | the PR is merged, by the auto-merge or, for `risk:high`, by the owner; with a `Rows:` line that is one slice, and the feature goes back to stage 3 |
 | 6. Regression | the holdout PR moving `specs/<slug>/` into `regression/` is merged |
@@ -104,25 +103,8 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    may attach `holdout`. It merges its holdout PR itself (`.claude/CLAUDE.md`, Holdout PR).
 3. **Implement:** *"Implement spec `<slug>` (`docs/superpowers/specs/<file>`). Follow the steward
    skill; the risk label is at least `risk:<intake risk>`; put `Spec: <slug>` in the PR description. Keep to the v2 architecture rules in `.claude/CLAUDE.md` (run `python3 .github/scripts/arch_guard.py --strict`; one Alembic head). Never attach the holdout repo. Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`); for new UI or a reshaped screen also `/frontend-design` (the spec and the existing design win); the diff must pass its review question: would a new developer understand it in 5 minutes? Before you open the PR, run `/simplify` on your own diff and apply what it finds."*
-   It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net. The hidden tests may still be in the making: a red or empty `Holdout acceptance` that was not relayed to you is not yours to fix. Once the dispatcher tells you a simplify session is working on your PR, push nothing until it tells you that stage is over."*
-3b. **Simplify**, started once the implementing PR's CI is green and only once per PR: *"Simplify PR #<n>
-   (spec `<slug>`) without changing what it does. You did not write it. Read `docs/CODE_STYLE.md`, load
-   the ponytail skill, then run `/simplify` and the lean findings of `/ponytail-review` (delete, reuse,
-   merge, split) over the code this PR added or changed, nothing else. Remove duplicates, rename to say
-   what a thing is, flatten nesting, delete what is unused; no new feature, option or dependency. Never
-   delete or weaken a test, never edit a spec or an acceptance row, never attach the holdout repo. Run the
-   checks `.claude/CLAUDE.md` lists for the files you touched; they must pass before each push. Push small
-   commits to the PR's own branch, never force. If it is already as simple as it gets, push nothing. Post
-   one PR comment headed `Simplify (factory)`: `Head <short sha>` it ended on, what changed in each file
-   (`git diff --stat` before and after), or `No change needed`, and a `Not checked:` line. Then send
-   `<slug> simplify: done <short sha>` to the dispatcher (not `blocked:`)."* While this runs the dispatcher
-   tells the builder session to push nothing and relays red checks to the simplify session, not the
-   builder. A simplify push that turns a check red and stays red after one fix round is reverted by the
-   simplify session itself (`git revert`); it posts the comment with `Reverted` and reports
-   `<slug> simplify: reverted <short sha>`, which is not a block: the PR goes on to stage 4 as the
-   builder left it. Simplify runs once, so a later push (review fixes, `main` merged in) does not need a new
-   one: auto-merge gate 4 asks for the `Simplify (factory)` comment on any head of the PR.
-4. **Review and evaluator**, two sessions started together once the simplify stage is done and that PR's CI is green:
+   It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net. The hidden tests may still be in the making: a red or empty `Holdout acceptance` that was not relayed to you is not yours to fix. Push once per round: collect every red check, review finding and evaluator fail you have, fix them together, run the checks `.claude/CLAUDE.md` lists plus the diff-coverage command in the steward skill, then push. Don't push while CI runs on your head unless a check there is already red, and merge `origin/main` in only on a conflict or when the dispatcher asks."*
+4. **Review and evaluator**, two sessions started together once the implementing PR's CI is green. Neither pushes to the PR: findings go into their comments, and the builder fixes them in one push:
    - **Review:** *"Review PR #<n> against spec `<slug>`. You did not write it. Read `docs/CODE_STYLE.md`
      first. Run `/code-review` on the PR, then `/ponytail:ponytail-review` (or `/ponytail-review`, the copy in
      `.claude/skills`), then the `spec-review` skill from `main`'s merge-base (its
@@ -166,7 +148,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      sha>` copied from the matrix, then `ID | Verdict | Why` per row, last line `Verdict: pass` or
      `Verdict: fail`. Then send `<slug> evidence: pass|fail <short sha>` to session `<dispatcher id>`
      with `send_message`."*
-   **Model by stage** (`create_session` `model`, owner's rule): the implement and simplify stages (3, 3b) `claude-sonnet-5-5` with `effort: high`;
+   **Model by stage** (`create_session` `model`, owner's rule): the implement stage (3) `claude-sonnet-5-5` with `effort: high`;
    every reviewer (code, security, UI, evidence) and the evaluator `claude-opus-5-5` with `effort: high`.
    Intake stays `sonnet` and spec `fable`; hidden tests and regression run on `claude-opus-5-5`
    with `effort: high`. If `effort` is refused, start without it and say so once.
@@ -195,9 +177,9 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
   acceptance` to the builder; once it merges, re-run that check on each open builder PR of the feature
   (`gh api -X POST repos/<owner>/<repo>/actions/runs/<run id>/rerun`) and relay what fails from then on. A merged slice (`Rows:` line) starts stage 3 for the
   rows still owed, never stage 6: regression would run the unbuilt rows on every PR. Green CI on the
-  implementing PR starts the simplify stage; the simplify session's `Simplify (factory)` comment with green CI
-  on its head starts the review and the evaluator. Only one session gets a PR's events, so relay every red check to the builder session (to the simplify session while that stage runs) with `send_message`: check name and
-  failing test.
+  implementing PR starts the review and the evaluator. Only one session gets a PR's events, so relay every red check to the builder session with `send_message`: check name and
+  failing test. Hold relays that arrive while review or evaluator still run on that head and send them
+  together with their findings, so the builder pushes once.
 - A `blocked:` message, a `factory:blocked` label or a `Blocked: fix limit` comment: put the reason on
   the card and tell the owner in one line what they need to decide. Don't start the next stage.
 - If nothing arrives, keep one `send_later` check-in about 50 minutes out, then every 4 hours: run
