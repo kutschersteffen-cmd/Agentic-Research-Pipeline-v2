@@ -58,6 +58,8 @@ phase:
   never run the plugin hook; there, type `/impeccable audit` (listed as `Agentic-Research-Pipeline-v2:impeccable`).
   `frontend-design` (Anthropic, Apache-2.0, `.claude/skills/frontend-design`) is for new UI or a reshaped screen: it asks for a
   design plan before code. Where the spec, the agreed canvas or the existing graphite design already fixes the look, that wins.
+  `hallmark` (new pages, MIT) and `unslop` (AI-looking UI, CC BY 4.0) in `.claude/skills/` run only when the owner asks for
+  them by name (`/hallmark`, `/unslop`); never pick them yourself. Licence and update notes: their `NOTICE.md`.
   `modern-web-guidance` (Google Chrome, Apache-2.0, pinned 1.0.4, telemetry off) is a lookup for platform how-to (dialog,
   popover, tables, focus, scroll) before frontend HTML/CSS work; trial since 2026-12-08.
 - **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering; `/ponytail-review` where
