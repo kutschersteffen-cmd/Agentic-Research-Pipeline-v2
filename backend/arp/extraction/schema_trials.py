@@ -3,8 +3,10 @@ record and the check report built from its runs."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import zip_longest
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import String, cast, exists, func, select
@@ -17,7 +19,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.session import transaction
-from arp.extraction.check_report import check_report, totals, with_baseline
+from arp.extraction.check_report import check_report, compare_reference, flat_rows, totals, with_baseline
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef, JobStatus, new_id
 from arp.schemas.datapoints import DataPointSchema
@@ -80,9 +82,16 @@ def trial_sample(schema: DataPointSchema, dsn: str, q: str | None = None) -> lis
     return [c for round_ in rounds for c in round_ if c][:SAMPLE_SIZE]
 
 
-def company_refs(ids: list[str], dsn: str) -> list[CompanyRef]:
-    """The registry companies `ids` names, as run companies keyed like an Argus run keys them. An id that is no
-    indexed company's raises UnknownCompany."""
+def _filed_under(key: str, documents_dir: Path) -> str:
+    """`key` as the company's documents folder spells it: a folder `nel` is found for the universe key `NEL`."""
+    if (documents_dir / key).is_dir() or not documents_dir.is_dir():
+        return key
+    return next((d.name for d in documents_dir.iterdir() if d.is_dir() and d.name.casefold() == key.casefold()), key)
+
+
+def company_refs(ids: list[str], dsn: str, documents_dir: Path) -> list[CompanyRef]:
+    """The registry companies `ids` names, as run companies keyed like an Argus run keys them, under the folder
+    their documents are in. An id that is no indexed company's raises UnknownCompany."""
     wanted = list(dict.fromkeys(ids))
     uuids = []
     for raw in wanted:
@@ -97,7 +106,7 @@ def company_refs(ids: list[str], dsn: str) -> list[CompanyRef]:
         for raw, uid in zip(wanted, uuids, strict=True):
             if uid not in indexed:
                 raise UnknownCompany(f"Unknown company: {raw}.")
-        return [CompanyRef(company_id=universe_key(s, uid), entity_id=uid, name=indexed[uid].name) for uid in uuids]
+        return [CompanyRef(company_id=_filed_under(universe_key(s, uid), documents_dir), entity_id=uid, name=indexed[uid].name) for uid in uuids]
 
 
 def baseline_version(registry: SchemaRegistry, schema_id: str, version: int) -> int | None:
@@ -127,20 +136,28 @@ def latest_trial(settings: Settings, schema_id: str, version: int) -> dict | Non
     return _repo(settings).get(_key(schema_id, version))
 
 
-def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry) -> dict:
-    """The check report of a stored trial: its state, and once both runs are done the counts per field."""
+def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry, cases: Callable[[], list[dict]]) -> dict:
+    """The check report of a stored trial: its state, and once both runs are done the counts per field and how the
+    schema's reference cases fared. `cases` is only called then: working them out reads every run of the schema."""
     run_ids = [trial["run_id"], *([trial["baseline_run_id"]] if trial["baseline_run_id"] else [])]
     statuses = [m.status if (m := run_store.load_manifest(r)) else JobStatus.FAILED for r in run_ids]
     if any(s in (JobStatus.FAILED, JobStatus.CANCELLED) for s in statuses):
         state = "failed"
     else:
         state = "done" if all(s in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED) for s in statuses) else "running"
+    if state == "done" and any(not run_store.read_results(r) and run_store.read_errors(r) for r in run_ids):
+        state = "failed"  # every company of a run errored: nothing to count
     body = {k: trial[k] for k in ("trial_id", "run_id", "baseline_version", "companies")} | {"state": state}
     if state != "done":
         return body
     def counts(run_id: str, version: int) -> list[dict]:
         return check_report(run_store.read_results(run_id), registry.get(trial["schema_id"], version).fields)
 
+    def flat(run_id: str) -> list[dict]:
+        ids = {c.company_id: str(c.entity_id) for c in run_store.load_companies(run_id) or [] if c.entity_id}
+        return flat_rows(run_store.read_results(run_id), ids)
+
     report = counts(trial["run_id"], trial["version"])
     baseline = counts(trial["baseline_run_id"], trial["baseline_version"]) if trial["baseline_run_id"] else None
-    return {**body, "totals": totals(report), "fields": with_baseline(report, baseline)}
+    reference = compare_reference(cases(), trial["companies"], flat(trial["run_id"]), flat(trial["baseline_run_id"]) if trial["baseline_run_id"] else None)
+    return {**body, "totals": totals(report), "fields": with_baseline(report, baseline), "reference": reference}

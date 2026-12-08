@@ -110,7 +110,7 @@ import type {
   SourceCategory,
 } from "../types";
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
-import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaOverviewRow, TrialCompany } from "../types";
+import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
@@ -827,6 +827,8 @@ export const api = {
   /** How many indexed passages of these companies the search terms hit (spec schema-workbench, slice 6). */
   previewHits: (keywords: string[], companyIds: string[], docTypes: string[]) =>
     request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes }) }),
+  /** The extraction runs of any version of a schema, newest first. */
+  schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
