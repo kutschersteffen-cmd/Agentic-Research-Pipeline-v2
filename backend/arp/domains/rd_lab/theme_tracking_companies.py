@@ -24,7 +24,7 @@ from arp.emerging_themes.entity_resolution import resolve_mention_companies
 from arp.platform.llm.base import LLMClient
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import ExtractedTag, SignalItem
-from arp.schemas.thematic import ActivityDefinition
+from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +34,13 @@ MIN_NAME_LENGTH = 4
 ROLE_CONCURRENCY = 5
 
 
-def _by_name(companies: Sequence[CompanyRef]) -> dict[str, CompanyRef]:
-    """The companies whose normalised name is long enough to search a text for, keyed by it."""
-    return {n: c for c in companies if len(n := normalise(c.name)) >= MIN_NAME_LENGTH}
+def _by_name(companies: Sequence[CompanyRef]) -> dict[str, list[CompanyRef]]:
+    """The companies whose normalised name is long enough to search a text for, keyed by it (two companies can share one)."""
+    by_name: dict[str, list[CompanyRef]] = defaultdict(list)
+    for company in companies:
+        if len(name := normalise(company.name)) >= MIN_NAME_LENGTH:
+            by_name[name].append(company)
+    return by_name
 
 
 class Namer:
@@ -58,7 +62,7 @@ class Namer:
                     self._resolved[name] = resolve_mention_companies([name], self._companies)
                 ids.update(self._resolved[name])
             padded = f" {normalise(text)} "
-            ids.update(c.company_id for n, c in self._by_name.items() if f" {n} " in padded)
+            ids.update(c.company_id for n, same in self._by_name.items() if f" {n} " in padded for c in same)
             self._named[item.content_hash] = [self._by_id[i] for i in sorted(ids)]
         return self._named[item.content_hash]
 
@@ -121,9 +125,9 @@ def link_companies(dsn: str, document: dict, companies: Sequence[CompanyRef]) ->
                     e["in_company_search"] = uuid in included
 
 
-async def assign_roles(document: dict, descriptions: dict[str, str], companies: Sequence[CompanyRef], llm: LLMClient | None, max_calls: int) -> None:
+async def assign_roles(document: dict, definitions: dict[str, ThemeDefinition], companies: Sequence[CompanyRef], llm: LLMClient | None, max_calls: int) -> None:
     """One `classify_company_role` call per theme-company pair, most mentioned pairs first, at most `max_calls`; a
-    failed or empty call leaves the role null. `descriptions` maps candidate id to the definition's description."""
+    failed or empty call leaves the role null. `definitions` maps candidate id to the tracked definition, whose name and description the model is given."""
     if llm is None or max_calls <= 0:
         return
     by_id = {c.company_id: c for c in companies}
@@ -134,13 +138,14 @@ async def assign_roles(document: dict, descriptions: dict[str, str], companies: 
     gate = asyncio.Semaphore(ROLE_CONCURRENCY)
 
     async def classify(theme: dict, entry: dict) -> None:
+        definition = definitions[theme["candidate_id"]]
         tags = [
             ExtractedTag(mention_id=ev["content_hash"], label=theme["name"], claim=ev["snippet"], quote=ev["snippet"])
             for ev in entry["evidence"]
         ]
         try:
             async with gate:
-                result = await classify_company_role(by_id[entry["company_id"]], tags, theme["name"], descriptions[theme["candidate_id"]], llm)
+                result = await classify_company_role(by_id[entry["company_id"]], tags, definition.name, definition.description, llm)
         except Exception:  # noqa: BLE001 - a missing role never fails the tracking
             logger.exception("Company role failed for %s in %s", entry["company_id"], theme["name"])
             return

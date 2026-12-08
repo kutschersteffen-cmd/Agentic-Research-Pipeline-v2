@@ -20408,6 +20408,31 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /** ThemeTrendOut */
+        ThemeTrendOut: {
+            /** Activities */
+            activities: components["schemas"]["ActivityTrend"][];
+            /** Baseline Share */
+            baseline_share: number;
+            /** Burst */
+            burst: number;
+            /** Candidate Id */
+            candidate_id: string;
+            /** Company Count */
+            company_count: number;
+            /** Flag */
+            flag: string;
+            /** History */
+            history: components["schemas"]["HistoryPoint"][];
+            /** Mention Count */
+            mention_count: number;
+            /** Name */
+            name: string;
+            /** Share */
+            share: number;
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+        };
         /** Threshold */
         Threshold: {
             /** Citations */
@@ -20566,31 +20591,6 @@ export interface components {
             /** Role Rationale */
             role_rationale: string | null;
         };
-        /** TrackedTheme */
-        TrackedTheme: {
-            /** Activities */
-            activities: components["schemas"]["ActivityTrend"][];
-            /** Baseline Share */
-            baseline_share: number;
-            /** Burst */
-            burst: number;
-            /** Candidate Id */
-            candidate_id: string;
-            /** Company Count */
-            company_count: number;
-            /** Flag */
-            flag: string;
-            /** History */
-            history: components["schemas"]["HistoryPoint"][];
-            /** Mention Count */
-            mention_count: number;
-            /** Name */
-            name: string;
-            /** Share */
-            share: number;
-            /** Taxonomy Id */
-            taxonomy_id: string | null;
-        };
         /** TrackedThemeDetail */
         TrackedThemeDetail: {
             /** Activities */
@@ -20638,7 +20638,7 @@ export interface components {
             /** Periods */
             periods: string[];
             /** Themes */
-            themes: components["schemas"]["TrackedTheme"][];
+            themes: components["schemas"]["ThemeTrendOut"][];
         };
         /** TransitionContent */
         TransitionContent: {

@@ -30,7 +30,7 @@ class HistoryPoint(BaseModel):
     share: float
 
 
-class TrackedTheme(BaseModel):
+class ThemeTrendOut(BaseModel):
     candidate_id: str
     name: str
     taxonomy_id: str | None
@@ -46,7 +46,7 @@ class TrackedTheme(BaseModel):
 
 class TrackingOverview(BaseModel):
     periods: list[str]
-    themes: list[TrackedTheme]
+    themes: list[ThemeTrendOut]
 
 
 class TrackedCompany(BaseModel):
@@ -75,7 +75,7 @@ def overview(settings: Settings = Depends(settings_dep)) -> TrackingOverview:
     dsn = require_dsn(settings)
     documents = rd_lab.load_documents(dsn)
     themes = [
-        TrackedTheme(
+        ThemeTrendOut(
             candidate_id=r.candidate_id, name=r.name, taxonomy_id=r.taxonomy_id, flag=r.trend.flag, share=r.trend.share,
             baseline_share=r.trend.baseline_share, burst=r.trend.burst, mention_count=r.trend.mention_count,
             company_count=r.company_count, activities=r.activities, history=r.history,

@@ -181,8 +181,8 @@ async def store_week(
     companies: Sequence[CompanyRef] = (), llm: LLMClient | None = None, max_role_calls: int = 0,
 ) -> dict:
     document = await asyncio.to_thread(_measure, dsn, themes, signals, period, companies)
-    descriptions = {t.candidate_id: t.taxonomy.theme.description for t in themes}
-    await assign_roles(document, descriptions, companies, llm, max_role_calls)
+    definitions = {t.candidate_id: t.taxonomy.theme for t in themes}
+    await assign_roles(document, definitions, companies, llm, max_role_calls)
     JsonDocumentRepo(dsn, NAMESPACE).put(period, document)
     return document
 
@@ -251,13 +251,18 @@ def _series(entries: list[dict | None]) -> list[tuple[int, float]]:
     return [(e["mention_count"], e["share"]) if e else (0, 0.0) for e in entries]
 
 
+def _entry(document: dict | None, candidate_id: str) -> dict | None:
+    """The theme's entry in a week's document."""
+    return next((t for t in document["themes"] if t["candidate_id"] == candidate_id), None) if document else None
+
+
 def _activity_views(by_week: list[dict | None]) -> list[dict]:
     """The latest period's activities with the trend flag each has over all stored periods."""
     latest = by_week[-1]
     views = []
     for activity in latest["activities"] if latest else []:
-        series = _series([next((a for a in e["activities"] if a["activity_id"] == activity["activity_id"]), None) if e else None for e in by_week])
-        trend = trend_of(series, 0.0)
+        weekly = [next((a for a in e["activities"] if a["activity_id"] == activity["activity_id"]), None) if e else None for e in by_week]
+        trend = trend_of(_series(weekly), 0.0)
         views.append({"activity_id": activity["activity_id"], "name": activity["name"], "flag": trend.flag, "share": trend.share,
                       "mention_count": trend.mention_count})
     return views
@@ -268,12 +273,11 @@ def theme_trends(records: dict[str, dict], documents: dict[str, dict]) -> list[T
     weeks = list(documents)
     if not weeks:
         return []
-    by_week = {week: {t["candidate_id"]: t for t in doc["themes"]} for week, doc in documents.items()}
     rows = []
     for cid in sorted(records):
         if not records[cid].get("tracked"):
             continue
-        entries = [by_week[week].get(cid) for week in weeks]
+        entries = [_entry(documents[week], cid) for week in weeks]
         latest = entries[-1]
         trend = trend_of(_series(entries), source_entropy(latest["source_counts"]) if latest else 0.0)
         history = [{"period": w, "mention_count": c, "share": round(sh, 4)} for w, (c, sh) in zip(weeks, _series(entries), strict=True)]
@@ -288,13 +292,10 @@ def theme_detail(records: dict[str, dict], documents: dict[str, dict], candidate
     """One tracked theme with the companies and evidence of the latest week it matched in; `TrackingError` when it is
     not tracked or has matched in no stored week."""
     row = next((r for r in theme_trends(records, documents) if r.candidate_id == candidate_id), None)
-    week = next(
-        ((w, e) for w, d in reversed(documents.items()) for e in d["themes"] if e["candidate_id"] == candidate_id and e["mention_count"] > 0),
-        None,
-    )
-    if row is None or week is None:
+    matched = ((w, e) for w, d in reversed(documents.items()) if (e := _entry(d, candidate_id)) and e["mention_count"] > 0)
+    period, entry = next(matched, (None, None))
+    if row is None or entry is None:
         raise TrackingError("Theme not tracked")
-    period, entry = week
     return {"candidate_id": candidate_id, "name": row.name, "flag": row.trend.flag, "period": period, "activities": row.activities,
             "companies": entry["companies"], "evidence": entry["evidence"]}
 
@@ -304,12 +305,9 @@ def ledger_themes(records: dict[str, dict], documents: dict[str, dict], company_
     lines = []
     for row in theme_trends(records, documents):
         for period, document in reversed(documents.items()):
-            found = next((
-                (t, c) for t in document["themes"] if t["candidate_id"] == row.candidate_id
-                for c in t["companies"] if c["company_uuid"] == company_uuid
-            ), None)
-            if found:
-                company = found[1]
+            entry = _entry(document, row.candidate_id)
+            company = next((c for c in entry["companies"] if c["company_uuid"] == company_uuid), None) if entry else None
+            if company:
                 lines.append({
                     "candidate_id": row.candidate_id, "name": row.name, "flag": row.trend.flag, "period": period,
                     "mention_count": company["mention_count"], "role": company["role"], "role_rationale": company["role_rationale"],

@@ -31217,6 +31217,82 @@
     "title": "ThemeRun",
     "type": "object"
    },
+   "ThemeTrendOut": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityTrend"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "baseline_share": {
+      "title": "Baseline Share",
+      "type": "number"
+     },
+     "burst": {
+      "title": "Burst",
+      "type": "number"
+     },
+     "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryPoint"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     }
+    },
+    "required": [
+     "candidate_id",
+     "name",
+     "taxonomy_id",
+     "flag",
+     "share",
+     "baseline_share",
+     "burst",
+     "mention_count",
+     "company_count",
+     "activities",
+     "history"
+    ],
+    "title": "ThemeTrendOut",
+    "type": "object"
+   },
    "Threshold": {
     "properties": {
      "citations": {
@@ -31688,82 +31764,6 @@
     "title": "TrackedCompany",
     "type": "object"
    },
-   "TrackedTheme": {
-    "properties": {
-     "activities": {
-      "items": {
-       "$ref": "#/components/schemas/ActivityTrend"
-      },
-      "title": "Activities",
-      "type": "array"
-     },
-     "baseline_share": {
-      "title": "Baseline Share",
-      "type": "number"
-     },
-     "burst": {
-      "title": "Burst",
-      "type": "number"
-     },
-     "candidate_id": {
-      "title": "Candidate Id",
-      "type": "string"
-     },
-     "company_count": {
-      "title": "Company Count",
-      "type": "integer"
-     },
-     "flag": {
-      "title": "Flag",
-      "type": "string"
-     },
-     "history": {
-      "items": {
-       "$ref": "#/components/schemas/HistoryPoint"
-      },
-      "title": "History",
-      "type": "array"
-     },
-     "mention_count": {
-      "title": "Mention Count",
-      "type": "integer"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "share": {
-      "title": "Share",
-      "type": "number"
-     },
-     "taxonomy_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Taxonomy Id"
-     }
-    },
-    "required": [
-     "candidate_id",
-     "name",
-     "taxonomy_id",
-     "flag",
-     "share",
-     "baseline_share",
-     "burst",
-     "mention_count",
-     "company_count",
-     "activities",
-     "history"
-    ],
-    "title": "TrackedTheme",
-    "type": "object"
-   },
    "TrackedThemeDetail": {
     "properties": {
      "activities": {
@@ -31898,7 +31898,7 @@
      },
      "themes": {
       "items": {
-       "$ref": "#/components/schemas/TrackedTheme"
+       "$ref": "#/components/schemas/ThemeTrendOut"
       },
       "title": "Themes",
       "type": "array"
