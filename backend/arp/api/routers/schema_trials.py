@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -25,6 +26,7 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.storage.run_store import RunStore
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/extraction/schemas/{schema_id}/versions/{version}", tags=["extraction"])
 
 
@@ -62,7 +64,7 @@ async def start_trial(
 ) -> dict:
     """A trial run of the version on these companies and, when an older version is released, of that baseline too."""
     _version(schema_id, version, registry)
-    companies = company_refs(req.companies, settings.postgres_dsn)
+    companies = company_refs(req.companies, settings.postgres_dsn, settings.documents_dir)
     base = baseline_version(registry, schema_id, version)
     stores = {"settings": settings, "run_store": run_store, "registry": sources, "principal": principal, "xbrl_source": xbrl_source}
 
@@ -70,9 +72,16 @@ async def start_trial(
         run = StartRequest(profile="custom", schema_ref=SchemaRef(schema_id=schema_id, version=v), trial=True, companies=companies)
         return (await start_extraction(run, **stores))["run_id"]
 
+    run_id = await start(version)
+    baseline_run_id = None
+    if base:
+        try:
+            baseline_run_id = await start(base)
+        except Exception:  # the trial of the version stands without its baseline; no run is left unrecorded
+            log.warning("Baseline run of %s v%s did not start", schema_id, base, exc_info=True)
     return store_trial(settings, {
-        "schema_id": schema_id, "version": version, "run_id": await start(version),
-        "baseline_version": base, "baseline_run_id": await start(base) if base else None,
+        "schema_id": schema_id, "version": version, "run_id": run_id,
+        "baseline_version": base if baseline_run_id else None, "baseline_run_id": baseline_run_id,
         "companies": req.companies, "started_by": principal.user_id,
     })
 
