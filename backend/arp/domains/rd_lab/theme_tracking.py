@@ -19,7 +19,7 @@ from statistics import mean, pstdev
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
-from arp.domains.rd_lab.theme_catalog import load_records
+from arp.domains.rd_lab.theme_catalog import load_records, sort_key
 from arp.emerging_themes.radar import BASELINE_SCANS, HISTORY_SCANS, SD_FLOOR, flag_for, source_entropy
 from arp.emerging_themes.signal_store import SignalStore
 from arp.research.keywords import activity_match, kw_match, kw_pattern
@@ -169,6 +169,24 @@ def store_week(dsn: str, themes: list[TrackedTheme], signals: SignalStore, perio
 def run_line(document: dict) -> str:
     matched = sum(t["mention_count"] > 0 for t in document["themes"])
     return f"tracked {document['period']}: {matched} of {len(document['themes'])} themes matched in {document['total_mentions']} texts"
+
+
+def query_terms(settings: Settings) -> list[str]:
+    """Extra radar search terms from the tracked definitions (spec theme-tracking, slice 2): per activity the first
+    `theme_tracking_query_terms_per_activity` seed keywords, deduplicated ignoring case, themes in catalog list order,
+    cut to `theme_tracking_max_query_terms`."""
+    per_activity = settings.theme_tracking_query_terms_per_activity
+    if per_activity <= 0 or not settings.postgres_dsn:
+        return []
+    records = load_records(settings.postgres_dsn)
+    taxonomies = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    by_id = {t.candidate_id: t for t in tracked_themes(records, taxonomies)}
+    terms: dict[str, str] = {}
+    for cid in sorted(by_id, key=lambda c: sort_key(records[c])):
+        for activity in by_id[cid].taxonomy.theme.activities:
+            for keyword in activity.seed_keywords[:per_activity]:
+                terms.setdefault(keyword.casefold(), keyword)
+    return list(terms.values())[: settings.theme_tracking_max_query_terms]
 
 
 def track_after_scan(settings: Settings, signal_store: SignalStore, period: str) -> None:
