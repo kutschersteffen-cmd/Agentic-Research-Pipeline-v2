@@ -45,9 +45,8 @@
 .tg-links li > span:nth-child(2) { flex: 1; min-width: 0; }
 .tg-link-status { flex: none; font-size: var(--text-xs); color: var(--high); }
 .tg-link-status[data-status="proposed"] { color: var(--hi-ink); }
-.tg-tabs { display: flex; align-items: stretch; gap: var(--s-4); border-bottom: 1px solid var(--panel-border); margin-bottom: var(--s-3); }
-.tg-tabs span { display: flex; align-items: center; color: var(--muted); }
-.tg-tabs button { display: flex; align-items: center; margin: 0; border: 0; border-radius: 0; background: transparent; padding: var(--s-2) 0; color: var(--muted); }
+.tg-tabs { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s-4); border-bottom: 1px solid var(--panel-border); margin-bottom: var(--s-3); }
+.tg-tabs button { white-space: nowrap; display: flex; align-items: center; margin: 0; border: 0; border-radius: 0; background: transparent; padding: var(--s-2) 0; color: var(--muted); }
 .tg-tabs button:hover:not(:disabled) { background: transparent; color: var(--text); }
 .tg-tabs button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .tg-schema { flex: 1 1 520px; min-width: 0; max-width: 860px; }
@@ -82,3 +81,11 @@
 .tg-link-review { flex-direction: column; align-items: stretch; }
 .tg-link-open { display: flex; align-items: baseline; gap: var(--s-2); width: 100%; text-align: left; background: transparent; border: 0; padding: 0; color: var(--text); }
 .tg-link-open:hover:not(:disabled) { background: var(--hover-fill); }
+
+.tg-queue { margin: 0; padding: 0; list-style: none; max-width: 860px; }
+.tg-queue-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(220px, 280px); gap: var(--s-3); align-items: start; padding: var(--s-3) 0; border-bottom: 1px solid var(--panel-border); }
+.tg-queue-kind { color: var(--muted); font-size: var(--text-sm); }
+.tg-queue-what p { margin: var(--s-1) 0 0; font-size: var(--text-sm); }
+.tg-queue-row .tg-review { margin: 0; }
+.tg-queue-empty { padding: var(--s-4) 0; }
+@media (max-width: 760px) { .tg-queue-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } }

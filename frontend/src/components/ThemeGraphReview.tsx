@@ -1,7 +1,21 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { typedApi, unwrap } from "../api/typedClient";
 import { errorDetail } from "../lib/themeLayers";
 
 export type Decision = "approve" | "reject";
+
+/** Approve or reject one proposed node, link or entry, then refresh the graph, its schema preview and the trace. */
+export function useReview(taxonomyId: string, version: number) {
+  const client = useQueryClient();
+  return async (itemId: string, decision: Decision, reason: string) => {
+    await unwrap(await typedApi.POST("/api/theme-graph/{taxonomy_id}/{version}/review", {
+      params: { path: { taxonomy_id: taxonomyId, version } }, body: { item_id: itemId, decision, reason },
+    }));
+    await client.invalidateQueries({ queryKey: ["theme-graph", taxonomyId, version] });
+    await client.invalidateQueries({ queryKey: ["theme-graph-trace", taxonomyId, version] });
+  };
+}
 
 interface Props {
   /** What is being decided, for the box's label: "Porous transport layer", "PRODUCES Bipolar plate". */
