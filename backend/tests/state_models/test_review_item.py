@@ -18,6 +18,12 @@ from arp.schemas.review import ItemDecisionRequest
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
 
+# The production files this model checks (from backend/) and the commit they were last read against.
+# `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
+# add a rule for any new transition, then set SYNC to that commit.
+COVERS = ("arp/core/review_state.py", "arp/review/decide.py")
+SYNC = "c1b79eb"
+
 A = Principal(user_id="A", name="A", role="analyst")
 B = Principal(user_id="B", name="B", role="analyst")
 C = Principal(user_id="C", name="C", role="approver")

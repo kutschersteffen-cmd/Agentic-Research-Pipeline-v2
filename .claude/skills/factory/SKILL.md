@@ -47,6 +47,7 @@ All state comes from GitHub, so a fresh session can always pick up:
 |---|---|
 | 0. Intake | the intake session answered `GO` (on the board card, and in the spec PR's `Intake:` section once it exists); `NEEDS-INFO` waits on the owner, `REJECT` closes the card |
 | 1. Spec | `docs/superpowers/specs/<date>-<slug>.md` is on `main` (the spec PR merged) |
+| 1b. Prototype | the prototype session sent its branch and screenshots, or the spec has no journey rows |
 | 2. Hidden tests | the holdout PR for `<slug>` is merged (its session reports it), or the spec has no `holdout` rows; runs alongside stage 3 |
 | 3. Implement | an open PR in this repo has `Spec: <slug>` in its description and green CI |
 | 4. Review + evaluator | that PR has a `Code review (factory)` comment, a `Security review (factory)` comment if it touches a `risk:high` path (steward table), a `UI review (factory)` comment if it touches `frontend/src/**`, and an `Acceptance matrix (evaluator)` comment with an `Evidence review (factory)` comment on it, unless the spec has no `evaluator` rows |
@@ -84,7 +85,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    card with the reason and start nothing.
 1. **Spec:** *"Brainstorm and write a spec for: <feature>. Intake scope: <GO paragraph>, risk <intake risk>, size <intake size>. Follow `.claude/CLAUDE.md` (superpowers
    brainstorming, then the `grilling` and `domain-modeling` skills to sharpen it; put the `GLOSSARY.md` and
-   `docs/adr/` changes it calls for in the spec's `## Glossary and decisions` section, not in the PR, an `## Acceptance` table per `docs/superpowers/ACCEPTANCE_TEMPLATE.md`, spec-critic).
+   `docs/adr/` changes it calls for in the spec's `## Glossary and decisions` section, not in the PR, an `## Acceptance` table per `docs/superpowers/ACCEPTANCE_TEMPLATE.md`, with a state-rule row for each rule a stateful workflow must keep and a journey row for each new user path, spec-critic).
    Two readers use this spec and neither can ask you anything: a test writer who turns its rows into
    hidden tests, and a builder who never sees those tests. Aim high before you cut: first describe
    what the user can do afterwards that they cannot do today, then sketch three versions (safe,
@@ -98,15 +99,28 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    the intake scope, risk and size you were given."*
    Tell the owner to open that session to answer its questions and approve the spec there; that tap
    also merges the spec PR once its checks are green (`.claude/CLAUDE.md`, button mode).
+1b. **Prototype**, only if the spec has journey rows, started together with stages 2 and 3 once the spec
+   merges: *"Build a throwaway prototype of spec `<slug>`: only what its journey rows walk through, the
+   quickest code that makes them work in the running app. Push it to your session's branch; never open a
+   PR. Never attach the holdout repo. Follow the `verify` skill to start the app with the demo pack, walk
+   each journey row, and screenshot each step. Send the dispatcher the branch, one screenshot per row and
+   what you could not make work."* Show the owner the screenshots on the board card with the branch name;
+   their answer can change a spec row (the spec session amends it) but never the look an agreed canvas
+   fixes. Tell the test-writer session the branch: its journey tests must pass against the prototype
+   before it merges its holdout PR, so a failing one is a test fault or a spec gap, found before the
+   builder's CI. The builder is never told the branch and builds from the spec alone; delete the branch
+   once the feature's last slice merges.
 2. **Hidden tests** (skip if the spec has no `holdout` rows): *"Attach `kutschersteffen-cmd/holdout`
    with add_repo, then follow the test-writer skill for spec `<slug>`."* This is the only session that
    may attach `holdout`. It merges its holdout PR itself (`.claude/CLAUDE.md`, Holdout PR).
 3. **Implement:** *"Implement spec `<slug>` (`docs/superpowers/specs/<file>`). Follow the steward
-   skill; the risk label is at least `risk:<intake risk>`; put `Spec: <slug>` in the PR description. Keep to the v2 architecture rules in `.claude/CLAUDE.md` (run `python3 .github/scripts/arch_guard.py --strict`; one Alembic head). Never attach the holdout repo. Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`); for new UI or a reshaped screen also `/frontend-design` (the spec and the existing design win); the diff must pass its review question: would a new developer understand it in 5 minutes? Before you open the PR, run `/simplify` on your own diff and apply what it finds."*
+   skill; the risk label is at least `risk:<intake risk>`; put `Spec: <slug>` in the PR description. Keep to the v2 architecture rules in `.claude/CLAUDE.md` (run `python3 .github/scripts/arch_guard.py --strict`; one Alembic head). Never attach the holdout repo. Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`); for new UI or a reshaped screen also `/frontend-design` (the spec and the existing design win); the diff must pass its review question: would a new developer understand it in 5 minutes? For each state-rule row, add the rule to its workflow's model in `backend/tests/state_models/` (its own inline `assert` with the rule id), plant the bug it catches in `scripts/state_model_mutants.py` and run `--only <id>` until it prints `caught`; update the model's `COVERS` and `SYNC`. For each journey row, write its browser test in `backend/tests/e2e/` first and see it fail. Before you open the PR, run `/simplify` on your own diff and apply what it finds, then walk the paths you changed with the `verify` skill and put a `Verified:` line in the PR description (steward)."*
    It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net. The hidden tests may still be in the making: a red or empty `Holdout acceptance` that was not relayed to you is not yours to fix. Push once per round: collect every red check, review finding and evaluator fail you have, fix them together, run the checks `.claude/CLAUDE.md` lists plus the diff-coverage command in the steward skill, then push. Don't push while CI runs on your head unless a check there is already red, and merge `origin/main` in only on a conflict or when the dispatcher asks."*
 4. **Review and evaluator**, two sessions started together once the implementing PR's CI is green. Neither pushes to the PR: findings go into their comments, and the builder fixes them in one push:
    - **Review:** *"Review PR #<n> against spec `<slug>`. You did not write it. Read `docs/CODE_STYLE.md`
-     first. Run `/code-review` on the PR, then `/ponytail:ponytail-review` (or `/ponytail-review`, the copy in
+     first. Skip style: formatting, naming and comment wording are findings only when they hide a bug; the
+     readability question below is the one style check. Read `.claude/skills/factory/REVIEW-CHECKLIST.md`
+     from `main` (not from the PR) and check every item whose trigger the diff hits. Run `/code-review` on the PR, then `/ponytail:ponytail-review` (or `/ponytail-review`, the copy in
      `.claude/skills`), then the `spec-review` skill from `main`'s merge-base (its
      Spec axis reports rows missing, wrong or beyond the spec). Give every blocking finding a `Proof:` line: a failing test
      or command plus its output, or a `path:line` trace. Before posting, hand each blocking finding to a
@@ -115,8 +129,10 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      or re-read is `not confirmed`). Keep confirmed ones blocking and list the rest as `unverified,
      optional`; never drop one. Post one PR comment headed `Code review (factory)` listing each
      finding with file:line under `blocking` (confirmed only), `unverified, optional` (not
-     confirmed) or `optional` (non-blocking from the start), or 'No findings'.
-     Check the diff against each acceptance row of the spec, not only for bugs. Then answer one fixed
+     confirmed), `optional` (non-blocking from the start) or `pre-existing`, or 'No findings'.
+     Check the diff against each acceptance row of the spec, not only for bugs; a state-rule row needs an
+     `assert` naming its rule id in the model, else it is a blocking finding. A finding that is just as
+     true on `main` goes under `pre-existing` (never blocking; name the line on `main`). Then answer one fixed
      question about the whole diff: *would a new developer understand this in 5 minutes?* Put the answer
      on its own line, `Readable: yes` or `Readable: no`. A `no` is a blocking finding for each place you
      had to re-read: file:line, the `docs/CODE_STYLE.md` rule number it breaks, and the simpler shape;
@@ -148,7 +164,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      sha>` copied from the matrix, then `ID | Verdict | Why` per row, last line `Verdict: pass` or
      `Verdict: fail`. Then send `<slug> evidence: pass|fail <short sha>` to session `<dispatcher id>`
      with `send_message`."*
-   **Model by stage** (`create_session` `model`, owner's rule): the implement stage (3) `claude-sonnet-5-5` with `effort: high`;
+   **Model by stage** (`create_session` `model`, owner's rule): the prototype and implement stages (1b, 3) `claude-sonnet-5-5` with `effort: high`;
    every reviewer (code, security, UI, evidence) and the evaluator `claude-opus-5-5` with `effort: high`.
    Intake stays `sonnet` and spec `fable`; hidden tests and regression run on `claude-opus-5-5`
    with `effort: high`. If `effort` is refused, start without it and say so once.
@@ -171,7 +187,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
 ## Waiting
 
 - When a session messages you with a PR url, `subscribe_pr_activity` to it. A merge event moves the
-  feature to the next stage: start it at once. The spec PR's merge starts stages 2 and 3 together: the
+  feature to the next stage: start it at once. The spec PR's merge starts stages 1b (if the spec has journey rows), 2 and 3 together: the
   builder never waits for the hidden tests, since auto-merge gate 3 holds the PR until every owed
   `holdout` row has a pass line. Until the holdout PR merges, don't relay a red or empty `Holdout
   acceptance` to the builder; once it merges, re-run that check on each open builder PR of the feature

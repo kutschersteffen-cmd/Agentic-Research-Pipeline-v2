@@ -31,6 +31,17 @@ Must not change: <behaviours that stay as they are, each also an AC row>
   (e.g. `small_to_big_enabled`), "Given" states its value. A spec that retires a format or behaviour
   lists the earlier specs' rows it supersedes, so their hidden tests are retired in the same change.
 - **Regressions are rows too.** Behaviour that must stay the same gets its own ID.
+- **State rules are rows too.** When the change adds or alters a workflow with states (a run, a batch, a
+  review item, a plan step: anything with a status column and actions that move it), each rule that must
+  hold after *any* sequence of actions gets its own row, named after its rule id in
+  `backend/tests/state_models/` (e.g. `B7: a cancelled batch never gets a new sub-run`). "Then" says what
+  stays true, "Checked by" is `unit`: the builder adds the rule to that workflow's state model and plants
+  the bug it catches (`python scripts/state_model_mutants.py --only <id>`). A new workflow gets a new model.
+- **A new user path gets a journey row.** When a user can do something they could not before (a new
+  screen, a new button that changes data, a new step in a flow), one row walks it end to end from where
+  the user starts (`Given` the page and the demo-pack data, `When` the clicks, `Then` what the screen and,
+  after a reload, the stored state show). "Checked by" is `holdout`; the test-writer writes it as a browser
+  test against the running app. Specs with journey rows get a throwaway prototype first (factory stage 1b).
 - **"Checked by"** is one of:
   - `holdout`: a deterministic test in the private `holdout` repo, written by the `test-writer`
     skill. The default once the `HOLDOUT_TOKEN` secret is set (the Holdout acceptance job warns
