@@ -14,15 +14,17 @@ export function ThemesInProgress() {
   const loaded = dossiers.filter((q) => q.data).map((q) => q.data as Dossier);
   const linked = new Set(loaded.map((d) => d.taxonomy_id));
   const own = (taxonomies.data ?? []).filter((t) => !linked.has(t.taxonomy_id));
+  // A ratified taxonomy's row reads its schema step whatever its graph holds, so only drafts need the graph.
   const graphs = useQueries({
     queries: own.map((t) => ({
+      enabled: t.status === "draft",
       queryKey: ["theme-graph", t.taxonomy_id, t.version],
       queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}", { params: { path: { taxonomy_id: t.taxonomy_id!, version: t.version } } })),
       retry: false,
     })),
   });
 
-  const pending = list.isPending || taxonomies.isPending || dossiers.some((q) => q.isPending) || graphs.some((q) => q.isPending);
+  const pending = list.isPending || taxonomies.isPending || dossiers.some((q) => q.isPending) || graphs.some((q) => q.isLoading);
   const failed = list.isError || taxonomies.isError;
   const byId = Object.fromEntries(own.map((t, i) => [t.taxonomy_id!, graphs[i].data ?? null]));
   const rows = pending || failed ? [] : themesInProgress(loaded, taxonomies.data ?? [], byId);

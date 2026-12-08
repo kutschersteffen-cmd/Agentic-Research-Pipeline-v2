@@ -89,5 +89,7 @@ describe("R&D Lab Overview", () => {
     expect(within(section).getByRole("link", { name: "New theme →" }).getAttribute("href")).toBe("#/taxonomy/new");
     expect(await screen.findByText(/2 screened · 1 exposed · 1 excluded · 0 uncertain/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the review" }).getAttribute("href")).toBe("#/review/theme/t1");
+    // Only the draft's graph is fetched; a ratified taxonomy's row does not depend on it.
+    expect(typed.GET.mock.calls.map((c) => c[1].params.path.taxonomy_id)).toEqual(["y"]);
   });
 });
