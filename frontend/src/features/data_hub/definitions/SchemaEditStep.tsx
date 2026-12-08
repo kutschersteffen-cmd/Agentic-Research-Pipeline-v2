@@ -1,6 +1,7 @@
 import { SchemaFieldsEditor } from "../../../components/SchemaFieldsEditor";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
-import { fieldTags, schemaChanges, termKey } from "./schemaEdit";
+import { PreviewHitsButton } from "./PreviewHitsButton";
+import { fieldTags, schemaChanges, searchTerms, termKey } from "./schemaEdit";
 
 /** The search terms a field took from the theme graph: while editing, a click leaves one out (or takes it back). */
 function GraphTerms({ field, editing, leftOut, onToggle }: { field: FieldDefinition; editing: boolean; leftOut: Set<string>; onToggle: (key: string) => void }) {
@@ -56,8 +57,10 @@ function Changes({ previous, schema }: { previous: DataPointSchema; schema: Data
 
 /** The `Edit` step: the field list (each field tagged new or changed against the previous version), the selected field and
  * what the version changed. `fields` are the draft's while editing, else the shown version's. */
-export function SchemaEditStep({ schema, previous, fields, fieldId, onField, editing, onFields, leftOut, onToggleTerm }: {
+export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onField, editing, onFields, leftOut, onToggleTerm }: {
   schema: DataPointSchema;
+  /** False for a draft that is not registered yet: it has no trial sample to preview against. */
+  saved: boolean;
   previous: DataPointSchema | undefined;
   fields: FieldDefinition[];
   fieldId: string;
@@ -88,10 +91,19 @@ export function SchemaEditStep({ schema, previous, fields, fieldId, onField, edi
       {previous && schema.version !== 1 && <Changes previous={previous} schema={schema} />}
       {field && (
         <section className="defs-field-body" aria-label={`Field ${field.name}`}>
+          <h3>{editing ? "Edit field" : field.name} <code>{field.field_id}</code></h3>
+          {editing && <p className="muted">Underlined fields can be changed. Plain text is a label.</p>}
           {editing
             ? <SchemaFieldsEditor fields={[field]} onChange={([edited]) => onFields(fields.map((f) => (f.field_id === edited.field_id ? edited : f)))} />
             : <FieldDetails field={field} />}
           <GraphTerms field={field} editing={editing} leftOut={leftOut} onToggle={onToggleTerm} />
+          <PreviewHitsButton
+            key={`${schema.schema_id}:${schema.version}:${field.field_id}`}
+            schemaId={schema.schema_id}
+            version={saved ? schema.version : undefined}
+            keywords={searchTerms(field, leftOut)}
+            docTypes={(field.document_routing?.doc_types?.length ? field.document_routing.doc_types : field.source_doc_types).map(String)}
+          />
         </section>
       )}
     </>

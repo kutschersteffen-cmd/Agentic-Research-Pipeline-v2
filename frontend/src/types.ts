@@ -22,6 +22,7 @@ export type RunFailure = Served<S["RunFailure"]>;
 /** One SIMULATED value (`GET /api/companies/{ref}/simulated-esg`); never real ESG data. */
 export type SimulatedObservation = Served<S["DataPointObservation"]>;
 export type DocumentPassages = Served<S["DocumentPassages"]>;
+export type PreviewHits = Served<S["PreviewHits"]>;
 export type CompanyRiskFactors = Served<S["CompanyRiskFactors"]>;
 export type WaitingCounts = Served<S["WaitingCounts"]>;
 /** One row of the Agent screen's inbox (`GET /api/agent/inbox`). */

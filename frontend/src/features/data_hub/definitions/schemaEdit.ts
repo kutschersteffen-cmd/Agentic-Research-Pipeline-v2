@@ -52,6 +52,11 @@ export function fieldTags(changes: SchemaChanges): Map<string, "new" | "changed"
 /** Identifies one graph term of one field, for the set of terms the editor left out. */
 export const termKey = (fieldId: string, term: string) => `${fieldId}\u0000${term}`;
 
+/** The search terms a field is previewed with: its seed and graph keywords, less the graph terms left out. */
+export function searchTerms(field: FieldDefinition, leftOut: Set<string>): string[] {
+  return [...new Set([...field.seed_keywords, ...(field.graph_keywords ?? [])])].filter((t) => !leftOut.has(termKey(field.field_id, t)));
+}
+
 function withoutLeftOut(field: FieldDefinition, leftOut: Set<string>): FieldDefinition {
   const keep = (term: string) => !leftOut.has(termKey(field.field_id, term));
   const seed_keywords = field.seed_keywords.filter(keep);

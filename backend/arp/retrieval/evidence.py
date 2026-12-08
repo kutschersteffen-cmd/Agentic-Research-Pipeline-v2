@@ -190,6 +190,12 @@ def _matches(tsquery: str) -> ColumnElement[bool]:
     return DocumentChunkModel.tsv.op("@@")(func.to_tsquery("simple", tsquery))
 
 
+def keywords_match(keywords: list[str]) -> ColumnElement[bool] | None:
+    """The filter the full-text stage applies for these keywords alone; None: no searchable word among them."""
+    query = _tsquery(EvidenceRequest(company_id="", query="", keywords=keywords))
+    return None if query is None else _matches(query)
+
+
 def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
     """The chunks that share a word with the query or keywords, best BM25 first. Only these are ever returned."""
     query = _tsquery(req)

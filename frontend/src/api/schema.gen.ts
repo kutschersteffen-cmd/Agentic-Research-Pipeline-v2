@@ -2657,6 +2657,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/preview-hits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Preview Hits
+         * @description How many indexed passages of these companies the search terms hit, with a few samples.
+         */
+        post: operations["post_preview_hits_api_extraction_preview_hits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/runs": {
         parameters: {
             query?: never;
@@ -14375,6 +14395,17 @@ export interface components {
              */
             tool: "portfolio" | "smart_search" | "transition_plan" | "none";
         };
+        /** HitSample */
+        HitSample: {
+            /** Company Id */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+        };
         /**
          * HolderConfig
          * @description One index or portfolio whose holdings are taken in.
@@ -16325,6 +16356,32 @@ export interface components {
             field_id: string;
             /** Name */
             name: string;
+        };
+        /** PreviewHits */
+        PreviewHits: {
+            /** Chunks */
+            chunks: number;
+            /** Companies With Hits */
+            companies_with_hits: number;
+            /** Companies Without Hits */
+            companies_without_hits: string[];
+            /** Samples */
+            samples: components["schemas"]["HitSample"][];
+        };
+        /** PreviewHitsRequest */
+        PreviewHitsRequest: {
+            /**
+             * Company Ids
+             * @description Registry company ids (`companies.id`).
+             */
+            company_ids: string[];
+            /**
+             * Doc Types
+             * @default []
+             */
+            doc_types: string[];
+            /** Keywords */
+            keywords: string[];
         };
         /** PriceShockFocus */
         PriceShockFocus: {
@@ -27293,6 +27350,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_preview_hits_api_extraction_preview_hits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewHitsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewHits"];
                 };
             };
             /** @description Validation Error */

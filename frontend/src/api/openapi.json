@@ -14159,6 +14159,34 @@
     "title": "HistoryTurn",
     "type": "object"
    },
+   "HitSample": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "doc_id",
+     "page",
+     "text"
+    ],
+    "title": "HitSample",
+    "type": "object"
+   },
    "HolderConfig": {
     "description": "One index or portfolio whose holdings are taken in.",
     "properties": {
@@ -19625,6 +19653,77 @@
      "data_type"
     ],
     "title": "PreviewField",
+    "type": "object"
+   },
+   "PreviewHits": {
+    "properties": {
+     "chunks": {
+      "title": "Chunks",
+      "type": "integer"
+     },
+     "companies_with_hits": {
+      "title": "Companies With Hits",
+      "type": "integer"
+     },
+     "companies_without_hits": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies Without Hits",
+      "type": "array"
+     },
+     "samples": {
+      "items": {
+       "$ref": "#/components/schemas/HitSample"
+      },
+      "title": "Samples",
+      "type": "array"
+     }
+    },
+    "required": [
+     "chunks",
+     "companies_with_hits",
+     "companies_without_hits",
+     "samples"
+    ],
+    "title": "PreviewHits",
+    "type": "object"
+   },
+   "PreviewHitsRequest": {
+    "properties": {
+     "company_ids": {
+      "description": "Registry company ids (`companies.id`).",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 25,
+      "minItems": 1,
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "doc_types": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Doc Types",
+      "type": "array"
+     },
+     "keywords": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 40,
+      "minItems": 1,
+      "title": "Keywords",
+      "type": "array"
+     }
+    },
+    "required": [
+     "keywords",
+     "company_ids"
+    ],
+    "title": "PreviewHitsRequest",
     "type": "object"
    },
    "PriceShockFocus": {
@@ -43709,6 +43808,48 @@
      }
     },
     "summary": "Install Preset Endpoint",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/preview-hits": {
+   "post": {
+    "description": "How many indexed passages of these companies the search terms hit, with a few samples.",
+    "operationId": "post_preview_hits_api_extraction_preview_hits_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewHitsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreviewHits"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Preview Hits",
     "tags": [
      "extraction"
     ]
