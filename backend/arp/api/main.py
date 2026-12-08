@@ -50,6 +50,7 @@ from arp.api.routers import (
     plans,
     portfolio,
     presentations,
+    preview_hits,
     publish,
     ratings,
     refine,
@@ -163,6 +164,7 @@ app.include_router(companies.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
+app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])

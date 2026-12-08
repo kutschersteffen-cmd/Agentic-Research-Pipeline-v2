@@ -166,7 +166,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange
             )}
           </div>
           <SchemaEditStep
-            schema={schema} previous={previous} fields={fields} fieldId={field?.field_id ?? ""} onField={setFieldId}
+            schema={schema} saved={!unsaved} previous={previous} fields={fields} fieldId={field?.field_id ?? ""} onField={setFieldId}
             editing={!!draft} onFields={(next: FieldDefinition[]) => setDraft({ ...(draft ?? schema), fields: next })}
             leftOut={leftOut} onToggleTerm={toggleTerm}
           />
