@@ -67,6 +67,7 @@ def api(pg, tmp_path, monkeypatch):
     app = FastAPI()
     app.add_exception_handler(ClientInputError, lambda _r, e: JSONResponse({"detail": str(e)}, status_code=400))  # as main.py
     app.include_router(schema_trials.router)
+    app.include_router(extraction.router)
     app.dependency_overrides[deps.settings_dep] = lambda: settings
     app.dependency_overrides[deps.get_run_store] = lambda: store
     for dep in (deps.get_registry, deps.get_xbrl_source):
@@ -128,7 +129,10 @@ def test_trial_runs_the_version_and_its_baseline(api):  # AC-76, AC-77
     assert (body["version"], body["baseline_version"], body["companies"]) == (2, 1, [e1, u1])
     runs = {k: store.load_manifest(body[k]) for k in ("run_id", "baseline_run_id")}
     assert [(r.params["schema_version"], r.params["trial"]) for r in runs.values()] == [("sch_a:v2", True), ("sch_a:v1", True)]
-    assert all([x.entity_id and str(x.entity_id) for x in store.load_companies(r.run_id)] == [e1, u1] for r in runs.values())
+    assert all([str(x.entity_id) for x in store.load_companies(r.run_id)] == [e1, u1] for r in runs.values())
+    for run_id in (body["run_id"], body["baseline_run_id"]):  # the run's own companies page lists them, as for any started run
+        listed = api[0].get(f"/api/extraction/runs/{run_id}/companies").json()["companies"]
+        assert [c["entity_id"] for c in listed] == [e1, u1]
     only = c.post("/api/extraction/schemas/sch_a/versions/1/trials", json={"companies": [e1]}).json()
     assert (only["baseline_version"], only["baseline_run_id"]) == (None, None)
 

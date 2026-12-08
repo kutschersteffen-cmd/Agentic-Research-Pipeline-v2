@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, require_role
 from arp.api.deps import get_registry, get_run_store, get_xbrl_source, settings_dep
-from arp.api.routers.extraction import RunRequest, start_extraction_run
+from arp.api.routers.extraction import start_extraction
+from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction.schema_trials import (
@@ -66,8 +67,8 @@ async def start_trial(
     stores = {"settings": settings, "run_store": run_store, "registry": sources, "principal": principal, "xbrl_source": xbrl_source}
 
     async def start(v: int) -> str:
-        run = RunRequest(schema_ref=SchemaRef(schema_id=schema_id, version=v), trial=True, companies=companies)
-        return (await start_extraction_run(run, **stores))["run_id"]
+        run = StartRequest(profile="custom", schema_ref=SchemaRef(schema_id=schema_id, version=v), trial=True, companies=companies)
+        return (await start_extraction(run, **stores))["run_id"]
 
     return store_trial(settings, {
         "schema_id": schema_id, "version": version, "run_id": await start(version),
