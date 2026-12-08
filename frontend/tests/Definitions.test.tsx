@@ -267,10 +267,60 @@ describe("Schema Workbench", () => {
     vi.spyOn(api, "checkReport").mockRejectedValue(new Error("404: No trial run for this version yet."));
     fireEvent.click(screen.getByRole("tab", { name: "Verify" }));
     expect(await screen.findByRole("button", { name: "Run trial" })).toBeTruthy();
+    vi.spyOn(api, "schemaRuns").mockResolvedValue([]);
     fireEvent.click(screen.getByRole("tab", { name: "In use" }));
-    expect(screen.getByText("Not yet available.")).toBeTruthy();
+    expect(await screen.findByText("No run has used this schema yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Release" }));
     expect(screen.getByText("This version is released and never changes.")).toBeTruthy();
+  });
+
+  it("lists the runs of the schema under In use, newest first (AC-117)", async () => {
+    register(schema(2, [field("f1")]));
+    vi.spyOn(api, "schemaRuns").mockResolvedValue([
+      { run_id: "r2", version: 2, trial: true, status: "partially_completed", created_at: "2026-12-08T10:00:00Z" },
+      { run_id: "r1", version: 1, trial: false, status: "completed", created_at: "2026-12-07T10:00:00Z" }]);
+    render(<SchemaWorkbench schemaId="sch_a" />);
+    fireEvent.click(await screen.findByRole("tab", { name: "In use" }));
+    const rows = within(await screen.findByRole("list", { name: "Runs of this schema" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["v2trialpartially completed2026-12-08", "v1runcompleted2026-12-07"]);
+  });
+
+  it("says why In use is empty when the runs cannot be read", async () => {
+    register(schema(2, [field("f1")]));
+    vi.spyOn(api, "schemaRuns").mockRejectedValue(new Error("500: boom"));
+    render(<SchemaWorkbench schemaId="sch_a" />);
+    fireEvent.click(await screen.findByRole("tab", { name: "In use" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+  });
+
+  it("tells an approver about the last trial above Release schema and never blocks the release (AC-116, AC-135)", async () => {
+    register(schema(2, [field("f1")]));
+    const report = vi.spyOn(api, "checkReport").mockRejectedValue(new Error("404: No trial run for this version yet."));
+    const { unmount } = render(<SchemaWorkbench schemaId="sch_a" />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Release" }));
+    expect(await screen.findByText("No trial run for this version. You can still release.")).toBeTruthy();
+    unmount();
+    const base = { trial_id: "t", run_id: "r", baseline_version: null, companies: ["a", "b", "c"] } as const;
+    for (const [answer, text] of [
+      [{ ...base, state: "running" }, "Trial running on 3 companies."],
+      [{ ...base, state: "failed" }, "The last trial failed. You can still release."],
+      [{ ...base, state: "done", fields: [{ field_id: "f1", name: "Field f1", sample: 2, found: 2, cited: 0, rule_broken: 0, uncertain: 0, baseline: null,
+        warnings: ["Found in 2 of 2 companies (fewer than 5)."] }] }, "Field f1: Found in 2 of 2 companies (fewer than 5)."],
+    ] as const) {
+      report.mockResolvedValue(answer as unknown as Awaited<ReturnType<typeof api.checkReport>>);
+      const view = render(<SchemaWorkbench schemaId="sch_a" />);
+      fireEvent.click(await screen.findByRole("tab", { name: "Release" }));
+      const note = await screen.findByText(text);
+      const button = screen.getByRole("button", { name: "Release schema" });
+      expect(note.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      view.unmount();
+    }
+    report.mockResolvedValue({ ...base, state: "done", fields: [] });
+    const asked = report.mock.calls.length;
+    render(<SchemaWorkbench schemaId="sch_a" />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Release" }));
+    await waitFor(() => expect(report.mock.calls.length).toBeGreaterThan(asked));
+    expect(screen.queryByLabelText("Warnings from the last trial")).toBeNull();
   });
 
   it("registers a draft that is not saved yet as v1 and cannot cancel it (AC-67)", async () => {

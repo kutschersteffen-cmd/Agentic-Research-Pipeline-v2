@@ -365,7 +365,24 @@ interface FieldCounts {
   uncertain: number;
 }
 
-/** `GET .../check-report`: the latest trial of a schema version. `totals` and `fields` come once both runs are done. */
+/** How a schema's reference cases fared in a trial: `matched_baseline` is null without a baseline run. */
+export interface ReferenceResult {
+  cases: number;
+  matched_version: number;
+  matched_baseline: number | null;
+  differences: { company_id: string; field_id: string; expected: unknown; version_value: unknown; baseline_value: unknown }[];
+}
+
+/** One extraction run of a schema (`GET /api/extraction/schemas/{id}/runs`). */
+export interface SchemaRun {
+  run_id: string;
+  version: number;
+  trial: boolean;
+  status: string;
+  created_at: string;
+}
+
+/** `GET .../check-report`: the latest trial of a schema version. `totals`, `fields` and `reference` come once both runs are done. */
 export interface CheckReport {
   trial_id: string;
   state: "running" | "failed" | "done";
@@ -374,6 +391,7 @@ export interface CheckReport {
   companies: string[];
   totals?: Omit<FieldCounts, "sample">;
   fields?: (FieldCounts & { field_id: string; name: string; warnings: string[]; baseline: FieldCounts | null })[];
+  reference?: ReferenceResult;
 }
 
 /** A deterministic auto-correction applied to a result row. */

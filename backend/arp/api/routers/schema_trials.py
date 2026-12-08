@@ -14,6 +14,7 @@ from arp.api.routers.extraction import start_extraction
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.extraction.reference_cases import reference_cases
 from arp.extraction.schema_trials import (
     baseline_version,
     company_refs,
@@ -94,4 +95,4 @@ def get_check_report(schema_id: str, version: int, settings: Settings = Depends(
     trial = latest_trial(settings, schema_id, version)
     if trial is None:
         raise HTTPException(404, "No trial run for this version yet.")
-    return report_of(trial, run_store, registry)
+    return report_of(trial, run_store, registry, lambda: reference_cases(settings, run_store, schema_id))

@@ -3,6 +3,7 @@ the field was found, cited with a page, broke a rule or is uncertain. No model c
 
 from __future__ import annotations
 
+from arp.core.review_state import same_value
 from arp.schemas.datapoints import FieldDefinition
 
 COUNTS = ("found", "cited", "rule_broken", "uncertain")
@@ -69,3 +70,43 @@ def with_baseline(report: list[dict], baseline: list[dict] | None) -> list[dict]
     by_id = {f["field_id"]: f for f in baseline or []}
     return [{**f, "baseline": {k: by_id[f["field_id"]][k] for k in ("sample", *COUNTS)} if f["field_id"] in by_id else None}
             for f in report]
+
+
+def _first_value(rows: list[dict], case: dict) -> tuple[bool, object]:
+    """(found a row, its value) for the case's company and field, and its period when the case names one."""
+    for r in rows:
+        if r["company_id"] == case["company_id"] and r["field_id"] == case["field_id"] and case.get("period_end") in (None, r.get("period_end")):
+            return True, r.get("value")
+    return False, None
+
+
+def _matches(case: dict, rows: list[dict]) -> tuple[bool, object]:
+    seen, value = _first_value(rows, case)
+    return seen and same_value(case["expected"], value), value if seen else None
+
+
+def compare_reference(cases: list[dict], companies: list[str], version_rows: list[dict], baseline_rows: list[dict] | None) -> dict:
+    """Reference cases of the trial's companies against what the version, and its baseline when there is one, extracted.
+    Rows are flat `{company_id, field_id, period_end, value}`, company ids being registry ids; a case is
+    `{company_id, field_id, period_end, expected}`. A case is a difference when the version misses it or, with a baseline,
+    when the baseline does."""
+    chosen = [{**c, "expected": c["value"]} for c in cases if c["company_id"] in companies]
+    matched_v = matched_b = 0
+    differences = []
+    for c in chosen:
+        ok_v, v = _matches(c, version_rows)
+        ok_b, b = _matches(c, baseline_rows) if baseline_rows is not None else (True, None)
+        matched_v += ok_v
+        matched_b += ok_b and baseline_rows is not None
+        if not (ok_v and ok_b):
+            differences.append({"company_id": c["company_id"], "field_id": c["field_id"], "expected": c["expected"],
+                                "version_value": v, "baseline_value": b})
+    return {"cases": len(chosen), "matched_version": matched_v, "matched_baseline": None if baseline_rows is None else matched_b,
+            "differences": differences}
+
+
+def flat_rows(records: list[dict], registry_ids: dict[str, str]) -> list[dict]:
+    """A run's result records as flat rows keyed by registry company id (`registry_ids`: run company key -> id)."""
+    return [{"company_id": registry_ids.get(rec["company_id"], rec["company_id"]), "field_id": f["field_id"],
+             "period_end": f.get("period_end"), "value": f.get("value")}
+            for rec in records for f in rec.get("fields", [])]

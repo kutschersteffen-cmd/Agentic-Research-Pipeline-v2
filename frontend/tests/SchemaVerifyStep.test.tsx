@@ -93,4 +93,23 @@ describe("Verify step", () => {
     expect(await screen.findByText("No indexed companies to try this version on.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Run trial" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("reads out how the reference cases fared and which ones differ (AC-115, AC-115b)", async () => {
+    vi.spyOn(api, "trialSample").mockResolvedValue({ companies: [co("e1")] });
+    const reference = { cases: 2, matched_version: 1, matched_baseline: 0, differences: [
+      { company_id: "id-e1", field_id: "f1", expected: 41, version_value: 38, baseline_value: null },
+      { company_id: "gone", field_id: "f2", expected: "yes", version_value: null, baseline_value: "no" },
+      { company_id: "id-e1", field_id: "f1", expected: 40, version_value: 38, baseline_value: null }] };
+    const report = vi.spyOn(api, "checkReport").mockResolvedValue({ ...done, reference });
+    render(<SchemaVerifyStep schema={schema} canRun />);
+    expect(await screen.findByText("Reference cases: 2. v2 matches 1, v1 matches 0.")).toBeTruthy();
+    const rows = within(screen.getByRole("list", { name: "Reference cases that differ" })).getAllByRole("listitem");
+    expect(rows[0].textContent).toBe("e1 · f1: expected 41, v2 38, v1 missing");
+    expect(rows[1].textContent).toBe("gone · f2: expected yes, v2 missing, v1 no");
+    expect(rows).toHaveLength(3); // the same company and field twice is two lines
+    cleanup();
+    report.mockResolvedValue({ ...done, baseline_version: null, reference: { cases: 1, matched_version: 0, matched_baseline: null, differences: [] } });
+    render(<SchemaVerifyStep schema={schema} canRun />);
+    expect(await screen.findByText("Reference cases: 1. v2 matches 0.")).toBeTruthy();
+  });
 });

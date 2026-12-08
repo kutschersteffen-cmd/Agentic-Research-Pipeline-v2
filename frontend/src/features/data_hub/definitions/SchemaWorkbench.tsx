@@ -5,9 +5,10 @@ import { ConfirmSignedIn } from "../../../components/ConfirmSignedIn";
 import { StepTabs } from "../../../components/StepTabs";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
-import type { DataPointSchema, FieldDefinition } from "../../../types";
+import type { CheckReport, DataPointSchema, FieldDefinition } from "../../../types";
 import "./definitions.css";
 import { SchemaEditStep } from "./SchemaEditStep";
+import { SchemaInUseStep } from "./SchemaInUseStep";
 import { SchemaVerifyStep } from "./SchemaVerifyStep";
 import { RULEBOOK_SCHEMA_ID, prepareSave } from "./schemaEdit";
 
@@ -16,12 +17,27 @@ type StepId = (typeof STEPS)[number][0];
 
 const READ_ONLY_TEXT = "The rule book schema is read-only; change rule_book.json and sign it.";
 
+/** What the latest trial says before a release: it is running, failed, has warnings, or there was none. Never blocks. */
+function TrialNote({ report, missing }: { report: CheckReport | undefined; missing: boolean }) {
+  if (missing) return <p className="muted">No trial run for this version. You can still release.</p>;
+  if (!report) return null;
+  if (report.state === "running") return <p className="muted" role="status">Trial running on {report.companies.length} companies.</p>;
+  if (report.state === "failed") return <p className="muted">The last trial failed. You can still release.</p>;
+  const warnings = (report.fields ?? []).flatMap((f) => f.warnings.map((w) => `${f.name}: ${w}`));
+  return warnings.length ? <ul className="defs-warnings" aria-label="Warnings from the last trial">{warnings.map((w) => <li key={w} className="defs-warn">{w}</li>)}</ul> : null;
+}
+
 /** The `Release schema` button of a draft: approvers get it behind a confirmation, analysts a note. */
 function ReleaseStep({ schema, canRelease, busy, onRelease }: { schema: DataPointSchema; canRelease: boolean; busy: boolean; onRelease: () => void }) {
   const [confirming, setConfirming] = useState(false);
+  const report = useQuery({
+    queryKey: ["schema-check-report", schema.schema_id, schema.version], queryFn: () => api.checkReport(schema.schema_id, schema.version ?? 1), retry: false,
+    refetchInterval: (q) => (q.state.data?.state === "running" ? 10_000 : false), enabled: !schema.release_flag,
+  });
   if (schema.release_flag) return <p className="muted">This version is released and never changes.</p>;
   return (
     <>
+      <TrialNote report={report.data} missing={isNotFound(report.error)} />
       {canRelease
         ? <button type="button" disabled={busy} onClick={() => setConfirming(true)}>Release schema</button>
         : <p className="muted">Approvers release schemas.</p>}
@@ -183,7 +199,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange
           onRelease={() => void run(() => api.releaseSchema(schema.schema_id, schema.version ?? 1), (saved) => setViewing(saved.version ?? null))}
         />
       )}
-      {step === "inuse" && <p className="muted">Not yet available.</p>}
+      {step === "inuse" && <SchemaInUseStep schemaId={schema.schema_id} />}
     </div>
   );
 }

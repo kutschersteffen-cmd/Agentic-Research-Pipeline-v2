@@ -59,6 +59,7 @@ from arp.api.routers import (
     rfp,
     run_trace,
     runs,
+    schema_cases,
     schema_trials,
     search,
     security_master,
@@ -163,6 +164,7 @@ app.include_router(companies.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
+app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])

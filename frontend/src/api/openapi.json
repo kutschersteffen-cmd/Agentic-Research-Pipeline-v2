@@ -22262,6 +22262,52 @@
     "title": "RedlineOut",
     "type": "object"
    },
+   "ReferenceCaseRequest": {
+    "properties": {
+     "company_id": {
+      "description": "Registry company id (`companies.id`).",
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field_id": {
+      "minLength": 1,
+      "title": "Field Id",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "value": {
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_id",
+     "field_id"
+    ],
+    "title": "ReferenceCaseRequest",
+    "type": "object"
+   },
    "RefineDocument": {
     "properties": {
      "doc_id": {
@@ -44397,6 +44443,154 @@
      }
     },
     "summary": "Get Schema",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/reference-cases": {
+   "get": {
+    "description": "Values two reviewers agreed on in the schema's real runs, then the cases analysts added.",
+    "operationId": "get_reference_cases_api_extraction_schemas__schema_id__reference_cases_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Get Reference Cases Api Extraction Schemas  Schema Id  Reference Cases Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Reference Cases",
+    "tags": [
+     "extraction"
+    ]
+   },
+   "post": {
+    "operationId": "post_reference_case_api_extraction_schemas__schema_id__reference_cases_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReferenceCaseRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Reference Case Api Extraction Schemas  Schema Id  Reference Cases Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Reference Case",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/runs": {
+   "get": {
+    "description": "The extraction runs of any version of the schema, newest first, at most 50.",
+    "operationId": "get_runs_api_extraction_schemas__schema_id__runs_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Get Runs Api Extraction Schemas  Schema Id  Runs Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Runs",
     "tags": [
      "extraction"
     ]

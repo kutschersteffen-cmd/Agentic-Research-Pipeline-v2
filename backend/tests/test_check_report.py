@@ -3,7 +3,7 @@ AC-108, AC-127, AC-130)."""
 
 from __future__ import annotations
 
-from arp.extraction.check_report import check_report, totals, with_baseline
+from arp.extraction.check_report import check_report, compare_reference, flat_rows, totals, with_baseline
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 F = FieldDefinition(field_id="f", name="F", description="d", data_type=FieldDataType.NUMBER, extraction_instructions="i")
@@ -69,3 +69,44 @@ def test_totals_and_baseline():
     assert fields[0]["baseline"] == {"sample": 1, "found": 0, "cited": 0, "rule_broken": 0, "uncertain": 0}
     assert fields[1]["baseline"] is None  # the baseline version has no f2
     assert with_baseline(report, None)[0]["baseline"] is None
+
+
+def _case(company, value, period_end=None):
+    return {"company_id": company, "field_id": "f", "period_end": period_end, "value": value}
+
+
+def _flat(company, value, period_end=None):
+    return {"company_id": company, "field_id": "f", "period_end": period_end, "value": value}
+
+
+def test_reference_cases_against_version_and_baseline():  # AC-94
+    cases = [_case("e1", 41), _case("u1", 5), _case("u9", 3)]
+    got = compare_reference(cases, ["e1", "u1"], [_flat("e1", 38)], [_flat("e1", 41.0)])
+    assert (got["cases"], got["matched_version"], got["matched_baseline"]) == (2, 0, 1)
+    assert got["differences"] == [
+        {"company_id": "e1", "field_id": "f", "expected": 41, "version_value": 38, "baseline_value": 41.0},
+        {"company_id": "u1", "field_id": "f", "expected": 5, "version_value": None, "baseline_value": None}]
+
+
+def test_reference_cases_without_a_baseline():  # AC-95, AC-95b
+    cases = [_case("e1", 41), _case("u1", 5)]
+    got = compare_reference(cases, ["e1", "u1"], [_flat("e1", 38)], None)
+    assert got["matched_baseline"] is None and [d["company_id"] for d in got["differences"]] == ["e1", "u1"]
+    assert all(d["baseline_value"] is None for d in got["differences"])
+    assert compare_reference([_case("e1", 41)], ["e1"], [_flat("e1", 41)], None)["differences"] == []
+
+
+def test_a_baseline_that_differs_is_a_difference_too():  # AC-110
+    got = compare_reference([_case("e1", 41)], ["e1"], [_flat("e1", 41)], [_flat("e1", 40)])
+    assert (got["matched_version"], got["matched_baseline"], len(got["differences"])) == (1, 0, 1)
+
+
+def test_a_case_with_a_period_only_matches_that_period():
+    rows = [_flat("e1", 1, "2023-12-31"), _flat("e1", 2, "2024-12-31")]
+    got = compare_reference([_case("e1", 2, "2024-12-31"), _case("e1", 1)], ["e1"], rows, None)
+    assert got["matched_version"] == 2  # without a period, the first row of the field counts
+
+
+def test_flat_rows_use_the_registry_id_of_the_run_company():
+    rows = flat_rows([_rec("NUE", _row()), _rec("x", _row())], {"NUE": "uuid-1"})
+    assert [r["company_id"] for r in rows] == ["uuid-1", "x"]

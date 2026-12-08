@@ -1,5 +1,6 @@
 """schema-workbench slice 4, over HTTP: the proposed trial sample, starting a trial and its check report
-(AC-72 to AC-80, AC-86, AC-109, AC-120, AC-125, AC-129, AC-132)."""
+(AC-72 to AC-80, AC-86, AC-109, AC-120, AC-125, AC-129, AC-132), and slice 5: reference cases, the schema's run list and
+the reference part of the report (AC-89 to AC-93, AC-96, AC-111, AC-112, AC-115, AC-134)."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
-from arp.api.routers import extraction, schema_trials
+from arp.api.routers import extraction, schema_cases, schema_trials
 from arp.config import Settings
 from arp.core.errors import ClientInputError
 from arp.db import models as m
@@ -20,6 +21,7 @@ from arp.db.session import transaction
 from arp.extraction.schema_trials import _filed_under
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
+from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, DocumentRouting, FieldDataType, FieldDefinition
 from arp.storage.run_store import RunStore
 
@@ -68,6 +70,7 @@ def api(pg, tmp_path, monkeypatch):
     app = FastAPI()
     app.add_exception_handler(ClientInputError, lambda _r, e: JSONResponse({"detail": str(e)}, status_code=400))  # as main.py
     app.include_router(schema_trials.router)
+    app.include_router(schema_cases.router)
     app.include_router(extraction.router)
     app.dependency_overrides[deps.settings_dep] = lambda: settings
     app.dependency_overrides[deps.get_run_store] = lambda: store
@@ -200,6 +203,99 @@ def test_check_report_of_a_failed_run_has_no_fields(api):  # AC-87
     assert report["state"] == "failed" and "fields" not in report
 
 
+BASE = "/api/extraction/schemas/sch_a"  # slice 5 below: reference cases, the schema's run list, the reference part of the report
+
+
+def _decision(item_key: str, decision: str, step: str, value=None, user="u-1") -> dict:
+    return {"item_key": item_key, "decision": decision, "reason_code": "confirmed", "reviewer": user, "user_id": user, "role": "analyst",
+            "corrected_value": {"value": value} if value is not None else None, "snapshot_id": "s", "step": step,
+            "second_required": step == "first", "decided_at": f"2026-12-08T10:00:0{1 if step == 'first' else 2}Z"}
+
+
+def _run(store: RunStore, e1: str, *, trial=False, version=1, schema="sch_a", decisions=(), value=12):
+    """An extraction run of `e1` with one `f` row of `value`, and the given review decision rows."""
+    manifest = JobManager(store).create_run("extraction", {"schema_version": f"{schema}:v{version}", "trial": trial}, 1,
+                                           companies=[CompanyRef(company_id="E1", entity_id=e1, name="e1")])
+    store.append_result(manifest.run_id, {"company_id": "E1", "name": "e1", "fields": [
+        {"field_id": "f", "value": value, "value_state": "found", "citations": [], "period_end": None}]})
+    for d in decisions:
+        store.append_decision_row(manifest.run_id, {**d, "item_key": "E1:f"})
+    return manifest.run_id
+
+
+def _both(decision: str, value=None):
+    return [_decision("", decision, "first", value), _decision("", decision, "second", value, user="u-2")]
+
+
+def test_two_agreeing_reviewers_make_a_case(api):  # AC-89, AC-111
+    c, store, registry, dsn = api
+    registry.save(DataPointSchema(schema_id="sch_a", name="Alpha", fields=[_field("f")]))
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    run = _run(store, e1, decisions=_both("correct", "41"))  # the review screen sends text; the field is a number
+    (store.run_dir(run) / "schema.json").write_text(registry.get("sch_a").model_dump_json())
+    assert c.get(f"{BASE}/reference-cases").json() == [
+        {"company_id": e1, "field_id": "f", "period_end": None, "value": 41, "source": "second_review", "run_id": run,
+         "schema_version": 1, "note": None}]
+    store.append_result(run, {"company_id": "E1", "fields": []})  # a record without fields adds nothing
+    approved = _run(store, e1, decisions=_both("approve"))
+    assert [(x["run_id"], x["value"]) for x in c.get(f"{BASE}/reference-cases").json()] == [(run, 41), (approved, 12)]
+
+
+def test_trial_runs_unfinished_reviews_and_rejections_are_no_cases(api):  # AC-90, AC-91, AC-112
+    c, store, registry, dsn = api
+    registry.save(DataPointSchema(schema_id="sch_a", name="Alpha", fields=[_field("f")]))
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    _run(store, e1, trial=True, decisions=_both("correct", 41))
+    _run(store, e1, decisions=_both("correct", 41)[:1])
+    _run(store, e1, decisions=_both("reject"))
+    _run(store, e1, schema="sch_ab", decisions=_both("correct", 41))
+    assert c.get(f"{BASE}/reference-cases").json() == []
+
+
+def test_analysts_add_cases_for_fields_of_the_schema(api):  # AC-92, AC-93, AC-134
+    c, store, registry, dsn = api
+    registry.save(DataPointSchema(schema_id="sch_a", name="Alpha", fields=[_field("f")]))
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    _run(store, e1, decisions=_both("correct", 41))
+    bad = c.post(f"{BASE}/reference-cases", json={"company_id": e1, "field_id": "zz", "value": 1})
+    assert (bad.status_code, bad.json()["detail"]) == (400, "Field zz is not in schema sch_a.")
+    assert c.post("/api/extraction/schemas/nope/reference-cases", json={"company_id": e1, "field_id": "f", "value": 1}).status_code == 404
+    ROLE["role"] = "viewer"
+    assert c.post(f"{BASE}/reference-cases", json={"company_id": e1, "field_id": "f", "value": 1}).status_code == 403
+    ROLE["role"] = "analyst"
+    assert c.post(f"{BASE}/reference-cases", json={"company_id": "u1", "field_id": "f", "value": 7}).status_code == 200
+    assert [(x["source"], x["company_id"], x["value"]) for x in c.get(f"{BASE}/reference-cases").json()] == [("second_review", e1, 41), ("analyst", "u1", 7)]
+
+
+def test_runs_of_a_schema_newest_first_without_a_prefix_clash(api):  # AC-96
+    c, store, registry, dsn = api
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    older = _run(store, e1, trial=True, version=1)
+    newer = _run(store, e1, version=2)
+    _run(store, e1, schema="sch_ab")
+    runs = c.get(f"{BASE}/runs").json()
+    assert [(r["run_id"], r["version"], r["trial"]) for r in runs] == [(newer, 2, False), (older, 1, True)]
+    assert set(runs[0]) == {"run_id", "version", "trial", "status", "created_at"}
+
+
+def test_check_report_compares_the_reference_cases(api):  # AC-115
+    c, store, registry, dsn = api
+    _two_versions(registry)
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    c.post(f"{BASE}/reference-cases", json={"company_id": e1, "field_id": "f1", "value": 12})
+    c.post(f"{BASE}/reference-cases", json={"company_id": "elsewhere", "field_id": "f1", "value": 1})
+    body = c.post(f"{BASE}/versions/2/trials", json={"companies": [e1]}).json()
+    for run_id, value in ((body["run_id"], 12), (body["baseline_run_id"], 11)):
+        store.append_result(run_id, {**_result("E1", "f1"), "fields": [{**_result("E1", "f1")["fields"][0], "value": value}]})
+        JobManager(store).finish_run(run_id)
+    # the trial's companies carry the registry id, the rows the run's own key
+    for run_id in (body["run_id"], body["baseline_run_id"]):
+        store.save_companies(run_id, [CompanyRef(company_id="E1", entity_id=e1, name="e1")])
+    ref = c.get(f"{BASE}/versions/2/check-report").json()["reference"]
+    assert (ref["cases"], ref["matched_version"], ref["matched_baseline"]) == (1, 1, 0)
+    assert [(d["version_value"], d["baseline_value"]) for d in ref["differences"]] == [(12, 11)]
+
+
 def test_check_report_of_a_run_where_every_company_errored_is_failed(api):
     c, store, registry, dsn = api
     _two_versions(registry)
@@ -240,3 +336,18 @@ def test_a_company_is_filed_under_the_folder_its_documents_are_in(tmp_path):
     (tmp_path / "BAS").mkdir()
     assert [_filed_under(k, tmp_path) for k in ("NEL", "BAS", "NUE")] == ["nel", "BAS", "NUE"]
     assert _filed_under("NEL", tmp_path / "missing") == "NEL"
+
+
+def test_reference_cases_are_only_worked_out_for_a_finished_trial(api, monkeypatch):
+    c, store, registry, dsn = api
+    _two_versions(registry)
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    body = c.post(f"{BASE}/versions/2/trials", json={"companies": [e1]}).json()
+    asked = []
+    monkeypatch.setattr(schema_trials, "reference_cases", lambda *a: asked.append(a) or [])
+    assert c.get(f"{BASE}/versions/2/check-report").json()["state"] == "running"
+    assert asked == []
+    for run_id in (body["run_id"], body["baseline_run_id"]):
+        JobManager(store).finish_run(run_id)
+    assert c.get(f"{BASE}/versions/2/check-report").json()["reference"]["cases"] == 0
+    assert len(asked) == 1

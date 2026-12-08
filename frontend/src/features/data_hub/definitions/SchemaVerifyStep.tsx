@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
-import type { CheckReport, DataPointSchema, TrialCompany } from "../../../types";
+import type { CheckReport, DataPointSchema, ReferenceResult, TrialCompany } from "../../../types";
 
 const CELLS = 10;
 
@@ -27,7 +27,27 @@ function Totals({ totals }: { totals: NonNullable<CheckReport["totals"]> }) {
   );
 }
 
-function Report({ report }: { report: CheckReport }) {
+/** The line about the schema's reference cases and the ones this version, or its baseline, got wrong. */
+function Reference({ reference, version, baseline, names }: { reference: ReferenceResult; version: number; baseline: number | null; names: Map<string, string> }) {
+  return (
+    <>
+      <p>
+        Reference cases: {reference.cases}. v{version} matches {reference.matched_version}
+        {baseline !== null && reference.matched_baseline !== null && <>, v{baseline} matches {reference.matched_baseline}</>}.
+      </p>
+      <ul className="defs-differences" aria-label="Reference cases that differ">
+        {reference.differences.map((d, i) => (
+          <li key={i}>
+            {names.get(d.company_id) ?? d.company_id} · <code>{d.field_id}</code>: expected {String(d.expected)}, v{version} {String(d.version_value ?? "missing")}
+            {baseline !== null && <>, v{baseline} {String(d.baseline_value ?? "missing")}</>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Report({ report, version, names }: { report: CheckReport; version: number; names: Map<string, string> }) {
   if (report.state === "running") return <p className="muted" role="status">Trial running on {report.companies.length} companies.</p>;
   if (report.state === "failed" || !report.fields || !report.totals) return <p className="error-text" role="alert">The trial failed. You can start another one.</p>;
   return (
@@ -46,6 +66,7 @@ function Report({ report }: { report: CheckReport }) {
           </li>
         ))}
       </ul>
+      {report.reference && <Reference reference={report.reference} version={version} baseline={report.baseline_version} names={names} />}
     </>
   );
 }
@@ -114,7 +135,7 @@ export function SchemaVerifyStep({ schema, canRun }: { schema: DataPointSchema; 
       {report.data && (
         <section aria-label="Check report">
           <h3>Check report</h3>
-          <Report report={report.data} />
+          <Report report={report.data} version={version} names={new Map(companies.map((c) => [c.company_id, c.name]))} />
           {canRun && report.data.state !== "running" && (
             <button type="button" className="secondary" disabled={busy} onClick={() => void start(report.data.companies)}>Run again</button>
           )}
