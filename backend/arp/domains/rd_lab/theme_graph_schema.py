@@ -58,3 +58,12 @@ def preview_schema(graph: Graph, taxonomy_id: str, version: int, today: date) ->
     left_out = [LeftOut(node_id=n.node_id, name=n.name) for n in _by_name(
         [n for n in graph.nodes if n.kind == "BusinessActivity" and n.status == "proposed"])]
     return SchemaPreview(taxonomy_id=taxonomy_id, version=version, activities=activities, left_out=left_out)
+
+
+def activity_words(graph: Graph, taxonomy_id: str, version: int, today: date) -> dict[str, list[str]]:
+    """The preview's search words per activity id: an approved activity node's `activity_id`, else its `node_id`."""
+    activity_of = {n.node_id: n.activity_id or n.node_id for n in graph.nodes}
+    words: dict[str, list[str]] = {}
+    for activity in preview_schema(graph, taxonomy_id, version, today).activities:
+        words.setdefault(activity_of[activity.node_id], activity.words)
+    return words

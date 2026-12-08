@@ -2877,6 +2877,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schemas Overview
+         * @description One row per schema id for the Definitions page: workspace, latest and latest released version, state.
+         */
+        get: operations["schemas_overview_api_extraction_schemas_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/suggest-rules": {
         parameters: {
             query?: never;
@@ -7043,6 +7063,7 @@ export interface paths {
         /**
          * Generate Taxonomy Schema
          * @description Registers the version's generated schema; returns the latest registry version unchanged when its content is the same.
+         *     With `graph_terms`, each activity's search words also get the approved theme graph's words.
          */
         post: operations["generate_taxonomy_schema_api_taxonomies__taxonomy_id__versions__version__schema_post"];
         delete?: never;
@@ -13651,6 +13672,11 @@ export interface components {
             extraction_instructions: string;
             /** Field Id */
             field_id?: string;
+            /**
+             * Graph Keywords
+             * @description The seed keywords that came from the theme graph (each is also in seed_keywords).
+             */
+            graph_keywords?: string[];
             /**
              * High Risk
              * @default false
@@ -27561,6 +27587,28 @@ export interface operations {
             };
         };
     };
+    schemas_overview_api_extraction_schemas_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
     suggest_rules_endpoint_api_extraction_schemas_suggest_rules_post: {
         parameters: {
             query?: never;
@@ -35288,7 +35336,9 @@ export interface operations {
     };
     generate_taxonomy_schema_api_taxonomies__taxonomy_id__versions__version__schema_post: {
         parameters: {
-            query?: never;
+            query?: {
+                graph_terms?: boolean;
+            };
             header?: never;
             path: {
                 taxonomy_id: string;

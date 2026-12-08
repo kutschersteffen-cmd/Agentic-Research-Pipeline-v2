@@ -1,0 +1,46 @@
+/* Definitions page and Schema Workbench (spec schema-workbench, slice 3). Colours come from the --arp-* palette only. */
+.defs-split { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.defs-list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.defs-list h2 { margin: 12px 0 4px; font-size: 13px; font-weight: 400; color: var(--arp-ink3); }
+.defs-list ul { margin: 0; padding: 0; list-style: none; }
+.defs-list a { display: block; padding: 8px 10px; border-radius: 6px; color: var(--arp-ink); text-decoration: none; overflow-wrap: anywhere; }
+.defs-list a:hover { background: var(--arp-hover); }
+.defs-list a[aria-current="page"] { background: var(--arp-sel); }
+.defs-list a small { display: block; }
+.defs-pane { min-width: 0; min-height: 320px; padding: 16px 20px; }
+.defs-bench-head p { margin: 2px 0 0; }
+.defs-bench .step-tabs { margin: 16px 0 12px; }
+.defs-routes { display: flex; flex-wrap: wrap; gap: 8px; }
+.defs-fields { margin: 12px 0; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
+.defs-page .defs-fields button.defs-field { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 12px; width: 100%; height: auto; min-height: 44px; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: transparent; color: var(--arp-ink); text-align: left; font-weight: 400; }
+.defs-page .defs-fields button.defs-field:hover { background: var(--arp-hover); }
+.defs-page .defs-fields button.defs-field[aria-current="true"] { background: var(--arp-sel); }
+.defs-field code { font-size: 12px; color: var(--arp-ink3); overflow-wrap: anywhere; }
+.defs-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--arp-ink2); }
+.defs-tag-new { color: var(--arp-run); border-color: var(--arp-run); }
+.defs-tag-changed { color: var(--arp-navy); border-color: var(--arp-navy); }
+.defs-changes h3 { margin: 16px 0 4px; font-size: 14px; }
+.defs-changes ul { margin: 0; padding-left: 18px; }
+.defs-field-body { margin-top: 16px; }
+.defs-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.defs-page button.defs-term, .defs-terms span.defs-term { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; height: auto; padding: 2px 10px; border: 1px solid var(--arp-run); border-radius: 999px; background: transparent; color: var(--arp-ink); font-size: 13px; }
+.defs-term small { color: var(--arp-ink3); }
+.defs-page button.defs-term[aria-pressed="false"] { text-decoration: line-through; opacity: 0.6; }
+.defs-new { display: grid; gap: 12px; }
+@media (max-width: 900px) {
+  .defs-split { grid-template-columns: minmax(0, 1fr); }
+  .defs-split-open .defs-list { display: none; } /* a chosen schema takes the whole width; `All schemas` goes back */
+}
+.defs-back { display: none; margin-bottom: 8px; min-height: 44px; align-items: center; }
+@media (max-width: 900px) { .defs-back { display: inline-flex; } }
+.defs-page .defs-list .sub-nav { gap: 2px; flex-wrap: wrap; }
+.defs-page .defs-list .sub-nav button { padding-inline: 8px; margin: 0; }
+@media (max-width: 600px) {
+  .defs-page .defs-fields button.defs-field { grid-template-columns: minmax(0, 1fr) auto; }
+  .defs-page .defs-fields button.defs-field > span:first-child { grid-column: 1 / -1; }
+  .defs-pane { padding: 12px; }
+}
+.defs-page .defs-fields button.defs-field[aria-current="true"] code, .defs-page .defs-fields button.defs-field[aria-current="true"] .muted { color: var(--arp-ink); }
+.defs-field-body { max-width: 60ch; }
+.defs-list a[aria-current="page"] small { color: var(--arp-ink); }
+.defs-bench dd, .defs-bench p { max-width: 60ch; }

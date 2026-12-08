@@ -1,15 +1,17 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render as plainRender, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { TaxonomySchemaLine } from "../src/components/TaxonomySchemaLine";
-import { createQueryClient } from "../src/lib/queryClient";
 import type { DataPointSchema, Taxonomy } from "../src/types";
 
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
   ...await importOriginal<typeof import("../src/lib/reviewer")>(),
   useMe: () => ({ user_id: "analyst", name: "Analyst", role: "analyst" }),
 }));
+
+const render = (ui: ReactElement) => plainRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 afterEach(() => {
   cleanup();
@@ -26,15 +28,18 @@ it("edits source routing of a released field and saves a draft revision", async 
       seed_keywords: ["grid"], source_doc_types: [], required: false,
     }],
   };
-  vi.spyOn(api, "getTaxonomySchema").mockResolvedValue(schema);
-  const save = vi.spyOn(api, "registerSchema").mockImplementation(async (draft) => ({
-    ...draft, version: 2, release_flag: false,
-  }));
+  let stored = schema;
+  vi.spyOn(api, "getTaxonomySchema").mockImplementation(async () => stored);
+  vi.spyOn(api, "getSchema").mockImplementation(async () => stored);
+  const save = vi.spyOn(api, "registerSchema").mockImplementation(async (draft) => {
+    stored = { ...draft, version: 2, release_flag: false };
+    return stored;
+  });
   const taxonomy = { taxonomy_id: "grid", version: 1, status: "ratified" } as Taxonomy;
-  render(<QueryClientProvider client={createQueryClient()}><TaxonomySchemaLine taxonomy={taxonomy} /></QueryClientProvider>);
+  render(<TaxonomySchemaLine taxonomy={taxonomy} />);
   fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
   const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
-  fireEvent.click(bench.getByRole("button", { name: "Edit fields" }));
+  fireEvent.click(await bench.findByRole("button", { name: "Edit fields" }));
   fireEvent.click(bench.getByText("Source routing"));
   fireEvent.click(bench.getByLabelText("Set document and section preferences"));
   fireEvent.change(bench.getByLabelText("Add preferred document type"), { target: { value: "10-K" } });

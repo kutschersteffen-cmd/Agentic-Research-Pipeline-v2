@@ -30,13 +30,13 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus has fixed groups: its six screens, then the company ledger under Data. */
+/** Argus has fixed groups: its six screens, then the company ledger, ratings and schema definitions under Data. */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus",
     links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/monitor", "Monitor"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
   },
-  { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"]] },
+  { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
 
 /** The workspace whose groups the sidebar shows: Argus under `#/argus`, on Home, Needs you and on routes no workspace owns. */

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,6 +13,7 @@ from arp.api.deps import (
     get_llm_client,
     get_registry,
     get_run_store,
+    get_taxonomy_store,
     get_xbrl_source,
     settings_dep,
 )
@@ -39,7 +41,10 @@ from arp.llm.factory import batch_settings
 from arp.platform.hooks import get_preset_provider
 from arp.presets.green import green_summary
 from arp.presets.registry import PRESETS, install_preset
+from arp.presets.transition_capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
+from arp.presets.transition_delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
+from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 from arp.review.context import run_field_names, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
@@ -48,6 +53,7 @@ from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.run_store import RunStore
+from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 
@@ -103,6 +109,32 @@ def register_schema(
 @router.get("/schemas")
 def list_schemas(registry: SchemaRegistry = Depends(_registry_for)) -> list[dict]:
     return registry.list_index()
+
+
+_WORKSPACES = ("Argus", "R&D Lab", "Transition")
+_TRANSITION_SCHEMAS = {
+    RULEBOOK_SCHEMA_ID, TRANSITION_PLAN_SCHEMA_ID, TRANSITION_CAPEX_SCHEMA_ID,
+    TRANSITION_PLAN_ACTIONS_SCHEMA_ID, TRANSITION_DELIVERY_KPIS_SCHEMA_ID,
+}
+_TAXONOMY_SCHEMA_ID = re.compile(r"sch_(.+)_v(\d+)")
+
+
+def _workspace(schema_id: str, store: TaxonomyStore) -> str:
+    if schema_id in _TRANSITION_SCHEMAS:
+        return "Transition"
+    generated = _TAXONOMY_SCHEMA_ID.fullmatch(schema_id)
+    return "R&D Lab" if generated and store.get(generated[1], int(generated[2])) is not None else "Argus"
+
+
+@router.get("/schemas/overview")
+def schemas_overview(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
+    """One row per schema id for the Definitions page: workspace, latest and latest released version, state."""
+    rows = []
+    for row in registry.overview():
+        read_only = row["schema_id"] == RULEBOOK_SCHEMA_ID
+        state = "read-only" if read_only else "draft" if row["latest_released_version"] != row["latest_version"] else "released"
+        rows.append({**row, "workspace": _workspace(row["schema_id"], store), "state": state, "read_only": read_only})
+    return sorted(rows, key=lambda r: (_WORKSPACES.index(r["workspace"]), r["name"].casefold(), r["schema_id"]))
 
 
 @router.get("/schemas/{schema_id}", response_model=DataPointSchema)

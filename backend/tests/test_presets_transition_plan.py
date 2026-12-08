@@ -107,7 +107,7 @@ def test_everything_else_unchanged():  # AC-26
     assert [f["field_id"] for f in got] == list(_MAIN) and len(got) == 72
     for f in got:
         want = _MAIN[f["field_id"]]
-        skip = {"rules", "version"} if f["field_id"] in _PAIRS else set()
+        skip = {"graph_keywords"} | ({"rules", "version"} if f["field_id"] in _PAIRS else set())  # graph_keywords: new attribute, absent in main's snapshot
         if f["field_id"] in _KEYWORDS_CHANGED:  # include-terms are added after main's keywords; version: test_versions
             skip |= {"seed_keywords", "version"}
             assert f["seed_keywords"][:len(want["seed_keywords"])] == want["seed_keywords"], f["field_id"]

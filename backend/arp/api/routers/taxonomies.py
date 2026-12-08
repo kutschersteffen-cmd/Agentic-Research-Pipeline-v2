@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
@@ -19,7 +20,7 @@ from arp.research.activity_generator import build_theme, build_theme_industry_an
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
 from arp.research.standards_mapping.mapper import format_standards_csv, map_theme_to_standards
 from arp.research.stock_inference import RETIRED, retired_message
-from arp.research.taxonomy_schema import build_taxonomy_schema, schema_id_for
+from arp.research.taxonomy_schema import build_taxonomy_schema, bump_changed_fields, schema_id_for
 from arp.research.taxonomy_sources.authority import build_theme_from_authority_sources
 from arp.research.taxonomy_sources.compare import compare_taxonomies, merge_taxonomies
 from arp.research.taxonomy_sources.discovery import discover_authority_sources, discover_thematic_funds, rank_authority_sources
@@ -266,13 +267,32 @@ def _ratified_version(store: TaxonomyStore, taxonomy_id: str, version: int) -> T
     return taxonomy
 
 
+def _graph_words(taxonomy: Taxonomy) -> dict[str, list[str]]:
+    """The approved theme graph's search words per activity; none when the version has no graph."""
+    try:
+        graph = rd_lab.read_graph(taxonomy)
+    except rd_lab.ThemeGraphError:
+        return {}
+    return rd_lab.activity_words(graph, taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())
+
+
 @router.post("/{taxonomy_id}/versions/{version}/schema", response_model=DataPointSchema)
 def generate_taxonomy_schema(
     taxonomy_id: str, version: int, store: TaxonomyStore = Depends(get_taxonomy_store),
-    settings: Settings = Depends(settings_dep),
+    settings: Settings = Depends(settings_dep), graph_terms: bool = False,
 ) -> DataPointSchema:
-    """Registers the version's generated schema; returns the latest registry version unchanged when its content is the same."""
-    return SchemaRegistry(settings.postgres_dsn).save(build_taxonomy_schema(_ratified_version(store, taxonomy_id, version)))
+    """Registers the version's generated schema; returns the latest registry version unchanged when its content is the same.
+    With `graph_terms`, each activity's search words also get the approved theme graph's words."""
+    taxonomy = _ratified_version(store, taxonomy_id, version)
+    registry = SchemaRegistry(settings.postgres_dsn)
+    if not graph_terms:
+        return registry.save(build_taxonomy_schema(taxonomy))
+    built = build_taxonomy_schema(taxonomy, _graph_words(taxonomy))
+    try:
+        latest = registry.get(built.schema_id)
+    except KeyError:
+        latest = None
+    return registry.save(bump_changed_fields(built, latest))
 
 
 @router.get("/{taxonomy_id}/versions/{version}/schema", response_model=DataPointSchema)

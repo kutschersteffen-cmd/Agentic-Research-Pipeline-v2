@@ -103,7 +103,7 @@ def test_field_order():  # AC-2
 
 def test_pct_fields_unchanged_from_main():  # AC-3
     expected = json.loads(FIXTURE.read_text())
-    got = [f.model_dump(mode="json", exclude={"created_at", "effective_from"}) for f in build_taxonomy_schema(_taxonomy()).fields if f.field_id.endswith("_pct")]
+    got = [f.model_dump(mode="json", exclude={"created_at", "effective_from", "graph_keywords"}) for f in build_taxonomy_schema(_taxonomy()).fields if f.field_id.endswith("_pct")]
     assert got == expected
 
 

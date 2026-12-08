@@ -149,8 +149,28 @@ def activity_field_set(activity: ActivityDefinition, taxonomy_id: str, version: 
     return [*activity_fields(activity, taxonomy_id, version), *(_evidence_field(taxonomy_id, version, activity, k) for k in EVIDENCE_KEYS)]
 
 
-def build_taxonomy_schema(taxonomy: Taxonomy) -> DataPointSchema:
-    """Per activity, in activity order: four percentage fields, then the stage evidence fields. Pure: same version, same schema."""
+def _graph_extras(activity: ActivityDefinition, words: list[str]) -> list[str]:
+    """The graph words the activity's own seed keywords do not have yet (compared case-insensitively)."""
+    have = {k.casefold() for k in activity.seed_keywords}
+    extra = []
+    for word in words:
+        if word.casefold() not in have:
+            have.add(word.casefold())
+            extra.append(word)
+    return extra
+
+
+def _activity_fields(activity: ActivityDefinition, taxonomy: Taxonomy, graph_words: dict[str, list[str]] | None) -> list[FieldDefinition]:
+    extra = _graph_extras(activity, (graph_words or {}).get(activity.activity_id, []))
+    if not extra:
+        return activity_field_set(activity, taxonomy.taxonomy_id, taxonomy.version)
+    widened = activity.model_copy(update={"seed_keywords": [*activity.seed_keywords, *extra]})
+    return [f.model_copy(update={"graph_keywords": extra}) for f in activity_field_set(widened, taxonomy.taxonomy_id, taxonomy.version)]
+
+
+def build_taxonomy_schema(taxonomy: Taxonomy, graph_words: dict[str, list[str]] | None = None) -> DataPointSchema:
+    """Per activity, in activity order: four percentage fields, then the stage evidence fields. Pure: same version, same schema.
+    `graph_words` (activity id -> theme-graph words) widens each activity's seed keywords; the added words are `graph_keywords`."""
     if taxonomy.status != TaxonomyStatus.RATIFIED:
         raise ValueError(f"Taxonomy {taxonomy.taxonomy_id} v{taxonomy.version} is a draft; ratify it first.")
     return DataPointSchema(
@@ -158,9 +178,27 @@ def build_taxonomy_schema(taxonomy: Taxonomy) -> DataPointSchema:
         name=f"{taxonomy.name} v{taxonomy.version}",
         description=f"Generated from taxonomy {taxonomy.taxonomy_id} v{taxonomy.version}.",
         fields=[
-            f for a in taxonomy.theme.activities for f in activity_field_set(a, taxonomy.taxonomy_id, taxonomy.version)
+            f for a in taxonomy.theme.activities for f in _activity_fields(a, taxonomy, graph_words)
         ] + [k.model_copy(update={"version": taxonomy.version}) for k in taxonomy.theme.kpis],
     )
+
+
+_LIFECYCLE = {"status", "version", "effective_from"}
+
+
+def bump_changed_fields(built: DataPointSchema, latest: DataPointSchema | None) -> DataPointSchema:
+    """`built` for saving over `latest`: a field whose content differs from the same field there gets that field's version + 1,
+    one that does not keeps its version (a released field version never changes)."""
+    before = {f.field_id: f for f in latest.fields} if latest else {}
+
+    def versioned(f: FieldDefinition) -> FieldDefinition:
+        was = before.get(f.field_id)
+        if was is None:
+            return f
+        same = f.model_dump(exclude=_LIFECYCLE) == was.model_dump(exclude=_LIFECYCLE)
+        return f.model_copy(update={"version": was.version if same else was.version + 1})
+
+    return built.model_copy(update={"fields": [versioned(f) for f in built.fields]})
 
 
 class ThemeRunRefused(ClientInputError):

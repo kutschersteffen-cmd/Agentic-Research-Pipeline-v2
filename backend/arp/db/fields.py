@@ -201,6 +201,22 @@ class SchemaRegistry:
                 for r in rows
             ]
 
+    def overview(self) -> list[dict]:
+        """One row per schema id: its name, field count and version of the latest version, and the latest released version."""
+        with transaction(self.dsn) as s:
+            rows = s.execute(
+                select(m.DataSchema.schema_id, m.DataSchema.version, m.DataSchema.name, m.DataSchema.release_flag,
+                       func.jsonb_array_length(m.DataSchema.body["fields"]))
+                .where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.schema_id, m.DataSchema.version)
+            ).all()
+        by_id: dict[str, dict] = {}
+        for schema_id, version, name, released, field_count in rows:  # ascending: the last row of an id is its latest
+            row = by_id.setdefault(schema_id, {"schema_id": schema_id, "latest_released_version": None})
+            row.update(name=name, latest_version=version, field_count=field_count)
+            if released:
+                row["latest_released_version"] = version
+        return list(by_id.values())
+
     def save(self, schema: DataPointSchema, *, base_version: int | None = None) -> DataPointSchema:
         """Registers `schema` as a new version (or returns the latest when
         nothing changed). Release metadata (release_flag, released_by,

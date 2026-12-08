@@ -47,7 +47,7 @@ import {
   ThemeDossiers,
   ValueChainExplorer,
 } from "./features/rd_lab";
-import { Company, CompanyLedger, DataLibrary, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
+import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -87,6 +87,7 @@ const TABS = [
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
+  { id: "definitions", label: "Definitions" },
   // StewardIQ slice 7; navigation to it comes with slice 11.
   { id: "issuerWarRoom", label: "Issuer War-Room" },
 ] as const;
@@ -310,6 +311,7 @@ function App() {
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
+        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

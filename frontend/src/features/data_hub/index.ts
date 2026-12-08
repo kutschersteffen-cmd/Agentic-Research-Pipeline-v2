@@ -9,3 +9,5 @@ export const Outputs = lazy(() => import("../../pages/Outputs").then((x) => ({ d
 export const DataLibrary = lazy(() => import("../../pages/DataLibrary").then((x) => ({ default: x.DataLibrary })));
 export const Company = lazy(() => import("../../pages/Company").then((x) => ({ default: x.Company })));
 export const CompanyLedger = lazy(() => import("./companies/CompanyLedger").then((x) => ({ default: x.CompanyLedger })));
+export const Definitions = lazy(() => import("./definitions/Definitions").then((x) => ({ default: x.Definitions })));
+export { SchemaWorkbench } from "./definitions/SchemaWorkbench";
