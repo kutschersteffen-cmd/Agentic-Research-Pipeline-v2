@@ -266,7 +266,7 @@ def test_ac54_downgrade_drops_all_three_tables_and_upgrade_brings_them_back(pg):
     tables = {"portfolio_events", "holdings_revisions", "portfolio_observations"}
     try:
         upgrade_head(pg)
-        command.downgrade(alembic_config(pg), "-1")
+        command.downgrade(alembic_config(pg), "0016_run_trace")  # below 0017_portfolio_records
         assert not tables & set(inspect(engine).get_table_names())
         upgrade_head(pg)
         assert tables <= set(inspect(engine).get_table_names())

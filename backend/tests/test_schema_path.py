@@ -115,6 +115,9 @@ def test_ac_25_the_schema_equals_the_one_of_the_merge_base(tmp_path, template_db
         env = {**os.environ, "PYTHONPATH": str(old_src / "backend"), "ARP_POSTGRES_DSN": old_dsn}
         subprocess.run([sys.executable, "-m", "arp", "db", "upgrade"], cwd=old_src / "backend", env=env, check=True,
                        capture_output=True)
+        # then this branch's revisions on top, so a PR that adds one compares upgraded with fresh, not with the old head
+        env = {**os.environ, "PYTHONPATH": str(BACKEND), "ARP_POSTGRES_DSN": old_dsn}
+        subprocess.run([sys.executable, "-m", "arp", "db", "upgrade"], cwd=BACKEND, env=env, check=True, capture_output=True)
         _dump(old_dsn, tmp_path / "old.sql")
         _dump(template_db, tmp_path / "new.sql")
         diff = subprocess.run(["diff", str(tmp_path / "old.sql"), str(tmp_path / "new.sql")], capture_output=True, text=True)

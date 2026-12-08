@@ -41,7 +41,7 @@ def _database_at(rev: str):
         admin.dispose()
 
 
-HEAD_REV = "0017_portfolio_records"  # upgrade runs to the head, which is later than the backbone revision
+HEAD_REV = "0018_section_hits_observation"  # upgrade runs to the head, which is later than the backbone revision
 
 
 def test_ac1_upgrading_twice_reaches_the_backbone_revision_and_creates_both_tables(monkeypatch):

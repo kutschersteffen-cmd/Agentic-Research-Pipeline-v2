@@ -1453,7 +1453,8 @@ class SectionHitModel(Base):
     """Insert-only: one confirmed value's citation fell in this section (written from slice 6)."""
 
     __tablename__ = "section_hits"
-    __table_args__ = (Index("ix_section_hits_field", "field_id", "doc_type", "role"),)
+    __table_args__ = (Index("ix_section_hits_field", "field_id", "doc_type", "role"),
+                      Index("ix_section_hits_observation", "observation_id", "section_id"))
 
     hit_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     field_id: Mapped[str] = mapped_column(String, nullable=False)

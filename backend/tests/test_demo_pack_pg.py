@@ -100,7 +100,7 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0017_portfolio_records"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0018_section_hits_observation"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows
