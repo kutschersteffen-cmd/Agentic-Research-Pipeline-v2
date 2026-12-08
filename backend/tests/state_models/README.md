@@ -16,13 +16,17 @@ break: it is not a proof.
 `cd backend && pytest -q tests/state_models` (needs `ARP_TEST_POSTGRES_DSN`, as the other Postgres tests do).
 The profile in `conftest.py` is fixed, so a run repeats the same sequences.
 `python scripts/state_model_mutants.py` plants one bug at a time in a copy of `backend/` and checks that the rules
-catch it: a rule that catches none is not testing anything.
+catch it: a rule that catches none is not testing anything. `--only B2` plants only that rule's bugs (what a builder
+runs after adding a rule); the full run is nightly in `mutation.yml`.
+`--stale` names each model whose `COVERS` files changed since its `SYNC` commit: read the change, add a rule for
+any new transition, then set `SYNC` to that commit. The nightly run warns about stale models.
 
 ## Add a model
 
 Copy the smallest file (`test_review_item.py`). Give the machine its steps as `@rule` methods and each rule as an
 `@invariant` or an assert right after a step, with a message that starts with the rule id (`"B2: ..."`). Add one
-test function that runs the machine, and at least one planted bug per rule to `BUGS` in the script.
+test function that runs the machine, `COVERS` (the production files it checks) and `SYNC` (the commit you read
+them at), and at least one planted bug per rule to `BUGS` in the script; add the file to the script's `stale()`.
 
 ## Read a failure
 
