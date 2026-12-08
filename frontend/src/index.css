@@ -3463,3 +3463,7 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .argus-tile-needs { color: #8F4D14; } /* 4.5:1 on the amber wash of the waiting tile */
 /* The Ask ARP dot: a light ring, not a dark ball. */
 :root[data-theme="light"] .ask-panel-dot, :root[data-theme="light"] .argus-rr-orb { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+.tracked-detail h4 { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); }
+.tracked-detail h4:first-child { margin-top: 0; }
+.data-table button.tracked-toggle { min-height: 28px; padding-inline: var(--s-2); }
