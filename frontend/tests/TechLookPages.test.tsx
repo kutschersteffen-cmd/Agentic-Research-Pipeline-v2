@@ -136,6 +136,7 @@ describe("Taxonomies (F13)", () => {
     const { container } = render(<TaxonomyLibrary />);
     await screen.findByText("ratified by approver1");
     expect(container.querySelector(".status-dot[data-state='ratified']")).not.toBeNull();
+    expect(container.querySelector("td a")?.getAttribute("href")).toBe("#/taxonomy/theme/t1"); // the row opens the stepper instead of expanding
   });
 });
 
