@@ -157,6 +157,9 @@
 
 /* ---------- Build a thematic universe ---------- */
 .scr-page.rdl-universe .argus-layout { gap: 24px; }
+/* The sidebar leaves 1136px at 1440: with a 30rem Ask column the step flow's window is 590px and cards 3 and 4 (Review, Score) sit out of reach of the pointer.
+   21rem keeps card 3, the fourth of the five, inside the window at 1440 (process-flow-viewer AC-25). */
+@media (min-width: 1101px) and (max-width: 1919px) { .scr-page.rdl-universe .argus-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); } }
 .scr-page.rdl-universe .argus-layout > :first-child { display: grid; gap: 16px; align-content: start; }
 .scr-page.rdl-universe .universe-card { margin: 0; padding: 16px 20px; }
 .scr-page.rdl-universe .universe-card h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
@@ -218,7 +221,7 @@
 .scr-page.rdl-universe .hub-rail [data-seg="wait"] { background: var(--arp-amberDot); animation: none; }
 .scr-page.rdl-universe .hub-rail [data-seg]::before, .scr-page.rdl-universe .hub-rail [data-seg]::after { content: none; }
 
-.scr-page.rdl-universe .hub-flow { margin-top: 12px; max-height: none; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); scrollbar-color: var(--arp-segEdge) transparent; align-items: stretch; }
+.scr-page.rdl-universe .hub-flow { margin-top: 12px; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); scrollbar-color: var(--arp-segEdge) transparent; align-items: stretch; }
 .scr-page.rdl-universe .hub-flow:focus-visible { outline: 2px solid var(--arp-navy); }
 .scr-page.rdl-universe .hub-flow-item + .hub-flow-item::before { left: -18px; width: 16px; background: var(--arp-segEdge); }
 .scr-page.rdl-universe .hub-flow-item.reached + .hub-flow-item::before { background: var(--arp-ink3); }
@@ -264,5 +267,5 @@
 
 @media (max-width: 760px) {
   .scr-page.rdl-universe .hub-process { padding: 14px; }
-  .scr-page.rdl-universe .hub-flow-zoom button { min-width: 36px; min-height: 36px; height: 36px; }
+  .scr-page.rdl-universe .hub-flow-zoom button { min-width: 44px; min-height: 44px; height: 44px; }
 }
