@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { RdLabHead } from "../components/RdLabHead";
-import { useReview, type Decision } from "../components/ThemeGraphReview";
+import { useReview } from "../components/ThemeGraphReview";
 import { ThemeGraphSchema } from "../components/ThemeGraphSchema";
 import { ThemeGraphPanel } from "../components/ThemeGraphPanel";
 import { ThemeGraphQueue } from "../components/ThemeGraphQueue";
@@ -11,7 +11,7 @@ import { TraceColumns, TraceList } from "../components/ThemeGraphCanvas";
 import { useNarrow } from "../lib/useNarrow";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
-import { columnsOf, countsLine, graphUrl, type Direction, type GraphEdge, type GraphEntry, type GraphNode } from "../lib/themeGraphView";
+import { columnsOf, countsLine, queueItems, graphUrl, type Direction, type GraphEdge, type GraphEntry, type GraphNode } from "../lib/themeGraphView";
 
 const DIRECTIONS: { id: Direction; label: string }[] = [
   { id: "up", label: "Upstream" },
@@ -73,10 +73,8 @@ export function GraphTabs({ graph, taxonomyId, version, nodeId, onPick, readOnly
 }
 
 /** Proposed nodes, edges and entries of the whole graph: what waits for a review. */
-type GraphData = { nodes: GraphNode[]; edges: GraphEdge[]; entries?: GraphEntry[] };
-export function queueSize(g: GraphData): number {
-  return [...g.nodes, ...g.edges, ...(g.entries ?? [])].filter((x) => x.status === "proposed").length;
-}
+export type GraphData = { nodes: GraphNode[]; edges: GraphEdge[]; entries?: GraphEntry[] };
+export const queueSize = (g: GraphData): number => queueItems(g).length;
 
 type Tab = "graph" | "schema" | "queue";
 
@@ -121,7 +119,8 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
   const decide = useReview(taxonomyId, version);
   const live = nodes.filter((n) => n.status !== "rejected" && (showProposed || n.status === "approved"));
   const themeId = nodes.find((n) => n.kind === "Theme" && n.status !== "rejected")?.node_id;
-  const focusId = nodeId ?? themeId ?? live[0]?.node_id;
+  const asked = nodes.find((n) => n.node_id === nodeId);
+  const focusId = asked && asked.status !== "rejected" ? nodeId : themeId ?? live[0]?.node_id; // a rejected node cannot be traced
   const trace = useQuery({
     queryKey: ["theme-graph-trace", taxonomyId, version, focusId, direction, depth, showProposed],
     queryFn: async () =>
@@ -131,10 +130,6 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
     enabled: !!focusId,
     retry: false,
   });
-  const review = async (itemId: string, decision: Decision, reason: string) => {
-    await decide(itemId, decision, reason);
-    if (decision === "reject" && itemId === focusId) pick(themeId ?? "");
-  };
   const pick = onPick ?? ((id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); });
   const names = new Map(nodes.map((n) => [n.node_id, n.name]));
   const focus = nodes.find((n) => n.node_id === focusId);
@@ -165,7 +160,7 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
               ? <TraceList columns={columns} focusId={focus.node_id} onPick={pick} />
               : <TraceColumns columns={columns} edges={trace.data.edges} focusId={focus.node_id} onPick={pick} />}
           </section>
-          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" && !readOnly ? review : undefined} />
+          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" && !readOnly ? decide : undefined} />
         </div>
       )}
     </>

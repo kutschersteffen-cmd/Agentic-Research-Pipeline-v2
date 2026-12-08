@@ -46,7 +46,7 @@
 .tg-link-status { flex: none; font-size: var(--text-xs); color: var(--high); }
 .tg-link-status[data-status="proposed"] { color: var(--hi-ink); }
 .tg-tabs { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s-4); border-bottom: 1px solid var(--panel-border); margin-bottom: var(--s-3); }
-.tg-tabs button { white-space: nowrap; display: flex; align-items: center; margin: 0; border: 0; border-radius: 0; background: transparent; padding: var(--s-2) 0; color: var(--muted); }
+.tg-tabs button { display: flex; align-items: center; margin: 0; border: 0; border-radius: 0; background: transparent; padding: var(--s-2) 0; color: var(--muted); }
 .tg-tabs button:hover:not(:disabled) { background: transparent; color: var(--text); }
 .tg-tabs button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .tg-schema { flex: 1 1 520px; min-width: 0; max-width: 860px; }
@@ -89,3 +89,5 @@
 .tg-queue-row .tg-review { margin: 0; }
 .tg-queue-empty { padding: var(--s-4) 0; }
 @media (max-width: 760px) { .tg-queue-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } }
+.scr-page .tg-tabs [role="tab"], .scr-page .tg-tabs [role="tab"]:hover:not(:disabled) { height: auto; min-height: 0; padding: var(--s-2) 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-weight: inherit; }
+.scr-page .tg-tabs [role="tab"][aria-selected="true"] { background: transparent; color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }

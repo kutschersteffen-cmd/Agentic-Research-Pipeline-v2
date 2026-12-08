@@ -1,9 +1,10 @@
 import { useMe } from "../lib/reviewer";
-import { queueItems, type GraphEdge, type GraphEntry, type GraphNode } from "../lib/themeGraphView";
+import { queueItems } from "../lib/themeGraphView";
+import type { GraphData } from "../pages/ThemeGraph";
 import { ReviewBox, useReview } from "./ThemeGraphReview";
 
 interface Props {
-  graph: { nodes: GraphNode[]; edges: GraphEdge[]; entries?: GraphEntry[] };
+  graph: GraphData;
   taxonomyId: string;
   version: number;
   /** A ratified version: the rows stay readable but nothing can be decided. */

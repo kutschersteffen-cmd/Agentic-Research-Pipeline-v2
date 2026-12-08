@@ -294,4 +294,10 @@ describe("review queue tab", () => {
     await openQueue();
     expect(await screen.findByText("Nothing waits for a review.")).toBeTruthy();
   });
+
+  it("a rejected node in the URL is not traced: the theme stays the focus", async () => {
+    graphResponse = () => json({ ...GRAPH, nodes: NODES.map((n) => (n.node_id === "grid" ? { ...n, status: "rejected" } : n)) });
+    renderPage("grid");
+    expect(await screen.findByRole("region", { name: "Trace of Electrolysers" })).toBeTruthy();
+  });
 });
