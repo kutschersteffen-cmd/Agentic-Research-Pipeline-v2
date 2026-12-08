@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import re
 
+from arp.checks.numeric import NUMERIC_TYPES, parse_number
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import item_states
 from arp.schemas.review import results_field_key
 from arp.storage.run_store import RunStore
@@ -32,6 +34,13 @@ def _case_value(effective: dict, field: dict):
     return field.get("value")
 
 
+def _typed(value, data_type):
+    """A number the review screen sent as text, in a numeric field, is the number; anything else stays as sent."""
+    if isinstance(value, str) and data_type in NUMERIC_TYPES and (number := parse_number(value)) is not None:
+        return number
+    return value
+
+
 def _run_cases(run_store: RunStore, manifest) -> list[dict]:
     """The cases of one run's items both reviewers agreed on (not a rejection), by item key."""
     states = {k: s for k, s in item_states(run_store, manifest.run_id).items() if s.state == "second_done"}
@@ -39,13 +48,15 @@ def _run_cases(run_store: RunStore, manifest) -> list[dict]:
         return []
     registry_ids = {c.company_id: str(c.entity_id) for c in run_store.load_companies(manifest.run_id) or [] if c.entity_id}
     version = int(str(manifest.params["schema_version"]).rsplit(":v", 1)[1])
+    schema = load_run_schema(run_store, manifest.run_id)
+    types = {f.field_id: f.data_type for f in schema.fields} if schema else {}
     cases = {}
     for record in run_store.read_results(manifest.run_id):
         for f in record.get("fields", []):
             key = results_field_key(record, f)
             if key in states and states[key].effective["decision"] != "reject":
                 cases[key] = {"company_id": registry_ids.get(record["company_id"], record["company_id"]), "field_id": f["field_id"],
-                              "period_end": f.get("period_end"), "value": _case_value(states[key].effective, f),
+                              "period_end": f.get("period_end"), "value": _typed(_case_value(states[key].effective, f), types.get(f["field_id"])),
                               "source": "second_review", "run_id": manifest.run_id, "schema_version": version, "note": None}
     return [cases[k] for k in sorted(cases)]
 
