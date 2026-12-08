@@ -82,7 +82,7 @@ function TrackedThemes({ themes }: { themes: S["TrackedThemeLine"][] }) {
 function Activities({ c }: { c: S["ActivitiesContent"] }) {
   return (
     <>
-      {!c.classifications.length && !c.themes.length && <p className="muted">{NONE}</p>}
+      {!c.classifications.length && !c.themes.length && !c.tracked_themes.length && <p className="muted">{NONE}</p>}
       {c.classifications.length > 0 && (
         <Section title="Classifications">
           <Table caption="Classifications" head={["Scheme", "Code", "Share", "Basis", "Source"]}>

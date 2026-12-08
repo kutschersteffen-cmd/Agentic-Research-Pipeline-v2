@@ -41,6 +41,7 @@ export function ThemeCatalogView() {
         </label>
         {candidates.isError && <p className="error-text" role="alert">The catalog could not be loaded: {errorDetail(candidates.error)}</p>}
         {candidates.isPending && <p className="muted" role="status">Loading the catalog…</p>}
+        {tracking.isPending && <p className="muted" role="status">Loading the theme tracking…</p>}
         {tracking.isError && <p className="error-text" role="alert">The theme tracking could not be loaded: {errorDetail(tracking.error)}</p>}
         {candidates.data?.length === 0 && <p className="help-text">No candidates yet. Import some with <code>arp theme-catalog import --seed</code>.</p>}
         {candidates.data && candidates.data.length > 0 && (
@@ -66,7 +67,7 @@ export function ThemeCatalogView() {
                           {c.status === "drafted" && c.taxonomy_id && (
                             <a href={`#/taxonomy/open/${encodeURIComponent(c.taxonomy_id)}`} aria-label={`Open taxonomy ${c.name}`}>Open taxonomy</a>
                           )}
-                          {c.tracked && (
+                          {(t?.mention_count ?? 0) > 0 && ( // the details endpoint answers 404 for a theme without matched texts
                             <button type="button" className="link-button tracked-toggle" aria-expanded={open === c.candidate_id} aria-label={`Details for ${c.name}`}
                               onClick={() => setOpen(open === c.candidate_id ? null : c.candidate_id)}>Details</button>
                           )}

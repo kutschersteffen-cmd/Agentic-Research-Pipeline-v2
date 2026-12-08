@@ -1,19 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
-import { ledgerHref } from "../features/data_hub/companies/ledgerFormat";
 import { errorDetail } from "../lib/themeLayers";
+import { webSourceUrl } from "../lib/themeBuilder";
 import { roleText, sharePercent } from "../lib/themeTracking";
 import type { S } from "../types";
 
-/** The matched texts: title linked to its url, the keyword that matched, and the snippet. */
+/** The matched texts: title linked to its url (only an http(s) one; crawled), the keyword that matched, and the snippet. */
 export function ThemeEvidenceList({ evidence }: { evidence: S["ThemeEvidence"][] }) {
   return (
     <ul className="plain-list">
-      {evidence.map((e) => (
-        <li key={e.content_hash}>
-          <a href={e.url} target="_blank" rel="noreferrer">{e.title}</a> <span className="muted">{e.keyword} · {e.snippet}</span>
-        </li>
-      ))}
+      {evidence.map((e) => {
+        const href = webSourceUrl({ source_url: e.url });
+        return (
+          <li key={e.content_hash}>
+            {href ? <a href={href} target="_blank" rel="noreferrer">{e.title}</a> : e.title} <span className="muted">{e.keyword} · {e.snippet}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -21,7 +24,7 @@ export function ThemeEvidenceList({ evidence }: { evidence: S["ThemeEvidence"][]
 function CompanyLine({ c }: { c: S["TrackedCompany"] }) {
   return (
     <li>
-      {c.company_uuid ? <a href={ledgerHref(c.company_uuid)}>{c.name}</a> : c.name}{" "}
+      {c.company_uuid ? <a href={`#/companies/${encodeURIComponent(c.company_uuid)}`}>{c.name}</a> : c.name}{" "}
       <span className="muted">{roleText(c.role, c.in_company_search)}</span>
     </li>
   );

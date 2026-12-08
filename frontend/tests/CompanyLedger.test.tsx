@@ -294,6 +294,13 @@ describe("company ledger", () => {
     expect(solar.textContent).not.toContain("also in company search");
   });
 
+  it("the activities tab does not say No data yet. when only tracked themes exist", async () => {
+    content = { ...CONTENT, activities: { ...(CONTENT.activities as object), classifications: [], themes: [] } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByText("Electrolysers");
+    expect(screen.queryByText("No data yet.")).toBeNull();
+  });
+
   it("the activities tab says so when no theme is tracked for the company", async () => {
     content = EMPTY;
     renderAt("/companies/c-lin?tab=activities");

@@ -120,12 +120,34 @@ describe("theme tracking columns (spec theme-tracking, slice 4)", () => {
     renderCatalog();
     expect(cellsOf((await screen.findByText("Hydrogen")).closest("tr")!)).toEqual(["yes", "—", "—", "—"]);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Details for/ })).toBeNull(); // the details endpoint answers 404 without matched texts
   });
 
-  it("only tracked rows have a Details button", async () => {
+  it("only a tracked row with matched texts has a Details button", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const path = new URL(urlOf(input), "http://localhost").pathname;
+      if (path === "/api/theme-tracking") return json({ periods: ["2026-W49"], themes: [TRACKING.themes[0], { ...TRACKING.themes[0], candidate_id: "tc_2", mention_count: 0 }] });
+      return json(path.endsWith("/gaps") ? GAPS : { candidates: CANDIDATES });
+    }));
     renderCatalog();
     await screen.findByText("Hydrogen");
     expect(screen.getAllByRole("button", { name: /^Details for/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["Details for Hydrogen"]);
+  });
+
+  it("an evidence title is only a link when its url is http(s)", async () => {
+    const evidence = [{ ...DETAIL.evidence[0], url: "javascript:alert(1)" }, DETAIL.evidence[1]]; // eslint-disable-line no-script-url
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const path = new URL(urlOf(input), "http://localhost").pathname;
+      if (path === "/api/theme-tracking") return json(TRACKING);
+      if (path.startsWith("/api/theme-tracking/themes/")) return json({ ...DETAIL, evidence });
+      return json(path.endsWith("/gaps") ? GAPS : { candidates: CANDIDATES });
+    }));
+    renderCatalog();
+    fireEvent.click(await screen.findByRole("button", { name: "Details for Hydrogen" }));
+    await screen.findByText("Beta plans");
+    expect(screen.queryByRole("link", { name: "Acme news" })).toBeNull();
+    expect(screen.getByText(/Acme news/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Beta plans" })).toBeTruthy();
   });
 
   it("AC-44: Details expands activities, linked companies with roles, and linked evidence; a second click collapses", async () => {
@@ -163,17 +185,30 @@ describe("theme tracking columns (spec theme-tracking, slice 4)", () => {
     expect(await screen.findByText("No companies named yet.")).toBeTruthy();
   });
 
-  it("shows an error when the details cannot be loaded, and when the tracking list fails the table still renders", async () => {
+  it("shows an error when the details cannot be loaded", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
       const path = new URL(urlOf(input), "http://localhost").pathname;
-      if (path.startsWith("/api/theme-tracking")) return json({ detail: "Theme not tracked" }, path.endsWith("tc_1") ? 404 : 500);
+      if (path === "/api/theme-tracking") return json(TRACKING);
+      if (path.startsWith("/api/theme-tracking/themes/")) return json({ detail: "boom" }, 500);
       return json(path.endsWith("/gaps") ? GAPS : { candidates: CANDIDATES });
     }));
     renderCatalog();
-    expect((await screen.findByText(/The theme tracking could not be loaded/)).textContent).toContain("Theme not tracked");
+    fireEvent.click(await screen.findByRole("button", { name: "Details for Hydrogen" }));
+    expect((await screen.findByText(/The details could not be loaded/)).textContent).toContain("boom");
+  });
+
+  it("says so while the tracking list loads, and when it fails the table still renders", async () => {
+    renderCatalog();
+    expect(screen.getByText("Loading the theme tracking…")).toBeTruthy();
+    cleanup();
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const path = new URL(urlOf(input), "http://localhost").pathname;
+      if (path === "/api/theme-tracking") return json({ detail: "boom" }, 500);
+      return json(path.endsWith("/gaps") ? GAPS : { candidates: CANDIDATES });
+    }));
+    renderCatalog();
+    expect((await screen.findByText(/The theme tracking could not be loaded/)).textContent).toContain("boom");
     expect(cellsOf(screen.getByText("Hydrogen").closest("tr")!)).toEqual(["yes", "—", "—", "—"]);
-    fireEvent.click(screen.getByRole("button", { name: "Details for Hydrogen" }));
-    expect((await screen.findByText(/The details could not be loaded/)).textContent).toContain("Theme not tracked");
   });
 });
 
