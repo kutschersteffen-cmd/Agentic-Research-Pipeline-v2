@@ -3,14 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { RdLabHead } from "../components/RdLabHead";
-import type { Decision } from "../components/ThemeGraphReview";
+import { useReview } from "../components/ThemeGraphReview";
 import { ThemeGraphSchema } from "../components/ThemeGraphSchema";
 import { ThemeGraphPanel } from "../components/ThemeGraphPanel";
+import { ThemeGraphQueue } from "../components/ThemeGraphQueue";
 import { TraceColumns, TraceList } from "../components/ThemeGraphCanvas";
 import { useNarrow } from "../lib/useNarrow";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
-import { columnsOf, countsLine, graphUrl, type Direction, type GraphEdge, type GraphNode } from "../lib/themeGraphView";
+import { columnsOf, countsLine, queueItems, graphUrl, type Direction, type GraphEdge, type GraphEntry, type GraphNode } from "../lib/themeGraphView";
 
 const DIRECTIONS: { id: Direction; label: string }[] = [
   { id: "up", label: "Upstream" },
@@ -60,28 +61,29 @@ export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
 /** The tab row with the graph body or the schema preview under it; the page and the theme stepper both show it.
  * `onPick` replaces the jump to the full graph page when a node is chosen, `readOnly` hides the review box (a ratified version). */
 export function GraphTabs({ graph, taxonomyId, version, nodeId, onPick, readOnly }: { graph: GraphData } & BodyProps & { onPick?: (id: string) => void; readOnly?: boolean }) {
-  const [tab, setTab] = useState<"graph" | "schema">("graph");
+  const [tab, setTab] = useState<Tab>("graph");
   return (
     <>
       <TabRow tab={tab} onTab={setTab} queue={queueSize(graph)} />
       {tab === "graph" && <GraphBody nodes={graph.nodes} edges={graph.edges} taxonomyId={taxonomyId} version={version} nodeId={nodeId} onPick={onPick} readOnly={readOnly} />}
       {tab === "schema" && <ThemeGraphSchema taxonomyId={taxonomyId} version={version} />}
+      {tab === "queue" && <ThemeGraphQueue graph={graph} taxonomyId={taxonomyId} version={version} readOnly={readOnly} />}
     </>
   );
 }
 
 /** Proposed nodes, edges and entries of the whole graph: what waits for a review. */
-type GraphData = { nodes: GraphNode[]; edges: GraphEdge[]; entries?: { status: string }[] };
-export function queueSize(g: GraphData): number {
-  return [...g.nodes, ...g.edges, ...(g.entries ?? [])].filter((x) => x.status === "proposed").length;
-}
+export type GraphData = { nodes: GraphNode[]; edges: GraphEdge[]; entries?: GraphEntry[] };
+export const queueSize = (g: GraphData): number => queueItems(g).length;
 
-function TabRow({ tab, onTab, queue }: { tab: "graph" | "schema"; onTab: (t: "graph" | "schema") => void; queue: number }) {
+type Tab = "graph" | "schema" | "queue";
+
+function TabRow({ tab, onTab, queue }: { tab: Tab; onTab: (t: Tab) => void; queue: number }) {
   return (
     <div role="tablist" className="tg-tabs">
       <button type="button" role="tab" aria-selected={tab === "graph"} onClick={() => onTab("graph")}>Graph</button>
       <button type="button" role="tab" aria-selected={tab === "schema"} onClick={() => onTab("schema")}>Schema preview</button>
-      <span>Review queue · {queue}</span>
+      <button type="button" role="tab" aria-selected={tab === "queue"} onClick={() => onTab("queue")}>Review queue · {queue}</button>
     </div>
   );
 }
@@ -114,10 +116,11 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
   const [showProposed, setShowProposed] = useState(true);
   const narrow = useNarrow();
   const me = useMe();
-  const client = useQueryClient();
+  const decide = useReview(taxonomyId, version);
   const live = nodes.filter((n) => n.status !== "rejected" && (showProposed || n.status === "approved"));
   const themeId = nodes.find((n) => n.kind === "Theme" && n.status !== "rejected")?.node_id;
-  const focusId = nodeId ?? themeId ?? live[0]?.node_id;
+  const asked = nodes.find((n) => n.node_id === nodeId);
+  const focusId = asked && asked.status !== "rejected" ? nodeId : themeId ?? live[0]?.node_id; // a rejected node cannot be traced
   const trace = useQuery({
     queryKey: ["theme-graph-trace", taxonomyId, version, focusId, direction, depth, showProposed],
     queryFn: async () =>
@@ -127,14 +130,6 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
     enabled: !!focusId,
     retry: false,
   });
-  const review = async (itemId: string, decision: Decision, reason: string) => {
-    await unwrap(await typedApi.POST("/api/theme-graph/{taxonomy_id}/{version}/review", {
-      params: { path: { taxonomy_id: taxonomyId, version } }, body: { item_id: itemId, decision, reason },
-    }));
-    await client.invalidateQueries({ queryKey: ["theme-graph", taxonomyId, version] }); // the graph and its schema preview
-    await client.invalidateQueries({ queryKey: ["theme-graph-trace", taxonomyId, version] });
-    if (decision === "reject" && itemId === focusId) pick(themeId ?? "");
-  };
   const pick = onPick ?? ((id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); });
   const names = new Map(nodes.map((n) => [n.node_id, n.name]));
   const focus = nodes.find((n) => n.node_id === focusId);
@@ -165,7 +160,7 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
               ? <TraceList columns={columns} focusId={focus.node_id} onPick={pick} />
               : <TraceColumns columns={columns} edges={trace.data.edges} focusId={focus.node_id} onPick={pick} />}
           </section>
-          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" && !readOnly ? review : undefined} />
+          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" && !readOnly ? decide : undefined} />
         </div>
       )}
     </>

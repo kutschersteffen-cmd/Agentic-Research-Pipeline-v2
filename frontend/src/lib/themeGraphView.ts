@@ -2,6 +2,7 @@ import type { S } from "../types";
 
 export type GraphNode = S["GraphNode"];
 export type GraphEdge = S["GraphEdge"];
+export type GraphEntry = S["GraphEntry"];
 export type TraceNode = S["TraceNode"];
 export type TraceResponse = S["TraceResponse"];
 export type Direction = "up" | "down" | "both";
@@ -93,3 +94,22 @@ export function countsLine(nodes: GraphNode[], edges: GraphEdge[], showProposed:
 /** `#/taxonomy/graph/<taxonomy id>/<version>[/<node id>]`; no node means the theme node. */
 export const graphUrl = (taxonomyId: string, version: number, nodeId?: string) =>
   `#/taxonomy/graph/${encodeURIComponent(taxonomyId)}/${version}${nodeId ? `/${encodeURIComponent(nodeId)}` : ""}`;
+
+export interface QueueItem {
+  id: string;
+  kind: "Node" | "Link" | "Entry";
+  label: string;
+  source?: { title: string; quote: string };
+}
+
+/** Every proposed item of a graph for the review queue: nodes, then links, then entries, the oldest proposal first in each group. */
+export function queueItems(g: { nodes: GraphNode[]; edges: GraphEdge[]; entries?: GraphEntry[] }): QueueItem[] {
+  const names = new Map(g.nodes.map((n) => [n.node_id, n.name]));
+  const open = <T extends { status: string; proposed_at: string }>(xs: T[]) =>
+    xs.filter((x) => x.status === "proposed").sort((a, b) => a.proposed_at.localeCompare(b.proposed_at));
+  return [
+    ...open(g.nodes).map((n): QueueItem => ({ id: n.node_id, kind: "Node", label: `${n.name} · ${KIND_LABEL[n.kind]}`, source: n.sources[0] })),
+    ...open(g.edges).map((e): QueueItem => ({ id: e.edge_id, kind: "Link", label: `${names.get(e.from_node_id)} ${e.relation} ${names.get(e.to_node_id)}`, source: e.sources[0] })),
+    ...open(g.entries ?? []).map((e): QueueItem => ({ id: e.entry_id, kind: "Entry", label: `${e.kind} on ${e.node_id ? names.get(e.node_id) : "the theme"}`, source: e.sources[0] })),
+  ];
+}

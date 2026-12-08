@@ -248,3 +248,56 @@ describe("review in the side panel", () => {
     expect(reviewed[0].item_id).toBe("grid-th");
   });
 });
+
+describe("review queue tab", () => {
+  const signIn = (role: "viewer" | "analyst" | "approver") => setMe({ user_id: "u", name: "U", role });
+  const entry = { entry_id: "e1", kind: "boundary_case", node_id: "stack", body: {}, ...provenance, sources: [{ title: "T5", quote: "q5" }] };
+  const openQueue = async () => fireEvent.click(await screen.findByRole("tab", { name: /Review queue/ }));
+
+  it("lists nodes, then links, then entries, each with kind, label and source", async () => {
+    signIn("approver");
+    graphResponse = () => json({ ...GRAPH, entries: [{ ...entry, status: "proposed" }, { ...entry, entry_id: "e2", status: "approved" }] });
+    renderPage();
+    await openQueue();
+    const rows = screen.getAllByRole("listitem").filter((li) => li.className === "tg-queue-row").map((li) => li.textContent ?? "");
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toContain("Node");
+    expect(rows[0]).toContain("Grid balancing services · Application");
+    expect(rows[0]).toContain("“q”");
+    expect(rows[1]).toContain("Link");
+    expect(rows[1]).toContain("PEM electrolyser stack USED_IN Grid balancing services");
+    expect(rows[3]).toContain("boundary_case on PEM electrolyser stack");
+    expect(rows[3]).toContain("T5");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Graph", "Schema preview", "Review queue · 4"]);
+  });
+
+  it("an approver decides in the row; the box needs a reason", async () => {
+    signIn("approver");
+    renderPage();
+    await openQueue();
+    const approve = screen.getAllByRole("button", { name: "Approve" })[0] as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason for Grid balancing services · Application" }), { target: { value: "ok" } });
+    fireEvent.click(approve);
+    await waitFor(() => expect(reviewed).toEqual([{ item_id: "grid", decision: "approve", reason: "ok" }]));
+  });
+
+  it("an analyst sees the rows without buttons, and an empty queue says so", async () => {
+    signIn("analyst");
+    renderPage();
+    await openQueue();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.getAllByText(/USED_IN/).length).toBeGreaterThan(0);
+    cleanup();
+    graphResponse = () => json({ ...GRAPH, nodes: NODES.map((n) => ({ ...n, status: "approved" })), edges: EDGES.map((e) => ({ ...e, status: "approved" })) });
+    renderPage();
+    await openQueue();
+    expect(await screen.findByText("Nothing waits for a review.")).toBeTruthy();
+  });
+
+  it("a rejected node in the URL is not traced: the theme stays the focus", async () => {
+    graphResponse = () => json({ ...GRAPH, nodes: NODES.map((n) => (n.node_id === "grid" ? { ...n, status: "rejected" } : n)) });
+    renderPage("grid");
+    expect(await screen.findByRole("region", { name: "Trace of Electrolysers" })).toBeTruthy();
+  });
+});
