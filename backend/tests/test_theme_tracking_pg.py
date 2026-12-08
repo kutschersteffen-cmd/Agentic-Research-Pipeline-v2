@@ -287,7 +287,7 @@ def test_wire_registers_the_live_tracker():
     assert get_theme_tracker() is rd_lab.track_after_scan
 
 
-def _terms(monkeypatch, per_activity: int | None = None) -> list[str]:
+def _cli_settings(monkeypatch, per_activity: int | None = None) -> Settings:
     from arp.cli import theme_tracking as cli_module
 
     settings = Settings(**({} if per_activity is None else {"theme_tracking_query_terms_per_activity": per_activity}))
@@ -297,11 +297,11 @@ def _terms(monkeypatch, per_activity: int | None = None) -> list[str]:
 
 def test_terms_are_the_first_seed_keywords_per_activity_ac23_ac24(world, monkeypatch):
     call, *_ = world
-    _terms(monkeypatch, 2)
+    _cli_settings(monkeypatch, 2)
     assert call(theme_tracking_app, "terms") == (0, ["electrolyser", "electrolyzer", "green hydrogen", "solar module", "4 terms"])
-    _terms(monkeypatch, 1)
+    _cli_settings(monkeypatch, 1)
     assert call(theme_tracking_app, "terms") == (0, ["electrolyser", "green hydrogen", "solar module", "3 terms"])
-    _terms(monkeypatch, 0)
+    _cli_settings(monkeypatch, 0)
     assert call(theme_tracking_app, "terms") == (0, ["0 terms"])
 
 
@@ -321,7 +321,7 @@ def test_the_terms_are_capped_ac50(pg, taxonomies, monkeypatch):
         )
         cid = add_candidate(pg, Row(f"Theme {n:02d}", "arp-taxonomy", taxonomy_id=taxonomy))
         assert call.invoke(theme_catalog_app, ["track", cid]).exit_code == 0
-    _terms(monkeypatch)
+    _cli_settings(monkeypatch)
     result = call.invoke(theme_tracking_app, ["terms"])
     lines = result.output.splitlines()
     assert lines[:3] == ["term 0 one", "term 0 two", "term 1 one"]
@@ -333,7 +333,7 @@ def test_a_term_repeated_in_another_spelling_is_listed_once(world, taxonomies, m
     taxonomy = ratified_taxonomy(taxonomies, "Zeta", activity("z1", "Z", ["Electrolyser", "Zeta unit"]))
     cid = add_candidate(pg, Row("Zeta", "arp-taxonomy", taxonomy_id=taxonomy))
     assert call(theme_catalog_app, "track", cid)[0] == 0
-    _terms(monkeypatch)
+    _cli_settings(monkeypatch)
     assert call(theme_tracking_app, "terms") == (
         0, ["electrolyser", "electrolyzer", "green hydrogen", "solar module", "Zeta unit", "5 terms"]
     )
@@ -350,7 +350,8 @@ def test_a_failing_provider_leaves_the_defaults_ac27(monkeypatch):
         raise RuntimeError("boom")
 
     monkeypatch.setattr("arp.platform.hooks._query_terms_provider", broken)
-    assert default_sources(Settings())[0]._query_terms == EDGAR_DEFAULTS
+    edgar, gdelt, _rss = default_sources(Settings())
+    assert edgar._query_terms == EDGAR_DEFAULTS and gdelt._query_terms == GDELT_DEFAULTS
 
 
 def test_wire_registers_the_query_terms_provider():

@@ -4,12 +4,14 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from arp.api.deps import get_portfolio_store
+from arp.api.deps import get_portfolio_store, settings_dep
+from arp.config import Settings
 from arp.db import company_view as view
 from arp.db.company_ledger import ledger
-from arp.db.company_ledger_models import CompanyList, LedgerOut, Tab
+from arp.db.company_ledger_models import CompanyList, LedgerOut, Tab, TrackedThemeLine
 from arp.db.company_list import list_companies
-from arp.db.session import transaction
+from arp.db.session import require_dsn, transaction
+from arp.domains.rd_lab import public as rd_lab
 from arp.transition_plan.indicators import load_indicators
 
 router = APIRouter(prefix="/api", tags=["companies"])
@@ -26,11 +28,18 @@ def get_company_list(
 
 
 @router.get("/companies/{ref}/ledger", response_model_by_alias=True)
-def get_company_ledger(ref: str, tab: Tab = "profile", store=Depends(get_portfolio_store)) -> LedgerOut:
+def get_company_ledger(
+    ref: str, tab: Tab = "profile", store=Depends(get_portfolio_store), settings: Settings = Depends(settings_dep),
+) -> LedgerOut:
     """The Company Ledger head and one tab of it."""
     with transaction() as s:
         company_id = view.resolve_ref(s, ref)
         if company_id is None:
             raise HTTPException(404, "Company not found")
         questions = {f"tp_{i.identifier.lower()}": i.question for i in load_indicators()}
-        return ledger(s, company_id, tab, today=date.today(), store=store, questions=questions)
+        out = ledger(s, company_id, tab, today=date.today(), store=store, questions=questions)
+    if tab == "activities":  # the ledger module may not import a domain, so the router adds the tracked themes
+        dsn = require_dsn(settings)
+        lines = rd_lab.ledger_themes(rd_lab.load_records(dsn), rd_lab.load_documents(dsn), str(company_id))
+        out.content.tracked_themes = [TrackedThemeLine(**line) for line in lines]
+    return out

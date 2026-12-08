@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
@@ -8,6 +10,8 @@ from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, get_
 from arp.api.dossier_deps import get_dossier_store
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
+from arp.db.session import require_dsn
+from arp.domains.rd_lab import public as rd_lab
 from arp.emerging_themes.pipeline import (
     create_emerging_themes_run,
     disconfirm_candidate,
@@ -35,6 +39,8 @@ from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 from arp.themes.dossiers import DossierStore, TaxonomyTaken
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/emerging-themes", tags=["emerging-themes"])
 
@@ -109,10 +115,12 @@ async def promote(
     llm: LLMClient = Depends(get_llm_client),
     dossier_store: DossierStore = Depends(get_dossier_store),
     principal: Principal = Depends(current_user),
+    settings: Settings = Depends(settings_dep),
 ) -> dict:
     """The human review gate's action -- no candidate reaches the taxonomy
     library without this explicit call. `reason` is required (roadmap
-    P0). Opens the theme's dossier, or reuses the one its taxonomy already has."""
+    P0). Opens the theme's dossier, or reuses the one its taxonomy already has,
+    and lists a brand-new taxonomy in the theme catalog as a drafted candidate."""
     try:
         candidate = await promote_candidate(run_store, taxonomy_store, llm, run_id, theme_id, req.reason, taxonomy_id=req.taxonomy_id)
     except ValueError as exc:
@@ -125,6 +133,12 @@ async def promote(
             candidate.theme_name, principal.name, taxonomy_id=tid, run_id=run_id, theme_id=theme_id)
     except TaxonomyTaken:  # a concurrent promote into the same taxonomy got there first
         dossier = dossier_store.owner_of(tid)
+    if not req.taxonomy_id:  # a new version of an existing taxonomy is already in the catalog
+        try:
+            rd_lab.import_rows(require_dsn(settings), [rd_lab.CatalogRow(
+                candidate.theme_name, "arp-radar", description=candidate.description, taxonomy_id=tid)])
+        except Exception:  # noqa: BLE001 - the catalog is a side product of the promotion
+            logger.exception("Catalog entry for promoted theme %s failed", theme_id)
     # The promote body keeps its pre-brief keys (dossier spec AC-15); the brief is read from the candidates list.
     return {**candidate.model_dump(mode="json", exclude={"context_brief"}), "dossier_id": dossier.dossier_id}
 

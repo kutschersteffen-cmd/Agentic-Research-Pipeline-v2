@@ -223,6 +223,14 @@
       },
       "title": "Themes",
       "type": "array"
+     },
+     "tracked_themes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TrackedThemeLine"
+      },
+      "title": "Tracked Themes",
+      "type": "array"
      }
     },
     "required": [
@@ -576,6 +584,39 @@
     ],
     "title": "ActivityTier",
     "type": "string"
+   },
+   "ActivityTrend": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "activity_id",
+     "name",
+     "flag",
+     "share",
+     "mention_count"
+    ],
+    "title": "ActivityTrend",
+    "type": "object"
    },
    "AddCompanies": {
     "properties": {
@@ -14053,6 +14094,29 @@
      "selection_status"
     ],
     "title": "HeldIn",
+    "type": "object"
+   },
+   "HistoryPoint": {
+    "properties": {
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "period": {
+      "title": "Period",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "period",
+     "mention_count",
+     "share"
+    ],
+    "title": "HistoryPoint",
     "type": "object"
    },
    "HistoryTurn": {
@@ -30493,6 +30557,57 @@
     "title": "ThemeDossierSummary",
     "type": "object"
    },
+   "ThemeEvidence": {
+    "description": "A text that matched a tracked theme's activity: the keyword that made it match and the sentence around it.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "content_hash": {
+      "title": "Content Hash",
+      "type": "string"
+     },
+     "keyword": {
+      "title": "Keyword",
+      "type": "string"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "snippet": {
+      "title": "Snippet",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "content_hash",
+     "title",
+     "url",
+     "published_at",
+     "activity_id",
+     "keyword",
+     "snippet"
+    ],
+    "title": "ThemeEvidence",
+    "type": "object"
+   },
    "ThemeExposure": {
     "properties": {
      "company_id": {
@@ -31102,6 +31217,82 @@
     "title": "ThemeRun",
     "type": "object"
    },
+   "ThemeTrendOut": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityTrend"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "baseline_share": {
+      "title": "Baseline Share",
+      "type": "number"
+     },
+     "burst": {
+      "title": "Burst",
+      "type": "number"
+     },
+     "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryPoint"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     }
+    },
+    "required": [
+     "candidate_id",
+     "name",
+     "taxonomy_id",
+     "flag",
+     "share",
+     "baseline_share",
+     "burst",
+     "mention_count",
+     "company_count",
+     "activities",
+     "history"
+    ],
+    "title": "ThemeTrendOut",
+    "type": "object"
+   },
    "Threshold": {
     "properties": {
      "citations": {
@@ -31499,6 +31690,225 @@
      "more"
     ],
     "title": "TraceResponse",
+    "type": "object"
+   },
+   "TrackedCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "in_company_search": {
+      "title": "In Company Search",
+      "type": "boolean"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "role_rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Rationale"
+     }
+    },
+    "required": [
+     "company_id",
+     "company_uuid",
+     "name",
+     "mention_count",
+     "role",
+     "role_rationale",
+     "in_company_search",
+     "evidence"
+    ],
+    "title": "TrackedCompany",
+    "type": "object"
+   },
+   "TrackedThemeDetail": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityTrend"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/TrackedCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "period": {
+      "title": "Period",
+      "type": "string"
+     }
+    },
+    "required": [
+     "candidate_id",
+     "name",
+     "flag",
+     "period",
+     "activities",
+     "companies",
+     "evidence"
+    ],
+    "title": "TrackedThemeDetail",
+    "type": "object"
+   },
+   "TrackedThemeLine": {
+    "description": "A tracked theme (spec theme-tracking) that texts tied to this company; the router fills it, as this module may not\nimport a domain.",
+    "properties": {
+     "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "in_company_search": {
+      "title": "In Company Search",
+      "type": "boolean"
+     },
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "period": {
+      "title": "Period",
+      "type": "string"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "role_rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Rationale"
+     }
+    },
+    "required": [
+     "candidate_id",
+     "name",
+     "flag",
+     "period",
+     "mention_count",
+     "role",
+     "role_rationale",
+     "in_company_search",
+     "evidence"
+    ],
+    "title": "TrackedThemeLine",
+    "type": "object"
+   },
+   "TrackingOverview": {
+    "properties": {
+     "periods": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Periods",
+      "type": "array"
+     },
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeTrendOut"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "periods",
+     "themes"
+    ],
+    "title": "TrackingOverview",
     "type": "object"
    },
    "TransitionContent": {
@@ -41687,7 +42097,7 @@
   },
   "/api/emerging-themes/runs/{run_id}/candidates/{theme_id}/promote": {
    "post": {
-    "description": "The human review gate's action -- no candidate reaches the taxonomy\nlibrary without this explicit call. `reason` is required (roadmap\nP0). Opens the theme's dossier, or reuses the one its taxonomy already has.",
+    "description": "The human review gate's action -- no candidate reaches the taxonomy\nlibrary without this explicit call. `reason` is required (roadmap\nP0). Opens the theme's dossier, or reuses the one its taxonomy already has,\nand lists a brand-new taxonomy in the theme catalog as a drafted candidate.",
     "operationId": "promote_api_emerging_themes_runs__run_id__candidates__theme_id__promote_post",
     "parameters": [
      {
@@ -55714,6 +56124,69 @@
     "summary": "Trace",
     "tags": [
      "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-tracking": {
+   "get": {
+    "operationId": "overview_api_theme_tracking_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackingOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Overview",
+    "tags": [
+     "theme-tracking"
+    ]
+   }
+  },
+  "/api/theme-tracking/themes/{candidate_id}": {
+   "get": {
+    "operationId": "theme_api_theme_tracking_themes__candidate_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "candidate_id",
+      "required": true,
+      "schema": {
+       "title": "Candidate Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackedThemeDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Theme",
+    "tags": [
+     "theme-tracking"
     ]
    }
   },

@@ -8,9 +8,11 @@ Reads and writes sit in `track_week` and `track_after_scan`; everything else tak
 
 from __future__ import annotations
 
+import asyncio
 import math
 import re
 from collections import Counter
+from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -20,10 +22,12 @@ from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.domains.rd_lab.theme_catalog import load_records, sort_key
+from arp.domains.rd_lab.theme_tracking_companies import Hit, Namer, assign_roles, link_companies, name_companies
 from arp.emerging_themes.radar import BASELINE_SCANS, HISTORY_SCANS, SD_FLOOR, flag_for, source_entropy
 from arp.emerging_themes.signal_store import SignalStore
+from arp.platform.llm.base import LLMClient
 from arp.research.keywords import activity_match, kw_match, kw_pattern
-from arp.schemas.common import now_iso
+from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.emerging_themes import SignalItem
 from arp.schemas.taxonomy import Taxonomy
 from arp.schemas.thematic import ActivityDefinition
@@ -60,8 +64,11 @@ class Trend:
 class ThemeTrend:
     candidate_id: str
     name: str
+    taxonomy_id: str | None
     trend: Trend
     company_count: int
+    activities: list[dict]  # activity_id, name, flag, share, mention_count: the latest period's
+    history: list[dict]  # period, mention_count, share: the shown periods
 
 
 def week_bounds(period: str) -> tuple[datetime, datetime]:
@@ -114,17 +121,14 @@ def _evidence(item: SignalItem, text: str, matched: list[ActivityDefinition]) ->
     }
 
 
-Hit = tuple[SignalItem, str, list[ActivityDefinition]]  # item, its text, the activities it matches
-
-
 def _newest_first(hits: list[Hit]) -> list[Hit]:
     """Newest `published_at` first, undated last; ties by content hash (a reverse sort keeps equal items in order)."""
     return sorted(sorted(hits, key=lambda h: h[0].content_hash), key=lambda h: h[0].published_at or "", reverse=True)
 
 
-def _theme_entry(theme: TrackedTheme, texts: list[tuple[SignalItem, str]]) -> dict:
+def _theme_entry(theme: TrackedTheme, texts: list[tuple[SignalItem, str]], namer: Namer) -> dict:
     activities = theme.taxonomy.theme.activities
-    hits = [(item, text, matched) for item, text in texts if (matched := [a for a in activities if activity_match(a, text)])]
+    hits = _newest_first([(item, text, matched) for item, text in texts if (matched := [a for a in activities if activity_match(a, text)])])
     total = len(texts)
     per_activity = Counter(a.activity_id for _, _, matched in hits for a in matched)
     return {
@@ -136,32 +140,49 @@ def _theme_entry(theme: TrackedTheme, texts: list[tuple[SignalItem, str]]) -> di
              "share": per_activity[a.activity_id] / total}
             for a in activities
         ],
-        "evidence": [_evidence(item, text, matched) for item, text, matched in _newest_first(hits)[:THEME_EVIDENCE]],
-        "companies": [],
+        "evidence": [_evidence(*hit) for hit in hits[:THEME_EVIDENCE]],
+        "companies": name_companies(hits, namer, lambda hit: _evidence(*hit)),
     }
 
 
-def build_week(period: str, themes: list[TrackedTheme], items: list[SignalItem]) -> dict:
+def build_week(period: str, themes: list[TrackedTheme], items: list[SignalItem], companies: Sequence[CompanyRef] = ()) -> dict:
+    """The week's document; `companies` is the universe the texts are searched for names of (none: no company entries)."""
     texts = [(item, _item_text(item)) for item in items]
+    namer = Namer(companies)
     return {
         "period": period, "tracked_at": now_iso(), "total_mentions": len(items),
-        "themes": [_theme_entry(theme, texts) for theme in themes],
+        "themes": [_theme_entry(theme, texts, namer) for theme in themes],
     }
 
 
-def track_week(dsn: str, taxonomies: TaxonomyStore, signals: SignalStore, period: str) -> dict:
+async def track_week(
+    dsn: str, taxonomies: TaxonomyStore, signals: SignalStore, period: str,
+    companies: Sequence[CompanyRef] = (), llm: LLMClient | None = None, max_role_calls: int = 0,
+) -> dict:
     """Measures the tracked themes on the week's texts and stores the document, replacing an earlier one."""
-    return store_week(dsn, tracked_themes(load_records(dsn), taxonomies), signals, period)
+    return await store_week(dsn, tracked_themes(load_records(dsn), taxonomies), signals, period, companies, llm, max_role_calls)
 
 
-def store_week(dsn: str, themes: list[TrackedTheme], signals: SignalStore, period: str) -> dict:
+def _measure(dsn: str, themes: list[TrackedTheme], signals: SignalStore, period: str, companies: Sequence[CompanyRef]) -> dict:
+    """The blocking part of tracking a week (reads, matching, database links); callers run it off the event loop."""
     start, end = week_bounds(period)
     if not themes:
         raise TrackingError("no tracked themes")
     items = signals.read_items(since=start, until=end)
     if not items:
         raise TrackingError(f"no texts in {period}")
-    document = build_week(period, themes, items)
+    document = build_week(period, themes, items, companies)
+    link_companies(dsn, document, companies)
+    return document
+
+
+async def store_week(
+    dsn: str, themes: list[TrackedTheme], signals: SignalStore, period: str,
+    companies: Sequence[CompanyRef] = (), llm: LLMClient | None = None, max_role_calls: int = 0,
+) -> dict:
+    document = await asyncio.to_thread(_measure, dsn, themes, signals, period, companies)
+    definitions = {t.candidate_id: t.taxonomy.theme for t in themes}
+    await assign_roles(document, definitions, companies, llm, max_role_calls)
     JsonDocumentRepo(dsn, NAMESPACE).put(period, document)
     return document
 
@@ -189,8 +210,11 @@ def query_terms(settings: Settings) -> list[str]:
     return list(terms.values())[: settings.theme_tracking_max_query_terms]
 
 
-def track_after_scan(settings: Settings, signal_store: SignalStore, period: str) -> None:
-    """The live step after a full radar run: tracks the run's week and the one before; a week without texts is skipped."""
+async def track_after_scan(
+    settings: Settings, signal_store: SignalStore, period: str, companies: Sequence[CompanyRef] = (), llm: LLMClient | None = None,
+) -> None:
+    """The live step after a full radar run: tracks the run's week and the one before, with the run's companies; a week
+    without texts is skipped."""
     if not settings.theme_tracking_enabled:
         return
     dsn = require_dsn(settings)
@@ -198,7 +222,7 @@ def track_after_scan(settings: Settings, signal_store: SignalStore, period: str)
     themes = tracked_themes(load_records(dsn), taxonomies)
     for week in (period, period_before(period)):
         with suppress(TrackingError):
-            store_week(dsn, themes, signal_store, week)
+            await store_week(dsn, themes, signal_store, week, companies, llm, settings.theme_tracking_max_role_calls)
 
 
 def load_documents(dsn: str) -> dict[str, dict]:
@@ -222,19 +246,75 @@ def trend_of(series: list[tuple[int, float]], entropy: float) -> Trend:
     return Trend(flag, round(share, 4), round(mu, 4), round(burst, 4), count)
 
 
+def _series(entries: list[dict | None]) -> list[tuple[int, float]]:
+    """(mention_count, share) per period; a period whose document lacks the theme or activity counts as (0, 0.0)."""
+    return [(e["mention_count"], e["share"]) if e else (0, 0.0) for e in entries]
+
+
+def _entry(document: dict | None, candidate_id: str) -> dict | None:
+    """The theme's entry in a week's document."""
+    return next((t for t in document["themes"] if t["candidate_id"] == candidate_id), None) if document else None
+
+
+def _activity_views(by_week: list[dict | None]) -> list[dict]:
+    """The latest period's activities with the trend flag each has over all stored periods."""
+    latest = by_week[-1]
+    views = []
+    for activity in latest["activities"] if latest else []:
+        weekly = [next((a for a in e["activities"] if a["activity_id"] == activity["activity_id"]), None) if e else None for e in by_week]
+        trend = trend_of(_series(weekly), 0.0)
+        views.append({"activity_id": activity["activity_id"], "name": activity["name"], "flag": trend.flag, "share": trend.share,
+                      "mention_count": trend.mention_count})
+    return views
+
+
 def theme_trends(records: dict[str, dict], documents: dict[str, dict]) -> list[ThemeTrend]:
     """The trend of every candidate tracked now, in API order: flag, then burst (highest first), then candidate id."""
-    by_week = {week: {t["candidate_id"]: t for t in doc["themes"]} for week, doc in documents.items()}
+    weeks = list(documents)
+    if not weeks:
+        return []
     rows = []
     for cid in sorted(records):
         if not records[cid].get("tracked"):
             continue
-        entries = [by_week[week].get(cid) for week in by_week]
-        series = [(e["mention_count"], e["share"]) if e else (0, 0.0) for e in entries]
+        entries = [_entry(documents[week], cid) for week in weeks]
         latest = entries[-1]
-        entropy = source_entropy(latest["source_counts"]) if latest else 0.0
-        rows.append(ThemeTrend(cid, records[cid]["name"], trend_of(series, entropy), len(latest["companies"]) if latest else 0))
+        trend = trend_of(_series(entries), source_entropy(latest["source_counts"]) if latest else 0.0)
+        history = [{"period": w, "mention_count": c, "share": round(sh, 4)} for w, (c, sh) in zip(weeks, _series(entries), strict=True)]
+        rows.append(ThemeTrend(
+            cid, records[cid]["name"], records[cid]["taxonomy_id"], trend, len(latest["companies"]) if latest else 0,
+            _activity_views(entries), history[-HISTORY_SCANS:],
+        ))
     return sorted(rows, key=lambda r: (FLAG_ORDER.index(r.trend.flag), -r.trend.burst, r.candidate_id))
+
+
+def theme_detail(records: dict[str, dict], documents: dict[str, dict], candidate_id: str) -> dict:
+    """One tracked theme with the companies and evidence of the latest week it matched in; `TrackingError` when it is
+    not tracked or has matched in no stored week."""
+    row = next((r for r in theme_trends(records, documents) if r.candidate_id == candidate_id), None)
+    matched = ((w, e) for w, d in reversed(documents.items()) if (e := _entry(d, candidate_id)) and e["mention_count"] > 0)
+    period, entry = next(matched, (None, None))
+    if row is None or entry is None:
+        raise TrackingError("Theme not tracked")
+    return {"candidate_id": candidate_id, "name": row.name, "flag": row.trend.flag, "period": period, "activities": row.activities,
+            "companies": entry["companies"], "evidence": entry["evidence"]}
+
+
+def ledger_themes(records: dict[str, dict], documents: dict[str, dict], company_uuid: str) -> list[dict]:
+    """Per tracked theme, the latest week whose document names this company, with the company's entry (flag order, then name)."""
+    lines = []
+    for row in theme_trends(records, documents):
+        for period, document in reversed(documents.items()):
+            entry = _entry(document, row.candidate_id)
+            company = next((c for c in entry["companies"] if c["company_uuid"] == company_uuid), None) if entry else None
+            if company:
+                lines.append({
+                    "candidate_id": row.candidate_id, "name": row.name, "flag": row.trend.flag, "period": period,
+                    "mention_count": company["mention_count"], "role": company["role"], "role_rationale": company["role_rationale"],
+                    "in_company_search": company["in_company_search"], "evidence": company["evidence"],
+                })
+                break
+    return sorted(lines, key=lambda line: (FLAG_ORDER.index(line["flag"]), line["name"]))
 
 
 def tracking_lines(records: dict[str, dict], documents: dict[str, dict]) -> list[str]:

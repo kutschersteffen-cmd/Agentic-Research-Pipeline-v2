@@ -2125,7 +2125,8 @@ export interface paths {
          * Promote
          * @description The human review gate's action -- no candidate reaches the taxonomy
          *     library without this explicit call. `reason` is required (roadmap
-         *     P0). Opens the theme's dossier, or reuses the one its taxonomy already has.
+         *     P0). Opens the theme's dossier, or reuses the one its taxonomy already has,
+         *     and lists a brand-new taxonomy in the theme catalog as a drafted candidate.
          */
         post: operations["promote_api_emerging_themes_runs__run_id__candidates__theme_id__promote_post"];
         delete?: never;
@@ -7300,6 +7301,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_theme_tracking_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-tracking/themes/{candidate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Theme */
+        get: operations["theme_api_theme_tracking_themes__candidate_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/themes/decompose": {
         parameters: {
             query?: never;
@@ -9134,6 +9169,11 @@ export interface components {
             classifications: components["schemas"]["ClassificationRow"][];
             /** Themes */
             themes: components["schemas"]["ThemeRun"][];
+            /**
+             * Tracked Themes
+             * @default []
+             */
+            tracked_themes: components["schemas"]["TrackedThemeLine"][];
         };
         /**
          * ActivityCatalogueMapping
@@ -9317,6 +9357,19 @@ export interface components {
          * @enum {string}
          */
         ActivityTier: "core" | "enabling" | "critical_input";
+        /** ActivityTrend */
+        ActivityTrend: {
+            /** Activity Id */
+            activity_id: string;
+            /** Flag */
+            flag: string;
+            /** Mention Count */
+            mention_count: number;
+            /** Name */
+            name: string;
+            /** Share */
+            share: number;
+        };
         /** AddCompanies */
         AddCompanies: {
             company?: components["schemas"]["CompanyInput"] | null;
@@ -14173,6 +14226,15 @@ export interface components {
             selection_status: ("proposed" | "confirmed") | null;
             /** Weight Pct */
             weight_pct: number | null;
+        };
+        /** HistoryPoint */
+        HistoryPoint: {
+            /** Mention Count */
+            mention_count: number;
+            /** Period */
+            period: string;
+            /** Share */
+            share: number;
         };
         /** HistoryTurn */
         HistoryTurn: {
@@ -20121,6 +20183,26 @@ export interface components {
             /** Taxonomy Id */
             taxonomy_id: string | null;
         };
+        /**
+         * ThemeEvidence
+         * @description A text that matched a tracked theme's activity: the keyword that made it match and the sentence around it.
+         */
+        ThemeEvidence: {
+            /** Activity Id */
+            activity_id: string;
+            /** Content Hash */
+            content_hash: string;
+            /** Keyword */
+            keyword: string;
+            /** Published At */
+            published_at: string | null;
+            /** Snippet */
+            snippet: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
         /** ThemeExposure */
         ThemeExposure: {
             /**
@@ -20326,6 +20408,31 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /** ThemeTrendOut */
+        ThemeTrendOut: {
+            /** Activities */
+            activities: components["schemas"]["ActivityTrend"][];
+            /** Baseline Share */
+            baseline_share: number;
+            /** Burst */
+            burst: number;
+            /** Candidate Id */
+            candidate_id: string;
+            /** Company Count */
+            company_count: number;
+            /** Flag */
+            flag: string;
+            /** History */
+            history: components["schemas"]["HistoryPoint"][];
+            /** Mention Count */
+            mention_count: number;
+            /** Name */
+            name: string;
+            /** Share */
+            share: number;
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+        };
         /** Threshold */
         Threshold: {
             /** Citations */
@@ -20464,6 +20571,74 @@ export interface components {
             taxonomy_status: string;
             /** Version */
             version: number;
+        };
+        /** TrackedCompany */
+        TrackedCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Company Uuid */
+            company_uuid: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["ThemeEvidence"][];
+            /** In Company Search */
+            in_company_search: boolean;
+            /** Mention Count */
+            mention_count: number;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string | null;
+            /** Role Rationale */
+            role_rationale: string | null;
+        };
+        /** TrackedThemeDetail */
+        TrackedThemeDetail: {
+            /** Activities */
+            activities: components["schemas"]["ActivityTrend"][];
+            /** Candidate Id */
+            candidate_id: string;
+            /** Companies */
+            companies: components["schemas"]["TrackedCompany"][];
+            /** Evidence */
+            evidence: components["schemas"]["ThemeEvidence"][];
+            /** Flag */
+            flag: string;
+            /** Name */
+            name: string;
+            /** Period */
+            period: string;
+        };
+        /**
+         * TrackedThemeLine
+         * @description A tracked theme (spec theme-tracking) that texts tied to this company; the router fills it, as this module may not
+         *     import a domain.
+         */
+        TrackedThemeLine: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Evidence */
+            evidence: components["schemas"]["ThemeEvidence"][];
+            /** Flag */
+            flag: string;
+            /** In Company Search */
+            in_company_search: boolean;
+            /** Mention Count */
+            mention_count: number;
+            /** Name */
+            name: string;
+            /** Period */
+            period: string;
+            /** Role */
+            role: string | null;
+            /** Role Rationale */
+            role_rationale: string | null;
+        };
+        /** TrackingOverview */
+        TrackingOverview: {
+            /** Periods */
+            periods: string[];
+            /** Themes */
+            themes: components["schemas"]["ThemeTrendOut"][];
         };
         /** TransitionContent */
         TransitionContent: {
@@ -35614,6 +35789,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_theme_tracking_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingOverview"];
+                };
+            };
+        };
+    };
+    theme_api_theme_tracking_themes__candidate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedThemeDetail"];
                 };
             };
             /** @description Validation Error */
