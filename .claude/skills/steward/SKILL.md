@@ -11,7 +11,10 @@ test-writer session, its holdout PR. Code PRs are merged by the factory dispatch
 ## 0. Write for the reader
 
 Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`). Before you
-open the PR, run `/simplify` on your own diff and apply what it finds. The reviewer asks one fixed
+open the PR, run `/simplify` on your own diff and apply what it finds; no later stage simplifies it for
+you. Before each push, run the changed lines' coverage the way CI does: from `backend/`,
+`pytest --cov=arp --cov-report=xml <the test files you touched> && diff-cover coverage.xml --compare-branch=origin/main --fail-under=80`.
+Push once per round, with every fix you owe in it, and not while CI still runs on your head. The reviewer asks one fixed
 question, *would a new developer understand this in 5 minutes?*; a confirmed no is a blocking finding
 (section 6).
 

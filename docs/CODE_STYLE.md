@@ -1,6 +1,6 @@
 # Code style: ten rules for code a new developer reads in five minutes
 
-Builders read this before writing code, the simplify stage and reviewers measure the diff against it
+Builders read this before writing code, and reviewers measure the diff against it
 (`.claude/skills/factory/SKILL.md`). The review question is fixed: *would a new developer understand this
 diff in 5 minutes?* A no is a blocking finding that names the rule below.
 

@@ -2,7 +2,8 @@
 
 Prints `backend=`, `frontend=`, `app=` (either of the two: E2E), `images=` (the container scan: a Dockerfile, the
 dependency manifests an image installs, nginx.conf, the Trivy allow-list or ci.yml changed) and `sandbox_node=` (the
-"Sandbox (node backend)" job: a file under sandbox/ or backend/scripts/e2e_stack.sh changed) lines for $GITHUB_OUTPUT.
+"Sandbox (node backend)" job: a file under sandbox/ or backend/scripts/e2e_stack.sh changed) and `pyversions=` (the
+backend tests on Python 3.12 and 3.14: backend/pyproject.toml or ci.yml changed) lines for $GITHUB_OUTPUT.
 The first matching rule wins. A file no rule matches, or an empty list, runs everything, so a new folder is
 safe by default. A path counts for a job when that job's build or tests read it. `--selftest` checks fixed cases.
 """
@@ -53,8 +54,9 @@ def jobs(files):
     sandbox_node = any(fnmatch(f, "sandbox/*") or f == "backend/scripts/e2e_stack.sh" for f in files)
     # An empty list runs everything; otherwise only a change an image is built from is scanned (a nightly scan covers the rest).
     images = not files or any(fnmatch(f, pattern) for f in files for pattern in IMAGE_FILES)
+    pyversions = not files or any(f in ("backend/pyproject.toml", ".github/workflows/ci.yml") for f in files)
     return {"backend": "backend" in need, "frontend": "frontend" in need, "app": bool(need), "images": images,
-            "sandbox_node": sandbox_node}
+            "sandbox_node": sandbox_node, "pyversions": pyversions}
 
 
 CASES = [  # (name, changed files, jobs that run)
@@ -77,9 +79,11 @@ CASES = [  # (name, changed files, jobs that run)
     ("stewardiq frontend", ["frontend/src/features/stewardiq/x.tsx"], "backend frontend app"),
     ("unknown top-level file", ["docker-compose.yml"], "backend frontend app images"),
     ("backend Dockerfile", ["backend/Dockerfile"], "backend app images"),
+    ("backend dependencies", ["backend/pyproject.toml"], "backend app images pyversions"),
+    ("ci.yml", [".github/workflows/ci.yml"], "backend frontend app images pyversions"),
     ("frontend lockfile", ["frontend/package-lock.json"], "frontend app images"),
     ("trivy allow-list", [".github/allowlists/trivy.ignore"], "backend frontend app images"),
-    ("empty list", [], "backend frontend app images"),
+    ("empty list", [], "backend frontend app images pyversions"),
     ("sandbox", ["sandbox/py/runner.mjs"], "backend frontend app sandbox_node"),
     ("e2e_stack.sh", ["backend/scripts/e2e_stack.sh"], "backend app sandbox_node"),
 ]
