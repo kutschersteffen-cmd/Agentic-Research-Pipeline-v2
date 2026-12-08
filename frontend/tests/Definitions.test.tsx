@@ -93,6 +93,24 @@ describe("Definitions page", () => {
     expect(screen.queryByRole("button", { name: "Edit fields" })).toBeNull();
   });
 
+  it("links back to the list from a chosen schema (narrow screens show only the pane)", async () => {
+    vi.spyOn(api, "schemasOverview").mockResolvedValue(rows);
+    register(schema(1, [field("f1")]));
+    const { container } = render(<Definitions schemaId="sch_a" />);
+    await screen.findByText("Alpha · schema v1 · draft");
+    expect(screen.getByRole("link", { name: "All schemas" }).getAttribute("href")).toBe("#/definitions/extraction");
+    expect(container.querySelector(".defs-split-open")).not.toBeNull();
+  });
+
+  it("offers New schema only once the overview has loaded, so a taken id is always seen", async () => {
+    let resolve: (r: SchemaOverviewRow[]) => void = () => undefined;
+    vi.spyOn(api, "schemasOverview").mockReturnValue(new Promise((r) => { resolve = r; }));
+    render(<Definitions />);
+    expect(screen.queryByRole("button", { name: "New schema" })).toBeNull();
+    resolve(rows);
+    expect(await screen.findByRole("button", { name: "New schema" })).toBeTruthy();
+  });
+
   it("shows the rule book read-only, with no way to edit or release it (AC-62)", async () => {
     vi.spyOn(api, "schemasOverview").mockResolvedValue(rows);
     register(schema(1, [field("f1")], { schema_id: "sch_transition_rulebook", name: "Transition rule book", release_flag: true, released_by: "system:builtin", released_at: "2026-12-06T10:00:00Z" }));

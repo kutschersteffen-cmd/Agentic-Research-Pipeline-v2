@@ -27,7 +27,12 @@
 .defs-term small { color: var(--arp-ink3); }
 .defs-page button.defs-term[aria-pressed="false"] { text-decoration: line-through; opacity: 0.6; }
 .defs-new { display: grid; gap: 12px; }
-@media (max-width: 900px) { .defs-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .defs-split { grid-template-columns: minmax(0, 1fr); }
+  .defs-split-open .defs-list { display: none; } /* a chosen schema takes the whole width; `All schemas` goes back */
+}
+.defs-back { display: none; margin-bottom: 8px; min-height: 44px; align-items: center; }
+@media (max-width: 900px) { .defs-back { display: inline-flex; } }
 .defs-page .defs-list .sub-nav { gap: 2px; flex-wrap: wrap; }
 .defs-page .defs-list .sub-nav button { padding-inline: 8px; margin: 0; }
 @media (max-width: 600px) {

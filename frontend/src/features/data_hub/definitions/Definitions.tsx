@@ -79,9 +79,10 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
       />
       <StepTabs label="Definitions" tabs={[{ id: "extraction", label: "Extraction" }]} active="extraction" onSelect={() => undefined} />
       {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
-      <div className="defs-split">
-        <SchemaList rows={rows} selected={schemaId ?? null} onNew={canCreate ? () => setCreating(true) : undefined} />
+      <div className={`defs-split${schemaId ? " defs-split-open" : ""}`}>
+        <SchemaList rows={rows} selected={schemaId ?? null} onNew={canCreate && overview.isSuccess ? () => setCreating(true) : undefined} />
         <div className="defs-pane card">
+          {schemaId && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
           {schemaId
             ? <SchemaWorkbench
                 key={schemaId}
