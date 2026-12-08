@@ -13,6 +13,31 @@ wire()  # the capability catalog is empty until wire() ran
 PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver")
 
 
+def pytest_collection_modifyitems(config, items):
+    """CI runs the suite as ARP_TEST_SHARD=K/N jobs: part K is the K-th of N equal runs of the collected node ids, in
+    collection order, so a module's tests mostly stay in one job. Writes part.txt and collected.txt to
+    ARP_TEST_IDS_DIR for .github/scripts/backend_shards.py."""
+    shard = os.environ.get("ARP_TEST_SHARD")
+    if not shard:
+        return
+    k, n = (int(x) for x in shard.split("/"))
+    out = os.environ["ARP_TEST_IDS_DIR"]
+    with open(os.path.join(out, "part.txt"), "w") as f:
+        f.write(shard + "\n")
+    with open(os.path.join(out, "collected.txt"), "w") as f:
+        f.writelines(item.nodeid + "\n" for item in items)
+    lo, hi = len(items) * (k - 1) // n, len(items) * k // n
+    config.hook.pytest_deselected(items=items[:lo] + items[hi:])
+    items[:] = items[lo:hi]
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    """Each test this shard ran, skipped ones included, goes to ran.txt."""
+    if out := os.environ.get("ARP_TEST_IDS_DIR"):
+        with open(os.path.join(out, "ran.txt"), "a") as f:
+            f.write(nodeid + "\n")
+
+
 @pytest.fixture(autouse=True)
 def _no_gemini_key_from_the_environment(monkeypatch):
     """With ARP_GEMINI_API_KEY set, build_llm_client returns the Gemini-fallback wrapper (spec llm-gemini-fallback),
