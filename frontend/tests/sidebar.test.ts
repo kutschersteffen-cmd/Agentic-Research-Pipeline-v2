@@ -40,14 +40,15 @@ test("sidebar_rdlab_groups_are_the_process_names", () => {
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
-  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Monitor", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings"]);
+  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Monitor", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings", "Definitions"]);
+  assert.deepEqual(ARGUS_GROUPS[1].links, [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]]); // AC-57
   assert.deepEqual(sidebarGroupsFor(ws("dataHub")), sidebarGroups(ws("dataHub")));
 });
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 
 test("sidebar_workspace_of_a_route", () => {
   for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "argus"], ["#/theme", "rdLab"], ["#/rdLab", "rdLab"],
-    ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
+    ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"], ["#/definitions/extraction/sch_a", "argus"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
 });
 
 const ARGUS = ARGUS_GROUPS.flatMap((g) => g.links.map(([h]) => h));

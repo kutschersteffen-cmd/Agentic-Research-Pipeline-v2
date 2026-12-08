@@ -110,7 +110,7 @@ import type {
   SourceCategory,
 } from "../types";
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
-import type { DocType, DocumentPassages, Readiness } from "../types";
+import type { DocType, DocumentPassages, Readiness, SchemaOverviewRow } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
@@ -484,7 +484,7 @@ export const api = {
 
   // Extraction
   draftSchema: (criteriaText: string) =>
-    request("/api/extraction/schemas/draft", { method: "POST", body: JSON.stringify({ criteria_text: criteriaText }) }),
+    request<DataPointSchema>("/api/extraction/schemas/draft", { method: "POST", body: JSON.stringify({ criteria_text: criteriaText }) }),
   suggestRules: (schema: DataPointSchema) =>
     request<RuleSuggestions>("/api/extraction/schemas/suggest-rules", { method: "POST", body: JSON.stringify(schema) }),
   /** The transition-plan preset's field names as the code builds them now; reads only, saves nothing. */
@@ -806,8 +806,9 @@ export const api = {
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),
-  generateTaxonomySchema: (taxonomyId: string, version: number) =>
-    request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema`, { method: "POST" }),
+  /** `graphTerms`: the schema's search terms also get the words of the approved theme graph; it saves a new version when they add any. */
+  generateTaxonomySchema: (taxonomyId: string, version: number, graphTerms = false) =>
+    request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${graphTerms ? "?graph_terms=true" : ""}`, { method: "POST" }),
   listSchemas: () =>
     request<{ schema_id: string; version: number; name: string; release_flag: boolean; saved_at: string; field_count: number }[]>("/api/extraction/schemas"),
   /** One schema; without `version`, its latest. */
@@ -815,6 +816,8 @@ export const api = {
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),
   registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
+  schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
+  getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),

@@ -61,7 +61,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     TraceResponse,
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
-from arp.domains.rd_lab.theme_graph_schema import preview_schema
+from arp.domains.rd_lab.theme_graph_schema import activity_words, preview_schema
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.domains.rd_lab.theme_tracking import (
@@ -86,6 +86,7 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "activity_words",
     "Bom",
     "BomLine",
     "CATALOG_DRAFT_METHODS",

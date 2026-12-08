@@ -143,6 +143,9 @@ class FieldDefinition(BaseModel):
     seed_keywords: list[str] = Field(
         default_factory=list, description="Seed keywords driving evidence-chunk retrieval for this field."
     )
+    graph_keywords: list[str] = Field(
+        default_factory=list, description="The seed keywords that came from the theme graph (each is also in seed_keywords)."
+    )
     version: int = 1
     effective_from: str | None = Field(default=None, description="ISO date the definition took effect.")
     status: FieldStatus = FieldStatus.DRAFT

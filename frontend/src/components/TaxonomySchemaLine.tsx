@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import { bumpChangedFields } from "../lib/argusFlow";
 import { useMe } from "../lib/reviewer";
 import { openNewFlow } from "../pages/ArgusStart";
 import type { DataPointSchema, Taxonomy } from "../types";
+import { SchemaWorkbench } from "../features/data_hub";
 import { ConfirmSignedIn } from "./ConfirmSignedIn";
-import { SchemaFieldsEditor } from "./SchemaFieldsEditor";
 
 /** The workbench for the extraction schema attached to one taxonomy version. */
 export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
@@ -15,8 +14,6 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [fieldId, setFieldId] = useState("");
-  const [draft, setDraft] = useState<DataPointSchema | null>(null);
   const canEdit = me && me.role !== "viewer";
   const ratified = taxonomy.status === "ratified";
 
@@ -50,8 +47,6 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
 
   if (!ratified) return <p className="muted">Schema: ratify this version first</p>;
   if (schema === undefined) return error ? <p className="error-text" role="alert">{error}</p> : null;
-  const fields = (draft ?? schema)?.fields ?? [];
-  const field = fields.find((item) => item.field_id === fieldId) ?? fields[0];
   return (
     <div>
       <div className="toolbar">
@@ -83,7 +78,7 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
             Schema Workbench
           </button>
         )}
-        {schema && !schema.release_flag && !draft && me?.role === "approver" && (
+        {schema && !schema.release_flag && me?.role === "approver" && (
           <button onClick={() => setConfirming(true)} disabled={busy}>
             Release schema
           </button>
@@ -93,54 +88,19 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
       {open && schema && (
         <section className="card" aria-label="Schema Workbench">
           <div className="toolbar">
-            <strong>{schema.name} · schema v{schema.version} · {schema.release_flag ? "released" : "draft"}</strong>
-            {canEdit && !draft && (
-              <>
-                <button type="button" onClick={() => setDraft(schema)} disabled={busy || !field}>Edit fields</button>
-                <button type="button" className="secondary" disabled={busy || !field} onClick={() => act(async () => {
-                  await openNewFlow({ schema: { schema_id: schema.schema_id, version: schema.version ?? 1 } });
-                  return schema;
-                })}>{schema.release_flag ? "Use in Argus" : "Try in Argus"}</button>
-              </>
+            {canEdit && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => act(async () => {
+                await openNewFlow({ schema: { schema_id: schema.schema_id, version: schema.version ?? 1 } });
+                return schema;
+              })}>{schema.release_flag ? "Use in Argus" : "Try in Argus"}</button>
             )}
-            {draft && (
-              <>
-                <button type="button" disabled={busy} onClick={() => act(
-                  () => api.registerSchema(bumpChangedFields(schema, draft), schema.version),
-                  () => setDraft(null),
-                )}>Save new draft version</button>
-                <button type="button" className="secondary" onClick={() => setDraft(null)} disabled={busy}>Cancel</button>
-              </>
-            )}
+            <a href={`#/definitions/extraction/${encodeURIComponent(schema.schema_id)}`}>Open in Definitions</a>
           </div>
-          {field && (
-            <>
-              <label className="field-label">
-                Schema field
-                <select value={field.field_id} onChange={(e) => setFieldId(e.target.value)}>
-                  {fields.map((f) => <option key={f.field_id} value={f.field_id}>{f.name}</option>)}
-                </select>
-              </label>
-              {draft ? (
-                <SchemaFieldsEditor fields={[field]} onChange={([edited]) =>
-                  setDraft({ ...draft, fields: fields.map((f) => f.field_id === edited.field_id ? edited : f) })} />
-              ) : (
-                <>
-                  <p>{field.description}</p>
-                  <dl>
-                    <dt>Type and unit</dt><dd>{field.data_type}{field.unit ? ` · ${field.unit}` : ""}</dd>
-                    <dt>Extraction instructions</dt><dd>{field.extraction_instructions || "—"}</dd>
-                    <dt>Seed keywords</dt><dd>{field.seed_keywords.join(", ") || "—"}</dd>
-                    <dt>Document types</dt><dd>{(field.document_routing?.doc_types ?? field.source_doc_types).join(", ") || "All available types"}</dd>
-                    <dt>Section headings</dt><dd>{field.document_routing?.sections?.join(", ") || "All sections"}</dd>
-                    {field.document_routing && (
-                      <><dt>Source fallback</dt><dd>{field.document_routing.fallback ? "Broaden to available sources" : "Keep the preferred scope"}</dd></>
-                    )}
-                  </dl>
-                </>
-              )}
-            </>
-          )}
+          <SchemaWorkbench
+            schemaId={schema.schema_id}
+            taxonomy={{ taxonomy_id: taxonomy.taxonomy_id, version: taxonomy.version }}
+            onChange={() => void api.getTaxonomySchema(taxonomy.taxonomy_id, taxonomy.version).then(setSchema, (err: Error) => setError(err.message))}
+          />
         </section>
       )}
     </div>

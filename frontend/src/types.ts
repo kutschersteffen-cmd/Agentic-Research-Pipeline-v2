@@ -310,10 +310,16 @@ export interface FieldDefinition {
   required: boolean;
   source_doc_types: DocType[];
   seed_keywords: string[];
+  /** The seed keywords that came from the theme graph (each is also in `seed_keywords`). */
+  graph_keywords?: string[];
   status?: "draft" | "released" | "retired";
   version?: number;
+  effective_from?: string | null;
   rules?: FieldRule[];
   document_routing?: S["DocumentRouting"] | null;
+  check_config?: S["CheckConfig"];
+  derived_rule?: S["DerivedRule"] | null;
+  planned_field_id?: string | null;
 }
 
 export type SchemaRef = S["SchemaRef"];
@@ -328,6 +334,18 @@ export interface DataPointSchema {
   release_flag?: boolean;
   released_by?: string | null;
   released_at?: string | null;
+}
+
+/** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list shows it. */
+export interface SchemaOverviewRow {
+  schema_id: string;
+  name: string;
+  workspace: "Argus" | "R&D Lab" | "Transition";
+  latest_version: number;
+  latest_released_version: number | null;
+  state: "draft" | "released" | "read-only";
+  field_count: number;
+  read_only: boolean;
 }
 
 /** A deterministic auto-correction applied to a result row. */

@@ -257,6 +257,9 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
               </select>
             </label>
           )}
+          {choice?.kind === "schema" && choice.schema_id && (
+            <p><a href={`#/definitions/extraction/${encodeURIComponent(choice.schema_id)}`}>Edit in Definitions</a></p>
+          )}
           <h2>Templates</h2>
           <label className="field-label">
             Template

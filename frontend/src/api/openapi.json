@@ -12372,6 +12372,14 @@
       "title": "Field Id",
       "type": "string"
      },
+     "graph_keywords": {
+      "description": "The seed keywords that came from the theme graph (each is also in seed_keywords).",
+      "items": {
+       "type": "string"
+      },
+      "title": "Graph Keywords",
+      "type": "array"
+     },
      "high_risk": {
       "default": false,
       "title": "High Risk",
@@ -44248,6 +44256,33 @@
     ]
    }
   },
+  "/api/extraction/schemas/overview": {
+   "get": {
+    "description": "One row per schema id for the Definitions page: workspace, latest and latest released version, state.",
+    "operationId": "schemas_overview_api_extraction_schemas_overview_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Schemas Overview Api Extraction Schemas Overview Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Schemas Overview",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schemas/suggest-rules": {
    "post": {
     "description": "Proposes rules and the helper fields they need for a drafted schema. Saves nothing: the user\naccepts, edits or drops each suggestion in the UI.",
@@ -55278,7 +55313,7 @@
     ]
    },
    "post": {
-    "description": "Registers the version's generated schema; returns the latest registry version unchanged when its content is the same.",
+    "description": "Registers the version's generated schema; returns the latest registry version unchanged when its content is the same.\nWith `graph_terms`, each activity's search words also get the approved theme graph's words.",
     "operationId": "generate_taxonomy_schema_api_taxonomies__taxonomy_id__versions__version__schema_post",
     "parameters": [
      {
@@ -55297,6 +55332,16 @@
       "schema": {
        "title": "Version",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "graph_terms",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Graph Terms",
+       "type": "boolean"
       }
      }
     ],
