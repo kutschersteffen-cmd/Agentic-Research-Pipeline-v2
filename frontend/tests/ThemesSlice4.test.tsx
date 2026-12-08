@@ -151,12 +151,14 @@ const renderStrategy = () => render(<QueryClientProvider client={createQueryClie
 describe("Universe result card (D13)", () => {
   it("shows the last theme run's numbers and a link to its review", async () => {  // AC-60
     hub.runs = [run({ run_id: "old", created_at: "2026-11-01T10:00:00Z" }), run({ run_id: "theme_8990bf15d12a" })];
-    typed.GET.mockResolvedValue({ data: { rows: [{ tier: "out", needs_check: false }, { tier: "high", needs_check: true }, { tier: "low", needs_check: false }] } });
+    const rows = [{ company_id: "a", verdict: "exclude" }, { company_id: "b", verdict: "include" }, { company_id: "c", verdict: "uncertain", evidence_status: "ok" }];
+    const results = vi.spyOn(api, "getThemeResults").mockResolvedValue({ results: rows });
     renderStrategy();
     expect(await screen.findByRole("heading", { name: "What the last step produced" })).toBeTruthy();
-    expect(await screen.findByText("3 screened · 2 exposed · 1 excluded · 1 unclear")).toBeTruthy();
+    // The Theme Builder's counts function and text (spec rd-lab-stepper D8), not the exposure tiers.
+    expect(await screen.findByText("3 screened · 1 exposed · 1 excluded · 1 uncertain")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the review" }).getAttribute("href")).toBe("#/review/theme/theme_8990bf15d12a");
-    expect(typed.GET).toHaveBeenCalledWith("/api/themes/runs/{run_id}/exposure", { params: { path: { run_id: "theme_8990bf15d12a" } } });
+    expect(results).toHaveBeenCalledWith("theme_8990bf15d12a");
   });
 
   it("is absent with no finished theme run", async () => {  // AC-61

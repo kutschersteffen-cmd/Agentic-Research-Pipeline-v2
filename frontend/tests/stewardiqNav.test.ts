@@ -147,16 +147,14 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
   },
   "rdLab": {
     "screens": [
-      ["#/designStrategy", "Build a thematic universe"],
-      ["#/themes", "Themes"],
-      ["#/emergingThemes", "Theme Radar"],
-      ["#/theme", "Theme Builder"],
+      ["#/emergingThemes", "1 · Theme Radar"],
+      ["#/taxonomy", "2 · Define theme"],
+      ["#/theme", "3 · Theme Builder"],
       ["#/argus/desk", "Research Desk"],
-      ["#/taxonomy", "Taxonomies"],
       ["#/valueChain", "Value Chain Explorer"]
     ],
-    "row": ["#/emergingThemes", "#/theme", "#/argus/desk", "#/taxonomy"],
-    "more": ["#/themes", "#/designStrategy", "#/valueChain"]
+    "row": ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
+    "more": ["#/valueChain"]
   },
   "dataHub": {
     "screens": [
