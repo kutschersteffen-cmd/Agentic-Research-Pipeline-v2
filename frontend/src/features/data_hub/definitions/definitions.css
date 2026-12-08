@@ -81,3 +81,18 @@
 .defs-preview h4 { margin: 0; font-size: 13px; }
 .defs-samples { margin: 0; padding-left: 18px; font-size: 13px; color: var(--arp-ink2); }
 .defs-samples li { overflow-wrap: anywhere; }
+/* Lines variant: hairlines and underlined inputs instead of boxes. */
+.defs-page .defs-fields button.defs-field[aria-current="true"] { background: transparent; box-shadow: inset 2px 0 0 var(--arp-run); font-weight: 500; }
+.defs-page .defs-field-body :is(input:not([type=checkbox]), textarea, select) { border: 0; border-bottom: 1px solid var(--arp-ink3); border-radius: 0; background: transparent; padding-inline: 0; box-shadow: none; }
+.defs-page .defs-field-body :is(input, textarea, select):focus-visible { border-bottom-color: var(--arp-ink); outline: none; }
+.defs-field-body textarea { resize: vertical; }
+.defs-field-body .activity-editor > * { margin-top: 0; }
+.defs-field-body .field-label, .defs-field-body .activity-editor::before { margin-top: 14px; }
+.defs-field-body .activity-editor::before { margin-top: 4px; }
+.defs-field-body details { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--arp-line); }
+.defs-field-body dl { gap: 0 16px; }
+.defs-field-body dt, .defs-field-body dd { padding: 8px 0; border-top: 1px solid var(--arp-line); }
+.defs-field-body dl > :nth-child(-n+2) { border-top: 0; }
+.defs-field-body > p:first-of-type { margin-top: 12px; }
+.defs-preview { border-top-width: 1px; }
+.defs-page .defs-field-body .defs-preview button { border: 0; border-bottom: 1px solid var(--arp-ink); border-radius: 0; background: transparent; padding-inline: 0; min-height: 32px; height: auto; }
