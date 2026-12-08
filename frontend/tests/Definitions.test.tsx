@@ -263,6 +263,10 @@ describe("Schema Workbench", () => {
     register(schema(1, [field("f1")], { release_flag: true, released_by: "approver1", released_at: "2026-12-08T10:00:00Z" }));
     render(<SchemaWorkbench schemaId="sch_a" />);
     expect(await screen.findByText("Released by approver1 on 2026-12-08")).toBeTruthy();
+    vi.spyOn(api, "trialSample").mockResolvedValue({ companies: [] });
+    vi.spyOn(api, "checkReport").mockRejectedValue(new Error("404: No trial run for this version yet."));
+    fireEvent.click(screen.getByRole("tab", { name: "Verify" }));
+    expect(await screen.findByRole("button", { name: "Run trial" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "In use" }));
     expect(screen.getByText("Not yet available.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Release" }));
