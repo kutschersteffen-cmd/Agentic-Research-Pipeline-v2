@@ -60,7 +60,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     Status,
     TraceResponse,
 )
-from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review_queue
+from arp.domains.rd_lab.theme_graph_review import add_entry, open_proposal_count, review_item, review_queue
 from arp.domains.rd_lab.theme_graph_schema import preview_schema
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
@@ -142,6 +142,7 @@ __all__ = [
     "read_graph",
     "review_item",
     "review_line",
+    "open_proposal_count",
     "review_queue",
     "run_line",
     "run_draft",

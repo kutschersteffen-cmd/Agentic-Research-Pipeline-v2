@@ -228,8 +228,16 @@ describe("Taxonomy routes (theme-catalog slice 6)", () => {
     expect(screen.getByRole("button", { name: "Theme catalog" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("#/taxonomy/open/<id> expands that taxonomy in the library", async () => {
+  it("#/taxonomy/open/<id> lands on the theme stepper of that taxonomy", async () => {
+    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [taxonomy] } as never);
     renderEntry(["/taxonomy/open/tax_wind"]);
-    expect(await screen.findByText("From theme catalog tc_2")).toBeTruthy();
+    expect((await screen.findByRole("heading", { level: 1, name: "Offshore wind" })).textContent).toBe("Offshore wind");
+    expect(screen.getByRole("tablist", { name: "Steps" })).toBeTruthy();
+  });
+
+  it("#/taxonomy/new opens the New taxonomy tab", async () => {
+    renderEntry(["/taxonomy/new"]);
+    expect(await screen.findByText("1. Method & theme")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New taxonomy" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

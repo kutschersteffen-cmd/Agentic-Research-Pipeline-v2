@@ -13,6 +13,7 @@ from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.site_finder import SearchReport, build_web_search_client
+from arp.domains.rd_lab import public as rd_lab
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
@@ -237,6 +238,12 @@ def ratify_taxonomy(
     principal: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
+    draft = store.get(taxonomy_id, req.version)
+    open_items = rd_lab.open_proposal_count(draft) if draft else 0
+    if open_items:
+        raise HTTPException(
+            409, f"{open_items} graph proposals are still open on {taxonomy_id} v{req.version}; decide them before ratifying."
+        )
     try:
         ratified = store.ratify(taxonomy_id, req.version, principal.name)
     except ValueError as exc:

@@ -1,6 +1,5 @@
 import "../styles/rdLabOverview.css";
-import { Fragment, useEffect, useState } from "react";
-import { FileLink } from "../components/FileLink";
+import { useEffect, useState } from "react";
 import { RdLabHead, WithAsk } from "../components/RdLabHead";
 import { api } from "../api/client";
 import { ActivityEditorTable } from "../components/ActivityEditorTable";
@@ -17,11 +16,7 @@ import type {
   TaxonomyRef,
   ThemeDefinition,
 } from "../types";
-import { activatable } from "../lib/activatable";
 import { ThemeCatalogView } from "../components/ThemeCatalogView";
-import { graphUrl } from "../lib/themeGraphView";
-import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
-import { TaxonomySchemaLine } from "../components/TaxonomySchemaLine";
 import { errorDetail } from "../lib/themeLayers";
 import { builtUniverseLine, fundSearchEmptyText } from "../lib/universeBuilder";
 
@@ -54,18 +49,20 @@ const SUB_TABS = [
 ] as const;
 
 interface Props {
-  onUseInTheme?: (taxonomyId: string) => void;
   canAsk?: boolean;
   /** `#/taxonomy/catalog` shows the theme catalog. */
   catalog?: boolean;
-  /** `#/taxonomy/open/<id>` shows the library with that taxonomy expanded. */
-  openId?: string | null;
+  /** `#/taxonomy/new` shows the New taxonomy tab. */
+  creating?: boolean;
 }
+
+const themeUrl = (id: string) => `#/taxonomy/theme/${encodeURIComponent(id)}`;
 
 const ASK = ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"];
 
-export function TaxonomyLibrary({ onUseInTheme, canAsk = false, catalog = false, openId = null }: Props = {}) {
-  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(catalog ? "catalog" : "library");
+export function TaxonomyLibrary({ canAsk = false, catalog = false, creating = false }: Props = {}) {
+  const routedTab = catalog ? "catalog" : creating ? "new" : null;
+  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(routedTab ?? "library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -84,20 +81,20 @@ export function TaxonomyLibrary({ onUseInTheme, canAsk = false, catalog = false,
     refreshLibrary();
   }, [sub]);
 
-  // The address follows the Library and Theme catalog tabs; leaving the catalog for another tab moves it back to the Library.
+  // The address follows the Library, Theme catalog and New taxonomy tabs; leaving a routed tab for another moves it back to the Library.
   useEffect(() => {
-    setSub((s) => (catalog ? "catalog" : s === "catalog" ? "library" : s));
-  }, [catalog]);
+    setSub((s) => routedTab ?? (s === "catalog" || s === "new" ? "library" : s));
+  }, [routedTab]);
 
   function chooseTab(id: (typeof SUB_TABS)[number]["id"]) {
     setSub(id);
-    if (id === "catalog") window.location.hash = "#/taxonomy/catalog";
-    else if (catalog) window.location.hash = "#/taxonomy";
+    if (id === "catalog" || id === "new") window.location.hash = `#/taxonomy/${id}`;
+    else if (routedTab) window.location.hash = "#/taxonomy";
   }
 
   return (
     <div className="page scr-page">
-      <RdLabHead title="Taxonomies" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
+      <RdLabHead title="Define theme" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
       <WithAsk about="Taxonomies" canAsk={canAsk} suggestions={ASK}>
       <div className="inline-block">
         <button onClick={() => { window.location.hash = "#/taxonomy/authority"; }}>Build from authority sources</button>
@@ -110,7 +107,7 @@ export function TaxonomyLibrary({ onUseInTheme, canAsk = false, catalog = false,
         ))}
       </nav>
       {listError && <p className="error-text" role="alert">{listError}</p>}
-      {sub === "library" && <LibraryView taxonomies={taxonomies} onChange={refreshLibrary} onUseInTheme={onUseInTheme} routedOpenId={openId} />}
+      {sub === "library" && <LibraryView taxonomies={taxonomies} />}
       {sub === "catalog" && <ThemeCatalogView />}
       {sub === "new" && <NewTaxonomyWizard onCreated={refreshLibrary} />}
       {sub === "compare" && <CompareMergeView taxonomies={taxonomies} onSaved={refreshLibrary} />}
@@ -121,139 +118,16 @@ export function TaxonomyLibrary({ onUseInTheme, canAsk = false, catalog = false,
   );
 }
 
-/** Every version of one taxonomy, latest first, each with its extraction schema line. */
-function TaxonomyVersions({ taxonomy }: { taxonomy: Taxonomy }) {
-  const [versions, setVersions] = useState<Taxonomy[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  useEffect(() => {
-    setLoadError(null);
-    api
-      .listTaxonomyVersions(taxonomy.taxonomy_id)
-      .then((r) => setVersions([...r.versions].reverse()))
-      .catch((e) => setLoadError(`The versions could not be loaded: ${errorDetail(e)}`));
-  }, [taxonomy.taxonomy_id, taxonomy.version, taxonomy.status]);
-  if (loadError) return <p className="error-text">{loadError}</p>;
-  return (
-    <ul className="plain-list" aria-label="Versions">
-      {versions.map((v) => (
-        <li key={`${v.version}-${v.status}`}>
-          <strong>
-            v{v.version} · {v.status}
-          </strong>
-          {" "}
-          <a href={graphUrl(v.taxonomy_id, v.version)}>Graph</a>
-          <TaxonomySchemaLine taxonomy={v} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // --- Library: list + detail edit/ratify -----------------------------------
 
-function LibraryView({
-  taxonomies,
-  onChange,
-  onUseInTheme,
-  routedOpenId,
-}: {
-  taxonomies: Taxonomy[];
-  onChange: () => void;
-  onUseInTheme?: (taxonomyId: string) => void;
-  routedOpenId: string | null;
-}) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [activities, setActivities] = useState<ActivityDefinition[]>([]);
-  const [notes, setNotes] = useState("Manual edit.");
-  const [confirmingRatify, setConfirmingRatify] = useState<Taxonomy | null>(null);
-  const [useSampleIo, setUseSampleIo] = useState(false);
-  const [useSampleStandards, setUseSampleStandards] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [mappedLine, setMappedLine] = useState<string | null>(null);
-
-  function open(t: Taxonomy) {
-    setOpenId(openId === t.taxonomy_id ? null : t.taxonomy_id);
-    setActivities(t.theme.activities);
-    setError(null);
-    setMappedLine(null);
-  }
-
-  // `#/taxonomy/open/<id>`: expand that row once, as soon as the list has it.
-  const [routedShown, setRoutedShown] = useState<string | null>(null);
-  const routed = taxonomies.find((t) => t.taxonomy_id === routedOpenId);
-  if (routed && routed.taxonomy_id !== routedShown) {
-    setRoutedShown(routed.taxonomy_id);
-    setOpenId(routed.taxonomy_id);
-    setActivities(routed.theme.activities);
-  }
-
-  async function saveVersion(t: Taxonomy) {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.newTaxonomyVersion(t.taxonomy_id, { theme: { ...t.theme, activities }, source_notes: notes });
-      onChange();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function ratify(t: Taxonomy) {
-    setConfirmingRatify(null);
-    setBusy(true);
-    setError(null);
-    try {
-      await api.ratifyTaxonomy(t.taxonomy_id, { version: t.version });
-      onChange();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function mapStandards(t: Taxonomy) {
-    setBusy(true);
-    setError(null);
-    setMappedLine(null);
-    try {
-      const saved = (await api.mapStandards(t.taxonomy_id, {
-        version: t.version,
-        use_sample_io: useSampleIo,
-        use_sample_standards: useSampleStandards,
-      })) as Taxonomy;
-      setActivities(saved.theme.activities);
-      setMappedLine(`Standards mapped and saved as v${saved.version}.`);
-      onChange();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+/** One row per taxonomy; its name opens the theme stepper. */
+function LibraryView({ taxonomies }: { taxonomies: Taxonomy[] }) {
   if (taxonomies.length === 0) {
     return <p className="help-text">No taxonomies yet — draft one under "New taxonomy".</p>;
   }
 
   return (
     <section className="card">
-      {confirmingRatify && (
-        <ConfirmSignedIn
-          title={`Ratify ${confirmingRatify.name} version ${confirmingRatify.version}?`}
-          confirmLabel={`Ratify version ${confirmingRatify.version}`}
-          onConfirm={() => ratify(confirmingRatify)}
-          onCancel={() => setConfirmingRatify(null)}
-        >
-          <p>
-            Ratifying records that a named person approved this version. Later edits become a new version; this one
-            stays exactly as ratified.
-          </p>
-        </ConfirmSignedIn>
-      )}
       <div className="table-wrap">
         <table className="data-table">
           <thead>
@@ -263,81 +137,21 @@ function LibraryView({
               <th>Version</th>
               <th>Status</th>
               <th>Activities</th>
-              <th></th>
             </tr>
           </thead>
           <tbody>
             {taxonomies.map((t) => (
-              <Fragment key={t.taxonomy_id}>
-                <tr className="clickable-row" {...activatable(() => open(t))}>
-                  <td>{t.name}</td>
-                  <td>{METHOD_LABELS[t.derivation_method]}</td>
-                  <td>v{t.version}</td>
-                  <td>
-                    <span className="status-dot" data-state={t.status}>
-                      {t.status === "ratified" && t.ratified_by ? `ratified by ${t.ratified_by}` : t.status}
-                    </span>
-                  </td>
-                  <td>{t.theme.activities.length}</td>
-                  <td className="row-chevron" aria-hidden="true">{openId === t.taxonomy_id ? "▲" : "▼"}</td>
-                </tr>
-                {openId === t.taxonomy_id && (
-                  <tr>
-                    <td colSpan={6} className="detail-cell">
-                      <p className="muted">{t.source_notes}</p>
-                      <ActivityEditorTable activities={activities} onChange={setActivities} />
-                      <label className="field-label">
-                        Version notes
-                        <input value={notes} onChange={(e) => setNotes(e.target.value)} />
-                      </label>
-                      <div className="toolbar">
-                        <button onClick={() => saveVersion(t)} disabled={busy}>
-                          Save as new version
-                        </button>
-                      </div>
-                      {t.status === "draft" && (
-                        <div className="toolbar">
-                          <button onClick={() => setConfirmingRatify(t)} disabled={busy}>
-                            Ratify version {t.version}…
-                          </button>
-                        </div>
-                      )}
-                      <TaxonomyVersions taxonomy={t} />
-                      <div className="toolbar">
-                        <label className="checkbox-label">
-                          <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
-                          sample input-output model (for ISIC classification)
-                        </label>
-                        <label className="checkbox-label">
-                          <input type="checkbox" checked={useSampleStandards} onChange={(e) => setUseSampleStandards(e.target.checked)} />
-                          sample NACE/NAICS/SIC/GICS reference data
-                        </label>
-                        <button onClick={() => mapStandards(t)} disabled={busy}>
-                          Map to NACE / NAICS / SIC / GICS
-                        </button>
-                        <FileLink url={api.standardsCsvUrl(t.taxonomy_id)} name={`${t.taxonomy_id}_standards.csv`}>
-                          Export standards CSV
-                        </FileLink>
-                      </div>
-                      {onUseInTheme && (
-                        <div className="toolbar">
-                          <button onClick={() => onUseInTheme(t.taxonomy_id)}>Use in Theme Builder &rarr;</button>
-                        </div>
-                      )}
-                      <p className="help-text">
-                        Uses configured ARP_NACE_CROSSWALK_PATH / ARP_NAICS_CROSSWALK_PATH / ARP_SIC_CROSSWALK_PATH /
-                        ARP_GICS_REFERENCE_PATH by default; check the sample boxes to use the bundled illustrative data
-                        instead. Saves a new taxonomy version. <strong>The bundled GICS data below sector level is an
-                        unverified, LLM-reconstructed approximation of the licensed MSCI/S&amp;P structure</strong> --
-                        fine for testing this pipeline, not for citing. Supply a verified ARP_GICS_REFERENCE_PATH
-                        before relying on sub-industry-level GICS output.
-                      </p>
-                      {mappedLine && <p className="status-text" role="status">{mappedLine}</p>}
-                      {error && <p className="error-text" role="alert">{error}</p>}
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
+              <tr key={t.taxonomy_id}>
+                <td><a href={themeUrl(t.taxonomy_id)}>{t.name}</a></td>
+                <td>{METHOD_LABELS[t.derivation_method]}</td>
+                <td>v{t.version}</td>
+                <td>
+                  <span className="status-dot" data-state={t.status}>
+                    {t.status === "ratified" && t.ratified_by ? `ratified by ${t.ratified_by}` : t.status}
+                  </span>
+                </td>
+                <td>{t.theme.activities.length}</td>
+              </tr>
             ))}
           </tbody>
         </table>

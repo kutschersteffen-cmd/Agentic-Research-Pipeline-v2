@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { TaxonomySchemaLine } from "../src/components/TaxonomySchemaLine";
+import { createQueryClient } from "../src/lib/queryClient";
 import type { DataPointSchema, Taxonomy } from "../src/types";
 
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
@@ -29,7 +31,7 @@ it("edits source routing of a released field and saves a draft revision", async 
     ...draft, version: 2, release_flag: false,
   }));
   const taxonomy = { taxonomy_id: "grid", version: 1, status: "ratified" } as Taxonomy;
-  render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+  render(<QueryClientProvider client={createQueryClient()}><TaxonomySchemaLine taxonomy={taxonomy} /></QueryClientProvider>);
   fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
   const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
   fireEvent.click(bench.getByRole("button", { name: "Edit fields" }));

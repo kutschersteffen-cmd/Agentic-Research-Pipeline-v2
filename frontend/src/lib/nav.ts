@@ -31,6 +31,7 @@ const MOVED: [string, string][] = [
   ["plans", "agent"],
   ["stewardiq/war-room", "issuerWarRoom"],
   ["stewardiq/overlay", "stewardship/mandates"],
+  ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. */

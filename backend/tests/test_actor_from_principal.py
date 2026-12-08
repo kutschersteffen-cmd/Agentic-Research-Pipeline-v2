@@ -28,7 +28,7 @@ def _client(router, overrides) -> TestClient:
     return TestClient(app)
 
 
-def test_taxonomy_ratify_ignores_supplied_ratified_by(tmp_path):
+def test_taxonomy_ratify_ignores_supplied_ratified_by(pg, tmp_path):  # `pg`: ratify reads the graph queue in Postgres
     store = TaxonomyStore(tmp_path)
     tax = store.create("Electrification", _theme(), DerivationMethod.LLM_DRAFT)
     client = _client(taxonomies, {deps.get_taxonomy_store: lambda: store})
