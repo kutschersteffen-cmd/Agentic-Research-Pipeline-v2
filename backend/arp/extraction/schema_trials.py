@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from itertools import zip_longest
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import String, cast, exists, func, select
@@ -80,9 +81,16 @@ def trial_sample(schema: DataPointSchema, dsn: str, q: str | None = None) -> lis
     return [c for round_ in rounds for c in round_ if c][:SAMPLE_SIZE]
 
 
-def company_refs(ids: list[str], dsn: str) -> list[CompanyRef]:
-    """The registry companies `ids` names, as run companies keyed like an Argus run keys them. An id that is no
-    indexed company's raises UnknownCompany."""
+def _filed_under(key: str, documents_dir: Path) -> str:
+    """`key` as the company's documents folder spells it: a folder `nel` is found for the universe key `NEL`."""
+    if (documents_dir / key).is_dir() or not documents_dir.is_dir():
+        return key
+    return next((d.name for d in documents_dir.iterdir() if d.is_dir() and d.name.casefold() == key.casefold()), key)
+
+
+def company_refs(ids: list[str], dsn: str, documents_dir: Path) -> list[CompanyRef]:
+    """The registry companies `ids` names, as run companies keyed like an Argus run keys them, under the folder
+    their documents are in. An id that is no indexed company's raises UnknownCompany."""
     wanted = list(dict.fromkeys(ids))
     uuids = []
     for raw in wanted:
@@ -97,7 +105,7 @@ def company_refs(ids: list[str], dsn: str) -> list[CompanyRef]:
         for raw, uid in zip(wanted, uuids, strict=True):
             if uid not in indexed:
                 raise UnknownCompany(f"Unknown company: {raw}.")
-        return [CompanyRef(company_id=universe_key(s, uid), entity_id=uid, name=indexed[uid].name) for uid in uuids]
+        return [CompanyRef(company_id=_filed_under(universe_key(s, uid), documents_dir), entity_id=uid, name=indexed[uid].name) for uid in uuids]
 
 
 def baseline_version(registry: SchemaRegistry, schema_id: str, version: int) -> int | None:
@@ -135,6 +143,8 @@ def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry) -> dic
         state = "failed"
     else:
         state = "done" if all(s in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED) for s in statuses) else "running"
+    if state == "done" and not run_store.read_results(trial["run_id"]) and run_store.read_errors(trial["run_id"]):
+        state = "failed"  # every company errored: nothing to count
     body = {k: trial[k] for k in ("trial_id", "run_id", "baseline_version", "companies")} | {"state": state}
     if state != "done":
         return body
