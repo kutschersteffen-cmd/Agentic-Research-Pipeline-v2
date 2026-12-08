@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import { stepSegments } from "../src/lib/dossiers";
+import { universeCounts } from "../src/lib/radar";
 import { ThemeDossiers } from "../src/pages/ThemeDossiers";
 import type { Dossier, DossierItem, DossierStepState, RunManifest } from "../src/types";
 
@@ -53,6 +54,17 @@ describe("stepSegments (D12)", () => {
   });
   it("counts running as active and not_built as open", () => {
     expect(stepSegments(states("running", "not_built", "not_started", "not_started")).segments).toEqual(["active", "open", "open", "open"]);
+  });
+});
+
+describe("universeCounts (D13)", () => {
+  it("splits exposed from excluded and counts unclear across both", () => {  // AC-59
+    const rows = [
+      ...Array.from({ length: 3 }, () => ({ tier: "out", needs_check: false })),
+      { tier: "high", needs_check: true }, { tier: "high", needs_check: false }, { tier: "medium", needs_check: false }, { tier: "low", needs_check: false },
+      { tier: "out", needs_check: true },
+    ];
+    expect(universeCounts(rows)).toEqual({ screened: 8, exposed: 4, excluded: 4, unclear: 2 });
   });
 });
 

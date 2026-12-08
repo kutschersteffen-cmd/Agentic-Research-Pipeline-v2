@@ -157,6 +157,12 @@ export function exposureCounts(rows: { tier: string; needs_check: boolean }[]): 
   return { screened: rows.length, exposed: rows.filter((r) => r.tier !== "out").length, needsCheck: rows.filter((r) => r.needs_check).length };
 }
 
+/** The Universe card's numbers (spec rd-lab-target-state D13): the exposure rows split into exposed and excluded, plus the unclear ones. */
+export function universeCounts(rows: { tier: string; needs_check: boolean }[]): { screened: number; exposed: number; excluded: number; unclear: number } {
+  const { screened, exposed, needsCheck } = exposureCounts(rows);
+  return { screened, exposed, excluded: screened - exposed, unclear: needsCheck };
+}
+
 // --- R&D Lab Overview: the momentum map (zones) and the top-10 list ---
 
 /** The strongest themes: highest burst first, then most mentions in the latest scan. */
