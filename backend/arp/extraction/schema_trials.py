@@ -143,8 +143,8 @@ def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry) -> dic
         state = "failed"
     else:
         state = "done" if all(s in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED) for s in statuses) else "running"
-    if state == "done" and not run_store.read_results(trial["run_id"]) and run_store.read_errors(trial["run_id"]):
-        state = "failed"  # every company errored: nothing to count
+    if state == "done" and any(not run_store.read_results(r) and run_store.read_errors(r) for r in run_ids):
+        state = "failed"  # every company of a run errored: nothing to count
     body = {k: trial[k] for k in ("trial_id", "run_id", "baseline_version", "companies")} | {"state": state}
     if state != "done":
         return body

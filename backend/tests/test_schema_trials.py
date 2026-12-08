@@ -205,11 +205,16 @@ def test_check_report_of_a_run_where_every_company_errored_is_failed(api):
     _two_versions(registry)
     e1 = _seed(dsn, "e1", "Energy", "10-K")
     body = c.post("/api/extraction/schemas/sch_a/versions/2/trials", json={"companies": [e1]}).json()
-    for run_id in (body["run_id"], body["baseline_run_id"]):
-        store.append_error(run_id, {"company_id": e1, "error": "no documents"})
-        JobManager(store).finish_run(run_id)
-    report = c.get("/api/extraction/schemas/sch_a/versions/2/check-report").json()
-    assert report["state"] == "failed" and "fields" not in report
+    for errored in ("run_id", "baseline_run_id"):  # either run having no result at all fails the trial
+        for run_id in (body["run_id"], body["baseline_run_id"]):
+            if run_id == body[errored]:
+                store.append_error(run_id, {"company_id": e1, "error": "no documents"})
+            else:
+                store.append_result(run_id, _result(e1, "f1"))
+            JobManager(store).finish_run(run_id)
+        report = c.get("/api/extraction/schemas/sch_a/versions/2/check-report").json()
+        assert report["state"] == "failed" and "fields" not in report
+        body = c.post("/api/extraction/schemas/sch_a/versions/2/trials", json={"companies": [e1]}).json()
 
 
 def test_trial_stands_without_a_baseline_that_did_not_start(api, monkeypatch):
