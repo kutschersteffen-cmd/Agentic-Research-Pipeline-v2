@@ -1,10 +1,15 @@
 // Schema Workbench paths around the taxonomy schema line: generate, release, pin to Argus, routing order, API calls.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { TaxonomySchemaLine } from "../src/components/TaxonomySchemaLine";
 import * as argusStart from "../src/pages/ArgusStart";
+import { createQueryClient } from "../src/lib/queryClient";
 import type { DataPointSchema, Taxonomy } from "../src/types";
+
+// The schema line reads its schema through TanStack Query (one cache entry per version).
+const renderLine = (taxonomy: Taxonomy) => render(<QueryClientProvider client={createQueryClient()}><TaxonomySchemaLine taxonomy={taxonomy} /></QueryClientProvider>);
 
 let role = "approver";
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
@@ -63,12 +68,12 @@ describe("opening Argus with a schema", () => {
 describe("Schema line", () => {
   it("shows an error when the schema cannot be read, and 'Not generated' for a 404", async () => {
     vi.spyOn(api, "getTaxonomySchema").mockRejectedValueOnce(new Error("500 broken"));
-    const { unmount } = render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    const { unmount } = renderLine(taxonomy);
     expect((await screen.findByRole("alert")).textContent).toContain("500 broken");
     unmount();
     vi.spyOn(api, "getTaxonomySchema").mockRejectedValueOnce(new Error("404 none"));
     const generated = vi.spyOn(api, "generateTaxonomySchema").mockResolvedValue(schema());
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    renderLine(taxonomy);
     expect(await screen.findByText(/Not generated/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Generate schema" }));
     expect(await screen.findByText(/Not released/)).toBeTruthy();
@@ -78,7 +83,7 @@ describe("Schema line", () => {
   it("asks before it releases, and shows who released it", async () => {
     vi.spyOn(api, "getTaxonomySchema").mockResolvedValue(schema());
     const release = vi.spyOn(api, "releaseSchema").mockResolvedValue(schema({ release_flag: true, released_by: "approver", released_at: "2026-12-06T10:00:00Z" }));
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    renderLine(taxonomy);
     fireEvent.click(await screen.findByRole("button", { name: "Release schema" }));
     expect(await screen.findByText(/Releasing lets Theme Builder runs/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -94,7 +99,7 @@ describe("Schema line", () => {
   it("opens a released version in Argus pinned, and a viewer cannot edit or open it", async () => {
     vi.spyOn(api, "getTaxonomySchema").mockResolvedValue(schema({ release_flag: true }));
     const open = vi.spyOn(argusStart, "openNewFlow").mockResolvedValue(undefined as never);
-    const { unmount } = render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    const { unmount } = renderLine(taxonomy);
     fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
     const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
     expect(bench.getByText("Grid · schema v1 · released")).toBeTruthy();
@@ -103,7 +108,7 @@ describe("Schema line", () => {
     await waitFor(() => expect(open).toHaveBeenCalledWith({ schema: { schema_id: "sch_grid_v1", version: 1 } }));
     unmount();
     role = "viewer";
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    renderLine(taxonomy);
     fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
     expect(screen.queryByRole("button", { name: "Edit fields" })).toBeNull();
   });
@@ -112,7 +117,7 @@ describe("Schema line", () => {
     const routed = { ...field, status: "draft" as const, document_routing: { doc_types: ["10-K" as const], sections: ["Segments"], fallback: false } };
     vi.spyOn(api, "getTaxonomySchema").mockResolvedValue(schema({ fields: [routed, { ...field, field_id: "other", name: "Other" }] }));
     const save = vi.spyOn(api, "registerSchema").mockRejectedValue(new Error("409 Grid now has version 2. Reload before saving."));
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    renderLine(taxonomy);
     fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
     const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
     expect(bench.getByRole("button", { name: "Try in Argus" })).toBeTruthy();
@@ -132,7 +137,7 @@ describe("Schema line", () => {
     const routed = { ...field, document_routing: { doc_types: ["10-K" as const, "other" as const], sections: [], fallback: true } };
     vi.spyOn(api, "getTaxonomySchema").mockResolvedValue(schema({ release_flag: true, fields: [routed] }));
     const save = vi.spyOn(api, "registerSchema").mockImplementation(async (draft) => ({ ...draft, version: 2, release_flag: false }));
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    renderLine(taxonomy);
     fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
     const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
     fireEvent.click(bench.getByRole("button", { name: "Edit fields" }));
