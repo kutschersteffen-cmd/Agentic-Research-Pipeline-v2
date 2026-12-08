@@ -1,18 +1,22 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 
 import httpx
 
 from arp.config import Settings
 from arp.emerging_themes.ingestion.base import MentionSource
+from arp.emerging_themes.ingestion.edgar_fts import _DEFAULT_QUERY_TERMS as EDGAR_DEFAULT_TERMS
 from arp.emerging_themes.ingestion.edgar_fts import EdgarFullTextSearchSource
+from arp.emerging_themes.ingestion.gdelt import _DEFAULT_QUERY_TERMS as GDELT_DEFAULT_TERMS
 from arp.emerging_themes.ingestion.gdelt import GdeltSource
 from arp.emerging_themes.ingestion.regulatory_rss import RegulatoryRssSource
 from arp.emerging_themes.pipeline import run_emerging_themes, run_light_scan
 from arp.emerging_themes.signal_store import SignalStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
+from arp.platform.hooks import get_query_terms_provider
 from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.platform.llm.base import LLMClient
 from arp.retrieval.content_store_factory import content_store_for
@@ -21,15 +25,36 @@ from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from arp.universe import load_company_universe
 
+logger = logging.getLogger(__name__)
+
+
+def _tracked_terms(settings: Settings) -> list[str]:
+    """Extra search terms from the tracked themes' definitions (spec theme-tracking); none on any error."""
+    provider = get_query_terms_provider()
+    if provider is None:
+        return []
+    try:
+        return provider(settings)
+    except Exception:  # noqa: BLE001 - the radar searches its default terms rather than fail
+        logger.exception("Theme tracking query terms failed")
+        return []
+
 
 def default_sources(
     settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> list[MentionSource]:
     """Phase 1's three no-API-key sources -- see docs for why UK NSM/EU
-    ESAP connectors aren't included here yet (Phase 2)."""
+    ESAP connectors aren't included here yet (Phase 2). The EDGAR and GDELT sources also search the tracked themes' terms."""
+    extra = _tracked_terms(settings)
     return [
-        EdgarFullTextSearchSource(settings.edgar_user_agent, transport=transport),
-        GdeltSource(max_records=settings.emerging_themes_gdelt_max_records, transport=transport),
+        EdgarFullTextSearchSource(
+            settings.edgar_user_agent, query_terms=[*EDGAR_DEFAULT_TERMS, *extra] if extra else None, transport=transport
+        ),
+        GdeltSource(
+            max_records=settings.emerging_themes_gdelt_max_records,
+            query_terms=[*GDELT_DEFAULT_TERMS, *extra] if extra else None,
+            transport=transport,
+        ),
         RegulatoryRssSource(settings.edgar_user_agent, transport=transport),
     ]
 

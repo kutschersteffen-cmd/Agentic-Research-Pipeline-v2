@@ -18,7 +18,7 @@ news search and, at the same time, to the company search.
    was drafted into. A theme is tracked only after someone marks it (`arp theme-catalog track`), and only while it has a
    ratified version. Drafts are never tracked.
 2. **When a text counts for an activity.** Default taken: the rule the revenue-share resolver already uses for
-   segments (`_activity_match` in `arp/research/revenue_exposure/resolver.py`): one of the activity's `seed_keywords`
+   segments (`activity_match` in `arp/research/keywords.py`): one of the activity's `seed_keywords`
    occurs as whole words and none of its `exclusion_keywords` does. No model and no embeddings decide a match, so a
    match can always be explained by the keyword that made it.
 3. **Which texts.** Default taken: every item in the signal store (`signal_items`) whose `item_at` falls in the ISO week,
@@ -58,7 +58,7 @@ results with the company search.
 - Taxonomies: `TaxonomyStore` (`arp/storage/taxonomy_store.py`) with `get`, `list_versions`, `ratify`; `Taxonomy.status`
   is `draft` or `ratified`; `ThemeDefinition.activities` are `ActivityDefinition`s (`arp/schemas/thematic.py`) with
   `activity_id`, `name`, `seed_keywords`, `contextual_keywords`, `exclusion_keywords`.
-- `_kw_match(keyword, text)` and `_activity_match(activity, text)` in `arp/research/revenue_exposure/resolver.py`.
+- `kw_match(keyword, text)` and `activity_match(activity, text)` in `arp/research/keywords.py` (moved there from the revenue-exposure resolver in slice 1, as public names).
 - Signal store: `SignalStore(dsn)` (`arp/emerging_themes/signal_store.py`) with `add_items(list[RawMention])` and
   `read_items(since=, until=)` returning `SignalItem`s (`content_hash`, `source` (a `MentionSourceType`), `title`,
   `text`, `url`, `raw_entity_names`, `published_at`, `item_at`) and `source_type` (a `SignalSourceType`: `news`,
@@ -119,7 +119,7 @@ Code: `arp/domains/rd_lab/theme_tracking.py`, re-exported from `arp/domains/rd_l
 `arp/cli/theme_tracking.py` as `arp theme-tracking`; router `arp/api/routers/theme_tracking.py`. The radar pipeline is
 a legacy package and may not import a domain, so the live step (slice 1) and the query terms (slice 2) reach it through
 hooks in `arp.platform.hooks` registered in `runtime/container.py::wire()`, like `register_extraction_runner`.
-`_kw_match` and `_activity_match` move unchanged to `arp/research/keywords.py`; the resolver and
+`kw_match` and `activity_match` move unchanged, as public names (no leading underscore), to `arp/research/keywords.py`; the resolver and
 `arp/domains/rd_lab/theme_tracking.py` import them from there.
 
 ### Settings (`arp/config.py`)
@@ -148,7 +148,7 @@ The *definition* of a tracked theme = its taxonomy's highest ratified version at
 Input: the tracked themes with their definitions; the signal store's items with `item_at` in
 `[Monday 00:00 UTC, next Monday 00:00 UTC)` of the ISO week; a universe (slice 3; none in slices 1–2).
 
-1. Item text = `title` + `"\n"` + `text`. An item matches an activity when `_activity_match(activity, item text)` is
+1. Item text = `title` + `"\n"` + `text`. An item matches an activity when `activity_match(activity, item text)` is
    true. An item matches a theme when it matches at least one of its activities.
 2. Per theme: `mention_count` = matching items; `total_mentions` = all items of the week; `share = mention_count /
    total_mentions`; `source_counts` = matching items per `item.source_type`. Per activity of the theme:
@@ -338,7 +338,7 @@ i1 (`gdelt`) `Acme opens electrolyser plant`, i2 (`gdelt`) `Beta signs green hyd
 | AC-47 | catalog C, no `theme_tracking` document | open `#/taxonomy/catalog` | `Electrolysers` row: Tracked `yes`, `—` in Trend, Share and Companies; `Water` row: Tracked empty; no error shown | evaluator |
 | AC-48 | items I; `GET /api/emerging-themes/radar` saved before `run` | `run --period 2026-W49 --universe U`, then the same request | the response equals the saved one | holdout |
 | AC-49 | the helpers moved to `arp/research/keywords.py` | run `backend/tests/test_theme_revenue_share.py` | it passes unmodified | unit |
-| AC-49b | `_activity_match` with seed `electrolyser`, exclusion `chlor-alkali` | texts `Electrolyser plant`, `electrolyser for chlor-alkali`, `electrolysers` | `true`, `false`, `false` (whole words only) | unit |
+| AC-49b | `activity_match` with seed `electrolyser`, exclusion `chlor-alkali` | texts `Electrolyser plant`, `electrolyser for chlor-alkali`, `electrolysers` | `true`, `false`, `false` (whole words only) | unit |
 | AC-42f | catalog C; as AC-42 | `POST …/promote` with `{"reason": "test", "taxonomy_id": "<E id>"}` | 200; `arp theme-catalog list` has the same candidates as before | holdout |
 | AC-50 | catalog C plus 25 tracked themes with 2 distinct seed keywords each; defaults | `arp theme-tracking terms` | 40 term lines, then `40 terms` | holdout |
 | AC-51 | as AC-11 but i1 `text` `Plant opens. Acme builds an electrolyser line! More.` and title `Acme news` | `run --period 2026-W49` | the i1 evidence `snippet` is `Acme builds an electrolyser line!` | holdout |
