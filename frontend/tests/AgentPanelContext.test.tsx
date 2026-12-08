@@ -110,6 +110,6 @@ describe("context per page", () => {
   it("the R&D Lab pages: rd_lab", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     render(<TaxonomyLibrary canAsk />);
-    expect(await askAndRead("Taxonomies")).toEqual({ workspace: "rd_lab" });
+    expect(await askAndRead("Define theme")).toEqual({ workspace: "rd_lab" });
   });
 });

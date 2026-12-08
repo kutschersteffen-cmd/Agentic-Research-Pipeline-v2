@@ -142,7 +142,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
   it("R&D Lab pages carry Ask ARP for a user who may ask; node and sub views do not (rd-lab-target-state AC-11, AC-13)", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    for (const [path, label] of [["/taxonomy", "Ask about Taxonomies"], ["/designStrategy", "Ask about Build a thematic universe"], ["/valueChain", "Ask about Value Chain Explorer"]]) {
+    for (const [path, label] of [["/taxonomy", "Ask about Define theme"], ["/designStrategy", "Ask about Build a thematic universe"], ["/valueChain", "Ask about Value Chain Explorer"]]) {
       renderEntry([path]);
       const input = (await screen.findByLabelText(label)) as HTMLInputElement;
       await waitFor(() => expect(input.disabled).toBe(false));
@@ -228,8 +228,16 @@ describe("Taxonomy routes (theme-catalog slice 6)", () => {
     expect(screen.getByRole("button", { name: "Theme catalog" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("#/taxonomy/open/<id> expands that taxonomy in the library", async () => {
+  it("#/taxonomy/open/<id> lands on the theme stepper of that taxonomy", async () => {
+    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [taxonomy] } as never);
     renderEntry(["/taxonomy/open/tax_wind"]);
-    expect(await screen.findByText("From theme catalog tc_2")).toBeTruthy();
+    expect((await screen.findByRole("heading", { level: 1, name: "Offshore wind" })).textContent).toBe("Offshore wind");
+    expect(screen.getByRole("tablist", { name: "Steps" })).toBeTruthy();
+  });
+
+  it("#/taxonomy/new opens the New taxonomy tab", async () => {
+    renderEntry(["/taxonomy/new"]);
+    expect(await screen.findByText("1. Method & theme")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New taxonomy" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

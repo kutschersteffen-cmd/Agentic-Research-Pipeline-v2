@@ -10,6 +10,7 @@ from arp.cli._shared import _registry, _resolve_taxonomy_ref_or_exit, _run_store
 from arp.cli.taxonomy_infer import infer_app
 from arp.config import get_settings
 from arp.discovery.site_finder import build_web_search_client
+from arp.domains.rd_lab import public as rd_lab
 from arp.llm.factory import build_llm_client
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
 from arp.research.authority_taxonomy import run as authority_run
@@ -252,6 +253,11 @@ def taxonomy_ratify(
             typer.echo(f"Taxonomy not found: {taxonomy_id}", err=True)
             raise typer.Exit(1)
         resolved_version = current.version
+    target = store.get(taxonomy_id, resolved_version)
+    open_items = rd_lab.open_proposal_count(target) if target else 0
+    if open_items:  # the API refuses the same way (spec rd-lab-stepper)
+        typer.echo(f"{open_items} graph proposals are still open on {taxonomy_id} v{resolved_version}; decide them before ratifying.", err=True)
+        raise typer.Exit(1)
     try:
         store.ratify(taxonomy_id, resolved_version, by)
     except ValueError as exc:

@@ -25,18 +25,25 @@ interface Props {
   nodeId?: string;
 }
 
-/** The theme graph of one taxonomy version (spec theme-graph-view, slice 1): a trace up and downstream of one node. */
-export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
+/** The graph of one taxonomy version; shared by this page and the theme stepper, so one cache entry serves both. */
+export function useThemeGraph(taxonomyId: string, version: number) {
   const path = { taxonomy_id: taxonomyId, version };
-  const graph = useQuery({
+  return useQuery({
     queryKey: ["theme-graph", taxonomyId, version],
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}", { params: { path } })),
     retry: false,
   });
+}
+
+/** True when the server answered "no graph" for this version: the graph was never started. */
+export const hasNoGraph = (graph: { isError: boolean; error: unknown }) => graph.isError && errorDetail(graph.error) === "no graph";
+
+/** The theme graph of one taxonomy version (spec theme-graph-view, slice 1): a trace up and downstream of one node. */
+export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
+  const graph = useThemeGraph(taxonomyId, version);
   const versions = useQuery({ queryKey: ["taxonomy-versions", taxonomyId], queryFn: () => api.listTaxonomyVersions(taxonomyId) });
   const taxonomy = versions.data?.versions.find((v) => v.version === version);
-  const [tab, setTab] = useState<"graph" | "schema">("graph");
-  const noGraph = graph.isError && errorDetail(graph.error) === "no graph";
+  const noGraph = hasNoGraph(graph);
 
   return (
     <div className="page tg-page">
@@ -45,15 +52,27 @@ export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
       {graph.isPending && <p className="muted" role="status">Loading the graph…</p>}
       {graph.isError && !noGraph && <p className="error-text" role="alert">The graph could not be loaded: {errorDetail(graph.error)}</p>}
       {noGraph && <NoGraph taxonomyId={taxonomyId} version={version} draft={taxonomy?.status === "draft"} />}
-      {graph.data && <TabRow tab={tab} onTab={setTab} queue={queueSize(graph.data)} />}
-      {graph.data && tab === "graph" && <GraphBody nodes={graph.data.nodes} edges={graph.data.edges} taxonomyId={taxonomyId} version={version} nodeId={nodeId} />}
-      {graph.data && tab === "schema" && <ThemeGraphSchema taxonomyId={taxonomyId} version={version} />}
+      {graph.data && <GraphTabs graph={graph.data} taxonomyId={taxonomyId} version={version} nodeId={nodeId} />}
     </div>
   );
 }
 
+/** The tab row with the graph body or the schema preview under it; the page and the theme stepper both show it.
+ * `onPick` replaces the jump to the full graph page when a node is chosen, `readOnly` hides the review box (a ratified version). */
+export function GraphTabs({ graph, taxonomyId, version, nodeId, onPick, readOnly }: { graph: GraphData } & BodyProps & { onPick?: (id: string) => void; readOnly?: boolean }) {
+  const [tab, setTab] = useState<"graph" | "schema">("graph");
+  return (
+    <>
+      <TabRow tab={tab} onTab={setTab} queue={queueSize(graph)} />
+      {tab === "graph" && <GraphBody nodes={graph.nodes} edges={graph.edges} taxonomyId={taxonomyId} version={version} nodeId={nodeId} onPick={onPick} readOnly={readOnly} />}
+      {tab === "schema" && <ThemeGraphSchema taxonomyId={taxonomyId} version={version} />}
+    </>
+  );
+}
+
 /** Proposed nodes, edges and entries of the whole graph: what waits for a review. */
-function queueSize(g: { nodes: GraphNode[]; edges: GraphEdge[]; entries?: { status: string }[] }): number {
+type GraphData = { nodes: GraphNode[]; edges: GraphEdge[]; entries?: { status: string }[] };
+export function queueSize(g: GraphData): number {
   return [...g.nodes, ...g.edges, ...(g.entries ?? [])].filter((x) => x.status === "proposed").length;
 }
 
@@ -67,7 +86,7 @@ function TabRow({ tab, onTab, queue }: { tab: "graph" | "schema"; onTab: (t: "gr
   );
 }
 
-function NoGraph({ taxonomyId, version, draft }: { taxonomyId: string; version: number; draft: boolean }) {
+export function NoGraph({ taxonomyId, version, draft }: { taxonomyId: string; version: number; draft: boolean }) {
   const me = useMe();
   const client = useQueryClient();
   const start = useMutation({
@@ -85,13 +104,11 @@ function NoGraph({ taxonomyId, version, draft }: { taxonomyId: string; version: 
 }
 
 interface BodyProps {
-  nodes: GraphNode[];
-  edges: GraphEdge[];
   taxonomyId: string;
   version: number;
   nodeId?: string;
 }
-function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
+function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly }: BodyProps & { nodes: GraphNode[]; edges: GraphEdge[]; onPick?: (id: string) => void; readOnly?: boolean }) {
   const [direction, setDirection] = useState<Direction>("both");
   const [depth, setDepth] = useState(2);
   const [showProposed, setShowProposed] = useState(true);
@@ -118,7 +135,7 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
     await client.invalidateQueries({ queryKey: ["theme-graph-trace", taxonomyId, version] });
     if (decision === "reject" && itemId === focusId) pick(themeId ?? "");
   };
-  const pick = (id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); };
+  const pick = onPick ?? ((id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); });
   const names = new Map(nodes.map((n) => [n.node_id, n.name]));
   const focus = nodes.find((n) => n.node_id === focusId);
   const links = edges.filter((e) => (e.from_node_id === focusId || e.to_node_id === focusId) && (e.status === "approved" || (showProposed && e.status === "proposed")));
@@ -148,7 +165,7 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId }: BodyProps) {
               ? <TraceList columns={columns} focusId={focus.node_id} onPick={pick} />
               : <TraceColumns columns={columns} edges={trace.data.edges} focusId={focus.node_id} onPick={pick} />}
           </section>
-          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" ? review : undefined} />
+          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} onReview={me?.role === "approver" && !readOnly ? review : undefined} />
         </div>
       )}
     </>

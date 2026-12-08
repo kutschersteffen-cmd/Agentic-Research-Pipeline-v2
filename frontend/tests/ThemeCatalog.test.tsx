@@ -86,10 +86,10 @@ describe("taxonomy library routes", () => {
     expect(screen.getByRole("button", { name: "Theme catalog" })).toBeTruthy();
   });
 
-  it("AC-50: #/taxonomy/open/<id> expands that taxonomy's row", async () => {
-    render(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary openId="tax_wind" /></QueryClientProvider>);
-    expect(await screen.findByText("From theme catalog tc_2")).toBeTruthy();
-    expect(screen.getByLabelText("Version notes")).toBeTruthy();
+  it("AC-50: a library row's name links to that taxonomy's stepper and the row does not expand", async () => {
+    render(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary /></QueryClientProvider>);
+    expect((await screen.findByRole("link", { name: "Offshore wind" })).getAttribute("href")).toBe("#/taxonomy/theme/tax_wind");
+    expect(screen.queryByLabelText("Version notes")).toBeNull();
   });
 });
 
@@ -126,9 +126,11 @@ describe("catalog states and tabs", () => {
     expect(window.location.hash).toBe("#/taxonomy/catalog");
     expect(await screen.findByText("Theme candidates")).toBeTruthy();
     view.rerender(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary catalog /></QueryClientProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "New taxonomy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compare & merge" }));
     expect(window.location.hash).toBe("#/taxonomy");
     expect(screen.queryByText("Theme candidates")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New taxonomy" }));
+    expect(window.location.hash).toBe("#/taxonomy/new");
   });
 
   it("leaving the catalog address (Back) returns to the Library tab", async () => {

@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { taxonomySchemaQuery } from "../lib/taxonomySchemaQuery";
 import { bumpChangedFields } from "../lib/argusFlow";
 import { useMe } from "../lib/reviewer";
 import { openNewFlow } from "../pages/ArgusStart";
@@ -10,29 +12,20 @@ import { SchemaFieldsEditor } from "./SchemaFieldsEditor";
 /** The workbench for the extraction schema attached to one taxonomy version. */
 export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
   const me = useMe();
-  const [schema, setSchema] = useState<DataPointSchema | null | undefined>(undefined);
+  const client = useQueryClient();
+  const options = taxonomySchemaQuery(taxonomy);
+  const query = useQuery(options);
+  const schema: DataPointSchema | null | undefined = query.data;
+  const setSchema = (value: DataPointSchema) => client.setQueryData(options.queryKey, value);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actError, setError] = useState<string | null>(null);
+  const error = actError ?? (query.isError ? (query.error as Error).message : null);
   const [open, setOpen] = useState(false);
   const [fieldId, setFieldId] = useState("");
   const [draft, setDraft] = useState<DataPointSchema | null>(null);
   const canEdit = me && me.role !== "viewer";
   const ratified = taxonomy.status === "ratified";
-
-  useEffect(() => {
-    if (!ratified) return;
-    let active = true;
-    api
-      .getTaxonomySchema(taxonomy.taxonomy_id, taxonomy.version)
-      .then((value) => { if (active) setSchema(value); })
-      .catch((err: Error) => {
-        if (!active) return;
-        if (err.message.startsWith("404")) setSchema(null);
-        else setError(err.message);
-      });
-    return () => { active = false; };
-  }, [ratified, taxonomy.taxonomy_id, taxonomy.version]);
 
   async function act(call: () => Promise<DataPointSchema>, after?: () => void) {
     setConfirming(false);
