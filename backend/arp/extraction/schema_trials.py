@@ -3,6 +3,7 @@ record and the check report built from its runs."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import zip_longest
 from pathlib import Path
@@ -135,9 +136,9 @@ def latest_trial(settings: Settings, schema_id: str, version: int) -> dict | Non
     return _repo(settings).get(_key(schema_id, version))
 
 
-def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry, cases: list[dict]) -> dict:
+def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry, cases: Callable[[], list[dict]]) -> dict:
     """The check report of a stored trial: its state, and once both runs are done the counts per field and how the
-    schema's reference `cases` fared."""
+    schema's reference cases fared. `cases` is only called then: working them out reads every run of the schema."""
     run_ids = [trial["run_id"], *([trial["baseline_run_id"]] if trial["baseline_run_id"] else [])]
     statuses = [m.status if (m := run_store.load_manifest(r)) else JobStatus.FAILED for r in run_ids]
     if any(s in (JobStatus.FAILED, JobStatus.CANCELLED) for s in statuses):
@@ -158,5 +159,5 @@ def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry, cases:
 
     report = counts(trial["run_id"], trial["version"])
     baseline = counts(trial["baseline_run_id"], trial["baseline_version"]) if trial["baseline_run_id"] else None
-    reference = compare_reference(cases, trial["companies"], flat(trial["run_id"]), flat(trial["baseline_run_id"]) if trial["baseline_run_id"] else None)
+    reference = compare_reference(cases(), trial["companies"], flat(trial["run_id"]), flat(trial["baseline_run_id"]) if trial["baseline_run_id"] else None)
     return {**body, "totals": totals(report), "fields": with_baseline(report, baseline), "reference": reference}

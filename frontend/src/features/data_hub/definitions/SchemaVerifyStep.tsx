@@ -36,8 +36,8 @@ function Reference({ reference, version, baseline, names }: { reference: Referen
         {baseline !== null && reference.matched_baseline !== null && <>, v{baseline} matches {reference.matched_baseline}</>}.
       </p>
       <ul className="defs-differences" aria-label="Reference cases that differ">
-        {reference.differences.map((d) => (
-          <li key={`${d.company_id}:${d.field_id}`}>
+        {reference.differences.map((d, i) => (
+          <li key={i}>
             {names.get(d.company_id) ?? d.company_id} · <code>{d.field_id}</code>: expected {String(d.expected)}, v{version} {String(d.version_value ?? "missing")}
             {baseline !== null && <>, v{baseline} {String(d.baseline_value ?? "missing")}</>}
           </li>

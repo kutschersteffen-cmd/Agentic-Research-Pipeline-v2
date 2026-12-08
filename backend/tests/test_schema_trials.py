@@ -336,3 +336,18 @@ def test_a_company_is_filed_under_the_folder_its_documents_are_in(tmp_path):
     (tmp_path / "BAS").mkdir()
     assert [_filed_under(k, tmp_path) for k in ("NEL", "BAS", "NUE")] == ["nel", "BAS", "NUE"]
     assert _filed_under("NEL", tmp_path / "missing") == "NEL"
+
+
+def test_reference_cases_are_only_worked_out_for_a_finished_trial(api, monkeypatch):
+    c, store, registry, dsn = api
+    _two_versions(registry)
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    body = c.post(f"{BASE}/versions/2/trials", json={"companies": [e1]}).json()
+    asked = []
+    monkeypatch.setattr(schema_trials, "reference_cases", lambda *a: asked.append(a) or [])
+    assert c.get(f"{BASE}/versions/2/check-report").json()["state"] == "running"
+    assert asked == []
+    for run_id in (body["run_id"], body["baseline_run_id"]):
+        JobManager(store).finish_run(run_id)
+    assert c.get(f"{BASE}/versions/2/check-report").json()["reference"]["cases"] == 0
+    assert len(asked) == 1

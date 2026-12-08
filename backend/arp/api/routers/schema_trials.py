@@ -95,4 +95,4 @@ def get_check_report(schema_id: str, version: int, settings: Settings = Depends(
     trial = latest_trial(settings, schema_id, version)
     if trial is None:
         raise HTTPException(404, "No trial run for this version yet.")
-    return report_of(trial, run_store, registry, reference_cases(settings, run_store, schema_id))
+    return report_of(trial, run_store, registry, lambda: reference_cases(settings, run_store, schema_id))
