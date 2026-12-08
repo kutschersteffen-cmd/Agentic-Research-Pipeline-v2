@@ -20,6 +20,14 @@ check what the spec says, not what the implementation happens to do.
   `backend/scripts/e2e_stack.sh up`, then run `python run.py --check-new --spec <slug>` in the
   holdout repo: every `new` test must fail and every `keep` test must pass. The holdout repo's CI
   runs the same check and fails the PR otherwise.
+- **Read [`LESSONS.md`](LESSONS.md) first**: holdout faults that cost a PR a round, each with the check
+  that prevents it.
+- **Run each new row twice** with `--check-new`; a row whose result differs between the runs is flaky:
+  fix it before the PR.
+- **Journey rows** are browser tests (`page` fixture) that walk the row from the start page to the state
+  after a reload. When the dispatcher names a prototype branch, start that branch's app and run the
+  journey tests against it before you merge: each must pass there. A fail is a test fault or a spec
+  gap; fix the test, or tell the dispatcher which row the spec has to amend.
 - **Two-edit test:** a test must fail when the behaviour breaks and survive a harmless rewrite of the
   implementation. List any test that fails this in the PR description. Never delete or weaken one.
 - Open the PR in the holdout repo, not in the app repo, and tell the owner the spec slug. The

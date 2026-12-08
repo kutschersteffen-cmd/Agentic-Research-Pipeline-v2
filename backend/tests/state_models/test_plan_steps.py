@@ -16,6 +16,12 @@ from tests.test_plan_executor_pg import CHAIN
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
 
+# The production files this model checks (from backend/) and the commit they were last read against.
+# `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
+# add a rule for any new transition, then set SYNC to that commit.
+COVERS = ("arp/orchestration/plan_executor.py", "arp/orchestration/plan_store.py")
+SYNC = "c1b79eb"
+
 KINDS = {1: "universe_build", 2: "extraction", 3: "report_render"}
 GATED_SEQ = 2
 STATUSES = {"draft", "approved", "running", "awaiting_review", "done", "failed", "cancelled"}

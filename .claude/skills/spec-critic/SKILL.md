@@ -5,7 +5,7 @@ description: Critique a spec's acceptance table before the owner is asked to app
 
 Run this in a **fresh subagent** that did not write the spec, so it reads the spec the way the
 implementer will. Give it only the spec file and `docs/superpowers/ACCEPTANCE_TEMPLATE.md`; it may open the repo
-files the spec names, for check 10.
+files the spec names, for checks 10 and 11.
 
 ## What it checks
 
@@ -37,6 +37,16 @@ Without the conversation that produced the spec:
 10. **Ready to build:** list every question a builder would have to ask before starting: a file,
     endpoint, setting or table the spec names that doesn't exist or doesn't match the repo; a default,
     unit or limit left open; an order of steps left open. Each question is a finding.
+
+From the template's two newer rules:
+
+11. **State rules:** if the change adds or alters a workflow with states (status column plus actions
+    that move it), every rule that must hold after any sequence of actions has a row naming its rule id
+    (template, "State rules are rows too"). A stateful change with no such row is a finding; suggest the
+    rules ("a finished X never goes back to running", "cancel of a pending X ends it").
+12. **Journeys:** every new user path has one `holdout` journey row that walks it from where the user
+    starts to what a reload shows (template, "A new user path gets a journey row"). A new screen, button
+    or flow step with no journey row is a finding.
 
 ## Output
 

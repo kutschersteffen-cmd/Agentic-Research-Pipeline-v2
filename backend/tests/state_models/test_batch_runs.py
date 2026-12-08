@@ -16,6 +16,12 @@ from arp.storage.run_store import RunStore
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
 
+# The production files this model checks (from backend/) and the commit they were last read against.
+# `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
+# add a rule for any new transition, then set SYNC to that commit.
+COVERS = ("arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py", "arp/job_runtime/batches.py")
+SYNC = "c1b79eb"
+
 DONE = {JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED}
 
 

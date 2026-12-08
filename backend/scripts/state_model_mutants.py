@@ -5,10 +5,14 @@ A rule counts only once it has caught a bug. For each entry of BUGS the script c
 folder (the working tree is never touched), applies the one text edit there, and runs the named test file against
 the copy. Prints one line per bug: `<id>: caught`, `<id>: missed`, `<id>: skipped (known broken)` or `<id>: bad find`.
 
-Usage (from backend/, with ARP_TEST_POSTGRES_DSN set): python scripts/state_model_mutants.py
+Usage (from backend/, with ARP_TEST_POSTGRES_DSN set): python scripts/state_model_mutants.py [--only B2]
 Exit code: 0 when nothing is missed, 1 when a bug is missed, 2 when a `find` does not occur exactly once.
+`--only <id>` plants only the bugs of one rule (`B2`) or one bug (`B2-1`): what a builder runs after adding a rule.
+`--stale` plants nothing: it prints `<model>: stale (<files>)` for each model whose COVERS files changed since its
+SYNC commit (exit 1), else `<model>: in sync`.
 """
 
+import argparse
 import ast
 import os
 import shutil
@@ -49,12 +53,32 @@ BUGS: list[dict] = [
 # fmt: on
 
 
-def known_broken(test_file: str) -> dict[str, str]:
-    """The test file's KNOWN_BROKEN, read without importing it."""
+def constant(test_file: str, name: str, default=None):
+    """A module-level constant of the test file (KNOWN_BROKEN, COVERS, SYNC), read without importing it."""
     for node in ast.parse((BACKEND / test_file).read_text()).body:
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == "KNOWN_BROKEN":
+        target = node.target if isinstance(node, ast.AnnAssign) else node.targets[0] if isinstance(node, ast.Assign) else None
+        if getattr(target, "id", None) == name:
             return ast.literal_eval(node.value)
-    return {}
+    return default
+
+
+def known_broken(test_file: str) -> dict[str, str]:
+    return constant(test_file, "KNOWN_BROKEN", {})
+
+
+def stale() -> int:
+    found = False
+    for model in (BATCH, REVIEW, PLAN):
+        sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
+        log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
+        run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
+        if run.returncode:
+            print(f"{Path(model).stem}: SYNC {sync} is not in this clone's history (fetch with full depth)")
+            return 2
+        changed = sorted(set(run.stdout.split()))
+        found |= bool(changed)
+        print(f"{Path(model).stem}: " + (f"stale ({', '.join(changed)})" if changed else "in sync"))
+    return 1 if found else 0
 
 
 def check_finds() -> bool:
@@ -84,10 +108,20 @@ def run_bug(bug: dict) -> str:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", help="a rule id (B2) or bug id (B2-1)")
+    parser.add_argument("--stale", action="store_true")
+    args = parser.parse_args()
+    if args.stale:
+        return stale()
     if not check_finds():
         return 2
+    bugs = [b for b in BUGS if not args.only or args.only in (b["id"], b["id"].split("-")[0])]
+    if not bugs:
+        print(f"{args.only}: no such bug")
+        return 2
     results = []
-    for bug in BUGS:
+    for bug in bugs:
         results.append(run_bug(bug))
         print(f"{bug['id']}: {results[-1]}", flush=True)
     return 1 if "missed" in results else 0
