@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ThemeEvidenceList } from "../../../components/TrackedThemeDetail";
+import { roleText } from "../../../lib/themeTracking";
 import type { S } from "../../../types";
 import { SERIES_LABEL, ledgerHref, pctText, relationText, valueText } from "./ledgerFormat";
 
@@ -58,10 +60,29 @@ function Profile({ c }: { c: S["ProfileContent"] }) {
   );
 }
 
+/** The tracked themes (spec theme-tracking, slice 4) whose texts name this company, with the texts behind each. */
+function TrackedThemes({ themes }: { themes: S["TrackedThemeLine"][] }) {
+  return (
+    <Section title="Tracked themes">
+      {themes.length === 0 ? <p className="muted">No tracked themes yet.</p> : (
+        <ul className="ledger-list">
+          {themes.map((t) => (
+            <li key={t.candidate_id}>
+              <strong>{t.name}</strong>{" "}
+              <span className="muted">{t.flag} · {roleText(t.role, t.in_company_search)} · {t.mention_count} {t.mention_count === 1 ? "text" : "texts"} · {t.period}</span>
+              <ThemeEvidenceList evidence={t.evidence} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
 function Activities({ c }: { c: S["ActivitiesContent"] }) {
-  if (!c.classifications.length && !c.themes.length) return <p className="muted">{NONE}</p>;
   return (
     <>
+      {!c.classifications.length && !c.themes.length && <p className="muted">{NONE}</p>}
       {c.classifications.length > 0 && (
         <Section title="Classifications">
           <Table caption="Classifications" head={["Scheme", "Code", "Share", "Basis", "Source"]}>
@@ -84,6 +105,7 @@ function Activities({ c }: { c: S["ActivitiesContent"] }) {
           </ul>
         </Section>
       )}
+      <TrackedThemes themes={c.tracked_themes} />
     </>
   );
 }
