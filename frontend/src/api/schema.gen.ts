@@ -2935,6 +2935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/check-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Check Report
+         * @description The latest trial of the version: its state, and once it is done the counts per field next to the baseline's.
+         */
+        get: operations["get_check_report_api_extraction_schemas__schema_id__versions__version__check_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/versions/{version}/release": {
         parameters: {
             query?: never;
@@ -2946,6 +2966,46 @@ export interface paths {
         put?: never;
         /** Release Schema */
         post: operations["release_schema_api_extraction_schemas__schema_id__versions__version__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/trial-sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trial Sample
+         * @description Up to 10 indexed companies to try the version on; with `q` the ones whose name contains it.
+         */
+        get: operations["get_trial_sample_api_extraction_schemas__schema_id__versions__version__trial_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Trial
+         * @description A trial run of the version on these companies and, when an older version is released, of that baseline too.
+         */
+        post: operations["start_trial_api_extraction_schemas__schema_id__versions__version__trials_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20893,6 +20953,14 @@ export interface components {
              */
             comment: string;
         };
+        /** TrialRequest */
+        TrialRequest: {
+            /**
+             * Companies
+             * @description Registry company ids (`companies.id`).
+             */
+            companies: string[];
+        };
         /** TriggerCounts */
         TriggerCounts: {
             /** High */
@@ -27675,6 +27743,40 @@ export interface operations {
             };
         };
     };
+    get_check_report_api_extraction_schemas__schema_id__versions__version__check_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     release_schema_api_extraction_schemas__schema_id__versions__version__release_post: {
         parameters: {
             query?: never;
@@ -27694,6 +27796,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trial_sample_api_extraction_schemas__schema_id__versions__version__trial_sample_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_trial_api_extraction_schemas__schema_id__versions__version__trials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

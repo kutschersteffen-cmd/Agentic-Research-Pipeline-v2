@@ -349,6 +349,33 @@ export interface SchemaOverviewRow {
   read_only: boolean;
 }
 
+/** A company of the proposed trial sample (`GET .../trial-sample`). */
+export interface TrialCompany {
+  company_id: string;
+  name: string;
+  sector: string;
+  doc_types: string[];
+}
+
+interface FieldCounts {
+  sample: number;
+  found: number;
+  cited: number;
+  rule_broken: number;
+  uncertain: number;
+}
+
+/** `GET .../check-report`: the latest trial of a schema version. `totals` and `fields` come once both runs are done. */
+export interface CheckReport {
+  trial_id: string;
+  state: "running" | "failed" | "done";
+  run_id: string;
+  baseline_version: number | null;
+  companies: string[];
+  totals?: Omit<FieldCounts, "sample">;
+  fields?: (FieldCounts & { field_id: string; name: string; warnings: string[]; baseline: FieldCounts | null })[];
+}
+
 /** A deterministic auto-correction applied to a result row. */
 export interface Correction {
   rule: "label_map" | "period_fill" | "unit_scale" | "planned_move";

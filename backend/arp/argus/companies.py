@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from arp.argus.flows import ArgusFlow, safe_key
-from arp.db.companies import lookup, normalise_identifier, resolve
+from arp.db.companies import lookup, normalise_identifier, resolve, universe_id
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.schemas.common import CompanyRef
 
@@ -112,7 +112,7 @@ def register(session: Session, row: dict, *, keep: str | None = None) -> Company
         # A list id made of digits is a row number, and every list has a row 1: such a row is keyed by its name
         # and that id together. An id with a letter (`aapl`) stays the key: documents and earlier runs are filed under it.
         key = f"{name}-{own_id}" if own_id and own_id.isascii() and own_id.isdigit() else own_id or name
-    elif entity_id and _universe_id(session, entity_id) not in (None, normalise_identifier(IdScheme.UNIVERSE, keep)):
+    elif entity_id and universe_id(session, entity_id) not in (None, normalise_identifier(IdScheme.UNIVERSE, keep)):
         key = _key(session, entity_id, None)
     else:
         if entity_id:  # a company with no universe id yet is filed under the row's key from now on
@@ -126,7 +126,7 @@ def _key(session: Session, entity_id, own_id: str | None) -> str:
     so documents registered under the key land on this company (not on a new one named after the key) and
     every later flow finds the same key."""
     central = str(entity_id)
-    universe = _universe_id(session, entity_id)
+    universe = universe_id(session, entity_id)
     for candidate in (own_id, central) if universe is None else ():
         value = normalise_identifier(IdScheme.UNIVERSE, candidate) if candidate else ""
         if not value or lookup(session, IdScheme.UNIVERSE, candidate) is not None:
@@ -140,12 +140,6 @@ def _key(session: Session, entity_id, own_id: str | None) -> str:
         break
     return central if universe in (None, normalise_identifier(IdScheme.UNIVERSE, central)) else universe
 
-
-def _universe_id(session: Session, entity_id) -> str | None:
-    """The id earlier runs and documents of this company are filed under (until documents are filed by central id)."""
-    return session.scalar(select(CompanyIdentifier.value).where(
-        CompanyIdentifier.company_id == entity_id, CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
-        CompanyIdentifier.valid_to.is_(None)).order_by(CompanyIdentifier.id).limit(1))
 
 
 def problem_of(company: CompanyRef, ticker_problem: str | None = None) -> str | None:
