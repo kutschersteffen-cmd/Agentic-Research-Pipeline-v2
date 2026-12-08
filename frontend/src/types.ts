@@ -159,6 +159,7 @@ export interface ActivityDefinition {
   out_of_scope_description: string;
   seed_keywords: string[];
   core_sectors?: string[];
+  sector_codes?: unknown[];
   source_citation?: Citation | null;
   standards_mapping?: ActivityStandardsMapping | null;
 }

@@ -931,3 +931,41 @@ def test_the_check_changes_nothing(client, elec, cli, tmp_path):  # AC-71
     assert _check(cli, elec)[0] == 1
     _export(cli, elec, tmp_path / "b.json")
     assert (tmp_path / "a.json").read_bytes() == (tmp_path / "b.json").read_bytes()
+
+
+# --- spec rd-lab-stepper, slice 1: ratify waits for the open graph proposals ------------------------------------------
+
+
+def _ratify_call(client, elec):
+    return client.post(f"/api/taxonomies/{elec}/ratify", json={"version": 1})
+
+
+def test_ratify_is_refused_while_graph_proposals_are_open(client, graph, elec):  # AC-30
+    res = _ratify_call(client, elec)
+    assert res.status_code == 409
+    # The cell activity's node and its INCLUDES_ACTIVITY edge, plus the proposed Inverter.
+    assert res.json()["detail"] == f"3 graph proposals are still open on {elec} v1; decide them before ratifying."
+    assert client.get(f"/api/taxonomies/{elec}/versions").json()["versions"][0]["status"] == "draft"
+
+
+def test_ratify_goes_through_once_every_proposal_is_decided(client, graph, elec):  # AC-31, AC-33
+    queue = sorted(client.get(f"{_base(elec)}/queue").json(), key=lambda item: item["item_type"] != "edge")  # edges first
+    for position, item in enumerate(queue):
+        item_id = item["item"].get("node_id") or item["item"].get("edge_id")
+        assert _review(client, elec, item_id, "reject").status_code == 200
+        assert _ratify_call(client, elec).status_code == (200 if position == len(queue) - 1 else 409)
+    assert client.get(f"/api/taxonomies/{elec}/versions").json()["versions"][0]["status"] == "ratified"
+
+
+def test_a_version_without_a_graph_ratifies_as_before(client, elec):  # AC-32
+    res = _ratify_call(client, elec)
+    assert (res.status_code, res.json()["status"]) == (200, "ratified")
+
+
+def test_the_cli_ratify_refuses_the_same_way(client, graph, elec, monkeypatch):  # the CLI is no way round the 409
+    from arp.cli.taxonomy import taxonomy_app
+
+    monkeypatch.setattr("arp.cli.taxonomy._taxonomy_store", app.dependency_overrides[deps.get_taxonomy_store])
+    res = CliRunner().invoke(taxonomy_app, ["ratify", elec, "--by", "Ana"])
+    assert res.exit_code == 1
+    assert f"3 graph proposals are still open on {elec} v1" in res.output

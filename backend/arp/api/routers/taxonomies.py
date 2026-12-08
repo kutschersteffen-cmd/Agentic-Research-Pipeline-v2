@@ -239,6 +239,12 @@ def ratify_taxonomy(
     principal: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
+    draft = store.get(taxonomy_id, req.version)
+    open_items = rd_lab.open_proposal_count(draft) if draft else 0
+    if open_items:
+        raise HTTPException(
+            409, f"{open_items} graph proposals are still open on {taxonomy_id} v{req.version}; decide them before ratifying."
+        )
     try:
         ratified = store.ratify(taxonomy_id, req.version, principal.name)
     except ValueError as exc:

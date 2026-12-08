@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { TaxonomySchemaLine } from "../src/components/TaxonomySchemaLine";
+import { TaxonomyStepSchema } from "../src/components/TaxonomyStepSchema";
 import * as argusStart from "../src/pages/ArgusStart";
 import type { DataPointSchema, Taxonomy } from "../src/types";
 
@@ -67,6 +68,22 @@ describe("opening Argus with a schema", () => {
     expect(patch).toHaveBeenCalledWith("f1", { schema_choice: {
       kind: "schema", schema_id: "sch_grid_v1", version: 2, profile: null, pinned: true } });
     expect(window.location.hash).toContain("f1");
+  });
+});
+
+describe("Stepper step 4", () => {
+  it("shows the workbench at once, beside the state line and a Release schema button (AC-136)", async () => {
+    mockSchema(schema());
+    render(<TaxonomyStepSchema ratified={taxonomy} />);
+    expect(await screen.findByRole("region", { name: "Schema Workbench" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Schema Workbench" })).toBeNull();
+    expect(screen.getByText(/Not released/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Release schema" })).toBeTruthy();
+  });
+
+  it("asks for a ratified version first", () => {
+    render(<TaxonomyStepSchema ratified={null} />);
+    expect(screen.getByText(/Ratify in step 3 first/)).toBeTruthy();
   });
 });
 

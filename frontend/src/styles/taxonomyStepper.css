@@ -1,0 +1,18 @@
+/* The theme stepper (spec rd-lab-stepper): four numbered tabs, one panel. Tokens only, so Schneeweiß and Marine both read.
+   `.scr-page [role="tab"]` (screenLinear.css) restyles every tab as a pill, so these rules name the same attribute to win. */
+.ts-pills { display: inline-flex; gap: var(--s-2); flex-wrap: wrap; }
+.ts-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin: var(--s-3) 0; }
+.scr-page .ts-tabs [role="tab"] { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-1) var(--s-2); height: auto; min-height: 0; margin: 0; padding: var(--s-3); text-align: left; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-card); color: var(--arp-ink); font-weight: 400; }
+.scr-page .ts-tabs [role="tab"]:hover:not(:disabled) { background: var(--arp-card); border-color: var(--arp-ghostEdge); }
+.scr-page .ts-tabs [role="tab"][aria-selected="true"], .scr-page .ts-tabs [role="tab"][aria-selected="true"]:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-tint); font-weight: 400; }
+.scr-page .ts-tabs [role="tab"][data-state="locked"] strong { color: var(--arp-ink2); }
+.ts-tabs strong { font-weight: 500; }
+.ts-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--arp-ghostEdge); border-radius: 0; font-size: var(--text-sm); }
+.ts-tabs [data-state="done"] .ts-num { background: var(--accent); border-color: var(--accent); color: var(--arp-onBtn); }
+.ts-line { grid-column: 1 / -1; color: var(--arp-ink2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.ts-panel { margin-top: 0; }
+.ts-next { font-weight: 500; }
+.ts-checks { margin: 0 0 var(--s-3); padding: 0; list-style: none; }
+.ts-checks li[data-met="false"] { color: var(--arp-ink2); }
+@media (max-width: 900px) { .ts-tabs { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .ts-tabs { grid-template-columns: 1fr; gap: var(--s-2); } }

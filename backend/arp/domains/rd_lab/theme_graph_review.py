@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from arp.db.models import Company
@@ -85,6 +85,19 @@ def review_queue(taxonomy: Taxonomy) -> list[QueueItem]:
             queue += [(row.proposed_at, getattr(row, kind.id_column),
                        QueueItem(item_type=kind.item_type, item=kind.record.model_validate(row))) for row in rows]
         return [item for _, _, item in sorted(queue, key=lambda q: q[:2])]
+
+
+def open_proposal_count(taxonomy: Taxonomy) -> int:
+    """How many proposed nodes, edges and entries wait for a review; 0 when the version has no graph."""
+    with transaction() as session:
+        try:
+            require_graph(session, taxonomy)
+        except NotFound:
+            return 0
+        return sum(
+            session.scalar(select(func.count()).select_from(kind.model).where(in_graph(kind.model, taxonomy), kind.model.status == "proposed")) or 0
+            for kind in _ITEMS.values()
+        )
 
 
 def review_item(taxonomy: Taxonomy, body: ReviewIn, reviewer: str) -> GraphNode | GraphEdge | GraphEntry:

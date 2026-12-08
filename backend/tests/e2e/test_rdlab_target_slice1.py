@@ -11,7 +11,7 @@ pytestmark = [
 ]
 
 PANEL_PAGES = [
-    ("/#/taxonomy", "Ask about Taxonomies", ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"]),
+    ("/#/taxonomy", "Ask about Define theme", ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"]),
     ("/#/valueChain", "Ask about Value Chain Explorer", ["What does an electrolyser need upstream?", "Which inputs come mostly from outside the EU?"]),
     ("/#/designStrategy", "Ask about Build a thematic universe", ["Which step is waiting on me?", "Which themes have a universe?"]),
 ]

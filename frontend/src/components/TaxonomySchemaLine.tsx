@@ -1,43 +1,35 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { SchemaWorkbench } from "../features/data_hub";
+import { taxonomySchemaQuery } from "../lib/taxonomySchemaQuery";
 import { useMe } from "../lib/reviewer";
 import { openNewFlow } from "../pages/ArgusStart";
 import type { DataPointSchema, Taxonomy } from "../types";
-import { SchemaWorkbench } from "../features/data_hub";
 import { ConfirmSignedIn } from "./ConfirmSignedIn";
 
-/** The workbench for the extraction schema attached to one taxonomy version. */
-export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
+/** The extraction schema attached to one taxonomy version, with the shared Schema Workbench. `inline` (stepper step 4) shows the workbench at once instead of behind a button. */
+export function TaxonomySchemaLine({ taxonomy, inline = false }: { taxonomy: Taxonomy; inline?: boolean }) {
   const me = useMe();
-  const [schema, setSchema] = useState<DataPointSchema | null | undefined>(undefined);
+  const client = useQueryClient();
+  const options = taxonomySchemaQuery(taxonomy);
+  const query = useQuery(options);
+  const schema: DataPointSchema | null | undefined = query.data;
+  const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actError, setError] = useState<string | null>(null);
+  const error = actError ?? (query.isError ? (query.error as Error).message : null);
   const [open, setOpen] = useState(false);
   const canEdit = me && me.role !== "viewer";
   const ratified = taxonomy.status === "ratified";
 
-  useEffect(() => {
-    if (!ratified) return;
-    let active = true;
-    api
-      .getTaxonomySchema(taxonomy.taxonomy_id, taxonomy.version)
-      .then((value) => { if (active) setSchema(value); })
-      .catch((err: Error) => {
-        if (!active) return;
-        if (err.message.startsWith("404")) setSchema(null);
-        else setError(err.message);
-      });
-    return () => { active = false; };
-  }, [ratified, taxonomy.taxonomy_id, taxonomy.version]);
-
-  async function act(call: () => Promise<DataPointSchema>, after?: () => void) {
+  async function act(call: () => Promise<DataPointSchema>) {
     setConfirming(false);
     setBusy(true);
     setError(null);
     try {
-      setSchema(await call());
-      after?.();
+      client.setQueryData(options.queryKey, await call());
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -47,6 +39,7 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
 
   if (!ratified) return <p className="muted">Schema: ratify this version first</p>;
   if (schema === undefined) return error ? <p className="error-text" role="alert">{error}</p> : null;
+  const showBench = schema && (inline || open);
   return (
     <div>
       <div className="toolbar">
@@ -73,7 +66,7 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
             Generate schema
           </button>
         )}
-        {schema && (
+        {schema && !inline && (
           <button type="button" className="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
             Schema Workbench
           </button>
@@ -85,21 +78,23 @@ export function TaxonomySchemaLine({ taxonomy }: { taxonomy: Taxonomy }) {
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
       </div>
-      {open && schema && (
+      {showBench && (
         <section className="card" aria-label="Schema Workbench">
           <div className="toolbar">
             {canEdit && (
               <button type="button" className="secondary" disabled={busy} onClick={() => act(async () => {
                 await openNewFlow({ schema: { schema_id: schema.schema_id, version: schema.version ?? 1 } });
                 return schema;
-              })}>{schema.release_flag ? "Use in Argus" : "Try in Argus"}</button>
+              })}>
+                {schema.release_flag ? "Use in Argus" : "Try in Argus"}
+              </button>
             )}
             <a href={`#/definitions/extraction/${encodeURIComponent(schema.schema_id)}`}>Open in Definitions</a>
           </div>
           <SchemaWorkbench
             schemaId={schema.schema_id}
             taxonomy={{ taxonomy_id: taxonomy.taxonomy_id, version: taxonomy.version }}
-            onChange={() => void api.getTaxonomySchema(taxonomy.taxonomy_id, taxonomy.version).then(setSchema, (err: Error) => setError(err.message))}
+            onChange={() => void refresh()}
           />
         </section>
       )}

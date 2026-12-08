@@ -133,10 +133,10 @@ describe("Taxonomies (F13)", () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({
       taxonomies: [{ taxonomy_id: "t1", name: "Electrolyser makers", derivation_method: "manual", version: 1, status: "ratified", ratified_by: "approver1", theme: { activities: [] } }],
     } as never);
-    const { container } = render(<TaxonomyLibrary onUseInTheme={() => {}} />);
+    const { container } = render(<TaxonomyLibrary />);
     await screen.findByText("ratified by approver1");
     expect(container.querySelector(".status-dot[data-state='ratified']")).not.toBeNull();
-    expect(container.querySelector(".row-chevron")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector("td a")?.getAttribute("href")).toBe("#/taxonomy/theme/t1"); // the row opens the stepper instead of expanding
   });
 });
 
