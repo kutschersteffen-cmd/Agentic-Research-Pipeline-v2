@@ -55,6 +55,7 @@ dev = [
     "diff-cover>=10.0,<11.0",
     "ruff>=0.8,<1.0",
     "vulture>=2.14,<3.0",
+    "hypothesis>=6.100,<7",
     "pre-commit>=3.7,<5.0",
 ]
 # Empty: Postgres is required now and its packages are in `dependencies`.
