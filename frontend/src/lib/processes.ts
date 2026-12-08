@@ -186,18 +186,17 @@ export const WORKSPACES: Workspace[] = [
     rowLabel: "Overview",
     purpose: "Research themes and find the companies exposed to them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
+    // #/themes and #/designStrategy stay reachable but unlisted (spec rd-lab-stepper D3): the Overview lists their themes and counts.
     screens: [
-      ["#/designStrategy", "Build a thematic universe"],
-      ["#/themes", "Themes"],
-      ["#/emergingThemes", "Theme Radar"],
-      ["#/theme", "Theme Builder"],
+      ["#/emergingThemes", "1 · Theme Radar"],
+      ["#/taxonomy", "2 · Define theme"],
+      ["#/theme", "3 · Theme Builder"],
       ["#/argus/desk", "Research Desk"],
-      ["#/taxonomy", "Taxonomies"],
       ["#/valueChain", "Value Chain Explorer"],
     ],
-    // The R&D Lab tab bar: Overview (the workspace itself), Theme Radar, Theme Builder, Research Desk, Taxonomies; Themes is under More.
-    row: ["#/emergingThemes", "#/theme", "#/argus/desk", "#/taxonomy"],
-    more: ["#/themes", "#/designStrategy", "#/valueChain"],
+    // The R&D Lab sidebar: Overview (the workspace itself), the three steps of the thematic universe, Research Desk; Value Chain is under More.
+    row: ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
+    more: ["#/valueChain"],
     processes: [
       {
         id: "thematic",
@@ -206,22 +205,10 @@ export const WORKSPACES: Workspace[] = [
         outcome: "A ratified theme, a reviewed universe and published scores.",
         steps: [
           { tab: "emergingThemes", label: "Spot", does: "Candidate themes from filings and news, gated on corporate action.", handsOn: "Promoted theme", carried: true, runTypes: ["emerging_themes"] },
-          { tab: "taxonomy", label: "Define", does: "The theme's activities; ratify a version.", handsOn: "Ratified taxonomy", carried: true, runTypes: ["taxonomy_research"] },
+          { tab: "taxonomy", label: "Define", does: "The theme's activities, its graph, ratify, then the schema.", handsOn: "Ratified taxonomy", carried: true, runTypes: ["taxonomy_research"] },
           { tab: "theme", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
           { tab: "review", label: "Review", does: "Resolve contested classifications.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
           { tab: "reporting", label: "Report", does: "Committee deck." },
-        ],
-      },
-      {
-        id: "theme",
-        title: "Research a theme",
-        cadence: "Per theme",
-        outcome: "One dossier per theme: spotted, defined by a ratified taxonomy, researched, and its exposed companies found and reviewed.",
-        steps: [
-          { tab: "themes", label: "Spot", does: "An emerging theme with its context: promote an Emerging Themes candidate, or start a dossier from a topic." },
-          { tab: "themes", label: "Define", does: "Attach the theme's taxonomy and ratify a version." },
-          { tab: "themes", label: "Research", does: "Risks, opportunities and transmission channels from approved authoritative sources." },
-          { tab: "themes", label: "Find companies", does: "The exposed universe, measured against the latest ratified taxonomy version and reviewed." },
         ],
       },
     ],
@@ -265,6 +252,9 @@ export const workspaceOfProcess = (id: string | undefined) => WORKSPACES.find((w
 // Routes with their own place in the top bar never belong to a workspace.
 const OWN_PLACE = new Set(["home", "review", "reporting"]);
 
+// Reachable pages no workspace lists (spec rd-lab-stepper D3): the sidebar still shows their workspace.
+const UNLISTED: Record<string, WorkspaceId> = { themes: "rdLab", designStrategy: "rdLab" };
+
 /** The workspace a route belongs to, for the workspace row: the longest screens href the hash equals or extends,
  * else the workspace whose overview the tab is, else a process step's screen. */
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
@@ -278,6 +268,7 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
   if (best) return best[0];
   const own = WORKSPACES.find((w) => w.id === tab);
   if (own) return own.id;
+  if (UNLISTED[tab]) return UNLISTED[tab];
   return WORKSPACES.find((w) => w.processes.some((p) => p.steps.some((s) => s.tab === tab)))?.id ?? null;
 }
 

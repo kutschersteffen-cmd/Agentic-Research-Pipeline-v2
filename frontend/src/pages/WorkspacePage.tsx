@@ -5,6 +5,8 @@ import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { PinnedAsk } from "../components/PinnedAsk";
 import { RdLabOverview } from "../components/RdLabOverview";
+import { ThemesInProgress } from "../components/ThemesInProgress";
+import { UniverseLine } from "../components/UniverseLine";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
@@ -25,7 +27,7 @@ const TURN_WORKSPACE: Record<WorkspaceId, TurnContext["workspace"]> = {
 
 /** The head's two buttons, by workspace: the way to start work and the way to the main screen. */
 const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [string, string]]> = {
-  rdLab: [["New theme →", "#/theme"], ["Open Theme Radar", "#/emergingThemes"]],
+  rdLab: [["New theme →", "#/taxonomy/new"], ["Open Theme Radar", "#/emergingThemes"]],
   stewardiq: [["New engagement →", "#/stewardship"], ["Open Triage Inbox", "#/triage"]],
   transitionIntel: [["Run monitoring →", "#/portfolio-monitoring"], ["Open Scorecard", "#/transition"]],
   dataHub: [["Load feed →", "#/feeds"], ["Open Security Master", "#/securityMaster"]],
@@ -74,7 +76,12 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
       )}
       {id === "stewardiq" && flowError && <p className="error-text" role="alert">The stewardship flow could not be loaded: {flowError}. Stage numbers are unknown.</p>}
 
-      {id === "rdLab" && <RdLabOverview link={false} />}
+      {id === "rdLab" && (
+        <>
+          <RdLabOverview link={false} />
+          <ThemesInProgress />
+        </>
+      )}
 
       <div className="wsp-pills" role="group" aria-label={`${w.name} at a glance`}>
         {(kpis ?? []).map((k) => (
@@ -90,6 +97,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
           {w.processes.map((p) => (
             <Band key={p.id} p={p} runs={runs} flow={flow} activity={activity} />
           ))}
+          {id === "rdLab" && <UniverseLine runs={runs} />}
         </div>
         <aside className="wsp-side" aria-label={`Needs you in ${w.name}`}>
           <NeedsYou name={w.name} items={items} loaded={itemsQuery.isSuccess} />
