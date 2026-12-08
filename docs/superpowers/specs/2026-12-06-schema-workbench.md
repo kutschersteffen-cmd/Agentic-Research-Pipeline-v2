@@ -1,7 +1,7 @@
 # Schema Workbench: one place to create, check and release extraction schemas
 
 Status: Approved, 2026-12-06 (owner tap 12:09 UTC on head 0ee578b; spec-critic rounds 1–3 resolved). Amendment 1
-(slices 3 to 6): draft, 2026-12-08, spec-critic rounds 1–4 resolved; waiting for the owner's approval.
+(slices 3 to 6): Approved, 2026-12-08 (owner tap 11:30 UTC on head 9d9bb31; spec-critic rounds 1–4 resolved).
 Slug: `schema-workbench`
 Risk: every slice `risk:normal` (no table, no Alembic revision; slice 2 writes registry rows through a CLI, not a migration).
 Size: L as a feature, six slices of size S or M. Slices 1 and 2 are built (#315, #336); amendment 1 specifies
