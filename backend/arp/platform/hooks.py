@@ -66,3 +66,19 @@ def register_theme_tracker(fn: ThemeTracker) -> None:
 def get_theme_tracker() -> ThemeTracker | None:
     """The registered tracker, or None before `wire()` (no tracking then)."""
     return _theme_tracker
+
+
+QueryTermsProvider = Callable[..., list[str]]
+
+_query_terms_provider: QueryTermsProvider | None = None
+
+
+def register_query_terms_provider(fn: QueryTermsProvider) -> None:
+    """Register `fn(settings) -> list[str]`: extra search terms the radar's EDGAR and GDELT sources add to their defaults."""
+    global _query_terms_provider
+    _query_terms_provider = fn
+
+
+def get_query_terms_provider() -> QueryTermsProvider | None:
+    """The registered provider, or None before `wire()` (default terms only then)."""
+    return _query_terms_provider

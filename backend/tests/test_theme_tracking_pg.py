@@ -1,5 +1,6 @@
 """theme-tracking slice 1: `track`/`untrack`, tracking one week, the trend, `list` and the live step after a radar run
-(rows AC-1 to AC-18, AC-21 to AC-22, AC-42d, AC-49b, AC-51). Real Postgres; the commands run through typer's CliRunner."""
+(rows AC-1 to AC-18, AC-21 to AC-22, AC-42d, AC-49b, AC-51) and slice 2: the query terms taken from the definitions
+(AC-23 to AC-25, AC-50). Real Postgres; the commands run through typer's CliRunner."""
 
 from __future__ import annotations
 
@@ -19,7 +20,10 @@ from arp.domains.rd_lab.theme_catalog import Catalog, Row
 from arp.domains.rd_lab.theme_tracking import NAMESPACE as TRACKING
 from arp.domains.rd_lab.theme_tracking import trend_of
 from arp.emerging_themes import pipeline as pipeline_module
+from arp.emerging_themes.ingestion.edgar_fts import _DEFAULT_QUERY_TERMS as EDGAR_DEFAULTS
+from arp.emerging_themes.ingestion.gdelt import _DEFAULT_QUERY_TERMS as GDELT_DEFAULTS
 from arp.emerging_themes.pipeline import create_emerging_themes_run, execute_emerging_themes_run
+from arp.emerging_themes.scheduler import default_sources
 from arp.emerging_themes.signal_store import SignalStore
 from arp.research.keywords import activity_match
 from arp.schemas.common import CompanyRef
@@ -281,3 +285,78 @@ def test_wire_registers_the_live_tracker():
 
     wire()
     assert get_theme_tracker() is rd_lab.track_after_scan
+
+
+def _cli_settings(monkeypatch, per_activity: int | None = None) -> Settings:
+    from arp.cli import theme_tracking as cli_module
+
+    settings = Settings(**({} if per_activity is None else {"theme_tracking_query_terms_per_activity": per_activity}))
+    monkeypatch.setattr(cli_module, "get_settings", lambda: settings)
+    return settings
+
+
+def test_terms_are_the_first_seed_keywords_per_activity_ac23_ac24(world, monkeypatch):
+    call, *_ = world
+    _cli_settings(monkeypatch, 2)
+    assert call(theme_tracking_app, "terms") == (0, ["electrolyser", "electrolyzer", "green hydrogen", "solar module", "4 terms"])
+    _cli_settings(monkeypatch, 1)
+    assert call(theme_tracking_app, "terms") == (0, ["electrolyser", "green hydrogen", "solar module", "3 terms"])
+    _cli_settings(monkeypatch, 0)
+    assert call(theme_tracking_app, "terms") == (0, ["0 terms"])
+
+
+def test_the_sources_search_their_defaults_then_the_terms_ac25(world, monkeypatch):
+    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", rd_lab.tracked_query_terms)
+    edgar, gdelt, _rss = default_sources(Settings())
+    extra = ["electrolyser", "electrolyzer", "green hydrogen", "solar module"]
+    assert edgar._query_terms == [*EDGAR_DEFAULTS, *extra]
+    assert gdelt._query_terms == [*GDELT_DEFAULTS, *extra]
+
+
+def test_the_terms_are_capped_ac50(pg, taxonomies, monkeypatch):
+    call = CliRunner()
+    for n in range(25):
+        taxonomy = ratified_taxonomy(
+            taxonomies, f"Theme {n:02d}", activity(f"a{n}", "Act", [f"term {n} one", f"term {n} two"])
+        )
+        cid = add_candidate(pg, Row(f"Theme {n:02d}", "arp-taxonomy", taxonomy_id=taxonomy))
+        assert call.invoke(theme_catalog_app, ["track", cid]).exit_code == 0
+    _cli_settings(monkeypatch)
+    result = call.invoke(theme_tracking_app, ["terms"])
+    lines = result.output.splitlines()
+    assert lines[:3] == ["term 0 one", "term 0 two", "term 1 one"]
+    assert len(lines) == 41 and lines[-1] == "40 terms"
+
+
+def test_a_term_repeated_in_another_spelling_is_listed_once(world, taxonomies, monkeypatch):
+    call, ids, pg = world
+    taxonomy = ratified_taxonomy(taxonomies, "Zeta", activity("z1", "Z", ["Electrolyser", "Zeta unit"]))
+    cid = add_candidate(pg, Row("Zeta", "arp-taxonomy", taxonomy_id=taxonomy))
+    assert call(theme_catalog_app, "track", cid)[0] == 0
+    _cli_settings(monkeypatch)
+    assert call(theme_tracking_app, "terms") == (
+        0, ["electrolyser", "electrolyzer", "green hydrogen", "solar module", "Zeta unit", "5 terms"]
+    )
+
+
+def test_without_tracked_themes_the_defaults_stay_ac26(pg, monkeypatch):
+    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", rd_lab.tracked_query_terms)
+    edgar, gdelt, _rss = default_sources(Settings(postgres_dsn=pg))
+    assert edgar._query_terms == EDGAR_DEFAULTS and gdelt._query_terms == GDELT_DEFAULTS
+
+
+def test_a_failing_provider_leaves_the_defaults_ac27(monkeypatch):
+    def broken(_settings):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", broken)
+    edgar, gdelt, _rss = default_sources(Settings())
+    assert edgar._query_terms == EDGAR_DEFAULTS and gdelt._query_terms == GDELT_DEFAULTS
+
+
+def test_wire_registers_the_query_terms_provider():
+    from arp.platform.hooks import get_query_terms_provider
+    from arp.runtime.container import wire
+
+    wire()
+    assert get_query_terms_provider() is rd_lab.tracked_query_terms

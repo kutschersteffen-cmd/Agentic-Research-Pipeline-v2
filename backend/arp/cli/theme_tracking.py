@@ -67,3 +67,10 @@ def list_trends() -> None:
     except rd_lab.TrackingError as e:
         raise _fail(str(e)) from e
     typer.echo("\n".join(lines))
+
+
+@theme_tracking_app.command("terms")
+def terms() -> None:
+    """The extra search terms the radar's EDGAR and GDELT sources take from the tracked definitions."""
+    found = rd_lab.tracked_query_terms(get_settings())
+    typer.echo("\n".join([*found, f"{len(found)} terms"]))

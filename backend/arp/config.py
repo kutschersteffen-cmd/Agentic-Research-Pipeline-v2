@@ -537,6 +537,12 @@ class Settings(BaseSettings):
     theme_tracking_enabled: bool = Field(
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
+    theme_tracking_query_terms_per_activity: int = Field(
+        default=2, description="Seed keywords per activity of a tracked theme added to the radar's EDGAR and GDELT searches; 0 adds none."
+    )
+    theme_tracking_max_query_terms: int = Field(
+        default=40, description="Cap on the extra search terms from tracked themes, after deduplication."
+    )
     emerging_themes_company_exposure_enabled: bool = Field(
         default=True,
         description="Roadmap G4: classify each candidate's companies by role (beneficiary/enabler/adopter/"
