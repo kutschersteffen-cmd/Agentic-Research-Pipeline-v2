@@ -95,7 +95,7 @@ export function TaxonomyLibrary({ canAsk = false, catalog = false, creating = fa
   return (
     <div className="page scr-page">
       <RdLabHead title="Define theme" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
-      <WithAsk about="Taxonomies" canAsk={canAsk} suggestions={ASK}>
+      <WithAsk about="Define theme" canAsk={canAsk} suggestions={ASK}>
       <div className="inline-block">
         <button onClick={() => { window.location.hash = "#/taxonomy/authority"; }}>Build from authority sources</button>
       </div>

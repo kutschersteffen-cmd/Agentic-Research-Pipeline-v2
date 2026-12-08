@@ -48,7 +48,7 @@ describe("Taxonomies Ask ARP panel", () => {
   it("AC-14: canAsk false disables the input and says why", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     render(<TaxonomyLibrary canAsk={false} />);
-    expect((screen.getByLabelText("Ask about Taxonomies") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Ask about Define theme") as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText("Your role can read answers but not ask questions.")).toBeTruthy();
   });
 

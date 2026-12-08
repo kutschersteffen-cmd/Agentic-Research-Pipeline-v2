@@ -59,15 +59,6 @@ export function TaxonomyStepActivities({ latest, versions, activities, onActivit
           {latest.status === "ratified" ? `Start version ${latest.version + 1}` : "Save as new version"}
         </button>
       </div>
-      <h3>Versions</h3>
-      <ul className="plain-list" aria-label="Versions">
-        {[...versions].sort((a, b) => b.version - a.version).map((v) => (
-          <li key={v.version}>
-            <strong>v{v.version} · {v.status}</strong> <a href={graphUrl(v.taxonomy_id, v.version)}>Graph</a>
-            <TaxonomySchemaLine taxonomy={v} />
-          </li>
-        ))}
-      </ul>
       <div className="toolbar">
         <label className="checkbox-label">
           <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
@@ -90,6 +81,15 @@ export function TaxonomyStepActivities({ latest, versions, activities, onActivit
       </p>
       {mappedLine && <p className="status-text" role="status">{mappedLine}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
+      <h3>Versions</h3>
+      <ul className="plain-list" aria-label="Versions">
+        {[...versions].sort((a, b) => b.version - a.version).map((v) => (
+          <li key={v.version}>
+            <strong>v{v.version} · {v.status}</strong> <a href={graphUrl(v.taxonomy_id, v.version)}>Graph</a>
+            <TaxonomySchemaLine taxonomy={v} />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

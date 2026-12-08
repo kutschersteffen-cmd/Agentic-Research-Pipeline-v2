@@ -107,10 +107,10 @@ function GraphPanel({ latest, graph }: { latest: Taxonomy; graph: ReturnType<typ
   }
   if (graph.isError) return <p className="error-text" role="alert">The graph could not be loaded: {errorDetail(graph.error)}</p>;
   return (
-    <>
+    <div className="tg-embed">
       <p><a href={graphUrl(latest.taxonomy_id, latest.version)}>Open full graph</a></p>
       <GraphTabs graph={graph.data} taxonomyId={latest.taxonomy_id} version={latest.version} nodeId={focus} onPick={setFocus} readOnly={!draft} />
-    </>
+    </div>
   );
 }
 

@@ -136,7 +136,7 @@ def test_merge_unchanged(cli, tmp_path):
     assert theme == json.loads(_expected("merge_out_theme.json"))
 
 
-def test_ratify_unchanged(cli):
+def test_ratify_unchanged(cli, pg):  # `pg`: ratify reads the graph queue in Postgres
     _seed(cli.store_dir)
     result = cli(["ratify", "tax_a", "--by", "Owner"], {})
     assert result.stdout == _expected("ratify_stdout.txt")

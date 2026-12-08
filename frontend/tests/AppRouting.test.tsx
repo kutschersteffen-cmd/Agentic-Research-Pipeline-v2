@@ -142,7 +142,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
   it("R&D Lab pages carry Ask ARP for a user who may ask; node and sub views do not (rd-lab-target-state AC-11, AC-13)", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    for (const [path, label] of [["/taxonomy", "Ask about Taxonomies"], ["/designStrategy", "Ask about Build a thematic universe"], ["/valueChain", "Ask about Value Chain Explorer"]]) {
+    for (const [path, label] of [["/taxonomy", "Ask about Define theme"], ["/designStrategy", "Ask about Build a thematic universe"], ["/valueChain", "Ask about Value Chain Explorer"]]) {
       renderEntry([path]);
       const input = (await screen.findByLabelText(label)) as HTMLInputElement;
       await waitFor(() => expect(input.disabled).toBe(false));

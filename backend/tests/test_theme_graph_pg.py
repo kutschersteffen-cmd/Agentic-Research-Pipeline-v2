@@ -960,3 +960,12 @@ def test_ratify_goes_through_once_every_proposal_is_decided(client, graph, elec)
 def test_a_version_without_a_graph_ratifies_as_before(client, elec):  # AC-32
     res = _ratify_call(client, elec)
     assert (res.status_code, res.json()["status"]) == (200, "ratified")
+
+
+def test_the_cli_ratify_refuses_the_same_way(client, graph, elec, monkeypatch):  # the CLI is no way round the 409
+    from arp.cli.taxonomy import taxonomy_app
+
+    monkeypatch.setattr("arp.cli.taxonomy._taxonomy_store", app.dependency_overrides[deps.get_taxonomy_store])
+    res = CliRunner().invoke(taxonomy_app, ["ratify", elec, "--by", "Ana"])
+    assert res.exit_code == 1
+    assert f"3 graph proposals are still open on {elec} v1" in res.output
