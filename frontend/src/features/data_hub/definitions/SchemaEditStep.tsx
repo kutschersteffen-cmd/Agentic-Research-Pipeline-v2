@@ -91,6 +91,8 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
       {previous && schema.version !== 1 && <Changes previous={previous} schema={schema} />}
       {field && (
         <section className="defs-field-body" aria-label={`Field ${field.name}`}>
+          <h3>{editing ? "Edit field" : field.name} <code>{field.field_id}</code></h3>
+          {editing && <p className="muted">Boxes can be changed. Text outside a box is a label.</p>}
           {editing
             ? <SchemaFieldsEditor fields={[field]} onChange={([edited]) => onFields(fields.map((f) => (f.field_id === edited.field_id ? edited : f)))} />
             : <FieldDetails field={field} />}

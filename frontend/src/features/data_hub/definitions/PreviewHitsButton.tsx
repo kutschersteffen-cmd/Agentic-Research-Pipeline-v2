@@ -30,7 +30,8 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes }: {
 
   const none = version === undefined ? "Save this draft as a version to preview hits." : sample.isSuccess && ids.length === 0 ? "No indexed companies to preview." : null;
   return (
-    <div className="defs-preview">
+    <section className="defs-preview" aria-label="Search-term preview">
+      <h4>Check the search terms</h4>
       <button type="button" className="secondary" disabled={busy || none !== null || !sample.isSuccess} onClick={() => void run()}>Preview hits</button>
       {none && <span className="muted">{none}</span>}
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -47,6 +48,6 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes }: {
           </ul>
         </div>
       )}
-    </div>
+    </section>
   );
 }
