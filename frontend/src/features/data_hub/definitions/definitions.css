@@ -44,3 +44,25 @@
 .defs-field-body { max-width: 60ch; }
 .defs-list a[aria-current="page"] small { color: var(--arp-ink); }
 .defs-bench dd, .defs-bench p { max-width: 60ch; }
+/* Verify: trial companies and the check report (slice 4). */
+.defs-verify { display: grid; gap: 20px; }
+.defs-verify h3 { margin: 0 0 8px; font-size: 14px; }
+.defs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+.defs-chips .chip { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; }
+.defs-chips small { color: var(--arp-ink3); }
+.defs-page .defs-chips button.defs-chip-x { min-width: 32px; min-height: 32px; height: 32px; padding: 0 6px 6px; border: 0; background: transparent; color: var(--arp-ink2); font-size: 16px; line-height: 1; }
+.defs-page .defs-chips button.defs-chip-x:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+.defs-search { display: grid; gap: 4px; max-width: 320px; margin: 12px 0 4px; font-size: 13px; color: var(--arp-ink3); }
+.defs-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.defs-totals div { padding: 8px 10px; border: 1px solid var(--arp-line); border-radius: 6px; }
+.defs-totals dt { font-size: 12px; color: var(--arp-ink3); }
+.defs-totals dd { margin: 0; font-size: 20px; font-variant-numeric: tabular-nums; }
+.defs-report { margin: 0 0 12px; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
+.defs-report li { display: grid; gap: 2px 12px; padding: 8px 4px; border-bottom: 1px solid var(--arp-line); }
+.defs-report code { font-size: 12px; color: var(--arp-ink3); overflow-wrap: anywhere; }
+.defs-found { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.defs-bar { display: inline-flex; gap: 2px; }
+.defs-bar i { width: 8px; height: 10px; border-radius: 1px; background: var(--arp-line); }
+.defs-bar i[data-on="true"] { background: var(--arp-run); }
+.defs-warn { color: var(--arp-amber); font-size: 13px; }
+@media (max-width: 600px) { .defs-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

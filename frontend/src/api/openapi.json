@@ -32536,6 +32536,25 @@
     "title": "TriageRatifyRequest",
     "type": "object"
    },
+   "TrialRequest": {
+    "properties": {
+     "companies": {
+      "description": "Registry company ids (`companies.id`).",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 25,
+      "minItems": 1,
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies"
+    ],
+    "title": "TrialRequest",
+    "type": "object"
+   },
    "TriggerCounts": {
     "properties": {
      "high": {
@@ -44383,6 +44402,60 @@
     ]
    }
   },
+  "/api/extraction/schemas/{schema_id}/versions/{version}/check-report": {
+   "get": {
+    "description": "The latest trial of the version: its state, and once it is done the counts per field next to the baseline's.",
+    "operationId": "get_check_report_api_extraction_schemas__schema_id__versions__version__check_report_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Check Report Api Extraction Schemas  Schema Id  Versions  Version  Check Report Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Check Report",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schemas/{schema_id}/versions/{version}/release": {
    "post": {
     "operationId": "release_schema_api_extraction_schemas__schema_id__versions__version__release_post",
@@ -44429,6 +44502,141 @@
      }
     },
     "summary": "Release Schema",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/versions/{version}/trial-sample": {
+   "get": {
+    "description": "Up to 10 indexed companies to try the version on; with `q` the ones whose name contains it.",
+    "operationId": "get_trial_sample_api_extraction_schemas__schema_id__versions__version__trial_sample_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Trial Sample Api Extraction Schemas  Schema Id  Versions  Version  Trial Sample Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Trial Sample",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/versions/{version}/trials": {
+   "post": {
+    "description": "A trial run of the version on these companies and, when an older version is released, of that baseline too.",
+    "operationId": "start_trial_api_extraction_schemas__schema_id__versions__version__trials_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrialRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Start Trial Api Extraction Schemas  Schema Id  Versions  Version  Trials Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Trial",
     "tags": [
      "extraction"
     ]

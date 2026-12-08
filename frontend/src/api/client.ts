@@ -110,7 +110,7 @@ import type {
   SourceCategory,
 } from "../types";
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
-import type { DocType, DocumentPassages, Readiness, SchemaOverviewRow } from "../types";
+import type { CheckReport, DocType, DocumentPassages, Readiness, SchemaOverviewRow, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
@@ -817,6 +817,13 @@ export const api = {
   registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
+  /** The proposed trial sample of a schema version: up to 10 indexed companies, or with `q` the ones whose name contains it. */
+  trialSample: (schemaId: string, version: number, q?: string) =>
+    request<{ companies: TrialCompany[] }>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/trial-sample${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  startTrial: (schemaId: string, version: number, companies: string[]) =>
+    request<{ trial_id: string }>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/trials`, { method: "POST", body: JSON.stringify({ companies }) }),
+  checkReport: (schemaId: string, version: number) =>
+    request<CheckReport>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/check-report`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>

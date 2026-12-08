@@ -183,10 +183,12 @@ class SchemaRegistry:
         with transaction(self.dsn) as s:
             return DataPointSchema.model_validate(self._row(s, schema_id, version).body)
 
-    def latest_released(self, schema_id: str) -> DataPointSchema:
+    def latest_released(self, schema_id: str, below: int | None = None) -> DataPointSchema:
+        """The highest released version, or with `below` the highest released one under that version."""
         with transaction(self.dsn) as s:
             row = s.scalar(select(m.DataSchema).where(
                 m.DataSchema.schema_id == schema_id, m.DataSchema.release_flag.is_(True),
+                *([m.DataSchema.version < below] if below else []),
             ).order_by(m.DataSchema.version.desc()).limit(1))
             if row is None:
                 raise KeyError(schema_id)

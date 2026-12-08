@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { ConfirmSignedIn } from "../../../components/ConfirmSignedIn";
 import { StepTabs } from "../../../components/StepTabs";
-import { apiMessage } from "../../../lib/apiError";
+import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import "./definitions.css";
 import { SchemaEditStep } from "./SchemaEditStep";
+import { SchemaVerifyStep } from "./SchemaVerifyStep";
 import { RULEBOOK_SCHEMA_ID, prepareSave } from "./schemaEdit";
 
 const STEPS = [["start", "Start version"], ["edit", "Edit"], ["verify", "Verify"], ["release", "Release"], ["inuse", "In use"]] as const;
@@ -84,7 +85,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange
   const previous = useQuery({ queryKey: ["schema", schemaId, before], queryFn: () => api.getSchema(schemaId, before), enabled: !unsaved && before >= 1 }).data;
 
   if (!schema) {
-    if (latestQuery.error && /^404\b/.test(latestQuery.error.message)) return <p className="muted">No version of {schemaId} yet.</p>;
+    if (isNotFound(latestQuery.error)) return <p className="muted">No version of {schemaId} yet.</p>;
     const failure = latestQuery.error ?? otherQuery.error;
     return failure ? <p className="error-text" role="alert">{apiMessage(failure)}</p> : <p className="muted" role="status">Loading…</p>;
   }
@@ -171,7 +172,9 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange
           />
         </>
       )}
-      {step === "verify" && <p className="muted">Trial runs come with the next release.</p>}
+      {step === "verify" && (unsaved
+        ? <p className="muted">Save this draft as a version before a trial run.</p>
+        : <SchemaVerifyStep key={`${schema.schema_id}:${schema.version}`} schema={schema} canRun={canEdit} />)}
       {step === "release" && (
         <ReleaseStep
           schema={schema}

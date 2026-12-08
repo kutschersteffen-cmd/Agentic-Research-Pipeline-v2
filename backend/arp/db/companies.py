@@ -121,6 +121,20 @@ def resolve_company(session: Session, company: CompanyRef) -> Resolution:
     return resolve(session, identifiers_of(company), name=company.name, allow_create=True, attrs=attrs)
 
 
+def universe_id(session: Session, company_id: UUID) -> str | None:
+    """The id earlier runs and documents of a company are filed under (until documents are filed by central id)."""
+    return session.scalar(select(CompanyIdentifier.value).where(
+        CompanyIdentifier.company_id == company_id, CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
+        CompanyIdentifier.valid_to.is_(None)).order_by(CompanyIdentifier.id).limit(1))
+
+
+def universe_key(session: Session, company_id: UUID) -> str:
+    """The key a company's runs and documents are filed under: its universe id, else its central id."""
+    central = str(company_id)
+    universe = universe_id(session, company_id)
+    return central if universe in (None, normalise_identifier(IdScheme.UNIVERSE, central)) else universe
+
+
 def ensure_universe_company(session: Session, universe_id: str, *, name: str | None = None) -> UUID:
     res = resolve(session, [(IdScheme.UNIVERSE, universe_id)], name=name or universe_id, allow_create=True)
     assert res.company_id is not None
