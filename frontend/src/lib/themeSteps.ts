@@ -59,6 +59,11 @@ export function resultCounts(results: Row[]) {
   return counts;
 }
 
+/** "29 screened · 9 exposed · 17 excluded · 3 uncertain · 2 no evidence": the one text the Theme Builder, the Overview and the universe page show. */
+export function countsText(c: ReturnType<typeof resultCounts>): string {
+  return `${c.screened} screened · ${c.exposed} exposed · ${c.excluded} excluded · ${c.uncertain} uncertain${c.no_evidence ? ` · ${c.no_evidence} no evidence` : ""}`;
+}
+
 /** An uncertain row with nothing to read (no documents, or no passage matched): the run found no evidence, it did not doubt. */
 const noEvidenceRow = (r: Omit<Row, "company_id">) =>
   r.verdict === "uncertain" && (r.evidence_status === "no_documents" || r.evidence_status === "no_matching_chunks");

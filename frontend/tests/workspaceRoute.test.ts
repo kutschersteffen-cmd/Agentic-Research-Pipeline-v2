@@ -9,6 +9,7 @@ test("pr1_ac10_workspace_of_route", () => {
     ["#/argus/new/transition_plan", "transitionIntel"], ["#/engagement", "stewardiq"], ["#/library", "dataHub"],
     ["#/review", null], ["#/reporting", null], ["#/home", null], ["#/nosuch", null],
     ["#/review/extraction/x", null],
+    ["#/themes", "rdLab"], ["#/themes/d1", "rdLab"], ["#/designStrategy", "rdLab"], ["#/taxonomy/theme/t1", "rdLab"], // unlisted pages keep their workspace (spec rd-lab-stepper D3)
   ];
   for (const [h, want] of cases) assert.equal(workspaceOfRoute(h), want, h);
 });

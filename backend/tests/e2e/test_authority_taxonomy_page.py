@@ -277,12 +277,12 @@ def test_unsaved_edit_guards(page):
 
 
 def test_unsaved_edit_guards_same_screen_links(page):
-    # Review fix (app-wide top bar): the sidebar's "Taxonomies" link keeps the tab (#/taxonomy) but
+    # Review fix (app-wide top bar): the sidebar's "2 · Define theme" link keeps the tab (#/taxonomy) but
     # remounts the page, so it must ask too.
     open_run(page, review_state())
     page.get_by_label("Criterion 1").first.fill("edited")
     page.once("dialog", lambda d: d.dismiss())
-    page.get_by_role("navigation", name="Main").get_by_role("link", name="Taxonomies").click()
+    page.get_by_role("navigation", name="Main").get_by_role("link", name="2 · Define theme").click()
     page.wait_for_timeout(300)
     assert page.evaluate("() => location.hash") == "#/taxonomy/authority/r1"
     assert page.get_by_label("Criterion 1").first.input_value() == "edited"
