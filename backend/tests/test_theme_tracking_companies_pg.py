@@ -169,6 +169,15 @@ def test_the_overview_without_tracking_is_empty_ac38(pg):
     assert TestClient(app).get("/api/theme-tracking").json() == {"periods": [], "themes": []}
 
 
+def test_tracked_themes_without_any_stored_week_answer_empty_ac38(setup):
+    _, _, _, _, dsn, _ = setup
+    client = TestClient(app)
+    assert client.get("/api/theme-tracking").json() == {"periods": [], "themes": []}
+    uuid = with_company(dsn)
+    response = client.get(f"/api/companies/{uuid}/ledger", params={"tab": "activities"})
+    assert (response.status_code, response.json()["content"]["tracked_themes"]) == (200, [])
+
+
 def test_the_api_needs_a_logged_in_user_ac37(pg):
     local = get_settings().model_copy(update={"auth_mode": "local"})
     app.dependency_overrides.pop(authorize)

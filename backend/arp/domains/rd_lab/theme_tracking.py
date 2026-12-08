@@ -248,20 +248,22 @@ def _activity_views(by_week: list[dict | None]) -> list[dict]:
 def theme_trends(records: dict[str, dict], documents: dict[str, dict]) -> list[ThemeTrend]:
     """The trend of every candidate tracked now, in API order: flag, then burst (highest first), then candidate id."""
     weeks = list(documents)
+    if not weeks:
+        return []
     by_week = {week: {t["candidate_id"]: t for t in doc["themes"]} for week, doc in documents.items()}
     rows = []
     for cid in sorted(records):
         if not records[cid].get("tracked"):
             continue
         entries = [by_week[week].get(cid) for week in weeks]
-        latest = entries[-1] if entries else None
-        trend = trend_of(_series(entries), source_entropy(latest["source_counts"]) if latest else 0.0) if entries else None
+        latest = entries[-1]
+        trend = trend_of(_series(entries), source_entropy(latest["source_counts"]) if latest else 0.0)
         history = [{"period": w, "mention_count": c, "share": round(sh, 4)} for w, (c, sh) in zip(weeks, _series(entries), strict=True)]
         rows.append(ThemeTrend(
             cid, records[cid]["name"], records[cid]["taxonomy_id"], trend, len(latest["companies"]) if latest else 0,
             _activity_views(entries), history[-HISTORY_SCANS:],
         ))
-    return sorted((r for r in rows if r.trend), key=lambda r: (FLAG_ORDER.index(r.trend.flag), -r.trend.burst, r.candidate_id))
+    return sorted(rows, key=lambda r: (FLAG_ORDER.index(r.trend.flag), -r.trend.burst, r.candidate_id))
 
 
 def theme_detail(records: dict[str, dict], documents: dict[str, dict], candidate_id: str) -> dict:
