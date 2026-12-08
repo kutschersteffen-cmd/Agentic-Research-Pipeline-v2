@@ -18,6 +18,7 @@ from arp.db import models as m
 from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import DocumentChunkModel, DocumentSectionModel
 from arp.db.session import transaction
+from arp.extraction.schema_trials import _filed_under
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef
@@ -52,7 +53,7 @@ def _seed(dsn: str, name: str, sector: str | None, *doc_types: str) -> str:
 
 @pytest.fixture
 def api(pg, tmp_path, monkeypatch):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", documents_dir=tmp_path / "documents")
     store = RunStore(pg, settings.runs_dir)
 
     class _Launcher:
@@ -293,3 +294,45 @@ def test_check_report_compares_the_reference_cases(api):  # AC-115
     ref = c.get(f"{BASE}/versions/2/check-report").json()["reference"]
     assert (ref["cases"], ref["matched_version"], ref["matched_baseline"]) == (1, 1, 0)
     assert [(d["version_value"], d["baseline_value"]) for d in ref["differences"]] == [(12, 11)]
+
+
+def test_check_report_of_a_run_where_every_company_errored_is_failed(api):
+    c, store, registry, dsn = api
+    _two_versions(registry)
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    body = c.post("/api/extraction/schemas/sch_a/versions/2/trials", json={"companies": [e1]}).json()
+    for errored in ("run_id", "baseline_run_id"):  # either run having no result at all fails the trial
+        for run_id in (body["run_id"], body["baseline_run_id"]):
+            if run_id == body[errored]:
+                store.append_error(run_id, {"company_id": e1, "error": "no documents"})
+            else:
+                store.append_result(run_id, _result(e1, "f1"))
+            JobManager(store).finish_run(run_id)
+        report = c.get("/api/extraction/schemas/sch_a/versions/2/check-report").json()
+        assert report["state"] == "failed" and "fields" not in report
+        body = c.post("/api/extraction/schemas/sch_a/versions/2/trials", json={"companies": [e1]}).json()
+
+
+def test_trial_stands_without_a_baseline_that_did_not_start(api, monkeypatch):
+    c, store, registry, dsn = api
+    _two_versions(registry)
+    e1 = _seed(dsn, "e1", "Energy", "10-K")
+    real, calls = schema_trials.start_extraction, []
+
+    async def flaky(*a, **k):
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("no launcher")
+        return await real(*a, **k)
+
+    monkeypatch.setattr(schema_trials, "start_extraction", flaky)
+    body = c.post("/api/extraction/schemas/sch_a/versions/2/trials", json={"companies": [e1]}).json()
+    assert (body["baseline_version"], body["baseline_run_id"]) == (None, None)
+    assert [r.run_id for r in store.list_runs()] == [body["run_id"]]
+
+
+def test_a_company_is_filed_under_the_folder_its_documents_are_in(tmp_path):
+    (tmp_path / "nel").mkdir()
+    (tmp_path / "BAS").mkdir()
+    assert [_filed_under(k, tmp_path) for k in ("NEL", "BAS", "NUE")] == ["nel", "BAS", "NUE"]
+    assert _filed_under("NEL", tmp_path / "missing") == "NEL"

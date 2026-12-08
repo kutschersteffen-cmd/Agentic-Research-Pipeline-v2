@@ -59,8 +59,8 @@ function Report({ report, version, names }: { report: CheckReport; version: numb
             <span><strong>{f.name}</strong> <code>{f.field_id}</code></span>
             <span className="defs-found">{f.found}/{f.sample} <Bar found={f.found} sample={f.sample} /></span>
             <span className="muted">
-              {report.baseline_version !== null && f.baseline && <>v{report.baseline_version} {f.baseline.found}/{f.baseline.sample} · </>}
               cited {f.cited} · rule broken {f.rule_broken} · uncertain {f.uncertain}
+              {report.baseline_version !== null && f.baseline && <> · baseline v{report.baseline_version} {f.baseline.found}/{f.baseline.sample}</>}
             </span>
             {f.warnings.map((w) => <span key={w} className="defs-warn">{w}</span>)}
           </li>
@@ -126,7 +126,7 @@ export function SchemaVerifyStep({ schema, canRun }: { schema: DataPointSchema; 
                 <li key={c.company_id}><button type="button" className="secondary" onClick={() => { setChosen([...companies, c]); setSearch(""); }}>Add {c.name}</button></li>
               ))}
             </ul>
-            <button type="button" disabled={busy || companies.length === 0 || companies.length > 25} onClick={() => void start(companies.map((c) => c.company_id))}>Run trial</button>
+            <button type="button" disabled={busy || report.data?.state === "running" || companies.length === 0 || companies.length > 25} onClick={() => void start(companies.map((c) => c.company_id))}>Run trial</button>
           </>
         )}
         {!canRun && <p className="muted">Analysts and approvers start trial runs.</p>}

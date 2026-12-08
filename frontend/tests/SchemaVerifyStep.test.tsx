@@ -57,6 +57,7 @@ describe("Verify step", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain("2/2");
     expect(rows[0].textContent).toContain("v1 1/2");
+    expect(rows[0].textContent).toContain("baseline v1 1/2");
     expect(rows[0].textContent).toContain("Found in 2 of 2 companies (fewer than 5).");
     expect(rows[1].textContent).not.toContain("v1 ");
     fireEvent.click(screen.getByRole("button", { name: "Run again" }));
@@ -69,6 +70,7 @@ describe("Verify step", () => {
     render(<SchemaVerifyStep schema={schema} canRun />);
     expect(await screen.findByText("Trial running on 2 companies.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Run again" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Run trial" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     report.mockResolvedValue({ ...done, state: "failed", totals: undefined, fields: undefined });
     render(<SchemaVerifyStep schema={schema} canRun />);
