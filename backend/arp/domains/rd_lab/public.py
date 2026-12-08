@@ -21,6 +21,8 @@ from arp.domains.rd_lab.theme_catalog import (
     seed_rows,
     suggest_merges,
     taxonomy_rows,
+    track_candidate,
+    untrack_candidate,
 )
 from arp.domains.rd_lab.theme_catalog import (
     Row as CatalogRow,
@@ -62,6 +64,14 @@ from arp.domains.rd_lab.theme_graph_review import add_entry, review_item, review
 from arp.domains.rd_lab.theme_graph_schema import preview_schema
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
+from arp.domains.rd_lab.theme_tracking import (
+    TrackingError,
+    load_documents,
+    run_line,
+    track_after_scan,
+    track_week,
+    tracking_lines,
+)
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -97,6 +107,7 @@ __all__ = [
     "ThemeGraphError",
     "TopicStateStore",
     "TraceResponse",
+    "TrackingError",
     "add_edge",
     "add_entry",
     "add_node",
@@ -112,6 +123,7 @@ __all__ = [
     "list_boms",
     "list_lines",
     "listed",
+    "load_documents",
     "load_records",
     "make_drafter",
     "load_taxonomy",
@@ -124,6 +136,7 @@ __all__ = [
     "review_item",
     "review_line",
     "review_queue",
+    "run_line",
     "run_draft",
     "run_emerging_themes",
     "sector_gaps",
@@ -132,4 +145,9 @@ __all__ = [
     "suggest_merges",
     "taxonomy_rows",
     "trace_graph",
+    "track_after_scan",
+    "track_candidate",
+    "track_week",
+    "tracking_lines",
+    "untrack_candidate",
 ]

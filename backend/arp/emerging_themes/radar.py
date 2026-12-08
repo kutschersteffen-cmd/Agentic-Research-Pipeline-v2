@@ -21,6 +21,23 @@ _FLAG_ORDER = ["accelerating", "rising", "new", "steady", "cooling"]
 _DECISION_STATUS = {"promote": "promoted", "reject": "rejected", "disconfirm": "disconfirmed"}
 
 
+def source_entropy(counts: dict[str, int]) -> float:
+    """Spread of mentions over the source categories: 0 for one source, 1 for an even split over all five."""
+    positive = [v for v in counts.values() if v > 0]
+    total = sum(positive)
+    return -sum(v / total * math.log(v / total) for v in positive) / math.log(len(SOURCE_CATEGORIES)) if total else 0.0
+
+
+def flag_for(burst: float, z: float, is_new: bool) -> str:
+    if is_new:
+        return "new"
+    if burst >= ACCELERATING_AT:
+        return "accelerating"
+    if burst >= RISING_AT:
+        return "rising"
+    return "cooling" if z <= COOLING_Z else "steady"
+
+
 def _source_counts(cluster: TopicCluster) -> dict[str, int]:
     """A cluster saved before source_counts existed counts 1 for the category of each of its source_types."""
     return cluster.source_counts or {SOURCE_CATEGORY[s]: 1 for s in cluster.source_types}
@@ -88,11 +105,7 @@ def _themes(topic_store: TopicStateStore, periods: list[str]) -> tuple[dict, dic
         z = (share(rid, p) - mu) / max(pstdev(baseline), SD_FLOOR)
         c = by_scan.get(p, {}).get(rid)
         n = c.mention_count if c else 0
-        h = 0.0
-        if c:
-            counts = [v for v in _source_counts(c).values() if v > 0]
-            total = sum(counts)
-            h = -sum(v / total * math.log(v / total) for v in counts) / math.log(5) if total else 0.0
+        h = source_entropy(_source_counts(c)) if c else 0.0
         return max(0.0, z) * (1 + h) * math.log(1 + n), z, mu
 
     themes: dict[str, dict] = {}
@@ -100,16 +113,7 @@ def _themes(topic_store: TopicStateStore, periods: list[str]) -> tuple[dict, dic
         seen = [p for p in periods if rid in by_scan.get(p, {})]
         last_i = len(periods) - 1
         burst, z, mu = score(rid, last_i)
-        if seen[0] == periods[-1]:
-            flag = "new"
-        elif burst >= ACCELERATING_AT:
-            flag = "accelerating"
-        elif burst >= RISING_AT:
-            flag = "rising"
-        elif z <= COOLING_Z:
-            flag = "cooling"
-        else:
-            flag = "steady"
+        flag = flag_for(burst, z, is_new=seen[0] == periods[-1])
         history = []
         for i in range(max(0, len(periods) - HISTORY_SCANS), len(periods)):
             c = by_scan.get(periods[i], {}).get(rid)

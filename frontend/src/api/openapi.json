@@ -5448,6 +5448,11 @@
       ],
       "title": "Taxonomy Id"
      },
+     "tracked": {
+      "default": false,
+      "title": "Tracked",
+      "type": "boolean"
+     },
      "wikidata_id": {
       "anyOf": [
        {

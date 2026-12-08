@@ -11224,6 +11224,11 @@ export interface components {
             status: components["schemas"]["CatalogStatus"];
             /** Taxonomy Id */
             taxonomy_id: string | null;
+            /**
+             * Tracked
+             * @default false
+             */
+            tracked: boolean;
             /** Wikidata Id */
             wikidata_id: string | null;
         };

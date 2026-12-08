@@ -34,6 +34,7 @@ from arp.cli.taxonomy import taxonomy_app
 from arp.cli.theme import theme_app
 from arp.cli.theme_catalog import theme_catalog_app
 from arp.cli.theme_graph import theme_graph_app
+from arp.cli.theme_tracking import theme_tracking_app
 from arp.cli.transition_alignment import transition_alignment_app
 from arp.cli.transition_barrier import transition_barrier_app
 from arp.cli.transition_intel import transition_intel_app
@@ -118,6 +119,7 @@ app.add_typer(theme_app, name="theme")
 app.add_typer(theme_graph_app, name="theme-graph")
 app.add_typer(bom_app, name="bom")
 app.add_typer(theme_catalog_app, name="theme-catalog")
+app.add_typer(theme_tracking_app, name="theme-tracking")
 app.add_typer(backbone_app, name="backbone")
 app.add_typer(authority_library_app, name="authority-library")
 app.add_typer(taxonomy_app, name="taxonomy")

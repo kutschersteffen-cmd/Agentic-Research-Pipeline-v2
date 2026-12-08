@@ -35,6 +35,7 @@ class CatalogCandidate(BaseModel):
     merged_into: str | None
     error: str | None
     created_at: str
+    tracked: bool = False
 
 
 class CatalogCandidateList(BaseModel):
