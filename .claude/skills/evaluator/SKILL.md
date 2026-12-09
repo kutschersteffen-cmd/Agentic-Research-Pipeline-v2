@@ -65,6 +65,30 @@ Stop after 30 minutes or 15 rows; report the rest as `not run`. The clock starts
 - **Several PRs at once**: start the stack once and run every PR's rows against it; one browser,
   a fresh context per row.
 
+## Lighthouse check (trial since 2026-12-08)
+
+When the PR changes a screen, run Lighthouse's accessibility and best-practice audits (axe rules, console
+errors) on each page it touches, in Marine and Schneeweiß. Use Chrome DevTools for agents
+(`chrome-devtools-mcp` 1.15.0, Apache-2.0) as a CLI, with Google's usage statistics, CrUX lookups and
+update checks off:
+
+```sh
+mkdir -p /tmp/cdt && cd /tmp/cdt && npm i -s chrome-devtools-mcp@1.15.0
+export CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1 CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1
+D="npx chrome-devtools"; C=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1)
+$D start --executablePath "$C" --headless --isolated --usageStatistics=false --performanceCrux=false --chromeArg=--no-sandbox
+$D navigate_page 1 --url "http://localhost:5173/#/home"
+$D evaluate_script '() => { localStorage.setItem("arp.token","t_approver1"); localStorage.setItem("arp.theme","dark"); }' --pageId 1
+$D navigate_page 1 --url "http://localhost:5173/#/<route>"   # wait ~3 s for data
+$D lighthouse_audit 1 --mode snapshot                         # repeat with arp.theme "light"
+$D list_console_messages 1
+$D stop
+```
+
+Report only the Accessibility and Best Practices failures, under Observations, with the selector Lighthouse
+names; they fail a row only when the row itself asks for them. Ignore SEO and Agentic Browsing (internal
+app). Known on `main` 1975a6a: `label-content-name-mismatch` on the sidebar's `Ctrl K` button.
+
 ## Output
 
 Post one PR comment headed `Acceptance matrix (evaluator)`. Its first line is `Head <short sha>`, the

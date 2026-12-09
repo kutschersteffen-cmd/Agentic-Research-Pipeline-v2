@@ -258,6 +258,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # DESIGN.md format check (Google's design.md spec). The CLI exits 1 on token errors but only warns when the
+      # front matter is not valid YAML (a finding with no rule and no path), so that fails here too.
+      - name: DESIGN.md lint
+        run: |
+          npx -y @google/design.md@0.4.0 lint ../DESIGN.md > "$RUNNER_TEMP/design-lint.json" || { cat "$RUNNER_TEMP/design-lint.json"; exit 1; }
+          node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const bad = r.findings.filter((f) => !f.rule && !f.path); if (bad.length) { console.error(bad); process.exit(1); } console.log(r.summary);' "$RUNNER_TEMP/design-lint.json"
+
       - name: Dead code check (knip)
         run: npm run dead-code:check
 

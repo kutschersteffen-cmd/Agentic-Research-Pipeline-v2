@@ -113,23 +113,24 @@ test("speaking_stops_the_timer_and_restarts_it_from_zero", () => {
   assert.equal(during.phase, "speaking");
 });
 
-// AC-30: DESIGN.md carries the amendment.
+// AC-30: DESIGN.md carries the amendment. Six sentences follow the Linear look (app-layout-linear, landing-linear):
+// two palettes, one sidebar, no pixel type, mono workspace titles, the Orb on the landing page and the Desk chat.
 const flat = (s: string) => s.replace(/\*/g, "").replace(/\s+/g, " ");
 const design = flat(readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8"));
 const SENTENCES = [
-  "There is one theme: graphite. Every component reads its colours from the same tokens.",
-  "Graphite ground, petrol accent for controls, amber reserved for 'a person must act' and warnings.",
+  "There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer.",
+  "Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.",
   "The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.",
   "Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.",
   "The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.",
   "The Orb never takes amber (see The Orb Colour Rule).",
-  "Pixel Font: Geist Pixel Square, for the landing headline, the start-page greeting and the five workspace titles only",
-  "(Geist Pixel Square 400, clamp(52px → 104px), 0.92): the start-page greeting; the workspace titles use the same face at clamp(48px → 92px)",
+  "Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.",
+  "Workspace and screen titles (Geist Mono 600, 40px, line-height 1, −0.02em), beside the workspace drawing.",
   "The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.",
-  "Pixel type marks the three places where ARP presents itself: the landing headline, the greeting and a workspace's title. Never set running text, tables or controls in it.",
+  "Mono is for IDs, labels, counts, state and the workspace titles. Never set a sentence of prose in mono for a \"technical\" feel.",
   "Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.",
   "Five elements",
-  "The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page, the start page, a workspace's Ask ARP card and the Agent screen, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.",
+  "The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.",
   "Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.",
   "The lit element is out of place while lit (lifted or taller) and moves once, in 850ms, when the status changes. Nothing else in a drawing moves.",
   "the theme depends on it",
