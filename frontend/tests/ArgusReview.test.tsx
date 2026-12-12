@@ -80,6 +80,23 @@ describe("Review pills and rows", () => {
     expect(within(chosen()).getByText("Co a")).toBeTruthy();
   });
 
+  it("app-a1b-layout AC-35, AC-36: J and K move the choice like the arrows, E opens Override like O, a modal dialog blocks them", async () => {
+    stub();
+    mount();
+    await ready();
+    fireEvent.keyDown(document, { key: "j" });
+    expect(within(chosen()).getByText("Co b")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "k" });
+    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    dialog.setAttribute("open", "");
+    fireEvent.keyDown(document, { key: "j" });
+    dialog.remove();
+    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "e" });
+    expect(await screen.findByLabelText("Corrected value")).toBeTruthy();
+  });
+
   it("AC-80: without a run id the rows are the items of Argus runs", async () => {
     stub([value("a", []), value("t", [], "T", "theme"), value("x", [], "X", "transition_plan")]);
     mount(null);

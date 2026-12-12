@@ -5,18 +5,20 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from typer.testing import CliRunner
 
 from arp.api.deps import settings_dep
 from arp.api.main import app as api
 from arp.cli import app as cli
 from arp.config import Settings, get_settings
+from arp.db.models import Document
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import transaction
+from arp.ingestion.outline import text_page_breaks
 from arp.retrieval import embeddings
 from arp.retrieval import sections as sec
-from arp.retrieval.index import index_documents
+from arp.retrieval.index import index_documents, repage_row
 from arp.schemas.common import DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from tests.test_document_sections import WordTokenizer
@@ -74,6 +76,14 @@ def test_the_unreadable_and_the_no_vector_cases(settings):
     counts = index_documents([source("blank", "  \n"), source("d1", TEXT_B)], settings, embed=False)
     assert (counts.documents, counts.unreadable) == (1, 1)
     assert rows(settings.postgres_dsn, ChunkEmbeddingModel) == 0
+
+
+def test_a_nul_byte_in_a_freshly_parsed_text_is_stored_as_a_space(settings):
+    counts = index_documents([source("d1", TEXT_B.replace("Two", "Two\x00"))], settings, embed=False)
+    assert counts.documents == 1
+    with transaction(settings.postgres_dsn) as s:
+        texts = s.scalars(select(DocumentChunkModel.text).where(DocumentChunkModel.doc_id == "d1")).all()
+    assert any("Two " in t for t in texts) and not any("\x00" in t for t in texts)
 
 
 def test_a_failing_embedder_leaves_nothing_half_indexed(settings, monkeypatch):
@@ -160,6 +170,44 @@ def test_cli_parses_a_local_file_nobody_parsed(pg, tmp_path, monkeypatch):
     result, last = run_index("--all", "--no-embed")
     assert result.exit_code == 0, result.output
     assert last.startswith("indexed 1 documents") and store.latest(key) is not None
+
+
+def test_text_page_breaks_cut_at_a_line_break_in_the_last_fifth_else_at_the_size():
+    assert text_page_breaks("a" * 10_000) == [0, 3000, 6000, 9000]
+    assert text_page_breaks("a" * 2_500 + "\n" + "b" * 2_000) == [0, 2501]
+    assert text_page_breaks("short text") == [0]
+
+
+def test_an_html_filing_gets_text_pages_and_repage_row_fixes_one_indexed_on_page_one(registry, pg, tmp_path):
+    html_id, pdf_id = registry("acme", "h", "# Item 1\n" + "alpha beta gamma delta\n" * 450), registry("acme", "p", "# Item 1\n" + "alpha beta gamma delta\n" * 450 + "x")
+    with transaction(pg) as session:
+        session.execute(text("UPDATE documents SET source_url = 'https://x.test/r.HTM?y=1' WHERE title = 'h'"))
+    store = DocumentContentStore(tmp_path / "store", dsn=pg)
+
+    def row(doc_id: str) -> Document:
+        with transaction(pg) as session:
+            found = session.get(Document, doc_id)
+            session.expunge(found)
+        return found
+
+    def pages(doc_id: str) -> set[int]:
+        with transaction(pg) as session:
+            return set(session.scalars(select(DocumentChunkModel.page).where(DocumentChunkModel.doc_id == doc_id)))
+
+    run_index("--all", "--no-embed")
+    assert pages(html_id) <= {1, 2, 3, 4} and 4 in pages(html_id) and pages(pdf_id) == {1}
+    settings = Settings(anthropic_api_key="unused", postgres_dsn=pg, document_store_dir=tmp_path / "store")
+    assert repage_row(settings, store, row(html_id)) == 0  # numbered already
+    assert repage_row(settings, store, row(pdf_id)) == 0  # not HTML
+    with transaction(pg) as session:
+        session.execute(update(DocumentChunkModel).where(DocumentChunkModel.doc_id == html_id).values(page=1))
+    assert repage_row(settings, store, row(html_id)) > 0
+    assert 4 in pages(html_id)
+    with transaction(pg) as session:
+        sections = session.execute(select(DocumentSectionModel.page_start, DocumentSectionModel.page_end).where(
+            DocumentSectionModel.content_key == "key_h").order_by(DocumentSectionModel.char_start)).all()
+    assert sections[0][0] == 1 and sections[-1][1] == 4
+    assert repage_row(settings, store, row(html_id)) == 0
 
 
 # --- the sections endpoint -------------------------------------------------------------------------------------------

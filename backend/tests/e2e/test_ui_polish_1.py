@@ -111,8 +111,10 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
 def test_ac10_captions_and_passes_on(page):
     _open(page, "/#/home")
     import re
-    for cap in page.locator(".home-cards .home-card-meta").all_inner_texts():  # app-layout-linear slice 2: the card's mono line
-        assert re.fullmatch(r"\d+ process(es)?( · \d+ need you)?", cap.strip(), re.I), cap
+    page.locator("li.ws-row").first.wait_for()
+    # app-a1b-layout slice 1: the row's process line says how many more processes the workspace has.
+    for cap in page.locator(".ws-process-title span").all_inner_texts():
+        assert re.fullmatch(r"\+\d+ process(es)?", cap.strip(), re.I), cap
 
 
 # ui-trim-workspaces removed the Library hub; rd-lab-target-state removed the Themes hub: Run history is the only hub.

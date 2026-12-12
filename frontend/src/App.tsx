@@ -16,6 +16,8 @@ import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { AppSidebar } from "./components/AppSidebar";
+import { StatusLine } from "./components/StatusLine";
+import { HOME_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
@@ -351,6 +353,7 @@ function App() {
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
+        <StatusLine keys={active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []} />
       </main>
     </div>
   );
