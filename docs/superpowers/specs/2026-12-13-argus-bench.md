@@ -1,6 +1,6 @@
 # Argus bench: measure a settings profile, and test it from the app
 
-Status: Draft
+Status: Approved. Self-approved by thread "Verbessere Argus-Extraktion auf CPU und GPU" on 2026-12-13 under the owner's standing rule (spec approval after all spec-critic findings are resolved; three critic passes, all findings fixed as suggested). The owner asked on 2026-12-12, 23:01 Berlin, for everything discussed to be built and merged when green.
 Slug: `argus-bench`
 Risk: `risk:normal` (a CLI command, two endpoints and one `app_documents` namespace; no migration, no change to how a run
 extracts)
@@ -50,7 +50,8 @@ with `--labels`, cases naming more than one `schema_id` → `The cases file mixe
 
 **Inputs.**
 - `--profile` may repeat; none means the default profile (`ProfileStore.default()`).
-- `--cases` defaults to `backend/tests/golden/retrieval/cases.json` (the retrieval golden set CI already uses: SSAB
+- `--cases` defaults to `tests/golden/retrieval/cases.json` under the backend root
+  (`Path(arp.__file__).resolve().parents[1]`), so it resolves from any working directory (the retrieval golden set CI already uses: SSAB
   and Heidelberg Materials annual reports, 60 cases, 68 gold spans). Its documents are fetched and hash-checked by the
   existing `ensure_documents` from the `documents.json` beside it; `--documents-dir` defaults to
   `<cases dir>/documents`, as `golden-set retrieval` does. A download or hash error prints its message to stderr and
@@ -65,7 +66,7 @@ or the arp-parse service when `compute_parse_url` is set), as the app does today
 - Without `--reuse-parse`, each document is parsed once per profile, timed, and the result is written to the content
   store under the key `get_or_parse` would use, so the retrieval step reads it back and does not parse again.
   `parse_seconds` is the sum of those parse times (unrounded float), `seconds_per_page` is
-  `round(parse_seconds / pages, 3)`.
+  `round(parse_seconds / pages, 3)`; with `pages` 0 it is `null` and the stdout line shows `n/a s/page`.
 - With `--reuse-parse`, a parse already in the content store is used as it is; `parse_seconds` and
   `seconds_per_page` are then `null` when any document came from the store, and the stdout line shows `cached s/page`.
 - `documents` counts case documents found on disk; `pages` sums `max(1, len(page_breaks))` over them. A case document
@@ -120,7 +121,7 @@ any such line was printed, else 0.
 - `ProfileTest`: `{"profile": str, "status": "running" | "done" | "failed", "started_at": str, "finished_at": str | null,
   "report": <one slice-1 report object> | null, "error": str | null}`. On an exception the status is `failed`,
   `error` is `"<ExceptionType>: <message>"`, `report` is `null`.
-- Each time a test starts it reads three settings from the API's `Settings` (the environment at API start): `argus_bench_cases` (default: the slice-1 default cases file),
+- Each time a test starts it reads three settings from the API's `Settings` (the environment at API start): `argus_bench_cases` (default: the slice-1 default cases file, resolved the same way),
   `argus_bench_documents_dir` (default: `<cases dir>/documents`, as the CLI) and `argus_bench_labels` (default
   `None`, so `report.extraction` is `null` until the owner points it at an exported labels file). Env names:
   `ARP_ARGUS_BENCH_CASES`, `ARP_ARGUS_BENCH_DOCUMENTS_DIR`, `ARP_ARGUS_BENCH_LABELS`.
@@ -128,7 +129,8 @@ any such line was printed, else 0.
   `ProfileTest` object as JSON; `started_at` and `finished_at` are ISO 8601 UTC with an offset, as `now_iso()` writes
   them (`2026-12-12T09:00:00.000000+00:00`).
 - The background thread writes its result only if the stored document is still `running` with the thread's own
-  `started_at`; otherwise (the profile was deleted, or a POST replaced a stale test) it drops the result.
+  `started_at` and less than 2 hours have passed since that `started_at`; otherwise (the profile was deleted, a POST
+  replaced a stale test, or the test went stale) it drops the result.
 - `GET /api/argus/profiles/{name}/test` (any signed-in user): `{"profile": ProfileTest | null, "standard":
   ProfileTest | null}`, where `standard` is the last test of the current default profile (equal to `profile` when
   `name` is the default). Unknown profile: 404 `Profile not found`.
@@ -140,6 +142,8 @@ any such line was printed, else 0.
     finishes later.
   - **PT4** A test still `running` 2 hours after `started_at` reads as `failed` with `error`
     `The test was interrupted.` (its thread was lost to a restart), and a POST then starts a new one.
+  - **PT5** A test document becomes `done` or `failed` only through the thread its own POST started, within 2 hours of
+    its `started_at`; a thread from an earlier POST never writes.
 - OpenAPI (`frontend/src/api/openapi.json`) and `frontend/src/api/schema.gen.ts` regenerated. No UI in this spec, so
   no `contract.ts` line.
 
@@ -174,7 +178,7 @@ one 3-page text PDF `acme/report.pdf` (no `documents.json`). "`Few`" is `standar
 | AC-13 | 1 | a `documents.json` entry whose file is on disk with a wrong SHA-256 | `arp argus bench --cases <file>` | exit 1; stderr contains `does not match its recorded hash.` | holdout |
 | AC-14 | 1 | no profiles stored, the small set with both gold span texts changed so neither is in the PDF | `arp argus bench --cases <file> --min-recall 0.5 --out r.json` | exit 1; `r.json[0].recall_at_k` null; stdout line contains `recall@5 n/a`; stderr contains `Standard: recall_at_k n/a is below the minimum 0.5.` | holdout |
 | AC-15 | 1 | the small set, profiles `Standard` and `Few` stored, `Few` made default (`PUT /api/argus/profiles/Few/default`) | `arp argus bench --cases <file> --out r.json` | one stdout line, starting `Few:`; `r.json[0].profile` `Few` | holdout |
-| AC-16 | 1 | slice 1's diff | `pytest tests/test_retrieval_eval.py tests/test_golden_set.py tests/test_golden_precision.py tests/test_golden_export.py tests/test_argus_start.py` | all pass; the diff edits or removes no test in those files; `git diff --name-only origin/main...HEAD -- backend/arp/golden_set` prints nothing (regression: retrieval, precision, export-labels and run start unchanged) | unit |
+| AC-16 | 1 | slice 1's diff | `pytest tests/test_retrieval_eval.py tests/test_golden_set.py tests/test_golden_precision.py tests/test_golden_export.py tests/test_argus_start.py` | all pass; the diff edits or removes no test in those files; `git diff --name-only origin/main...HEAD -- :/backend/arp/golden_set` prints nothing (regression: retrieval, precision, export-labels and run start unchanged) | unit |
 | AC-17 | 2 | stack restarted with `ARP_ARGUS_BENCH_CASES=<small set> ARP_ARGUS_BENCH_DOCUMENTS_DIR=<its documents dir> bash backend/scripts/e2e_stack.sh restart-api`; profiles `Standard` (default) and `Few`; no `argus_profile_tests` document stored | `POST /api/argus/profiles/Few/test` as analyst, then `GET /api/argus/profiles/Few/test` until `profile.status` is not `running` (at most 180 s) | POST answers 202 with `status` `running`, `profile` `Few`; the final GET has `profile.status` `done`, `profile.report.k` 1, `profile.report.profile` `Few`, `profile.finished_at` set, `standard` null | holdout |
 | AC-18 | 2 | AC-17's API, AC-17 finished, then a test of `Standard` finished | `GET /api/argus/profiles/Few/test` and `GET /api/argus/profiles/Standard/test` | first: `standard.profile` `Standard`, `standard.status` `done`, `profile.profile` `Few`; second: `standard` equals `profile` | holdout |
 | AC-19 | 2 | AC-18 state, then `PUT /api/argus/profiles/Few/default` | `GET /api/argus/profiles/Standard/test` | `standard.profile` is `Few` | holdout |
@@ -188,6 +192,8 @@ one 3-page text PDF `acme/report.pdf` (no `documents.json`). "`Few`" is `standar
 | AC-29 | 2 | the profile-test state model | `python scripts/state_model_mutants.py --only PT2` | PT2's planted bug is caught (PT2: a POST while running and under 2 hours old changes nothing) | unit |
 | AC-30 | 2 | the profile-test state model | `python scripts/state_model_mutants.py --only PT3` | PT3's planted bug is caught (PT3: no test document after its profile is deleted, even when a running test finishes later) | unit |
 | AC-31 | 2 | the profile-test state model | `python scripts/state_model_mutants.py --only PT4` | PT4's planted bug is caught (PT4: running over 2 hours reads `failed`, `The test was interrupted.`; a POST starts a new one) | unit |
+| AC-32 | 2 | the profile-test state model | `python scripts/state_model_mutants.py --only PT5` | PT5's planted bug is caught (PT5: only the thread of the current POST, within 2 hours, finishes a test) | unit |
+| AC-33 | 1 | a cases file whose only document is missing on disk and not in a `documents.json` | `arp argus bench --cases <file> --out r.json` | exit 0; `documents` 0, `pages` 0, `seconds_per_page` null, every span counted in `lost_spans`; the stdout line contains `n/a s/page` | unit |
 | AC-27 | 2 | slice 2's diff | `pytest tests/test_argus_profiles.py` | passes, and the diff edits or removes no test in it (regression: profile CRUD unchanged) | unit |
 | AC-28 | 2 | the PR's generated files | `cd backend && python scripts/export_openapi.py && cd ../frontend && npm run gen:api && git diff --exit-code src/api` | exit 0, and `frontend/src/api/openapi.json` has path `/api/argus/profiles/{name}/test` with `get` and `post` | unit |
 
