@@ -1,6 +1,6 @@
 # Research Desk uploads, the Argus Overview endpoint and the multi-company ledger
 
-Status: Approved. Self-approved by the spec thread on 2026-12-13 under the owner's standing rule (spec approval after all spec-critic findings are resolved; four critic passes, 40 findings fixed) and his overnight message of 2026-12-12 23:01 UTC ("implement everything we discussed and merge when all checks are green").
+Status: Approved. Self-approved by the spec thread on 2026-12-13 under the owner's standing rule (spec approval after all spec-critic findings are resolved; four critic passes, 40 findings fixed) and the owner's overnight message of 2026-12-12 23:01 UTC ("implement everything we discussed and merge when all checks are green").
 Slug: `desk-uploads-ledger`
 Risk: slice 1 `risk:high` (file uploads and deletion); slices 2, 3 and 4 `risk:normal`
 Size: `L`, four slices, one PR each. Each PR says `Spec: desk-uploads-ledger` and runs the Acceptance rows of its
