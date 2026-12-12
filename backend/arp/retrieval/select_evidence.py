@@ -3,7 +3,10 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+import time
 from collections.abc import Callable
+from concurrent.futures import CancelledError
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -23,8 +26,45 @@ _FALLBACK_WARNING = "arp-models unavailable; embedding with MiniLM"
 logger = logging.getLogger(__name__)
 
 
-# Set once the embedding model failed to load in this process; hybrid search is then BM25 only (as rerank.py does).
-_embeddings_unavailable = False
+@dataclass
+class _FusionState:
+    retry_at: float | None = None
+    probing: bool = False
+
+
+_fusion_states: dict[str, _FusionState] = {}
+_fusion_lock = threading.Lock()
+_COOLDOWN_SECONDS = 30
+
+
+def _try_hybrid(model: str, fuse: Callable[[], tuple[list[str], str]]) -> tuple[list[str] | None, str | None, str]:
+    """Only one caller probes after expiry. Replacing the state invalidates older in-flight results."""
+    with _fusion_lock:
+        state = _fusion_states.setdefault(model, _FusionState())
+        if state.probing:
+            return None, None, "probing"
+        if state.retry_at is not None:
+            if time.monotonic() < state.retry_at:
+                return None, None, "cooldown"
+            state.probing = True
+
+    try:
+        fused, key = fuse()
+    except BaseException as exc:
+        # Even cancellation must release the probe before propagating to its caller.
+        with _fusion_lock:
+            if _fusion_states[model] is state:
+                _fusion_states[model] = _FusionState(time.monotonic() + _COOLDOWN_SECONDS)
+        if not isinstance(exc, Exception) or isinstance(exc, CancelledError):
+            raise
+        logger.warning("Hybrid fusion unavailable %s", type(exc).__name__[:64])
+        return None, None, "error"
+
+    if state.probing:
+        with _fusion_lock:
+            _fusion_states[model] = _FusionState()
+        return fused, key, "recovered"
+    return fused, key, "healthy"
 
 
 def _rrf_fuse(rankings: list[list[str]], k: int = _RRF_K, scores_out: dict[str, float] | None = None) -> list[str]:
@@ -475,7 +515,7 @@ def select_relevant_chunks(
       arp/retrieval/index_text.py); a chunk not in it is indexed by its own text. Never changes the
       chunks returned, only their ranking.
     - `explain`: when given, filled with why these chunks were picked (the Argus
-      Walkthrough shows it): `method`, `reranked`, `candidates`, per-chunk `scores`
+      Walkthrough shows it): `method`, `hybrid_status`, `reranked`, `candidates`, per-chunk `scores`
       (`bm25`, `vector_rank`, `rrf`, `rerank`, each only when computed) for the
       returned chunks and `near_misses`, the up to 3 chunk ids ranked right after
       the cut, plus `ranks`, `ranked_count`, `ranks_capped`, and (with `parents`)
@@ -494,6 +534,7 @@ def select_relevant_chunks(
     """
     scores: dict[str, dict] = {}
     ran: dict[str, str | None] = {"embed_model": None, "rerank_model": None}
+    ran["hybrid_status"] = "no_store" if hybrid_retrieval_enabled and content_store is None else "disabled"
     rankings: dict[str, list[str]] = {}  # ranking name -> chunk ids, best first (for explain["ranks"])
     piece_rankings: dict[str, list[str]] = {}  # small-to-big: the same rankings before the collapse to parents
     piece_scores: dict[str, float] = {}  # small-to-big: piece id -> BM25 (or fused) score, for rerank_pieces
@@ -517,19 +558,16 @@ def select_relevant_chunks(
         scores.setdefault(chunk_id, {})["bm25"] = float(score)
     rankings["bm25"] = [chunk_id for chunk_id, _ in scored]
 
-    global _embeddings_unavailable
     fused = None
-    if hybrid_retrieval_enabled and content_store is not None and not _embeddings_unavailable:
-        try:
-            fused, ran["embed_model"] = _hybrid_fuse(
-                candidates, dense_text, content_store, texts, [chunk_id for chunk_id, _ in scored],
+    if hybrid_retrieval_enabled and content_store is not None:
+        fused, ran["embed_model"], ran["hybrid_status"] = _try_hybrid(
+            embed_model,
+            lambda: _hybrid_fuse(
+                candidates, dense_text, content_store, texts, rankings["bm25"],
                 embed_model=embed_model, has_index_texts=bool(index_texts), parents=parents, scores=scores,
                 rankings=rankings, piece_rankings=piece_rankings, piece_scores=piece_scores,
-            )
-        except Exception as exc:  # no [embeddings] extra, or its model isn't cached and can't be downloaded (offline)
-            _embeddings_unavailable = True
-            logger.warning("Hybrid search is on but embeddings are not usable (%s: %s); evidence is ranked by BM25 only",
-                           type(exc).__name__, exc)
+            ),
+        )
     if fused is not None:
         if not fused and fallback_to_all:
             ranked, method = candidates, "unranked"

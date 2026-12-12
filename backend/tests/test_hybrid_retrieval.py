@@ -77,7 +77,7 @@ def test_hybrid_surfaces_a_semantically_close_chunk_with_zero_keyword_overlap(tm
     )
 
     ids = [c.chunk_id for c in result]
-    assert ids[0] == "semantic"
+    assert ids == ["semantic", "kw", "noise"]
 
 
 def test_hybrid_reuses_cached_chunk_embeddings_across_calls(tmp_path, monkeypatch):
