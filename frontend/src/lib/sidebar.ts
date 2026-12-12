@@ -33,7 +33,7 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
 /** Argus has fixed groups: its six screens, then the company ledger, ratings and schema definitions under Data. */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
-    title: "Argus",
+    title: "Argus View",
     links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/monitor", "Monitor"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
   },
   { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },

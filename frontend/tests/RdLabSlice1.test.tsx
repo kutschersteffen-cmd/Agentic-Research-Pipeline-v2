@@ -23,7 +23,7 @@ describe("R&D Lab row and hubs", () => {
     expect(w.more).toEqual(["#/valueChain"]);
     expect(w.screens.find(([h]) => h === "#/emergingThemes")![1]).toBe("1 · Theme Radar");
     expect(rowLinks(w)[0]).toEqual(["#/rdLab", "Overview"]);
-    expect(w.name).toBe("R&D Lab");
+    expect(w.name).toBe("Theme Lab");
     expect(w.short).toBeUndefined();
   });
 

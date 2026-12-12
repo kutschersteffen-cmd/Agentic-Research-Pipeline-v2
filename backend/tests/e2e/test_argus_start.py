@@ -29,7 +29,7 @@ def page():
 
 def test_argus_overview_shows_head_pills_and_chat(page):
     page.goto(URL + "/#/argus")
-    page.get_by_role("heading", level=1, name="Argus").wait_for()
+    page.get_by_role("heading", level=1, name="Argus View").wait_for()
     assert page.get_by_role("link", name="New extraction run →").get_attribute("href") == "#/argus/new"
     assert page.get_by_role("link", name="Open Research Desk").get_attribute("href") == "#/argus/desk"
     pills = page.get_by_role("group", name="Show").get_by_role("button")

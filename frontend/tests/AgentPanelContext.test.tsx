@@ -84,9 +84,9 @@ describe("context per page", () => {
       return json(path === "/api/runs" || path === "/api/argus/runs" ? { runs: [], next_cursor: null } : path === "/api/argus/flows" ? { flows: [] } : path === "/api/review/items" ? { items: [] } : []);
     }));
     render(<QueryClientProvider client={createQueryClient()}><ArgusOverview /></QueryClientProvider>);
-    const box = (await screen.findByLabelText("Ask about Argus")) as HTMLInputElement;
+    const box = (await screen.findByLabelText("Ask about Argus View")) as HTMLInputElement;
     await waitFor(() => expect(box.disabled).toBe(false));
-    expect(await askAndRead("Argus")).toEqual({ workspace: "argus" });
+    expect(await askAndRead("Argus View")).toEqual({ workspace: "argus" });
   });
 
   it("the workspace hubs: the router's name of each workspace", async () => {
@@ -98,7 +98,7 @@ describe("context per page", () => {
     vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
     const seen: unknown[] = [];
-    for (const [id, about] of [["transitionIntel", "Transition Intel"], ["rdLab", "R&D Lab"], ["dataHub", "Data Hub"]] as const) {
+    for (const [id, about] of [["transitionIntel", "Design Studio"], ["rdLab", "Theme Lab"], ["dataHub", "Data Hub"]] as const) {
       render(<QueryClientProvider client={createQueryClient()}><WorkspacePage id={id} canAsk /></QueryClientProvider>);
       fireEvent.click(await screen.findByRole("button", { name: `Ask about ${about}` }));
       seen.push((await askAndRead(about)).workspace);

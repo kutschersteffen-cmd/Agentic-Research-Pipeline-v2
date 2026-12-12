@@ -65,7 +65,7 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
   return (
     <div className="page scr-page ts-page">
       <ScreenHead
-        workspace={["R&D Lab", "#/rdLab"]}
+        workspace={["Theme Lab", "#/rdLab"]}
         crumbs={[["Define theme", "#/taxonomy"], [latest.name]]}
         title={latest.name}
         lead={<span className="ts-pills"><span className="chip">v{latest.version} · {latest.status}</span>{ratifiedPill && <span className="chip">{ratifiedPill}</span>}</span>}

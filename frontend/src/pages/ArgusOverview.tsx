@@ -150,7 +150,7 @@ export function ArgusOverview() {
           )}
           <button type="button" className="secondary ov-chat-open" aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>Chat with documents</button>
           <div className={`ov-chat${chatOpen ? " ov-chat-shown" : ""}`}>
-            <PinnedAsk about="Argus" canAsk={canAsk} suggestions={ASK_SUGGESTIONS} context={{ workspace: "argus" }} />
+            <PinnedAsk about="Argus View" canAsk={canAsk} suggestions={ASK_SUGGESTIONS} context={{ workspace: "argus" }} />
           </div>
         </div>
       </div>

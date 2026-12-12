@@ -95,7 +95,7 @@ function Cell({ col, row, asOf, onRemove }: { col: Column; row: WorklistRow; asO
         <>
           {`${row.transition_grade.value} ${row.transition_grade.label}`}
           {sim}
-          {row.transition_grade.provenance === "live_ratified" && <span className="live-tag" title="Ratified Transition Intel rating">Live · Ratified</span>}
+          {row.transition_grade.provenance === "live_ratified" && <span className="live-tag" title="Ratified Design Studio rating">Live · Ratified</span>}
         </>
       ) : "—";
     case "esg_score":

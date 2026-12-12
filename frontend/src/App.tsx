@@ -53,10 +53,10 @@ import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/age
 const TABS = [
   { id: "home", label: "Start" },
   { id: "stewardiq", label: "StewardIQ" },
-  { id: "argus", label: "Argus" },
+  { id: "argus", label: "Argus View" },
   { id: "argusWalkthrough", label: "Walkthrough" },
-  { id: "transitionIntel", label: "Transition Intel" },
-  { id: "rdLab", label: "R&D Lab" },
+  { id: "transitionIntel", label: "Design Studio" },
+  { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
   { id: "search", label: "Search" },
   { id: "securityMaster", label: "Security Master" },
@@ -111,7 +111,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
  * `#/review/extraction/<run id>`. */
 function parsePath(pathname: string): { tab: TabId; params: string[] } {
   const [tab, ...params] = pathname.replace(/^\/?/, "").split("/").filter(Boolean).map(safeDecode);
-  // Old links: the Theme Machine and Design Studio boxes merged into R&D Lab;
+  // Old links: the Theme Machine and the old Design Studio box (not today's Design Studio, which is #/transitionIntel) merged into Theme Lab (#/rdLab);
   // the Processes screen's processes now live on their workspace pages.
   if (tab === "themeMachine" || tab === "designStudio") return { tab: "rdLab", params: [] };
   if (tab === "processes") return { tab: workspaceOfProcess(params[0])?.id ?? "home", params: [] };

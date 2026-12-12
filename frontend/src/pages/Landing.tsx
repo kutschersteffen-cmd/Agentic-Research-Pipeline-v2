@@ -7,10 +7,10 @@ import { useMe } from "../lib/reviewer";
 import { WORKSPACE_ICONS } from "../lib/workspaceIcons";
 
 const WORKSPACES = [
-  ["Argus", "#/argus", "argus"],
-  ["R&D Lab", "#/rdLab", "rdlab"],
+  ["Argus View", "#/argus", "argus"],
+  ["Theme Lab", "#/rdLab", "rdlab"],
   ["StewardIQ", "#/stewardiq", "stewardiq"],
-  ["Transition Intel", "#/transitionIntel", "transition"],
+  ["Design Studio", "#/transitionIntel", "transition"],
   ["Data Hub", "#/dataHub", "datahub"],
 ] as const;
 

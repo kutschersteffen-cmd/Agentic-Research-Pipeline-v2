@@ -54,8 +54,8 @@ test("eo_ac50_step_count", () => {
 });
 
 test("eo_ac54_55_ask_box", () => {
-  assert.deepEqual(askBox(ws("rdLab"), true), { label: "Ask about R&D Lab" });
-  assert.deepEqual(askBox(ws("transitionIntel"), true), { label: "Ask about Transition Intel" });
+  assert.deepEqual(askBox(ws("rdLab"), true), { label: "Ask about Theme Lab" });
+  assert.deepEqual(askBox(ws("transitionIntel"), true), { label: "Ask about Design Studio" });
   assert.equal(askBox(ws("rdLab"), false), null);
   // Without the ask handler (canAsk false) the overview renders no Ask ARP panel. Final layouts (owner, 2026-11-30): the
   // panel is the pinned chat of Argus Start, beside the process panels, not an Orb card beside the title.
