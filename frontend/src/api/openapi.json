@@ -13997,6 +13997,119 @@
     "title": "GraphNode",
     "type": "object"
    },
+   "GridCell": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "approved",
+       "needs_you",
+       "calculated",
+       "not_disclosed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "field_id",
+     "year",
+     "value",
+     "unit",
+     "status",
+     "run_id",
+     "item_key"
+    ],
+    "title": "GridCell",
+    "type": "object"
+   },
+   "GridCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "GridCompany",
+    "type": "object"
+   },
+   "GridField": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "name"
+    ],
+    "title": "GridField",
+    "type": "object"
+   },
    "GroupRequest": {
     "properties": {
      "group_id": {
@@ -15998,6 +16111,63 @@
      "name"
     ],
     "title": "LedgerCompany",
+    "type": "object"
+   },
+   "LedgerGrid": {
+    "properties": {
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/GridCell"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/GridCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "companies_total": {
+      "title": "Companies Total",
+      "type": "integer"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/GridField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "year",
+     "years",
+     "companies",
+     "companies_total",
+     "fields",
+     "cells"
+    ],
+    "title": "LedgerGrid",
     "type": "object"
    },
    "LedgerHead": {
@@ -38178,6 +38348,168 @@
      }
     },
     "summary": "Search Ledger Companies",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/ledger-grid": {
+   "get": {
+    "description": "One year of extracted values for many companies, each cell with the status of the value that wins it (newest decision or run).",
+    "operationId": "get_ledger_grid_api_argus_ledger_grid_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fields",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fields"
+      }
+     },
+     {
+      "in": "query",
+      "name": "companies",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Companies"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerGrid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ledger Grid",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/ledger-grid.csv": {
+   "get": {
+    "description": "The same cells as CSV, for every company (the JSON caps at 200).",
+    "operationId": "get_ledger_grid_csv_api_argus_ledger_grid_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fields",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fields"
+      }
+     },
+     {
+      "in": "query",
+      "name": "companies",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Companies"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ledger Grid Csv",
     "tags": [
      "argus"
     ]

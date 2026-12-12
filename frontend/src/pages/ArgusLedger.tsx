@@ -5,6 +5,7 @@ import { errorDetail } from "../lib/barrier";
 import { PinnedAsk } from "../components/PinnedAsk";
 import { cellText, changeText, issuerRef, ledgerCsv, ledgerHref, ledgerYears, metaLine, series, verdictHref } from "../lib/argusLedger";
 import { useMe } from "../lib/reviewer";
+import { LedgerGridView } from "./ArgusLedgerGrid";
 import { openNewFlow } from "./ArgusStart";
 import type { CompanyRating, Ledger, LedgerCompany } from "../types";
 
@@ -247,7 +248,7 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
         </div>
         <div className="argus-ledger-title">
           <div>
-            <h1>{ledger?.name ?? (companyId ? "Company ledger" : "Choose a company")}</h1>
+            <h1>{ledger?.name ?? "Company ledger"}</h1>
             {ledger && <p className="mono argus-ledger-meta">{metaLine(ledger)}</p>}
           </div>
           {ledger && (
@@ -258,7 +259,12 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
           )}
         </div>
       </header>
-      {!companyId && <p className="help-text">Pick a company to see the values people approved for it, year by year, across all Argus runs.</p>}
+      {!companyId && (
+        <>
+          <p className="help-text">One year of extracted values across companies. Pick a company above for its history.</p>
+          <LedgerGridView />
+        </>
+      )}
       {error && <p className="error-text" role="alert">The ledger could not be loaded: {error}.</p>}
       {startError && <p className="error-text" role="alert">The extraction could not be started: {startError}.</p>}
       {companyId && !ledger && !error && <p className="muted" role="status">Loading…</p>}
