@@ -1,0 +1,51 @@
+/* Design Studio frameworks: list and six-step builder (spec design-studio-redesign, slice 2).
+   Colours only through the --arp-* tokens. The one bordered box of the builder is the decision of step 6. */
+.fw-page .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.fw-standards { display: block; margin-top: 2px; font-size: 13px; color: var(--arp-ink3); }
+.fw-version[data-state="to_ratify"] { color: var(--arp-amber); }
+.fw-version[data-state="retired"] { color: var(--arp-ink3); }
+
+.fw-builder { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; align-items: start; }
+.fw-steps ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fw-steps button { justify-content: flex-start; width: 100%; gap: 8px; background: transparent; color: var(--arp-ink2); font-weight: 400; }
+.fw-steps button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+.fw-steps button[aria-current="step"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
+.fw-n { color: var(--arp-ink3); font-variant-numeric: tabular-nums; }
+
+.fw-step { display: grid; gap: 20px; min-width: 0; max-width: 960px; }
+.fw-step h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--arp-ink); }
+.fw-fields { display: grid; gap: 16px; max-width: 560px; }
+.fw-fields .field-label, .fw-rule-form .field-label { display: grid; gap: 6px; font-size: 14px; color: var(--arp-ink2); }
+.fw-switch { display: flex; flex-wrap: wrap; gap: 4px; }
+.fw-switch button[aria-pressed="true"] { background: var(--arp-sel); }
+.fw-pick { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; max-width: 560px; }
+.fw-pick li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+.fw-pick li > span:first-child { flex: 1; min-width: 0; }
+.fw-lock { margin: 0; color: var(--arp-ink2); }
+
+.fw-pillars { display: grid; gap: 24px; }
+.fw-pillars section { display: grid; gap: 8px; justify-items: start; }
+.fw-pillars ul { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.fw-pillars li { display: flex; gap: 8px; }
+.fw-pillars li input { flex: 1; min-width: 0; }
+
+.fw-scoring { display: grid; gap: 32px; }
+.fw-scoring section { display: grid; gap: 12px; justify-items: start; }
+.fw-section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
+.fw-total { font-variant-numeric: tabular-nums; color: var(--arp-ink2); }
+.fw-total[data-warn] { color: var(--arp-amber); }
+.fw-scroll { width: 100%; overflow-x: auto; }
+.fw-scroll table { width: 100%; }
+.fw-scroll input { min-width: 0; max-width: 100%; }
+.fw-scroll input[type="number"] { width: 90px; }
+.fw-row-actions { display: flex; gap: 6px; }
+.fw-rule-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+
+.fw-decision { display: grid; gap: 12px; justify-items: start; max-width: 640px; padding: 16px; }
+.fw-decision p { margin: 0; }
+.fw-actions, .fw-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 760px) {
+  .fw-builder { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .fw-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
