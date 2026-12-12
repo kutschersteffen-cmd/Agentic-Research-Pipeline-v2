@@ -22,9 +22,10 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps"))
+BATCH, REVIEW, PLAN, DRAFT = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "schema_draft"))
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
+DRAFTS = "arp/extraction/schema_drafts.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -49,6 +50,8 @@ BUGS: list[dict] = [
     {"id": "P4-1", "file": EXECUTOR, "find": '_STARTABLE = {"approved", "failed"}', "replace": '_STARTABLE = {"approved", "failed", "cancelled"}', "test": PLAN},
     {"id": "P5-1", "file": EXECUTOR, "find": 'if c["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
+    {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
 ]
 # fmt: on
 
@@ -68,7 +71,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN):
+    for model in (BATCH, REVIEW, PLAN, DRAFT):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

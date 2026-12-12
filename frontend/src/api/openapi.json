@@ -3644,6 +3644,53 @@
     "title": "Body_create_project_api_rfp_projects_post",
     "type": "object"
    },
+   "Body_draft_from_document_api_extraction_schemas_draft_from_document_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_draft_from_document_api_extraction_schemas_draft_from_document_post",
+    "type": "object"
+   },
    "Body_import_library_api_rfp_library_import_post": {
     "properties": {
      "files": {
@@ -10450,6 +10497,122 @@
     "title": "DossierView",
     "type": "object"
    },
+   "Draft": {
+    "properties": {
+     "document": {
+      "$ref": "#/components/schemas/DraftDocument"
+     },
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftProgress"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataPointSchema"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed",
+       "saved"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "run_id",
+     "name",
+     "schema_id",
+     "status",
+     "message",
+     "progress",
+     "document",
+     "kind",
+     "focus",
+     "framework_id",
+     "report"
+    ],
+    "title": "Draft",
+    "type": "object"
+   },
    "DraftBody": {
     "properties": {
      "session_id": {
@@ -10477,6 +10640,113 @@
     "title": "DraftBody",
     "type": "object"
    },
+   "DraftDocument": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "pages"
+    ],
+    "title": "DraftDocument",
+    "type": "object"
+   },
+   "DraftList": {
+    "properties": {
+     "drafts": {
+      "items": {
+       "$ref": "#/components/schemas/DraftRow"
+      },
+      "title": "Drafts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "drafts"
+    ],
+    "title": "DraftList",
+    "type": "object"
+   },
+   "DraftProgress": {
+    "properties": {
+     "windows_done": {
+      "title": "Windows Done",
+      "type": "integer"
+     },
+     "windows_total": {
+      "title": "Windows Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "windows_done",
+     "windows_total"
+    ],
+    "title": "DraftProgress",
+    "type": "object"
+   },
+   "DraftReport": {
+    "properties": {
+     "cut": {
+      "title": "Cut",
+      "type": "integer"
+     },
+     "dropped_unverified": {
+      "title": "Dropped Unverified",
+      "type": "integer"
+     },
+     "fields": {
+      "title": "Fields",
+      "type": "integer"
+     },
+     "merged": {
+      "title": "Merged",
+      "type": "integer"
+     },
+     "proposed": {
+      "title": "Proposed",
+      "type": "integer"
+     },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
+     "windows": {
+      "title": "Windows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "windows",
+     "proposed",
+     "dropped_unverified",
+     "merged",
+     "cut",
+     "truncated",
+     "fields"
+    ],
+    "title": "DraftReport",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -10501,6 +10771,105 @@
     "title": "DraftRequest",
     "type": "object"
    },
+   "DraftRow": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "name",
+     "schema_id",
+     "status",
+     "message",
+     "created_at",
+     "framework_id"
+    ],
+    "title": "DraftRow",
+    "type": "object"
+   },
+   "DraftSaved": {
+    "properties": {
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema_id"
+    ],
+    "title": "DraftSaved",
+    "type": "object"
+   },
+   "DraftSavedAnswer": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "saved_schema_id": {
+      "title": "Saved Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "saved",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "status",
+     "saved_schema_id"
+    ],
+    "title": "DraftSavedAnswer",
+    "type": "object"
+   },
    "DraftSchemaRequest": {
     "properties": {
      "criteria_text": {
@@ -10512,6 +10881,29 @@
      "criteria_text"
     ],
     "title": "DraftSchemaRequest",
+    "type": "object"
+   },
+   "DraftStarted": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "run_id",
+     "schema_id"
+    ],
+    "title": "DraftStarted",
     "type": "object"
    },
    "EdgeIn": {
@@ -12454,6 +12846,14 @@
        "$ref": "#/components/schemas/DocType"
       },
       "title": "Source Doc Types",
+      "type": "array"
+     },
+     "source_refs": {
+      "description": "Where the field comes from in a source document (at most 5); empty for most fields.",
+      "items": {
+       "$ref": "#/components/schemas/SourceRef"
+      },
+      "title": "Source Refs",
       "type": "array"
      },
      "status": {
@@ -29273,6 +29673,42 @@
     "title": "SourceKind",
     "type": "string"
    },
+   "SourceRef": {
+    "description": "Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document).",
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "PDF page of the quote; None for DOCX and HTML.",
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "quote"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   },
    "SourceSelection": {
     "properties": {
      "files": {
@@ -44336,6 +44772,163 @@
     ]
    }
   },
+  "/api/extraction/schema-drafts": {
+   "get": {
+    "description": "The caller's drafts that are drafting, ready or failed, newest first.",
+    "operationId": "list_drafts_api_extraction_schema_drafts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Drafts",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}": {
+   "get": {
+    "operationId": "get_draft_api_extraction_schema_drafts__draft_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Draft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}/document": {
+   "get": {
+    "operationId": "get_draft_document_api_extraction_schema_drafts__draft_id__document_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft Document",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}/saved": {
+   "post": {
+    "description": "The editor saved the draft as this schema; the draft is not offered again.",
+    "operationId": "mark_draft_saved_api_extraction_schema_drafts__draft_id__saved_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftSaved"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftSavedAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Draft Saved",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schemas": {
    "get": {
     "operationId": "list_schemas_api_extraction_schemas_get",
@@ -44457,6 +45050,48 @@
      }
     },
     "summary": "Draft Schema Endpoint",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/draft-from-document": {
+   "post": {
+    "description": "Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}.",
+    "operationId": "draft_from_document_api_extraction_schemas_draft_from_document_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_draft_from_document_api_extraction_schemas_draft_from_document_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft From Document",
     "tags": [
      "extraction"
     ]
