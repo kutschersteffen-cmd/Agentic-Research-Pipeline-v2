@@ -47,7 +47,6 @@ export interface OrbSceneOptions {
   look: OrbLook;
 }
 
-
 export interface OrbScene {
   /** The box is square; `size` is its side in CSS pixels. */
   resize(size: number, dpr: number): void;
@@ -251,7 +250,6 @@ void main(){
   float e = smoothstep(0.09, 0.2, a) * (0.55 + 0.45 * smoothstep(0.28, 0.5, a));
   gl_FragColor = vec4(mix(uBg, mix(uInk, uInkH, smoothstep(0.62, 0.85, a)), e), 1.0);
 }`;
-
 
 // One petrol-teal family, raw component values (not sRGB-decoded). The final pass paints the flat ink colours over it.
 const PAL = { col: new Color(0.34, 0.68, 0.69), hot: new Color(0.72, 0.96, 0.96) };

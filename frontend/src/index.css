@@ -2663,7 +2663,8 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
    canvas (Orb.tsx), so the canvas takes no filter or blend (DESIGN.md, The Orb Colour Rule). */
 .orb { position: relative; touch-action: pan-y; }
 .orb > canvas, .orb > img { display: block; width: 100%; height: 100%; }
-/* Both stills are rendered in still mode; the one for the theme shows. */
+/* Both stills are rendered in still mode; the one for the theme shows. They carry the page ground, so a card on another surface sees only the circle. */
+.orb > img { clip-path: circle(50%); }
 .orb > img.orb-still-light { display: none; }
 :root[data-theme="light"] .orb > img.orb-still-light { display: block; }
 :root[data-theme="light"] .orb > img.orb-still-dark { display: none; }
