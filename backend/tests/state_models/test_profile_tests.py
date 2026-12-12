@@ -22,7 +22,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/argus_bench/profile_test.py",)
-SYNC = "9d5af0597"
+SYNC = "fc46ae053"
 
 NAME = "Few"
 REPORT = BenchReport(profile=NAME, settings={}, documents=0, pages=0, parse_seconds=None, seconds_per_page=None, gold_spans=0,

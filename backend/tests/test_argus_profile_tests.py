@@ -17,6 +17,7 @@ from arp.argus_bench import bench, profile_test
 from arp.argus_bench.profile_test import NAMESPACE, ProfileTestStore, run_profile_test
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.ingestion import local_files
 
 SPAN = "Acme commits to reducing absolute greenhouse gas emissions by 40% by 2033."
 FEW = standard_settings().model_copy(update={"passages_per_field": 1}).model_dump()
@@ -30,7 +31,8 @@ def settings(tmp_path, pg, monkeypatch):
     cases = tmp_path / "set" / "cases.json"
     cases.write_text(json.dumps([{"case_id": "c1", "schema_id": "transition_plan_indicators", "field_id": "tp_a_headline_1",
                                   "company_id": "acme", "document": "report.txt", "gold": [{"span_text": SPAN}]}]))
-    monkeypatch.setattr(bench, "parse_file_to_text_with_pages", lambda p: (p.read_text(), [0], []))
+    monkeypatch.setattr(local_files, "parse_file_to_text_with_pages", lambda p: (p.read_text(), [0], []))
+    monkeypatch.setattr(bench, "_warm_up", lambda settings: None)
     return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", postgres_dsn=pg,
                     hybrid_retrieval_enabled=False, rerank_enabled=False, argus_bench_cases=cases)
 
