@@ -400,6 +400,9 @@ Source excerpts are shown as a sheet of paper.
 ### The Orb
 The visual for ARP's agents: a drawn sphere (not holographic) in flat petrol ink, whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat card, once per page. A click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
 
+### The agent mark
+A small hairline drawing of the Orb (`--orb-ink`, `--orb-hot`) in three sizes: 56, 24 and 16 px. It appears only next to an agent that acts, so that its colour keeps one meaning: the core turns to the running colour (`--orb-working`) while the agent works, and amber stays for a person who must act. It never appears in the sidebar brand, toasts, tabs, the favicon, empty states or buttons, never as decoration, and never on rows done by a person or already settled.
+
 ### Status Rail
 Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
 
