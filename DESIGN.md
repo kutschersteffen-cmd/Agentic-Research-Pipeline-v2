@@ -24,7 +24,7 @@ colors:
   amber-dot: "#EC844A"
   red: "#F06A7D"
   green: "#6FD08C"
-  run: "#B3A1EC"
+  run: "#8FB4F0"
   focus: "#A9C3EE"
   segment-edge: "#465266"
   segment-line: "#606E87"
@@ -58,7 +58,7 @@ colors:
     amber-dot: "#D2731F"
     red: "#C8281E"
     green: "#1B7F31"
-    run: "#6B55C2"
+    run: "#2A4FB0"
     focus: "#1F3A8A"
     segment-edge: "#B5C6D4"
     segment-line: "#7D8FA1"
@@ -258,7 +258,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 
 **Key Characteristics:**
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
-- Status colours (green / red / purple for running) describe runs and ratings, never the person-must-act state.
+- Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
 - Depth from ground, wash and card steps plus hairlines; cards on the Linear pages take one soft shadow.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels, counts, state and workspace titles; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with Needs you and the five workspaces; everything else is reached from the sidebar.
@@ -308,7 +308,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 ### Signal and status
 - **Signal Amber** (`--arp-amber` = `--hi`, `--warn`, `--await-edge`; text-safe in both palettes; `--arp-amberDot` for dots and the lit piece of a workspace icon): Needs you counts, waiting items, warnings. Its wash (`--await`) backs waiting tiles and pending banners.
-- **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` purple, `--mid` rating yellow, `--neutral`): run status, escalation stage, H/M/L ratings. Status yellow stays a rating, never a warning. Rating badges are pastel tints of the status colour with the label at text contrast.
+- **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` agent blue, `--mid` rating yellow, `--neutral`): run status, escalation stage, H/M/L ratings. Status yellow stays a rating, never a warning. Rating badges are pastel tints of the status colour with the label at text contrast.
 
 ### Named Rules
 **The One Signal Rule.** Amber means one thing only: a person must look, to decide or to read a warning. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits and nothing warns, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber.
@@ -401,7 +401,7 @@ Source excerpts are shown as a sheet of paper.
 The visual for ARP's agents: a drawn sphere (not holographic) in flat petrol ink, whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat card, once per page. A click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
 
 ### Status Rail
-Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
+Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
 
 ## Components
 
@@ -414,7 +414,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 
 ### Chips and Badges
 - **Rating badge:** pastel (see Signal and status), 2px corners.
-- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` purple). The Linear pages put it in a round 26–34px pill with a 7px square dot.
+- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` agent blue). The Linear pages put it in a round 26–34px pill with a 7px square dot.
 - **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.

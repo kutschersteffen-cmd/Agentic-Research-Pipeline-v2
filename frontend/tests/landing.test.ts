@@ -73,7 +73,7 @@ const ARP_TOKENS: Record<string, [string, string]> = {
   ink2: ["#A8B0BD", "#455B6E"], ink3: ["#8B94A7", "#526577"], btn: ["#A9D8E2", "#071426"], onBtn: ["#071426", "#FFFFFF"],
   ghost: ["#131824", "#FFFFFF"], ghostEdge: ["#323C50", "#C1D1DE"], card: ["#131824", "#F7FAFC"], cardEdge: ["#2A3345", "#C1D1DE"],
   teal: ["#73C4CA", "#1C5E63"], fill: ["#73C4CA", "#226B70"], amber: ["#F0A06E", "#9A5218"], amberDot: ["#EC844A", "#D2731F"],
-  red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1B7F31"], run: ["#B3A1EC", "#6B55C2"], navy: ["#A9C3EE", "#1F3A8A"],
+  red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1B7F31"], run: ["#8FB4F0", "#2A4FB0"], navy: ["#A9C3EE", "#1F3A8A"],
   segEdge: ["#465266", "#B5C6D4"], segLine: ["#606E87", "#7D8FA1"], chip: ["#1C2A46", "#EDF4F9"],
   shadow: ["0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28)", "0 1px 2px rgba(7,20,38,.05), 0 4px 14px rgba(7,20,38,.06)"],
 };
