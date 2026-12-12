@@ -17,19 +17,46 @@ logger = logging.getLogger(__name__)
 # Multilingual (EN/DE) cross-encoder, the smallest multilingual one fastembed
 # lists (~0.57GB INT8 ONNX); the smaller ms-marco/jina-tiny models are English-only.
 RERANK_MODEL_NAME = "BAAI/bge-reranker-v2-m3-int8"
+MINILM_EN_RERANK_MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 # Settings.rerank_model -> registry key
-RERANK_KEYS = {"cross-encoder": "rerank", "colbert": "rerank_colbert"}
+RERANK_KEYS = {
+    "cross-encoder": "rerank",
+    "minilm-en": "rerank_minilm_en",
+    "colbert": "rerank_colbert",
+}
 
 _unavailable = False
 
 
-def _get_model():
-    return local.cross_encoder(RERANK_MODEL_NAME)
+def resolve_rerank_model(model: str, language: str | None = None) -> str:
+    """Resolve `Settings.rerank_model` into a concrete reranker name.
+
+    Returns `"minilm-en"` when `model == "minilm-en"` or (`model == "auto"` and
+    `not compute_client.models_configured()` and `language == "en"`), else
+    `"colbert"` when `model == "colbert"`, else `"cross-encoder"`.
+    """
+    if model == "minilm-en":
+        return "minilm-en"
+    if model == "auto":
+        if not compute_client.models_configured() and (language or "").lower() == "en":
+            return "minilm-en"
+        return "cross-encoder"
+    if model == "colbert":
+        return "colbert"
+    return "cross-encoder"
+
+
+def _get_model(model_name: str = RERANK_MODEL_NAME):
+    return local.cross_encoder(model_name)
 
 
 def _score(query: str, texts: list[str]) -> list[float]:
     return [float(s) for s in _get_model().rerank(query, texts)]
+
+
+def _score_minilm_en(query: str, texts: list[str]) -> list[float]:
+    return [float(s) for s in _get_model(MINILM_EN_RERANK_MODEL_NAME).rerank(query, texts)]
 
 
 def _cloud_scores(query: str, texts: list[str], key: str) -> list[float] | None:
@@ -45,36 +72,47 @@ def _cloud_scores(query: str, texts: list[str], key: str) -> list[float] | None:
     return scores if scores is not None and len(scores) == len(texts) else None
 
 
-def rerank(query: str, chunks: list[DocumentChunk], top_n: int, scores_out: dict[str, float] | None = None,
-           model: str = "cross-encoder", texts: list[str] | None = None) -> list[DocumentChunk]:
+def _local_scores(resolved: str, query: str, texts: list[str]) -> list[float] | None:
+    global _unavailable
+    if _unavailable:
+        return None
+    scorer = _score_minilm_en if resolved == "minilm-en" else _score
+    try:
+        scores, _ = models.rerank(query, texts, score=lambda q, ts: scorer(q, ts))
+        return scores
+    except Exception as exc:  # noqa: BLE001
+        _unavailable = True
+        logger.warning("Reranker unavailable (%s: %s); keeping retrieval order.", type(exc).__name__, exc)
+        return None
+
+
+def rerank(
+    query: str,
+    chunks: list[DocumentChunk],
+    top_n: int,
+    scores_out: dict[str, float] | None = None,
+    model: str = "cross-encoder",
+    texts: list[str] | None = None,
+    language: str | None = None,
+    meta_out: dict | None = None,
+) -> list[DocumentChunk]:
     """At most `top_n` of `chunks`, best score of `model` (a Settings.rerank_model) first. If the
     cross-encoder can't load or score locally, returns `chunks[:top_n]` unchanged, warns once
-    and skips every later call in this process (no per-field reload retries)
-    -- reranking is a precision boost, never a hard dependency. colbert runs only on arp-models, and
-    keeps the retrieval order without it. `scores_out`, when given, receives
-    each chunk's score, and stays empty when the model did not score. `texts`, when given, are scored in
-    place of the chunks' own texts (one per chunk)."""
-    global _unavailable
+    and skips every later call in this process (no per-field reload retries)."""
+    resolved = resolve_rerank_model(model, language=language)
+    if meta_out is not None:
+        meta_out["model"] = resolved
     if not chunks:
         return []
     texts = texts if texts is not None else [c.text for c in chunks]
-    if model == "colbert":
-        scores = _cloud_scores(query, texts, RERANK_KEYS[model])
-        if scores is None:
-            return chunks[:top_n]
-    elif _unavailable:
-        return chunks[:top_n]
-    elif compute_client.models_configured():  # the slow local model is never the fallback for the cloud one
+    if resolved == "colbert":
+        scores = _cloud_scores(query, texts, RERANK_KEYS[resolved])
+    elif compute_client.models_configured():
         scores, _ = models.rerank(query, texts)
-        if scores is None:
-            return chunks[:top_n]
     else:
-        try:
-            scores, _ = models.rerank(query, texts, score=lambda q, ts: _score(q, ts))  # tests patch _score
-        except Exception as exc:
-            _unavailable = True
-            logger.warning("Reranker unavailable (%s: %s); keeping retrieval order.", type(exc).__name__, exc)
-            return chunks[:top_n]
+        scores = _local_scores(resolved, query, texts)
+    if scores is None:
+        return chunks[:top_n]
     if scores_out is not None:
         scores_out.update({c.chunk_id: float(scores[i]) for i, c in enumerate(chunks)})
     order = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)  # stable on ties
