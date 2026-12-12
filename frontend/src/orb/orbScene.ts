@@ -38,26 +38,26 @@ import {
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { orbGlow, pixelRatio, type OrbPhase, type OrbQuality } from "../lib/orbMotion";
+import { pixelRatio, type OrbLook, type OrbPhase, type OrbQuality, type Rgb } from "../lib/orbMotion";
 
 export interface OrbSceneOptions {
   quality: OrbQuality;
   /** Run the assembling intro. */
   intro: boolean;
-  /** Composite the Orb onto this ground colour (raw 0-1 RGB) instead of leaving black for the page's CSS blend. */
-  ground?: { rgb: readonly [number, number, number]; light: boolean };
+  look: OrbLook;
 }
 
 export interface OrbScene {
   /** The box is square; `size` is its side in CSS pixels. */
   resize(size: number, dpr: number): void;
   setQuality(q: OrbQuality, dpr: number): void;
+  /** The theme changed: draw with new colours from the next frame, the animation goes on. */
+  setLook(look: OrbLook): void;
   /** Pointer in CSS pixels inside the box, or null when it left. Returns whether it is over the sphere. */
   pointer(x: number | null, y: number | null, hover: boolean): boolean;
-  /** Start a transformation; the next colour spreads from the pointer when it is over the sphere. */
+  /** Start a transformation; its ripple spreads from the pointer when it is over the sphere. */
   transform(): void;
-  /** The transformation ended: the next colour is now the Orb's colour. */
+  /** The transformation ended. */
   commit(): void;
   /** Draw one frame. `dt` in seconds; `voice` makes the ring around the core pulse. */
   frame(dt: number, phase: OrbPhase, voice: boolean): void;
@@ -65,7 +65,7 @@ export interface OrbScene {
 }
 
 const TAU = Math.PI * 2;
-/** The sphere's radius as a share of half the box: discs reach 1.52 radii, so this leaves room for their glow. */
+/** The sphere's radius as a share of half the box: discs reach 1.52 radii, so this leaves room for the fade at the box's edge. */
 const EXTENT = 1.62;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const easeIO = (x: number) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -146,15 +146,13 @@ const TAIL = `
   float hv = smoothstep(0.8, 0.0, distance(wd, uHover)) * uHoverAmp;
   float ang = acos(clamp(dot(wd, uRipDir), -1.0, 1.0));
   float rp = exp(-pow((ang - uFront) * 4.0, 2.0)) * uRipAmp;
-  float mm = clamp(smoothstep(-0.22, 0.22, uFront - ang) + hv * 0.9, 0.0, 1.0);
-  vec3 colA = mix(uCol, uAlt, mm), hotA = mix(uHot, uAltHot, mm);
-  float k = (gl_FrontFacing ? 1.0 : 0.42) / (1.0 + blur * 1.5) * uAlpha * msk * uGainAll;
-  vec3 c = colA * (I * (1.0 + hv * 1.4 + rp * 2.2)) + hotA * (hot + I * (hv * 0.9 + rp * 1.2)) + vec3(0.9) * I * rp * 1.2;
+  float k = (gl_FrontFacing ? 1.0 : 0.42) * uAlpha * msk * uGainAll;
+  vec3 c = uCol * (I * (1.0 + hv * 1.4 + rp * 2.2)) + uHot * (hot + I * (hv * 0.9 + rp * 1.2)) + vec3(0.9) * I * rp * 1.2;
   gl_FragColor = vec4(c * k, 1.0);
 }`;
 const HEAD = `
-uniform float uTime, uSeed, uBands, uGain, uAlpha, uLonHalf, uPx, uFocus, uDof, uHoverAmp, uFront, uRipAmp, uGainAll;
-uniform vec3 uCol, uHot, uAlt, uAltHot, uHover, uRipDir;
+uniform float uTime, uSeed, uBands, uGain, uAlpha, uLonHalf, uPx, uHoverAmp, uFront, uRipAmp, uGainAll;
+uniform vec3 uCol, uHot, uHover, uRipDir;
 varying vec3 vP; varying vec3 vW; varying float vDepth;`;
 const SHELL_FRAG = COMMON + HEAD + `
 uniform vec2 uLat; uniform float uSym;
@@ -163,8 +161,7 @@ void main(){
   float lat = asin(clamp(p.y, -1.0, 1.0)), lon = atan(p.z, p.x), lonB = atan(-p.z, -p.x);
   float v = lat / PI + 0.5, a = lon / TAU + 0.5;
   float da = max(min(fwidth(lon), fwidth(lonB)) / TAU, 1e-5) * uPx, dv = max(fwidth(lat) / PI, 1e-5) * uPx;
-  float blur = min(abs(vDepth - uFocus) * uDof, 4.0);
-  float s = 0.5 / uPx + blur;
+  float s = 0.5 / uPx;
   float dLat = max(uLat.x - v, v - uLat.y);
   float dLon = uLonHalf >= 0.499 ? -1000.0 * da : (abs(fract(a * uSym) - 0.5) - uLonHalf) / uSym;
   float msk = bx(max(dLat / dv, dLon / da), s);
@@ -180,8 +177,7 @@ void main(){
   float an = atan(q.y, q.x), anB = atan(-q.y, -q.x);
   float a = an / TAU + 0.5;
   float da = max(min(fwidth(an), fwidth(anB)) / TAU, 1e-5) * uPx, dr = max(fwidth(r), 1e-5) * uPx;
-  float blur = min(abs(vDepth - uFocus) * uDof, 4.0);
-  float s = 0.5 / uPx + blur;
+  float s = 0.5 / uPx;
   float dR = max(uInner - r, r - 1.0);
   float dLon = uLonHalf >= 0.499 ? -1000.0 * da : abs(a - 0.5) - uLonHalf;
   float msk = bx(max(dR / dr, dLon / da), s);
@@ -234,48 +230,29 @@ uniform vec3 uCenter; uniform float uR;
 void main(){ vT = aT; vSeed = aSeed; vec4 wp = modelMatrix * vec4(position, 1.0); vDepth = (wp.z - uCenter.z) / uR; gl_Position = projectionMatrix * viewMatrix * wp; }`;
 // Rays and links draw out from their start, hold, then retract from the tail: nothing travels in or out.
 const LINE_FRAG = `
-uniform float uTime, uSpeed, uGain, uFocus, uDof; uniform vec3 uCol, uHot;
+uniform float uTime, uSpeed, uGain; uniform vec3 uCol, uHot;
 varying float vT; varying float vSeed; varying float vDepth;
 void main(){
   float ph = fract(uTime * uSpeed * (0.6 + 0.8 * fract(vSeed * 7.31)) + vSeed);
   float head = smoothstep(0.0, 0.16, ph), tail = smoothstep(0.58, 0.84, ph);
   float on = step(vT, head) * step(tail, vT);
   float tip = exp(-abs(vT - head) * 9.0) * (1.0 - smoothstep(0.14, 0.34, ph));
-  float k = (vDepth < 0.0 ? 0.55 : 1.0) / (1.0 + abs(vDepth - uFocus) * uDof * 0.5);
+  float k = vDepth < 0.0 ? 0.55 : 1.0;
   gl_FragColor = vec4((uCol * 0.5 + uHot * tip * 1.8) * on * uGain * k, 1.0);
 }`;
+// Drawing look: every line becomes a flat ink stroke. Weight follows the brightness of the line, the brightest parts get the hot colour.
 const FINAL_FRAG = `
-uniform sampler2D tDiffuse; uniform vec2 uC, uRes; uniform float uTime, uCA, uExp, uGrain, uLight; uniform vec3 uBg; varying vec2 vUv;
-float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 3.1) * 43758.5453); }
+uniform sampler2D tDiffuse; uniform float uExp; uniform vec3 uBg, uInk, uInkH; varying vec2 vUv;
 void main(){
-  vec2 d = vUv - uC; float r2 = dot(d, d);
-  vec2 off = d * uCA * (1.0 + 8.0 * r2);
-  vec3 c = vec3(0.0), wsum = vec3(0.0);
-  for (int i = 0; i < 7; i++) {
-    float t = float(i) / 6.0;
-    vec3 w = max(vec3(1.0 - smoothstep(0.0, 0.6, t), 1.0 - abs(t - 0.5) * 2.6, smoothstep(0.4, 1.0, t)), 0.0);
-    c += texture2D(tDiffuse, vUv + off * (t - 0.5) * 2.0).rgb * w; wsum += w;
-  }
-  c /= wsum;
-  c = 1.0 - exp(-c * uExp);
-  c *= 1.0 + (hh(floor(vUv * uRes)) - 0.5) * uGrain;
-  c *= 1.0 - smoothstep(0.47, 0.5, length(vUv - 0.5)); // the glow fades out before the box's edge
-  if (uLight > 0.5) {
-    float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
-    vec3 col = a > 0.001 ? c / a : vec3(0.0);
-    gl_FragColor = vec4(mix(uBg, col * 0.62, smoothstep(0.04, 0.55, a)), 1.0);
-  } else {
-    gl_FragColor = vec4(1.0 - (1.0 - c) * (1.0 - uBg), 1.0);
-  }
+  vec3 c = 1.0 - exp(-texture2D(tDiffuse, vUv).rgb * uExp);
+  c *= 1.0 - smoothstep(0.47, 0.5, length(vUv - 0.5)); // nothing is drawn outside the circle that touches the box's edges
+  float a = max(c.r, max(c.g, c.b));
+  float e = smoothstep(0.09, 0.2, a) * (0.55 + 0.45 * smoothstep(0.28, 0.5, a));
+  gl_FragColor = vec4(mix(uBg, mix(uInk, uInkH, smoothstep(0.62, 0.85, a)), e), 1.0);
 }`;
 
-// Raw component values (not sRGB-decoded); DESIGN.md lists them as orb-petrol, -pink, -purple, -green.
-const PAL = [
-  { col: new Color(0.34, 0.68, 0.69), hot: new Color(0.72, 0.96, 0.96) },
-  { col: new Color(0.83, 0.31, 0.56), hot: new Color(1.0, 0.74, 0.87) },
-  { col: new Color(0.46, 0.36, 0.73), hot: new Color(0.8, 0.72, 1.0) },
-  { col: new Color(0.51, 0.77, 0.38), hot: new Color(0.84, 1.0, 0.72) },
-];
+// One petrol-teal family, raw component values (not sRGB-decoded). The final pass paints the flat ink colours over it.
+const PAL = { col: new Color(0.34, 0.68, 0.69), hot: new Color(0.72, 0.96, 0.96) };
 const LON = [0.14, 0.2, 0.26, 0.32, 0.38];
 
 interface Part {
@@ -294,43 +271,27 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
   camera.updateMatrixWorld();
   const FT = renderer.extensions.has("EXT_color_buffer_float") ? HalfFloatType : UnsignedByteType;
   // No MSAA: 4x multisampling more than doubled the frame time of high and medium in a software renderer, which
-  // kept slow machines from stepping down in time (AC-26); bloom and grain already soften the line edges.
-  // The composer, bloom and final pass cost memory and a shader compile, so they are built on the first layout
-  // whose quality is not "low" and kept from then on.
-  type Post = { composer: EffectComposer; bloom: UnrealBloomPass | null; finalPass: ShaderPass };
-  let post: Post | null = null;
-  // A composited Orb (the landing page) also runs the final pass at "low", without bloom.
-  const ground = opts.ground;
-  const glowLook = orbGlow(ground?.light ?? false);
-  function buildPost(withBloom: boolean): Post {
-    const rt = new WebGLRenderTarget(8, 8, { type: FT, samples: 0, depthBuffer: false });
-    const composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
-    let bloom: UnrealBloomPass | null = null;
-    if (withBloom) {
-      bloom = new UnrealBloomPass(new Vector2(256, 256), 0.62, glowLook.radius, 0.5);
-      [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical].forEach((t) => { t.texture.type = FT; });
-      composer.addPass(bloom);
-    }
-    const finalPass = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uC: { value: new Vector2(0.5, 0.5) }, uTime: { value: 0 }, uCA: { value: 0.0032 }, uExp: { value: 1.4 }, uGrain: { value: 0.06 }, uRes: { value: new Vector2(1, 1) }, uLight: { value: ground?.light ? 1 : 0 }, uBg: { value: new Vector3(...(ground?.rgb ?? [0, 0, 0])) } },
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: FINAL_FRAG,
-    });
-    composer.addPass(finalPass);
-    return { composer, bloom, finalPass };
-  }
+  // kept slow machines from stepping down in time (AC-26); the final pass is the only post-processing.
+  const rt = new WebGLRenderTarget(8, 8, { type: FT, samples: 0, depthBuffer: false });
+  const composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  const vec = (c: Rgb) => new Vector3(...c);
+  const finalPass = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uExp: { value: 1.6 }, uBg: { value: vec(opts.look.ground) }, uInk: { value: vec(opts.look.ink) }, uInkH: { value: vec(opts.look.hot) } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: FINAL_FRAG,
+  });
+  composer.addPass(finalPass);
 
   const U: Record<string, IUniform> = {
-    uTime: { value: 0 }, uCol: { value: PAL[0].col.clone() }, uHot: { value: PAL[0].hot.clone() },
+    uTime: { value: 0 }, uCol: { value: PAL.col.clone() }, uHot: { value: PAL.hot.clone() },
     uCenter: { value: new Vector3() }, uR: { value: 1 }, uPx: { value: 1 },
     uHover: { value: new Vector3(0, 0, 1) }, uHoverAmp: { value: 0 },
     uRipDir: { value: new Vector3(0, 0, 1) }, uFront: { value: -1 }, uRipAmp: { value: 0 },
-    uAlt: { value: PAL[1].col.clone() }, uAltHot: { value: PAL[1].hot.clone() },
-    uFocus: { value: 0.55 }, uDof: { value: 1.15 }, uGainAll: { value: 1 },
+    uGainAll: { value: 1 },
   };
   const S = { aperture: 1, front: -1, ripAmp: 0, colT: 0, punch: 0, voice: 0, grow: 1 };
-  const cur = { uCol: { value: PAL[0].col.clone() }, uHot: { value: PAL[0].hot.clone() } };
+  const cur = { uCol: { value: PAL.col.clone() }, uHot: { value: PAL.hot.clone() } };
   const matOpts = { transparent: true, depthWrite: false, depthTest: false, side: DoubleSide, blending: AdditiveBlending } as const;
 
   const orb = new Group();
@@ -415,7 +376,7 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
     net.add(new Points(new BufferGeometry().setFromPoints(nodes), nodeMat));
   }
 
-  // core, glow and lens streak face the camera
+  // core and lens streak face the camera
   const flat = new Group();
   scene.add(flat);
   const irisMat = new ShaderMaterial({ ...matOpts, uniforms: { uTime: U.uTime, uPx: U.uPx, uGainAll: U.uGainAll, uCol: cur.uCol, uHot: cur.uHot, uAperture: { value: 1 }, uVoice: { value: 0 }, uBeat: { value: 0 } }, vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: IRIS_FRAG });
@@ -429,13 +390,6 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
     draw(c.getContext("2d")!, w, h);
     return new CanvasTexture(c);
   };
-  const glowMat = new SpriteMaterial({
-    map: tex(256, 256, (x) => { const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, "rgba(255,255,255,.5)"); g.addColorStop(0.3, "rgba(255,255,255,.12)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
-    transparent: true, opacity: 0.2, blending: AdditiveBlending, depthWrite: false, depthTest: false,
-  });
-  const glow = new Sprite(glowMat);
-  glow.scale.set(glowLook.sprite, glowLook.sprite, 1);
-  flat.add(glow);
   const streakMat = new SpriteMaterial({
     map: tex(512, 32, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(0,0,0,1)"); v.addColorStop(0.5, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,1)"); x.globalCompositeOperation = "destination-out"; x.fillStyle = v; x.fillRect(0, 0, w, h); }),
     transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false, depthTest: false,
@@ -459,7 +413,6 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
   };
 
   /* ---------- choreography ---------- */
-  let palIdx = 0;
   function reconfigure(dir: Vector3 | null) {
     tweens = [];
     parts.forEach((p, i) => {
@@ -508,13 +461,7 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
       d.next = rnd(4.2, 7);
     });
   }
-  function commitColour() {
-    palIdx = (palIdx + 1) % PAL.length;
-    const nx = PAL[(palIdx + 1) % PAL.length];
-    (U.uCol.value as Color).copy(PAL[palIdx].col);
-    (U.uHot.value as Color).copy(PAL[palIdx].hot);
-    (U.uAlt.value as Color).copy(nx.col);
-    (U.uAltHot.value as Color).copy(nx.hot);
+  function endTransform() {
     S.front = -1; S.colT = 0;
   }
   function idle(dt: number) {
@@ -545,19 +492,10 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
     const pr = pixelRatio(quality, dpr, size, size);
     renderer.setPixelRatio(pr);
     renderer.setSize(size, size, false);
-    if (quality !== "low" || ground) post ??= buildPost(quality !== "low");
-    if (post) {
-      post.composer.setPixelRatio(pr);
-      post.composer.setSize(size, size);
-      if (post.bloom) post.bloom.enabled = quality !== "low";
-      if (quality === "medium") post.bloom?.setSize(Math.round(size / 2), Math.round(size / 2));
-      (post.finalPass.uniforms.uRes.value as Vector2).set(size, size);
-    }
+    composer.setPixelRatio(pr);
+    composer.setSize(size, size);
     U.uPx.value = pr;
     rPx = size / 2 / EXTENT;
-    U.uDof.value = quality === "high" ? 1.15 : 0;
-    // Without post-processing nothing blooms: lift the lines so the low Orb still reads as lit.
-    U.uGainAll.value = quality === "low" ? 1.35 : 1;
     net.visible = quality !== "low";
   }
   const ptr = { x: 0, y: 0, in: false };
@@ -603,12 +541,16 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
       reconfigure(hover ? hitDir() : null);
     },
     commit() {
-      commitColour();
+      endTransform();
+    },
+    setLook(look) {
+      (finalPass.uniforms.uBg.value as Vector3).set(...look.ground);
+      (finalPass.uniforms.uInk.value as Vector3).set(...look.ink);
+      (finalPass.uniforms.uInkH.value as Vector3).set(...look.hot);
     },
     frame(dt, phase, voiceOn) {
       T += dt;
       U.uTime.value = T;
-      if (post) post.finalPass.uniforms.uTime.value = T % 100;
       runTweens(dt);
       if (phase === "locked" && prevPhase !== "locked") S.punch = 1;
       prevPhase = phase;
@@ -619,8 +561,8 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
       const bt = (T % 2.4) / 2.4, beat = Math.exp(-Math.pow((bt - 0.05) * 20, 2)) + 0.6 * Math.exp(-Math.pow((bt - 0.17) * 20, 2));
 
       const wh = Math.sin(Math.PI * S.colT) * 0.6;
-      cur.uCol.value.copy(U.uCol.value as Color).lerp(U.uAlt.value as Color, S.colT).lerp(WHITE, wh);
-      cur.uHot.value.copy(U.uHot.value as Color).lerp(U.uAltHot.value as Color, S.colT).lerp(WHITE, wh);
+      cur.uCol.value.copy(U.uCol.value as Color).lerp(WHITE, wh);
+      cur.uHot.value.copy(U.uHot.value as Color).lerp(WHITE, wh);
 
       // body: slow turn and a lean toward the pointer; a punch when everything locks
       body.rotation.y += dt * 0.07;
@@ -668,18 +610,11 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
       irisMat.uniforms.uAperture.value = S.aperture;
       irisMat.uniforms.uVoice.value = S.voice;
       irisMat.uniforms.uBeat.value = beat + S.punch * 2;
-      glowMat.color.copy(cur.uCol.value);
-      glowMat.opacity = (0.06 + beat * 0.015 + S.punch * 0.14 + S.voice * 0.04) * glowLook.gain;
       streakMat.color.copy(cur.uHot.value);
       streakMat.opacity = 0.14 + beat * 0.08 + S.punch * 0.6 + S.voice * 0.2;
       streak.scale.set(2.9 + S.punch * 1.2 + S.voice * 0.3, 0.045, 1);
 
-      if (quality === "low" && !ground) renderer.render(scene, camera);
-      else {
-        post ??= buildPost(quality !== "low");
-        if (post.bloom) post.bloom.strength = (0.62 + S.punch * 0.55 + S.voice * 0.1) * glowLook.gain;
-        post.composer.render();
-      }
+      composer.render();
     },
     dispose() {
       scene.traverse((o) => {
@@ -688,9 +623,8 @@ export function createOrbScene(canvas: HTMLCanvasElement, context: WebGL2Renderi
         const mats: Material[] = m.material ? ([] as Material[]).concat(m.material) : [];
         mats.forEach((mt) => { (mt as SpriteMaterial).map?.dispose(); mt.dispose(); });
       });
-      post?.bloom?.dispose();
-      post?.finalPass.dispose();
-      post?.composer.dispose();
+      finalPass.dispose();
+      composer.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
