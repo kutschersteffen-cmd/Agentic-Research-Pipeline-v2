@@ -40,8 +40,12 @@ _SECTOR_ALIASES: dict[str, str] = {
     "steel": "steel",
     "iron & steel": "steel",
     "iron and steel": "steel",
-    "cement": "steel",
-    "chemicals": "steel",
+    "cement": "cement",
+    "building materials": "cement",
+    "construction materials": "cement",
+    "chemicals": "chemicals",
+    "industrial gases": "chemicals",
+    "petrochemicals": "chemicals",
     "oil & gas": "oil_and_gas",
     "oil and gas": "oil_and_gas",
     "energy": "oil_and_gas",
@@ -150,14 +154,35 @@ def _matching_indicator_specs(
     return []
 
 
+def _material_regions_and_weights(
+    regions: list[str],
+    entity_weights: dict[str, float],
+    materiality_threshold: float,
+) -> tuple[list[str], dict[str, float]]:
+    """Filter immaterial regions (< threshold) when revenue/asset weights are supplied."""
+    if not entity_weights:
+        return regions, {r: 1.0 for r in regions}
+    positive = {r: float(entity_weights[r]) for r in regions if entity_weights.get(r, 0.0) > 0}
+    total = sum(positive.values())
+    if total <= 0:
+        return regions, {r: 1.0 for r in regions}
+    norm = {r: w / total for r, w in positive.items()}
+    kept = [r for r in regions if norm.get(r, 0.0) >= materiality_threshold]
+    if not kept:
+        kept = [max(norm, key=norm.__getitem__)]
+    return kept, {r: norm[r] for r in kept}
+
+
 def _collect_lever_links(
     specs: list[BarrierIndicatorSpec],
     regions: list[str],
     cell_index: dict[tuple[str, str], BarrierCellResult],
     rmap: dict[str, float],
-) -> tuple[list[LeverBarrierLink], dict[BarrierPillar, list[float]]]:
+    region_weights: dict[str, float] | None = None,
+) -> tuple[list[LeverBarrierLink], dict[BarrierPillar, list[tuple[float, float]]]]:
     links: list[LeverBarrierLink] = []
-    buckets: dict[BarrierPillar, list[float]] = {p: [] for p in ALL_PILLARS}
+    buckets: dict[BarrierPillar, list[tuple[float, float]]] = {p: [] for p in ALL_PILLARS}
+    wmap = region_weights or {r: 1.0 for r in regions}
     for spec in specs:
         for region in regions:
             cell = cell_index.get((spec.code, region))
@@ -177,8 +202,17 @@ def _collect_lever_links(
                 )
             )
             if cell.rating in rmap:
-                buckets[cell.pillar].append(rmap[cell.rating])
+                buckets[cell.pillar].append((rmap[cell.rating], wmap.get(region, 1.0)))
     return links, buckets
+
+
+def _weighted_bucket_avg(vals: list[tuple[float, float]]) -> float | None:
+    if not vals:
+        return None
+    w_sum = sum(w for _, w in vals)
+    if w_sum <= 0:
+        return None
+    return round(sum(score * w for score, w in vals) / w_sum, 1)
 
 
 def _map_single_lever(
@@ -190,17 +224,22 @@ def _map_single_lever(
 ) -> LeverFeasibilityResult:
     cfg = pack.feasibility_scoring
     rmap = _rating_map(cfg)
-    regions = lever.regions or plan.entity.operating_regions or pack.regions
+    raw_regions = lever.regions or plan.entity.operating_regions or pack.regions
+    regions, wmap = _material_regions_and_weights(
+        raw_regions,
+        plan.entity.region_weights,
+        cfg.region_materiality_threshold,
+    )
     impact_share = (
         round(((lever.expected_impact or 0.0) / total_quantified_impact) * 100.0, 1)
         if total_quantified_impact > 0 and lever.expected_impact
         else 0.0
     )
     specs = _matching_indicator_specs(lever, plan, pack)
-    links, buckets = _collect_lever_links(specs, regions, cell_index, rmap)
+    links, buckets = _collect_lever_links(specs, regions, cell_index, rmap, region_weights=wmap)
 
     pillar_scores: dict[BarrierPillar, float | None] = {
-        p: (round(sum(vals) / len(vals), 1) if vals else None) for p, vals in buckets.items()
+        p: _weighted_bucket_avg(vals) for p, vals in buckets.items()
     }
     pillar_ratings: dict[BarrierPillar, BarrierRating] = {
         p: _score_to_rating(sc, cfg) for p, sc in pillar_scores.items()
@@ -430,12 +469,17 @@ def _aggregate_feasibility(
 
     if weighted_den == 0.0:
         norm_sector = normalize_sector_for_pack(plan.entity.sector, pack)
-        regions = plan.entity.operating_regions or pack.regions
+        raw_regions = plan.entity.operating_regions or pack.regions
+        regions, wmap = _material_regions_and_weights(
+            raw_regions,
+            plan.entity.region_weights,
+            cfg.region_materiality_threshold,
+        )
         sector_cells = [c for c in cells if c.sector == norm_sector and c.region in regions and c.rating in rmap]
         if not sector_cells:
             sector_cells = [c for c in cells if c.region in regions and c.rating in rmap]
         for cell in sector_cells:
-            pillar_acc[cell.pillar].append((rmap[cell.rating], 1.0))
+            pillar_acc[cell.pillar].append((rmap[cell.rating], wmap.get(cell.region, 1.0)))
 
     pillar_scores: dict[BarrierPillar, float | None] = {}
     for p in ALL_PILLARS:

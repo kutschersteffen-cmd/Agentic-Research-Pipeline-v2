@@ -71,6 +71,7 @@ class PageRoute:
     numeric_density: float = 0.0
     aligned_rows: int = 0
     vector_lines: int = 0
+    decorative_photo: bool = False
 
 
 def hybrid_parser_available() -> bool:
@@ -89,21 +90,42 @@ def _is_financial_number(token: str) -> bool:
     return bool(_FINANCIAL_NUM_RE.match(token)) and not bool(_LIST_MARKER_RE.match(token))
 
 
-def _image_coverage(page: Any) -> float:
-    """Fraction of page area covered by raster images (0.0..1.0)."""
+def _image_stats(page: Any) -> tuple[float, int, bool]:
+    """Return `(image_coverage, image_count, single_fullbleed_color_photo)`.
+
+    Glossy integrated annual reports often contain full-bleed color RGB/CMYK divider
+    photographs with <20 text chars. Routing them to RapidOCR wastes CPU returning empty
+    text, whereas real scanned documents are typically grayscale/monochrome (colorspace 1)
+    or multi-image/partial-page scans.
+    """
     rect = getattr(page, "rect", None)
     page_area = max(1.0, float(rect.width) * float(rect.height)) if rect is not None else 1.0
     img_area = 0.0
+    images: list[dict[str, Any]] = []
     try:
-        for img in page.get_image_info(xrefs=False):
+        raw_imgs = page.get_image_info(xrefs=False) or []
+        for img in raw_imgs:
+            if not isinstance(img, dict):
+                continue
+            images.append(img)
             bbox = img.get("bbox")
             if bbox and len(bbox) >= 4:
                 w = max(0.0, float(bbox[2]) - float(bbox[0]))
                 h = max(0.0, float(bbox[3]) - float(bbox[1]))
                 img_area += w * h
     except Exception:  # noqa: BLE001
-        return 0.0
-    return min(1.0, img_area / page_area)
+        return 0.0, 0, False
+    coverage = min(1.0, img_area / page_area)
+    is_color_photo = False
+    if len(images) == 1 and coverage >= 0.95:
+        img0 = images[0]
+        cs = img0.get("colorspace")
+        bpc = img0.get("bpc")
+        ext = str(img0.get("ext", "")).lower()
+        filt = str(img0.get("filter", "")).lower()
+        is_jpeg = ext in ("jpeg", "jpg") or "dct" in filt
+        is_color_photo = is_jpeg and (isinstance(cs, int) and cs >= 3) and (bpc is None or int(bpc) >= 8)
+    return coverage, len(images), is_color_photo
 
 
 def _count_vector_lines(page: Any) -> int:
@@ -140,12 +162,12 @@ def _count_aligned_rows(words: list[tuple]) -> int:
 
 def classify_pdf_page(page: Any, cfg: HybridPresetConfig, page_number: int = 1) -> PageRoute:
     """Classify one 1-indexed PyMuPDF page with strict precedence:
-    empty -> scanned -> table_heavy -> text_only, plus orthogonal chart_candidate.
+    empty -> decorative_photo -> scanned -> table_heavy -> text_only, plus orthogonal chart_candidate.
     """
     words = page.get_text("words") or []
     raw_text = page.get_text("text") or ""
     char_count = sum(len(str(w[4])) for w in words) if words else len(raw_text.strip())
-    image_coverage = _image_coverage(page)
+    image_coverage, _img_count, is_color_photo = _image_stats(page)
     vector_lines = _count_vector_lines(page)
     chart_candidate = bool(vector_lines >= 25 and char_count < 300 and _CHART_TEXT_RE.search(raw_text))
 
@@ -157,6 +179,16 @@ def classify_pdf_page(page: Any, cfg: HybridPresetConfig, page_number: int = 1) 
             char_count=char_count,
             image_coverage=image_coverage,
             vector_lines=vector_lines,
+        )
+    if char_count < 20 and is_color_photo and vector_lines < 5:
+        return PageRoute(
+            page_number=page_number,
+            route="empty",
+            chart_candidate=chart_candidate,
+            char_count=char_count,
+            image_coverage=image_coverage,
+            vector_lines=vector_lines,
+            decorative_photo=True,
         )
     if char_count < 20 and image_coverage >= 0.05:
         return PageRoute(

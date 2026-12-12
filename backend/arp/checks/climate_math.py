@@ -1,20 +1,27 @@
-"""Deterministic climate-accounting cross-reconciliation checks (5 rules).
+"""Deterministic climate-accounting cross-reconciliation checks (6 rules) & ESRS table normalizer.
 
 Pure deterministic numeric verification with zero LLM calls:
-1. MATH_SCOPE_ADD_01   — Scope 1 + Scope 2 + Scope 3 vs Total GHG additivity (<=2% PASS, <=10% WARN, >10% CRITICAL)
-2. MATH_TAX_REV_02     — EU Taxonomy turnover denominator vs FS revenue (<=2% PASS, <=5% WARN, >5% CRITICAL)
-3. MATH_TAX_CAPEX_04   — Management green CapEx / EU Taxonomy-aligned CapEx ratio (<=3.0 PASS, >3.0 WARN)
-4. MATH_ICP_ETS_07     — Internal carbon price realism band (20.0 <= EUR/t <= 300.0 PASS, else WARN)
-5. MATH_SCALE_UNIT_08  — 1000x unit/scale slip detection across paired climate/financial metrics (500x..2000x CRITICAL)
+1. MATH_SCOPE_ADD_01             — Scope 1 + Scope 2 + Scope 3 vs Total GHG additivity (<=2% PASS, <=10% WARN, >10% CRITICAL)
+2. MATH_TAX_REV_02               — EU Taxonomy turnover denominator vs FS revenue (<=2% PASS, <=5% WARN, >5% CRITICAL)
+3. MATH_TAX_CAPEX_04             — Management green CapEx / EU Taxonomy-aligned CapEx ratio (<=3.0 PASS, >3.0 WARN)
+4. MATH_ICP_ETS_07               — Internal carbon price realism band (20.0 <= EUR/t <= 300.0 PASS, else WARN)
+5. MATH_SCALE_UNIT_08            — 1000x unit/scale slip detection across paired climate/financial metrics (500x..2000x CRITICAL)
+6. MATH_RESTATEMENT_ASYMMETRY_09 — Scope 1/2 restatement without matching Scope 3 restatement detection (WARN)
 """
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel
 
+from arp.schemas.common import TableSpan
+
 MathSeverity = Literal["PASS", "WARN", "CRITICAL"]
+
+_NUM_EXTRACT_RE = re.compile(r"[-+]?\d[\d,\s]*(?:\.\d+)?")
+_EU_DEC_RE = re.compile(r"^\d{1,3}(?:\.\d{3})*,\d+$")
 
 
 class ClimateFinancialFacts(BaseModel):
@@ -35,6 +42,10 @@ class ClimateFinancialFacts(BaseModel):
     scope1_detail: float | None = None
     fs_capex_m: float | None = None
     taxonomy_capex_denom_m: float | None = None
+
+    scope12_restated: bool = False
+    scope3_restated: bool = False
+    restatement_reason: str | None = None
 
 
 class MathFinding(BaseModel):
@@ -152,6 +163,121 @@ def _check_scale_unit(facts: ClimateFinancialFacts) -> MathFinding | None:
     )
 
 
+def _check_restatement_asymmetry(facts: ClimateFinancialFacts) -> MathFinding | None:
+    if not facts.scope12_restated and not facts.scope3_restated:
+        return None
+    reason_suffix = f" ({facts.restatement_reason})" if facts.restatement_reason else ""
+    if facts.scope12_restated and not facts.scope3_restated:
+        return MathFinding(
+            rule_id="MATH_RESTATEMENT_ASYMMETRY_09",
+            severity="WARN",
+            detail=(
+                "Scope 1/2 emissions were restated for perimeter/M&A changes without matching Scope 3 "
+                f"restatement, distorting YoY total GHG comparability{reason_suffix}."
+            ),
+        )
+    return MathFinding(
+        rule_id="MATH_RESTATEMENT_ASYMMETRY_09",
+        severity="PASS",
+        detail=f"Boundary restatement applied consistently across Scope 1/2 and Scope 3{reason_suffix}.",
+    )
+
+
+def _parse_number(raw: str) -> float | None:
+    cleaned = raw.strip().replace("\u00a0", " ")
+    if not cleaned or "%" in cleaned:
+        return None
+    if _EU_DEC_RE.match(cleaned):
+        cleaned = cleaned.replace(".", "").replace(",", ".")
+    m = _NUM_EXTRACT_RE.search(cleaned)
+    if not m:
+        return None
+    token = m.group(0).replace(" ", "").replace(",", "")
+    try:
+        return float(token)
+    except ValueError:
+        return None
+
+
+def _ghg_unit_multiplier_to_mt(label: str) -> float:
+    low = label.lower()
+    if "mtco" in low or "million t" in low or "mt " in low:
+        return 1.0
+    if "ktco" in low or "thousand t" in low or "kt " in low:
+        return 1e-3
+    if "tco2" in low or "tons" in low or "tonnes" in low:
+        return 1e-6
+    return 1.0
+
+
+def _pick_latest_year_value(row_cells: list[tuple[str | None, float]]) -> float | None:
+    if not row_cells:
+        return None
+    year_tagged = []
+    for col, val in row_cells:
+        ym = re.search(r"\b(202[0-9])\b", col or "")
+        if ym:
+            year_tagged.append((int(ym.group(1)), val))
+    if year_tagged:
+        year_tagged.sort(key=lambda item: item[0], reverse=True)
+        return year_tagged[0][1]
+    return row_cells[0][1]
+
+
+def _classify_ghg_row(low: str) -> str | None:
+    if "gross scope 1" in low or ("scope 1" in low and "scope 2" not in low and "%" not in low):
+        return "scope1_mt"
+    if "scope 2" in low and "market" in low and "%" not in low:
+        return "scope2_mt"
+    if "scope 2" in low and "location" in low and "%" not in low:
+        return "scope2_loc"
+    if ("total" in low or "gross" in low) and "scope 3" in low and "%" not in low:
+        return "scope3_mt"
+    if "total ghg" in low and "location" not in low and "%" not in low:
+        return "total_ghg_mt"
+    if "aligned" in low and "capex" in low:
+        return "taxonomy_aligned_capex_m"
+    return None
+
+
+def extract_climate_facts_from_tables(text: str, tables: list[TableSpan]) -> ClimateFinancialFacts:
+    """Deterministically normalize ESRS E1-6 GHG & EU Taxonomy TableSpan cells into ClimateFinancialFacts."""
+    found: dict[str, float] = {}
+    for table in tables:
+        caption = table.caption or ""
+        rows: dict[str, list[tuple[str | None, float]]] = {}
+        for cell in table.cells:
+            if not cell.row_label:
+                continue
+            val = _parse_number(text[cell.char_start : cell.char_end])
+            if val is None:
+                continue
+            rows.setdefault(cell.row_label, []).append((cell.col_label, val))
+        for rlabel, rvals in rows.items():
+            key = _classify_ghg_row(rlabel.lower())
+            if key is None or key in found:
+                continue
+            picked = _pick_latest_year_value(rvals)
+            if picked is None:
+                continue
+            if key.endswith("_mt") or key == "scope2_loc":
+                mult = _ghg_unit_multiplier_to_mt(f"{rlabel} {caption}")
+                if mult == 1.0 and picked > 5000.0:
+                    mult = 1e-6 if picked > 500_000.0 else 1e-3
+                found[key] = round(picked * mult, 4)
+            else:
+                found[key] = round(picked, 2)
+
+    scope2 = found.get("scope2_mt") if "scope2_mt" in found else found.get("scope2_loc")
+    return ClimateFinancialFacts(
+        scope1_mt=found.get("scope1_mt"),
+        scope2_mt=scope2,
+        scope3_mt=found.get("scope3_mt"),
+        total_ghg_mt=found.get("total_ghg_mt"),
+        taxonomy_aligned_capex_m=found.get("taxonomy_aligned_capex_m"),
+    )
+
+
 def run_climate_math_checks(facts: ClimateFinancialFacts) -> list[MathFinding]:
     """Run all applicable deterministic climate-accounting cross-reconciliation checks."""
     checks = (
@@ -160,5 +286,6 @@ def run_climate_math_checks(facts: ClimateFinancialFacts) -> list[MathFinding]:
         _check_taxonomy_capex_ratio,
         _check_icp_band,
         _check_scale_unit,
+        _check_restatement_asymmetry,
     )
     return [res for fn in checks if (res := fn(facts)) is not None]

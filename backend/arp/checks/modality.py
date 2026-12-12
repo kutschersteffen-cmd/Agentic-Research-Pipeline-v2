@@ -76,21 +76,82 @@ _ASPIRATION_RE = re.compile(
 )
 
 
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_SUBJECT_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "from", "that", "this", "does", "company", "report",
+        "disclose", "disclosed", "has", "have", "are", "its", "their", "into", "over", "under",
+        "true", "false", "yes", "no", "indicator", "boolean", "plan", "climate",
+    }
+)
+
+
+def _split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s and s.strip()]
+
+
+def _classify_single_sentence(sentence: str) -> ModalityKind:
+    if _NEGATION_RE.search(sentence):
+        return "NEGATION"
+    if _CONDITIONAL_RE.search(sentence):
+        return "CONDITIONAL"
+    if _COMMITMENT_RE.search(sentence):
+        return "COMMITMENT"
+    if _HISTORICAL_FACT_RE.search(sentence):
+        return "HISTORICAL_FACT"
+    if _ASPIRATION_RE.search(sentence):
+        return "ASPIRATION"
+    return "NEUTRAL"
+
+
+def _extract_subject_keywords(spec: FieldDefinition) -> list[str]:
+    raw = " ".join(filter(None, [spec.name, spec.description, spec.field_id.replace("_", " ")]))
+    tokens = re.findall(r"[a-z0-9]{3,}", raw.lower())
+    return list(dict.fromkeys(t for t in tokens if t not in _SUBJECT_STOPWORDS))[:12]
+
+
 def classify_modality(quote: str) -> ModalityKind:
     """Classify the epistemic modality of a disclosure quote with strict precedence."""
     text = (quote or "").strip()
     if not text:
         return "NEUTRAL"
-    if _NEGATION_RE.search(text):
-        return "NEGATION"
-    if _CONDITIONAL_RE.search(text):
-        return "CONDITIONAL"
-    if _COMMITMENT_RE.search(text):
-        return "COMMITMENT"
-    if _HISTORICAL_FACT_RE.search(text):
-        return "HISTORICAL_FACT"
-    if _ASPIRATION_RE.search(text):
-        return "ASPIRATION"
+    return _classify_single_sentence(text)
+
+
+def classify_modality_for_field(quote: str, subject_keywords: list[str] | None = None) -> ModalityKind:
+    """Sentence-scoped, subject-bound modality classification.
+
+    Prevents false-positive NEGATION blocks when a multi-sentence passage states a concrete
+    commitment or historical fact for the requested field alongside an unrelated disclaimer
+    (e.g. 'Scope 3 totaled 24.25 MtCO2e. The Group does not report Category 15.').
+    """
+    text = (quote or "").strip()
+    if not text:
+        return "NEUTRAL"
+    sentences = _split_sentences(text)
+    if len(sentences) <= 1:
+        return _classify_single_sentence(text)
+
+    kws = [k.lower() for k in (subject_keywords or []) if len(k) >= 3]
+    sent_mods = [(s, _classify_single_sentence(s)) for s in sentences]
+
+    # Prefer sentences mentioning the target field's subject when keywords are available.
+    relevant = [(s, m) for s, m in sent_mods if kws and any(k in s.lower() for k in kws)]
+    pool = relevant or sent_mods
+
+    # A concrete affirmative commitment/fact on the target subject outweighs an unrelated disclaimer.
+    for _, m in pool:
+        if m in ("COMMITMENT", "HISTORICAL_FACT"):
+            return m
+    for _, m in pool:
+        if m == "NEGATION":
+            return "NEGATION"
+    for _, m in pool:
+        if m == "CONDITIONAL":
+            return "CONDITIONAL"
+    for _, m in pool:
+        if m == "ASPIRATION":
+            return "ASPIRATION"
     return "NEUTRAL"
 
 
@@ -109,7 +170,8 @@ def check_boolean_modality(spec: FieldDefinition, field: ExtractedField, _ctx: C
             CheckResult(check_id="modality.aspiration_only_walk", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.WARN),
         ]
 
-    modalities = [classify_modality(q) for q in grounded_quotes]
+    subject_kws = _extract_subject_keywords(spec)
+    modalities = [classify_modality_for_field(q, subject_kws) for q in grounded_quotes]
     all_negation = all(m == "NEGATION" for m in modalities)
     neg_res = CheckResult(
         check_id="modality.negation_contradiction",
