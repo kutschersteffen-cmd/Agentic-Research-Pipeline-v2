@@ -188,6 +188,32 @@ class Settings(BaseSettings):
     )
 
     document_cache_enabled: bool = Field(default=True)
+    pdf_hybrid_routing_enabled: bool = Field(
+        default=True,
+        description="Route text-only PDF pages through PyMuPDF4LLM and table/scanned pages through Docling.",
+    )
+    pdf_hybrid_preset: Literal["high_recall", "balanced"] = Field(
+        default="high_recall",
+        description="Sensitivity preset for classifying PDF pages as table_heavy vs text_only.",
+    )
+    docling_tableformer_mode: Literal["auto", "fast", "accurate"] = Field(
+        default="auto",
+        description="Docling TableFormer mode: auto uses fast on CPU and accurate on CUDA.",
+    )
+    docling_batch_pages: int = Field(
+        default=8,
+        ge=1,
+        le=64,
+        description="Maximum number of PDF pages processed in a single Docling micro-batch.",
+    )
+    docling_page_checkpoint_dir: Path | None = Field(
+        default=None,
+        description="Directory for per-page atomic Docling checkpoints; defaults to document_store_dir/parse_checkpoints.",
+    )
+    docling_keep_checkpoints: bool = Field(
+        default=False,
+        description="Keep per-page Docling checkpoints on disk after a full PDF parse completes.",
+    )
     vision_fallback_enabled: bool = Field(
         default=False,
         description="When an extracted value's citation fails the text grounding check, render the cited PDF page "

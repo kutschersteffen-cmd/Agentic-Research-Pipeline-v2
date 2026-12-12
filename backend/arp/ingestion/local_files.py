@@ -1,24 +1,41 @@
 from __future__ import annotations
 
 import asyncio
+import bisect
 import functools
+import gc
 import hashlib
 import logging
+import os
 import re
+import tempfile
 import threading
 import time
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
+from typing import Literal
 
 import arp.compute_client as compute_client
-from arp.config import get_settings
+from arp.config import Settings, get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
+from arp.ingestion.pdf_router import (
+    build_routing_report,
+    checkpoint_config_hash,
+    checkpoint_path,
+    classify_pdf_page,
+    cleanup_checkpoints,
+    extract_fast_pages,
+    hybrid_parser_available,
+    load_page_checkpoint,
+    preset_config,
+    write_page_checkpoint,
+)
 from arp.models.device import torch_device
 from arp.normalise.locale import decimal_for, detect_language
 from arp.normalise.units import lookup_scale
@@ -38,24 +55,29 @@ _DOCX_SUFFIXES = {".docx"}
 # `cursor += len(text) + 2` page-join arithmetic in _extract_pdf_text --
 # since that silently changes what a cached page_breaks means without
 # changing any package version.
-_PARSER_LOGIC_VERSION = 3  # bumped: table spans from Docling's table structure (E45)
+_PARSER_LOGIC_VERSION = 4  # bumped: hybrid CPU PDF page routing & TableFormer mode selection
 
 
 # Set once docling failed to load in this process: PDFs are then read with pypdf (sticky, so docling is not retried).
 _plain_pdf = False
 
 
-def parser_version() -> str:
-    """Identifies exactly what produced a DocumentContentStore row, so a
-    library upgrade (or a bump to _PARSER_LOGIC_VERSION) orphans old cache
-    entries instead of silently mixing parse outputs from two different
-    parser behaviors under one key. Once PDFs fall back to pypdf, the
-    version says so, so plain parses never stand in for docling's."""
-    return _docling_parser_version() + ("|pdf=pypdf" if _plain_pdf else "")
+def _effective_tableformer_mode(settings: Settings | None = None) -> Literal["fast", "accurate"]:
+    cfg = settings or get_settings()
+    if cfg.docling_tableformer_mode in ("fast", "accurate"):
+        return cfg.docling_tableformer_mode
+    if cfg.model_device == "cuda":
+        return "accurate"
+    if cfg.model_device == "cpu":
+        return "fast"
+    try:
+        return "accurate" if torch_device() == "cuda" else "fast"
+    except Exception:  # noqa: BLE001
+        return "fast"
 
 
-@functools.lru_cache(maxsize=1)
-def _docling_parser_version() -> str:
+def _remote_parser_version() -> str:
+    """Version header exchanged with compute/server.py (omits local hybrid/TableFormer flags)."""
     parts = [f"logic={_PARSER_LOGIC_VERSION}"]
     for pkg in ("docling", "docling-core", "trafilatura", "openpyxl"):
         try:
@@ -65,20 +87,39 @@ def _docling_parser_version() -> str:
     return "|".join(parts)
 
 
-@functools.lru_cache(maxsize=2)
-def _docling_converter(ocr: bool = True):
-    """One converter per OCR setting, reused for every document in the process. Docling's
-    standard PDF pipeline loads a layout-detection (and, when tables are
-    present, TableFormer) model, downloaded from Hugging Face Hub on first
-    use anywhere on the machine -- paying that init cost per file instead
-    of once per process would be prohibitive. Only call it through
-    _convert(): concurrent conversions crash the process.
+_docling_parser_version = _remote_parser_version
+
+
+def parser_version() -> str:
+    """Identifies exactly what produced a DocumentContentStore row, so a
+    library upgrade (or a bump to _PARSER_LOGIC_VERSION or hybrid routing mode)
+    orphans old cache entries instead of silently mixing parse outputs under
+    one key. Once PDFs fall back to pypdf, the version says so, so plain parses
+    never stand in for docling's."""
+    settings = get_settings()
+    base = _remote_parser_version()
+    if not settings.pdf_hybrid_routing_enabled:
+        suffix = "|hybrid=off"
+    elif hybrid_parser_available():
+        suffix = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode(settings)}"
+    else:
+        suffix = ""
+    return base + suffix + ("|pdf=pypdf" if _plain_pdf else "")
+
+
+@functools.lru_cache(maxsize=4)
+def _docling_converter(ocr: bool = True, tf_mode: str = "accurate"):
+    """One converter per (OCR, TableFormerMode) setting, reused for every document in the process.
+    Only call it through _convert() or under _DOCLING_LOCK: concurrent conversions crash the process.
     """
     from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, TableFormerMode
     from docling.document_converter import DocumentConverter, PdfFormatOption
 
-    options = PdfPipelineOptions(do_ocr=ocr)
+    options = PdfPipelineOptions(do_ocr=ocr, do_table_structure=True)
+    options.table_structure_options.mode = (
+        TableFormerMode.FAST if tf_mode == "fast" else TableFormerMode.ACCURATE
+    )
     mode = get_settings().model_device
     if mode != "auto":  # auto keeps docling's own choice (DOCLING_DEVICE, mps)
         from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
@@ -87,6 +128,13 @@ def _docling_converter(ocr: bool = True):
         options.accelerator_options = AcceleratorOptions(
             device=AcceleratorDevice.CUDA if device == "cuda" else AcceleratorDevice.CPU)
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
+
+
+def _call_docling_converter(ocr: bool, tf_mode: str):
+    try:
+        return _docling_converter(ocr, tf_mode)
+    except TypeError:
+        return _docling_converter(ocr)
 
 
 def _has_text_layer(path: Path, sample: int = 5, min_chars: int = 50) -> bool:
@@ -121,7 +169,7 @@ def _has_text_layer(path: Path, sample: int = 5, min_chars: int = 50) -> bool:
 # (the text-layer check) is not thread-safe either.
 # ponytail: process-wide lock; a parse worker process (or pool) if parse throughput matters
 _DOCLING_LOCK = threading.Lock()
-# What the current thread's parse saw (ocr, tables_found, compute), read by parse_file_with_report.
+# What the current thread's parse saw (ocr, tables_found, compute, routing), read by parse_file_with_report.
 _parse_facts = threading.local()
 
 
@@ -130,7 +178,8 @@ def _convert(path: Path):
     digital PDF (e.g. a chart's labels) is not read; tables and body text are."""
     with _DOCLING_LOCK:
         ocr = path.suffix.lower() == ".pdf" and not _has_text_layer(path)
-        doc = _docling_converter(ocr).convert(str(path)).document
+        tf_mode = _effective_tableformer_mode()
+        doc = _call_docling_converter(ocr, tf_mode).convert(str(path)).document
         _parse_facts.ocr, _parse_facts.tables_found = ocr, len(doc.tables)
         return doc
 
@@ -228,7 +277,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:
     caller as a normal per-file parse error.
     """
     global _plain_pdf
-    remote = compute_client.parse_pdf(path, _docling_parser_version())
+    remote = compute_client.parse_pdf(path, _remote_parser_version())
     if remote is not None:
         _parse_facts.compute = True
         return remote
@@ -255,8 +304,8 @@ def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]
     return "\n\n".join(parts), page_breaks, []
 
 
-def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:
-    """The docling parse itself, never sent to the cloud (`arp compute check` compares against it)."""
+def _extract_pdf_text_docling_whole(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+    """Whole-document Docling conversion (used when hybrid routing is off or PyMuPDF4LLM is absent)."""
     doc = _convert(path)
     parts: list[str] = []
     page_breaks: list[int] = []
@@ -268,6 +317,288 @@ def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]
         cursor += len(text) + 2  # matches the "\n\n" join below
     text = "\n\n".join(parts)
     return text, page_breaks, table_spans_from_docling(doc, text)
+
+
+def _shift_span(span: TableSpan, offset: int, table_id: str | None = None) -> TableSpan:
+    shifted_cells = [
+        TableCell(
+            row_label=c.row_label,
+            col_label=c.col_label,
+            char_start=c.char_start + offset,
+            char_end=c.char_end + offset,
+        )
+        for c in span.cells
+    ]
+    return span.model_copy(
+        update={
+            "table_id": table_id if table_id is not None else span.table_id,
+            "char_start": span.char_start + offset,
+            "char_end": span.char_end + offset,
+            "cells": shifted_cells,
+        }
+    )
+
+
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as fh:
+        return hashlib.file_digest(fh, "sha256").hexdigest()
+
+
+def _convert_docling_subset(
+    src_pdf,
+    page_numbers: list[int],
+    *,
+    ocr: bool,
+    tf_mode: str,
+) -> tuple[dict[int, str], dict[int, list[TableSpan]], int]:
+    """Convert a 1-indexed subset of pages through Docling and return page-relative TableSpans."""
+    import pymupdf
+
+    fd, tmp_path = tempfile.mkstemp(suffix=".pdf")
+    os.close(fd)
+    try:
+        subset = pymupdf.open()
+        try:
+            for pno in page_numbers:
+                subset.insert_pdf(src_pdf, from_page=pno - 1, to_page=pno - 1)
+            subset.save(tmp_path)
+        finally:
+            subset.close()
+
+        with _DOCLING_LOCK:
+            doc = _call_docling_converter(ocr, tf_mode).convert(tmp_path).document
+
+        batch_parts: list[str] = []
+        batch_breaks: list[int] = []
+        cursor = 0
+        page_texts: dict[int, str] = {}
+        for pos, pno in enumerate(page_numbers, start=1):
+            md = doc.export_to_markdown(page_no=pos)
+            page_texts[pno] = md
+            batch_breaks.append(cursor)
+            batch_parts.append(md)
+            cursor += len(md) + 2
+        batch_text = "\n\n".join(batch_parts)
+        raw_spans = table_spans_from_docling(doc, batch_text)
+        page_spans: dict[int, list[TableSpan]] = {pno: [] for pno in page_numbers}
+        for sp in raw_spans:
+            idx = max(0, bisect.bisect_right(batch_breaks, sp.char_start) - 1)
+            owner = page_numbers[min(idx, len(page_numbers) - 1)]
+            page_spans[owner].append(_shift_span(sp, -batch_breaks[idx]))
+        return page_texts, page_spans, len(doc.tables)
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        gc.collect()
+
+
+def _process_docling_batch(
+    path: Path,
+    src_pdf,
+    batch: list[int],
+    *,
+    ocr: bool,
+    tf_mode: str,
+    cp_dir: Path,
+    file_hash: str,
+    cfg_hash: str,
+    page_texts: dict[int, str],
+    page_spans: dict[int, list[TableSpan]],
+    fallback_pages: list[int],
+    written_cps: list[Path],
+) -> int:
+    try:
+        texts, spans, tables_found = _convert_docling_subset(src_pdf, batch, ocr=ocr, tf_mode=tf_mode)
+        for pno in batch:
+            page_texts[pno] = texts[pno]
+            page_spans[pno] = spans[pno]
+            cp = checkpoint_path(cp_dir, file_hash, cfg_hash, pno)
+            write_page_checkpoint(cp, texts[pno], spans[pno])
+            written_cps.append(cp)
+        return tables_found
+    except (ImportError, OSError):
+        raise
+    except Exception as exc:  # noqa: BLE001 - isolate bad batch by retrying pages individually
+        logger.warning("Docling batch %s failed (%s: %s); retrying pages individually", batch, type(exc).__name__, exc)
+        return _retry_docling_pages_individually(
+            path, src_pdf, batch, ocr=ocr, tf_mode=tf_mode, cp_dir=cp_dir, file_hash=file_hash, cfg_hash=cfg_hash,
+            page_texts=page_texts, page_spans=page_spans, fallback_pages=fallback_pages, written_cps=written_cps,
+        )
+
+
+def _retry_docling_pages_individually(
+    path: Path,
+    src_pdf,
+    pages: list[int],
+    *,
+    ocr: bool,
+    tf_mode: str,
+    cp_dir: Path,
+    file_hash: str,
+    cfg_hash: str,
+    page_texts: dict[int, str],
+    page_spans: dict[int, list[TableSpan]],
+    fallback_pages: list[int],
+    written_cps: list[Path],
+) -> int:
+    tables_found = 0
+    for pno in pages:
+        try:
+            texts, spans, found = _convert_docling_subset(src_pdf, [pno], ocr=ocr, tf_mode=tf_mode)
+            page_texts[pno] = texts[pno]
+            page_spans[pno] = spans[pno]
+            tables_found += found
+            cp = checkpoint_path(cp_dir, file_hash, cfg_hash, pno)
+            write_page_checkpoint(cp, texts[pno], spans[pno])
+            written_cps.append(cp)
+        except (ImportError, OSError):
+            raise
+        except Exception as exc:  # noqa: BLE001 - isolate one failing page to fast fallback
+            logger.warning("Docling failed on page %d (%s: %s); falling back to pymupdf4llm", pno, type(exc).__name__, exc)
+            fb = extract_fast_pages(path, [pno])
+            page_texts[pno] = fb.get(pno, "")
+            page_spans[pno] = []
+            fallback_pages.append(pno)
+    return tables_found
+
+
+def _process_docling_group(
+    path: Path,
+    src_pdf,
+    pages: list[int],
+    *,
+    ocr: bool,
+    tf_mode: str,
+    settings: Settings,
+    file_hash: str,
+    page_texts: dict[int, str],
+    page_spans: dict[int, list[TableSpan]],
+    resumed_pages: list[int],
+    fallback_pages: list[int],
+    used_cps: list[Path],
+) -> int:
+    if not pages:
+        return 0
+    cp_dir = settings.docling_page_checkpoint_dir or (settings.document_store_dir / "parse_checkpoints")
+    cfg_hash = checkpoint_config_hash(settings.pdf_hybrid_preset, tf_mode, ocr)
+    pending: list[int] = []
+    tables_found = 0
+    for pno in pages:
+        cp = checkpoint_path(cp_dir, file_hash, cfg_hash, pno)
+        cached = load_page_checkpoint(cp)
+        if cached is not None:
+            text, spans = cached
+            page_texts[pno] = text
+            page_spans[pno] = spans
+            tables_found += len(spans)
+            resumed_pages.append(pno)
+            used_cps.append(cp)
+        else:
+            pending.append(pno)
+    batch_size = settings.docling_batch_pages
+    for i in range(0, len(pending), batch_size):
+        batch = pending[i : i + batch_size]
+        tables_found += _process_docling_batch(
+            path, src_pdf, batch, ocr=ocr, tf_mode=tf_mode, cp_dir=cp_dir, file_hash=file_hash, cfg_hash=cfg_hash,
+            page_texts=page_texts, page_spans=page_spans, fallback_pages=fallback_pages, written_cps=used_cps,
+        )
+    return tables_found
+
+
+def _assemble_hybrid_pages(
+    total_pages: int,
+    page_texts: dict[int, str],
+    page_spans: dict[int, list[TableSpan]],
+) -> tuple[str, list[int], list[TableSpan]]:
+    parts: list[str] = []
+    page_breaks: list[int] = []
+    all_spans: list[TableSpan] = []
+    cursor = 0
+    table_idx = 0
+    for pno in range(1, total_pages + 1):
+        md = page_texts.get(pno, "")
+        page_breaks.append(cursor)
+        parts.append(md)
+        for sp in page_spans.get(pno, ()):
+            all_spans.append(_shift_span(sp, cursor, table_id=f"table_{table_idx}"))
+            table_idx += 1
+        cursor += len(md) + 2
+    return "\n\n".join(parts), page_breaks, all_spans
+
+
+def _extract_pdf_text_hybrid(path: Path, settings: Settings) -> tuple[str, list[int], list[TableSpan]]:
+    import pymupdf
+
+    try:
+        src_pdf = pymupdf.open(str(path))
+    except Exception:  # noqa: BLE001 - non-PDF bytes (e.g. unit-test stubs) fall back to whole Docling
+        return _extract_pdf_text_docling_whole(path)
+
+    try:
+        if getattr(src_pdf, "needs_pass", False) and not src_pdf.authenticate(""):
+            raise ValueError(f"PDF is encrypted with a user password: {path.name}")
+        total_pages = len(src_pdf)
+        cfg = preset_config(settings.pdf_hybrid_preset)
+        routes = [classify_pdf_page(src_pdf[i], cfg, page_number=i + 1) for i in range(total_pages)]
+        tf_mode = _effective_tableformer_mode(settings)
+
+        page_texts: dict[int, str] = {}
+        page_spans: dict[int, list[TableSpan]] = {}
+        for r in routes:
+            if r.route == "empty":
+                page_texts[r.page_number] = ""
+                page_spans[r.page_number] = []
+
+        text_only_pages = [r.page_number for r in routes if r.route == "text_only"]
+        if text_only_pages:
+            fast = extract_fast_pages(path, text_only_pages)
+            for pno in text_only_pages:
+                page_texts[pno] = fast.get(pno, "")
+                page_spans[pno] = []
+
+        table_heavy_pages = [r.page_number for r in routes if r.route == "table_heavy"]
+        scanned_pages = [r.page_number for r in routes if r.route == "scanned"]
+        resumed_pages: list[int] = []
+        fallback_pages: list[int] = []
+        used_cps: list[Path] = []
+        tables_found = 0
+        if table_heavy_pages or scanned_pages:
+            file_hash = _file_sha256(path)
+            tables_found += _process_docling_group(
+                path, src_pdf, table_heavy_pages, ocr=False, tf_mode=tf_mode, settings=settings, file_hash=file_hash,
+                page_texts=page_texts, page_spans=page_spans, resumed_pages=resumed_pages,
+                fallback_pages=fallback_pages, used_cps=used_cps,
+            )
+            tables_found += _process_docling_group(
+                path, src_pdf, scanned_pages, ocr=True, tf_mode=tf_mode, settings=settings, file_hash=file_hash,
+                page_texts=page_texts, page_spans=page_spans, resumed_pages=resumed_pages,
+                fallback_pages=fallback_pages, used_cps=used_cps,
+            )
+
+        text, page_breaks, all_spans = _assemble_hybrid_pages(total_pages, page_texts, page_spans)
+        if not settings.docling_keep_checkpoints and used_cps:
+            cleanup_checkpoints(used_cps)
+
+        _parse_facts.ocr = bool(scanned_pages)
+        _parse_facts.tables_found = tables_found
+        _parse_facts.routing = build_routing_report(
+            preset=settings.pdf_hybrid_preset,
+            tableformer_mode=tf_mode,
+            routes=routes,
+            fallback_pages=fallback_pages,
+            resumed_pages=resumed_pages,
+        )
+        return text, page_breaks, all_spans
+    finally:
+        src_pdf.close()
+
+
+def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+    """The local PDF parse itself, never sent to the cloud (`arp compute check` compares against it)."""
+    settings = get_settings()
+    if settings.pdf_hybrid_routing_enabled and hybrid_parser_available():
+        return _extract_pdf_text_hybrid(path, settings)
+    return _extract_pdf_text_docling_whole(path)
 
 
 def _extract_docx_text(path: Path) -> tuple[str, list[TableSpan]]:
@@ -371,7 +702,14 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
         "tables_kept": len(table_spans),
         "parse_seconds": round(seconds, 2),
     }
+    if docling and facts.get("routing") is not None:
+        report["routing"] = facts["routing"]
     return text, page_breaks, table_spans, report
+
+
+def _chart_pages_from_report(report: dict | None) -> list[int]:
+    routing = report.get("routing") if isinstance(report, dict) else None
+    return list(routing.get("chart_pages", [])) if isinstance(routing, dict) else []
 
 
 def parse_file_to_text(path: Path) -> str:
@@ -455,13 +793,20 @@ class LocalFileDocumentSource(DocumentSource):
                 "full_text": parsed.full_text,
                 "page_breaks": parsed.page_breaks,
                 "table_spans": parsed.table_spans,
+                "chart_pages": _chart_pages_from_report(parsed.parse_report),
                 "sha256": parsed.text_sha256,
                 "content_key": parsed.content_key,
                 "parser_version": parser_version(),
             }
 
-        text, page_breaks, table_spans = parse_file_to_text_with_pages(file_path)
-        return {"full_text": text, "page_breaks": page_breaks, "table_spans": table_spans, "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
+        text, page_breaks, table_spans, report = parse_file_with_report(file_path)
+        return {
+            "full_text": text,
+            "page_breaks": page_breaks,
+            "table_spans": table_spans,
+            "chart_pages": _chart_pages_from_report(report),
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        }
 
     def _identify_batch(self, items: list[tuple[Path, DocType, SourceDocument]]) -> list[SourceDocument]:
         """Blocking, serial identity assignment after the concurrent parse, in a

@@ -16,8 +16,8 @@ from pydantic import BaseModel, Field
 from arp.checks.numeric import candidates
 from arp.ingestion.pdf_page import render_page
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.schemas.common import DocumentChunk, SourceDocument
-from arp.schemas.datapoints import ExtractedField, FieldDefinition
+from arp.schemas.common import Citation, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import ExtractedField, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
 _SYSTEM = """\
@@ -42,6 +42,36 @@ def cited_page(
         if chunk and doc and doc.page_breaks and (doc.local_path or "").lower().endswith(".pdf"):
             return doc, chunk.page or bisect.bisect_right(doc.page_breaks, chunk.char_start)
     return None
+
+
+def chart_candidate_pages(doc: SourceDocument) -> list[int]:
+    """Sorted unique 1-indexed chart candidate pages for a local PDF document."""
+    if not doc.chart_pages or not (doc.local_path or "").lower().endswith(".pdf"):
+        return []
+    return sorted({int(p) for p in doc.chart_pages if int(p) >= 1})
+
+
+def _parse_chart_float(text: str | None) -> float | None:
+    if not text:
+        return None
+    for val in candidates(text):
+        if math.isfinite(val):
+            return float(val)
+    return None
+
+
+def _merge_usage(acc: LLMUsage | None, usage: LLMUsage | None) -> LLMUsage | None:
+    if usage is None:
+        return acc
+    if acc is None:
+        return usage
+    return acc.model_copy(update={
+        "input_tokens": acc.input_tokens + usage.input_tokens,
+        "output_tokens": acc.output_tokens + usage.output_tokens,
+        "cache_read_tokens": acc.cache_read_tokens + usage.cache_read_tokens,
+        "cache_creation_tokens": acc.cache_creation_tokens + usage.cache_creation_tokens,
+        "attempts": acc.attempts + usage.attempts,
+    })
 
 
 def same_figure(a: str | None, b: str | None) -> bool:
@@ -86,3 +116,61 @@ async def check_on_page(
         reasons = ef.review_reasons
     notes = " ".join(filter(None, [ef.verifier_notes, note]))
     return ef.model_copy(update={"review_reasons": reasons, "verifier_notes": notes}), usage
+
+
+async def read_chart_pages(
+    company_name: str,
+    field: FieldDefinition,
+    ef: ExtractedField,
+    doc: SourceDocument,
+    pages: list[int],
+    llm: LLMClient,
+    on_reading: Callable[[PageReading], None] | None = None,
+) -> tuple[ExtractedField, LLMUsage | None]:
+    """Render candidate chart pages in order and extract a missing numeric figure via vision LLM.
+
+    The resulting value is always flagged `ReasonCode.NOT_GROUNDED` with `grounded=False` so a human
+    reviewer confirms any figure read solely off a chart image.
+    """
+    if not pages or not doc.local_path:
+        return ef, None
+    total_usage: LLMUsage | None = None
+    for page in pages:
+        image = await asyncio.to_thread(render_page, doc.local_path, page)
+        if image is None:
+            continue
+        prompt = (
+            f"Company: {company_name}\nFigure: {field.name} -- {field.description}\n"
+            f"Period: {ef.period_text or 'the latest reported period'}\n"
+            f"Read this figure off chart page {page} of '{doc.title}'."
+        )
+        reading, usage = await llm.complete_structured(
+            system=_SYSTEM, prompt=prompt, output_model=PageReading, images=[image]
+        )
+        total_usage = _merge_usage(total_usage, usage)
+        if on_reading:
+            on_reading(reading)
+        val = _parse_chart_float(reading.figure_text) if reading.found else None
+        if reading.found and reading.figure_text and val is not None:
+            citation = Citation(
+                doc_id=doc.doc_id,
+                doc_type=doc.doc_type,
+                quote=reading.figure_text,
+                page=page,
+                grounded=False,
+            )
+            reasons = list(ef.review_reasons)
+            if ReasonCode.NOT_GROUNDED not in reasons:
+                reasons.append(ReasonCode.NOT_GROUNDED)
+            note = f"Read {reading.figure_text!r} from chart page {page} (vision check)."
+            notes = " ".join(filter(None, [ef.verifier_notes, note]))
+            updated = ef.model_copy(update={
+                "value": val,
+                "raw_value_text": reading.figure_text,
+                "value_state": ValueState.FOUND,
+                "citations": [*ef.citations, citation],
+                "review_reasons": reasons,
+                "verifier_notes": notes,
+            })
+            return updated, total_usage
+    return ef, total_usage

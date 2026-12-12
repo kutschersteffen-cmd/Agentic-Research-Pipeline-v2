@@ -130,6 +130,10 @@ def test_second_fetch_hits_the_content_cache_and_does_not_reparse(tmp_path, monk
 
 
 def test_grounding_resolves_the_page_from_cached_page_breaks(tmp_path, monkeypatch):
+    from arp.config import get_settings
+
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
+    get_settings.cache_clear()
     fake_pages = ["Page one intro.", "Revenue grew due to green capex investment."]
     monkeypatch.setattr(local_files, "_docling_converter", lambda ocr=True: _FakeDoclingConverter(fake_pages))
 
@@ -217,6 +221,10 @@ def test_max_concurrent_parses_bounds_in_flight_parses(tmp_path):
 
 def test_plain_pdf_parse_is_cached_under_its_own_parser_version(tmp_path, monkeypatch):
     """Docling failing mid-fetch (offline layout model): the pypdf text must not be stored as docling's parse."""
+    from arp.config import get_settings
+
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
+    get_settings.cache_clear()
     calls = []
 
     class Offline:

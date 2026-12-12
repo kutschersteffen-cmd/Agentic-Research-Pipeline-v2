@@ -208,10 +208,12 @@ def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
     if cached is None:
         return None
     version, parsed = cached
+    routing = (parsed.parse_report or {}).get("routing") if isinstance(parsed.parse_report, dict) else None
+    chart_pages = list(routing.get("chart_pages", [])) if isinstance(routing, dict) else []
     return SourceDocument(
         doc_id=row.doc_id, company_id=str(row.company_id), doc_type=DocType(row.doc_type), title=row.title,
-        full_text=parsed.full_text, content_key=row.content_key, parser_version=version,
-        page_breaks=parsed.page_breaks, table_spans=parsed.table_spans)
+        local_path=row.local_path, full_text=parsed.full_text, content_key=row.content_key, parser_version=version,
+        page_breaks=parsed.page_breaks, table_spans=parsed.table_spans, chart_pages=chart_pages)
 
 
 def _parse_local(row: Document, store: DocumentContentStore):

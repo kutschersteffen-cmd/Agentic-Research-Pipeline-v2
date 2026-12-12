@@ -61,6 +61,10 @@ class _FakeConverter:
 
 
 def _fake_docling(monkeypatch, tables=(T1, T_MISSING), text_layer=True, whole=None, pages=None):
+    from arp.config import get_settings
+
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
+    get_settings.cache_clear()
     doc = _FakeDoc(list(pages) if pages is not None else [P1, P2, P3], list(tables), whole)
     monkeypatch.setattr(local_files, "_docling_converter", lambda ocr=True: _FakeConverter(doc))
     monkeypatch.setattr(local_files, "_has_text_layer", lambda path: text_layer)
@@ -316,5 +320,5 @@ def test_local_source_stores_report(monkeypatch, tmp_path):  # AC-41
     assert store.lookup(store.content_key_for_file(path), parser_version()).parse_report["tables_found"] == 2
 
 
-def test_parser_version_unchanged():  # AC-42
-    assert parser_version().startswith("logic=3|")
+def test_parser_version_unchanged():  # AC-42 (bumped to logic=4 by transition-pipeline-v2 AC-2a/AC-7a)
+    assert parser_version().startswith("logic=4|")
