@@ -1,6 +1,6 @@
 # StewardIQ with the StewardOS screens: ProxyBeacon, What-If, Issuer 360, Engagements, Review Queue
 
-Status: Draft 2026-12-12, waiting for the owner (spec-critic round 1: 36 findings fixed)
+Status: Draft 2026-12-12, waiting for the owner (spec-critic: round 1 36 findings, round 2 27 findings, all fixed)
 Slug: `stewardiq-stewardos`
 Risk: slices 1 and 5 `risk:high` (new tables or columns, one Alembic revision each); slices 2–4 and 6–8 `risk:normal`
 Size: `XL`, eight slices, one PR each. Each slice PR says `Spec: stewardiq-stewardos` and runs the Acceptance rows of
@@ -124,7 +124,8 @@ proxy-voting execution; this spec does not bring it back).
     backtest; pending exceptions of every type are decided in the Review Queue (slice 8); creating the four older
     exception types and the mandate holdings view have no screen any more (their routes stay; between slices 5 and 8
     older exception types can only be decided through the API). Issuer War-Room: every section moves to Issuer 360.
-    Engagement page: its issue panel (`components/EngagementIssuePanel.tsx`: next action, escalation lever,
+    Engagement page: its "Open a new issue" form and "Trigger & detection scan" go (routes stay; new issues open from
+    "Who to engage next"); its issue panel (`components/EngagementIssuePanel.tsx`: next action, escalation lever,
     correspondence, commitments, research and drafting agents, meeting summary, contacts) opens unchanged under an
     issue row of Engagements. Priority worklist: its ranking becomes "Who to engage next"; its filters, notes and
     upload views go. Selection Workbench: programmes become Thematic universes; its lifecycle review screens go.
@@ -141,7 +142,7 @@ proxy-voting execution; this spec does not bring it back).
 | 4 | slice 3 |
 | 5 | slice 4 |
 | 6 | slice 3 |
-| 7 | slice 3 |
+| 7 | slices 3 and 6 |
 | 8 | slices 4, 5, 6 and 7 |
 
 ## Navigation (final state, after slice 8)
@@ -179,7 +180,7 @@ Redirects (`lib/nav.ts`), each added by the slice that removes the screen:
 | `#/engagement`, `#/stewardship/workbench` | `#/engagements` | 7 |
 | `#/selection`, `#/stewardiq/selection` | `#/engagements/universes` | 7 |
 | `#/portfolioMonitor`, `#/stewardiq/monitor` | `#/issuer360` | 8 |
-| `#/triage`, `#/stewardiq/triage` | `#/engagements` | 8 |
+| `#/triage`, `#/stewardiq/triage` | `#/stewardship/review` | 8 |
 
 Every StewardIQ screen in this spec follows the A1+ B rules: no cards except for decisions, a live agent or chat; no
 one-sided thick borders; amber (`--arp-amber`) only where a person must act; settled directions in ink; tables of a
@@ -329,6 +330,10 @@ file's EDGAR URL and SHA-256. `e2e_stack.sh up` runs `arp voting load-demo data/
 (`cases.json` + `documents/`) runs in `golden-set.yml` with a path trigger on `arp/stewardship/voting*` and
 `backend/tests/golden/proxy_governance_facts/`.
 
+**Companies for the demo meetings.** `arp voting load-demo` also creates, or reuses by ISIN, a `companies` row with a
+`cik` identifier for each company in `documents.json` (name, ISIN and CIK from that file) and sets `company_uuid` on
+the meetings its facts name, so the lab route and Issuer 360 find them.
+
 **SEC lab route.** `POST /api/stewardship/voting/meetings/{meeting_id}/lab` (analyst or higher) fetches the newest
 DEF 14A filed on or before the meeting date for the meeting's company through `arp.ingestion.edgar.EdgarDocumentSource`
 (stored filing first, as that source already does; CIK from the `companies` identifiers of `vote_meetings.company_uuid`),
@@ -352,14 +357,14 @@ backtest" (slice 4), "Shadow and audit" (slice 4), each a link; the current one 
 sent.", buttons "Export decisions (CSV)" (slice 4; the selected meeting's `export.csv`), "Split decisions (CSV)"
 (slice 5) and "Evaluate meeting" (primary). Item tabs over the meetings of `GET /meetings?status=open`: **Needs you**
 (open items), **Significant** (slice 4: items in `significant-votes.json` without `year`), **Split** (slice 5),
-**Against** (`final_direction` `against`), **Refer** (status `refer`), **All**, each with its count over all open
-meetings; a tab filters the Meetings column to meetings with at least one such item and the Items column to those
+**Against** (`final_direction` `against`), **Refer** (status `refer`), **All**, each with its count over all items of
+the open meetings (every tab but Needs you includes approved items); a tab filters the Meetings column to meetings with at least one such item and the Items column to those
 items; on the right
 "Guidelines version <n>" and a link "Policy and backtest" (slice 4). Three columns at ≥ 1200 px wide (meetings 280 px,
 items flexible, source 360 px), stacked in that order below.
 
-- **Meetings**: rows "<company>" over "d Mon yyyy · <items> items", with "<n> open" in amber, or "Done" in ink when
-  nothing is open.
+- **Meetings**: rows "<company>" over "d Mon yyyy · <items> items", with "<n> open" in amber. `?meeting=<id>` of a
+  meeting that is not open adds that meeting at the top of the column (without a count) and selects it.
 - **Items**: heading "<company> · d Mon yyyy"; one ruled row per item: number, text, "Mgmt <recommendation>", the
   recommendation as a dot and word (`against` a filled ink dot, `for` a ring, `refer` amber, `override_requested`
   amber "Override requested", approved a check and "Approved"; amber means a person must act, so settled directions
@@ -369,7 +374,9 @@ items flexible, source 360 px), stacked in that order below.
   ("Too few peers" when null), the audit line "Evaluated by <id>" (+ " · Override by <id>", " · Approved by <id>"),
   and the actions **Approve** (approvers only; hidden for the evaluator and the override requester, with "Approve
   needs an approver." or "Approve needs an approver other than <id>." instead), **Override** (direction and a reason of
-  at least 20 characters), **Reject override** (approvers, on `override_requested`).
+  at least 20 characters), **Reject override** (approvers other than `override_by`, on `override_requested`). On a
+  `refer` item "Approve" is hidden and the detail says "Refer needs an override first". Viewers see none of the
+  actions and no "Evaluate meeting".
 - **Source**: with no fact picked, "Pick a fact in an item's trace to see the page it comes from." and a table
   "<company> against sector peers" (Metric, Value, Median, Pctl) of the meeting's numeric company facts with a
   benchmark ("Too few peers" in the Median cell when null). With a fact picked: document title, "Page <n>", the quote
@@ -379,8 +386,9 @@ Benchmark text: units by key suffix: `_pct` → "%", `_years` → "years", ratio
 percentile gets the English ordinal suffix (1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st).
 
 **SEC lab.** Sub-line "Fetch a proxy statement, extract governance facts with their quotes, check each quote against
-the document and run the guidelines on them.", a meeting select (`GET /meetings?status=all`, labels "<company> · d Mon
-yyyy") and a primary button "Fetch and extract" (analyst or approver; calls slice 2's lab route; while it runs the
+the document and run the guidelines on them.", a meeting select (the meetings of `GET /meetings?status=open`, plus the one in `?meeting=` when it is not among
+them; labels "<company> · d Mon yyyy"; picking one sets `#/proxybeacon/lab?meeting=<id>`, so a reload keeps it) and a primary button "Fetch and
+extract" (analyst or approver; calls slice 2's lab route; while it runs the
 button reads "Fetching and extracting…" and is disabled; a refusal shows its message under the button). For the
 selected meeting the tab shows a line "<document title> · <n> facts · <g> grounded" per document of its facts, then:
 
@@ -392,7 +400,9 @@ selected meeting the tab shows a line "<document title> · <n> facts · <g> grou
   see verdicts." before any evaluation.
 - A button "Evaluate meeting" and the line "Ungrounded facts are stored but never used by the guidelines."
 
-**Hooks.** The StewardIQ overview (`#/stewardiq`) shows a section "Votes to decide" with "<n>" votes to decide
+**Hooks.** `alsoWaiting` in `lib/workspaceCard.ts` (the note on the Needs you page) names ProxyBeacon for ballots:
+"<n> ballot(s) also wait(s), in ProxyBeacon →" linking `#/proxybeacon` (today "Proxy Voting", `#/voting`). The
+StewardIQ overview (`#/stewardiq`) shows a section "Votes to decide" with "<n>" votes to decide
 (n = `ballots`) and "<d Mon yyyy>" earliest open meeting, and a link "ProxyBeacon" to `#/proxybeacon`.
 `GET /meetings` gets an optional filter `company_uuid=` and the field `company_uuid` on each row (used by Issuer 360,
 slice 6).
@@ -433,7 +443,9 @@ buttons **Preview** and **Save as version** (primary). Then, in this order:
 3. "House voting guidelines": positions grouped by the `category` of `policy_issue_catalogue.json` (11 groups: board,
    remuneration, audit, capital, rights, climate, nature, social, governance, stewardship, general), each row with
    issue title, action (underscores shown as spaces), target, parameters and rationale; positions with a check carry
-   "Checked". **Edit** opens one position's parameters as a form. Beside the list (below it under 1200 px) "What
+   "Checked". **Edit** opens one position's parameters as a form; each field follows its value's JSON type in the active
+version: number or null → number input (empty saves `null`), boolean → checkbox, string, list and object → read-only
+text. Beside the list (below it under 1200 px) "What
    changes" and "Versions", without a card frame.
 
 **Preview** calls `POST /api/stewardship/voting/preview {content}` → `{changed: [{item_id, company_name, item_number,
@@ -450,8 +462,10 @@ and `abstain` count; other filed values are left out of every count. Filed `with
 `abstain` never agrees. The filed vote is compared with `policy_direction`. `checked` = counted filed votes whose
 `policy_direction` is not `refer`; `agreement_pct` = agreeing / `checked` × 100, one decimal; `not_checkable` =
 counted filed votes whose `policy_direction` is `refer`; `disagreements` = rows `{company_name, item_number, filed,
-policy, issue_ids}`. The tab shows "Agreement <p> %", the disagreement rows, "Not checkable: <n>" and a link
-"Significant votes (JSON)"; `#/proxybeacon/shadow?meeting=<id>` filters by meeting. Below: "Audit trail,
+policy, issue_ids}`. The tab shows "Agreement <p> %", the disagreement rows, "Not checkable: <n>" and a button
+"Significant votes (JSON)" (fetches the route with the signed-in token and opens the result as a blob in a new tab,
+as `downloadBrief` does in `IssuerWarRoom.tsx`; "Export decisions (CSV)" and "Split decisions (CSV)" download the
+same way); `#/proxybeacon/shadow?meeting=<id>` filters by meeting. Below: "Audit trail,
 hash-chained" from `GET /api/stewardship/voting/audit/events?limit=50` (newest first; `{event_id, rec_id, action,
 actor, at, hash}`), columns Event, Action, Actor, At, SHA-256 (first 4 and last 4 hex characters joined by "…"), and a
 button "Verify chain" that calls `GET /audit/verify` and shows "Valid · <events> events · no broken links" or, in
@@ -470,7 +484,8 @@ recommendations would flip, before anyone saves a guideline version.", link butt
 | Max auditor tenure, years | `audit.auditor_tenure` · `max_auditor_tenure_years` | 5–30, 1 |
 | Max non-audit to audit fees | `audit.non_audit_fees` · `max_non_audit_to_audit_ratio` | 0–2, 0.1 |
 
-A slider whose active value is null starts at its range minimum and is marked "Active version: not set". Any change
+Values show with the slider's step precision ("1.0", "50", "5"). A slider whose active value is null starts at its
+range minimum and is marked "Active version: not set". Any change
 posts the active version's content with the six values to `/preview` (300 ms after the last change) and shows
 "Flipped recommendations (<n>)" with "<changed + unchanged> items in scope" and the columns Company, Item ("<n> ·
 <description>"), Active (`from`), Simulated (`to`), Positions (`issue_ids` joined by ", "); "No recommendation changes
@@ -493,7 +508,8 @@ One Alembic revision adds `stw_client_exceptions.vote_direction TEXT NULL` and d
 missing, drop the constraint if it exists, then create it). Client exceptions get the type
 `voting_override`: `POST /api/stewardship/mandates/{mandate_id}/exceptions` with `exception_type` `voting_override`
 needs `theme` = an `issue_id` of the active `voting_guidelines` (422 "Unknown voting position '<id>'") and
-`vote_direction` ∈ `for`, `against`, `abstain` (422 "vote_direction is required for voting_override"), and takes no
+`vote_direction` ∈ `for`, `against`, `abstain` (missing → 422 "vote_direction is required for voting_override";
+another value → 422 "vote_direction must be for, against or abstain"), and takes no
 `company_id` (422 "company_id is not allowed for voting_override"); for every other type `company_id` stays required
 and `vote_direction` must be absent (422 "vote_direction is only allowed for voting_override"). Deciding keeps
 today's route and four-eyes check; `ClientException` responses carry `vote_direction`.
@@ -516,18 +532,21 @@ Routes (`/api/stewardship/voting`, viewer or higher):
 
 Screens: Policy and backtest's section "Client mandates and split voting" lists the client mandates (Mandate, Voting
 rules = adopted overrides as "<issue title>: <direction>" joined by "; ", or "House guidelines"; Split items) and,
-for analysts and approvers, "Add voting rule" per mandate (position select, direction select, a note, button "Add
+for analysts and approvers, "Add voting rule" per mandate (position select: every position of the active version,
+labelled by its catalogue title, in draft order; direction select: for, against, abstain; a note; button "Add
 rule", enabled once the note has 20 characters; the API keeps its own rule, a non-blank note) which posts the
 exception; a pending one shows "Waiting for a second person" in amber and, for approvers other than its
 `created_by`, the buttons "Adopt" and "Decline" (the existing decision route). Below, a meeting select
-(`GET /meetings?status=all`; `?meeting=<id>` or else the newest open meeting) and the matrix of `/split` for it
+(the meetings of `GET /meetings?status=open` plus the one in `?meeting=`; `?meeting=<id>` or else the newest open
+meeting selected) and the matrix of `/split` for it
 (columns House, then one per mandate; cells that differ from House carry an amber dot). Ballots and grounding gets the item tab **Split** and the button "Split decisions (CSV)"; the KPI strip
 gets "<split_items>" over "split across mandates". The Client overlay page and its stage tab go (`STAGE_TABS` loses
 `mandates`, `ClientOverlay.tsx` is deleted); its redirects are in "Navigation".
 
 ### Slice 6: Issuer 360
 
-Tab id `issuer360`, page `frontend/src/features/stewardiq/Issuer360.tsx`, replacing `IssuerWarRoom.tsx` (deleted;
+Tab id `issuer360`, page `frontend/src/features/stewardiq/Issuer360.tsx`, replacing `IssuerWarRoom.tsx` (deleted
+with its barrel export; `downloadBrief` moves to `Issuer360.tsx`;
 redirect in "Navigation"). Two columns at ≥ 1200 px (companies 280 px, dossier flexible), stacked below.
 
 - **Head**: h1 "Issuer 360", sub "One dossier per company: identifiers, engagements, objectives, commitments, votes and
@@ -559,7 +578,9 @@ redirect in "Navigation"). Two columns at ≥ 1200 px (companies 280 px, dossier
 Tab id `engagements`, page `frontend/src/features/stewardiq/engagements/`, replacing the Engagement page
 (`pages/EngagementDashboard.tsx`), the Priority worklist (stage tab `workbench`, `pages/steward/workbench*.tsx`,
 `WorkbenchPanel.tsx`, `NewHighTriggerTag.tsx`) and the Selection Workbench (`SelectionWorkbench.tsx`,
-`selectionApi.ts`), all deleted with their tests; `components/EngagementIssuePanel.tsx` stays and is reused below;
+`selectionApi.ts`), all deleted with their tests, with `lib/workbench.ts`, `lib/workbenchFilters.ts`,
+`lib/workbenchPanel.ts` (an export still imported elsewhere moves to its user) and the barrel exports
+`EngagementDashboard` and `SelectionWorkbench`; `components/EngagementIssuePanel.tsx` stays and is reused below;
 redirects in "Navigation". Head: h1 "Engagements", sub "Dialogues
 and objectives on every engaged company, who to engage next, and the thematic universes engagement starts from."
 Tabs "Objectives and dialogues" (`#/engagements`) and "Thematic universes" (`#/engagements/universes`), each with
@@ -579,10 +600,11 @@ its count (open issues; programmes).
    <type>" over "<summary>" and " Logged by <logged_by>." when set.
 3. "Who to engage next": the 10 rows of `GET /api/stewardship/worklist` (scope `house`) with the highest `score`
    that have no open engagement (`open_engagements` 0), by score descending: Company, Sector, Score (one decimal),
-   Next meeting (today + `next_meeting.days` as "d Mon yyyy", "–" when `next_meeting` is null), and "Open
+   Next meeting (the worklist's `as_of` + `next_meeting.days`, as "d Mon yyyy", "–" when `next_meeting` is null), and "Open
    engagement" (analyst or higher; asks for a theme in a text field, default the row's first `last_topics` entry,
    else empty, button "Open issue"; posts `POST /api/engagement/records/{issuer_id}/issues?name=<company>` with
-   `{theme, sector}`; the worklist is fetched again, so the row leaves the list as its `open_engagements` becomes 1).
+   `{theme, sector}`; the worklist is fetched again (always scope `house`; the "Companies covered" switch stays in
+   the Drafting and Reporting header and sets the house universe as today), so the row leaves the list as its `open_engagements` becomes 1).
 4. "Closed objectives (<n>)": issues with status `resolved` or `closed`: "<company>: <theme>" over the month of their
    last milestone transition (else of `opened_at`), status word on the right.
 
@@ -616,8 +638,11 @@ items without `staged_at` last in source order:
 | `client_exception` | client exceptions with decision `pending`, every client mandate | "<exception_type with underscores as spaces> · <mandate label>" | `created_by`, `created_at` |
 | `triage_item` | `GET /api/stewardship/triage?status=pending` (what the Triage Inbox ratifies today: VOICE L3+ validation, E6 advocacy outreach, PM voice capture, broken-commitment confirmation) | the item's `title` | `proposed_by`, null |
 
-`authors` = the ids that may not decide the item: for a draft every `by` of its `created` and `edited` history
-entries, otherwise `[staged_by]`.
+`ref` = the draft's `draft_id`, the recommendation's `rec_id`, the version number as text, the exception's
+`exception_id` (with an extra field `mandate_id` on `client_exception` items, null elsewhere) and the triage item's
+`id`. `authors` = the ids that may not decide the item: for a draft every `by` of its `created` and `edited` history
+entries; for a vote override `[override_by, evaluated_by]` (Reject is refused only to `override_by`, so "Reject" shows
+for approvers other than `override_by`); otherwise `[staged_by]`.
 
 `company` is the draft's `company`, the meeting's company name, null, the name of the mandate's overlay holding with
 the exception's `company_id` (else that id; null for `voting_override`), and the triage item's `issuer_name`;
@@ -634,23 +659,24 @@ others: "Needs an approver other than <viewer id>" when the viewer is in `author
 item leaves the list.
 
 **Removals.** The Triage Inbox (`features/stewardiq/triage/`) and Portfolio Monitor
-(`features/stewardiq/portfolio-monitor/`) pages go with their tests, their tab ids, sidebar icons and palette entries;
+(`features/stewardiq/portfolio-monitor/`) pages go with their tests, their barrel exports, their tab ids, sidebar icons and palette entries;
 redirects in "Navigation". The StewardIQ workspace quick action "Open Triage Inbox" becomes "Open ProxyBeacon"
-(`#/proxybeacon`), and the StewardIQ status word (`stewardActivityWord`) starts with "<n> votes to decide" (n =
-`ballots`) instead of "<n> items to ratify"; the " · <n> engagements" part stays. The sidebar and `WORKSPACES.stewardiq` reach the final state of "Navigation", without "More".
+(`#/proxybeacon`), and the StewardIQ status word (`stewardActivityWord`) starts with "1 vote to decide" or "<n> votes to decide" (n =
+`ballots`) instead of "<n> items to ratify"; the " · <n> engagements" part stays. `alsoWaiting`'s stewardship-decisions entry links
+`#/stewardship/review` and names "Review Queue". The sidebar and `WORKSPACES.stewardiq` reach the final state of "Navigation", without "More".
 
 ## Supersedes
 
 These earlier specs' rows that test the replaced screens' pages are retired in the slice that removes the page (their
 backend rows stay); each slice PR lists the retired rows and the frontend test files it deletes or changes:
 
-| Slice | Spec rows retired (page and sidebar rows only) | Frontend tests deleted or changed |
+| Slice | Spec rows retired (every row of the spec that opens or asserts the named page, redirect or sidebar entry) | Frontend and e2e tests deleted or changed |
 |---|---|---|
-| 3 | `stewardiq-navigation-design` sidebar rows for StewardIQ | `tests/stewardiqNav.test.ts` (changed) |
-| 5 | `stewardiq-client-overlay-design` | `tests/ClientOverlay.test.tsx` (deleted) |
-| 6 | `stewardiq-issuer-war-room-design` | `tests/IssuerWarRoom.test.tsx` (deleted) |
-| 7 | `stewardiq-selection-workbench-design`; the `stewardship-workbench-*` and `workbench-review-fixes` UI rows | `tests/SelectionWorkbench.test.tsx`, `tests/workbench.test.ts`, `tests/workbenchFilters.test.ts`, `tests/workbenchPanel.test.ts` (deleted) |
-| 8 | `stewardiq-triage-inbox-design`, `stewardiq-portfolio-monitor-design` | `tests/TriageInbox.test.tsx`, `tests/PortfolioMonitorPage.test.tsx`, `tests/portfolioMonitor.test.tsx` (deleted); `tests/techLookFixes.test.ts` (the "items to ratify" assertion changed) |
+| 3 | `stewardiq-navigation-design`: rows on the StewardIQ sidebar groups | `tests/stewardiqNav.test.ts`, `tests/workspaceCard.test.ts` (changed) |
+| 5 | `stewardiq-client-overlay-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/overlay` and `stewardship/mandates` | `tests/ClientOverlay.test.tsx` (deleted); `tests/stewardiqNav.test.ts` (changed) |
+| 6 | `stewardiq-issuer-war-room-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/war-room` and `#/issuerWarRoom` | `tests/IssuerWarRoom.test.tsx` (deleted); `tests/stewardiqNav.test.ts` (changed) |
+| 7 | `stewardiq-selection-workbench-design`, `stewardship-priority-worklist-design`, `stewardship-cockpit-programmes`, `stewardship-workbench-overlap-design`, `stewardship-workbench-uploads-design`, `workbench-review-fixes` (page rows); `showcase-stewardship-fixes`: rows that open `#/engagement`; `stewardiq-navigation-design`: rows on `#/selection`, `#/stewardiq/selection` and the "Workbench, Engagement, Drafting" steps | `tests/SelectionWorkbench.test.tsx`, `tests/workbench.test.ts`, `tests/workbenchFilters.test.ts`, `tests/workbenchPanel.test.ts` (deleted); `tests/DemoPolish.test.tsx`, `tests/TechLookPages.test.tsx`, `tests/workspaceRoute.test.ts`, `tests/stewardiqNav.test.ts`, `backend/tests/e2e/test_showcase_stewardship_side.py` (changed to the new routes) |
+| 8 | `stewardiq-triage-inbox-design`, `stewardiq-portfolio-monitor-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/monitor`, `#/stewardiq/triage` and the workspace row | `tests/TriageInbox.test.tsx`, `tests/PortfolioMonitorPage.test.tsx`, `tests/portfolioMonitor.test.tsx` (deleted); `tests/techLookFixes.test.ts`, `tests/workspaceCard.test.ts`, `tests/stewardiqNav.test.ts` (changed) |
 
 ## Must not change
 
@@ -775,7 +801,11 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-39 | 3 | Evaluated, no other recommendations | Open `#/stewardiq` | Section "Votes to decide" shows "7" and "14 May 2025" and a link "ProxyBeacon" to `#/proxybeacon` | holdout |
 | AC-40 | 3 | e2e stack | Open `#/proxybeacon` | The sidebar group "Vote" lists "ProxyBeacon" linking `#/proxybeacon` | holdout |
 | AC-41b | 3 | AC-35 done, approver2 | Journey: open `#/proxybeacon`, Test Corp, item 6, "Reject override" | Row shows "for"; after a reload still "for" | holdout |
-| AC-55 | 3 | e2e stack, F-meeting, F-facts | Journey: open `#/proxybeacon/lab`, pick "Test Corp · 14 May 2025" | "Test Corp 2025 Proxy Statement · 16 facts · 16 grounded"; the facts table has 16 rows, each "Verified"; after a reload with the same meeting picked, the same | holdout |
+| AC-55 | 3 | e2e stack, F-meeting, F-facts | Journey: open `#/proxybeacon/lab`, pick "Test Corp · 14 May 2025" in the meeting select | The address is `#/proxybeacon/lab?meeting=M1`; "Test Corp 2025 Proxy Statement · 16 facts · 16 grounded"; the facts table has 16 rows, each "Verified"; after a reload the same | holdout |
+| AC-55b | 3 | e2e stack (N-PX ledger loaded), F-meeting, F-facts | Open `#/proxybeacon/lab` | The meeting select has at most the meetings of `GET /meetings?status=open` and contains "Test Corp · 14 May 2025" | holdout |
+| AC-55c | 2 | e2e stack | `GET /meetings?status=open` | The Nucor 2026-05-14 and Kinder Morgan 2026-05-13 meetings have a non-null `company_uuid`, and `companies` has a `cik` identifier for each | holdout |
+| AC-55d | 3 | Evaluated, viewer1 | Open `#/proxybeacon?meeting=M1`, item 7 (`refer`) as approver1, then item 1 as viewer1 | approver1 sees no "Approve" and "Refer needs an override first"; viewer1 sees no "Approve", "Override", "Reject override" or "Evaluate meeting" | holdout |
+| AC-55e | 3 | Waiting with `ballots` 2 | Call `alsoWaiting` | An entry "2 ballots also wait, in ProxyBeacon →" with `href` `#/proxybeacon` | unit |
 | AC-56 | 3 | F-facts as in AC-12, evaluated | Open `#/proxybeacon/lab`, pick Test Corp | The row "attendance_pct · Carl Dahl" shows "Not grounded" in `--arp-amber`; the verdict table has the row `board.attendance`, "2 · Carl Dahl", "Missing fact" | holdout |
 | AC-57 | 2 | Stand-in EDGAR source returning one DEF 14A for a company with a CIK, stand-in extraction returning 3 values with quotes (one not in the document) | Call the lab route twice | Both 200 with `facts_stored` 3 and `grounded` 2; `vote_documents` holds one row for that file | unit |
 | AC-58 | 2 | F-meeting (`CU1` has no CIK identifier) | analyst1 `POST /meetings/M1/lab` | 422 "No CIK for Test Corp" | holdout |
@@ -812,8 +842,9 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-68c | 5 | F-mandate | The same with `theme` "climate.nothing" | 422 "Unknown voting position 'climate.nothing'" | holdout |
 | AC-68d | 5 | F-mandate | `exception_type` `exclusion_list` with a held `company_id` and `vote_direction` `for` | 422 "vote_direction is only allowed for voting_override" | holdout |
 | AC-69 | 5 | Evaluated, AC-67 done, approver1 adopted it | `GET /meetings/M1/split` | `mandates` `[ins "Insurance Group", pfn "Pension fund North"]`; `M1-5` `house` `for`, `directions` `{ins: for, pfn: against}`; every other item has both directions equal to `house` | holdout |
-| AC-69b | 5 | Evaluated, AC-67 done, not decided | `GET /meetings/M1/split` | Every item's `directions` equal `house` (rule S2: a pending override changes nothing) | holdout |
-| AC-69c | 5 | AC-69 data | `GET /meetings/M1` | `M1-5` `final_direction` still `for` (rule S1: an override never changes the house recommendation) | holdout |
+| AC-69b | 5 | Evaluated, AC-67 done, not decided | `GET /meetings/M1/split` | Every item's `directions` equal `house` (a pending override changes nothing) | holdout |
+| AC-69c | 5 | AC-69 data | `GET /meetings/M1` | `M1-5` `final_direction` still `for` (an override never changes the house recommendation) | holdout |
+| AC-69d | 5 | F-mandate | `voting_override` with `vote_direction` "withhold" | 422 "vote_direction must be for, against or abstain" | holdout |
 | AC-70 | 5 | AC-69 data, plus an `ins` override `social.shareholder_proposals` → `abstain` adopted by approver2 | `GET /split-summary` | `split_items` 2; `pfn` `voting_overrides` 1, `split_items` 1; `ins` `voting_overrides` 1, `split_items` 1 | holdout |
 | AC-71 | 5 | AC-70 data | `GET /export-split.csv?meeting_id=M1` | `text/csv`; header `company,meeting_date,item_number,mandate,house_direction,mandate_direction`; exactly the rows `Test Corp,2025-05-14,5,Pension fund North,for,against` and `Test Corp,2025-05-14,7,Insurance Group,refer,abstain` | holdout |
 | AC-72 | 5 | Engine unit fixture: override on `board.attendance` and a recommendation whose `board.attendance` outcome is `skipped` | Compute the mandate direction | The recommendation's `final_direction` | unit |
@@ -822,7 +853,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-74 | 5 | AC-73 adopted by approver1 | Open `#/proxybeacon?meeting=M1`, then `#/proxybeacon/policy?meeting=M1` | Item tab "Split" with count 1; KPI "1" over "split across mandates"; the matrix cell Pension fund North × item 5 shows "against" with an amber dot | holdout |
 | AC-75 | 5 | e2e stack | Open `#/stewardship/mandates` and `#/stewardiq/overlay` | Both land on `#/proxybeacon/policy` | holdout |
 | AC-76 | 5 | Slice-5 branch | `pytest backend/tests/test_stewardiq_client_overlay.py`, file unchanged from `main` | Passes | unit |
-| AC-77 | 5 | Slice-5 branch | `arp db upgrade` on a database already at the new head, then `arp db heads` (or `alembic heads`) | Upgrade succeeds without change; exactly one head | unit |
+| AC-77 | 5 | Slice-5 branch | `arp db upgrade` twice on an empty database, then `cd backend && alembic heads` | Both upgrades succeed; exactly one head | unit |
 | AC-78 | 6 | e2e stack, a `stw_engagements` row for `TC1` (`company_uuid` `CU1`) | Open `#/issuer360` | The address becomes `#/issuer360/<company_uuid of the first row>`; h1 "Issuer 360"; "Companies (<n>)" with n = distinct `company_uuid`s of `GET /issuers` and `GET /meetings?status=open` | holdout |
 | AC-78b | 6 | Component test: both sources answer empty lists | Render Issuer 360 at `#/issuer360` | "None yet."; the address stays `#/issuer360` | unit |
 | AC-79 | 6 | Evaluated | Journey: open `#/issuer360/CU1`, click "Open in ProxyBeacon" | Before the click "Meetings and recommendations" shows "14 May 2025" with "7 ballot items, 3 against" and a 7-row item table whose row 1 shows "against"; after it the address is `#/proxybeacon?meeting=M1` and Test Corp is the selected meeting | holdout |
@@ -830,12 +861,15 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-81 | 6 | e2e stack | Open `#/issuerWarRoom/CU1` and `#/stewardiq/war-room/CU1` | Both land on `#/issuer360/CU1` | holdout |
 | AC-82 | 6 | e2e stack, F-meeting | Click "Stage gap briefing" on `#/issuer360/CU1` | A download named "Test Corp briefing.md" whose content equals `GET /issuers/CU1/brief` | holdout |
 | AC-83 | 6 | Evaluated, no `stw_engagements` row for `TC1` | Open `#/issuer360`, tab "Not engaged", type "test" in the search; then add a `stw_engagements` row for `TC1` and reload with tab "Engaged" | First Test Corp is listed under "Not engaged" with "Votes to decide"; after the engagement it is listed under "Engaged" with "Engaged" | holdout |
+| AC-83b | 6 | Evaluated; a `stw_engagements` row for `TC1` with one commitment (status open) | Open `#/issuer360/CU1` | "Engagements" has 1 row; "Commitments" has 1 row and "1 open · 0 fulfilled · 0 broken"; "Identifiers" and "Timeline" are present ("None yet." when empty) | holdout |
 | AC-84 | 6 | Slice-6 branch | `pytest backend/tests/test_stewardiq_war_room.py`, file unchanged from `main` | Passes | unit |
 | AC-85 | 6 | `#/issuer360/<uuid>` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | Columns stack at 390 px with no horizontal scroll; no card frames; amber only on open counts and `refer` | evaluator |
 | AC-86 | 7 | e2e stack; analyst1 opened an issue with theme "board_governance" for `TC1` "Test Corp" through `POST /api/engagement/records/TC1/issues?name=Test Corp` | Journey: open `#/engagements`, click the row "Test Corp: board_governance" | The row reads "identified · private engagement · opened <d Mon yyyy of today>"; the issue panel opens under it with the heading "Escalation-lever decision"; after a reload the row is still listed | holdout |
 | AC-87 | 7 | AC-86 data, analyst1 | Journey: in that panel pick "written escalation to board" in "Escalation stage", click "Set escalation stage" | The row reads "identified · written escalation to board · opened …"; after a reload the same | holdout |
 | AC-88 | 7 | e2e stack | Open `#/engagements` | "Who to engage next" has at most 10 rows, in descending score, none of them a company with `open_engagements` > 0 in `GET /worklist` | holdout |
 | AC-89 | 7 | e2e stack, analyst1 | Journey: "Open engagement" on the first row of "Who to engage next", type the theme "board_governance", click "Open issue" | `GET /api/engagement/records` has a record for that company with an open issue "board_governance"; the row is gone from "Who to engage next" and listed under "Open issues"; after a reload the same | holdout |
+| AC-89b | 7 | AC-86 data; a correspondence entry (type letter, summary "Asked for a board refresh", logged by analyst1) on that issue | Open `#/engagements` | "Post-call documentation" lists "Test Corp · letter" over "Asked for a board refresh" with "Logged by analyst1."; the issue row shows "last contact <d Mon yyyy>" | holdout |
+| AC-89c | 7 | AC-86 data, the issue then set to `resolved` through the store | Open `#/engagements` | "Closed objectives (1)" lists "Test Corp: board_governance" with "resolved"; "Open issues" no longer lists it | holdout |
 | AC-90 | 7 | e2e stack, analyst1 | Journey: open `#/engagements/universes`, type "Coal exit" in "Universe name", save | "Saved universes" lists "Coal exit" with "0 confirmed, 0 proposed"; after a reload it still does | holdout |
 | AC-91 | 7 | A, B, C = the first three `issuer_id`s of `GET /worklist`; programmes P1 with A, B and P2 with B, C proposed through the programme routes | Tick P1 and P2; read "Merged set"; switch to "Intersection" | Union "Merged set (3)" with B's "In universes" "P1, P2"; intersection "Merged set (1)" with only B | holdout |
 | AC-92 | 7 | e2e stack | Open `#/engagement`, `#/stewardship/workbench`, `#/selection` and `#/stewardiq/selection` | The first two land on `#/engagements`, the last two on `#/engagements/universes` | holdout |
@@ -845,15 +879,21 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-96 | 8 | AC-18b done (override by analyst1); approver1 saved guideline version 1; analyst1 created an outreach draft on the AC-86 issue of `TC1`; analyst1 created a pending `exclusion_list` exception for `pfn` (F-mandate) | `GET /api/stewardship/review-queue` | At least these 4 items, one of each kind, newest `staged_at` first; the `vote_override` title "Item 6 Approve Reverse Stock Split: for → against", `staged_by` `analyst1`; `ballots` = `GET /api/waiting` `ballots` | holdout |
 | AC-96b | 8 | A pending triage item proposed by analyst1 (created the way `backend/tests/test_stewardiq_triage.py` creates one) | `GET /review-queue`, then approver1 clicks "Ratify" on it in `#/stewardship/review` | The queue has a `triage_item` with that item's `title`, `staged_by` `analyst1`; after the click `GET /triage?status=pending` no longer lists it and the row is gone | holdout |
 | AC-97 | 8 | AC-96 data, approver2 | Journey: open `#/stewardship/review`, click "Approve" on the vote override | The row leaves the list; `M1-6` has status `approved`; after a reload the row is still gone | holdout |
+| AC-97b | 8 | AC-96 data, approver2 | Journey: "Approve" on the outreach draft | The row leaves; `GET /drafts` shows the draft with `status` `approved`; after a reload the row is still gone | holdout |
+| AC-97c | 8 | AC-96 data, approver2 | Journey: "Reject" on the vote override | The row leaves; `M1-6` is `evaluated` with `final_direction` `for`; after a reload the row is still gone | holdout |
+| AC-97d | 8 | AC-96 data, approver2 | Journey: "Decline" on the client exception | The row leaves; the exception's `decision` is `decline`; after a reload the row is still gone | holdout |
+| AC-97e | 8 | AC-18b done but `M1` evaluated by approver1 and overridden by analyst1 | approver1 opens `#/stewardship/review` | The vote override row shows no "Approve" and "Needs an approver other than approver1", and does show "Reject" | holdout |
 | AC-98 | 8 | AC-96 data | approver1 opens `#/stewardship/review` | The guidelines version row shows "Needs an approver other than approver1" and no "Activate"; signed in as analyst1, every row shows "Needs an approver" or "Needs an approver other than analyst1" | holdout |
 | AC-99 | 8 | AC-96 data, approver2 | Journey: "Activate" on the guidelines version, "Adopt" on the client exception | `GET …/voting_guidelines` `active_version` 1; the exception's `decision` `adopt`; both rows gone after a reload | holdout |
-| AC-100 | 8 | e2e stack | Open `#/triage`, `#/stewardiq/triage`, `#/portfolioMonitor`, `#/stewardiq/monitor` | The first two land on `#/engagements`, the last two on `#/issuer360` | holdout |
+| AC-100 | 8 | e2e stack | Open `#/triage`, `#/stewardiq/triage`, `#/portfolioMonitor`, `#/stewardiq/monitor` | The first two land on `#/stewardship/review`, the last two on `#/issuer360` | holdout |
 | AC-101 | 8 | e2e stack | Open `#/stewardiq` | The sidebar shows exactly the groups and links of "Navigation" in that order and no group "More" | holdout |
 | AC-102 | 8 | Evaluated, no other recommendations | Open the StewardIQ workspace page | Quick action "Open ProxyBeacon" links `#/proxybeacon`; the status word starts with "7 votes to decide" | holdout |
 | AC-103 | 8 | Slice-8 branch | `git ls-files frontend/src/features/stewardiq/triage frontend/src/features/stewardiq/portfolio-monitor`; `frontend/tests/StewardReporting.test.tsx` unchanged from `main` | No file listed; that test passes | unit |
 | AC-103b | 8 | e2e stack | Open `#/stewardship/drafting`, `#/stewardship/reporting`, `#/rfp` | h1 "Drafting", "Reporting", "RFP Answers" | holdout |
 | AC-105 | 8 | Each slice's branch | `pytest` on `test_stewardship_worklist.py`, `test_stewardship_drafting.py`, `test_stewardiq_triage.py`, `test_stewardiq_portfolio_monitor.py`, `test_postgres_engagement_store.py`, `test_engagement_orchestrator.py`, each unchanged from `main` | All pass | unit |
 | AC-106 | 7 | e2e stack | Open `#/stewardship`, then the StewardIQ workspace page | `#/stewardship` shows h1 "Drafting"; the head button "New engagement →" links `#/engagements` | holdout |
+| AC-106b | 8 | Slice-8 branch | Read `WORKSPACES.stewardiq` and `STEWARDIQ_GROUPS` | `screens`, `row`, `more`, the three processes and the groups equal the "Navigation" section; `alsoWaiting`'s decisions entry links `#/stewardship/review` | unit |
+| AC-106c | 4 | Version with `laggard_threshold` of a position set to a number; analyst1 edits it to empty and saves | `GET …/voting_guidelines/versions/<n>` | That parameter is `null` | unit |
 | AC-104 | 8 | Every new screen at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll; cards only for decisions, a live agent or chat; no one-sided thick borders; amber only where a person must act | evaluator |
 | AC-51a | 1 | Fresh e2e stack | `GET /api/stewardship/policies/{priority_weights,phrase_blocklist,monitoring_rules}` | Each 200 with `active_version` 0 and `active` equal to that policy's bundled default file | holdout |
 | AC-51b | 1 | approver1 saved `priority_weights` version 1 | analyst1 activates it | 200 (no role check for this policy) | holdout |
