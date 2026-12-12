@@ -53,10 +53,10 @@ import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/age
 const TABS = [
   { id: "home", label: "Start" },
   { id: "stewardiq", label: "StewardIQ" },
-  { id: "argus", label: "Argus" },
+  { id: "argus", label: "Argus View" },
   { id: "argusWalkthrough", label: "Walkthrough" },
-  { id: "transitionIntel", label: "Transition Intel" },
-  { id: "rdLab", label: "R&D Lab" },
+  { id: "transitionIntel", label: "Design Studio" },
+  { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
   { id: "search", label: "Search" },
   { id: "securityMaster", label: "Security Master" },

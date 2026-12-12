@@ -4,6 +4,24 @@ Research runs extract values about companies from documents and data sources; pe
 
 ## Language
 
+### Workspaces
+
+**Argus View**:
+The workspace that extracts cited data points from disclosures and scores them (before 2026-12-12: Argus). Route `#/argus`. "Argus" alone still names the extraction engine and its runs.
+_Avoid_: Argus (for the workspace)
+
+**Theme Lab**:
+The workspace that researches themes and finds the companies exposed to them (before 2026-12-12: R&D Lab). Route `#/rdLab`; the backend domain stays `rd_lab`.
+_Avoid_: R&D Lab
+
+**Design Studio**:
+The workspace that was Transition Intelligence Platform / Transition Intel. Route `#/transitionIntel`; the backend domain stays `transition`. Its scope: (1) portfolio monitoring and analytics, such as financed emissions at portfolio level, and universe screening for engagement; (2) the Schema Workbench; (3) transition plan assessment and barriers, including mapping barriers against plan actions to assess feasibility; (4) the rules engine and scoring engine. Only what already exists is in the app today; the rest needs a spec.
+_Avoid_: Transition Intel, Transition Intelligence Platform
+
+**StewardIQ** and **Data Hub** keep their names.
+
+The API and stored data keep the old workspace values (`Argus`, `R&D Lab`, `Transition` on schema rows); only the screens show the new names.
+
 ### Runs
 
 **Run**:

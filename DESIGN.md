@@ -441,7 +441,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Process flow** (workspace pages): one band per process (title, cadence chip, Run button, a "Done when" line), then its steps as numbered cards in a row; each step card is a link to its screen with a status line in `--arp-amber` and an amber edge when it waits on you, in `--run` (`--arp-run`) while it runs, in `--arp-red` when it failed; a planned step is `--arp-ink3`, not a link and without shadow. The header's `Ask about <workspace>` button carries `aria-expanded` and opens the ask popover.
 
 ### Workspace Card (signature component)
-Home's five cards (Argus, R&D Lab, StewardIQ, Transition Intel, Data Hub) sit in the Workspaces band. Each card is one link: the animated workspace drawing, the name, a mono line "<k> processes · <n> need you" and the one-line purpose. The card carries no other counts; waiting work is counted under Needs you.
+Home's five cards (Argus View, Theme Lab, StewardIQ, Design Studio, Data Hub) sit in the Workspaces band. Each card is one link: the animated workspace drawing, the name, a mono line "<k> processes · <n> need you" and the one-line purpose. The card carries no other counts; waiting work is counted under Needs you.
 
 ## Do's and Don'ts
 

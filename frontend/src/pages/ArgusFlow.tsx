@@ -137,9 +137,9 @@ export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: s
   if (missing)
     return (
       <div className="page">
-        <h1>Argus</h1>
+        <h1>Argus View</h1>
         <p>This extraction does not exist.</p>
-        <a href="#/argus">Back to Argus</a>
+        <a href="#/argus">Back to Argus View</a>
       </div>
     );
   if (!flow) return <div className="page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;

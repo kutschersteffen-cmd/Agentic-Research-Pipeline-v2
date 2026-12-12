@@ -80,8 +80,8 @@ describe("Needs you first", () => {
   it("filters by workspace pill (AC-32)", async () => {
     stub({ items: [item("R1", 1), item("R1", 2), item("R2", 3, { run_type: "theme" })] });
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "R&D Lab 1" }));
-    expect(screen.getByRole("button", { name: "R&D Lab 1" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(await screen.findByRole("button", { name: "Theme Lab 1" }));
+    expect(screen.getByRole("button", { name: "Theme Lab 1" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelectorAll(".home-row")).toHaveLength(1);
   });
 

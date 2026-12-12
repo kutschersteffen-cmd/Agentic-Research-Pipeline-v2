@@ -60,7 +60,7 @@ describe("WorkspaceHead", () => {
     const w = WORKSPACES.find((x) => x.id === "transitionIntel")!;
     const { container } = render(<WorkspaceHead id="transitionIntel" pill="4 items need you"><button type="button">Run</button></WorkspaceHead>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(w.name);
-    expect(container.querySelector(".wk-head-crumb")!.textContent).toBe("Transition Intel / Overview");
+    expect(container.querySelector(".wk-head-crumb")!.textContent).toBe("Design Studio / Overview");
     expect(screen.getByText(w.purpose)).toBeTruthy();
     expect(container.querySelector(".wk-head-pill")!.textContent).toBe("4 items need you");
     expect(container.querySelector(".wk-head-drawing svg")).toBeTruthy();

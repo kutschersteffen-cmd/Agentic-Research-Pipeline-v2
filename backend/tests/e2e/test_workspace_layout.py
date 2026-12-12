@@ -49,5 +49,5 @@ def test_no_ask_button_for_a_viewer(page):  # noqa: F811
 
     page.route("**/api/me", me)
     _open(page, "/#/rdLab")
-    assert page.get_by_role("button", name="Ask about R&D Lab").count() == 0
+    assert page.get_by_role("button", name="Ask about Theme Lab").count() == 0
     assert page.get_by_role("complementary", name="Ask ARP").count() == 0

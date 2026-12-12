@@ -52,7 +52,7 @@ describe("Argus Overview page", () => {
   it("AC-39: the head and its two links", async () => {
     stub();
     mount();
-    expect((await screen.findByRole("heading", { level: 1, name: "Argus" })).textContent).toBe("Argus");
+    expect((await screen.findByRole("heading", { level: 1, name: "Argus View" })).textContent).toBe("Argus View");
     expect(screen.getByRole("link", { name: "New extraction run →" }).getAttribute("href")).toBe("#/argus/new");
     expect(screen.getByRole("link", { name: "Open Research Desk" }).getAttribute("href")).toBe("#/argus/desk");
     await waitFor(() => expect(screen.getByText("1 runs active · 2 values need you · 1 stopped")).toBeTruthy());
@@ -125,7 +125,7 @@ describe("Argus Overview page", () => {
     stub();
     const post = vi.spyOn(api, "postAgentTurn").mockResolvedValue(turn());
     mount();
-    const box = (await screen.findByLabelText("Ask about Argus")) as HTMLInputElement;
+    const box = (await screen.findByLabelText("Ask about Argus View")) as HTMLInputElement;
     await waitFor(() => expect(box.disabled).toBe(false));
     fireEvent.change(box, { target: { value: "Which feeds are stale?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));

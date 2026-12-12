@@ -36,7 +36,7 @@ test("sidebar_ac12_no_empty_group_every_screen_once", () => {
   }
 });
 test("sidebar_rdlab_groups_are_the_process_names", () => {
-  assert.deepEqual(sidebarGroups(ws("rdLab")).map((g) => g.title), ["R&D Lab", "Build a thematic universe", "More"]);
+  assert.deepEqual(sidebarGroups(ws("rdLab")).map((g) => g.title), ["Theme Lab", "Build a thematic universe", "More"]);
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);

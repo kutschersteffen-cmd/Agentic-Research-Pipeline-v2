@@ -102,7 +102,7 @@ export const WORKSPACES: Workspace[] = [
   },
   {
     id: "argus",
-    name: "Argus",
+    name: "Argus View",
     purpose: "Extract cited data points from disclosures and score them.",
     // xbrl_fetch counts for the Argus card but is not in REVIEWABLE: it has nothing to review.
     runTypes: [...EXTRACTION_RUNS, "xbrl_fetch"],
@@ -133,8 +133,7 @@ export const WORKSPACES: Workspace[] = [
   },
   {
     id: "transitionIntel",
-    name: "Transition Intelligence Platform",
-    short: "Transition Intel",
+    name: "Design Studio",
     purpose: "Monitor holdings and assess climate and transition risk.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
     // The seven workbench screens in workflow order, Risk Monitoring under More (spec transition-intel-workbench §1).
@@ -182,7 +181,7 @@ export const WORKSPACES: Workspace[] = [
   },
   {
     id: "rdLab",
-    name: "R&D Lab",
+    name: "Theme Lab",
     rowLabel: "Overview",
     purpose: "Research themes and find the companies exposed to them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],

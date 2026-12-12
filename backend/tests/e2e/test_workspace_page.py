@@ -9,7 +9,7 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = {"stewardiq": "StewardIQ", "transitionIntel": "Transition Intel", "rdLab": "R&D Lab", "dataHub": "Data Hub"}
+WORKSPACES = {"stewardiq": "StewardIQ", "transitionIntel": "Design Studio", "rdLab": "Theme Lab", "dataHub": "Data Hub"}
 FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review_count": 0, "company_count": 0,
           "completed_count": 0, "failed_count": 0, "params": {}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:00:00Z"}
 
@@ -37,7 +37,7 @@ def test_pressing_a_pill_changes_the_box(page):  # noqa: F811  AC-48
 def test_ask_opens_in_a_popover_and_escape_closes_it(page):  # noqa: F811  AC-47, AC-51
     _open(page, "/#/rdLab", 1440, 900)
     assert page.get_by_role("complementary", name="Ask ARP").count() == 0
-    page.get_by_role("button", name="Ask about R&D Lab").click()
+    page.get_by_role("button", name="Ask about Theme Lab").click()
     panel = page.get_by_role("complementary", name="Ask ARP")
     panel.wait_for()
     field = panel.get_by_role("textbox").bounding_box()

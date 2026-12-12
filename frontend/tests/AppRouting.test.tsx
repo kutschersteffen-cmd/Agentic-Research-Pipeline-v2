@@ -133,7 +133,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     cleanup();
 
     renderEntry(["/themeMachine"]);
-    await waitFor(() => expect(document.title).toContain("R&D Lab"));
+    await waitFor(() => expect(document.title).toContain("Theme Lab"));
     cleanup();
 
     renderEntry(["/processes/extract"]);
