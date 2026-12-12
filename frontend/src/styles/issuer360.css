@@ -32,6 +32,7 @@
 .i360-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .i360-section { min-width: 0; }
 .i360-section p { margin: 8px 0 0; }
+.i360 .data-table td, .i360 .data-table th { white-space: nowrap; }
 /* Tables stand on the page between hairlines; they keep their fixed height and scrollbar, without a frame of their own. */
 .i360.scr-page .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .i360-ids { margin: 0; display: grid; gap: 6px; }

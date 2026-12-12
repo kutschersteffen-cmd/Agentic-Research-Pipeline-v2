@@ -8,6 +8,8 @@ import { briefFileName, dayMonth, recommendationMark, tableMeeting, type Meeting
 type WarRoom = components["schemas"]["WarRoom"];
 
 const NONE = <p className="muted">None yet.</p>;
+/** "404: Not Found" -> "Not Found". */
+const plain = (e: unknown) => (e as Error).message.replace(/^\d+: /, "");
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `i360-${title.toLowerCase().replace(/\W+/g, "-")}`;
@@ -56,7 +58,7 @@ function Meetings({ cuuid }: { cuuid: string }) {
   const detail = useQuery({ queryKey: ["stewardiq", "meeting", open?.meeting_id], enabled: !!open, retry: false, queryFn: () => api.getVotingMeeting(open!.meeting_id) });
   return (
     <Section title="Meetings and recommendations">
-      {meetings.isError && <p className="error-text" role="alert">The meetings could not be loaded: {(meetings.error as Error).message}</p>}
+      {meetings.isError && <p className="error-text" role="alert">The meetings could not be loaded: {plain(meetings.error)}</p>}
       {meetings.isSuccess && list.length === 0 && NONE}
       {list.length > 0 && (
         <ul className="i360-meetings">
@@ -68,7 +70,7 @@ function Meetings({ cuuid }: { cuuid: string }) {
           ))}
         </ul>
       )}
-      {open && detail.isError && <p className="error-text" role="alert">{(detail.error as Error).message}</p>}
+      {open && detail.isError && <p className="error-text" role="alert">{plain(detail.error)}</p>}
       {open && detail.data && (
         <>
           <Table head={["Item", "Resolution", "Mgmt", "House rec"]}
@@ -119,10 +121,11 @@ export function Dossier({ cuuid }: { cuuid: string }) {
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", path)),
   });
   if (room.isPending) return <p className="muted" role="status">Loading…</p>;
-  if (room.isError) return <p className="error-text" role="alert">{(room.error as Error).message.replace(/^\d+: /, "")}</p>;
+  if (room.isError) return <p className="error-text" role="alert">{plain(room.error)}</p>;
   const w = room.data;
   const timeline = [...(history.data?.items ?? [])].sort((a, b) => (b.occurred_at ?? "").localeCompare(a.occurred_at ?? ""));
   const identifiers = Object.entries(w.identifiers);
+  const programmes = w.programmes.filter((p) => p.status !== "none");
   return (
     <section aria-labelledby="i360-issuer" className="i360-dossier">
       <div className="i360-head">
@@ -141,7 +144,7 @@ export function Dossier({ cuuid }: { cuuid: string }) {
           {identifiers.length === 0 ? NONE : <dl className="i360-ids">{identifiers.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="mono">{v}</dd></div>)}</dl>}
         </Section>
         <Section title="Programmes">
-          {w.programmes.length === 0 ? NONE : <ul className="i360-plain">{w.programmes.map((p) => <li key={p.programme_id}>{p.label} · {p.status}</li>)}</ul>}
+          {programmes.length === 0 ? NONE : <ul className="i360-plain">{programmes.map((p) => <li key={p.programme_id}>{p.label} · {p.status}</li>)}</ul>}
         </Section>
       </div>
       <Meetings cuuid={cuuid} />
@@ -163,7 +166,7 @@ export function Dossier({ cuuid }: { cuuid: string }) {
           rows={w.votes.map((v) => [dayMonth(v.meeting_date), `${v.item_number ?? "—"} · ${v.description ?? ""}`, v.vote, v.against_management ? "Against management" : "—"])} />
       </Section>
       <Section title="Timeline">
-        {history.isError && <p className="error-text" role="alert">{(history.error as Error).message}</p>}
+        {history.isError && <p className="error-text" role="alert">{plain(history.error)}</p>}
         {history.isSuccess && timeline.length === 0 && NONE}
         <ol className="i360-timeline">
           {timeline.map((i) => <li key={`${i.kind}-${i.id}`}><span className="mono">{dayMonth(i.occurred_at)}</span><span>{i.summary}</span></li>)}
