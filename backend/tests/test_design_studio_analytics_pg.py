@@ -1,0 +1,130 @@
+"""design-studio-redesign slice 3, the Portfolio analytics API (rows AC-50..63): holdings of two portfolios through the
+real app, Postgres, and the semantic layer's holdings adapter."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from arp.api import deps
+from arp.api.auth import current_user
+from arp.api.main import app
+from arp.core.auth import Principal
+from tests.test_semantic_query import DEV, _company, _portfolio, engine, portfolio_store  # noqa: F401
+
+URL = "/api/design-studio"
+ANALYST = Principal(user_id="analyst1", name="analyst1", role="analyst", roles=["holdings_reader"])
+APPROVER = Principal(user_id="approver1", name="approver1", role="approver", roles=["holdings_reader"])
+NO_GRANT = Principal(user_id="analyst2", name="analyst2", role="analyst")
+
+
+@pytest.fixture
+def world(pg, engine):  # noqa: F811
+    """P1 'Fund One' holds Alpha (100) and Beta (50) at 2026-06-30; P2 holds Alpha (20) and Gamma (30), same date."""
+    ids = {n: _company(pg, f"comp_{n}", n.title() + " Co") for n in ("a", "b", "g")}
+    _portfolio(engine, "P1", [("SEC_A1", "comp_a", 100.0), ("SEC_B", "comp_b", 50.0)])
+    _portfolio(engine, "P2", [("SEC_A2", "comp_a", 20.0), ("SEC_G", "comp_g", 30.0)])
+    return ids
+
+
+@pytest.fixture
+def api(pg, engine, world):  # noqa: F811
+    app.dependency_overrides[deps.get_portfolio_store] = lambda: engine
+    app.dependency_overrides[current_user] = lambda: DEV
+    yield TestClient(app)
+    app.dependency_overrides.pop(deps.get_portfolio_store, None)
+
+
+def _as(principal: Principal) -> None:
+    app.dependency_overrides[current_user] = lambda: principal
+
+
+def _analytics(api, **body):
+    return api.post(f"{URL}/analytics", json={"metric_ids": ["market_value_eur"], "group_by": "company_id", **body})
+
+
+def test_rows_are_labelled_and_sorted_by_the_first_measure(api, world):
+    body = _analytics(api).json()
+    assert [(r["label"], r["values"]["market_value_eur"]) for r in body["rows"]] == [
+        ("A Co", 120.0), ("B Co", 50.0), ("G Co", 30.0)]
+    assert body["rows"][0]["key"] == world["a"] and body["rows_before_filter"] == 3 and body["as_of"] is None
+    metric = body["metrics"][0]
+    assert (metric["metric_id"], metric["name"], metric["aggregation"]) == ("market_value_eur", "Market value", "sum")
+
+
+def test_a_portfolio_scope_narrows_rows_and_a_second_measure_joins_by_key(api):
+    body = _analytics(api, portfolio_ids=["P1"], metric_ids=["portfolio_weight_pct", "holding_count"]).json()
+    assert [(r["label"], round(r["values"]["portfolio_weight_pct"], 2), r["values"]["holding_count"]) for r in body["rows"]] == [
+        ("A Co", 66.67, 1.0), ("B Co", 33.33, 1.0)]
+
+
+def test_group_by_portfolio_uses_the_portfolio_name_and_as_of_picks_a_snapshot(api):
+    assert [r["label"] for r in _analytics(api, group_by="portfolio_id").json()["rows"]] == ["P1", "P2"]
+    early = _analytics(api, group_by="portfolio_id", as_of="2026-01-31").json()
+    assert early["rows"] == [] and early["as_of"] == "2026-01-31"
+
+
+def test_unresolved_holdings_get_a_label(pg, engine, api):  # noqa: F811
+    _portfolio(engine, "P3", [("SEC_X", None, 5.0)])
+    row = _analytics(api, portfolio_ids=["P3"]).json()["rows"][0]
+    assert (row["key"], row["label"]) == ("(unresolved)", "Unresolved")
+
+
+@pytest.mark.parametrize("body", [{"metric_ids": []}, {"metric_ids": ["market_value_eur"] * 7}, {"group_by": "isin"}])
+def test_bad_shapes_are_422(api, body):
+    assert _analytics(api, **body).status_code == 422
+
+
+def test_unknown_metric_is_422_and_no_grant_is_403(api):
+    resp = _analytics(api, metric_ids=["nope"])
+    assert (resp.status_code, resp.json()["detail"]) == (422, "unknown field or metric: nope")
+    _as(NO_GRANT)
+    resp = _analytics(api)
+    assert (resp.status_code, resp.json()["detail"]) == (403, "Requires role 'holdings_reader'")
+
+
+def test_series_has_a_value_per_portfolio_per_month_end(api):
+    resp = api.post(f"{URL}/analytics/series", json={"metric_id": "market_value_eur", "months": 3, "end": "2026-09-15"})
+    body = resp.json()
+    assert [p["as_of"] for p in body["points"]] == ["2026-07-31", "2026-08-31", "2026-09-30"]
+    assert body["labels"] == {"P1": "P1", "P2": "P2"} and body["unit"] == "EUR"
+    assert all(p["values"] == {"P1": 150.0, "P2": 50.0} for p in body["points"])
+    early = api.post(f"{URL}/analytics/series", json={"metric_id": "market_value_eur", "months": 2, "end": "2026-06-10"}).json()
+    assert [p["values"] for p in early["points"]] == [{"P1": None, "P2": None}, {"P1": 150.0, "P2": 50.0}]
+
+
+def test_series_months_across_a_year_boundary_and_limits(api):
+    body = api.post(f"{URL}/analytics/series", json={"metric_id": "market_value_eur", "months": 3, "end": "2027-01-05"}).json()
+    assert [p["as_of"] for p in body["points"]] == ["2026-11-30", "2026-12-31", "2027-01-31"]
+    for months in (1, 25):
+        assert api.post(f"{URL}/analytics/series", json={"metric_id": "market_value_eur", "months": months}).status_code == 422
+
+
+def test_views_start_with_the_built_in_one_and_save_list_and_delete(api):
+    views = api.get(f"{URL}/analytics-views").json()["views"]
+    assert views[0] == {"view_id": "standard", "name": "Financed emissions", "show": "table", "author": None, "created_at": None,
+                        "metric_ids": ["financed_emissions_pcaf", "waci", "portfolio_weight_pct"], "group_by": "company_id"}
+    _as(ANALYST)
+    made = api.post(f"{URL}/analytics-views", json={"name": "Zeta", "metric_ids": ["waci"], "group_by": "sector", "show": "bars"})
+    assert made.status_code == 201 and made.json()["author"] == "analyst1" and made.json()["view_id"].startswith("aview_")
+    names = [v["name"] for v in api.get(f"{URL}/analytics-views").json()["views"]]
+    assert names == ["Financed emissions", "Zeta"]
+    _as(APPROVER)
+    other = api.delete(f"{URL}/analytics-views/{made.json()['view_id']}")
+    assert (other.status_code, other.json()["detail"]) == (403, "Only the author can delete this view.")
+    _as(ANALYST)
+    assert api.delete(f"{URL}/analytics-views/{made.json()['view_id']}").status_code == 204
+    assert [v["view_id"] for v in api.get(f"{URL}/analytics-views").json()["views"]] == ["standard"]
+
+
+def test_view_rules(api):
+    _as(ANALYST)
+    one = {"metric_ids": ["waci"], "group_by": "sector"}
+    clash = api.post(f"{URL}/analytics-views", json={**one, "name": "financed EMISSIONS", "show": "table"})
+    assert (clash.status_code, clash.json()["detail"]) == (409, "A view with this name exists.")
+    assert api.post(f"{URL}/analytics-views", json={**one, "name": "x", "show": "scatter"}).status_code == 422
+    assert api.post(f"{URL}/analytics-views", json={**one, "metric_ids": ["a", "b"], "name": "x", "show": "series"}).status_code == 422
+    assert api.post(f"{URL}/analytics-views", json={**one, "name": "  ", "show": "table"}).status_code == 422
+    built_in = api.delete(f"{URL}/analytics-views/standard")
+    assert (built_in.status_code, built_in.json()["detail"]) == (409, "The built-in view cannot be deleted.")
+    assert api.delete(f"{URL}/analytics-views/aview_000000000000").status_code == 404
