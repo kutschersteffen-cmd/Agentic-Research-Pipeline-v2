@@ -238,6 +238,11 @@ def _tsquery(req: EvidenceRequest) -> str | None:
     return " | ".join(sorted(terms)) or None
 
 
+def keyword_tsquery(keywords: list[str]) -> str | None:
+    """The OR query `find_evidence` builds from keywords alone; None when there is nothing to search."""
+    return _tsquery(EvidenceRequest(company_id="", query="", keywords=keywords))
+
+
 def _term_weights(req: EvidenceRequest) -> dict[str, float]:
     """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle."""
     syn_phrases = _matched_synonym_phrases(req)

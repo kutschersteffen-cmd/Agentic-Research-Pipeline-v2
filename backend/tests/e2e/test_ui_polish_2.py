@@ -69,7 +69,8 @@ def _contrast(page, fg, bg):
 
 def test_ac2b_card_purpose(page):
     _open(page, "/#/home")
-    assert _style(page.locator(".home-card-purpose").first, "color") == _probe(page, "--arp-ink2")  # app-layout-linear slice 2
+    page.locator(".ws-who p").first.wait_for()
+    assert _style(page.locator(".ws-who p").first, "color") == _probe(page, "--arp-ink2")  # app-a1b-layout slice 1: the row's purpose
 
 
 def test_ac4c_kbd_normal(page):
@@ -79,11 +80,13 @@ def test_ac4c_kbd_normal(page):
 
 def test_ac5_heading_weights(page):
     _open(page, "/#/home")
-    # app-layout-linear slice 2 (AC-28) supersedes the greeting's font: Geist 36 px, weight 600; the card name is 600 too.
+    # app-layout-linear slice 2 (AC-28): the head's h1 is Geist 36 px, weight 600; app-a1b-layout slice 1: the workspace name is 18 px, weight 500.
     h1 = page.locator(".home-head h1")
     assert _style(h1, "fontSize") == "36px" and _style(h1, "fontWeight") == "600"
-    assert float(_style(page.locator(".home-card-name").first, "fontSize")[:-2]) >= 16
-    assert _style(page.locator(".home-card-name").first, "fontWeight") == "600"
+    name = page.locator(".ws-name").first
+    name.wait_for()
+    assert float(_style(name, "fontSize")[:-2]) >= 16
+    assert _style(name, "fontWeight") == "500"
 
 
 def test_ac6_dark_hairline(page):
