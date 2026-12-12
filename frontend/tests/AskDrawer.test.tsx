@@ -119,7 +119,7 @@ describe("the drawer (AC-41, AC-41b, AC-42, AC-42b)", () => {
     expect(drawer()).toBeTruthy();
     expect(document.activeElement).toBe(composer());
     const context = document.querySelector(".ask-context")!;
-    expect(context.textContent).toBe("Everything you can seeHomeUse this page");
+    expect(context.textContent).toBe("Everything you can see Home Use this page");
     press("Escape");
     expect(drawer()).toBeNull();
     expect(document.activeElement).toBe(home);
@@ -240,7 +240,7 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
     mount("/argus/monitor/R1");
     await waitFor(() => expect(document.title).toContain("Argus View"));
     await openDrawer();
-    expect(document.querySelector(".ask-context")!.textContent).toBe("Argus ViewRunUse this page");
+    expect(document.querySelector(".ask-context")!.textContent).toBe("Argus View Run Use this page");
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");
     await waitFor(() => expect(posts[0]).toEqual({ question: "q", context: { workspace: "argus", run_id: "R1" } }));
@@ -254,7 +254,7 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
     await waitFor(() => expect(document.title).toContain("Theme Lab"));
     expect(document.querySelector(".ask-context b")!.textContent).toBe("Everything you can see");
     fireEvent.click(screen.getByRole("button", { name: "Use this page" }));
-    expect(document.querySelector(".ask-context")!.textContent).toBe("Theme LabWorkspaceUse this page");
+    expect(document.querySelector(".ask-context")!.textContent).toBe("Theme Lab Workspace Use this page");
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");
     await waitFor(() => expect(posts[0].context).toEqual({ workspace: "rd_lab" }));
