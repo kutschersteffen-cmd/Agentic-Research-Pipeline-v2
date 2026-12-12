@@ -11,7 +11,7 @@ Pick up `integration/transition-pipeline-v2`, perform an independent review agai
 
 ## 2. Merged PRs on `integration/transition-pipeline-v2`
 
-All five planned slices were implemented sequentially as separate PRs merged into `integration/transition-pipeline-v2`:
+All six slices (spec + PRs 1–5) were implemented sequentially as separate PRs merged into `integration/transition-pipeline-v2`:
 
 | Slice | PR | Merge Commit | Scope |
 |---|---|---|---|
@@ -20,6 +20,7 @@ All five planned slices were implemented sequentially as separate PRs merged int
 | **PR 2 — Chunking & Financial Retrieval** | [#440](https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline-v2/pull/440) | `e0d89e5` | Table-aware chunking hygiene, financial/ESRS/ontology query expansion, hybrid retrieval & MiniLM reranker |
 | **PR 3 — Grounding, Climate Math & Golden Eval** | [#442](https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline-v2/pull/442) | `cc65e18` | Epistemic modality guard, climate math consistency checks, Markdown/XLSX table fallback, FY2025 golden set & `arp golden-set transition-plan` CLI |
 | **PR 4 — Transition Intel Engine, Argus Bridge & Canonical Screen** | [#445](https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline-v2/pull/445) | `9ab0827` | 3 YAML topic packs, deterministic Tier 5 / 4-pillar barrier / lever feasibility / assumption gap / Barrier Overlay Cap engine (`arp.domains.transition.engine`), `JsonDocumentRepo` persistence (zero DDL migrations), decoupled Argus bridge router, canonical `#/transition/company/<ref>` screen & cross-workspace links (Transition Intel, Argus, Data Hub, StewardIQ), OpenAPI/TS schema sync |
+| **PR 5 — Empirical Pipeline Hardening** | [#448](https://github.com/kutschersteffen-cmd/Agentic-Research-Pipeline-v2/pull/448) | `11669ea` | Empirical takeaways from 6-company FY2025 cohort (BASF, Heidelberg Materials, Holcim, Air Liquide, Enel, Repsol): full-bleed color JPEG pre-OCR gate, sentence-scoped subject-bound negation guard, atomic multi-clause query decomposition, Rule 6 Scope 1/2 vs 3 restatement asymmetry + deterministic table-to-facts normalizer, native 4-pillar Cement & Chemicals packs (removing Steel alias), and materiality-weighted regional barrier scoring (`region_weights` + `region_materiality_threshold`) |
 
 ## 3. Architectural Invariants Enforced
 
@@ -39,6 +40,7 @@ All five planned slices were implemented sequentially as separate PRs merged int
 | PR 2 retrieval unit + regression tests | `pytest -q tests/test_chunking_financial_retrieval.py` + existing retrieval suite | 8/8 + 100/100 passed |
 | PR 3 grounding, climate math & golden eval | `pytest -q tests/test_grounding_climate_math.py tests/test_checks*.py tests/test_presets_transition_plan.py` + `arp golden-set transition-plan` | 11/11 + 123/123 passed; golden `accuracy=1.0, recall_at_3=1.0, grounding=1.0` |
 | PR 4 engine & state-model tests (`AC-18a`..`AC-21c`, `AC-30a`..`AC-31b`, `AC-38b`, `AC-40a`..`AC-41`) | `pytest -q tests/test_transition_pipeline_v2_engine.py tests/state_models/test_transition_barriers.py tests/state_models/test_transition_apply.py` (against local Postgres) | 10/10 passed |
+| PR 5 empirical hardening + combined PR 1–5 regression | `pytest -q tests/test_pr5_empirical_hardening.py tests/test_hybrid_pdf_parser.py tests/test_chunking_financial_retrieval.py tests/test_grounding_climate_math.py tests/test_transition_pipeline_v2_engine.py` + `arp golden-set transition-plan` | 47/47 passed; golden `accuracy=1.0, recall_at_3=1.0, grounding=1.0` |
 | V2 state-model mutants & sync | `python scripts/state_model_mutants.py --only TB1..TB5,TA1,TA2` + `--stale` | 8/8 mutants caught (`TB1-1`, `TB1-2`, `TB2-1`, `TB3-1`, `TB4-1`, `TB5-1`, `TA1-1`, `TA2-1`); all 5 state models `in sync` |
 | Existing Transition Intel API regression (`AC-42`) | `pytest -q tests/test_transition_projects_api_pg.py tests/test_transition_plan_analysis_pg.py tests/test_transition_assessments_api_pg.py` | 38/38 passed unmodified |
 | Static analysis & dead code | `ruff check` + `vulture` | 0 errors / 0 dead code |
