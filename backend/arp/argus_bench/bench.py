@@ -244,7 +244,9 @@ def unknown_label_companies(cases: list[dict], labels: list[RecordGoldenCase]) -
 def _warm_up(settings: Settings) -> None:
     """Loads the layout model and the embedder before anything is timed, so the first profile does not pay for them."""
     try:
-        _docling_converter(False)
+        from docling.datamodel.base_models import InputFormat
+
+        _docling_converter(False).initialize_pipeline(InputFormat.PDF)  # the layout model loads on the first convert otherwise
         if settings.hybrid_retrieval_enabled:
             embed_texts(["warm up"])
     except Exception:  # noqa: BLE001 - a model that cannot load shows up in the parse and retrieval that need it
