@@ -35,4 +35,8 @@ describe("surfaceGround", () => {
     document.documentElement.style.setProperty("--arp-ground", "#0B0E14");
     expect(surfaceGround(mount("transparent", "transparent"), false).rgb).toEqual([11 / 255, 14 / 255, 20 / 255]);
   });
+
+  it("falls back to black when there is no ground token either", () => {
+    expect(surfaceGround(mount("transparent", "transparent"), false).rgb).toEqual([0, 0, 0]);
+  });
 });
