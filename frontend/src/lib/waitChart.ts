@@ -46,6 +46,7 @@ export function waitLanes(items: ReviewItem[], runs: RunManifest[] | null, days:
         const at = created.get(item.run_id);
         return { item, since: at ? dayLabel(new Date(at)) : null, column: columnOf(at, days) };
       })
+      // "~" sorts after every ISO date: an item whose run is unknown goes last.
       .sort((a, b) => compare(created.get(a.item.run_id) ?? "~", created.get(b.item.run_id) ?? "~") || compare(a.item.item_key, b.item.item_key));
     const cells = days.map((_, column) => {
       const here = marks.filter((m) => m.column === column);

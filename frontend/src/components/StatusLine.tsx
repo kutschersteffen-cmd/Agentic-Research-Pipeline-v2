@@ -32,7 +32,10 @@ export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (open && topOverlay() === "wait" && !document.querySelector('dialog[open], [aria-modal="true"]')) close();
+        // One Esc closes one panel: a handler that closed something marks the event, whichever listener runs first.
+        if (e.defaultPrevented || !open || topOverlay() !== "wait" || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+        e.preventDefault();
+        close();
       } else if (e.key.toLowerCase() === "w" && plainKey(e)) {
         if (open) close();
         else setOpen(true);
@@ -40,7 +43,7 @@ export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     pushOverlay("wait");

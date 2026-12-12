@@ -95,7 +95,7 @@ describe("wait chart sheet", () => {
     expect(heads).toEqual(["6 Dec and before", "7 Dec", "8 Dec", "9 Dec", "10 Dec", "11 Dec", "today"]);
     const names = [...sheet.querySelectorAll(".wait-name a")].map((e) => e.textContent);
     expect(names).toEqual(["Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
-    await waitFor(() => expect(sheet.querySelector(".wait-name")?.textContent).toBe("Argus View3 open"));
+    await waitFor(() => expect(sheet.querySelector(".wait-name")?.textContent).toBe("Argus View 3 open "));
     expect(within(sheet.querySelectorAll<HTMLElement>(".wait-name")[2]).getByText("2 stewardship decisions")).toBeTruthy();
     const marks = sheet.querySelectorAll("button.wait-mark");
     await waitFor(() => expect(sheet.querySelectorAll("button.wait-mark")).toHaveLength(4));

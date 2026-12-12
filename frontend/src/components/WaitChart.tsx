@@ -28,8 +28,8 @@ function LaneRow({ lane, stewardship, today, onMark }: { lane: Lane; stewardship
   return (
     <div className="wait-lane" role="row">
       <div className="wait-name" role="rowheader">
-        <a href={href}>{w.name}</a>
-        <span>{open > 0 ? `${open} open` : "clear"}</span>
+        <a href={href}>{w.name}</a>{" "}
+        <span>{open > 0 ? `${open} open` : "clear"}</span>{" "}
         {stewardship > 0 && <span>{stewardship} stewardship {stewardship === 1 ? "decision" : "decisions"}</span>}
       </div>
       {lane.cells.map((cell, i) => (
