@@ -94,6 +94,7 @@ words and drawings are known.
 | AC-12 | the same, the stand-in always raises HTTP 404 | `main("fetch")` | no wait recorded; the stand-in was called once; stdout `FAIL model cache embed: <first line of str(exc), at most 200 chars>`; exit code 1 | unit |
 | AC-14 | the same, the stand-in always raises HTTP 503 | `main("fetch")` | recorded waits `[2, 4, 8, 16]`; the stand-in was called 5 times; stdout `FAIL model cache embed: ...` as in AC-12; exit code 1 | unit |
 | AC-13 | the retrieval golden set (`tests/golden/retrieval`, SSAB and Heidelberg Materials), 4 CPU cores | `ARP_PDF_HYBRID_ROUTING_ENABLED=true ARP_PDF_HYBRID_PRESET=tables arp argus bench --out on.json`, then the same with the switch off and `--out off.json` | `on.json[0].lost_spans` 0; `routing.docling_pages / pages` ≤ 0.80; `recall_at_k` ≥ `off.json[0].recall_at_k − 0.02`; the PR body lists both lines and both parse times | evaluator |
+| AC-15 | the AC-8 setup | `parse_file_with_report(path)` | `page_breaks` has exactly 4 entries, the first 0, strictly ascending, and each entry is where that page's text starts in the joined text (one entry per PDF page on every route: fast, Docling, empty, scanned); needed by spec `walkthrough-pages` (PR #480) | holdout |
 
 Must not change: `high_recall` and `balanced` classify as before (AC-5); with default settings nothing about a parse,
 its version or its cache changes (AC-6).
