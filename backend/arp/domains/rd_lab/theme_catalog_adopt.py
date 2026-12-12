@@ -59,7 +59,7 @@ def read_definition(path: Path) -> ThemeDefinition:
     for activity in theme.activities:
         if not activity.human_approved:
             raise CatalogError(f"activity '{activity.name}' is not approved")
-    for activity, raw in zip(theme.activities, json.loads(text)["activities"], strict=True):
+    for activity, raw in zip(theme.activities, json.loads(text).get("activities", []), strict=True):
         if not raw.get("activity_id"):  # a generated id would make every run look like a change
             raise CatalogError(f"activity '{activity.name}' has no activity_id")
     return theme
@@ -105,8 +105,9 @@ def adopt_file(dsn: str, store: TaxonomyStore, path: Path, by: str, warn: Echo) 
         if not open_items:
             taxonomy = ratify(dsn, store, taxonomy, by, warn)
     import_rows(dsn, [Row(theme.name, SOURCE, path.name, theme.description, taxonomy_id=taxonomy.taxonomy_id)])
-    candidate_id = find_candidate(load_records(dsn), theme.name)["candidate_id"]
-    if store.latest_ratified(taxonomy.taxonomy_id):
+    candidate = find_candidate(load_records(dsn), theme.name)
+    candidate_id = candidate["candidate_id"]
+    if not candidate.get("tracked") and store.latest_ratified(taxonomy.taxonomy_id):  # tracking again would rewrite the record
         track_candidate(dsn, store, candidate_id)
     where = f"{candidate_id} -> {taxonomy.taxonomy_id} v{taxonomy.version}"
     lines = {

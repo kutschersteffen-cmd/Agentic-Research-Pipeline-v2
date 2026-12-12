@@ -11,6 +11,8 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli.theme_catalog import theme_catalog_app
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.domains.rd_lab.theme_catalog import NAMESPACE
 from arp.domains.rd_lab.theme_graph import init_graph, read_graph
 from arp.schemas.taxonomy import DerivationMethod, TaxonomyStatus
 from arp.schemas.thematic import ThemeDefinition
@@ -91,9 +93,11 @@ def test_adopt_starts_the_theme_graph_ac5(run):
     assert [e.relation for e in graph.edges] == ["INCLUDES_ACTIVITY"] * 2
 
 
-def test_adopt_again_changes_nothing_ac6_ac6b(run):
+def test_adopt_again_changes_nothing_ac6_ac6b(run, pg):
     adopt(run)
+    versions = [JsonDocumentRepo(pg, NAMESPACE).get_with_version(cid)[1] for cid in JsonDocumentRepo(pg, NAMESPACE).list_keys()]
     code, lines = adopt(run)
+    assert versions == [JsonDocumentRepo(pg, NAMESPACE).get_with_version(cid)[1] for cid in JsonDocumentRepo(pg, NAMESPACE).list_keys()]
     assert code == 0
     assert [re.sub(r"tc_\w+", "<cid>", re.sub(r"tax_\w+", "<tid>", x)) for x in lines] == [
         "unchanged <cid> -> <tid> v1 (tracked)", "unchanged <cid> -> <tid> v1 (tracked)",
@@ -189,3 +193,10 @@ def test_no_definitions_is_an_error_ac12(run, tmp_path):
 def test_adopt_needs_by_ac13(run):
     assert run("adopt", str(run.folder))[0] == 2
     assert listed(run) == ["0 candidates"]
+
+
+def test_a_definition_without_activities_does_not_stop_the_run(run):
+    write(run, "00_gamma.json", {"name": "Gamma theme", "description": "g"})
+    code, lines = adopt(run)
+    assert code == 0
+    assert lines[-1] == "adopt: 3 adopted, 0 unchanged, 0 left draft, 0 skipped of 3 files"  # the file has no "activities" key
