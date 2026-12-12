@@ -1,9 +1,8 @@
-// Design Studio redesign, slice 1 (spec design-studio-redesign): AC-1, AC-2, AC-5, AC-6, AC-7, AC-8.
+// Design Studio redesign, slice 1 (spec design-studio-redesign): AC-1, AC-2, AC-5, AC-6, AC-7.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AppSidebar } from "../src/components/AppSidebar";
-import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
 import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES } from "../src/lib/processes";
 import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar";
@@ -72,16 +71,5 @@ describe("Design Studio workspace entry", () => {
     });
     expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "Steward · Workbench"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
-  });
-});
-
-describe("Design Studio placeholders", () => {
-  it("name the page and say the next update brings it (AC-8)", () => {
-    for (const [params, h1] of [[["frameworks"], "Frameworks"], [["frameworks", "new"], "New framework"], [["rules"], "Rules"]] as const) {
-      render(<TransitionWorkbench params={[...params]} />);
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(h1);
-      expect(screen.getByText("This page comes with the next Design Studio update.")).toBeTruthy();
-      cleanup();
-    }
   });
 });

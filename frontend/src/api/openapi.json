@@ -27591,6 +27591,138 @@
     "title": "ScoringRule",
     "type": "object"
    },
+   "ScreenRule": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "comparator": {
+      "enum": [
+       "gt",
+       "gte",
+       "lt",
+       "lte"
+      ],
+      "title": "Comparator",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "metric_id": {
+      "title": "Metric Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "ratified"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "threshold": {
+      "title": "Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "metric_id",
+     "comparator",
+     "threshold",
+     "rule_id",
+     "status",
+     "author",
+     "created_at",
+     "ratified_by",
+     "ratified_at"
+    ],
+    "title": "ScreenRule",
+    "type": "object"
+   },
+   "ScreenRuleCreate": {
+    "properties": {
+     "comparator": {
+      "enum": [
+       "gt",
+       "gte",
+       "lt",
+       "lte"
+      ],
+      "title": "Comparator",
+      "type": "string"
+     },
+     "metric_id": {
+      "title": "Metric Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "threshold": {
+      "title": "Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "metric_id",
+     "comparator",
+     "threshold"
+    ],
+    "title": "ScreenRuleCreate",
+    "type": "object"
+   },
+   "ScreenRuleList": {
+    "properties": {
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/ScreenRule"
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rules"
+    ],
+    "title": "ScreenRuleList",
+    "type": "object"
+   },
    "ScriptRequest": {
     "properties": {
      "budget_usd": {
@@ -41556,6 +41688,143 @@
      }
     },
     "summary": "Submit Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/screen-rules": {
+   "get": {
+    "operationId": "list_screen_rules_api_design_studio_screen_rules_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreenRuleList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Screen Rules",
+    "tags": [
+     "design-studio"
+    ]
+   },
+   "post": {
+    "operationId": "create_screen_rule_api_design_studio_screen_rules_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScreenRuleCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreenRule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Screen Rule",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/screen-rules/{rule_id}": {
+   "delete": {
+    "operationId": "delete_screen_rule_api_design_studio_screen_rules__rule_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Screen Rule",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/screen-rules/{rule_id}/ratify": {
+   "post": {
+    "operationId": "ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreenRule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Screen Rule",
     "tags": [
      "design-studio"
     ]

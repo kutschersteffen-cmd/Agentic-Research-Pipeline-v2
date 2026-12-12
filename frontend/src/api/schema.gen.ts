@@ -1512,6 +1512,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/screen-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Screen Rules */
+        get: operations["list_screen_rules_api_design_studio_screen_rules_get"];
+        put?: never;
+        /** Create Screen Rule */
+        post: operations["create_screen_rule_api_design_studio_screen_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/screen-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Screen Rule */
+        delete: operations["delete_screen_rule_api_design_studio_screen_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/screen-rules/{rule_id}/ratify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ratify Screen Rule */
+        post: operations["ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desk/chats": {
         parameters: {
             query?: never;
@@ -19270,6 +19322,54 @@ export interface components {
             /** Value */
             value?: string | number | null;
         };
+        /** ScreenRule */
+        ScreenRule: {
+            /** Author */
+            author: string;
+            /**
+             * Comparator
+             * @enum {string}
+             */
+            comparator: "gt" | "gte" | "lt" | "lte";
+            /** Created At */
+            created_at: string;
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Ratified At */
+            ratified_at: string | null;
+            /** Ratified By */
+            ratified_by: string | null;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "ratified";
+            /** Threshold */
+            threshold: number;
+        };
+        /** ScreenRuleCreate */
+        ScreenRuleCreate: {
+            /**
+             * Comparator
+             * @enum {string}
+             */
+            comparator: "gt" | "gte" | "lt" | "lte";
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Threshold */
+            threshold: number;
+        };
+        /** ScreenRuleList */
+        ScreenRuleList: {
+            /** Rules */
+            rules: components["schemas"]["ScreenRule"][];
+        };
         /** ScriptRequest */
         ScriptRequest: {
             /** Budget Usd */
@@ -25550,6 +25650,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FrameworkVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_screen_rules_api_design_studio_screen_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenRuleList"];
+                };
+            };
+        };
+    };
+    create_screen_rule_api_design_studio_screen_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_screen_rule_api_design_studio_screen_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenRule"];
                 };
             };
             /** @description Validation Error */
