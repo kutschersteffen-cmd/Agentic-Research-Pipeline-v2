@@ -27,8 +27,8 @@ export function Rules() {
     ...(alerts.data ?? []).map((rule: AlertRule) => ({ id: rule.rule_id, kind: "alert" as const, rule, name: rule.name, condition: alertCondition(rule), state: rule.enabled ? "Enabled" : "Off" })),
     ...(screens.data ?? []).map((rule: ScreenRule) => ({ id: rule.rule_id, kind: "screen" as const, rule, name: rule.name, condition: screenCondition(rule, names), state: rule.status === "draft" ? "Draft" : "Ratified" })),
   ];
-  const count = (k: Kind) => rows.filter((r) => k === "all" || r.kind === k).length;
-  const shown = rows.filter((r) => kind === "all" || r.kind === kind);
+  const count = (k: Kind) => (k === "all" ? rows.length : rows.filter((r) => r.kind === k).length);
+  const shown = kind === "all" ? rows : rows.filter((r) => r.kind === kind);
   const open = rows.find((r) => r.id === openId) ?? null;
   const canWrite = me?.role === "analyst" || me?.role === "approver";
 

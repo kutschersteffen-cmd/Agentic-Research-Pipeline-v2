@@ -59,8 +59,3 @@ def ratify(doc: dict, user: Principal) -> dict:
 
 def deletable(doc: dict) -> bool:
     return doc["status"] == "draft"
-
-
-def newest_first(docs: list[dict]) -> list[dict]:
-    """`created_at` descending, ties by `rule_id`."""
-    return sorted(sorted(docs, key=lambda d: d["rule_id"]), key=lambda d: d["created_at"], reverse=True)

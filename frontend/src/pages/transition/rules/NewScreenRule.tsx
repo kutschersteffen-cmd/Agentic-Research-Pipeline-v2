@@ -6,17 +6,19 @@ export function NewScreenRule({ onSaved }: { onSaved: () => void }) {
   const { metrics } = useCatalogMetrics();
   const [shown, setShown] = useState(false);
   const [name, setName] = useState("");
-  const [metricId, setMetricId] = useState("");
+  const [picked, setPicked] = useState("");
   const [comparator, setComparator] = useState<ScreenRule["comparator"]>("gt");
   const [threshold, setThreshold] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const metricId = picked || metrics[0]?.id || "";
+
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      await screenRulesApi.create({ name, metric_id: metricId || metrics[0]?.id || "", comparator, threshold: Number(threshold) });
+      await screenRulesApi.create({ name, metric_id: metricId, comparator, threshold: Number(threshold) });
       setName("");
       setThreshold("");
       setShown(false);
@@ -33,7 +35,7 @@ export function NewScreenRule({ onSaved }: { onSaved: () => void }) {
     <form className="rules-new rules-form" aria-label="New screen rule" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <label className="field-label">Name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label className="field-label">Measure
-        <select value={metricId || metrics[0]?.id || ""} onChange={(e) => setMetricId(e.target.value)}>
+        <select value={metricId} onChange={(e) => setPicked(e.target.value)}>
           {metrics.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>

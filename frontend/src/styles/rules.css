@@ -10,6 +10,7 @@
 .rules-layout[data-open] { grid-template-columns: minmax(0, 1fr) 320px; }
 .rules-state[data-state="Draft"] { color: var(--arp-amber); }
 .rules-state[data-state="Off"] { color: var(--arp-ink3); }
+.rules-page .data-table .link-button { white-space: normal; text-align: left; }
 .rules-page tr[aria-selected="true"] td { background: var(--arp-sel); }
 
 .rules-panel { display: grid; gap: 16px; min-width: 0; }
@@ -24,4 +25,3 @@
 @media (max-width: 900px) {
   .rules-layout[data-open] { grid-template-columns: minmax(0, 1fr); }
 }
-.rules-page .data-table .link-button { white-space: normal; text-align: left; }

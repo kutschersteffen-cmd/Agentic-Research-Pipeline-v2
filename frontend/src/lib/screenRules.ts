@@ -2,12 +2,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { AlertRule, S, Served } from "../types";
-import { SIGN } from "./frameworks";
+import { comparatorSymbol } from "./monitoringLabels";
 
 export type ScreenRule = Served<S["ScreenRule"]>;
 type NewScreenRule = Pick<ScreenRule, "name" | "metric_id" | "comparator" | "threshold">;
 
-export const SCREEN_COMPARATORS: [ScreenRule["comparator"], string][] = [["gt", ">"], ["gte", "≥"], ["lt", "<"], ["lte", "≤"]];
+export const SCREEN_COMPARATORS = (["gt", "gte", "lt", "lte"] as const).map((c): [ScreenRule["comparator"], string] => [c, comparatorSymbol(c)]);
 
 const path = (rule: ScreenRule) => ({ params: { path: { rule_id: rule.rule_id } } });
 
@@ -27,6 +27,6 @@ export function useCatalogMetrics() {
 
 /** `Market value > 40000000`: a threshold reads as a plain number (no trailing `.0`). */
 export const screenCondition = (rule: ScreenRule, names: Record<string, string>): string =>
-  `${names[rule.metric_id] ?? rule.metric_id} ${SIGN[rule.comparator]} ${rule.threshold}`;
+  `${names[rule.metric_id] ?? rule.metric_id} ${comparatorSymbol(rule.comparator)} ${rule.threshold}`;
 
-export const alertCondition = (rule: AlertRule): string => `${rule.field_id ?? rule.rule_type} ${SIGN[rule.comparator] ?? rule.comparator} ${rule.threshold_value}`;
+export const alertCondition = (rule: AlertRule): string => `${rule.field_id ?? rule.rule_type} ${comparatorSymbol(rule.comparator)} ${rule.threshold_value}`;

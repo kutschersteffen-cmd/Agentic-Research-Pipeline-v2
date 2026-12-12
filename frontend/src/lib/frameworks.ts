@@ -73,7 +73,7 @@ export const weightTotal = (s: Scoring): number => s.components.reduce((sum, c) 
 
 export const criteriaCount = (p: Pillars): number => PILLARS.reduce((n, [key]) => n + p[key].length, 0);
 
-export const SIGN: Record<string, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤", eq: "=" };
+const SIGN: Record<string, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤", eq: "=" };
 export const COMPARATORS: [ScoringRule["comparator"], string][] = [["gt", ">"], ["gte", "≥"], ["lt", "<"], ["lte", "≤"], ["eq", "="], ["missing", "is missing"], ["present", "is present"]];
 export const ACTIONS: [ScoringRule["action"], string][] = [["cap", "Cap the score at"], ["floor", "Floor the score at"], ["add", "Add"], ["subtract", "Subtract"], ["set_grade", "Set the grade to"]];
 

@@ -14,10 +14,12 @@ class ScreenRuleStore:
         self.repo = JsonDocumentRepo(dsn, "design_studio_screen_rules")
 
     def list_all(self) -> list[dict]:
-        return rules.newest_first([doc for _, doc in self.repo.list_items()])
+        """Newest first (`created_at` descending), ties by `rule_id` ascending."""
+        docs = sorted((doc for _, doc in self.repo.list_items()), key=lambda d: d["rule_id"])
+        return sorted(docs, key=lambda d: d["created_at"], reverse=True)
 
     def create(self, new: rules.ScreenRuleCreate, user: Principal) -> dict:
-        if any(doc["name"].casefold() == new.name.casefold() for doc in self.list_all()):
+        if any(doc["name"].casefold() == new.name.casefold() for _, doc in self.repo.list_items()):
             raise Conflict("A screen rule with this name exists.")
         doc = rules.start(new, user)
         self.repo.put_if_absent(doc["rule_id"], doc)
