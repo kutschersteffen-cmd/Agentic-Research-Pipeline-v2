@@ -657,3 +657,22 @@ def test_cuda_requested_without_gpu_falls_back_to_the_fast_tableformer(monkeypat
     assert local_files._effective_tableformer_mode() == "fast"
     monkeypatch.setattr("arp.models.device._torch_gpu", lambda: (True, ""))
     assert local_files._effective_tableformer_mode() == "accurate"
+
+
+def test_page_breaks_are_one_per_page_on_every_route(monkeypatch, tmp_path):
+    """Fast, Docling batch, per-page fallback, scanned and empty pages all keep page_breaks aligned with the PDF."""
+    _install_stub_docling(monkeypatch, fail_on_marker="Table 2:")  # page 2 (table) falls back to PyMuPDF
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "true")
+    monkeypatch.setenv("ARP_DOCLING_PAGE_CHECKPOINT_DIR", str(tmp_path / "cp"))
+    get_settings.cache_clear()
+
+    pdf_path = _build_scanned_and_empty_6page_pdf(tmp_path / "mixed6.pdf", tmp_path)
+    text, page_breaks, _, report = parse_file_with_report(pdf_path)
+
+    assert report["routing"]["fallback_pages"] == [2]
+    assert report["routing"]["scanned_pages"] == [4] and report["routing"]["empty_pages"] == [6]
+    assert len(page_breaks) == 6 and page_breaks[0] == 0
+    assert all(a < b for a, b in zip(page_breaks, page_breaks[1:], strict=False))
+    assert all(b <= len(text) for b in page_breaks)
+    assert text[page_breaks[2]:].lstrip().startswith("Section 3")  # page 3 starts exactly at its break
+    assert text[page_breaks[4]:].lstrip().startswith("Section 5")
