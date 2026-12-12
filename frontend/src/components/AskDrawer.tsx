@@ -57,8 +57,8 @@ function ThisChat({ drawer }: { drawer: AskDrawerState }) {
     <>
       <div className="ask-context">
         <div>
-          <b>{page.label}</b>
-          <span>{page.kind}</span>
+          <b>{page.label}</b>{" "}
+          <span>{page.kind}</span>{" "}
         </div>
         <button type="button" onClick={drawer.adoptPage}>Use this page</button>
       </div>
