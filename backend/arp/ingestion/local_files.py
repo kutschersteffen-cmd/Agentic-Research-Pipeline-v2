@@ -24,6 +24,7 @@ from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
+from arp.ingestion.markdown_tables import extract_markdown_table_spans
 from arp.ingestion.pdf_router import (
     build_routing_report,
     checkpoint_config_hash,
@@ -501,8 +502,9 @@ def _retry_docling_pages_individually(
         except Exception as exc:  # noqa: BLE001 - isolate one failing page to fast fallback
             logger.warning("Docling failed on page %d (%s: %s); falling back to pymupdf4llm", pno, type(exc).__name__, exc)
             fb = extract_fast_pages(path, [pno])
-            page_texts[pno] = fb.get(pno, "")
-            page_spans[pno] = []
+            fb_text = fb.get(pno, "")
+            page_texts[pno] = fb_text
+            page_spans[pno] = extract_markdown_table_spans(fb_text)
             fallback_pages.append(pno)
     return tables_found
 
@@ -697,13 +699,15 @@ def parse_file_to_text_with_pages(path: Path) -> tuple[str, list[int], list[Tabl
     if suffix in _PDF_SUFFIXES:
         return _extract_pdf_text(path)
     if suffix in _HTML_SUFFIXES:
-        return _extract_html_text(path), [], []
+        text = _extract_html_text(path)
+        return text, [], extract_markdown_table_spans(text)
     if suffix in esef.ESEF_SUFFIXES:  # iXBRL text with the same offsets the tagged facts cite
         return esef.parse_file(path)[0], [], []
     if suffix in _TEXT_SUFFIXES:
         return path.read_text(errors="ignore"), [], []
     if suffix in _XLSX_SUFFIXES:
-        return _extract_xlsx_text(path), [], []
+        text = _extract_xlsx_text(path)
+        return text, [], extract_markdown_table_spans(text, min_xlsx_pipes=2)
     if suffix in _DOCX_SUFFIXES:
         text, spans = _extract_docx_text(path)
         return text, [], spans

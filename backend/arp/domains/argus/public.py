@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arp.argus.flows import FlowStore
+from arp.checks.climate_math import ClimateFinancialFacts, MathFinding, run_climate_math_checks
+from arp.checks.modality import classify_modality
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction import pipeline as _extraction_pipeline
@@ -39,12 +41,15 @@ def release_schema(schema_id: str, version: int, released_by: str | None = None)
 
 
 __all__ = [
+    "ClimateFinancialFacts",
     "DOMAIN_NAME",
     "FlowStore",
+    "MathFinding",
     "PRESETS",
     "XbrlFactSource",
     "build_walkthrough",
     "bulk_accept",
+    "classify_modality",
     "create_extraction_run",
     "decide",
     "execute_extraction_run",
@@ -54,5 +59,6 @@ __all__ = [
     "format_evidence",
     "queue_for_review",
     "release_schema",
+    "run_climate_math_checks",
     "save_schema",
 ]

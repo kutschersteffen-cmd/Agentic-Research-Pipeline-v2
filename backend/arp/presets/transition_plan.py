@@ -143,6 +143,7 @@ def build_transition_plan_schema() -> DataPointSchema:
                 field_id="tp_" + i.identifier.lower().replace(" ", "_"), name=i.identifier, description=i.question,
                 data_type=FieldDataType.BOOLEAN, extraction_instructions=i.guideline,
                 seed_keywords=keywords[i.identifier], search_queries=queries, esrs_refs=esrs,
+                indicator_kind=i.walk_or_talk.value,
                 required=False, high_risk=True,
                 version=_VERSIONS.get(i.identifier, 1) + (i.identifier in _KEYWORDS_CHANGED), rules=rules.get(i.identifier, []),
             )
