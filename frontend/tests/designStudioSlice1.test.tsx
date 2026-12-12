@@ -1,8 +1,9 @@
-// Design Studio redesign, slice 1 (spec design-studio-redesign): AC-1, AC-2, AC-5, AC-6, AC-7.
+// Design Studio redesign, slice 1 (spec design-studio-redesign): AC-1, AC-2, AC-5, AC-6, AC-7, AC-8.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AppSidebar } from "../src/components/AppSidebar";
+import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
 import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES } from "../src/lib/processes";
 import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar";
@@ -71,5 +72,19 @@ describe("Design Studio workspace entry", () => {
     });
     expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "Steward · Workbench"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
+  });
+});
+
+describe("Design Studio placeholders", () => {
+  // AC-8 asked for placeholder pages until their slice landed; with slice 5 none is left, so each page is the real one.
+  it("no Design Studio page says it comes with the next update any more (AC-8)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
+      return json(path.endsWith("/screen-rules") ? { rules: [] } : path.endsWith("/api/me") ? {} : []);
+    }));
+    render(<QueryClientProvider client={createQueryClient()}><TransitionWorkbench params={["rules"]} /></QueryClientProvider>);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rules");
+    expect(await screen.findByText("No rules of this kind yet.")).toBeTruthy();
+    expect(screen.queryByText("This page comes with the next Design Studio update.")).toBeNull();
   });
 });
