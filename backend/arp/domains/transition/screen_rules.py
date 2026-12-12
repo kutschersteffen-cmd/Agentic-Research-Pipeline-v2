@@ -18,7 +18,7 @@ class ScreenRuleCreate(BaseModel):
     name: str
     metric_id: str
     comparator: Literal["gt", "gte", "lt", "lte"]
-    threshold: Annotated[float, Field(strict=True)]
+    threshold: Annotated[float, Field(strict=True, allow_inf_nan=False)]
 
     @field_validator("name")
     @classmethod

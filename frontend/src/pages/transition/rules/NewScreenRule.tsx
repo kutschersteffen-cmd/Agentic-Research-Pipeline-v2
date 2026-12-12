@@ -15,6 +15,10 @@ export function NewScreenRule({ onSaved }: { onSaved: () => void }) {
   const metricId = picked || metrics[0]?.id || "";
 
   const save = async () => {
+    if (threshold.trim() === "" || !Number.isFinite(Number(threshold))) {
+      setError("Enter a number for the threshold.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

@@ -95,11 +95,19 @@ def test_a_framework_refuses_a_screen_rule_it_does_not_know(client):
     assert saved.json()["rule_ids"] == [known["rule_id"]]
 
 
-def test_a_framework_keeps_a_rule_deleted_since(client):
-    """A draft rule can be deleted after a framework picked it; the framework must still save."""
+def test_a_framework_drops_a_rule_deleted_since_and_repeats(client):
+    """A draft rule can be deleted after a framework picked it: the framework still saves, without the dead id."""
     doc = make(client, "AC-46b")
-    gone = rule(client, "AC-46b rule")
-    client.put(url(doc), json={"rule_ids": [gone["rule_id"]]}, headers=as_("analyst1"))
+    gone, kept = rule(client, "AC-46b rule"), rule(client, "AC-46b kept")
+    both = [gone["rule_id"], kept["rule_id"], kept["rule_id"]]
+    assert client.put(url(doc), json={"rule_ids": both}, headers=as_("analyst1")).json()["rule_ids"] == both[:2]
     client.delete(f"{RULES}/{gone['rule_id']}", headers=as_("analyst1"))
-    res = client.put(url(doc), json={"unit": "t", "rule_ids": [gone["rule_id"]]}, headers=as_("analyst1"))
-    assert res.status_code == 200
+    res = client.put(url(doc), json={"unit": "t", "rule_ids": both[:2]}, headers=as_("analyst1"))
+    assert (res.status_code, res.json()["rule_ids"]) == (200, [kept["rule_id"]])
+
+
+def test_threshold_must_be_a_finite_number(client):
+    for raw in ("NaN", "Infinity", "-Infinity"):
+        body = f'{{"name": "AC-91 inf", "metric_id": "market_value_eur", "comparator": "gt", "threshold": {raw}}}'
+        res = client.post(RULES, content=body, headers={**as_("analyst1"), "content-type": "application/json"})
+        assert res.status_code == 422, raw

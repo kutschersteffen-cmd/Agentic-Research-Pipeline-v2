@@ -112,6 +112,15 @@ describe("Rules page", () => {
     expect(within(row).getByText("WACI ≤ 12.5")).toBeTruthy();
   });
 
+  it("refuses an empty threshold instead of saving 0", async () => {
+    renderAt("/transition/rules");
+    fireEvent.click(await screen.findByRole("button", { name: "New screen rule" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Empty" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Enter a number for the threshold.");
+    expect(sent.create).toBeUndefined();
+  });
+
   it("shows the server's refusal and keeps the form", async () => {
     renderAt("/transition/rules");
     fireEvent.click(await screen.findByRole("button", { name: "New screen rule" }));
@@ -171,17 +180,17 @@ describe("Framework builder, Rules step", () => {
     rules = [screenRule({ status: "ratified" }), screenRule({ rule_id: "srule_000000000002", name: "Small" })];
     const set = vi.fn();
     withClient(<RulesStep fields={{ ...BLANK_FIELDS, rule_ids: ["srule_000000000002"] }} set={set} locked={false} />);
-    const large = await screen.findByRole("button", { name: "Large holdings" });
+    const large = await screen.findByRole("button", { name: "Large holdings" }); // ratified: no Draft marker
     expect(large.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: "Small" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Small Draft" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(large);
     expect(set).toHaveBeenCalledWith({ rule_ids: ["srule_000000000002", "srule_000000000001"] });
-    fireEvent.click(screen.getByRole("button", { name: "Small" }));
+    fireEvent.click(screen.getByRole("button", { name: "Small Draft" }));
     expect(set).toHaveBeenLastCalledWith({ rule_ids: [] });
   });
 
   it("disables the chips of a version nobody may edit", async () => {
     withClient(<RulesStep fields={BLANK_FIELDS} set={vi.fn()} locked />);
-    expect(((await screen.findByRole("button", { name: "Large holdings" })) as HTMLButtonElement).disabled).toBe(true);
+    expect(((await screen.findByRole("button", { name: "Large holdings Draft" })) as HTMLButtonElement).disabled).toBe(true);
   });
 });

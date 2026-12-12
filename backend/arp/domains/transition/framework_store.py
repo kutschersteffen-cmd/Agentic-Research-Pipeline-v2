@@ -55,17 +55,22 @@ class FrameworkStore:
         if theme["source"] == "theme_lab" and not (taxonomy_id and taxonomy_known(taxonomy_id, theme.get("taxonomy_version"))):
             raise Invalid(f"Unknown Theme Lab theme: {taxonomy_id}.")
 
-    def _check_rules(self, rule_ids: list[str], already: list[str], rule_known: RuleKnown | None) -> None:
-        """A screen rule id that is new to the framework must exist (one the framework already holds may have been
-        deleted since as a draft; refusing it would block every later save)."""
-        for rule_id in rule_ids:
-            if rule_id not in already and rule_known is not None and not rule_known(rule_id):
+    def _clean_rules(self, rule_ids: list[str], already: list[str], rule_known: RuleKnown | None) -> list[str]:
+        """The ids without duplicates. One new to the framework must be a known screen rule. One the framework already
+        holds is dropped when its (draft) rule has been deleted since: it could not be shown or removed any more."""
+        kept = []
+        for rule_id in dict.fromkeys(rule_ids):
+            if rule_known is None or rule_known(rule_id):
+                kept.append(rule_id)
+            elif rule_id not in already:
                 raise Invalid(f"Unknown screen rule: {rule_id}.")
+        return kept
 
     def create(self, sent: dict, user: Principal, taxonomy_known: TaxonomyKnown, rule_known: RuleKnown | None = None) -> dict:
         theme = sent.get("theme", {"source": "blank"})
         self._check_theme(theme, taxonomy_known)
-        self._check_rules(sent.get("rule_ids", []), [], rule_known)
+        if "rule_ids" in sent:
+            sent = {**sent, "rule_ids": self._clean_rules(sent["rule_ids"], [], rule_known)}
         copied = None
         if theme["source"] == "copy":
             try:
@@ -89,7 +94,8 @@ class FrameworkStore:
              rule_known: RuleKnown | None = None) -> dict:
         def change(doc: dict) -> dict:
             changed = rules.edit(doc, patch, user)
-            self._check_rules(changed["rule_ids"], doc["rule_ids"], rule_known)
+            if "rule_ids" in patch:
+                changed["rule_ids"] = self._clean_rules(changed["rule_ids"], doc["rule_ids"], rule_known)
             if "theme" in patch:
                 self._check_theme(changed["theme"], taxonomy_known)
             if "name" in patch:

@@ -12,11 +12,16 @@ export function RulesStep({ fields, set, locked }: StepProps) {
     <div className="fw-rules">
       {rules.data.length === 0 && <p className="muted">There are no screen rules yet. <a href="#/transition/rules">Add one under Rules</a>.</p>}
       <ul aria-label="Screen rules">
-        {rules.data.map((r) => (
-          <li key={r.rule_id}>
-            <button type="button" className="secondary" aria-pressed={fields.rule_ids.includes(r.rule_id)} disabled={locked} onClick={() => toggle(r.rule_id)}>{r.name}</button>
-          </li>
-        ))}
+        {rules.data.map((r) => {
+          const on = fields.rule_ids.includes(r.rule_id);
+          return (
+            <li key={r.rule_id}>
+              <button type="button" className={on ? undefined : "secondary"} aria-pressed={on} disabled={locked} onClick={() => toggle(r.rule_id)}>
+                {r.name}{r.status === "draft" && <>{" "}<span className="fw-draft">Draft</span></>}
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <p className="help-text">A draft rule counts once a second person ratifies it.</p>
     </div>
