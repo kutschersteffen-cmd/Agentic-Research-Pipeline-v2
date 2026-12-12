@@ -29,7 +29,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/run_review/store.py", "arp/run_review/agent.py")
-SYNC = "997e07b"
+SYNC = "4fd5cf3"
 
 COMPANIES = {f"c{n}": CompanyRef(company_id=f"c{n}", name=f"Company {n}") for n in range(1, 9)}
 FACTS = FactSet([Fact(id="run:values", text="1 values in 8 companies; 0 not reported, 0 waiting for review")])
