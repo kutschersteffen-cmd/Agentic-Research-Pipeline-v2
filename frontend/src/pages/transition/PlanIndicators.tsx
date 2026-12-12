@@ -1,7 +1,9 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { useMe } from "../../lib/reviewer";
+import { activeProject, withProject } from "../../lib/transitionProject";
 import {
   PROJECT, citationsOf, workbench,
   type Citation, type DataType, type Indicator, type IndicatorCategory, type IndicatorFields, type IndicatorRule, type OverlayStatus,
@@ -14,7 +16,7 @@ import { ResearchPane } from "./ResearchPane";
 const CATEGORIES: IndicatorCategory[] = ["target", "governance", "strategy", "tracking"];
 const DATA_TYPES: DataType[] = ["boolean", "percentage", "number", "currency_amount", "enum"];
 const KEY = ["transition", "indicators"] as const;
-const href = (id: string) => `#/transition/indicators/${encodeURIComponent(id)}`;
+const href = (id: string, projectId = PROJECT) => `#${withProject(`/transition/indicators/${encodeURIComponent(id)}`, projectId)}`;
 type StatusFilter = "" | "bundled" | "proposed" | "ratified" | "custom";
 
 /** D20 bucket an indicator is filtered by: Custom is a ratified indicator with no bundled entry. */
@@ -34,7 +36,9 @@ export function PlanIndicators({ params }: { params: string[] }) {
 }
 
 function Overview() {
-  const q = useQuery({ queryKey: KEY, queryFn: workbench.indicators });
+  const location = useLocation();
+  const projectId = activeProject(location.search);
+  const q = useQuery({ queryKey: [...KEY, projectId], queryFn: () => workbench.indicators(projectId) });
   const [category, setCategory] = useState("");
   const [kind, setKind] = useState("");
   const [rule, setRule] = useState("");
@@ -56,8 +60,12 @@ function Overview() {
         crumbs={[["Plan Indicators"]]}
         title="Plan Indicators"
         lead="The walk/talk indicators the audit and scorecard read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence, Scorecard and Extraction Schemas."
-        aside={<a className="button-link" href={href("new")}>+ Add Indicator</a>}
+        aside={<a className="button-link" href={href("new", projectId)}>+ Add Indicator</a>}
       />
+      <div className="sub-nav" role="tablist" aria-label="Topic pack sections">
+        <a role="tab" aria-selected="true" className="nav-tab active" href={`#${withProject("/transition/indicators", projectId)}`}>Plan Indicators</a>
+        <a role="tab" aria-selected="false" className="nav-tab" href={`#${withProject("/transition/schemas", projectId)}`}>Extraction Schemas</a>
+      </div>
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (
