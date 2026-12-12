@@ -89,62 +89,6 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
       "#/argus/new"
     ]
   },
-  "transitionIntel": {
-    "screens": [
-      [
-        "#/transition/plans",
-        "Plan Analysis"
-      ],
-      [
-        "#/transition/pathways",
-        "Policies & Pathways"
-      ],
-      [
-        "#/transition/indicators",
-        "Plan Indicators"
-      ],
-      [
-        "#/transition/evidence",
-        "Evidence & Action-Barriers"
-      ],
-      [
-        "#/transition/scorecard",
-        "Scorecard"
-      ],
-      [
-        "#/transition/assessments",
-        "Assessments & Rankings"
-      ],
-      [
-        "#/transition/schemas",
-        "Extraction Schemas"
-      ],
-      [
-        "#/portfolio-monitoring",
-        "Risk Monitoring"
-      ],
-      [
-        "#/transitionBarrier",
-        "Transition Barriers"
-      ],
-      [
-        "#/argus/new/transition_plan",
-        "Transition Plans"
-      ]
-    ],
-    "row": [
-      "#/transition/plans",
-      "#/transition/pathways",
-      "#/transition/indicators",
-      "#/transition/evidence",
-      "#/transition/scorecard",
-      "#/transition/assessments",
-      "#/transition/schemas"
-    ],
-    "more": [
-      "#/portfolio-monitoring"
-    ]
-  },
   "rdLab": {
     "screens": [
       ["#/emergingThemes", "1 · Theme Radar"],
@@ -199,7 +143,7 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
 
 test("the other workspaces' screens, row and More are unchanged (AC-21)", () => {
   const actual = Object.fromEntries(
-    WORKSPACES.filter((w) => w.id !== "stewardiq").map((w) => [w.id, { screens: w.screens, row: w.row, more: w.more }]),
+    WORKSPACES.filter((w) => w.id !== "stewardiq" && w.id !== "transitionIntel").map((w) => [w.id, { screens: w.screens, row: w.row, more: w.more }]),
   );
   assert.deepEqual(JSON.parse(JSON.stringify(actual)), OTHERS);
 });

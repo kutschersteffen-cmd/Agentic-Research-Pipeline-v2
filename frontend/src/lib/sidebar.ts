@@ -39,13 +39,31 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
   { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
 
-/** The workspace whose groups the sidebar shows: Argus under `#/argus`, on Home, Needs you and on routes no workspace owns. */
+/** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). */
+export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
+  { title: "Design Studio", links: [["#/transitionIntel", "Overview"]] },
+  { title: "Frameworks", links: [["#/transition/frameworks", "Frameworks"], ["#/transition/frameworks/new", "New framework"]] },
+  { title: "Portfolio", links: [["#/portfolio-monitoring", "Portfolio analytics"]] },
+  {
+    title: "Schemas",
+    links: [["#/definitions/extraction", "Schema Workbench"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"]],
+  },
+  {
+    title: "Plans and barriers",
+    links: [["#/transition/plans", "Plan Analysis"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"]],
+  },
+  { title: "Rules and scoring", links: [["#/transition/scorecard", "Scorecard"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
+];
+
+/** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),
+ * on Home, Needs you and on routes no workspace owns. */
 export function sidebarWorkspace(hash: string): Workspace {
-  const id = hash.split("/")[1] === "argus" ? "argus" : (workspaceOfRoute(hash) ?? "argus");
+  const owner = workspaceOfRoute(hash);
+  const id = owner === "transitionIntel" || (hash.split("/")[1] !== "argus" && owner) ? owner : "argus";
   return WORKSPACES.find((w) => w.id === id)!;
 }
 
-export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] => (w.id === "argus" ? ARGUS_GROUPS : sidebarGroups(w));
+export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] => (w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : sidebarGroups(w));
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "monitor", "inspector", "review", "ratings"]);
