@@ -65,12 +65,12 @@ afterEach(() => {
 });
 
 describe("Transition Intel workspace", () => {
-  it("the sidebar lists the seven screens and Risk Monitoring (AC-64, AC-65)", async () => {
+  it("the sidebar lists the seven screens and Portfolio analytics (AC-64, AC-65)", async () => {
     renderAt("/transition/plans");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const links = within(nav).getAllByRole("link").map((a) => a.textContent);
-    for (const name of ["Plan Analysis", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scorecard", "Assessments & Rankings", "Extraction Schemas", "Risk Monitoring"]) expect(links).toContain(name);
-    expect(within(nav).getByRole("link", { name: "Risk Monitoring" }).getAttribute("href")).toBe("#/portfolio-monitoring");
+    for (const name of ["Plan Analysis", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scorecard", "Assessments & Rankings", "Extraction Schemas", "Portfolio analytics"]) expect(links).toContain(name);
+    expect(within(nav).getByRole("link", { name: "Portfolio analytics" }).getAttribute("href")).toBe("#/portfolio-monitoring");
     expect(within(nav).getByRole("link", { name: "Plan Analysis" }).getAttribute("aria-current")).toBe("page");
   });
 
