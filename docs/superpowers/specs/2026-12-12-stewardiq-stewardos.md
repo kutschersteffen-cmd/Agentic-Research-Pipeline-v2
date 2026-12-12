@@ -1,6 +1,6 @@
 # StewardIQ with the StewardOS screens: ProxyBeacon, What-If, Issuer 360, Engagements, Review Queue
 
-Status: Draft 2026-12-12, waiting for the owner (spec-critic: round 1 36 findings, round 2 27 findings, all fixed)
+Status: Draft 2026-12-12, waiting for the owner (spec-critic: 3 rounds, 83 findings, all fixed)
 Slug: `stewardiq-stewardos`
 Risk: slices 1 and 5 `risk:high` (new tables or columns, one Alembic revision each); slices 2–4 and 6–8 `risk:normal`
 Size: `XL`, eight slices, one PR each. Each slice PR says `Spec: stewardiq-stewardos` and runs the Acceptance rows of
@@ -168,8 +168,8 @@ processes "Engage and draft" (Issuer 360 → Engagements → Drafting), "Vote" (
 `#/proxybeacon/lab` → Ballots and grounding `#/proxybeacon` → Shadow and audit `#/proxybeacon/shadow`) and
 "Stewardship reporting" (Engagements → Presentations & Reports). `STAGE_TABS` in `pages/steward/common.tsx` ends as
 Drafting, Reporting, Review Queue (`review`); from slice 7 `#/stewardship` (no stage) opens Drafting, and the
-StewardIQ workspace head button "New engagement →" links `#/engagements`. From slice 8 the workspace card's
-"stewardship decisions" link goes to `#/stewardship/review`.
+StewardIQ workspace head button "New engagement →" links `#/engagements`. From slice 8 `alsoWaiting`'s
+"stewardship decisions" entry (on the Needs you page) links `#/stewardship/review`.
 
 Redirects (`lib/nav.ts`), each added by the slice that removes the screen:
 
@@ -332,7 +332,8 @@ file's EDGAR URL and SHA-256. `e2e_stack.sh up` runs `arp voting load-demo data/
 
 **Companies for the demo meetings.** `arp voting load-demo` also creates, or reuses by ISIN, a `companies` row with a
 `cik` identifier for each company in `documents.json` (name, ISIN and CIK from that file) and sets `company_uuid` on
-the meetings its facts name, so the lab route and Issuer 360 find them.
+the meetings its facts name, so the lab route and Issuer 360 find them. `GET /meetings` rows carry the field
+`company_uuid` from this slice on.
 
 **SEC lab route.** `POST /api/stewardship/voting/meetings/{meeting_id}/lab` (analyst or higher) fetches the newest
 DEF 14A filed on or before the meeting date for the meeting's company through `arp.ingestion.edgar.EdgarDocumentSource`
@@ -358,7 +359,8 @@ sent.", buttons "Export decisions (CSV)" (slice 4; the selected meeting's `expor
 (slice 5) and "Evaluate meeting" (primary). Item tabs over the meetings of `GET /meetings?status=open`: **Needs you**
 (open items), **Significant** (slice 4: items in `significant-votes.json` without `year`), **Split** (slice 5),
 **Against** (`final_direction` `against`), **Refer** (status `refer`), **All**, each with its count over all items of
-the open meetings (every tab but Needs you includes approved items); a tab filters the Meetings column to meetings with at least one such item and the Items column to those
+the open meetings; **All** is selected on first load; after an action the lists refetch and the selected item stays
+selected and shown even when it no longer belongs to the tab (every tab but Needs you includes approved items); a tab filters the Meetings column to meetings with at least one such item and the Items column to those
 items; on the right
 "Guidelines version <n>" and a link "Policy and backtest" (slice 4). Three columns at ≥ 1200 px wide (meetings 280 px,
 items flexible, source 360 px), stacked in that order below.
@@ -404,8 +406,7 @@ selected meeting the tab shows a line "<document title> · <n> facts · <g> grou
 "<n> ballot(s) also wait(s), in ProxyBeacon →" linking `#/proxybeacon` (today "Proxy Voting", `#/voting`). The
 StewardIQ overview (`#/stewardiq`) shows a section "Votes to decide" with "<n>" votes to decide
 (n = `ballots`) and "<d Mon yyyy>" earliest open meeting, and a link "ProxyBeacon" to `#/proxybeacon`.
-`GET /meetings` gets an optional filter `company_uuid=` and the field `company_uuid` on each row (used by Issuer 360,
-slice 6).
+`GET /meetings` gets an optional filter `company_uuid=` (used by Issuer 360, slice 6).
 
 ### Slice 4: Policy and backtest, Shadow and audit, What-If, exports
 
@@ -460,12 +461,13 @@ is disabled with "Needs an approver other than <saver>".
 filter): every filed vote in `vote_decisions` whose item has a recommendation. Only filed `for`, `against`, `withhold`
 and `abstain` count; other filed values are left out of every count. Filed `withhold` counts as `against`; filed
 `abstain` never agrees. The filed vote is compared with `policy_direction`. `checked` = counted filed votes whose
-`policy_direction` is not `refer`; `agreement_pct` = agreeing / `checked` × 100, one decimal; `not_checkable` =
+`policy_direction` is not `refer`; `agreement_pct` = agreeing / `checked` × 100, one decimal (null when `checked` is 0; the tab then shows "Agreement
+–, nothing checked yet"); `not_checkable` =
 counted filed votes whose `policy_direction` is `refer`; `disagreements` = rows `{company_name, item_number, filed,
 policy, issue_ids}`. The tab shows "Agreement <p> %", the disagreement rows, "Not checkable: <n>" and a button
-"Significant votes (JSON)" (fetches the route with the signed-in token and opens the result as a blob in a new tab,
-as `downloadBrief` does in `IssuerWarRoom.tsx`; "Export decisions (CSV)" and "Split decisions (CSV)" download the
-same way); `#/proxybeacon/shadow?meeting=<id>` filters by meeting. Below: "Audit trail,
+"Significant votes (JSON)" (fetches the route with the signed-in token and opens the blob URL in a new tab with `window.open`;
+"Export decisions (CSV)" and "Split decisions (CSV)" fetch the same way and download the file like `downloadBrief`
+in `IssuerWarRoom.tsx`); `#/proxybeacon/shadow?meeting=<id>` filters by meeting. Below: "Audit trail,
 hash-chained" from `GET /api/stewardship/voting/audit/events?limit=50` (newest first; `{event_id, rec_id, action,
 actor, at, hash}`), columns Event, Action, Actor, At, SHA-256 (first 4 and last 4 hex characters joined by "…"), and a
 button "Verify chain" that calls `GET /audit/verify` and shows "Valid · <events> events · no broken links" or, in
@@ -484,7 +486,8 @@ recommendations would flip, before anyone saves a guideline version.", link butt
 | Max auditor tenure, years | `audit.auditor_tenure` · `max_auditor_tenure_years` | 5–30, 1 |
 | Max non-audit to audit fees | `audit.non_audit_fees` · `max_non_audit_to_audit_ratio` | 0–2, 0.1 |
 
-Values show with the slider's step precision ("1.0", "50", "5"). A slider whose active value is null starts at its
+On load and after "Reset to active version" the page posts the active values once, so the counts show before any
+change (for viewers no call is made and the table is hidden). Values show with the slider's step precision ("1.0", "50", "5"). A slider whose active value is null starts at its
 range minimum and is marked "Active version: not set". Any change
 posts the active version's content with the six values to `/preview` (300 ms after the last change) and shows
 "Flipped recommendations (<n>)" with "<changed + unchanged> items in scope" and the columns Company, Item ("<n> ·
@@ -499,7 +502,8 @@ the sliders are disabled and the page shows "Simulation needs role analyst".
 optional; a JSON list of `{item_id, company_name, meeting_date, item_number, final_direction,
 management_recommendation, reason}`, with `year` = year of `meeting_date`, for items whose `final_direction` is
 neither `refer` nor management's recommendation, or with an override, or where `stewardship.engagement_escalation`
-fired).
+fired); `reason` = `against_management`, `override` or `engagement_escalation`, the first that applies in that
+order.
 
 ### Slice 5: split voting per client mandate (`risk:high`)
 
@@ -595,7 +599,7 @@ its count (open issues; programmes).
    `EngagementIssuePanel` for that record and issue under the row, unchanged (next action, the escalation lever with
    its "Escalation stage" select and "Set escalation stage" button, correspondence, commitments, research and drafting
    agents, meeting summary, contacts); its `onUpdated` refreshes the row, `onClose` closes it. One panel is open at a
-   time.
+   time. The panel keeps its card frame (it holds the research and drafting agents).
 2. "Post-call documentation": the 10 newest correspondence entries over all records: "d Mon" date, "<company> ·
    <type>" over "<summary>" and " Logged by <logged_by>." when set.
 3. "Who to engage next": the 10 rows of `GET /api/stewardship/worklist` (scope `house`) with the highest `score`
@@ -605,7 +609,7 @@ its count (open issues; programmes).
    else empty, button "Open issue"; posts `POST /api/engagement/records/{issuer_id}/issues?name=<company>` with
    `{theme, sector}`; the worklist is fetched again (always scope `house`; the "Companies covered" switch stays in
    the Drafting and Reporting header and sets the house universe as today), so the row leaves the list as its `open_engagements` becomes 1).
-4. "Closed objectives (<n>)": issues with status `resolved` or `closed`: "<company>: <theme>" over the month of their
+4. "Closed objectives (<n>)": issues with status `resolved` or `closed`: "<company>: <theme>" over "Mon yyyy" (e.g. "Dec 2026") of their
    last milestone transition (else of `opened_at`), status word on the right.
 
 **Thematic universes** (engagement programmes): "Saved universes (<n>)" from `GET /api/stewardship/programmes`, one
@@ -626,7 +630,10 @@ label "StewardIQ · Engagements".
 
 ### Slice 8: Review Queue, removing Triage Inbox and Portfolio Monitor, final navigation
 
-**Review Queue** (`#/stewardship/review`, stage tab `review`). Route `GET /api/stewardship/review-queue` (viewer or
+**Review Queue** (`#/stewardship/review`, stage tab `review`; page
+`frontend/src/features/stewardiq/review/StewardReviewQueue.tsx`; for `review` `StewardWorkflow` renders only this
+page, without its own title, help text or "Companies covered" switch; not to be confused with the global "Needs you"
+page `pages/ReviewQueue.tsx`). Route `GET /api/stewardship/review-queue` (viewer or
 higher) → `{items: [{kind, ref, title, company, staged_by, staged_at, authors}], ballots}`, newest `staged_at` first,
 items without `staged_at` last in source order:
 
@@ -650,9 +657,9 @@ the exception's `company_id` (else that id; null for `voting_override`), and the
 vote overrides, guideline versions and client exceptions wait here for a second person.", the `SignedInAs` control,
 "Awaiting review (<n>)" with one ruled row per item ("<kind label> · <company>" over the title over "Staged by <id> ·
 d Mon", or "Staged by <id>" without a date), kind labels "Outreach draft", "Vote override", "Guidelines version",
-"Client exception", and for triage items their `category_label`; then a line "<ballots>
-recommendations wait in ProxyBeacon" linking `#/proxybeacon`. Buttons per row, for approvers whose id is not in
-`authors`: `outreach_draft` "Approve" (`POST /drafts/{id}/approve`) and a link "Open in Drafting"; `vote_override`
+"Client exception", and for triage items their `category_label`; then a line "<n>
+recommendations wait in ProxyBeacon" with n = `ballots` minus the `vote_override` rows, linking `#/proxybeacon`. Buttons per row, for approvers whose id
+is not in `authors` (except the vote override's "Reject", which shows for every approver other than `override_by`): `outreach_draft` "Approve" (`POST /drafts/{id}/approve`) and a link "Open in Drafting"; `vote_override`
 "Approve" and "Reject" (`/approve`, `/reject-override`); `guideline_version` "Activate" (`…/activate`);
 `client_exception` "Adopt" and "Decline" (`…/decision`); `triage_item` "Ratify" (`POST /triage/{id}/ratify`). For
 others: "Needs an approver other than <viewer id>" when the viewer is in `authors`, else "Needs an approver". A refused call shows the route's message in the row. A decided
@@ -660,8 +667,9 @@ item leaves the list.
 
 **Removals.** The Triage Inbox (`features/stewardiq/triage/`) and Portfolio Monitor
 (`features/stewardiq/portfolio-monitor/`) pages go with their tests, their barrel exports, their tab ids, sidebar icons and palette entries;
-redirects in "Navigation". The StewardIQ workspace quick action "Open Triage Inbox" becomes "Open ProxyBeacon"
-(`#/proxybeacon`), and the StewardIQ status word (`stewardActivityWord`) starts with "1 vote to decide" or "<n> votes to decide" (n =
+redirects in "Navigation". The ghost head button "Open Triage Inbox" of StewardIQ in `HEAD_BUTTONS`
+(`pages/WorkspacePage.tsx`) becomes "Open ProxyBeacon" (`#/proxybeacon`). `WorkspacePage` newly shows, under the
+StewardIQ head, `stewardActivityWord`, which now takes `ballots` instead of pending triage and starts with "1 vote to decide" or "<n> votes to decide" (n =
 `ballots`) instead of "<n> items to ratify"; the " · <n> engagements" part stays. `alsoWaiting`'s stewardship-decisions entry links
 `#/stewardship/review` and names "Review Queue". The sidebar and `WORKSPACES.stewardiq` reach the final state of "Navigation", without "More".
 
@@ -672,11 +680,11 @@ backend rows stay); each slice PR lists the retired rows and the frontend test f
 
 | Slice | Spec rows retired (every row of the spec that opens or asserts the named page, redirect or sidebar entry) | Frontend and e2e tests deleted or changed |
 |---|---|---|
-| 3 | `stewardiq-navigation-design`: rows on the StewardIQ sidebar groups | `tests/stewardiqNav.test.ts`, `tests/workspaceCard.test.ts` (changed) |
+| 3 | `stewardiq-navigation-design`: rows on the StewardIQ sidebar groups; `waiting-count-design` AC-9 (ballots part) | `tests/stewardiqNav.test.ts`, `tests/workspaceCard.test.ts`, `backend/tests/e2e/test_waiting_count.py` (changed) |
 | 5 | `stewardiq-client-overlay-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/overlay` and `stewardship/mandates` | `tests/ClientOverlay.test.tsx` (deleted); `tests/stewardiqNav.test.ts` (changed) |
 | 6 | `stewardiq-issuer-war-room-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/war-room` and `#/issuerWarRoom` | `tests/IssuerWarRoom.test.tsx` (deleted); `tests/stewardiqNav.test.ts` (changed) |
-| 7 | `stewardiq-selection-workbench-design`, `stewardship-priority-worklist-design`, `stewardship-cockpit-programmes`, `stewardship-workbench-overlap-design`, `stewardship-workbench-uploads-design`, `workbench-review-fixes` (page rows); `showcase-stewardship-fixes`: rows that open `#/engagement`; `stewardiq-navigation-design`: rows on `#/selection`, `#/stewardiq/selection` and the "Workbench, Engagement, Drafting" steps | `tests/SelectionWorkbench.test.tsx`, `tests/workbench.test.ts`, `tests/workbenchFilters.test.ts`, `tests/workbenchPanel.test.ts` (deleted); `tests/DemoPolish.test.tsx`, `tests/TechLookPages.test.tsx`, `tests/workspaceRoute.test.ts`, `tests/stewardiqNav.test.ts`, `backend/tests/e2e/test_showcase_stewardship_side.py` (changed to the new routes) |
-| 8 | `stewardiq-triage-inbox-design`, `stewardiq-portfolio-monitor-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/monitor`, `#/stewardiq/triage` and the workspace row | `tests/TriageInbox.test.tsx`, `tests/PortfolioMonitorPage.test.tsx`, `tests/portfolioMonitor.test.tsx` (deleted); `tests/techLookFixes.test.ts`, `tests/workspaceCard.test.ts`, `tests/stewardiqNav.test.ts` (changed) |
+| 7 | `stewardiq-selection-workbench-design`, `stewardship-priority-worklist-design`, `stewardship-cockpit-programmes`, `stewardship-workbench-overlap-design`, `stewardship-workbench-uploads-design`, `workbench-review-fixes` (page rows); `showcase-stewardship-fixes`: rows that open `#/engagement`; `stewardiq-navigation-design`: rows on `#/selection`, `#/stewardiq/selection` and the "Workbench, Engagement, Drafting" steps | `tests/SelectionWorkbench.test.tsx`, `tests/workbench.test.ts`, `tests/workbenchFilters.test.ts`, `tests/workbenchPanel.test.ts` (deleted); `tests/DemoPolish.test.tsx`, `tests/TechLookPages.test.tsx`, `tests/workspaceRoute.test.ts`, `tests/stewardiqNav.test.ts`, `backend/tests/e2e/test_showcase_stewardship_side.py`, `tests/showcaseSmallItems.test.ts` (changed to the new routes and labels) |
+| 8 | `stewardiq-triage-inbox-design`, `stewardiq-portfolio-monitor-design` (page rows); `stewardiq-navigation-design`: rows on `#/stewardiq/monitor`, `#/stewardiq/triage` and the workspace row; `waiting-count-design` AC-9 (decisions part) | `backend/tests/e2e/test_waiting_count.py` (changed); `tests/TriageInbox.test.tsx`, `tests/PortfolioMonitorPage.test.tsx`, `tests/portfolioMonitor.test.tsx` (deleted); `tests/techLookFixes.test.ts`, `tests/workspaceCard.test.ts`, `tests/stewardiqNav.test.ts` (changed) |
 
 ## Must not change
 
@@ -811,8 +819,8 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-58 | 2 | F-meeting (`CU1` has no CIK identifier) | analyst1 `POST /meetings/M1/lab` | 422 "No CIK for Test Corp" | holdout |
 | AC-59 | 2 | F-meeting | viewer1 `POST /meetings/M1/lab` | 403 "Requires role 'analyst' or higher" | holdout |
 | AC-60 | 3 | e2e stack, F-meeting | `GET /meetings?status=all&company_uuid=CU1` | Exactly one meeting, `M1` | holdout |
-| AC-61 | 2 | e2e stack, network to EDGAR available | Evaluator opens `#/proxybeacon/lab`, picks the Nucor meeting of 2026-05-14, clicks "Fetch and extract" | The button reads "Fetching and extracting…" while it runs; then a document line for Nucor's 2026 proxy statement and a facts table appear | evaluator |
-| AC-42 | 3 | `#/proxybeacon` and `#/proxybeacon/lab` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | Columns stack at 390 px with no horizontal scroll; amber only on open counts, `refer`, "Override requested" and ungrounded facts; no card frames; no one-sided thick borders | evaluator |
+| AC-61 | 3 | e2e stack, network to EDGAR available | Evaluator opens `#/proxybeacon/lab`, picks the Nucor meeting of 2026-05-14, clicks "Fetch and extract" | The button reads "Fetching and extracting…" while it runs; then a document line for Nucor's 2026 proxy statement and a facts table appear | evaluator |
+| AC-42 | 3 | `#/proxybeacon` and `#/proxybeacon/lab` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | Columns stack at 390 px with no horizontal scroll; amber only on open counts, `refer`, "Override requested", "Missing fact" and ungrounded facts; no card frames; no one-sided thick borders | evaluator |
 | AC-43 | 4 | e2e stack | Open `#/proxybeacon/policy` | The tab "Policy and backtest" is current; the sub-line starts "Version 0 · active · bundled draft"; 46 positions in 11 groups; 12 marked "Checked"; "Social shareholder proposals" shows the action "case by case" | holdout |
 | AC-44a | 4 | Evaluated | `POST /preview` with the draft but `min_attendance_pct` 65 | `changed` has no `M1-2` entry | holdout |
 | AC-44b | 4 | Evaluated | `POST /preview` with `min_attendance_pct` 65 and `max_mandates_non_executive` 6 | `changed` has `{item_id: "M1-2", from: "against", to: "for", description: "Elect Director Carl Dahl", issue_ids: ["board.overboarding", "board.attendance"]}` | holdout |
@@ -835,7 +843,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-66b | 4 | Evaluated | Open `#/whatif` | "Flipped recommendations (0)", "No recommendation changes with these thresholds." and "7 items in scope"; each slider shows "Active version: <its draft value>" | holdout |
 | AC-66c | 4 | Evaluated, viewer1 | Open `#/whatif` | Every slider is disabled; "Simulation needs role analyst" | holdout |
 | AC-41c | 4 | e2e stack, Evaluated | Evaluator looks at `#/proxybeacon` and `#/proxybeacon/shadow` | "Export decisions (CSV)" downloads the selected meeting's CSV; "Significant votes (JSON)" opens the JSON | evaluator |
-| AC-42b | 4 | `#/proxybeacon/policy`, `/shadow` and `#/whatif` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll at 390 px; thresholds and "What changes" without card frames; amber only on "need you", broken chains and pending versions | evaluator |
+| AC-42b | 4 | `#/proxybeacon/policy`, `/shadow` and `#/whatif` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll at 390 px; thresholds and "What changes" without card frames; amber only on the "recommendations to decide" figure when > 0 and on "Broken at event …" | evaluator |
 | AC-67 | 5 | F-meeting, F-mandate, analyst1 | `POST /mandates/pfn/exceptions {exception_type: "voting_override", theme: "climate.shareholder_proposals", vote_direction: "against", note: "Client votes climate proposals stricter"}` | 201; `vote_direction` `against`; `decision` `pending` | holdout |
 | AC-68a | 5 | F-mandate | The same without `vote_direction` | 422 "vote_direction is required for voting_override" | holdout |
 | AC-68b | 5 | F-mandate | The same with `company_id` of a holding | 422 "company_id is not allowed for voting_override" | holdout |
@@ -863,12 +871,12 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-83 | 6 | Evaluated, no `stw_engagements` row for `TC1` | Open `#/issuer360`, tab "Not engaged", type "test" in the search; then add a `stw_engagements` row for `TC1` and reload with tab "Engaged" | First Test Corp is listed under "Not engaged" with "Votes to decide"; after the engagement it is listed under "Engaged" with "Engaged" | holdout |
 | AC-83b | 6 | Evaluated; a `stw_engagements` row for `TC1` with one commitment (status open) | Open `#/issuer360/CU1` | "Engagements" has 1 row; "Commitments" has 1 row and "1 open · 0 fulfilled · 0 broken"; "Identifiers" and "Timeline" are present ("None yet." when empty) | holdout |
 | AC-84 | 6 | Slice-6 branch | `pytest backend/tests/test_stewardiq_war_room.py`, file unchanged from `main` | Passes | unit |
-| AC-85 | 6 | `#/issuer360/<uuid>` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | Columns stack at 390 px with no horizontal scroll; no card frames; amber only on open counts and `refer` | evaluator |
+| AC-85 | 6 | `#/issuer360/<uuid>` at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | Columns stack at 390 px with no horizontal scroll; no card frames; amber only on open counts, `refer` and "Override requested" | evaluator |
 | AC-86 | 7 | e2e stack; analyst1 opened an issue with theme "board_governance" for `TC1` "Test Corp" through `POST /api/engagement/records/TC1/issues?name=Test Corp` | Journey: open `#/engagements`, click the row "Test Corp: board_governance" | The row reads "identified · private engagement · opened <d Mon yyyy of today>"; the issue panel opens under it with the heading "Escalation-lever decision"; after a reload the row is still listed | holdout |
 | AC-87 | 7 | AC-86 data, analyst1 | Journey: in that panel pick "written escalation to board" in "Escalation stage", click "Set escalation stage" | The row reads "identified · written escalation to board · opened …"; after a reload the same | holdout |
 | AC-88 | 7 | e2e stack | Open `#/engagements` | "Who to engage next" has at most 10 rows, in descending score, none of them a company with `open_engagements` > 0 in `GET /worklist` | holdout |
 | AC-89 | 7 | e2e stack, analyst1 | Journey: "Open engagement" on the first row of "Who to engage next", type the theme "board_governance", click "Open issue" | `GET /api/engagement/records` has a record for that company with an open issue "board_governance"; the row is gone from "Who to engage next" and listed under "Open issues"; after a reload the same | holdout |
-| AC-89b | 7 | AC-86 data; a correspondence entry (type letter, summary "Asked for a board refresh", logged by analyst1) on that issue | Open `#/engagements` | "Post-call documentation" lists "Test Corp · letter" over "Asked for a board refresh" with "Logged by analyst1."; the issue row shows "last contact <d Mon yyyy>" | holdout |
+| AC-89b | 7 | AC-86 data; a correspondence entry added through `PostgresEngagementStore` (type letter, summary "Asked for a board refresh", logged by analyst1) on that issue | Open `#/engagements` | "Post-call documentation" lists "Test Corp · letter" over "Asked for a board refresh" with "Logged by analyst1."; the issue row shows "last contact <d Mon yyyy>" | holdout |
 | AC-89c | 7 | AC-86 data, the issue then set to `resolved` through the store | Open `#/engagements` | "Closed objectives (1)" lists "Test Corp: board_governance" with "resolved"; "Open issues" no longer lists it | holdout |
 | AC-90 | 7 | e2e stack, analyst1 | Journey: open `#/engagements/universes`, type "Coal exit" in "Universe name", save | "Saved universes" lists "Coal exit" with "0 confirmed, 0 proposed"; after a reload it still does | holdout |
 | AC-91 | 7 | A, B, C = the first three `issuer_id`s of `GET /worklist`; programmes P1 with A, B and P2 with B, C proposed through the programme routes | Tick P1 and P2; read "Merged set"; switch to "Intersection" | Union "Merged set (3)" with B's "In universes" "P1, P2"; intersection "Merged set (1)" with only B | holdout |
@@ -887,14 +895,14 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-99 | 8 | AC-96 data, approver2 | Journey: "Activate" on the guidelines version, "Adopt" on the client exception | `GET …/voting_guidelines` `active_version` 1; the exception's `decision` `adopt`; both rows gone after a reload | holdout |
 | AC-100 | 8 | e2e stack | Open `#/triage`, `#/stewardiq/triage`, `#/portfolioMonitor`, `#/stewardiq/monitor` | The first two land on `#/stewardship/review`, the last two on `#/issuer360` | holdout |
 | AC-101 | 8 | e2e stack | Open `#/stewardiq` | The sidebar shows exactly the groups and links of "Navigation" in that order and no group "More" | holdout |
-| AC-102 | 8 | Evaluated, no other recommendations | Open the StewardIQ workspace page | Quick action "Open ProxyBeacon" links `#/proxybeacon`; the status word starts with "7 votes to decide" | holdout |
+| AC-102 | 8 | Evaluated, no other recommendations | Open `#/stewardiq` | The head button "Open ProxyBeacon" links `#/proxybeacon`; under the head a status word that starts with "7 votes to decide" | holdout |
 | AC-103 | 8 | Slice-8 branch | `git ls-files frontend/src/features/stewardiq/triage frontend/src/features/stewardiq/portfolio-monitor`; `frontend/tests/StewardReporting.test.tsx` unchanged from `main` | No file listed; that test passes | unit |
 | AC-103b | 8 | e2e stack | Open `#/stewardship/drafting`, `#/stewardship/reporting`, `#/rfp` | h1 "Drafting", "Reporting", "RFP Answers" | holdout |
-| AC-105 | 8 | Each slice's branch | `pytest` on `test_stewardship_worklist.py`, `test_stewardship_drafting.py`, `test_stewardiq_triage.py`, `test_stewardiq_portfolio_monitor.py`, `test_postgres_engagement_store.py`, `test_engagement_orchestrator.py`, each unchanged from `main` | All pass | unit |
+| AC-105 | 1 | Each slice's branch | `pytest` on `test_stewardship_worklist.py`, `test_stewardship_drafting.py`, `test_stewardiq_triage.py`, `test_stewardiq_portfolio_monitor.py`, `test_postgres_engagement_store.py`, `test_engagement_orchestrator.py`, each unchanged from `main` | All pass | unit |
 | AC-106 | 7 | e2e stack | Open `#/stewardship`, then the StewardIQ workspace page | `#/stewardship` shows h1 "Drafting"; the head button "New engagement →" links `#/engagements` | holdout |
 | AC-106b | 8 | Slice-8 branch | Read `WORKSPACES.stewardiq` and `STEWARDIQ_GROUPS` | `screens`, `row`, `more`, the three processes and the groups equal the "Navigation" section; `alsoWaiting`'s decisions entry links `#/stewardship/review` | unit |
 | AC-106c | 4 | Version with `laggard_threshold` of a position set to a number; analyst1 edits it to empty and saves | `GET …/voting_guidelines/versions/<n>` | That parameter is `null` | unit |
-| AC-104 | 8 | Every new screen at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll; cards only for decisions, a live agent or chat; no one-sided thick borders; amber only where a person must act | evaluator |
+| AC-104 | 8 | Every new screen at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll; cards only for decisions, a live agent or chat (the unchanged issue panel on Engagements keeps its card: it holds the research and drafting agents); no one-sided thick borders; amber only where a person must act | evaluator |
 | AC-51a | 1 | Fresh e2e stack | `GET /api/stewardship/policies/{priority_weights,phrase_blocklist,monitoring_rules}` | Each 200 with `active_version` 0 and `active` equal to that policy's bundled default file | holdout |
 | AC-51b | 1 | approver1 saved `priority_weights` version 1 | analyst1 activates it | 200 (no role check for this policy) | holdout |
 | AC-52 | 1 | Slice-1 branch | `pytest backend/tests/test_stewardship_npx_load.py`, file unchanged from `main` | Passes | unit |
