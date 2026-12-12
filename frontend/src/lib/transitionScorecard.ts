@@ -224,48 +224,52 @@ export const blankField = (n: number): StudioField => ({
 
 // --- API ---------------------------------------------------------------------------------------------------
 
-const pid = { project_id: PROJECT };
+type ProjectArg = string | { queryKey?: readonly unknown[] };
+const resolveProject = (arg?: ProjectArg) => (typeof arg === "string" && arg ? arg : PROJECT);
+const pidOf = (projectId?: ProjectArg) => ({ project_id: resolveProject(projectId) });
 const as = <T>(r: unknown) => unwrap(r as never) as unknown as T;
 
 export const slice6 = {
-  indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => as<Indicator[]>(r)),
-  scorecards: () => typedApi.GET("/api/transition-projects/{project_id}/scorecards", { params: { path: pid } }).then((r) => as<Scorecard[]>(r)),
-  createScorecard: (name: string, def: Definition) =>
-    typedApi.POST("/api/transition-projects/{project_id}/scorecards", { params: { path: pid }, body: { name, scorecard: def } as never }).then((r) => as<Scorecard>(r)),
-  newVersion: (id: string, name: string, def: Definition) =>
-    typedApi.POST("/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions", { params: { path: { ...pid, scorecard_id: id } }, body: { name, scorecard: def } as never })
+  indicators: (projectId?: ProjectArg) =>
+    typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pidOf(projectId) } }).then((r) => as<Indicator[]>(r)),
+  scorecards: (projectId?: ProjectArg) =>
+    typedApi.GET("/api/transition-projects/{project_id}/scorecards", { params: { path: pidOf(projectId) } }).then((r) => as<Scorecard[]>(r)),
+  createScorecard: (name: string, def: Definition, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/scorecards", { params: { path: pidOf(projectId) }, body: { name, scorecard: def } as never }).then((r) => as<Scorecard>(r)),
+  newVersion: (id: string, name: string, def: Definition, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions", { params: { path: { ...pidOf(projectId), scorecard_id: id } }, body: { name, scorecard: def } as never })
       .then((r) => as<ScorecardVersion>(r)),
-  updateVersion: (id: string, version: number, name: string, def: Definition) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}", { params: { path: { ...pid, scorecard_id: id, version } }, body: { name, scorecard: def } as never })
+  updateVersion: (id: string, version: number, name: string, def: Definition, projectId = PROJECT) =>
+    typedApi.PUT("/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}", { params: { path: { ...pidOf(projectId), scorecard_id: id, version } }, body: { name, scorecard: def } as never })
       .then((r) => as<ScorecardVersion>(r)),
-  ratifyVersion: (id: string, version: number) =>
-    typedApi.POST("/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}/ratify", { params: { path: { ...pid, scorecard_id: id, version } } })
+  ratifyVersion: (id: string, version: number, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}/ratify", { params: { path: { ...pidOf(projectId), scorecard_id: id, version } } })
       .then((r) => as<ScorecardVersion>(r)),
-  preview: (def: Definition, values: Record<string, Record<string, unknown>>) =>
-    typedApi.POST("/api/transition-projects/{project_id}/scorecards/preview", { params: { path: pid }, body: { scorecard: def, values } as never })
+  preview: (def: Definition, values: Record<string, Record<string, unknown>>, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/scorecards/preview", { params: { path: pidOf(projectId) }, body: { scorecard: def, values } as never })
       .then((r) => as<{ companies: Record<string, CompanyResult> }>(r)),
 
-  assessments: () => typedApi.GET("/api/transition-projects/{project_id}/assessments", { params: { path: pid } })
+  assessments: (projectId?: ProjectArg) => typedApi.GET("/api/transition-projects/{project_id}/assessments", { params: { path: pidOf(projectId) } })
     .then((r) => as<{ assessment_id: string; scorecard_id: string; scorecard_version: number; created_at: string | null }[]>(r)),
-  assessment: (id: string) => typedApi.GET("/api/transition-projects/{project_id}/assessments/{assessment_id}", { params: { path: { ...pid, assessment_id: id } } })
+  assessment: (id: string, projectId = PROJECT) => typedApi.GET("/api/transition-projects/{project_id}/assessments/{assessment_id}", { params: { path: { ...pidOf(projectId), assessment_id: id } } })
     .then((r) => as<Assessment>(r)),
-  runAssessment: () => typedApi.POST("/api/transition-projects/{project_id}/assessments", { params: { path: pid }, body: {} as never }).then((r) => as<Assessment>(r)),
-  proposeOverride: (id: string, body: { issuer_ref: string; letter_rating: string; rationale: string; evidence_url: string | null }) =>
-    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides", { params: { path: { ...pid, assessment_id: id } }, body })
+  runAssessment: (projectId = PROJECT) => typedApi.POST("/api/transition-projects/{project_id}/assessments", { params: { path: pidOf(projectId) }, body: {} as never }).then((r) => as<Assessment>(r)),
+  proposeOverride: (id: string, body: { issuer_ref: string; letter_rating: string; rationale: string; evidence_url: string | null }, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides", { params: { path: { ...pidOf(projectId), assessment_id: id } }, body })
       .then((r) => as<Override>(r)),
-  ratifyOverride: (id: string, overrideId: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides/{override_id}/ratify", { params: { path: { ...pid, assessment_id: id, override_id: overrideId } } })
+  ratifyOverride: (id: string, overrideId: string, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides/{override_id}/ratify", { params: { path: { ...pidOf(projectId), assessment_id: id, override_id: overrideId } } })
       .then((r) => as<Override>(r)),
-  handoffGrades: (id: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-grades", { params: { path: { ...pid, assessment_id: id } }, body: {} as never })
+  handoffGrades: (id: string, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-grades", { params: { path: { ...pidOf(projectId), assessment_id: id } }, body: {} as never })
       .then((r) => as<{ handoff_id: string; [k: string]: unknown }>(r)),
-  handoffProgramme: (id: string, issuerIds: string[], programmeName: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-programme", { params: { path: { ...pid, assessment_id: id } }, body: { issuer_ids: issuerIds, programme_name: programmeName } })
+  handoffProgramme: (id: string, issuerIds: string[], programmeName: string, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-programme", { params: { path: { ...pidOf(projectId), assessment_id: id } }, body: { issuer_ids: issuerIds, programme_name: programmeName } })
       .then((r) => as<{ handoff_id: string; programme_id?: string; [k: string]: unknown }>(r)),
-  csvUrl: (id: string) => `${API_BASE}/api/transition-projects/${PROJECT}/assessments/${encodeURIComponent(id)}/export.csv`,
+  csvUrl: (id: string, projectId = PROJECT) => `${API_BASE}/api/transition-projects/${encodeURIComponent(projectId)}/assessments/${encodeURIComponent(id)}/export.csv`,
 
-  compose: () => typedApi.GET("/api/transition-projects/{project_id}/schemas/compose", { params: { path: pid } }).then((r) => as<StudioSchema>(r)),
-  publishPreset: (s: StudioSchema) =>
-    typedApi.POST("/api/transition-projects/{project_id}/schemas/publish-preset", { params: { path: pid }, body: s as never })
+  compose: (projectId?: ProjectArg) => typedApi.GET("/api/transition-projects/{project_id}/schemas/compose", { params: { path: pidOf(projectId) } }).then((r) => as<StudioSchema>(r)),
+  publishPreset: (s: StudioSchema, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/schemas/publish-preset", { params: { path: pidOf(projectId) }, body: s as never })
       .then((r) => as<{ preset_id: string; registry_version: number; schema: StudioSchema }>(r)),
 };

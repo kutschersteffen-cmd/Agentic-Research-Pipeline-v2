@@ -65,14 +65,29 @@ export function EvidenceAudit({ params }: { params: string[] }) {
   );
 }
 
-function CompanyAudit({ companyRef, onOpen }: { companyRef: string; onOpen: (c: Citation) => void }) {
-  const q = useQuery({ queryKey: ["transition", "evidence", companyRef], queryFn: () => workbench.evidenceAudit(companyRef) });
+export function CompanyAudit({
+  companyRef,
+  onOpen,
+  projectId,
+  showCompanyLink = true,
+}: {
+  companyRef: string;
+  onOpen: (c: Citation) => void;
+  projectId?: string;
+  showCompanyLink?: boolean;
+}) {
+  const q = useQuery({
+    queryKey: ["transition", "evidence", projectId ?? "climate_transition", companyRef],
+    queryFn: () => workbench.evidenceAudit(companyRef, projectId),
+  });
   if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
   if (!q.data) return <p className="muted" role="status">Loading…</p>;
   const a = q.data;
   return (
     <>
-      <p className="muted">{a.sector ?? "No sector"} · {a.region ?? "no home region"} · <a href={`#/transition/company/${encodeURIComponent(a.issuer_ref)}`}>company page →</a></p>
+      {showCompanyLink && (
+        <p className="muted">{a.sector ?? "No sector"} · {a.region ?? "no home region"} · <a href={`#/transition/company/${encodeURIComponent(a.issuer_ref)}`}>company page →</a></p>
+      )}
       <SectionA a={a} />
       <SectionB a={a} onOpen={onOpen} />
     </>

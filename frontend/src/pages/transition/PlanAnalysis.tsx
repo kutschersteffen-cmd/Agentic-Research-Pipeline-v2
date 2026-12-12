@@ -1,25 +1,50 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  DEFAULT_FEASIBILITY_CONFIG, companyFeasibility, matchesQuadrantFilter, parseQuadrantFilter, quadrantOf,
+  type QuadrantFilter,
+} from "../../lib/transitionFeasibility";
+import { activeProject } from "../../lib/transitionProject";
 import { PRESET_LABEL, companyHref, fmtPct, segments, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
 import { RatingMark, SegBar } from "./marks";
+import { PortfolioQuadrant } from "./PortfolioQuadrant";
 
-/** Screen 1 landing (`#/transition/plans`): stat tiles, filters and one row per issuer whose dimension cells
- * open the company page on that dimension's tab. */
+/** Screen 1 landing (`#/transition/plans`): stat tiles, linked 2D Credibility × Feasibility quadrant plot,
+ * filters and one row per issuer whose dimension cells open the company page on that dimension's tab. */
 export function PlanAnalysis() {
-  const q = useQuery({ queryKey: ["transition", "analysis"], queryFn: workbench.analysis });
+  const location = useLocation();
+  const navigate = useNavigate();
+  const projectId = activeProject(location.search);
+  const quadrant = parseQuadrantFilter(new URLSearchParams(location.search).get("quadrant"));
+  const q = useQuery({ queryKey: ["transition", "analysis", projectId], queryFn: () => workbench.analysis(projectId) });
+  const matrixQ = useQuery({ queryKey: ["transition", "matrix", projectId], queryFn: () => workbench.matrix(projectId) });
   const [sector, setSector] = useState("");
   const [breached, setBreached] = useState(false);
   const [talkHeavy, setTalkHeavy] = useState(false);
   const [search, setSearch] = useState("");
+  const setQuadrant = (next: QuadrantFilter) => {
+    const params = new URLSearchParams(location.search);
+    if (next === "all") params.delete("quadrant");
+    else params.set("quadrant", next);
+    const qs = params.toString();
+    navigate(`${location.pathname}${qs ? `?${qs}` : ""}`);
+  };
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return (q.data?.companies ?? []).filter((r) =>
-      (!sector || r.sector === sector) &&
-      (!breached || r.redlines.breached > 0) &&
-      (!talkHeavy || (r.walk_talk.talk_pct ?? 0) - (r.walk_talk.walk_pct ?? 0) > 30) &&
-      (!needle || r.company.toLowerCase().includes(needle) || r.issuer_ref.toLowerCase().includes(needle)));
-  }, [q.data, sector, breached, talkHeavy, search]);
+    return (q.data?.companies ?? []).filter((r) => {
+      if (sector && r.sector !== sector) return false;
+      if (breached && r.redlines.breached <= 0) return false;
+      if (talkHeavy && (r.walk_talk.talk_pct ?? 0) - (r.walk_talk.walk_pct ?? 0) <= 30) return false;
+      if (needle && !r.company.toLowerCase().includes(needle) && !r.issuer_ref.toLowerCase().includes(needle)) return false;
+      if (quadrant !== "all") {
+        const feas = companyFeasibility(r, matrixQ.data, DEFAULT_FEASIBILITY_CONFIG).score;
+        if (!matchesQuadrantFilter(quadrantOf(r.walk_talk.walk_pct ?? 0, feas), quadrant)) return false;
+      }
+      return true;
+    });
+  }, [q.data, matrixQ.data, sector, breached, talkHeavy, search, quadrant]);
   const t = q.data?.tiles;
   return (
     <div className="page ti-page scr-page">
@@ -36,6 +61,15 @@ export function PlanAnalysis() {
       )}
       {q.data && (
         <>
+          {q.data.companies.length > 0 && (
+            <PortfolioQuadrant
+              companies={rows}
+              matrix={matrixQ.data}
+              projectId={projectId}
+              filter={quadrant}
+              onFilter={setQuadrant}
+            />
+          )}
           <div className="toolbar ti-filters" role="group" aria-label="Filters">
             <label className="ti-check">
               Sector
@@ -68,7 +102,7 @@ export function PlanAnalysis() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => <IssuerRow key={r.issuer_ref} r={r} />)}
+                  {rows.map((r) => <IssuerRow key={r.issuer_ref} r={r} projectId={projectId} />)}
                   {rows.length === 0 && <tr><td colSpan={6} className="muted">No issuer matches these filters.</td></tr>}
                 </tbody>
               </table>
@@ -89,16 +123,16 @@ function Tile({ value, label }: { value: string; label: string }) {
   );
 }
 
-function IssuerRow({ r }: { r: CompanyRow }) {
+function IssuerRow({ r, projectId }: { r: CompanyRow; projectId: string }) {
   const { walk_pct: walk, talk_pct: talk } = r.walk_talk;
   return (
     <tr>
       <td>
-        <a href={companyHref(r.issuer_ref)} className="ti-company">{r.company}</a>
+        <a href={companyHref(r.issuer_ref, undefined, projectId)} className="ti-company">{r.company}</a>
         <div className="muted ti-sub">{[r.sector, r.region].filter(Boolean).join(" · ")}</div>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "walk-talk")} aria-label={`${r.company}: walk ${fmtPct(walk)}, talk ${fmtPct(talk)}`}>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "walk-talk", projectId)} aria-label={`${r.company}: walk ${fmtPct(walk)}, talk ${fmtPct(talk)}`}>
           <span className="ti-walktalk" aria-hidden="true">
             <span className="ti-walk" style={{ flexGrow: walk ?? 0 }} />
             <span className="ti-talk" style={{ flexGrow: talk ?? 0 }} />
@@ -107,7 +141,7 @@ function IssuerRow({ r }: { r: CompanyRow }) {
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "capex")} aria-label={`${r.company}: capex and pathway`}>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "capex", projectId)} aria-label={`${r.company}: capex and pathway`}>
           <span className="mono">{fmtPct(r.capex.actual_pct)} vs {fmtPct(r.capex.benchmark_pct)}</span>
           <span className={`mono ti-gap${r.capex.gap_pp == null ? " muted" : r.capex.gap_pp < 0 ? " ti-gap-neg" : ""}`}>
             {r.capex.gap_pp == null ? "gap —" : `${r.capex.gap_pp > 0 ? "+" : ""}${r.capex.gap_pp} pp`}
@@ -116,20 +150,20 @@ function IssuerRow({ r }: { r: CompanyRow }) {
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "redlines")} aria-label={`${r.company}: redlines, flags and barriers`}>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "redlines", projectId)} aria-label={`${r.company}: redlines, flags and barriers`}>
           <span className={r.redlines.breached > 0 ? "ti-breach" : "ti-pass"}>{r.redlines.breached > 0 ? `${r.redlines.breached} BREACHED` : "PASS"}</span>
           <span className="muted">{r.redlines.flags} flag{r.redlines.flags === 1 ? "" : "s"}</span>
           {r.redlines.barrier_rating && <span>Tech <RatingMark rating={r.redlines.barrier_rating} /></span>}
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "actions")} aria-label={`${r.company}: actions and tech barriers`}>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "actions", projectId)} aria-label={`${r.company}: actions and tech barriers`}>
           <span className="mono">{r.abatement_on_l_or_m_tech_pct == null ? "No levers" : `${r.abatement_on_l_or_m_tech_pct}% on L/M`}</span>
           <SegBar lit={segments(r.abatement_on_l_or_m_tech_pct)} tone="risk" />
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "coverage")} aria-label={`${r.company}: coverage ${fmtPct(r.coverage.pct)}`}>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "coverage", projectId)} aria-label={`${r.company}: coverage ${fmtPct(r.coverage.pct)}`}>
           <span className="mono">{fmtPct(r.coverage.pct)}</span>
           <span className="ti-rail" aria-hidden="true">
             {Object.entries(r.coverage.presets).map(([id, p]) => (
