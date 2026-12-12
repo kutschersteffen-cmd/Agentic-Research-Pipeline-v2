@@ -49,14 +49,15 @@ sets none of them:
 | Key | Type | Sets on the run's `Settings` |
 |-----|------|------------------------------|
 | `parser` | `"docling" \| "hybrid" \| "text"` | `pdf_parser` (new setting, below) |
-| `search` | `"words" \| "words_and_meaning"` | `evidence_profile` `"fulltext"` / `"lean"` (`"rerank"` when `reranker` is set and not `off`) |
+| `search` | `"words" \| "words_and_meaning"` | `evidence_profile` `"fulltext"` / `"lean"` (`"rerank"` when `reranker` is set and not `off`; with `reranker` `None`, `words_and_meaning` keeps the app's `evidence_profile` when that is `"rerank"`) |
 | `reranker` | `"off" \| "cross-encoder" \| "minilm-en" \| "colbert"` | not `off`: `evidence_profile="rerank"` and `rerank_model=<value>`; `off`: `evidence_profile` from `search`, or `"lean"` when `search` is `None` |
 | `rerank_candidates` | `int`, 5 to 200 | `evidence_rerank_top` (new setting, below) |
 | `verifier_model` | `str`, 1 to 120 chars | `llm_verifier_model` |
 | `adjudicator_model` | `str`, 1 to 120 chars | `adjudicator_model` |
 
 - `search: "words"` with a `reranker` other than `off`/`None` is refused: `The reranker needs search by words and
-  meaning.` (422 on profile writes).
+  meaning.` (422 on profile writes). `resolve()` checks the same on the profile with the run's overrides applied, so a
+  flow start with that combination answers 400 with the same text.
 - `StepSettings` (`arp/extraction/steps.py`) gets `pdf_parser`, `evidence_profile`, `rerank_model` and
   `evidence_rerank_top`; `step_overrides(profile)` maps the keys to them (and to the existing `llm_verifier_model`,
   `adjudicator_model`), so `run_params`, the run manifest and the bench carry them. A key left `None` adds nothing.
@@ -86,23 +87,29 @@ are unchanged.
 
 **Every reader takes the run's settings.**
 - `parse_file_to_text_with_pages`, `parse_file_with_report` and `parser_version` take an optional
-  `settings: Settings | None = None` (`None` = `get_settings()`). `parse_file_with_report` calls
-  `parse_file_to_text_with_pages(path)` when `settings is None`, else `(path, settings=settings)`, so stand-ins with
-  one argument keep working.
-- `start_extraction` and `start_extraction_batch` build the run's document registry with
-  `build_registry(run_settings, get_document_content_store())` (as the restart path already does); `start_flow` wraps
-  that in `KeptDocuments`. `LocalFileDocumentSource` holds those settings and uses `parser_version(settings)` for the
-  content-store key, the plain-parse check and the `SourceDocument.parser_version` stamp, and calls
-  `parse_file_with_report(path, settings=settings)`. The run's index, evidence and rerank steps already take the run's
-  `Settings`.
+  `settings: Settings | None = None` (`None` = `get_settings()`). With `settings is None` or
+  `settings.pdf_parser == "docling"`, `parse_file_with_report` calls `parse_file_to_text_with_pages(path)` and
+  `parser_version()` without settings, so stand-ins with one argument (or none) keep working; only `hybrid` and
+  `text` pass `settings=`.
+- In `start_extraction` and `start_extraction_batch`, when the run's `pdf_parser` (after `mode` and `step_settings`
+  apply) differs from the app's, the registry passed in is replaced by `build_registry(run_settings,
+  get_document_content_store())`; a `KeptDocuments` passed in is rebuilt as `KeptDocuments(<new>, registry.only,
+  registry.names)`. Otherwise the registry passed in is used unchanged. `LocalFileDocumentSource` takes an optional
+  `settings` (`None` = today) and uses `parser_version(settings)` for the content-store key, the plain-parse check and
+  the `SourceDocument.parser_version` stamp, and calls `parse_file_with_report(path, settings=settings)`. The run's
+  index, evidence and rerank steps already take the run's `Settings`.
+- The other run paths read with the run's reader too: a restart from any step builds its registry with
+  `build_registry(run_settings, <content store>)`; `resume_run` and step 4 "Retry" apply the run's stored
+  `step_settings` before `model_settings()`; `start_scheduled_run` builds its registry with the run's settings.
 - A run whose `pdf_parser` is `hybrid` or `text` parses locally even when `compute_parse_url` is set; `docling` keeps
   using the service as today.
 - The bench (spec `argus-bench`) parses each profile with `parse_file_with_report(path, settings=<profile settings>)`
   and stores under `parser_version(<profile settings>)`.
 - **Re-grounding.** `orchestration/reground.reground_runs` reads the reader from each citation's `parser_version`
-  (`|pdf=text` or `|pdf=text-pypdf` → `text`, `|hybrid=` → `hybrid`, else `docling`), compares with
-  `parser_version(<app settings with that pdf_parser>)`, and re-parses with those settings. A citation parsed by the
-  current version of its own reader is not checked.
+  (`|pdf=text` or `|pdf=text-pypdf` → `text`, `|hybrid=tables|` → `hybrid`, anything else → `docling`). For `docling`
+  it works exactly as today (`parser_version()` and `parse_file_to_text_with_pages(path)` without settings). For
+  `text` and `hybrid` it compares with `parser_version(<app settings with that pdf_parser>)` and re-parses with those
+  settings. A citation parsed by the current version of its own reader is not checked.
 
 **Templates.** `GET /api/argus/profiles/templates` (any signed-in user) returns
 `{"templates": [{"name": "Fast (CPU)", "settings": <ProfileSettings>}, {"name": "Accurate (GPU)", "settings": ...}]}`:
@@ -122,8 +129,11 @@ On `#/argus/settings` (`frontend/src/pages/ArgusSettings.tsx`, `frontend/src/lib
   meaning`), `Reranker` (`Off`, `Cross-encoder`, `MiniLM (English)`, `ColBERT`), `Passages the reranker sees`,
   `Verifier model`, `Adjudicator model`. On this page a key that is `null` shows `App setting` (selects) or an empty
   input (numbers, models); choosing `App setting` or clearing the input stores `null`.
-- **Step 3** (`ArgusFlowSettings`) lists the same rows flat, as today; `NO_OVERRIDES` gets the six keys as `null`. There
-  `null` means "not overridden", so `App setting` is offered only when the profile's own value is `null`.
+- **Step 3** (`ArgusSchema`, `#/argus/<flow>/3`, inside `Settings (optional)`) gets the six rows through
+  `ArgusProfileFields`, as it shows every key today. **Flow settings** (`ArgusFlowSettings`, `#/argus/<flow>/settings`)
+  gets `PDF reader`, `Search`, `Reranker` and `Passages the reranker sees` as `Row`s; its verifier and adjudicator role
+  rows stay as they are. `NO_OVERRIDES` gets the six keys as `null`. On both pages `null` means "not overridden", so
+  `App setting` is offered only when the profile's own value is `null`.
 - **Test it.** Under the settings card's buttons: a `Test it` button, disabled for viewers, while the profile's test is
   `running`, and while the form differs from the saved profile (title `Save first.`). It calls
   `POST /api/argus/profiles/{name}/test`, then polls `GET` every 5 s while `running`. A line under it shows the
@@ -159,7 +169,11 @@ On `#/argus/settings` (`frontend/src/pages/ArgusSettings.tsx`, `frontend/src/lib
 | AC-5 | 1 | analyst | `POST /api/argus/profiles` with `model: "m-x"`, `verifier_model: "m-x"`; and once with `mode: "normal"`, `model: null`, `verifier_model: <MODES["normal"].llm_model>` | 422 both times; the details contain `The extractor model must differ from the verifier model (m-x).` and `... (<MODES["normal"].llm_model>).` | holdout |
 | AC-6 | 1 | analyst | `POST /api/argus/profiles` with `search: "words"`, `reranker: "cross-encoder"` | 422; detail contains `The reranker needs search by words and meaning.` | holdout |
 | AC-7 | 1 | the `Keys` profile of AC-3 | `run_params(<its settings>, "Keys")["settings"]` | contains `pdf_parser` `text`, `evidence_profile` `rerank`, `rerank_model` `colbert`, `evidence_rerank_top` 30 | unit |
-| AC-8 | 1 | profiles: `search: "words"` / `search: "words_and_meaning"` / `reranker: "off"` (search null) / `verifier_model: "v-1"`, `adjudicator_model: "a-1"` | `run_params(...)["settings"]` of each | `evidence_profile` `fulltext` / `lean` / `lean` with no `rerank_model`; the last has `llm_verifier_model` `v-1` and `adjudicator_model` `a-1` | unit |
+| AC-8 | 1 | profiles: `search: "words"` / `search: "words_and_meaning"` / `reranker: "off"` (search null) / `verifier_model: "v-1"`, `adjudicator_model: "a-1"`; app `evidence_profile` `lean` | `run_params(...)["settings"]` of each | `evidence_profile` `fulltext` / `lean` / `lean` with no `rerank_model`; the last has `llm_verifier_model` `v-1` and `adjudicator_model` `a-1` | unit |
+| AC-35 | 1 | app `evidence_profile` `rerank`, a profile with `search: "words_and_meaning"` and `reranker` `None` | the run's effective `Settings` | `evidence_profile` `rerank` (kept) | unit |
+| AC-36 | 1 | a profile with `search: "words"`, a flow whose overrides set `reranker: "cross-encoder"` | start the flow | 400 with detail `The reranker needs search by words and meaning.`; no run created | unit |
+| AC-37 | 1 | a run with profile `parser: "text"` | restart it from the `extract` step; resume it; start a scheduled run of a flow with that profile | each parse is called with settings whose `pdf_parser` is `text` | unit |
+| AC-38 | 1 | a reviewed citation stamped with the hybrid version of preset `high_recall` (the env switch) | `reground_runs(...)` with the app version unchanged | handled as a `docling` citation: compared with `parser_version()` as today, not re-parsed with preset `tables` | unit |
 | AC-9 | 1 | `standard_settings()` and each mode `cheap`, `normal`, `max` with no new key set | `step_overrides(...)` | none of `pdf_parser`, `evidence_profile`, `rerank_model`, `evidence_rerank_top`, `llm_verifier_model`, `adjudicator_model` is set (regression: today's runs unchanged) | unit |
 | AC-10 | 1 | a `find_evidence` call in profile `rerank` with a reranker stand-in that records how many passages it got, 50 candidate passages | default settings; then `evidence_rerank_top=12` | the stand-in got 30 passages; then 12 | unit |
 | AC-11 | 1 | a generated 3-page text PDF whose page 2 has no text | `parse_file_with_report(path, settings=<pdf_parser="text">)` | text is the three pages' `get_text("text")` joined by `"\n\n"` (page 2 `""`); `page_breaks` has 3 entries starting with 0; no table spans; `report["parser"]` `pymupdf-text`; `report["text_empty_pages"]` `[2]` | holdout |
@@ -172,20 +186,21 @@ On `#/argus/settings` (`frontend/src/pages/ArgusSettings.tsx`, `frontend/src/lib
 | AC-18 | 1 | `compute_parse_url` set, runs whose profiles have `parser: "text"` and `parser: "hybrid"`, and one with no `parser` | each run parses a PDF | the compute parse client was not called for the first two; it was called for the third | unit |
 | AC-19 | 1 | a reviewed run whose citations carry the current `...|pdf=text` version | `reground_runs(...)` | `report.checked` 0; no new review decision | unit |
 | AC-20 | 1 | any signed-in user, viewer included | `GET /api/argus/profiles/templates` | 200; names `["Fast (CPU)", "Accurate (GPU)"]` in that order; `Fast (CPU)` has `parser` `hybrid`, `reranker` `off`; `Accurate (GPU)` has `reranker` `cross-encoder`, `rerank_candidates` 40; `GET /api/argus/profiles` is unchanged by the call | holdout |
-| AC-21 | 1 | slice 1's diff | `pytest tests/test_argus_profiles.py tests/test_argus_start.py tests/test_hybrid_pdf_parser.py tests/test_parse_report.py tests/test_local_files_cached.py tests/test_capture.py tests/test_doc_identity.py tests/test_risk_view.py tests/test_compute_client.py::test_parser_version_unchanged tests/test_parse_report.py::test_parser_version_unchanged` | all pass, none edited or removed (regression: profiles, run start, hybrid parse, one-argument parse stand-ins, default parser version) | unit |
+| AC-21 | 1 | slice 1's diff | `pytest tests/test_argus_profiles.py tests/test_argus_start.py tests/test_extraction_start.py tests/test_reground_parser.py tests/test_xbrl_publish.py <the argus-bench and parser-routing bench test files> tests/test_hybrid_pdf_parser.py tests/test_parse_report.py tests/test_local_files_cached.py tests/test_capture.py tests/test_doc_identity.py tests/test_risk_view.py tests/test_compute_client.py::test_parser_version_unchanged tests/test_parse_report.py::test_parser_version_unchanged` | all pass, none edited or removed (regression: profiles, run start, hybrid parse, one-argument parse stand-ins, default parser version) | unit |
 | AC-22 | 1 | the PR's generated files | `cd backend && python scripts/export_openapi.py && cd ../frontend && npm run gen:api && git diff --exit-code src/api` | exit 0; `openapi.json` has `/api/argus/profiles/templates` | unit |
 | AC-23 | 2 | demo pack, `#/argus/settings` as analyst, no profiles stored | open the page | `READING` shows `PDF reader` with `App setting` selected and `Read scanned pages (OCR)`; `FINDING AND EXTRACTING` shows `Search`, `Reranker`, `Passages the reranker sees`; `CHECKING` shows `Verifier model`, `Adjudicator model` | holdout |
 | AC-24 | 2 | AC-23 | choose `Text only (fastest, no tables)` under `PDF reader`, click `Save`, reload | `PDF reader` shows `Text only (fastest, no tables)`; `GET /api/argus/profiles` has `parser` `text` for `Standard` | holdout |
 | AC-25 | 2 | AC-24, then `App setting` chosen again and saved | reload; `GET /api/argus/profiles` | `PDF reader` shows `App setting`; `parser` is `null` | holdout |
 | AC-26 | 2 | AC-23, the stack restarted with `ARP_ARGUS_BENCH_CASES` = the argus-bench small set and `ARP_ARGUS_BENCH_DOCUMENTS_DIR` = its documents dir | pick `Fast (CPU)` in `New from template`; then pick it again | a profile `Fast (CPU)` is listed and selected, `PDF reader` shows `Hybrid (fast pages + Docling tables)`; the second pick adds `Fast (CPU) copy`; both remain after reload | holdout |
 | AC-27 | 2 | AC-26, `Fast (CPU)` selected | click `Test it`, wait up to 180 s | while running the button is disabled and `Testing…` shows; then a line starting `Last test:` containing `s/page`, `spans lost` and `recall@`; a second line `Standard: Not tested yet.` | holdout |
-| AC-28 | 2 | AC-27 finished | change `Passages per field`, without saving | `Test it` is disabled with title `Save first.`; after `Save` it is enabled and the `Last test:` line is still shown | holdout |
+| AC-28 | 2 | AC-27 finished | change `Evidence passages`, without saving | `Test it` is disabled with title `Save first.`; after `Save` it is enabled and the `Last test:` line is still shown | holdout |
 | AC-29 | 2 | a test stored with `status` `failed`, `error` `FileNotFoundError: x` | open the profile | the line reads `Test failed: FileNotFoundError: x` | unit |
 | AC-30 | 2 | a viewer on `#/argus/settings` | look at the settings card | `Test it` is disabled | holdout |
-| AC-31 | 2 | step 3 of a new flow (`#/argus/<flow>/settings`), the default profile with no new keys set | look at the rows | `PDF reader`, `Search`, `Reranker`, `Passages the reranker sees`, `Verifier model`, `Adjudicator model` are listed | holdout |
+| AC-31 | 2 | step 3 of a new flow (`#/argus/<flow>/3`), the default profile with no new keys set | open `Settings (optional)` | `PDF reader`, `Search`, `Reranker`, `Passages the reranker sees`, `Verifier model`, `Adjudicator model` are listed | holdout |
 | AC-32 | 2 | AC-31 | choose `Text only (fastest, no tables)` under `PDF reader` | `GET /api/argus/flows/<id>` has `settings.overrides.parser` `text`; `GET /api/argus/profiles` is unchanged | holdout |
+| AC-39 | 2 | the flow settings page `#/argus/<flow>/settings` of a new flow | look at the rows | `PDF reader`, `Search`, `Reranker` and `Passages the reranker sees` are listed | holdout |
 | AC-33 | 2 | the settings page at 390 px and 1440 px, both themes | screenshot | no element overflows horizontally; the `Test it` lines wrap inside the card | evaluator |
-| AC-34 | 2 | slice 2's diff | `cd frontend && npm test -- argusProfiles ArgusSettings ArgusFlowSettings` | pass; no existing test removed (new keys added to fixtures are listed in the PR) | unit |
+| AC-34 | 2 | slice 2's diff | `cd frontend && npm test -- argusProfiles ArgusSettingsPage ArgusSetup` | pass; no existing test removed (new keys added to fixtures are listed in the PR) | unit |
 
 Must not change: a profile without the new keys runs exactly as before (AC-2, AC-9, AC-10 default, AC-21); the default
 `parser_version()` and every cached parse and index (AC-12, AC-21); re-grounding of Docling citations (AC-19 covers
