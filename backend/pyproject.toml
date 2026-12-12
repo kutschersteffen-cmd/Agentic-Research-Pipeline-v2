@@ -67,6 +67,8 @@ parsing = [
     "docling-core==2.101.1",
     "docling-ibm-models==4.0.3",
     "docling-parse==7.22.3",
+    "pymupdf>=1.25,<2.0",
+    "pymupdf4llm>=0.2,<2.0",
 ]
 # Presentation & Reporting Tool (arp/reporting/): deterministic house-deck pptx/pdf/png/Vega rendering
 # plus reportlab PDFs for `arp compute` and test fixtures.

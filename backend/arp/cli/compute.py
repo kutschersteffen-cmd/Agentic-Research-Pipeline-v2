@@ -38,7 +38,7 @@ def _check_parse() -> str:
         pdf = canvas.Canvas(str(path))
         pdf.drawString(72, 720, "ARP compute check")
         pdf.save()
-        remote = client.parse_pdf(path, local_files.parser_version())
+        remote = client.parse_pdf(path, local_files._remote_parser_version())
         if remote is None:
             return f"parse FAIL: {client.last_error.get('parse', 'no result')}"
         if remote[0] != local_files._extract_pdf_text_local(path)[0]:

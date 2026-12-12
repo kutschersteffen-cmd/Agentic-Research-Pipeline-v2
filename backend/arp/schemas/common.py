@@ -138,6 +138,10 @@ class SourceDocument(BaseModel):
         ),
     )
     table_spans: list[TableSpan] = Field(default_factory=list, description="Docling tables located in full_text.")
+    chart_pages: list[int] = Field(
+        default_factory=list,
+        description="1-indexed PDF pages flagged as vector-heavy chart/waterfall candidates by hybrid PDF routing.",
+    )
 
 
 class DocumentChunk(BaseModel):

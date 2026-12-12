@@ -15,7 +15,7 @@ from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
-from arp.extraction.vision_check import check_on_page
+from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.xbrl import FactSource, XbrlFact
 from arp.job_runtime import run_trace, trace
 from arp.job_runtime.step_tally import run_graph
@@ -26,7 +26,7 @@ from arp.retrieval.evidence import EvidencePackage, EvidenceRequest, Passage, ch
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
 from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
-from arp.schemas.datapoints import ExtractedField, FieldDefinition, ValueState
+from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
 logger = logging.getLogger(__name__)
@@ -318,26 +318,71 @@ async def _aggregate(state: FieldState) -> dict:
                      for f in extracted]
     usages = state["usages"]
     if state["settings"] and state["settings"].vision_fallback_enabled:
-        passages = {c.chunk_id: c for c in state["evidence"]}
-        seen = state["seen"]
-        checked = []
-        for f in extracted:
-            if ReasonCode.NOT_GROUNDED in f.review_reasons:
-                started = time.perf_counter()
-                f, usage = await check_on_page(
-                    state["company_name"], state["field"], f, passages, state["documents_by_id"], state["vision_llm"],
-                    on_reading=None if seen is None else lambda r: seen.update(reading=r),
-                )
-                if seen is not None:
-                    sub = seen.setdefault("sub_seconds", {})
-                    sub["vision"] = sub.get("vision", 0.0) + time.perf_counter() - started
-                usages = usages + [usage] if usage else usages
-                if seen is not None and usage:
-                    seen["vision_usage"] = usage
-            checked.append(f)
-        extracted = checked
+        extracted, usages = await _apply_vision_checks(state, extracted, usages)
     extracted = _with_chunk_ids(extracted, state["settings"] or get_settings())
     return {"extracted": extracted, "needs_review": any(f.review_reasons for f in extracted), "usages": usages}
+
+
+_NUMERIC_FIELD_TYPES = frozenset({
+    FieldDataType.NUMBER,
+    FieldDataType.CURRENCY_AMOUNT,
+    FieldDataType.PERCENTAGE,
+})
+
+
+async def _apply_vision_checks(
+    state: FieldState, extracted: list[ExtractedField], usages: list[LLMUsage]
+) -> tuple[list[ExtractedField], list[LLMUsage]]:
+    passages = {c.chunk_id: c for c in state["evidence"]}
+    seen = state["seen"]
+    on_reading = None if seen is None else lambda r: seen.update(reading=r)
+    checked: list[ExtractedField] = []
+    for f in extracted:
+        f, usages = await _vision_check_one(state, f, passages, usages, on_reading)
+        checked.append(f)
+    return checked, usages
+
+
+async def _vision_check_one(
+    state: FieldState,
+    f: ExtractedField,
+    passages: dict[str, DocumentChunk],
+    usages: list[LLMUsage],
+    on_reading,
+) -> tuple[ExtractedField, list[LLMUsage]]:
+    seen = state["seen"]
+    if ReasonCode.NOT_GROUNDED in f.review_reasons:
+        started = time.perf_counter()
+        f, usage = await check_on_page(
+            state["company_name"], state["field"], f, passages, state["documents_by_id"], state["vision_llm"],
+            on_reading=on_reading,
+        )
+        usages = _record_vision_usage(seen, started, usage, usages)
+        return f, usages
+    if f.value_state == ValueState.NOT_FOUND and state["field"].data_type in _NUMERIC_FIELD_TYPES:
+        for doc in sorted(state["documents_by_id"].values(), key=lambda d: d.doc_id):
+            pages = chart_candidate_pages(doc)[:3]
+            if not pages:
+                continue
+            started = time.perf_counter()
+            f, usage = await read_chart_pages(
+                state["company_name"], state["field"], f, doc, pages, state["vision_llm"], on_reading=on_reading,
+            )
+            usages = _record_vision_usage(seen, started, usage, usages)
+            if f.value_state == ValueState.FOUND:
+                break
+    return f, usages
+
+
+def _record_vision_usage(
+    seen: dict | None, started: float, usage: LLMUsage | None, usages: list[LLMUsage]
+) -> list[LLMUsage]:
+    if seen is not None:
+        sub = seen.setdefault("sub_seconds", {})
+        sub["vision"] = sub.get("vision", 0.0) + time.perf_counter() - started
+        if usage:
+            seen["vision_usage"] = usage
+    return usages + [usage] if usage else usages
 
 
 def _with_chunk_ids(fields: list[ExtractedField], settings: Settings) -> list[ExtractedField]:

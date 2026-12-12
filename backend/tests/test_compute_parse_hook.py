@@ -32,7 +32,7 @@ def test_cloud_result_is_cached(monkeypatch, tmp_path):  # AC-39
     store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
     for _ in range(2):
         parsed = store.get_or_parse(path, parser_version=parser_version(), parse=parse_file_to_text_with_pages)
-    assert calls == [parser_version()]
+    assert calls == [local_files._remote_parser_version()]
     entry = store.lookup(store.content_key_for_file(path), parser_version())
     assert entry.full_text == "T" and parsed.full_text == "T"
 

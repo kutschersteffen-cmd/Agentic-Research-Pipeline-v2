@@ -95,6 +95,11 @@ def _two_page_pdf(path):
 
 
 def test_pdf_falls_back_to_plain_text_when_docling_is_not_installed(monkeypatch, tmp_path):
+    from arp.config import get_settings
+
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
+    get_settings.cache_clear()
+
     def missing(ocr=True):
         raise ModuleNotFoundError("No module named 'docling'")
 
@@ -111,6 +116,11 @@ def test_pdf_falls_back_to_plain_text_when_docling_is_not_installed(monkeypatch,
 
 
 def test_pdf_falls_back_to_plain_text_when_the_layout_model_cannot_be_downloaded(monkeypatch, tmp_path):
+    from arp.config import get_settings
+
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
+    get_settings.cache_clear()
+
     class Offline:
         def convert(self, path):
             raise OSError("We couldn't connect to 'https://huggingface.co'")

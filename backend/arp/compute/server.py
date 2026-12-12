@@ -18,7 +18,8 @@ from pydantic import BaseModel, Field
 
 from arp.compute_client import CLOUD_RERANK_MODEL
 from arp.core.model_registry import entries, entry, model_header
-from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import _remote_parser_version as parser_version
+from arp.ingestion.local_files import parse_file_to_text_with_pages
 from arp.models import local
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
 from arp.schemas.common import TableSpan
