@@ -22,12 +22,20 @@ from arp.config import Settings
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
 from arp.retrieval import embeddings, rerank
-from arp.retrieval.sections import CHUNKER_VERSION
+from arp.retrieval.financial_tokens import (
+    expand_tsquery_word,
+    financial_tokenize,
+    normalize_token,
+    sanitize_tsquery_phrase,
+)
+from arp.retrieval.sections import CHUNKER_VERSION, extract_esrs_refs
+from arp.schemas.common import DocType, DocumentChunk
 
 Profile = Literal["fulltext", "lean", "rerank"]
 
 EMBED_MODEL = "minilm"  # the key `chunk_embeddings.embed_model` holds the registry's MiniLM under
 RRF_K = 60
+ESRS_RRF_BOOST = 0.015
 RERANK_TOP = 30
 RANKED_SECTIONS = 3  # sections whose best chunk scores highest, when no confirmed hit names a section
 NEAR_MISSES = 5
@@ -51,7 +59,11 @@ class EvidenceRequest(BaseModel):
     doc_ids: list[str] | None = None  # search only these indexed documents
     parser_versions: dict[str, str] = {}  # doc_id -> the parser version to search; empty: every stored version of the documents
     query: str
+    queries: list[str] = []  # additional declarative queries fused via RRF
     keywords: list[str] = []
+    esrs_refs: list[str] = []  # statutory ESRS / EU Taxonomy tags receiving +0.015 additive RRF boost
+    synonyms: dict[str, list[str]] = {}  # caller-supplied phrase synonym map (e.g. from topic pack)
+    language: str | None = None  # optional document language hint for rerank_model='auto'
     doc_types: list[str] = []
     field_id: str | None = None
     section_map: bool = True
@@ -102,6 +114,7 @@ class _Match:
     doc_id: str = ""
     centre: int = 0  # middle of the chunk in its document
     scores: Scores = field(default_factory=Scores)
+    text: str = ""
 
 
 def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
@@ -117,7 +130,7 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     if profile != "fulltext" and found:
         order = _vector_and_fuse(dsn, req, found, stages, fallbacks)
         if profile == "rerank" and "fuse" in stages:
-            order = _rerank(dsn, req, order, stages, fallbacks)
+            order = _rerank(dsn, req, order, stages, fallbacks, settings)
     picked, near = _select(_spread(order, req.context_chars // 3) if req.spread else order, ranked, req.k)
     passages = _passages(dsn, req.context_chars, picked + near)
     return EvidencePackage(
@@ -162,28 +175,76 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[^\W_]+", text.lower())
+    return sanitize_tsquery_phrase(text)
 
 
 def _content_words(text: str) -> list[str]:
     return [w for w in _words(text) if w not in STOPWORDS and len(w) > 1]
 
 
+def _fin_content_tokens(text: str) -> list[str]:
+    return [t for t in financial_tokenize(text) if t not in STOPWORDS and (len(t) > 1 or any(ch.isdigit() for ch in t))]
+
+
+def _matched_synonym_phrases(req: EvidenceRequest) -> list[str]:
+    if not req.synonyms:
+        return []
+    haystack = " ".join([req.query, *req.queries, *req.keywords]).lower()
+    out: list[str] = []
+    for key, phrases in req.synonyms.items():
+        if key.strip() and key.strip().lower() in haystack:
+            out.extend(phrases)
+    return out
+
+
+def _safe_tsquery_for_token(token: str) -> str | None:
+    parts = sanitize_tsquery_phrase(token)
+    if not parts:
+        return None
+    if len(parts) == 1:
+        variants = expand_tsquery_word(parts[0])
+        return " | ".join(sorted(set(variants))) if variants else None
+    return " <-> ".join(parts)
+
+
+def _phrase_tsquery(parts: list[str]) -> str:
+    tokens: list[str] = []
+    for w in parts:
+        variants = sorted(set(expand_tsquery_word(w)))
+        tokens.append(f"({' | '.join(variants)})" if len(variants) > 1 else variants[0])
+    return " <-> ".join(tokens)
+
+
 def _tsquery(req: EvidenceRequest) -> str | None:
-    """Every content word of the query and every keyword, OR-joined; a multi-word keyword is a phrase. None: nothing to search."""
-    keywords = [_words(k) for k in req.keywords]
-    phrases = (" <-> ".join(w) for w in keywords if len(w) > 1)
-    singles = (w for k in keywords if len(k) == 1 for w in _content_words(k[0]))
-    terms = {*_content_words(req.query), *singles, *phrases}
+    """Every content word of the query/sub-queries, keywords, and matched synonyms, OR-joined and UK<->US expanded."""
+    terms: set[str] = set()
+    for text in (req.query, *req.queries):
+        for w in _content_words(text):
+            terms.update(expand_tsquery_word(w))
+    for phrase in req.keywords:
+        parts = sanitize_tsquery_phrase(phrase)
+        if len(parts) > 1:
+            terms.add(_phrase_tsquery(parts))
+        elif len(parts) == 1 and parts[0] not in STOPWORDS and len(parts[0]) > 1:
+            terms.update(expand_tsquery_word(parts[0]))
+    for phrase in _matched_synonym_phrases(req):
+        parts = [w for w in sanitize_tsquery_phrase(phrase) if w not in STOPWORDS and len(w) > 1]
+        if len(parts) > 1:
+            clauses = [f"({' | '.join(sorted(set(expand_tsquery_word(w))))})" for w in parts]
+            terms.add(f"({' & '.join(clauses)})")
+        elif len(parts) == 1:
+            terms.update(expand_tsquery_word(parts[0]))
     return " | ".join(sorted(terms)) or None
 
 
 def _term_weights(req: EvidenceRequest) -> dict[str, float]:
-    """The words that rank a chunk: the keywords' at full weight, the query's other words at a trickle (all at full weight
-    when there are no keywords)."""
-    keyword_words = {w for k in req.keywords for w in _content_words(k)}
-    query_weight = QUERY_ONLY_WEIGHT if keyword_words else 1.0
-    return {w: 1.0 if w in keyword_words else query_weight for w in sorted({*keyword_words, *_content_words(req.query)})}
+    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle."""
+    syn_phrases = _matched_synonym_phrases(req)
+    keyword_tokens = {t for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k)}
+    query_tokens = {t for q in (req.query, *req.queries) for t in _fin_content_tokens(q)}
+    query_weight = QUERY_ONLY_WEIGHT if keyword_tokens else 1.0
+    all_tokens = sorted(keyword_tokens | query_tokens)
+    return {t: 1.0 if t in keyword_tokens else query_weight for t in all_tokens}
 
 
 def _matches(tsquery: str) -> ColumnElement[bool]:
@@ -197,26 +258,43 @@ def keywords_match(keywords: list[str]) -> ColumnElement[bool] | None:
 
 
 def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
-    """The chunks that share a word with the query or keywords, best BM25 first. Only these are ever returned."""
+    """The chunks that share a word with the query, sub-queries, keywords, or synonyms, best BM25 first."""
     query = _tsquery(req)
     if query is None:
         return []
     weights = _term_weights(req)
+    if not weights:
+        return []
+    token_ts = {w: _safe_tsquery_for_token(w) for w in weights}
+    active_tokens = [w for w, ts in token_ts.items() if ts is not None]
     c, s = DocumentChunkModel, DocumentSectionModel
     with transaction(dsn) as session:
         total = session.scalar(select(func.count()).where(*_scope(req)).select_from(c))
-        containing = session.execute(select(*(func.count().filter(_matches(w)) for w in weights)).where(*_scope(req))).one()
+        if active_tokens:
+            counts_row = session.execute(
+                select(*(func.count().filter(_matches(token_ts[w])) for w in active_tokens)).where(*_scope(req))
+            ).one()
+            doc_freq = dict(zip(active_tokens, counts_row, strict=True))
+        else:
+            doc_freq = {}
         rows = session.execute(select(c.chunk_id, c.section_id, s.role, c.doc_id, c.char_start, c.char_end, c.text)
                                .join(s, s.section_id == c.section_id).where(*_scope(req), _matches(query))).all()
-    return _bm25(rows, weights, dict(zip(weights, containing, strict=True)), total)
+    for w in weights:
+        doc_freq.setdefault(w, 0)
+    return _bm25(rows, weights, doc_freq, total)
+
+
+def _row_tokens(text: str) -> Counter[str]:
+    toks = financial_tokenize(text)
+    toks.extend(normalize_token(w) for w in _words(text))
+    return Counter(toks)
 
 
 def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total: int) -> list[_Match]:
-    """`rows` (chunks that match) scored by BM25 over the weighted words, best first. `doc_freq`: how many of the `total`
-    chunks in scope hold each word."""
+    """`rows` (chunks that match) scored by BM25 over financial tokens, best first."""
     if not rows:
         return []
-    counts = [Counter(_words(row.text)) for row in rows]
+    counts = [_row_tokens(row.text) for row in rows]
     lengths = [sum(count.values()) for count in counts]
     average = sum(lengths) / len(lengths) or 1.0
     idf = {w: math.log(1 + (total - n + 0.5) / (n + 0.5)) for w, n in doc_freq.items()}
@@ -226,7 +304,7 @@ def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total
         score = sum(weights[w] * idf[w] * count[w] * (BM25_K1 + 1) / (count[w] + norm) for w in weights if count[w])
         if score > 0:
             found.append(_Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
-                                Scores(fulltext=score)))
+                                Scores(fulltext=score), text=row.text))
     return sorted(found, key=lambda m: (-m.scores.fulltext, m.chunk_id))[:MAX_CANDIDATES]
 
 
@@ -265,24 +343,72 @@ def _call(stage: Literal["vector", "rerank"], fn: Callable, *args):
     return fn(*args)
 
 
+def _dedup_queries(req: EvidenceRequest) -> list[str]:
+    ordered = [q.strip() for q in (req.query, *req.queries) if q and q.strip()]
+    return list(dict.fromkeys(ordered)) or [req.query]
+
+
+def _subquery_fulltext_order(found: list[_Match], query_text: str) -> list[_Match]:
+    q_tokens = set(_fin_content_tokens(query_text))
+    if not q_tokens:
+        return found
+    scored: list[tuple[int, float, _Match]] = []
+    for m in found:
+        counts = _row_tokens(m.text)
+        hits = sum(counts[t] for t in q_tokens)
+        if hits > 0:
+            scored.append((hits, m.scores.fulltext or 0.0, m))
+    scored.sort(key=lambda item: (-item[0], -item[1], item[2].chunk_id))
+    return [m for _, _, m in scored]
+
+
+def _apply_esrs_boost(found: list[_Match], esrs_refs: list[str]) -> None:
+    if not esrs_refs:
+        return
+    wanted = {r.strip().upper() for r in esrs_refs if r.strip()}
+    if not wanted:
+        return
+    for m in found:
+        chunk_refs = {r.upper() for r in extract_esrs_refs(m.text)}
+        if chunk_refs & wanted:
+            m.scores.rrf = (m.scores.rrf or 0.0) + ESRS_RRF_BOOST
+
+
 def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages: list[str], fallbacks: list[str]) -> list[_Match]:
-    """The candidates in fused order; unchanged order when no vector can rank them."""
+    """The candidates in RRF-fused order across primary + additional queries and optional ESRS boost."""
+    queries = _dedup_queries(req)
     try:
-        query_vector = _call("vector", embeddings.embed_texts, [req.query])[0]
+        query_vectors = _call("vector", embeddings.embed_texts, queries)
     except Exception:  # noqa: BLE001 - a model outage degrades to full-text order, never stops a caller
-        query_vector = None
-    similarity = {} if query_vector is None else _stored_similarities(dsn, [m.chunk_id for m in found], query_vector.tolist())
-    if not similarity:
+        query_vectors = None
+    if query_vectors is None or len(query_vectors) == 0:
         fallbacks.append("vector_unavailable")
         return found
-    for m in found:
-        m.scores.vector = similarity.get(m.chunk_id)
-    by_vector = sorted((m for m in found if m.scores.vector is not None), key=lambda m: -m.scores.vector)
-    for weight, ranking in ((FULLTEXT_WEIGHT, found), (1.0, by_vector)):
-        for rank, m in enumerate(ranking, start=1):
-            m.scores.rrf = (m.scores.rrf or 0.0) + weight / (RRF_K + rank)
+
+    chunk_ids = [m.chunk_id for m in found]
+    any_sim = False
+    for idx, (q_text, q_vec) in enumerate(zip(queries, query_vectors, strict=True)):
+        similarity = _stored_similarities(dsn, chunk_ids, q_vec.tolist())
+        if not similarity:
+            continue
+        any_sim = True
+        for m in found:
+            sim = similarity.get(m.chunk_id)
+            if sim is not None and (m.scores.vector is None or sim > m.scores.vector):
+                m.scores.vector = sim
+        ft_ranking = found if idx == 0 else _subquery_fulltext_order(found, q_text)
+        vec_ranking = sorted((m for m in found if similarity.get(m.chunk_id) is not None), key=lambda m: -similarity[m.chunk_id])
+        for weight, ranking in ((FULLTEXT_WEIGHT, ft_ranking), (1.0, vec_ranking)):
+            for rank, m in enumerate(ranking, start=1):
+                m.scores.rrf = (m.scores.rrf or 0.0) + weight / (RRF_K + rank)
+
+    if not any_sim:
+        fallbacks.append("vector_unavailable")
+        return found
+
+    _apply_esrs_boost(found, req.esrs_refs)
     stages += ["vector", "fuse"]
-    return sorted(found, key=lambda m: -m.scores.rrf)  # stable: ties keep full-text order
+    return sorted(found, key=lambda m: -(m.scores.rrf or 0.0))  # stable: ties keep full-text order
 
 
 def _stored_similarities(dsn: str, chunk_ids: list[str], query_vector: list[float]) -> dict[str, float]:
@@ -296,19 +422,52 @@ def _stored_similarities(dsn: str, chunk_ids: list[str], query_vector: list[floa
 # --- stage `rerank` ---------------------------------------------------------------------------------------------------
 
 
-def _rerank(dsn: str, req: EvidenceRequest, order: list[_Match], stages: list[str], fallbacks: list[str]) -> list[_Match]:
-    """The top fused chunks reordered by the cross-encoder; the rest follow in fused order."""
+def _rerank(
+    dsn: str,
+    req: EvidenceRequest,
+    order: list[_Match],
+    stages: list[str],
+    fallbacks: list[str],
+    settings: Settings,
+) -> list[_Match]:
+    """The top fused chunks reordered by `rerank.rerank`; the rest follow in fused order."""
     top, rest = order[:RERANK_TOP], order[RERANK_TOP:]
     texts = _texts(dsn, [m.chunk_id for m in top])
+    chunks = [
+        DocumentChunk(
+            chunk_id=m.chunk_id,
+            doc_id=m.doc_id or "d",
+            company_id=req.company_id or "c",
+            doc_type=DocType.OTHER,
+            text=texts[m.chunk_id],
+            char_start=0,
+            char_end=len(texts[m.chunk_id]),
+        )
+        for m in top
+    ]
+    scores_out: dict[str, float] = {}
     try:
-        scores = _call("rerank", rerank._score, req.query, [texts[m.chunk_id] for m in top])
+        _call(
+            "rerank",
+            lambda: rerank.rerank(
+                req.query,
+                chunks,
+                top_n=len(chunks),
+                scores_out=scores_out,
+                model=settings.rerank_model,
+                language=req.language,
+            ),
+        )
     except Exception:  # noqa: BLE001 - the reranker is a precision boost, never a hard dependency
         fallbacks.append("rerank_unavailable")
         return order
-    for m, score in zip(top, scores, strict=True):
-        m.scores.rerank = score
+    if not scores_out:
+        fallbacks.append("rerank_unavailable")
+        return order
+    for m in top:
+        m.scores.rerank = scores_out.get(m.chunk_id)
     stages.append("rerank")
-    return sorted(top, key=lambda m: -m.scores.rerank) + rest
+    return sorted(top, key=lambda m: -(m.scores.rerank if m.scores.rerank is not None else float("-inf"))) + rest
 
 
 def _texts(dsn: str, chunk_ids: list[str]) -> dict[str, str]:

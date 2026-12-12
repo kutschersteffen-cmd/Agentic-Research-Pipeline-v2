@@ -142,7 +142,9 @@ def field_evidence(
     doc_ids = [d.doc_id for d in routed]
     versions = {d.doc_id: d.parser_version or "none" for d in routed}  # how index_documents keys a document without one
     package = find_evidence(EvidenceRequest(
-        doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}", keywords=with_german(field.seed_keywords),
+        doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
+        queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
+        keywords=with_german(field.seed_keywords),
         field_id=field.field_id, k=settings.evidence_max_chunks, spread=True), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks

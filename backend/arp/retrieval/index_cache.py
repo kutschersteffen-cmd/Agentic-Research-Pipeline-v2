@@ -6,6 +6,7 @@ from collections import OrderedDict
 import bm25s
 import Stemmer
 
+from arp.retrieval.financial_tokens import financial_tokenize
 from arp.schemas.common import DocumentChunk
 
 # Building the index measured at ~40ms on a realistic ~500-chunk
@@ -14,25 +15,36 @@ from arp.schemas.common import DocumentChunk
 # select_relevant_chunks once per field over the same document set, so
 # this eliminates most of that cost.
 _MAX_CACHED_INDEXES = 16
+_EN_STOPWORDS = frozenset(bm25s.tokenization.STOPWORDS_EN)
+
+
+def _tokenize_for_bm25(text: str, stemmer: Stemmer.Stemmer) -> list[str]:
+    out: list[str] = []
+    for tok in financial_tokenize(text):
+        if tok in _EN_STOPWORDS:
+            continue
+        out.append(stemmer.stemWord(tok) if tok.isalpha() else tok)
+    return out
 
 
 class BM25Index:
-    """BM25 over a list of texts (bm25s with an English stemmer and stop words): `retrieve` returns every text's
-    (id, score), best first. It does what llama-index-retrievers-bm25 did, without that package, whose pin
-    `pystemmer<3` leaves Python 3.14 with no PyStemmer wheel (a compiler would be needed)."""
+    """BM25 over a list of texts (bm25s with financial tokenization, UK->US normalization, and English stemmer)."""
 
     def __init__(self, ids: list[str], texts: list[str]) -> None:
         self._ids = ids
         self._stemmer = Stemmer.Stemmer("english")
         self._bm25 = bm25s.BM25()
         if ids:
-            self._bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=self._stemmer, show_progress=False), show_progress=False)
+            tokenized = [_tokenize_for_bm25(t, self._stemmer) for t in texts]
+            self._bm25.index(tokenized, show_progress=False)
 
     def retrieve(self, query: str) -> list[tuple[str, float]]:
         if not self._ids:
             return []
-        tokens = bm25s.tokenize(query, stemmer=self._stemmer, show_progress=False)  # bm25s drops English stop words from the query by default, as it does for the texts
-        indexes, scores = self._bm25.retrieve(tokens, k=len(self._ids), show_progress=False)
+        q_tokens = _tokenize_for_bm25(query, self._stemmer)
+        if not q_tokens:
+            return [(cid, 0.0) for cid in self._ids]
+        indexes, scores = self._bm25.retrieve([q_tokens], k=len(self._ids), show_progress=False)
         return [(self._ids[int(i)], float(score)) for i, score in zip(indexes[0], scores[0], strict=True)]
 
 
