@@ -6,10 +6,10 @@ const TURNS = new Set(["band", "orbit", "dashed-orbit"]);
 
 function shape(p: MarkPart, key: number, strokeWidth: number) {
   const hot = p.kind === "iris";
-  const line = { key, fill: "none", stroke: hot ? HOT : INK, strokeWidth, strokeLinecap: "round" as const, opacity: p.opacity, strokeDasharray: p.dash };
-  if (p.d) return <path {...line} d={p.d} />;
-  if (p.rx) return <ellipse {...line} cx={100} cy={100} rx={p.rx} ry={p.ry} transform={`rotate(${p.rot} 100 100)`} />;
-  return <circle {...line} cx={100} cy={100} r={p.r} />;
+  const line = { fill: "none", stroke: hot ? HOT : INK, strokeWidth, strokeLinecap: "round" as const, opacity: p.opacity, strokeDasharray: p.dash };
+  if (p.d) return <path key={key} {...line} d={p.d} />;
+  if (p.rx) return <ellipse key={key} {...line} cx={100} cy={100} rx={p.rx} ry={p.ry} transform={`rotate(${p.rot} 100 100)`} />;
+  return <circle key={key} {...line} cx={100} cy={100} r={p.r} />;
 }
 
 /**
