@@ -240,6 +240,38 @@ def _normalise_corrected(kind: str, req: ItemDecisionRequest):
     return corrected
 
 
+def _emit_hitl_override_signal(run_id: str, item_key: str, after, step: str, bundle: dict) -> None:
+    eff = getattr(after, "effective", None) or {}
+    decision = eff.get("decision")
+    if decision not in ("correct", "reject"):
+        return
+    from arp.platform.signals import emit_signal
+
+    val_row = bundle.get("value") or {}
+    field_def = bundle.get("field_definition") or {}
+    field_key = str(field_def.get("field_id") or val_row.get("field_id") or item_key)
+    company_id = str(bundle.get("company_id") or val_row.get("company_id") or "")
+    cit = eff.get("correction_citation") or {}
+    emit_signal(
+        stage="review",
+        signal_type="hitl_override",
+        severity="warn",
+        run_id=run_id,
+        company_id=company_id,
+        document_id=str(cit.get("doc_id") or ""),
+        field_key=field_key,
+        page=cit.get("page") if isinstance(cit.get("page"), int) else None,
+        payload={
+            "decision": decision,
+            "reason_code": str(eff.get("reason_code") or ""),
+            "step": step,
+            "is_final": after.state in FINAL_STATES,
+            "old_value": val_row.get("value"),
+            "new_value": (eff.get("corrected_value") or {}).get("value") if decision == "correct" else None,
+        },
+    )
+
+
 def _run_post_decision_hooks(
     settings: Settings, run_id: str, item_key: str, item, s, after, step: str, bundle: dict,
 ) -> None:
@@ -255,6 +287,10 @@ def _run_post_decision_hooks(
             )
         except Exception:  # noqa: BLE001
             logger.exception("Gold case not recorded for %s/%s", run_id, item_key)
+    try:
+        _emit_hitl_override_signal(run_id, item_key, after, step, bundle)
+    except Exception:  # noqa: BLE001
+        logger.debug("HITL override signal not emitted for %s/%s", run_id, item_key, exc_info=True)
 
 
 def _decide_locked(

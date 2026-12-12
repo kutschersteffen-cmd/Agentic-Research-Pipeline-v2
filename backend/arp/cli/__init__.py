@@ -115,6 +115,11 @@ def preflight_cmd(base_url: str = typer.Option("http://127.0.0.1:8000", help="Wh
         raise typer.Exit(1)
 
 
+from arp.cli.diagnose import diagnose_runs_cmd  # noqa: E402
+
+app.command("diagnose-runs")(diagnose_runs_cmd)
+
+
 app.add_typer(theme_app, name="theme")
 app.add_typer(theme_graph_app, name="theme-graph")
 app.add_typer(bom_app, name="bom")

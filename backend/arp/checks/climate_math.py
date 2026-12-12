@@ -288,4 +288,18 @@ def run_climate_math_checks(facts: ClimateFinancialFacts) -> list[MathFinding]:
         _check_scale_unit,
         _check_restatement_asymmetry,
     )
-    return [res for fn in checks if (res := fn(facts)) is not None]
+    findings = [res for fn in checks if (res := fn(facts)) is not None]
+    non_pass = [f for f in findings if f.severity != "PASS"]
+    if non_pass:
+        from arp.platform.signals import emit_signal
+
+        for finding in non_pass:
+            is_critical = finding.severity == "CRITICAL"
+            emit_signal(
+                stage="check",
+                signal_type="climate_math_critical" if is_critical else "climate_math_warn",
+                severity="error" if is_critical else "warn",
+                rule_id=finding.rule_id,
+                payload={"detail": finding.detail[:200], "ratio": finding.ratio},
+            )
+    return findings

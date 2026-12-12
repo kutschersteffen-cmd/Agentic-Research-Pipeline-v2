@@ -635,9 +635,50 @@ def _extract_pdf_text_hybrid(path: Path, settings: Settings) -> tuple[str, list[
             fallback_pages=fallback_pages,
             resumed_pages=resumed_pages,
         )
+        _emit_hybrid_routing_signals(path.name, routes, scanned_pages, page_texts, fallback_pages)
         return text, page_breaks, all_spans
     finally:
         src_pdf.close()
+
+
+def _emit_hybrid_routing_signals(
+    filename: str,
+    routes: list[object],
+    scanned_pages: list[int],
+    page_texts: dict[int, str],
+    fallback_pages: list[int],
+) -> None:
+    from arp.platform.signals import emit_signal
+
+    photo_pages = [r.page_number for r in routes if getattr(r, "decorative_photo", False)]
+    if photo_pages:
+        emit_signal(
+            stage="ingestion",
+            signal_type="decorative_photo_skipped",
+            severity="info",
+            document_id=filename,
+            page=photo_pages[0],
+            payload={"count": len(photo_pages), "pages": photo_pages[:20]},
+        )
+    for pno in scanned_pages:
+        if len((page_texts.get(pno) or "").strip()) < 20:
+            emit_signal(
+                stage="ingestion",
+                signal_type="ocr_empty_page",
+                severity="warn",
+                document_id=filename,
+                page=pno,
+                payload={"chars": len((page_texts.get(pno) or "").strip())},
+            )
+    for pno in fallback_pages:
+        emit_signal(
+            stage="ingestion",
+            signal_type="docling_fallback",
+            severity="warn",
+            document_id=filename,
+            page=pno,
+            payload={"fallback": "pypdf"},
+        )
 
 
 def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:

@@ -134,9 +134,42 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
             order = _rerank(dsn, req, order, stages, fallbacks, settings)
     picked, near = _select(_spread(order, req.context_chars // 3) if req.spread else order, ranked, req.k)
     passages = _passages(dsn, req.context_chars, picked + near)
-    return EvidencePackage(
+    pkg = EvidencePackage(
         profile=profile, section_map=req.section_map, stages=stages, fallbacks=fallbacks,
         passages=passages[: len(picked)], near_misses=passages[len(picked):], candidates=len(found))
+    _emit_evidence_signals(req, pkg)
+    return pkg
+
+
+def _emit_evidence_signals(req: EvidenceRequest, pkg: EvidencePackage) -> None:
+    from arp.platform.signals import emit_signal
+
+    company = req.company_id or ""
+    doc_id = req.doc_ids[0] if req.doc_ids else ""
+    field_key = req.query[:80].strip()
+    if not pkg.passages:
+        emit_signal(
+            stage="retrieval",
+            signal_type="zero_evidence_field",
+            severity="warn",
+            company_id=company,
+            document_id=doc_id,
+            field_key=field_key,
+            payload={"profile": pkg.profile, "candidates": pkg.candidates},
+        )
+        return
+    top = pkg.passages[0]
+    if "rerank" in pkg.stages and top.scores.rerank is not None and top.scores.rerank < 0.0:
+        emit_signal(
+            stage="retrieval",
+            signal_type="low_rerank_score",
+            severity="warn",
+            company_id=company,
+            document_id=top.doc_id or doc_id,
+            field_key=field_key,
+            page=top.page,
+            payload={"top_rerank": round(float(top.scores.rerank), 4), "candidates": pkg.candidates},
+        )
 
 
 def first_passages(parser_versions: dict[str, str], n: int, settings: Settings) -> list[Passage]:
@@ -379,6 +412,18 @@ def decompose_long_query(query: str, *, min_words_to_split: int = 15, max_subque
 
 def _dedup_queries(req: EvidenceRequest) -> list[str]:
     decomposed = decompose_long_query(req.query) if req.decompose_long_query else []
+    if len(decomposed) > 1:
+        from arp.platform.signals import emit_signal
+
+        emit_signal(
+            stage="retrieval",
+            signal_type="query_decomposed",
+            severity="info",
+            company_id=req.company_id or "",
+            document_id=req.doc_ids[0] if req.doc_ids else "",
+            field_key=req.query[:80].strip(),
+            payload={"subquery_count": len(decomposed)},
+        )
     ordered = [q.strip() for q in (req.query, *req.queries, *decomposed) if q and q.strip()]
     return list(dict.fromkeys(ordered)) or [req.query]
 

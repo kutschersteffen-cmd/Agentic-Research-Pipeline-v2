@@ -6,6 +6,7 @@ from types import ModuleType
 from typing import get_args
 
 from arp.agent.skills import load_skills, set_skills
+from arp.db.signal_store import PostgresSignalStore
 from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
 from arp.platform.agent.agents import register_agents
@@ -19,6 +20,7 @@ from arp.platform.hooks import (
     register_transition_grade_provider,
 )
 from arp.platform.semantic.registry import register_semantic_adapters
+from arp.platform.signals import register_signal_sink
 from arp.platform.trace import register_trace_recorder
 from arp.runtime.platform_agents import PLATFORM_AGENTS
 from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
@@ -66,6 +68,7 @@ def wire() -> None:
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
     register_trace_recorder(PostgresTraceRecorder())
+    register_signal_sink(PostgresSignalStore())
     register_transition_grade_provider(transition.live_grades)
     register_preset_provider(transition.published_presets)
     register_theme_tracker(rd_lab.track_after_scan)

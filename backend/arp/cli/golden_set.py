@@ -804,3 +804,32 @@ def golden_set_transition_plan(
     typer.echo(json.dumps(payload, indent=2))
     if not payload["passed"]:
         raise typer.Exit(1)
+
+
+@golden_set_app.command("promote-overrides")
+def golden_set_promote_overrides(
+    run_id: str = typer.Option(..., "--run-id", help="Completed extraction run ID with final review decisions."),
+    out: Path = typer.Option(..., "--out", help="Target versioned golden-set JSON file to create or update."),
+    holdout_ratio: float = typer.Option(
+        0.30, "--holdout-ratio", min=0.0, max=1.0, help="Fraction of newly added cases assigned to holdout.",
+    ),
+    include_approved: bool = typer.Option(
+        False, "--include-approved", help="Also promote final APPROVE decisions in addition to overrides.",
+    ),
+) -> None:
+    """Promote ratified HITL review overrides into a versioned tune/holdout golden-set JSON file."""
+    from arp.golden_set.promote import promote_overrides
+
+    run_store = _run_store()
+    decisions = _decisions(run_store, run_id)
+    schema = load_run_schema(run_store, run_id)
+    summary = promote_overrides(
+        run_store,
+        run_id,
+        decisions,
+        out_path=out,
+        schema=schema,
+        holdout_ratio=holdout_ratio,
+        include_approved=include_approved,
+    )
+    typer.echo(json.dumps(summary.model_dump(mode="json"), indent=2))
