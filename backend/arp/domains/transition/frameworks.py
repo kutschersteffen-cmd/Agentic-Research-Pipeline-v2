@@ -187,6 +187,8 @@ def _check_rule(rule: dict, letters: set[str]) -> None:
             raise Invalid(f"Unknown barrier pillar: {rule['field']}.")
         if rule["comparator"] not in ("missing", "present") and rule["value"] not in BARRIER_VALUES:
             raise Invalid("A barrier rule tests supports, partly or blocks.")
+    elif rule["comparator"] not in ("missing", "present") and rule["value"] in (None, ""):
+        raise Invalid("A rule that compares needs a value.")
     if rule["action"] == "set_grade":
         if rule["amount"] not in letters:
             raise Invalid(f"Unknown grade: {rule['amount']}.")

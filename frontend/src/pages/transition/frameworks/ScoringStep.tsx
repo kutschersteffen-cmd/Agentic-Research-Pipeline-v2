@@ -41,6 +41,7 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
   const chosen = fields.some((f) => f.id === field) ? field : fields[0]?.id ?? "";
   const needsValue = comparator !== "missing" && comparator !== "present";
   const barrierValue = value || BARRIER_VALUES[0];
+  const filled = (!needsValue || reads === "barrier" || value.trim() !== "") && (action === "set_grade" || amount.trim() !== "");
   const submit = () => {
     const typed = reads === "barrier" ? barrierValue : Number.isFinite(Number(value)) && value !== "" ? Number(value) : value;
     onAdd({
@@ -95,7 +96,7 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
           <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
       )}
-      <button type="button" disabled={!chosen} onClick={submit}>Add this rule</button>
+      <button type="button" disabled={!chosen || !filled} onClick={submit}>Add this rule</button>
     </div>
   );
 }
@@ -162,10 +163,12 @@ function Rules({ scoring, change, locked, names, options }: { scoring: Scoring; 
                 <td>{whenText(r, names)}</td>
                 <td><b>{thenText(r)}</b></td>
                 {!locked && (
-                  <td className="fw-row-actions">
+                  <td>
+                    <div className="fw-row-actions">
                     <button type="button" className="secondary" aria-label={`Move rule ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</button>
                     <button type="button" className="secondary" aria-label={`Move rule ${i + 1} down`} disabled={i === scoring.rules.length - 1} onClick={() => move(i, 1)}>Down</button>
                     <button type="button" className="secondary" aria-label={`Remove rule ${i + 1}`} onClick={() => change({ ...scoring, rules: scoring.rules.filter((_, j) => j !== i) })}>Remove</button>
+                    </div>
                   </td>
                 )}
               </tr>

@@ -157,10 +157,14 @@ describe("Framework builder", () => {
     fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "metric" } });
     await screen.findByRole("option", { name: "Weighted average carbon intensity" });
     fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "gt" } });
-    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "600" } });
     fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
+    const add = screen.getByRole("button", { name: "Add this rule" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "600" } });
+    expect(add.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "10" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add this rule" }));
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
     fireEvent.click(screen.getByRole("button", { name: "Move rule 2 up" }));
     const first = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[1];
     expect(within(first).getByText("Weighted average carbon intensity > 600")).toBeTruthy();
