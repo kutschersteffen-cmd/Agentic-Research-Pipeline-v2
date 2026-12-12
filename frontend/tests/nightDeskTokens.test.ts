@@ -180,7 +180,7 @@ const rule = (sel: string) => {
 };
 test("r2_ac1_run_token", () => {
   assert.equal(root.get("--run"), "var(--arp-run)");
-  assert.equal(lookup(root, "--run"), "#b3a1ec");
+  assert.equal(lookup(root, "--run"), "#8fb4f0");
 });
 test("r2_ac2_run_contrast", () => both.forEach((t) => pairs(t, [["--run", "--panel"]], 4.5)));
 test("r2_ac14_hub_card_radius", () => assert.match(rule(".hub-card"), /border-radius:\s*var\(--r-lg\)/));

@@ -188,7 +188,8 @@
   --arp-amberDot: #EC844A;
   --arp-red: #F06A7D;
   --arp-green: #6FD08C;
-  --arp-run: #B3A1EC;
+  --arp-run: #8FB4F0;
+  --arp-run-wash: rgb(143 180 240 / 0.10);
   --arp-navy: #A9C3EE;
   --arp-segEdge: #465266;
   --arp-segLine: #606E87;
@@ -264,7 +265,8 @@
   --arp-amberDot: #D2731F;
   --arp-red: #C8281E;
   --arp-green: #1B7F31;
-  --arp-run: #6B55C2;
+  --arp-run: #2A4FB0;
+  --arp-run-wash: rgb(42 79 176 / 0.07);
   --arp-navy: #1F3A8A;
   --arp-segEdge: #B5C6D4;
   --arp-segLine: #7D8FA1;
@@ -1720,8 +1722,8 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 .ws-g-face-1 { stop-color: #06090d; }
 .ws-g-top-0 { stop-color: #25313f; }
 .ws-g-top-1 { stop-color: #0c1218; }
-.ws-g-now-0 { stop-color: #3a3060; }
-.ws-g-now-1 { stop-color: #15112a; }
+.ws-g-now-0 { stop-color: #22345A; }
+.ws-g-now-1 { stop-color: #0D1528; }
 .ws-g-wait-0 { stop-color: #5c3018; }
 .ws-g-wait-1 { stop-color: #24130a; }
 .ws-drawing .ws-accent-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
@@ -3447,8 +3449,8 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .ws-g-top-1 { stop-color: #DCE3EE; }
 :root[data-theme="light"] .ws-g-wait-0 { stop-color: #FDEBDC; }
 :root[data-theme="light"] .ws-g-wait-1 { stop-color: #F6C9A2; }
-:root[data-theme="light"] .ws-g-now-0 { stop-color: #E4E1F6; }
-:root[data-theme="light"] .ws-g-now-1 { stop-color: #C9C1EC; }
+:root[data-theme="light"] .ws-g-now-0 { stop-color: #E3EAF8; }
+:root[data-theme="light"] .ws-g-now-1 { stop-color: #C3D2F0; }
 :root[data-theme="light"] .ws-drawing .ws-face, :root[data-theme="light"] .ws-drawing .ws-top, :root[data-theme="light"] .ws-drawing .ws-detail { stroke: #C3CCD9; }
 :root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
 :root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }

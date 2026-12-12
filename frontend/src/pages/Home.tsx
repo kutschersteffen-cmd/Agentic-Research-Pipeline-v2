@@ -1,55 +1,71 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
-import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
+import { RunningNow } from "../components/RunningNow";
+import { WorkspaceRows } from "../components/WorkspaceRows";
 import { WorkspaceIcon } from "../components/WorkspaceIcon";
 import { activatable } from "../lib/activatable";
-import { ORDERED_WORKSPACES, homeRows, itemChip, itemValue, openCounts, pillWorkspaces, workspaceOfItem } from "../lib/home";
+import { crumbDate, homeRows, homeSentence, itemChip, itemValue, openCounts, pillWorkspaces, workspaceOfItem } from "../lib/home";
+import { plainKey } from "../lib/keys";
 import { useRuns } from "../lib/hubData";
 import { itemTitle } from "../lib/itemTitle";
 import type { WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
-import { useMe } from "../lib/reviewer";
 import { useNarrow } from "../lib/useNarrow";
-import { cardView, heroCaption, needsYouText, workingSentence } from "../lib/workspaceCard";
 import type { ReviewItem } from "../types";
-import { useHouseFlow } from "./ProcessHub";
+import { useActivity, useHouseFlow } from "./ProcessHub";
 import "../styles/home.css";
 
 const DECIDED_NOTE_MS = 8000;
 // An item key is only unique within its run.
 const keyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 
-/** `#/home`: a greeting, the five workspaces, and the review items that wait longest, decided in place. */
+/** `#/home`: what waits for a decision, the agents running, the five workspaces, and the review items that wait longest, decided in place. */
 export function HomePage() {
   const { runs, error, retry } = useRuns();
   const { flow, error: flowError } = useHouseFlow();
+  const activity = useActivity();
   // The query App keeps for the sidebar count, so a decision here (announce() fires "arp:decided") refreshes both.
   const waitingQuery = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() });
   const waiting = waitingQuery.isError ? null : (waitingQuery.data?.total ?? null);
-  const reviewer = useMe()?.name.trim() ?? "";
+  const stewardship = (waitingQuery.data?.decisions ?? 0) + (waitingQuery.data?.ballots ?? 0);
   const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
   const queryClient = useQueryClient();
   const phone = useNarrow("(max-width: 640px)");
-
   const [opened] = useState(() => new Date());
-  const hour = opened.getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  // The loopback dev sign-in is called "dev"; a greeting without a name reads better than "Good morning, dev."
-  const name = reviewer === "dev" ? "" : reviewer;
-  // Unknown counts are left out, never shown as zero.
-  const working = runs && !error ? runs.filter((r) => r.status === "running").length : 0;
-  const lead = runs && !error ? workingSentence(runs) : null;
-  const needs = needsYouText(waiting);
-
-  // A drawing's first known status is drawn in place; StewardIQ also reads the house flow, so it waits for it too.
-  const flowSettled = flow !== null || flowError !== null;
   const counts = openCounts(items);
 
   const [filter, setFilter] = useState<WorkspaceId | null>(null);
   const [chosen, setChosen] = useState<ReviewItem | null>(null);
   const { rows, total, dateOf } = homeRows(items, runs ?? [], filter);
+
+  // J K choose the next or previous row, A and R press the open panel's Approve and Send back.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!plainKey(e)) return;
+      const k = e.key.toLowerCase();
+      if (k === "j" || k === "k") {
+        const at = chosen ? rows.findIndex((r) => keyOf(r) === keyOf(chosen)) : -1;
+        const next = rows[Math.min(Math.max(at + (k === "j" ? 1 : -1), 0), rows.length - 1)];
+        if (next) setChosen(next);
+      } else if (k === "a" || k === "r") {
+        const label = k === "a" ? "Approve" : "Send back";
+        [...document.querySelectorAll<HTMLButtonElement>(".decision-actions button")].find((b) => b.textContent === label && !b.disabled)?.click();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+  // A chip on a workspace row chooses its item here: the list shows that workspace, scrolled to the row.
+  const choose = (item: ReviewItem) => {
+    setFilter(workspaceOfItem(item).id);
+    setChosen(item);
+  };
+  useEffect(() => {
+    // Braces: scrollIntoView may return a Promise, which React would call as the effect's cleanup.
+    document.querySelector("[data-chosen]")?.scrollIntoView?.({ block: "nearest" });
+  }, [chosen]);
 
   const panel = chosen && (
     <DecisionPanel
@@ -67,28 +83,16 @@ export function HomePage() {
   return (
     <div className="home">
       <header className="home-head">
-        <p className="home-crumb">
-          Home <span>{heroCaption(opened)}</span>
-        </p>
-        {working > 0 && (
-          <p className="home-pill">
-            <i aria-hidden="true" />
-            {working} {working === 1 ? "agent" : "agents"} working
-          </p>
-        )}
+        <p className="home-crumb">{crumbDate(opened)}</p>
         <h1>
-          {greeting}
-          {name ? `, ${name}` : ""}.
+          {waiting === null ? "Home" : waiting === 0 ? "Nothing waits for your decision" : (
+            <><span>{waiting}</span> {waiting === 1 ? "item waits" : "items wait"} for your decision</>
+          )}
         </h1>
         <div className="home-lead-row">
-          <p className="home-lead">
-            {lead}
-            {needs && lead ? " " : ""}
-            {needs && <a href="#/review">{needs}</a>}
-          </p>
+          <p className="home-lead">{homeSentence(items, error ? null : runs)}</p>
           <div className="home-actions">
-            <a className="home-button" href="#/reporting">Reports</a>
-            <a className="home-button home-button-primary" href="#/review">Open Needs you</a>
+            <a className="home-button home-button-primary" href="#/argus/new">New extraction</a>
           </div>
         </div>
       </header>
@@ -102,37 +106,13 @@ export function HomePage() {
       )}
 
       <div className="home-body">
-        <section className="home-band" aria-labelledby="home-ws-title">
-          <div className="home-title">
-            <h2 id="home-ws-title">Workspaces</h2>
-            <p>Each runs its own processes. Amber means a person must act.</p>
-          </div>
-          <div className="home-cards">
-            {ORDERED_WORKSPACES.map((w) => {
-              const tone = runs ? cardView(w, runs, flow, opened).status.tone : null;
-              const known = runs !== null && (flowSettled || !w.processes.some((p) => p.steps.some((s) => s.stage)));
-              const n = w.processes.length;
-              return (
-                <a key={w.id} className="home-card" href={`#/${w.id}`}>
-                  <span className="home-card-fig">
-                    <WorkspaceDrawing id={w.id} accent={tone === "wait" || tone === "now" ? tone : null} known={known} fit />
-                  </span>
-                  <span className="home-card-name">{w.name}</span>
-                  <span className="home-card-meta">
-                    {n} {n === 1 ? "process" : "processes"}
-                    {counts[w.id] > 0 ? ` · ${counts[w.id]} need you` : ""}
-                  </span>
-                  <span className="home-card-purpose">{w.purpose}</span>
-                </a>
-              );
-            })}
-          </div>
-        </section>
+        {runs && <RunningNow runs={runs} />}
+        <WorkspaceRows runs={runs} items={items} flow={flow} activity={activity} stewardship={stewardship} known={runs !== null && (flow !== null || flowError !== null)} onChoose={choose} />
 
         <section className="home-needs" aria-labelledby="home-needs-title">
           <div className="home-title">
-            <h2 id="home-needs-title">Needs you first</h2>
-            <p>Oldest first, across all workspaces.</p>
+            <h2 id="home-needs-title">Needs you, oldest first</h2>
+            <p>Across all workspaces.</p>
           </div>
           <div className="home-pills">
             <button type="button" className="home-chip" aria-pressed={filter === null} onClick={() => setFilter(null)}>
@@ -149,7 +129,7 @@ export function HomePage() {
               <div className="home-rows">
                 {rows.map((item) => (
                   <div key={keyOf(item)} className="home-row" role="button" data-chosen={(chosen && keyOf(chosen) === keyOf(item)) || undefined} {...activatable(() => setChosen(item))}>
-                    <WorkspaceIcon id={workspaceOfItem(item)?.id ?? "argus"} hot />
+                    <WorkspaceIcon id={workspaceOfItem(item).id} hot />
                     <span className="home-row-title">{itemTitle(item)}</span>
                     <span className="home-row-chip">{itemChip(item)}</span>
                     <span className="home-row-value">{itemValue(item)}</span>
