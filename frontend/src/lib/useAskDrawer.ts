@@ -66,7 +66,9 @@ export function useAskDrawer(canAsk: boolean, hash: string) {
     if (!open) return;
     pushOverlay("ask");
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && topOverlay() === "ask" && !modalOpen()) close();
+      if (e.key !== "Escape" || e.defaultPrevented || topOverlay() !== "ask" || modalOpen()) return;
+      e.preventDefault(); // one Esc closes one panel
+      close();
     };
     document.addEventListener("keydown", onKey);
     return () => {
