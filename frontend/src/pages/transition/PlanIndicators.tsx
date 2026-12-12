@@ -30,8 +30,10 @@ const ruleKinds = (i: Indicator) => new Set(i.rules.map((r) => r.kind));
 /** Screen 3 (`#/transition/indicators`): the walk/talk indicators and their rules; an indicator or + Add Indicator
  * opens the full-window workbench with the Indicator Research Agent and the Doc/PDF viewer beside it. */
 export function PlanIndicators({ params }: { params: string[] }) {
+  const location = useLocation();
+  const projectId = activeProject(location.search);
   const [id] = params;
-  if (id) return <IndicatorWorkbench key={id} id={id === "new" ? null : id} />;
+  if (id) return <IndicatorWorkbench key={`${projectId}:${id}`} id={id === "new" ? null : id} projectId={projectId} />;
   return <Overview />;
 }
 
@@ -101,7 +103,7 @@ function Overview() {
               <tbody>
                 {rows.map((i) => (
                   <tr key={i.id} data-testid={`indicator-${i.id}`}>
-                    <td className="detail-cell"><a href={href(i.id)} className="mono">{i.id}</a><span className="muted ti-sub"> {i.question}</span></td>
+                    <td className="detail-cell"><a href={href(i.id, projectId)} className="mono">{i.id}</a><span className="muted ti-sub"> {i.question}</span></td>
                     <td>{i.category ?? "—"}</td>
                     <td>{i.classification ?? "—"}</td>
                     <td className="mono">{i.data_type}</td>
@@ -118,16 +120,16 @@ function Overview() {
   );
 }
 
-function IndicatorWorkbench({ id }: { id: string | null }) {
+function IndicatorWorkbench({ id, projectId }: { id: string | null; projectId: string }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: KEY, queryFn: workbench.indicators });
+  const q = useQuery({ queryKey: [...KEY, projectId], queryFn: () => workbench.indicators(projectId) });
   const [viewing, setViewing] = useState<Citation | null>(null);
   const item = id ? q.data?.find((i) => i.id === id) : undefined;
   const refresh = () => void qc.invalidateQueries({ queryKey: ["transition"] });
   const cited = citationsOf(item?.proposed?.approved_sources);
   return (
     <FocusLayout
-      back={["#/transition/indicators", "Plan Indicators"]}
+      back={[`#${withProject("/transition/indicators", projectId)}`, "Plan Indicators"]}
       kicker={id ? `${item?.category ?? "indicator"} · ${item?.classification ?? ""}` : "New indicator"}
       title={id ?? "Add indicator"}
       viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
@@ -152,19 +154,19 @@ function IndicatorWorkbench({ id }: { id: string | null }) {
           )}
           {item && (
             <ResearchPane
-              agent={{ label: "Indicator Research Agent", run: (sid, ids) => workbench.research.draftIndicator(PROJECT, sid, ids, item.id) }}
+              agent={{ label: "Indicator Research Agent", run: (sid, ids) => workbench.research.draftIndicator(projectId, sid, ids, item.id) }}
               onDraft={refresh}
               onOpen={setViewing}
             />
           )}
-          <IndicatorForm key={`${item?.id ?? "new"}:${item?.proposed?.at ?? item?.status ?? ""}`} item={item ?? null} known={(q.data ?? []).map((i) => i.id)} onSaved={refresh} />
+          <IndicatorForm key={`${projectId}:${item?.id ?? "new"}:${item?.proposed?.at ?? item?.status ?? ""}`} item={item ?? null} projectId={projectId} known={(q.data ?? []).map((i) => i.id)} onSaved={refresh} />
         </>
       )}
     </FocusLayout>
   );
 }
 
-function IndicatorForm({ item, known, onSaved }: { item: Indicator | null; known: string[]; onSaved: () => void }) {
+function IndicatorForm({ item, projectId, known, onSaved }: { item: Indicator | null; projectId: string; known: string[]; onSaved: () => void }) {
   const start: Partial<IndicatorFields> = { ...item, ...(item?.proposed ?? {}) };
   const [newId, setNewId] = useState("");
   const [category, setCategory] = useState<IndicatorCategory>(start.category ?? "target");
@@ -180,10 +182,10 @@ function IndicatorForm({ item, known, onSaved }: { item: Indicator | null; known
   const save = () => {
     setError("");
     const id = item?.id ?? newId.trim();
-    const call = item ? workbench.proposeIndicator(id, body) : workbench.addIndicator({ id, ...body });
-    call.then(() => { onSaved(); if (!item) window.location.hash = `#/transition/indicators/${encodeURIComponent(id)}`; }, (e: Error) => setError(e.message));
+    const call = item ? workbench.proposeIndicator(id, body, projectId) : workbench.addIndicator({ id, ...body }, projectId);
+    call.then(() => { onSaved(); if (!item) window.location.hash = href(id, projectId); }, (e: Error) => setError(e.message));
   };
-  const ratify = () => { setError(""); workbench.ratifyIndicator(item!.id).then(onSaved, (e: Error) => setError(e.message)); };
+  const ratify = () => { setError(""); workbench.ratifyIndicator(item!.id, projectId).then(onSaved, (e: Error) => setError(e.message)); };
   return (
     <section className="card ti-card" aria-labelledby="ti-def">
       <h2 id="ti-def">Indicator definition</h2>

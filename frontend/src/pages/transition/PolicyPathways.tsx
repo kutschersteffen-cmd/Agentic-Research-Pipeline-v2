@@ -31,8 +31,8 @@ export function PolicyPathways({ params }: { params: string[] }) {
   const location = useLocation();
   const projectId = activeProject(location.search);
   const [mode, a, b] = params;
-  if (mode === "cell" && a && b) return <CellWorkbench code={a} region={b} />;
-  if (mode === "sector" && a) return <SectorWorkbench sector={a} />;
+  if (mode === "cell" && a && b) return <CellWorkbench code={a} region={b} projectId={projectId} />;
+  if (mode === "sector" && a) return <SectorWorkbench sector={a} projectId={projectId} />;
   return (
     <div className="page ti-page scr-page">
       <ScreenHead crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments." />
@@ -197,10 +197,10 @@ function useCanRatify() {
   return useMe()?.role === "approver";
 }
 
-function CellWorkbench({ code, region }: { code: string; region: string }) {
+function CellWorkbench({ code, region, projectId }: { code: string; region: string; projectId: string }) {
   const qc = useQueryClient();
-  const matrix = useQuery({ queryKey: KEYS.matrix, queryFn: workbench.matrix });
-  const history = useQuery({ queryKey: ["transition", "history", code, region], queryFn: () => workbench.cellHistory(code, region) });
+  const matrix = useQuery({ queryKey: [...KEYS.matrix, projectId], queryFn: () => workbench.matrix(projectId) });
+  const history = useQuery({ queryKey: ["transition", "history", projectId, code, region], queryFn: () => workbench.cellHistory(code, region, projectId) });
   const [viewing, setViewing] = useState<Citation | null>(null);
   const cell = matrix.data?.cells[code]?.[region as MatrixCell["region"]];
   const crit = matrix.data?.criteria.find((c) => c.code === code);
@@ -210,7 +210,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   const cited = citationsOf(cell?.proposed?.approved_sources);
   return (
     <FocusLayout
-      back={["#/transition/pathways", "Policies & Pathways"]}
+      back={[`#${withProject("/transition/pathways", projectId)}`, "Policies & Pathways"]}
       kicker={`${crit?.sector ?? ""} · ${region}`}
       title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
       viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
@@ -246,11 +246,11 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
             </div>
           )}
           <ResearchPane
-            agent={{ label: "Barrier Research Agent", run: (sid, ids) => workbench.research.draftBarrier(PROJECT, sid, ids, { criterion_code: code, region }) }}
+            agent={{ label: "Barrier Research Agent", run: (sid, ids) => workbench.research.draftBarrier(projectId, sid, ids, { criterion_code: code, region }) }}
             onDraft={refresh}
             onOpen={setViewing}
           />
-          <CellForm key={`${cell.rating}:${cell.proposed?.at ?? ""}`} cell={cell} code={code} region={region} onSaved={refresh} />
+          <CellForm key={`${projectId}:${cell.rating}:${cell.proposed?.at ?? ""}`} cell={cell} code={code} region={region} projectId={projectId} onSaved={refresh} />
           <History entries={history.data} />
         </>
       )}
@@ -258,7 +258,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   );
 }
 
-function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: string; region: string; onSaved: () => void }) {
+function CellForm({ cell, code, region, projectId, onSaved }: { cell: MatrixCell; code: string; region: string; projectId: string; onSaved: () => void }) {
   const start = cell.proposed ?? cell;
   const [rating, setRating] = useState<Rating>((start.rating as Rating) ?? cell.rating);
   const [confidence, setConfidence] = useState(start.confidence ?? "medium");
@@ -286,8 +286,8 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
       <label className="ti-field">Evidence narrative<textarea rows={3} value={evidence} onChange={(e) => setEvidence(e.target.value)} /></label>
       <label className="ti-field">Rationale<textarea rows={2} value={rationale} onChange={(e) => setRationale(e.target.value)} /></label>
       <div className="toolbar">
-        <button type="button" onClick={() => act(() => workbench.proposeCell(code, region, { rating, confidence, evidence: evidence || null, rationale: rationale || null }))}>Save as proposal</button>
-        {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
+        <button type="button" onClick={() => act(() => workbench.proposeCell(code, region, { rating, confidence, evidence: evidence || null, rationale: rationale || null }, projectId))}>Save as proposal</button>
+        {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region, projectId))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
         {cell.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -316,16 +316,16 @@ function History({ entries }: { entries: { origin: string; value: Record<string,
   );
 }
 
-function SectorWorkbench({ sector }: { sector: string }) {
+function SectorWorkbench({ sector, projectId }: { sector: string; projectId: string }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: KEYS.pathways, queryFn: workbench.pathways });
+  const q = useQuery({ queryKey: [...KEYS.pathways, projectId], queryFn: () => workbench.pathways(projectId) });
   const [viewing, setViewing] = useState<Citation | null>(null);
   const p = q.data?.find((x) => x.sector === sector);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["transition"] });
   const cited = citationsOf(p?.proposed?.approved_sources);
   return (
     <FocusLayout
-      back={["#/transition/pathways/sectors", "Policies & Pathways"]}
+      back={[`#${withProject("/transition/pathways/sectors", projectId)}`, "Policies & Pathways"]}
       kicker="Sector pathway & benchmarks"
       title={sector}
       viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
@@ -347,8 +347,8 @@ function SectorWorkbench({ sector }: { sector: string }) {
               </ul>
             </div>
           )}
-          <ResearchPane agent={{ label: "Pathway Research Agent", run: (sid, ids) => workbench.research.draftBenchmark(PROJECT, sid, ids, sector) }} onDraft={refresh} onOpen={setViewing} />
-          <PathwayForm key={`${p.low_carbon_capex_pct}:${p.proposed?.at ?? ""}`} p={p} onSaved={refresh} />
+          <ResearchPane agent={{ label: "Pathway Research Agent", run: (sid, ids) => workbench.research.draftBenchmark(projectId, sid, ids, sector) }} onDraft={refresh} onOpen={setViewing} />
+          <PathwayForm key={`${projectId}:${p.low_carbon_capex_pct}:${p.proposed?.at ?? ""}`} p={p} projectId={projectId} onSaved={refresh} />
           <div className="card ti-card">
             <h2>Benchmark detail</h2>
             <h3>Redlines</h3>
@@ -364,7 +364,7 @@ function SectorWorkbench({ sector }: { sector: string }) {
   );
 }
 
-function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
+function PathwayForm({ p, projectId, onSaved }: { p: Pathway; projectId: string; onSaved: () => void }) {
   const [capex, setCapex] = useState(String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct));
   const [error, setError] = useState("");
   const canRatify = useCanRatify();
@@ -376,8 +376,8 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
       <h2 id="ti-bench">Benchmark editor</h2>
       <label>Low-carbon capex benchmark (%){" "}<input inputMode="decimal" value={capex} onChange={(e) => setCapex(e.target.value)} className="ti-num" /></label>
       <div className="toolbar">
-        <button type="button" disabled={!(capex.trim() && Number.isFinite(n))} onClick={() => act(() => workbench.proposePathway(p.sector, { low_carbon_capex_pct: n }))}>Save as proposal</button>
-        {p.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyPathway(p.sector))}>Ratify ✎ Proposed</button>}
+        <button type="button" disabled={!(capex.trim() && Number.isFinite(n))} onClick={() => act(() => workbench.proposePathway(p.sector, { low_carbon_capex_pct: n }, projectId))}>Save as proposal</button>
+        {p.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyPathway(p.sector, projectId))}>Ratify ✎ Proposed</button>}
         {p.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}

@@ -13,6 +13,8 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 let fetchCount = 0;
 let includeProposed = true;
 
+let exactSimFixture = false;
+
 const BASE_CRITERIA = [
   { code: "REG-1", sector: "Steel", category: "Regulation", criterion: "Carbon border tariff", status: "bundled" },
   { code: "TECH-1", sector: "Steel", category: "Technology", criterion: "Green H2 electrolyser scale", status: "bundled" },
@@ -21,9 +23,12 @@ const BASE_CRITERIA = [
 ];
 
 function buildMatrix() {
+  const criteria = exactSimFixture
+    ? BASE_CRITERIA.map((c) => (c.code === "DEM-1" ? { ...c, category: "Demand" } : c))
+    : BASE_CRITERIA;
   return {
     regions: ["European Union", "United States", "China"],
-    criteria: BASE_CRITERIA,
+    criteria,
     cells: {
       "REG-1": { "European Union": { code: "REG-1", region: "European Union", rating: "H", status: "bundled", proposed: null } },
       "TECH-1": {
@@ -156,7 +161,8 @@ describe("Stage 2 — 4-pillar barrier filter & pending-ratification queue (AC-1
 });
 
 describe("Stage 3 — Live 4-pillar feasibility simulator & Scorecard default preservation (AC-14, AC-15, AC-17, AC-25, AC-27)", () => {
-  it("preserves Credibility scorecard by default and switches to 4-pillar feasibility with live math and zero-HTTP reset (AC-14, AC-15, AC-17, AC-25, AC-27)", async () => {
+  it("preserves Credibility scorecard by default and switches to 4-pillar feasibility with exact AC-15/AC-25 math and zero-HTTP reset", async () => {
+    exactSimFixture = true;
     renderAt("/transition/scorecard");
     const credTab = await screen.findByRole("tab", { name: "Credibility scorecard" });
     expect(credTab.getAttribute("aria-selected")).toBe("true");
@@ -179,26 +185,25 @@ describe("Stage 3 — Live 4-pillar feasibility simulator & Scorecard default pr
     expect(screen.getByRole("spinbutton", { name: "M score" })).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: "L score" })).toBeTruthy();
 
+    // Exact AC-15 fixture: { regulation: H, technology: M, demand: M, economics: L } => Baseline 39.8, at 80% => 23.3, Delta -16.5
     const row = await screen.findByTestId("sim-row-iss_steel");
-    // Matrix has Reg H (100), Tech M (55), Demand M (55), Economics avg(M=55, L=15)=35 => wait:
-    // DEM-1 (Demand & Economics, M=55) + STL-E1 (Economics, L=15) => Economics avg = 35!
-    // Check baseline updates deterministically when penalty increases from 40 to 80:
     const beforeCells = within(row).getAllByRole("cell").map((c) => c.textContent);
-    const baselineNum = Number(beforeCells[1]);
-    expect(beforeCells[2]).toBe(beforeCells[1]);
+    expect(beforeCells[1]).toBe("39.8");
+    expect(beforeCells[2]).toBe("39.8");
     expect(beforeCells[3]).toBe("0.0");
 
     fireEvent.change(penaltySlider, { target: { value: "80" } });
     const afterCells = within(row).getAllByRole("cell").map((c) => c.textContent);
-    const simNum = Number(afterCells[2]);
-    expect(simNum).toBeLessThan(baselineNum);
-    expect(afterCells[3]?.startsWith("-")).toBe(true);
+    expect(afterCells[1]).toBe("39.8");
+    expect(afterCells[2]).toBe("23.3");
+    expect(afterCells[3]).toBe("-16.5");
 
+    // Exact AC-25: Reset defaults restores 40 / 39.8 / 0.0 with 0 HTTP requests
     const beforeResetFetches = fetchCount;
     fireEvent.click(screen.getByRole("button", { name: "Reset defaults" }));
     expect((penaltySlider as HTMLInputElement).value).toBe("40");
     const resetCells = within(row).getAllByRole("cell").map((c) => c.textContent);
-    expect(resetCells[2]).toBe(beforeCells[1]);
+    expect(resetCells[2]).toBe("39.8");
     expect(resetCells[3]).toBe("0.0");
     expect(fetchCount).toBe(beforeResetFetches);
 
@@ -207,6 +212,7 @@ describe("Stage 3 — Live 4-pillar feasibility simulator & Scorecard default pr
     renderAt("/transition/scorecard?view=feasibility");
     expect((await screen.findByRole("tab", { name: "4-pillar feasibility" })).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("slider", { name: "Binding-constraint penalty" })).toBeTruthy();
+    exactSimFixture = false;
   });
 });
 

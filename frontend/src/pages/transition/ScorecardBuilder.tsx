@@ -205,7 +205,7 @@ export function ScorecardBuilder() {
             </fieldset>
           </section>
 
-          <Trace def={def} />
+          <Trace def={def} projectId={projectId} />
             </>
           )}
         </>
@@ -336,9 +336,9 @@ function ScaleTable({ scale, onChange }: { scale: Definition["rating_scale"]; on
 }
 
 /** The project's companies with the indicator answers they carry (stored inputs, else Argus values). */
-async function companyValues(): Promise<{ refs: { ref: string; company: string }[]; values: Record<string, Record<string, unknown>> }> {
-  const a = await workbench.analysis();
-  const details = await Promise.all(a.companies.map((c) => workbench.company(c.issuer_ref)));
+async function companyValues(projectId: string): Promise<{ refs: { ref: string; company: string }[]; values: Record<string, Record<string, unknown>> }> {
+  const a = await workbench.analysis(projectId);
+  const details = await Promise.all(a.companies.map((c) => workbench.company(c.issuer_ref, projectId)));
   const values: Record<string, Record<string, unknown>> = {};
   for (const d of details) {
     values[d.issuer_ref] = Object.fromEntries(d.walk_talk_indicators.filter((i) => i.answer != null).map((i) => [i.id, i.answer]));
@@ -347,16 +347,16 @@ async function companyValues(): Promise<{ refs: { ref: string; company: string }
 }
 
 /** Live bottom-up calculation trace (Screen 5, step 4): the unsaved definition previewed over every company. */
-function Trace({ def: live }: { def: Definition }) {
+function Trace({ def: live, projectId }: { def: Definition; projectId: string }) {
   const [def, setDef] = useState(live);
   useEffect(() => {
     const t = setTimeout(() => setDef(live), 400); // one preview per pause in typing, not per keystroke
     return () => clearTimeout(t);
   }, [live]);
-  const data = useQuery({ queryKey: ["transition", "trace-values"], queryFn: companyValues });
+  const data = useQuery({ queryKey: ["transition", "trace-values", projectId], queryFn: () => companyValues(projectId) });
   const preview = useQuery({
-    queryKey: ["transition", "preview", JSON.stringify(def), data.dataUpdatedAt],
-    queryFn: () => slice6.preview(def, data.data!.values),
+    queryKey: ["transition", "preview", projectId, JSON.stringify(def), data.dataUpdatedAt],
+    queryFn: () => slice6.preview(def, data.data!.values, projectId),
     enabled: !!data.data && data.data.refs.length > 0,
     placeholderData: keepPreviousData,
   });

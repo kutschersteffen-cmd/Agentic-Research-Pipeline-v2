@@ -29,8 +29,10 @@ export function FeasibilitySimulator({ projectId }: { projectId: string }) {
 
   const setWeight = (p: BarrierPillar, val: number) =>
     setConfig((c) => ({ ...c, weights: { ...c.weights, [p]: val } }));
-  const setRatingScore = (r: Rating, val: number) =>
+  const setRatingScore = (r: Rating, val: number) => {
+    if (!Number.isFinite(val)) return;
     setConfig((c) => ({ ...c, ratingScores: { ...c.ratingScores, [r]: Math.max(0, Math.min(100, val)) } }));
+  };
 
   const companies = analysisQ.data?.companies ?? [];
 

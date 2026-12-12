@@ -44,9 +44,9 @@ export function SchemaStudio() {
 
   useEffect(() => {
     if (composed.data && !schema) {
-      setSchema({ ...composed.data, schema_id: "sch_ti_climate_transition", release_flag: false });
+      setSchema({ ...composed.data, schema_id: `sch_ti_${projectId}`, release_flag: false });
     }
-  }, [composed.data, schema]);
+  }, [composed.data, schema, projectId]);
 
   const errors = useMemo(() => (schema ? schemaErrors(schema) : {}), [schema]);
   const errorCount = Object.values(errors).reduce((n, e) => n + e.length, 0);
