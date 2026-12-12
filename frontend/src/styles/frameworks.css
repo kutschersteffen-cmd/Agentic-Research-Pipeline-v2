@@ -32,7 +32,8 @@
 
 .fw-rules { display: grid; gap: 16px; justify-items: start; }
 .fw-rules ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.fw-draft { color: var(--arp-amber); }
+.fw-draft { margin-left: 6px; color: var(--arp-amber); }
+.fw-rules button[aria-pressed="true"] .fw-draft { color: inherit; }
 
 .fw-scoring { display: grid; gap: 32px; }
 .fw-scoring section { display: grid; gap: 12px; justify-items: start; }
