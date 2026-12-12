@@ -35,3 +35,12 @@ async def test_ac21_no_template_keeps_subheading(fake_llm):
     storyline, _ = await draft_storyline(request, llm)
     assert "subheading" in llm.prompts[0] and "at most 16 words" in llm.prompts[0]
     assert [s.subheading for s in storyline.slides] == ["Sub one", "Sub two"]
+
+
+async def test_the_deck_prompt_states_the_limits_the_renderer_applies(fake_llm):
+    llm = fake_llm({"Storyline": [_subheaded()]})
+    request = ReportRequest(title="T", qualitative_notes="n", layout=LayoutInstructions(output_format=OutputFormat.HOUSE_DECK))
+    await draft_storyline(request, llm)
+    for limit in ("`value` of at most 8 characters", "`label` of at most 4 words", "`text` of at most 12 words",
+                  "`owner` of at most 3 words", "`when` of at most 10 characters", "An item over its limit is dropped."):
+        assert limit in llm.prompts[0]
