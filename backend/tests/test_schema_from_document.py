@@ -229,3 +229,16 @@ def test_changing_the_sources_of_a_released_field_needs_a_higher_field_version(p
     changed = f.model_copy(update={"source_refs": [source(1)[0].model_copy(update={"quote": "other"})]})
     with pytest.raises(FieldVersionError, match=rf"Field {f.field_id} \(F\) is released at v1; changing it needs version > 1\."):
         registry.save(DataPointSchema(schema_id="sch_ac_20", name="n", fields=[changed]))
+
+
+def test_merge_does_not_store_the_same_source_twice():
+    fields, merged = merge([defined("Same", 1), defined("Same", 1), defined("Same", 2)])
+    assert [s.page for s in fields[0].source_refs] == [1, 2] and merged == 2
+
+
+def test_a_quote_repeated_in_a_window_is_placed_at_its_next_occurrence_for_each_field():
+    text, offsets = pages_text([10, 10])
+    text = text.replace("a" * 10, "Shall report", 1).replace("b" * 10, "Shall report", 1)
+    window = Window(0, text)
+    pages = [verify(field("shall report"), window, offsets, nth)["page"] for nth in (0, 1, 2)]
+    assert pages == [1, 2, 2]  # a third ask finds no more and keeps the last

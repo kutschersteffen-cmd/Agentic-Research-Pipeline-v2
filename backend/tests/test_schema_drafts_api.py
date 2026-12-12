@@ -256,3 +256,11 @@ def test_a_source_ref_field_round_trips_through_the_registry(env):
     again = env.client.get("/api/extraction/schemas/sch_round_trip").json()
     assert saved["fields"][0]["source_refs"] == again["fields"][0]["source_refs"] == d["schema"]["fields"][0]["source_refs"]
     assert FieldDefinition.model_validate(again["fields"][0]).source_refs[0].page == 2
+
+
+def test_a_file_name_outside_latin_1_is_served(env):
+    body = env.upload(filename="ESRS \u2013 E1 (2023).pdf", name="En dash").json()
+    env.wait(body["draft_id"])
+    served = env.client.get(f"/api/extraction/schema-drafts/{body['draft_id']}/document")
+    assert served.status_code == 200
+    assert served.headers["content-disposition"] == 'inline; filename="ESRS _ E1 (2023).pdf"; filename*=UTF-8\'\'ESRS%20%E2%80%93%20E1%20%282023%29.pdf'

@@ -6,6 +6,7 @@ import asyncio
 from io import BytesIO
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -189,9 +190,11 @@ def get_draft(draft_id: str, drafts: DraftStore = Depends(_drafts)) -> Draft:
 @router.get("/schema-drafts/{draft_id}/document")
 def get_draft_document(draft_id: str, settings: Settings = Depends(settings_dep), drafts: DraftStore = Depends(_drafts)) -> Response:
     document = _draft(drafts, draft_id)["document"]
+    name = document["title"] + document["suffix"]
+    fallback = name.encode("ascii", "replace").decode().replace("?", "_").replace('"', "")  # headers are latin-1
     return Response(
         read_document(settings, document), media_type=_CONTENT_TYPES[document["suffix"]],
-        headers={"Content-Disposition": f'inline; filename="{document["title"]}{document["suffix"]}"'},
+        headers={"Content-Disposition": f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"},
     )
 
 

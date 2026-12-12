@@ -147,9 +147,10 @@ def _squash(text: str) -> tuple[str, list[int]]:
     return "".join(out), where
 
 
-def verify(field: ProposedField, window: Window, page_offsets: list[int]) -> dict | None:
+def verify(field: ProposedField, window: Window, page_offsets: list[int], nth: int = 0) -> dict | None:
     """`{page, quote}` when the field's quote (at most 300 characters) is in the window, comparing without regard to
-    whitespace and case; the page is the PDF page the quote starts on (None without page offsets). Else None."""
+    whitespace and case; the page is the PDF page the quote starts on (None without page offsets). A quote the window
+    holds several times is taken at its `nth` place (the last one when there are fewer). Else None."""
     quote = field.quote
     if len(quote) > MAX_QUOTE:
         return None
@@ -158,6 +159,11 @@ def verify(field: ProposedField, window: Window, page_offsets: list[int]) -> dic
     at = squashed.find(needle) if needle else -1
     if at < 0:
         return None
+    for _ in range(nth):
+        later = squashed.find(needle, at + 1)
+        if later < 0:
+            break
+        at = later
     page = bisect.bisect_right(page_offsets, window.start + where[at]) if page_offsets else None
     return {"page": page, "quote": quote}
 
@@ -169,13 +175,36 @@ def merge(fields: list[FieldDefinition]) -> tuple[list[FieldDefinition], int]:
     for f in fields:
         first = by_key.setdefault(merge_key(f.name), f)
         if first is not f:
-            first.source_refs = [*first.source_refs, *f.source_refs][:MAX_SOURCES]
+            new = [r for r in f.source_refs if r not in first.source_refs]
+            first.source_refs = [*first.source_refs, *new][:MAX_SOURCES]
     return list(by_key.values()), len(fields) - len(by_key)
 
 
 def cap(fields: list[FieldDefinition], limit: int = MAX_FIELDS) -> tuple[list[FieldDefinition], int]:
     """The first `limit` fields and how many were cut."""
     return fields[:limit], max(0, len(fields) - limit)
+
+
+def _verified(cut: list[Window], proposed: list[list[ProposedField]], page_offsets: list[int], document_id: str, title: str) -> tuple[list[FieldDefinition], int]:
+    """The proposed fields whose quote is in their window, as fields with their source; and how many were dropped.
+    A quote repeated by several fields of a window is placed at its next occurrence each time."""
+    kept: list[FieldDefinition] = []
+    dropped = 0
+    for w, fields in zip(cut, proposed, strict=True):
+        seen: dict[str, int] = {}
+        for p in fields:
+            nth = seen.get(p.quote, 0)
+            source = verify(p, w, page_offsets, nth)
+            if source is None:
+                dropped += 1
+                continue
+            seen[p.quote] = nth + 1
+            kept.append(FieldDefinition(
+                name=p.name, description=p.description, data_type=p.data_type, unit=_readable_unit(p.unit),
+                allowed_values=p.allowed_values, extraction_instructions=p.extraction_instructions, seed_keywords=p.seed_keywords,
+                source_refs=[SourceRef(document_id=document_id, title=title, **source)],
+            ))
+    return kept, dropped
 
 
 async def draft_fields(
@@ -186,14 +215,15 @@ async def draft_fields(
     cut, `on_window_done(k)` after k windows have answered. A failing model call ends the draft with its error."""
     cut = windows(text, page_offsets, kind_of_file)
     on_windows(len(cut))
-    gate, done = asyncio.Semaphore(MAX_PARALLEL), 0
+    gate, progress, done = asyncio.Semaphore(MAX_PARALLEL), asyncio.Lock(), 0
 
     async def ask(w: Window) -> list[ProposedField]:
         nonlocal done
         async with gate:
             answer, _usage = await llm.complete_structured(system=SYSTEM_PROMPT, prompt=prompt(kind, focus, w), output_model=WindowFields)
-        done += 1
-        on_window_done(done)
+        async with progress:  # one write at a time, so the count never goes backwards
+            done += 1
+            await asyncio.to_thread(on_window_done, done)
         return answer.fields
 
     tasks = [asyncio.ensure_future(ask(w)) for w in cut]
@@ -203,19 +233,7 @@ async def draft_fields(
         for t in tasks:
             t.cancel()
         raise
-    kept: list[FieldDefinition] = []
-    dropped = 0
-    for w, fields in zip(cut, proposed, strict=True):
-        for p in fields:
-            source = verify(p, w, page_offsets)
-            if source is None:
-                dropped += 1
-                continue
-            kept.append(FieldDefinition(
-                name=p.name, description=p.description, data_type=p.data_type, unit=_readable_unit(p.unit),
-                allowed_values=p.allowed_values, extraction_instructions=p.extraction_instructions, seed_keywords=p.seed_keywords,
-                source_refs=[SourceRef(document_id=document_id, title=title, **source)],
-            ))
+    kept, dropped = await asyncio.to_thread(_verified, cut, proposed, page_offsets, document_id, title)
     merged_fields, merged = merge(kept)
     final, cut_count = cap(merged_fields)
     report = {"windows": len(cut), "proposed": sum(len(f) for f in proposed), "dropped_unverified": dropped,

@@ -151,7 +151,8 @@ async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> N
 
 
 def fail_interrupted(settings: Settings, run_store: RunStore) -> None:
-    """On API start: a `running` draft lost its background task with the old process, so it is failed."""
+    """On API start: a `running` draft lost its background task with the old process, so it is failed. This assumes one
+    API process: a second one starting would also fail the drafts the first is still working on (spec decision 1)."""
     store = DraftStore(settings.postgres_dsn)
     for record in store.items():
         if record["status"] == "running":
