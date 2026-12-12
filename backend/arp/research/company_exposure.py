@@ -7,7 +7,7 @@ import json
 
 from arp.config import Settings
 
-TIERS = ["pure_play", "majority", "partial", "ecosystem", "out"]
+TIERS = ["pure_play", "majority", "partial", "ecosystem", "out", "unresolved"]
 BASES = ["reported", "catalogue", "extracted", "modelled"]  # strongest first
 ESTIMATES = ["pure_play", "significant", "minor", "none"]
 LABEL_TIER = {"pure_play": "pure_play", "significant": "partial", "minor": "ecosystem", "none": "ecosystem"}
@@ -30,6 +30,38 @@ def _value(metric: dict | None, sources) -> float | None:
     if metric and metric.get("source") in sources:
         return metric.get("value_pct")
     return None
+
+
+def _json_key(value):
+    """Object order is irrelevant, array order matters, and JSON booleans differ from numbers."""
+    if isinstance(value, dict):
+        return frozenset((k, _json_key(v)) for k, v in value.items())
+    if isinstance(value, list):
+        return tuple(_json_key(v) for v in value)
+    if isinstance(value, bool):
+        return (bool, value)
+    return value
+
+
+def _reconcile(matches: list[dict]) -> tuple[list[dict], bool]:
+    """Keep distinct versions in source order. No revision can silently win."""
+    versions: dict[str, set] = {}
+    kept = []
+    conflict = False
+    for match in matches:
+        activity_id = match.get("activity_id")
+        if not activity_id:
+            conflict |= match.get("verdict") == "include"
+            kept.append({**match, "activity_id": ""})
+            continue
+        seen = versions.setdefault(activity_id, set())
+        key = _json_key(match)
+        if key in seen:
+            continue
+        conflict |= bool(seen)
+        seen.add(key)
+        kept.append(match)
+    return kept, conflict
 
 
 def _activity(m: dict, activity_tiers: dict[str, str]) -> dict:
@@ -60,10 +92,10 @@ def _max(values) -> float | None:
     return max(values) if values else None
 
 
-def company_row(company_id: str, name: str, matches: list[dict], activity_tiers: dict[str, str],
-                thresholds: dict[str, float]) -> dict:
-    acts = [_activity(m, activity_tiers) for m in matches]
-    inc = [(m, a) for m, a in zip(matches, acts, strict=True) if a["verdict"] == "include"]
+def _revenue(inc: list[tuple[dict, dict]], thresholds: dict[str, float], conflict: bool) -> dict:
+    if conflict:
+        return {"tier": "unresolved", "share": None, "share_low": None, "share_high": None,
+                "share_basis": None, "role": None, "needs_check": True}
     with_share = [a for _, a in inc if a["share"] is not None]
     share = min(sum(a["share"] for a in with_share), 1.0) if with_share else None
     low = high = None
@@ -79,6 +111,23 @@ def company_row(company_id: str, name: str, matches: list[dict], activity_tiers:
             candidates.append(next((k for k in ("pure_play", "majority", "partial") if share >= thresholds[k]), "ecosystem"))
         tier = min(candidates, key=TIERS.index)
 
+    role = None
+    if inc:
+        lead = min(inc, key=lambda p: (-(p[1]["share"] if p[1]["share"] is not None else float("-inf")),
+                                       ESTIMATES.index(p[0].get("exposure_estimate")), p[1]["activity_name"] or ""))
+        role = lead[1]["role"]
+    needs_check = any(
+        m.get("flagged_for_review") or (m.get("arbitration") or {}).get("methods_disagree") for m, _ in inc
+    )
+    return {"tier": tier, "share": share, "share_low": low, "share_high": high,
+            "share_basis": basis, "role": role, "needs_check": bool(needs_check)}
+
+
+def company_row(company_id: str, name: str, matches: list[dict], activity_tiers: dict[str, str],
+                thresholds: dict[str, float]) -> dict:
+    matches, conflict = _reconcile(matches)
+    acts = [_activity(m, activity_tiers) for m in matches]
+    inc = [(m, a) for m, a in zip(matches, acts, strict=True) if a["verdict"] == "include"]
     signals = {
         "rd": _max(_value((m.get("rd_exposure") or {}).get("rd_intensity"), ["extracted"]) for m, _ in inc),
         "capex": _max(_value((m.get("revenue_exposure") or {}).get("capex"), BASES) for m, _ in inc),
@@ -88,18 +137,10 @@ def company_row(company_id: str, name: str, matches: list[dict], activity_tiers:
     momentum = sum(present) / len(present) if present else None
     band = None if momentum is None else "high" if momentum >= 0.5 else "medium" if momentum >= 0.2 else "low"
 
-    role = None
-    if inc:
-        lead = min(inc, key=lambda p: (-(p[1]["share"] if p[1]["share"] is not None else float("-inf")),
-                                       ESTIMATES.index(p[0].get("exposure_estimate")), p[1]["activity_name"] or ""))
-        role = lead[1]["role"]
-    needs_check = any(
-        m.get("flagged_for_review") or (m.get("arbitration") or {}).get("methods_disagree") for m, _ in inc
-    )
     return {
-        "company_id": company_id, "name": name, "tier": tier, "share": share, "share_low": low, "share_high": high,
-        "share_basis": basis, "momentum": momentum, "momentum_band": band, "momentum_signals": signals,
-        "role": role, "needs_check": bool(needs_check), "activities": acts,
+        "company_id": company_id, "name": name, "activities": acts,
+        "momentum": momentum, "momentum_band": band, "momentum_signals": signals,
+        **_revenue(inc, thresholds, conflict),
     }
 
 

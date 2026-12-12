@@ -157,3 +157,64 @@ def test_unknown_and_wrong_type_run(client, run_store):
     for rid in ("nope", "X"):
         res = client.get(f"/api/themes/runs/{rid}/exposure")
         assert (res.status_code, res.json()["detail"]) == (404, f"unknown theme run '{rid}'")
+
+
+def reported(activity="act_stacks", share=0.4):
+    return m("x", activity, "include", "significant", revenue_exposure=rev(activity, share, "reported"))
+
+
+def test_replays_across_results_count_once_without_changing_history(client, run_store, monkeypatch):
+    from copy import deepcopy
+
+    save(run_store, {"X": [], "Y": []})
+    a = reported()
+    results = [{"_key": "x", "company_matches": [a, a]},
+               {"_key": "x", "company_matches": [dict(reversed(a.items()))]},
+               {"_key": "y", "company_matches": [a]}]
+    original = deepcopy(results)
+    monkeypatch.setattr(run_store, "read_results", lambda run_id: results)
+    for _ in range(2):
+        by_name, _ = rows(client)
+        assert [r["share"] for r in by_name.values()] == [0.4, 0.4]
+        assert len(by_name["X"]["activities"]) == 1
+        assert results == original
+
+
+@pytest.mark.parametrize("other", [0.3, 0.4])
+def test_distinct_activities_still_add(client, run_store, other):
+    save(run_store, {"X": [reported(), reported("act_bop", other)]})
+    assert rows(client)[0]["X"]["share"] == round(0.4 + other, 4)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_conflicting_versions_preserve_momentum_and_sort_after_out(client, run_store, reverse):
+    versions = [reported(share=x) | {"rd_exposure": rd("act_stacks", intensity, None)}
+                for x, intensity in [(0.4, 0.2), (0.5, 0.6)]]
+    if reverse:
+        versions.reverse()
+    save(run_store, {"X": versions + versions, "Y": []})
+    by_name, body = rows(client)
+    assert [r["tier"] for r in body["rows"]] == ["out", "unresolved"]
+    x = by_name["X"]
+    assert x["momentum"] == 0.6
+    assert x["needs_check"]
+    assert all(x[k] is None for k in ("share", "share_low", "share_high", "role", "share_basis"))
+    assert [a["share"] for a in x["activities"]] == ([0.5, 0.4] if reverse else [0.4, 0.5])
+
+
+@pytest.mark.parametrize("change", [{"verdict": "exclude"}, {"adjudicator_rationale": "revised"},
+                                    {"extra": [2, 1]}, {"extra": [True, 2]}])
+def test_reconciliation_compares_the_entire_match(client, run_store, change):
+    a = reported() | {"extra": [1, 2]}
+    save(run_store, {"X": [a, a | change]})
+    assert rows(client)[0]["X"]["tier"] == "unresolved"
+
+
+@pytest.mark.parametrize("identity", [{}, {"activity_id": None}, {"activity_id": ""}])
+def test_missing_included_identity_is_unresolved(client, run_store, identity):
+    a = reported()
+    del a["activity_id"]
+    save(run_store, {"X": [a | identity]})
+    x = rows(client)[0]["X"]
+    assert x["tier"] == "unresolved"
+    assert x["activities"][0]["activity_id"] == ""
