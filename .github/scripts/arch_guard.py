@@ -74,6 +74,7 @@ LEGACY_DOMAINS: dict[str, str] = {
     "planning": "argus",
     "presets": "argus",
     "review": "argus",
+    "run_review": "argus",
     "universe_workbench": "argus",
     "walkthrough": "argus",
     "xbrl_pipeline": "argus",
