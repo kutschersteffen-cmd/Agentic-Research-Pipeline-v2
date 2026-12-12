@@ -29,7 +29,8 @@ const RETIRED: [string, string][] = [
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
-  ["stewardiq/war-room", "issuerWarRoom"],
+  ["stewardiq/war-room", "issuer360"],
+  ["issuerWarRoom", "issuer360"],
   ["stewardiq/overlay", "stewardship/mandates"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];

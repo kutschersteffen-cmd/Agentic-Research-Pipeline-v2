@@ -6,6 +6,7 @@ import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
+import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
 import type {
   AgentSkill,
@@ -917,6 +918,9 @@ export const api = {
   getSimulatedSchema: () => request<DataPointSchema>("/api/climate/simulated-schema"),
   getNotes: (companyId: string) => request<StewardNoteList>(`/api/stewardship/notes${buildQuery({ company_id: companyId })}`),
   addNote: (body: { company_id: string; text: string; scope: string }) => request<StewardNote>("/api/stewardship/notes", jsonBody("POST", body)),
+  listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
+    request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
+  getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
   getVotes: (companyId: string) => request<VoteList>(`/api/stewardship/votes${buildQuery({ company_id: companyId })}`),
   getMonitoringTriggers: () => request<{ triggers: MonitoringTrigger[] }>("/api/stewardship/studio/monitoring/triggers"),
   openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>

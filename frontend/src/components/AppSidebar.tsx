@@ -36,7 +36,7 @@ const ICONS: Record<string, string> = {
   "#/portfolioMonitor": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/selection": "M2.5 4.5l1.2 1.2 2-2.2M2.5 10.5l1.2 1.2 2-2.2M8 5h5.5M8 11h5.5",
-  "#/issuerWarRoom": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
+  "#/issuer360": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
   "#/stewardship/mandates": "M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3",
   "#/stewardship/reporting": "M2.5 3h11v8h-11zM8 11v2.5M5.5 13.5h5M5 8.5 7 6.5l1.5 1.5L11 5.5",
   "#/stewardship/workbench": "M2.5 4h7M2.5 8h5M2.5 12h3M12 3.5v9M10 10.5l2 2 2-2",

@@ -29,7 +29,7 @@ import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
-  IssuerWarRoom,
+  Issuer360,
   PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
@@ -90,8 +90,7 @@ const TABS = [
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
   { id: "definitions", label: "Definitions" },
-  // StewardIQ slice 7; navigation to it comes with slice 11.
-  { id: "issuerWarRoom", label: "Issuer War-Room" },
+  { id: "issuer360", label: "Issuer 360" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -350,7 +349,7 @@ function App() {
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
-        {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
+        {active === "issuer360" && <Issuer360 params={route.params} />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine keys={active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []} />
