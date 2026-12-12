@@ -65,6 +65,7 @@ class EntityProfile(BaseModel):
     reporting_year: int = Field(ge=2015, le=2050)
     consolidation_boundary: str = Field(min_length=1)
     operating_regions: list[str] = Field(default_factory=list)
+    region_weights: dict[str, float] = Field(default_factory=dict)
     methodology_notes: dict[str, str] = Field(default_factory=dict)
     baseline_metrics: dict[str, float] = Field(default_factory=dict)
     baseline_unit: str = "tCO2e"
@@ -286,6 +287,7 @@ class FeasibilityScoringConfig(BaseModel):
     moderate_feasibility_min: float = Field(default=45.0, ge=0.0, le=100.0)
     binding_pillar_cutoff: float = Field(default=75.0, ge=0.0, le=100.0)
     assumption_tolerance_pct: float = Field(default=15.0, ge=0.0, le=50.0)
+    region_materiality_threshold: float = Field(default=0.05, ge=0.0, le=0.50)
 
 
 class BarrierOverlayCapConfig(BaseModel):

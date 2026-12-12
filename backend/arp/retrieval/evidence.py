@@ -60,6 +60,7 @@ class EvidenceRequest(BaseModel):
     parser_versions: dict[str, str] = {}  # doc_id -> the parser version to search; empty: every stored version of the documents
     query: str
     queries: list[str] = []  # additional declarative queries fused via RRF
+    decompose_long_query: bool = True  # split >14-word multi-clause survey questions into atomic sub-queries
     keywords: list[str] = []
     esrs_refs: list[str] = []  # statutory ESRS / EU Taxonomy tags receiving +0.015 additive RRF boost
     synonyms: dict[str, list[str]] = {}  # caller-supplied phrase synonym map (e.g. from topic pack)
@@ -343,8 +344,42 @@ def _call(stage: Literal["vector", "rerank"], fn: Callable, *args):
     return fn(*args)
 
 
+_CLAUSE_SPLIT_RE = re.compile(
+    r"\s*(?:;|,\s*(?:covering|including|such as|with|and)\s+|\s+and\s+(?:activities|metrics|targets|strategies)\s+)",
+    re.IGNORECASE,
+)
+
+
+def decompose_long_query(query: str, *, min_words_to_split: int = 15, max_subqueries: int = 3) -> list[str]:
+    """Split long (>14-word) multi-clause survey questions into up to `max_subqueries` atomic probes.
+
+    Short factual queries are returned untouched (`[]`) so latency and precision stay identical.
+    """
+    cleaned = (query or "").strip().rstrip("?")
+    words = cleaned.split()
+    if len(words) < min_words_to_split:
+        return []
+    parts = [p.strip(" ,;:") for p in _CLAUSE_SPLIT_RE.split(cleaned) if p and len(p.strip().split()) >= 3]
+    out: list[str] = []
+    for part in parts:
+        # Strip leading survey boilerplate ("Does the company report ...")
+        trimmed = re.sub(
+            r"^(?:does|do|has|have|is|are)\s+the\s+(?:company|entity|group|issuer)\s+"
+            r"(?:report|disclose|state|assess|have|set)\s+(?:whether\s+|if\s+|how\s+|its\s+|a\s+|an\s+)?",
+            "",
+            part,
+            flags=re.IGNORECASE,
+        ).strip()
+        if len(trimmed.split()) >= 3 and trimmed.lower() != cleaned.lower():
+            out.append(trimmed)
+        if len(out) >= max_subqueries:
+            break
+    return list(dict.fromkeys(out))
+
+
 def _dedup_queries(req: EvidenceRequest) -> list[str]:
-    ordered = [q.strip() for q in (req.query, *req.queries) if q and q.strip()]
+    decomposed = decompose_long_query(req.query) if req.decompose_long_query else []
+    ordered = [q.strip() for q in (req.query, *req.queries, *decomposed) if q and q.strip()]
     return list(dict.fromkeys(ordered)) or [req.query]
 
 

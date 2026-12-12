@@ -18,6 +18,7 @@ sectors:
   - "power_and_utilities"
   - "steel"
   - "cement"
+  - "chemicals"
   - "oil_and_gas"
   - "financial_services"
   - "manufacturing"
@@ -244,6 +245,30 @@ action_taxonomy:
     sector: "manufacturing"
     label: "Process electrification & renewable PPAs"
     description: "Electrifying industrial heat/operations paired with additionality-backed renewable PPAs."
+  - id: "cement.ccus"
+    sector: "cement"
+    label: "Cement kiln carbon capture & storage (CCS/CCUS)"
+    description: "Point-source CO2 capture on cement kilns linked to transport and permanent geological storage."
+  - id: "cement.clinker_sub"
+    sector: "cement"
+    label: "Clinker substitution with SCMs & calcined clay"
+    description: "Reducing clinker-to-cement ratio via slag, calcined clay, and low-carbon blended cements."
+  - id: "cement.alt_fuels"
+    sector: "cement"
+    label: "Alternative & biomass kiln fuels"
+    description: "Increasing thermal substitution rate with biomass and waste-derived alternative fuels."
+  - id: "chem.low_carbon_h2"
+    sector: "chemicals"
+    label: "Low-carbon & electrolytic hydrogen feedstock"
+    description: "Replacing grey SMR hydrogen with renewable electrolysis or blue hydrogen for ammonia, methanol, and industrial gases."
+  - id: "chem.e_cracker"
+    sector: "chemicals"
+    label: "Electrically heated steam cracking & process heat"
+    description: "Electrifying high-temperature chemical crackers and furnaces with zero-carbon power."
+  - id: "chem.ccus"
+    sector: "chemicals"
+    label: "Chemical plant & industrial-gas SMR CCS/CCUS"
+    description: "Capturing CO2 from ammonia, hydrogen SMR, and industrial gas production hubs."
 
 barrier_indicators:
   # --- POWER & UTILITIES (4 Pillars) ---
@@ -809,6 +834,300 @@ barrier_indicators:
       M: "Parity funding cost (0–4.9 bps)."
       L: "Funding penalty (< 0 bps)."
 
+  # --- CEMENT (4 Pillars) ---
+  - code: "CEM-R1"
+    sector: "cement"
+    pillar: "regulation"
+    name: "Effective carbon price & CBAM border protection on cement"
+    question: "Does binding carbon pricing plus border adjustment incentivize kiln CCS and clinker substitution?"
+    metric_description: "Effective cement carbon price (USD/tCO2) paired with CBAM/border levy."
+    unit: "USD/tCO2"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cement.ccus", "cement.clinker_sub", "cement.alt_fuels"]
+    assumption_metric_keys: ["cement_carbon_price_usd_tco2", "carbon_price"]
+    facts:
+      - id: "cement_carbon_price"
+        label: "Effective cement carbon price"
+        type: "number"
+        unit: "USD/tCO2"
+      - id: "cement_border_protection"
+        label: "Carbon border adjustment active for cement"
+        type: "boolean"
+    params:
+      - id: "h_price"
+        label: "High feasibility carbon price floor"
+        value: 60.0
+        source: "EU ETS / CBAM Regulation 2023/956"
+      - id: "m_price"
+        label: "Moderate carbon price floor"
+        value: 20.0
+        source: "World Bank Carbon Pricing Dashboard"
+    levels:
+      H:
+        all:
+          - { fact: "cement_carbon_price", op: ">=", param: "h_price" }
+          - { fact: "cement_border_protection", op: "=", value: true }
+      M:
+        all:
+          - { fact: "cement_carbon_price", op: ">=", param: "m_price" }
+    rubric_summary:
+      H: "Binding carbon price >= 60 USD/tCO2 with CBAM border protection."
+      M: "Carbon price 20–59 USD/tCO2 or without border protection."
+      L: "Absent or sub-20 USD/tCO2 carbon pricing without border protection."
+
+  - code: "CEM-T1"
+    sector: "cement"
+    pillar: "technology"
+    name: "Commercial cement kiln CCS & SCM availability"
+    question: "Is commercial-scale cement kiln CCS operating with proven capture track record?"
+    metric_description: "Operational full-scale cement kiln CCS capacity (MtCO2/yr)."
+    unit: "MtCO2/yr"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cement.ccus", "cement.clinker_sub"]
+    assumption_metric_keys: ["cement_ccs_mt_yr"]
+    facts:
+      - id: "cement_ccs_mt"
+        label: "Operational cement kiln CCS capacity"
+        type: "number"
+        unit: "MtCO2/yr"
+    params:
+      - id: "h_mt"
+        label: "Proven commercial cement CCS threshold"
+        value: 0.35
+        source: "GCCA / Brevik CCS Operational Record 2026"
+      - id: "m_mt"
+        label: "FID / DOE demo pipeline threshold"
+        value: 0.10
+        source: "DOE Industrial Demonstrations Program"
+    levels:
+      H:
+        all:
+          - { fact: "cement_ccs_mt", op: ">=", param: "h_mt" }
+      M:
+        all:
+          - { fact: "cement_ccs_mt", op: ">=", param: "m_mt" }
+    rubric_summary:
+      H: "Full-scale operational cement kiln CCS (>= 0.35 Mtpa)."
+      M: "FID or funded commercial demonstration stage (0.10–0.34 Mtpa)."
+      L: "No commercial-scale or FID-stage cement kiln CCS."
+
+  - code: "CEM-D1"
+    sector: "cement"
+    pillar: "demand"
+    name: "Low-carbon cement public procurement & green buyer pull"
+    question: "Do public procurement mandates and buyers pay a recoverable premium for low-carbon cement?"
+    metric_description: "Share of regional cement demand covered by green public procurement / Buy Clean (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cement.ccus", "cement.clinker_sub"]
+    assumption_metric_keys: ["green_cement_procurement_pct"]
+    facts:
+      - id: "green_proc_pct"
+        label: "Cement demand under green procurement"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "Binding regional mandate threshold"
+        value: 30.0
+        source: "EU Green Public Procurement / ConcreteZero"
+      - id: "m_pct"
+        label: "Emerging procurement pull threshold"
+        value: 10.0
+        source: "US Federal Buy Clean / EU Member State GPP"
+    levels:
+      H:
+        all:
+          - { fact: "green_proc_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "green_proc_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 30% of cement demand covered by binding low-carbon procurement."
+      M: "10–29% covered by member-state GPP / Buy Clean initiatives."
+      L: "< 10% low-carbon procurement coverage."
+
+  - code: "CEM-E1"
+    sector: "cement"
+    pillar: "economics"
+    name: "Cement CCS abatement cost vs. carbon price & grant support"
+    question: "Do carbon prices plus Innovation Fund / 45Q grants close the cement CCS cost gap?"
+    metric_description: "Net cement CCS margin = effective carbon incentive + grant minus full-chain capture/storage cost (USD/tCO2)."
+    unit: "USD/tCO2"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cement.ccus", "cement.alt_fuels"]
+    assumption_metric_keys: ["cement_ccs_net_margin_usd_tco2"]
+    facts:
+      - id: "cement_ccs_margin"
+        label: "Net cement CCS economics margin"
+        type: "number"
+        unit: "USD/tCO2"
+    params:
+      - id: "h_margin"
+        label: "Commercial break-even margin"
+        value: 0.0
+        source: "EU Innovation Fund / BNEF Cement CCUS 2026"
+      - id: "m_margin"
+        label: "Bridgeable subsidy gap"
+        value: -30.0
+        source: "BNEF Cement CCUS Outlook 2026"
+    levels:
+      H:
+        all:
+          - { fact: "cement_ccs_margin", op: ">=", param: "h_margin" }
+      M:
+        all:
+          - { fact: "cement_ccs_margin", op: ">=", param: "m_margin" }
+    rubric_summary:
+      H: "Carbon price + grant support achieves break-even (>= 0 USD/tCO2)."
+      M: "Moderate financing gap (-30 to -1 USD/tCO2)."
+      L: "Deep negative spread (< -30 USD/tCO2); uneconomic without new subsidies."
+
+  # --- CHEMICALS (4 Pillars) ---
+  - code: "CHM-R1"
+    sector: "chemicals"
+    pillar: "regulation"
+    name: "Effective carbon price on chemicals incl. border adjustment"
+    question: "Does binding carbon pricing with free-allocation phase-out apply to chemicals and industrial gases?"
+    metric_description: "Effective net carbon price on chemicals production after free allocation (USD/tCO2)."
+    unit: "USD/tCO2"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["chem.low_carbon_h2", "chem.e_cracker", "chem.ccus"]
+    assumption_metric_keys: ["chemicals_carbon_price_usd_tco2", "carbon_price"]
+    facts:
+      - id: "chem_net_carbon_price"
+        label: "Effective net carbon price on chemicals"
+        type: "number"
+        unit: "USD/tCO2"
+    params:
+      - id: "h_price"
+        label: "Full carbon price exposure"
+        value: 60.0
+        source: "EU ETS / CBAM Scope Review 2026"
+      - id: "m_price"
+        label: "Partial carbon price exposure"
+        value: 20.0
+        source: "OECD Effective Carbon Rates 2026"
+    levels:
+      H:
+        all:
+          - { fact: "chem_net_carbon_price", op: ">=", param: "h_price" }
+      M:
+        all:
+          - { fact: "chem_net_carbon_price", op: ">=", param: "m_price" }
+    rubric_summary:
+      H: "Effective net carbon price >= 60 USD/tCO2 with border protection."
+      M: "Partial ETS coverage (20–59 USD/tCO2) with continuing free allocation."
+      L: "Absent or sub-20 USD/tCO2 carbon pricing on chemicals."
+
+  - code: "CHM-T1"
+    sector: "chemicals"
+    pillar: "technology"
+    name: "Low-carbon H2 & electric steam-cracking readiness"
+    question: "Are electrolytic/blue hydrogen and electric cracking commercially deployable at industrial scale?"
+    metric_description: "Technology readiness level (TRL 1–9) of regional low-carbon chemical feedstocks & e-crackers."
+    unit: "TRL"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["chem.low_carbon_h2", "chem.e_cracker", "chem.ccus"]
+    assumption_metric_keys: ["chemicals_decarb_trl"]
+    facts:
+      - id: "chem_trl"
+        label: "Commercial deployment TRL"
+        type: "number"
+        unit: "TRL"
+    params:
+      - id: "h_trl"
+        label: "Commercial scale TRL"
+        value: 8.5
+        source: "IEA Clean Energy Technology Guide 2026"
+      - id: "m_trl"
+        label: "Demonstration scale TRL"
+        value: 6.0
+        source: "IEA Clean Energy Technology Guide 2026"
+    levels:
+      H:
+        all:
+          - { fact: "chem_trl", op: ">=", param: "h_trl" }
+      M:
+        all:
+          - { fact: "chem_trl", op: ">=", param: "m_trl" }
+    rubric_summary:
+      H: "Commercial scale deployed (TRL >= 8.5)."
+      M: "Pilot/demonstration scale (TRL 6.0–8.4)."
+      L: "Early prototype only (TRL < 6.0)."
+
+  - code: "CHM-D1"
+    sector: "chemicals"
+    pillar: "demand"
+    name: "Low-carbon ammonia, methanol & green H2 offtake demand"
+    question: "Do maritime and industrial buyers sign binding long-term offtakes for low-carbon chemical feedstocks?"
+    metric_description: "Share of regional ammonia/methanol/H2 demand under binding low-carbon offtake mandates (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["chem.low_carbon_h2", "chem.ccus"]
+    assumption_metric_keys: ["green_chem_offtake_pct"]
+    facts:
+      - id: "chem_offtake_pct"
+        label: "Low-carbon chemical offtake share"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "Scaled offtake threshold"
+        value: 15.0
+        source: "FuelEU Maritime / RED III RFNBO Mandates"
+      - id: "m_pct"
+        label: "Early offtake threshold"
+        value: 5.0
+        source: "IEA Global Hydrogen Review 2026"
+    levels:
+      H:
+        all:
+          - { fact: "chem_offtake_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "chem_offtake_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 15% of feedstock demand under binding low-carbon offtakes."
+      M: "5–14.9% early-stage compliance/maritime offtake pull."
+      L: "< 5% verified offtake demand."
+
+  - code: "CHM-E1"
+    sector: "chemicals"
+    pillar: "economics"
+    name: "Clean hydrogen / SMR CCS feedstock cost parity vs. grey H2"
+    question: "Can low-carbon hydrogen or SMR CCS compete economically against grey steam-methane reforming?"
+    metric_description: "Cost premium of delivered low-carbon H2 vs. grey H2 net of tax credits/ETS (USD/kg H2; <=0.5 is competitive)."
+    unit: "USD/kg"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["chem.low_carbon_h2", "chem.e_cracker", "chem.ccus"]
+    assumption_metric_keys: ["clean_h2_premium_usd_kg"]
+    facts:
+      - id: "h2_premium"
+        label: "Clean vs. grey H2 cost premium"
+        type: "number"
+        unit: "USD/kg"
+    params:
+      - id: "h_prem"
+        label: "Near-parity premium ceiling"
+        value: 0.5
+        source: "BNEF Hydrogen Economics 2026"
+      - id: "m_prem"
+        label: "Bridgeable premium ceiling"
+        value: 2.0
+        source: "BNEF Hydrogen Economics 2026"
+    levels:
+      H:
+        all:
+          - { fact: "h2_premium", op: "<=", param: "h_prem" }
+      M:
+        all:
+          - { fact: "h2_premium", op: "<=", param: "m_prem" }
+    rubric_summary:
+      H: "Net clean H2 premium <= 0.5 USD/kg vs. grey H2."
+      M: "Moderate premium (0.51–2.0 USD/kg) viable with subsidies."
+      L: "Wide cost penalty (> 2.0 USD/kg) making abatement uneconomic."
+
 initial_barrier_facts:
   # Power & Utilities
   - { id: "f_pwr_r1_eu", indicator_code: "PWR-R1", region: "European Union", fact_id: "carbon_price", value: 74.0, unit: "USD/tCO2", document: "ICAP Emissions Trading Worldwide 2026", page: 42, quote: "EU ETS allowances averaged USD 74/tCO2 in H1 2026 across covered power installations.", confidence: "high", verified_at: "2026-08-14" }
@@ -880,3 +1199,41 @@ initial_barrier_facts:
   - { id: "f_fin_e1_eu", indicator_code: "FIN-E1", region: "European Union", fact_id: "greenium_bps", value: 6.0, unit: "bps", document: "CBI Primary Market Pricing 2026", page: 11, quote: "EUR green bonds achieved a median 6.0 bps greenium in primary pricing.", confidence: "high", verified_at: "2026-08-14" }
   - { id: "f_fin_e1_us", indicator_code: "FIN-E1", region: "United States", fact_id: "greenium_bps", value: 2.0, unit: "bps", document: "CBI Primary Market Pricing 2026", page: 12, quote: "USD green issuance priced roughly 2.0 bps inside conventional curves.", confidence: "medium", verified_at: "2026-08-14" }
   - { id: "f_fin_e1_cn", indicator_code: "FIN-E1", region: "China", fact_id: "greenium_bps", value: 7.5, unit: "bps", document: "PBoC Green Re-lending Assessment 2026", page: 9, quote: "PBoC green re-lending facilities deliver ~7.5 bps effective funding advantage.", confidence: "medium", verified_at: "2026-08-14" }
+
+  # Cement
+  - { id: "f_cem_r1_eu_p", indicator_code: "CEM-R1", region: "European Union", fact_id: "cement_carbon_price", value: 74.0, unit: "USD/tCO2", document: "EU ETS / CBAM Regulation 2023/956", page: 28, quote: "Definitive CBAM applies EU ETS price (~USD 74/tCO2) to cement imports as free allocation phases out.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_r1_eu_b", indicator_code: "CEM-R1", region: "European Union", fact_id: "cement_border_protection", value: true, unit: "boolean", document: "EU Regulation 2023/956", page: 28, quote: "Cement is covered under the EU CBAM definitive period.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_r1_us_p", indicator_code: "CEM-R1", region: "United States", fact_id: "cement_carbon_price", value: 0.0, unit: "USD/tCO2", document: "OECD Effective Carbon Rates 2026", page: 66, quote: "No federal carbon price applies to US cement production.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_r1_us_b", indicator_code: "CEM-R1", region: "United States", fact_id: "cement_border_protection", value: false, unit: "boolean", document: "US Trade Policy Summary 2026", page: 10, quote: "No federal border carbon levy applies to US cement.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_r1_cn_p", indicator_code: "CEM-R1", region: "China", fact_id: "cement_carbon_price", value: 12.0, unit: "USD/tCO2", document: "MEE China ETS Cement Expansion 2026", page: 15, quote: "China ETS expanded to cement at ~USD 9-14/tCO2 with dominant free allocation.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_r1_cn_b", indicator_code: "CEM-R1", region: "China", fact_id: "cement_border_protection", value: false, unit: "boolean", document: "MEE China ETS 2026", page: 15, quote: "No domestic carbon border levy on Chinese cement.", confidence: "high", verified_at: "2026-08-14" }
+
+  - { id: "f_cem_t1_eu", indicator_code: "CEM-T1", region: "European Union", fact_id: "cement_ccs_mt", value: 0.40, unit: "MtCO2/yr", document: "Heidelberg Materials Brevik CCS Operational Report 2026", page: 7, quote: "Full-scale cement CCS at Brevik, Norway operates at 0.4 Mtpa.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_t1_us", indicator_code: "CEM-T1", region: "United States", fact_id: "cement_ccs_mt", value: 0.15, unit: "MtCO2/yr", document: "DOE Industrial Demonstrations Program 2026", page: 14, quote: "US cement CCS projects are in FID/DOE demo stage without full-scale operating track record.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_cem_t1_cn", indicator_code: "CEM-T1", region: "China", fact_id: "cement_ccs_mt", value: 0.02, unit: "MtCO2/yr", document: "Global CCS Institute 2026", page: 38, quote: "Only small pilot-scale cement capture units identified in China.", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_cem_d1_eu", indicator_code: "CEM-D1", region: "European Union", fact_id: "green_proc_pct", value: 18.0, unit: "%", document: "EU Green Public Procurement Cement Review 2026", page: 11, quote: "Member-state green public procurement covers ~18% of EU cement demand.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_cem_d1_us", indicator_code: "CEM-D1", region: "United States", fact_id: "green_proc_pct", value: 12.0, unit: "%", document: "US Federal Buy Clean Tracker 2026", page: 6, quote: "Buy Clean and state procurement cover ~12% of US cement demand.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_cem_d1_cn", indicator_code: "CEM-D1", region: "China", fact_id: "green_proc_pct", value: 3.0, unit: "%", document: "China Building Materials Federation 2026", page: 20, quote: "Minimal binding low-carbon cement procurement (~3%).", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_cem_e1_eu", indicator_code: "CEM-E1", region: "European Union", fact_id: "cement_ccs_margin", value: 4.0, unit: "USD/tCO2", document: "EU Innovation Fund Cement CCS Grant Assessment 2026", page: 9, quote: "EU ETS (~USD 74/t) plus disbursed Innovation Fund grants close cement CCS economics (+4 USD/tCO2).", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_cem_e1_us", indicator_code: "CEM-E1", region: "United States", fact_id: "cement_ccs_margin", value: -18.0, unit: "USD/tCO2", document: "BNEF Cement CCUS Outlook 2026", page: 14, quote: "USD 85/t 45Q credit leaves a moderate -18 USD/tCO2 gap on dilute cement flue gas capture.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_cem_e1_cn", indicator_code: "CEM-E1", region: "China", fact_id: "cement_ccs_margin", value: -65.0, unit: "USD/tCO2", document: "BNEF Cement CCUS Outlook 2026", page: 17, quote: "Low carbon price and absence of dedicated CCS grants leave a -65 USD/tCO2 deficit.", confidence: "medium", verified_at: "2026-08-14" }
+
+  # Chemicals
+  - { id: "f_chm_r1_eu", indicator_code: "CHM-R1", region: "European Union", fact_id: "chem_net_carbon_price", value: 38.0, unit: "USD/tCO2", document: "EU ETS Chemicals Benchmark Review 2026", page: 22, quote: "EU ETS covers chemicals but free allocation and CBAM exclusion leave net effective price near USD 38/tCO2.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_chm_r1_us", indicator_code: "CHM-R1", region: "United States", fact_id: "chem_net_carbon_price", value: 0.0, unit: "USD/tCO2", document: "OECD Effective Carbon Rates 2026", page: 68, quote: "No federal carbon price applies to US chemicals production.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_chm_r1_cn", indicator_code: "CHM-R1", region: "China", fact_id: "chem_net_carbon_price", value: 0.0, unit: "USD/tCO2", document: "MEE China ETS Sector Coverage 2026", page: 8, quote: "Chemicals remain outside China's national ETS at an effective price level.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_chm_t1_eu", indicator_code: "CHM-T1", region: "European Union", fact_id: "chem_trl", value: 7.0, unit: "TRL", document: "IEA Clean Energy Technology Guide 2026", page: 41, quote: "European electric steam cracker and large electrolysis pilots operate at TRL 6–7 demonstration scale.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_chm_t1_us", indicator_code: "CHM-T1", region: "United States", fact_id: "chem_trl", value: 6.5, unit: "TRL", document: "IEA Clean Energy Technology Guide 2026", page: 42, quote: "US SMR CCS hubs advance while electric cracking remains pre-commercial (TRL 6.5).", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_chm_t1_cn", indicator_code: "CHM-T1", region: "China", fact_id: "chem_trl", value: 5.5, unit: "TRL", document: "IEA Clean Energy Technology Guide 2026", page: 44, quote: "Coal-to-chemicals dominates; low-carbon cracking remains early prototype (TRL 5.5).", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_chm_d1_eu", indicator_code: "CHM-D1", region: "European Union", fact_id: "chem_offtake_pct", value: 7.5, unit: "%", document: "FuelEU Maritime & RED III Compliance Outlook 2026", page: 15, quote: "European shipping and industrial buyers signed early low-carbon H2/ammonia offtakes (~7.5%).", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_chm_d1_us", indicator_code: "CHM-D1", region: "United States", fact_id: "chem_offtake_pct", value: 3.0, unit: "%", document: "IEA Global Hydrogen Review 2026", page: 62, quote: "US green ammonia/methanol offtakes remain concentrated in early Gulf Coast announcements (~3%).", confidence: "low", verified_at: "2026-08-14" }
+  - { id: "f_chm_d1_cn", indicator_code: "CHM-D1", region: "China", fact_id: "chem_offtake_pct", value: 2.0, unit: "%", document: "IEA Global Hydrogen Review 2026", page: 64, quote: "Minimal domestic green chemical feedstock offtake market (~2%).", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_chm_e1_eu", indicator_code: "CHM-E1", region: "European Union", fact_id: "h2_premium", value: 1.8, unit: "USD/kg", document: "BNEF European Hydrogen Economics 2026", page: 11, quote: "EU ETS narrows clean H2 feedstock premium to ~USD 1.8/kg vs. grey SMR.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_chm_e1_us", indicator_code: "CHM-E1", region: "United States", fact_id: "h2_premium", value: 1.4, unit: "USD/kg", document: "BNEF US Hydrogen Economics 2026", page: 13, quote: "45V/45Q credits reduce US clean H2 premium to ~USD 1.4/kg, though 2028 start-of-construction cutoff raises financing risk.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_chm_e1_cn", indicator_code: "CHM-E1", region: "China", fact_id: "h2_premium", value: 2.4, unit: "USD/kg", document: "BNEF Asia Hydrogen Economics 2026", page: 16, quote: "Cheap domestic coal gasification leaves a >USD 2.4/kg clean feedstock penalty in China.", confidence: "medium", verified_at: "2026-08-14" }
+
