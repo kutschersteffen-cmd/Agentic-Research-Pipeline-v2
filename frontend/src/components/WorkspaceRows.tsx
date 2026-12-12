@@ -33,7 +33,9 @@ function WorkspaceRow({ w, runs, items, flow, activity, stewardship, known, onCh
   const extra = w.processes.length - 1;
   const { rows, total } = homeRows(items, runs ?? [], w.id);
   const running = !!runs?.some((r) => ACTIVE_STATUSES.has(r.status) && w.runTypes.includes(r.run_type));
-  const waits = total > 0 || stewardship > 0;
+  // Stewardship decisions wait in StewardIQ only.
+  const steward = w.id === "stewardiq" ? stewardship : 0;
+  const waits = total > 0 || steward > 0;
   const created = new Map((runs ?? []).map((r) => [r.run_id, r.created_at]));
   return (
     <li className="ws-row">
@@ -65,18 +67,20 @@ function WorkspaceRow({ w, runs, items, flow, activity, stewardship, known, onCh
         {total > 0 ? (
           <>
             <p className="ws-waits-count">{total} {total === 1 ? "waits" : "wait"} for you</p>
-            {rows.slice(0, CHIPS).map((item) => (
-              <button key={`${item.run_id}/${item.item_key}`} type="button" className="ws-chip" onClick={() => onChoose(item)}>
-                <i aria-hidden="true" />
-                <span>{itemTitle(item)}</span>
-                <time>{created.has(item.run_id) ? dayMonth(created.get(item.run_id)!) : "—"}</time>
-              </button>
-            ))}
-            {total > CHIPS && <a href={`#/${w.id}`}>+{total - CHIPS}</a>}
+            <div className="ws-chips">
+              {rows.slice(0, CHIPS).map((item) => (
+                <button key={`${item.run_id}/${item.item_key}`} type="button" className="ws-chip" onClick={() => onChoose(item)}>
+                  <i aria-hidden="true" />
+                  <span>{itemTitle(item)}</span>
+                  <time>{created.has(item.run_id) ? dayMonth(created.get(item.run_id)!) : "—"}</time>
+                </button>
+              ))}
+              {total > CHIPS && <a href={`#/${w.id}`}>+{total - CHIPS}</a>}
+            </div>
           </>
-        ) : stewardship === 0 && <p className="ws-waits-none">Nothing waits</p>}
-        {w.id === "stewardiq" && stewardship > 0 && (
-          <a href="#/stewardship">{stewardship} stewardship {stewardship === 1 ? "decision" : "decisions"}</a>
+        ) : steward === 0 && <p className="ws-waits-none">Nothing waits</p>}
+        {steward > 0 && (
+          <a className="ws-waits-steward" href="#/stewardship">{steward} stewardship {steward === 1 ? "decision" : "decisions"}</a>
         )}
       </div>
     </li>

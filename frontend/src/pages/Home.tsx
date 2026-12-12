@@ -62,7 +62,10 @@ export function HomePage() {
     setFilter(workspaceOfItem(item).id);
     setChosen(item);
   };
-  useEffect(() => document.querySelector("[data-chosen]")?.scrollIntoView?.({ block: "nearest" }), [chosen]);
+  useEffect(() => {
+    // Braces: scrollIntoView may return a Promise, which React would call as the effect's cleanup.
+    document.querySelector("[data-chosen]")?.scrollIntoView?.({ block: "nearest" });
+  }, [chosen]);
 
   const panel = chosen && (
     <DecisionPanel

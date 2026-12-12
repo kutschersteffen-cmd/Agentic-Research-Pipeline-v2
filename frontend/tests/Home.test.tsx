@@ -17,7 +17,7 @@ const RUNS = [run("R2", "2026-11-30T08:00:00Z"), run("R1", "2026-11-29T08:00:00Z
 const TEN = Array.from({ length: 10 }, (_, i) => item(i < 5 ? "R1" : "R2", i + 1));
 
 let posted: { url: string; body: Record<string, unknown> }[] = [];
-function stub(data: { items?: ReviewItem[]; runs?: RunManifest[]; afterDecision?: ReviewItem[] } = {}) {
+function stub(data: { items?: ReviewItem[]; runs?: RunManifest[]; afterDecision?: ReviewItem[]; waiting?: Record<string, number> } = {}) {
   posted = [];
   let items = data.items ?? TEN;
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
@@ -25,7 +25,7 @@ function stub(data: { items?: ReviewItem[]; runs?: RunManifest[]; afterDecision?
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     if (url.pathname === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
     if (url.pathname === "/api/runs") return json({ runs: data.runs ?? RUNS });
-    if (url.pathname === "/api/waiting") return json({ total: 267 });
+    if (url.pathname === "/api/waiting") return json(data.waiting ?? { total: 267 });
     if (url.pathname === "/api/review/items") return json({ items });
     if (url.pathname === "/api/stewardship/drafts") return json({ drafts: [] });
     if (url.pathname === "/api/feeds") return json({ feeds: [] });
@@ -102,6 +102,37 @@ describe("Home head and workspace rows (spec app-a1b-layout, slice 1)", () => {
     expect(chain.querySelector("li.now")?.textContent).toContain("Extractagent working, 0 of 1");
     expect(chain.querySelector("li.now a")?.getAttribute("href")).toBe("#/argus");
     expect(chain.querySelector("li.wait")?.textContent).toContain("waits for you");
+  });
+});
+
+describe("Stewardship decisions and choosing rows", () => {
+  it("shows stewardship decisions in StewardIQ only (AC-25, AC-26)", async () => {
+    stub({ items: [], waiting: { review: 0, decisions: 2, ballots: 0, total: 2 } });
+    mount();
+    await waitFor(() => expect(document.querySelectorAll("li.ws-row")).toHaveLength(5));
+    const rows = [...document.querySelectorAll("li.ws-row")];
+    expect(rows[2].querySelector('a[href="#/stewardship"]')?.textContent).toBe("2 stewardship decisions");
+    expect(rows[2].textContent).not.toContain("Nothing waits");
+    for (const i of [0, 1, 3, 4]) {
+      expect(rows[i].textContent).toContain("Nothing waits");
+      expect(rows[i].querySelector('a[href="#/stewardship"]')).toBeNull();
+    }
+  });
+
+  it("keeps working when scrollIntoView returns a Promise and a second row is chosen (AC-30)", async () => {
+    // Chromium's scrollIntoView returns a Promise; as an effect's return value React would call it as the cleanup.
+    const scroll = vi.fn(() => Promise.resolve());
+    Element.prototype.scrollIntoView = scroll as never;
+    stub();
+    mount();
+    await screen.findByText("Showing 8 of 10");
+    const row = (i: number) => document.querySelectorAll<HTMLElement>(".home-row")[i];
+    fireEvent.click(row(0));
+    fireEvent.click(row(1));
+    await waitFor(() => expect(row(1).hasAttribute("data-chosen")).toBe(true));
+    expect(scroll).toHaveBeenCalled();
+    expect(document.querySelector(".home")).toBeTruthy();
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 });
 
