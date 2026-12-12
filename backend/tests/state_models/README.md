@@ -10,6 +10,7 @@ break: it is not a proof.
 | `test_batch_runs.py` | batch sub-runs with cancel | B1..B6 |
 | `test_review_item.py` | review decision with a second review | R1..R7 |
 | `test_plan_steps.py` | plan steps with a review gate | P1..P6 |
+| `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
 
 ## Run
 
