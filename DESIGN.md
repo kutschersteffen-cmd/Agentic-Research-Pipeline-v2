@@ -36,9 +36,6 @@ colors:
   brand-apex: "#ff6a2b"
   brand-orange: "#ff6a2b"
   orb-petrol: "#56AEB1"
-  orb-pink: "#D34F8E"
-  orb-purple: "#755BBA"
-  orb-green: "#83C460"
   light:
     primary: "#071426"
     on-primary: "#FFFFFF"
@@ -265,7 +262,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 - Depth from ground, wash and card steps plus hairlines; cards on the Linear pages take one soft shadow.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels, counts, state and workspace titles; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with Needs you and the five workspaces; everything else is reached from the sidebar.
-- The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.
+- The Orb, drawn in petrol ink, stands for the agents.
 
 ## Users and principles
 
@@ -318,7 +315,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 **The Brand Colour Rule.** Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal. In Schneeweiß the apex takes the app's amber (`--brand-apex`).
 
-**The Orb Colour Rule.** The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.
+**The Orb Colour Rule.** The Orb is drawn in one petrol-teal ink (`--orb-ink`, hot parts `--orb-hot`) on the surface it sits on. It never takes amber, never glows and uses no other hue.
 
 **Provenance Is Not Status.** Where a number came from (live, synthetic sample, portfolio holdings, not built) is shown with neutral marks: filled, half, ring, dashed ring. Metric numbers are ink. Green, yellow and red stay for status.
 
@@ -401,7 +398,7 @@ Source excerpts are shown as a sheet of paper.
 - The cited span gets the paper's highlighter mark (`--paper-mark`).
 
 ### The Orb
-The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
+The visual for ARP's agents: a drawn sphere (not holographic) in flat petrol ink, whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat card, once per page. A click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.
 
 ### Status Rail
 Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.

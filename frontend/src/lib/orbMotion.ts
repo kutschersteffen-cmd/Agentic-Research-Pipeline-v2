@@ -1,5 +1,6 @@
 // The Orb's timing and quality rules (docs/superpowers/specs/2026-11-22-expressive-ui-orb.md).
-// Pure: no DOM, no three.js, so the rules are unit-tested and the main bundle stays small.
+// Timing and quality are pure: no DOM, no three.js, so the rules are unit-tested and the main bundle stays small.
+// Only `surfaceGround` reads the DOM, to find what an Orb is drawn onto.
 
 export type OrbPhase = "assembling" | "locked" | "idle" | "folding" | "realigning" | "unfolding" | "speaking";
 export type OrbColour = "petrol" | "pink" | "purple" | "green";
@@ -7,8 +8,6 @@ export type OrbLevel = "high" | "medium" | "low" | "still";
 export type OrbQuality = Exclude<OrbLevel, "still">;
 
 export const COLOURS: readonly OrbColour[] = ["petrol", "pink", "purple", "green"];
-// The Orb Colour Rule (DESIGN.md): these live only in the Orb's canvas and its phase label.
-export const COLOUR_HEX: Record<OrbColour, string> = { petrol: "#56aeb1", pink: "#d34f8e", purple: "#755bba", green: "#83c460" };
 export const PHASE_LABEL: Record<OrbPhase, string> = {
   assembling: "Assembling",
   locked: "Locked",
@@ -169,8 +168,13 @@ export function pixelRatio(q: OrbQuality, dpr: number, w: number, h: number): nu
   return Math.min(dpr || 1, 2, Math.sqrt(3.4e6 / Math.max(1, w * h)));
 }
 
-/** Bloom strength gain, bloom radius and glow sprite scale. The Orb on white (light theme) glows softer than on the dark ground. */
-export const orbGlow = (light: boolean) => (light ? { gain: 0.65, radius: 0.5, sprite: 2.5 } : { gain: 1, radius: 0.62, sprite: 3.2 });
+export type Rgb = readonly [number, number, number];
+/** What the Orb is drawn with, as raw 0-1 RGB: flat ink strokes (hot where a line is brightest) over the surface it sits on. */
+export interface OrbLook {
+  ground: Rgb;
+  ink: Rgb;
+  hot: Rgb;
+}
 
 /** "#RRGGBB" or "#RGB" (a minifier writes #fff for #FFFFFF) as raw 0-1 components (no sRGB decoding), or null when it is neither. */
 export function hexRgb(hex: string): [number, number, number] | null {
@@ -184,4 +188,15 @@ export function hexRgb(hex: string): [number, number, number] | null {
 export function landingGround(token: string, light: boolean) {
   const rgb = hexRgb(token);
   return rgb ? { rgb, light } : undefined;
+}
+
+const OPAQUE = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*([\d.]+)\s*)?\)$/;
+
+/** What an Orb in a card composites onto: the first ancestor of `el` with a fully opaque background, else the page ground. */
+export function surfaceGround(el: Element, light: boolean) {
+  for (let up = el.parentElement; up; up = up.parentElement) {
+    const m = OPAQUE.exec(getComputedStyle(up).backgroundColor);
+    if (m && (m[4] === undefined || Number(m[4]) === 1)) return { rgb: [Number(m[1]) / 255, Number(m[2]) / 255, Number(m[3]) / 255] as [number, number, number], light };
+  }
+  return landingGround(getComputedStyle(document.documentElement).getPropertyValue("--arp-ground"), light) ?? { rgb: [0, 0, 0] as [number, number, number], light };
 }
