@@ -134,7 +134,7 @@ def documents_ingest_local(
     manifest: Path = typer.Option(..., "--manifest", exists=True, dir_okay=False, help="CSV: isin, file, published (YYYY-MM-DD), optional title, url."),
     files: Path = typer.Option(..., "--files", exists=True, file_okay=False, help="Folder the manifest's file names are relative to."),
 ) -> None:
-    """Registers annual reports you already have as files (PDF, HTML, ESEF .xhtml/.zip) under their company, without any download; index them with annual-index."""
+    """Registers annual reports you already have as files (PDF, HTML, ESEF .xhtml/.zip) under their company; index them with annual-index."""
     from arp.db.session import require_dsn
     from arp.retrieval.local_ingest import ManifestError, ingest_local_reports
 

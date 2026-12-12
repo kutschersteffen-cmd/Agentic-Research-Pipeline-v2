@@ -1,4 +1,4 @@
-"""Files a person downloaded, put into the document registry as annual reports (ported from arp-lab).
+"""Files a person already has, put into the document registry as annual reports (ported from arp-lab).
 
 A manifest CSV names each file by the company's ISIN or, where the ledger has none, its universe `company_id`: columns `isin`
 and/or `company_id`, `file` (relative to the folder), `published` (YYYY-MM-DD, required), and optional `title`, `url`. Each file is copied to `documents_dir/<ledger UUID>/10-K/` (the folder every theme run and the analyst look in; the UUID is
