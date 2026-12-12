@@ -3,7 +3,7 @@
 import { typedApi, unwrap } from "../api/typedClient";
 import { PROJECT } from "./transitionWorkbench";
 
-export interface TransitionProject {
+interface TransitionProject {
   project_id: string;
   name: string;
   theme: string;
@@ -14,7 +14,7 @@ export const FALLBACK_PROJECTS: TransitionProject[] = [
   { project_id: PROJECT, name: "Climate Transition (ACT / IEA)", theme: PROJECT },
 ];
 
-export type WorkflowStageId = "portfolio" | "barriers" | "scoring" | "pack";
+type WorkflowStageId = "portfolio" | "barriers" | "scoring" | "pack";
 
 export const WORKFLOW_STAGES: readonly { id: WorkflowStageId; label: string; path: string }[] = [
   { id: "portfolio", label: "1. Portfolio & Verdicts", path: "/transition/plans" },

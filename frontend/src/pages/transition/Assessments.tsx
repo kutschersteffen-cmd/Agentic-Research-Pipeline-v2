@@ -1,20 +1,24 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { FileLink } from "../../components/FileLink";
 import { Modal } from "../../components/Modal";
 import { useMe } from "../../lib/reviewer";
+import { activeProject } from "../../lib/transitionProject";
 import { companyHref, fmtPct } from "../../lib/transitionWorkbench";
 import { GROUP_NAMES, contributions, scaleOf, slice6, type AssessedCompany, type Assessment } from "../../lib/transitionScorecard";
 
 /** Screen 6 (`#/transition/assessments`): the ratified scorecard run over the project's companies, ranked, with
  * four-eyes rating overrides, CSV export and the two StewardIQ handoffs. */
 export function Assessments() {
+  const location = useLocation();
+  const projectId = activeProject(location.search);
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: ["transition", "assessments"], queryFn: slice6.assessments });
+  const list = useQuery({ queryKey: ["transition", "assessments", projectId], queryFn: () => slice6.assessments(projectId) });
   const [chosen, setChosen] = useState<string | null>(null);
   const id = chosen ?? list.data?.[0]?.assessment_id ?? null;
-  const run = useQuery({ queryKey: ["transition", "assessment", id], queryFn: () => slice6.assessment(id!), enabled: !!id });
+  const run = useQuery({ queryKey: ["transition", "assessment", projectId, id], queryFn: () => slice6.assessment(id!, projectId), enabled: !!id });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -23,7 +27,7 @@ export function Assessments() {
     setBusy(true);
     setError(null);
     try {
-      const a = await slice6.runAssessment();
+      const a = await slice6.runAssessment(projectId);
       await qc.invalidateQueries({ queryKey: ["transition", "assessments"] });
       setChosen(a.assessment_id);
     } catch (err) {
@@ -89,10 +93,10 @@ export function Assessments() {
               </tbody>
             </table>
           </div>
-          <Handoffs a={a} />
+          <Handoffs a={a} projectId={projectId} />
         </>
       )}
-      {a && company && <CompanyModal a={a} c={company} onClose={() => setOpen(null)} />}
+      {a && company && <CompanyModal a={a} c={company} projectId={projectId} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -114,7 +118,7 @@ function OverrideMark({ status }: { status: AssessedCompany["override_status"] }
   return <span className="muted">—</span>;
 }
 
-function Handoffs({ a }: { a: Assessment }) {
+function Handoffs({ a, projectId }: { a: Assessment; projectId: string }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<ReactNode>(null);
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +145,7 @@ function Handoffs({ a }: { a: Assessment }) {
           <h3 className="ti-sub-h">Live ratings</h3>
           <p className="muted ti-sub">Sends each rated company's StewardIQ grade to the worklist, where it replaces the simulated grade and reads Live · Ratified.</p>
           <button type="button" disabled={busy || rated === 0} onClick={() => act(async () => {
-            await slice6.handoffGrades(a.assessment_id);
+            await slice6.handoffGrades(a.assessment_id, projectId);
             return <>Published {rated} live rating{rated === 1 ? "" : "s"}. <a href="#/stewardship/workbench">Open the StewardIQ worklist →</a></>;
           })}>Publish Live Ratings → StewardIQ</button>
         </div>
@@ -158,7 +162,7 @@ function Handoffs({ a }: { a: Assessment }) {
           </fieldset>
           <label className="ti-field">Programme name<input value={programme} onChange={(e) => setProgramme(e.target.value)} /></label>
           <button type="button" className="secondary" disabled={busy || cohort.length === 0 || !programme.trim()} onClick={() => act(async () => {
-            const h = await slice6.handoffProgramme(a.assessment_id, cohort, programme.trim());
+            const h = await slice6.handoffProgramme(a.assessment_id, cohort, programme.trim(), projectId);
             const asks = Object.values((h.asks ?? {}) as Record<string, unknown[]>).reduce((n, x) => n + x.length, 0);
             return <>Pushed {cohort.length} compan{cohort.length === 1 ? "y" : "ies"} to “{programme.trim()}” with {asks} engagement ask{asks === 1 ? "" : "s"}. <a href="#/stewardship/workbench">Open StewardIQ →</a></>;
           })}>Push Selected Cohort → StewardIQ Programme</button>
@@ -166,7 +170,7 @@ function Handoffs({ a }: { a: Assessment }) {
         <div>
           <h3 className="ti-sub-h">Committee pack</h3>
           <p className="muted ti-sub">One row per company in rank order, with group scores, exposure, coverage and override status.</p>
-          <FileLink className="button-link" url={slice6.csvUrl(a.assessment_id)} name={`${a.assessment_id}.csv`}>Export CSV</FileLink>
+          <FileLink className="button-link" url={slice6.csvUrl(a.assessment_id, projectId)} name={`${a.assessment_id}.csv`}>Export CSV</FileLink>
         </div>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -175,7 +179,7 @@ function Handoffs({ a }: { a: Assessment }) {
   );
 }
 
-function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; onClose: () => void }) {
+function CompanyModal({ a, c, projectId, onClose }: { a: Assessment; c: AssessedCompany; projectId: string; onClose: () => void }) {
   const qc = useQueryClient();
   const me = useMe();
   const letters = scaleOf(a.definition.rating_scale).bands.map((b) => b.letter);
@@ -190,7 +194,7 @@ function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; on
     setError(null);
     try {
       await fn();
-      await qc.invalidateQueries({ queryKey: ["transition", "assessment", a.assessment_id] });
+      await qc.invalidateQueries({ queryKey: ["transition", "assessment", projectId, a.assessment_id] });
       setRationale("");
     } catch (err) {
       setError((err as Error).message);
@@ -201,7 +205,7 @@ function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; on
   return (
     <Modal title={`${c.rank}. ${c.company}`} onClose={onClose}>
       <p className="muted ti-sub">
-        Composite {c.composite ?? "—"} · letter {c.letter_rating ?? "—"} · StewardIQ grade {c.stewardiq_grade ?? "—"} · <a href={companyHref(c.issuer_ref)}>Company page →</a>
+        Composite {c.composite ?? "—"} · letter {c.letter_rating ?? "—"} · StewardIQ grade {c.stewardiq_grade ?? "—"} · <a href={companyHref(c.issuer_ref, undefined, projectId)}>Company page →</a>
       </p>
       <h3 className="ti-sub-h">Rating overrides (four eyes)</h3>
       <ul className="ti-history">
@@ -212,12 +216,12 @@ function CompanyModal({ a, c, onClose }: { a: Assessment; c: AssessedCompany; on
             <span className="muted ti-sub">{o.proposed_by}{o.ratified_by ? ` · ratified by ${o.ratified_by}` : ""} · {o.rationale}{o.evidence_url ? <> · <a href={o.evidence_url} target="_blank" rel="noreferrer">evidence</a></> : null}</span>
             {o.status === "proposed" && (o.proposed_by === me?.user_id
               ? <span className="muted ti-sub">Waiting for a second approver</span>
-              : me?.role === "approver" && <button type="button" className="secondary" disabled={busy} onClick={() => act(() => slice6.ratifyOverride(a.assessment_id, o.override_id))}>Ratify</button>)}
+              : me?.role === "approver" && <button type="button" className="secondary" disabled={busy} onClick={() => act(() => slice6.ratifyOverride(a.assessment_id, o.override_id, projectId))}>Ratify</button>)}
           </li>
         ))}
         {c.overrides.length === 0 && <li className="muted">No override proposed.</li>}
       </ul>
-      <form className="ti-override" onSubmit={(e) => { e.preventDefault(); void act(() => slice6.proposeOverride(a.assessment_id, { issuer_ref: c.issuer_ref, letter_rating: letter, rationale: rationale.trim(), evidence_url: evidence.trim() || null })); }}>
+      <form className="ti-override" onSubmit={(e) => { e.preventDefault(); void act(() => slice6.proposeOverride(a.assessment_id, { issuer_ref: c.issuer_ref, letter_rating: letter, rationale: rationale.trim(), evidence_url: evidence.trim() || null }, projectId)); }}>
         <label className="ti-field">
           Letter rating
           <select value={letter} onChange={(e) => setLetter(e.target.value)}>

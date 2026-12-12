@@ -1,6 +1,8 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
+import { activeProject, withProject } from "../../lib/transitionProject";
 import {
   REGION_SHORT, REVIEW_LABEL, VERDICT_LABEL, factCitation, fmtPct, workbench,
   type Citation, type EvidenceAudit as Audit, type Lever,
@@ -8,7 +10,7 @@ import {
 import { DocViewer } from "./DocViewer";
 import { RatingMark } from "./marks";
 
-const href = (ref: string) => `#/transition/evidence/${encodeURIComponent(ref)}`;
+const href = (ref: string, projectId: string) => `#${withProject(`/transition/evidence/${encodeURIComponent(ref)}`, projectId)}`;
 const BARRIERS = [["tech", "Tech"], ["regulatory", "Reg."], ["demand", "Dem."]] as const;
 
 function shown(v: unknown): string {
@@ -21,7 +23,9 @@ function shown(v: unknown): string {
 /** Screen 4 (`#/transition/evidence/<ref>`): one company's levers against the live sector barriers (Section A)
  * and its plan indicators against the Argus extractions (Section B), with the Doc/PDF viewer beside them. */
 export function EvidenceAudit({ params }: { params: string[] }) {
-  const companies = useQuery({ queryKey: ["transition", "analysis"], queryFn: workbench.analysis });
+  const location = useLocation();
+  const projectId = activeProject(location.search);
+  const companies = useQuery({ queryKey: ["transition", "analysis", projectId], queryFn: () => workbench.analysis(projectId) });
   const list = companies.data?.companies ?? [];
   const ref = params[0] ?? list[0]?.issuer_ref;
   const [viewing, setViewing] = useState<Citation | null>(null);
@@ -40,7 +44,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         lead="Each lever against the live, ratified tech, regulatory and demand barriers of its region, and each plan indicator against what Argus extracted."
         aside={list.length > 0 && (
           <label className="ti-check">Company
-            <select value={ref ?? ""} onChange={(e) => { window.location.hash = href(e.target.value); }}>
+            <select value={ref ?? ""} onChange={(e) => { window.location.hash = href(e.target.value, projectId); }}>
               {list.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
             </select>
           </label>
@@ -52,12 +56,12 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         <div className="card ti-empty">
           <h2>No issuers in scope yet</h2>
           <p className="muted">An issuer appears here once an analyst enters its plan inputs or Argus extracts them with the transition presets.</p>
-          <a href="#/transition/plans">Open Plan Analysis →</a>
+          <a href={`#${withProject("/transition/plans", projectId)}`}>Open Plan Analysis →</a>
         </div>
       )}
       {ref && (
         <div className="ti-focus-grid">
-          <div className="ti-focus-main"><CompanyAudit key={ref} companyRef={ref} onOpen={open} /></div>
+          <div className="ti-focus-main"><CompanyAudit key={`${projectId}:${ref}`} companyRef={ref} projectId={projectId} onOpen={open} /></div>
           <DocViewer citation={viewing} onClose={() => setViewing(null)} />
         </div>
       )}

@@ -24,7 +24,7 @@ export const DEFAULT_FEASIBILITY_CONFIG: FeasibilityConfig = {
   ratingScores: { H: 100, M: 55, L: 15 },
 };
 
-export interface FeasibilityResult {
+interface FeasibilityResult {
   score: number;
   bindingPillar: BarrierPillar | null;
   pillarScores: Partial<Record<BarrierPillar, number>>;
@@ -52,7 +52,7 @@ export function matchPillars(c: Pick<Criterion, "code" | "category" | "criterion
 }
 
 /** Combine numeric pillar scores with binding-constraint penalty; deterministic tie-break order is PILLARS. */
-export function aggregatePillarScores(
+function aggregatePillarScores(
   pillarScores: Partial<Record<BarrierPillar, number>>,
   config: FeasibilityConfig = DEFAULT_FEASIBILITY_CONFIG,
 ): FeasibilityResult {

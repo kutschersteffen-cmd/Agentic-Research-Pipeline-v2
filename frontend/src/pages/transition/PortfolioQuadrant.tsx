@@ -1,5 +1,5 @@
 import {
-  DEFAULT_FEASIBILITY_CONFIG, companyFeasibility, matchesQuadrantFilter, quadrantOf,
+  DEFAULT_FEASIBILITY_CONFIG, companyFeasibility, quadrantOf,
   type QuadrantFilter, type QuadrantKey,
 } from "../../lib/transitionFeasibility";
 import { companyHref, type CompanyRow, type Matrix } from "../../lib/transitionWorkbench";
@@ -28,13 +28,11 @@ interface Props {
 
 /** Linked 2D Credibility × Feasibility quadrant plot on Plan Analysis (spec transition-intel-4stage-flow §2). */
 export function PortfolioQuadrant({ companies, matrix, projectId, filter, onFilter }: Props) {
-  const points = companies
-    .map((row) => {
-      const cred = row.walk_talk.walk_pct ?? 0;
-      const feas = companyFeasibility(row, matrix, DEFAULT_FEASIBILITY_CONFIG).score;
-      return { row, cred, feas, quadrant: quadrantOf(cred, feas) };
-    })
-    .filter((p) => matchesQuadrantFilter(p.quadrant, filter));
+  const points = companies.map((row) => {
+    const cred = row.walk_talk.walk_pct ?? 0;
+    const feas = companyFeasibility(row, matrix, DEFAULT_FEASIBILITY_CONFIG).score;
+    return { row, cred, feas, quadrant: quadrantOf(cred, feas) };
+  });
 
   const xOf = (cred: number) => 56 + (Math.max(0, Math.min(100, cred)) / 100) * 664;
   const yOf = (feas: number) => 176 - (Math.max(0, Math.min(100, feas)) / 100) * 156;
@@ -74,7 +72,7 @@ export function PortfolioQuadrant({ companies, matrix, projectId, filter, onFilt
         <line x1="388" y1="20" x2="388" y2="176" className="ti-q-mid" />
         <line x1="56" y1="98" x2="720" y2="98" className="ti-q-mid" />
         <text x="66" y="34" className="ti-q-label">Laggard in supportive market</text>
-        <text x="398" y="34" className="ti-q-label ti-q-label-ok">Credible &amp; feasible</text>
+        <text x="398" y="32" className="ti-q-label ti-q-label-ok">Credible &amp; feasible</text>
         <text x="66" y="168" className="ti-q-label ti-q-label-bad">Structurally blocked / uncredible</text>
         <text x="710" y="168" textAnchor="end" className="ti-q-label ti-q-label-warn">Credible — structural headwinds</text>
         <text x="388" y="202" textAnchor="middle" className="ti-q-label">Plan credibility / Walk score (0 → 100)</text>
@@ -83,7 +81,7 @@ export function PortfolioQuadrant({ companies, matrix, projectId, filter, onFilt
           const cx = xOf(cred);
           const cy = yOf(feas);
           const right = cx > 540;
-          const labelY = cy < 36 ? cy + 16 : cy + 4;
+          const labelY = cy < 42 ? cy + 26 : cy + 4;
           return (
             <a
               key={row.issuer_ref}

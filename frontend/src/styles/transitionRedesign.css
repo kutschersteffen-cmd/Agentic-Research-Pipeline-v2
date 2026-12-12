@@ -174,26 +174,30 @@
 }
 
 .ti-q-bg-ok { fill: var(--arp-green); fill-opacity: 0.09; }
-.ti-q-bg-warn { fill: var(--arp-amber); fill-opacity: 0.1; }
+.ti-q-bg-warn { fill: var(--arp-navy); fill-opacity: 0.1; }
 .ti-q-bg-bad { fill: var(--arp-red); fill-opacity: 0.08; }
 .ti-q-bg-neutral { fill: var(--arp-band); fill-opacity: 0.55; }
 .ti-q-axis { stroke: var(--arp-line); stroke-width: 1; }
 .ti-q-mid { stroke: var(--arp-ghostEdge); stroke-width: 1; stroke-dasharray: 4 4; }
 .ti-q-label { font-family: var(--font-display); font-size: 11px; fill: var(--arp-ink3); }
 .ti-q-label-ok { fill: var(--arp-green); }
-.ti-q-label-warn { fill: var(--arp-amber); }
+.ti-q-label-warn { fill: var(--arp-teal); }
 .ti-q-label-bad { fill: var(--arp-red); }
 .ti-q-dot-ok { fill: var(--arp-green); }
-.ti-q-dot-warn { fill: var(--arp-amber); }
+.ti-q-dot-warn { fill: var(--arp-teal); }
 .ti-q-dot-bad { fill: var(--arp-red); }
-.ti-q-dot-neutral { fill: var(--arp-teal); }
+.ti-q-dot-neutral { fill: var(--arp-ink2); }
 .ti-q-dot-label { font-family: var(--font-display); font-size: 11px; font-weight: 500; fill: var(--arp-ink); }
 .ti-q-marker { cursor: pointer; text-decoration: none; }
 .ti-q-marker:focus-visible circle { stroke: var(--arp-navy); stroke-width: 3; }
 
-/* Company dossier feasibility summary strip */
+/* Company dossier feasibility summary strip & inline Evidence split */
 .ti-headroom-strip {
   margin-bottom: 16px;
+}
+
+.ti-panel .ti-focus-grid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
 }
 
 /* 4-pillar barrier filter bar & feasibility simulator */
@@ -261,8 +265,11 @@
   color: var(--arp-ink2);
 }
 
-.ti-sim-slider-row input[type="range"] {
+.scr-page .ti-sim-slider-row input[type="range"] {
   width: 100%;
+  height: auto;
+  border: 0;
+  background: transparent;
   accent-color: var(--arp-teal);
 }
 

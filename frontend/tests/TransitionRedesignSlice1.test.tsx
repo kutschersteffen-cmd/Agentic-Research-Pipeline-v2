@@ -216,13 +216,15 @@ describe("Transition Intel 4-stage strip & Topic Pack switcher (AC-1..AC-3, AC-2
 describe("Linked 2D Credibility × Feasibility quadrant plot & Unified Company Dossier (AC-4..AC-7, AC-22, AC-23, AC-26)", () => {
   it("filters plot and table in sync on Structural headwinds and links SVG markers to dossier (AC-4, AC-5)", async () => {
     renderAt("/transition/plans");
-    await screen.findByRole("img", { name: "Credibility versus feasibility quadrant map" });
+    const svg = await screen.findByRole("img", { name: "Credibility versus feasibility quadrant map" });
+    const voltMarker = svg.querySelector('a.ti-q-marker[aria-label="Volt Power AG"]');
+    expect(voltMarker?.getAttribute("href")).toBe("#/transition/company/iss_volt");
+
     const qGroup = screen.getByRole("group", { name: "Quadrant filter" });
     const headwindsBtn = within(qGroup).getByRole("button", { name: "Structural headwinds" });
     fireEvent.click(headwindsBtn);
     await waitFor(() => expect(headwindsBtn.getAttribute("aria-pressed")).toBe("true"));
     expect(screen.getByTestId("loc").textContent).toContain("quadrant=structural_headwinds");
-    const svg = screen.getByRole("img", { name: "Credibility versus feasibility quadrant map" });
     const markers = svg.querySelectorAll("a.ti-q-marker");
     expect(markers).toHaveLength(1);
     expect(markers[0].getAttribute("aria-label")).toBe("Beta Steel AG");
