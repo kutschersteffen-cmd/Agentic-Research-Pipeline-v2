@@ -151,6 +151,23 @@ def test_refused_files_leave_nothing_behind(env, name, data, status, detail):
     assert not (env.tmp_path / "uploads").exists() and env.listed(cid) == []
 
 
+def test_a_very_long_file_name_is_shortened_not_refused(env):
+    cid = env.chat()
+    r = env.upload(cid, "x" * 300 + ".pdf", pdf("Annual report"))
+    assert r.status_code == 202 and env.settled(cid, r.json()["id"])["status"] == "ready"
+    assert [p.name for p in (env.tmp_path / "uploads" / str(cid) / str(r.json()["id"])).iterdir()] == ["x" * 120 + ".pdf"]
+
+
+def test_another_users_unscoped_section_search_never_finds_an_unsaved_upload(env):
+    cid = env.chat()
+    env.ready(cid, "secret.pdf", pdf("Project Zanzibar merger memo"))
+    env.as_user(BOB)
+    r = env.client.post("/api/semantic/query/search-sections", json={"query": "Zanzibar"})
+    assert r.status_code == 200 and r.json()["hits"] == []
+    env.as_user(ALICE)
+    assert env.client.post("/api/semantic/query/search-sections", json={"query": "Zanzibar"}).json()["hits"] == []
+
+
 def test_a_chat_holds_at_most_20_uploads_failed_ones_included(env):
     cid = env.chat()
     with transaction() as s:

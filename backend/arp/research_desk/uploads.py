@@ -27,13 +27,15 @@ from arp.db.session import transaction
 from arp.ingestion.intake import IntakeState, check_intake
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.retrieval.index import index_documents
+from arp.retrieval.sections import CHAT_ONLY_PREFIX
 from arp.schemas.common import DocType, SourceDocument
 
 log = logging.getLogger(__name__)
 
 MAX_UPLOADS = 20
 SUFFIXES = (".pdf", ".docx", ".xlsx")
-DOC_PREFIX, CHAT_PREFIX = "desk_upload_", "desk_chat_"  # the index key of an upload, and the company key of its chat
+DOC_PREFIX = "desk_upload_"  # the index key of an upload; its company key is CHAT_ONLY_PREFIX + the chat id
+MAX_STEM_CHARS = 120  # a longer file name would fail on the file system
 READ_SLOTS = 2  # uploads read at once per process, so a batch of 20 cannot starve the turns
 READ_TIMEOUT_MIN = 60
 DETECT_PAGES, DETECT_CHARS = 3, 6000
@@ -84,7 +86,8 @@ def create_upload(owner_id: str, chat_id: int, filename: str, data: bytes) -> di
                            size_bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
         s.add(row)
         s.flush()
-        path = settings.desk_uploads_dir / str(chat_id) / str(row.id) / re.sub(r"[^\w.-]", "_", row.filename)
+        safe = Path(re.sub(r"[^\w.-]", "_", row.filename))
+        path = settings.desk_uploads_dir / str(chat_id) / str(row.id) / (safe.stem[:MAX_STEM_CHARS] + safe.suffix)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         row.stored_path = str(path)
@@ -186,7 +189,7 @@ def _read(upload_id: int) -> None:
 def _source_doc(row: m.DeskUpload, spans=()) -> SourceDocument:
     """The upload as an indexable document: a chat's own key as its company, so no company search finds it."""
     return SourceDocument(
-        doc_id=f"{DOC_PREFIX}{row.id}", company_id=f"{CHAT_PREFIX}{row.chat_id}", doc_type=DocType.OTHER,
+        doc_id=f"{DOC_PREFIX}{row.id}", company_id=f"{CHAT_ONLY_PREFIX}{row.chat_id}", doc_type=DocType.OTHER,
         title=row.filename, full_text=row.full_text or "", page_breaks=row.page_breaks or [], table_spans=list(spans),
         content_key=row.sha256, parser_version=parser_version())
 
