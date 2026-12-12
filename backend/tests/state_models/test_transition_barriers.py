@@ -17,7 +17,7 @@ from arp.domains.transition.store import Conflict, Forbidden
 
 KNOWN_BROKEN: dict[str, str] = {}
 COVERS = ("arp/domains/transition/engine_store.py",)
-SYNC = "cc65e18"
+SYNC = "9f9254d"
 
 ACTORS = [
     ("analyst_a", False),

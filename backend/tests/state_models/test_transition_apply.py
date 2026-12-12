@@ -23,7 +23,7 @@ from arp.domains.transition.projects import FLAGSHIP, get_project
 
 KNOWN_BROKEN: dict[str, str] = {}
 COVERS = ("arp/domains/transition/engine_store.py",)
-SYNC = "cc65e18"
+SYNC = "9f9254d"
 
 
 def _seed_company_with_facts(dsn: str, run_id: str, issuer_isin: str, ver_by_fid: dict[str, int]) -> uuid.UUID:
