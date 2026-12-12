@@ -52,6 +52,7 @@ def test_draft_is_the_default_guidelines():  # AC-1
         ("Elect Director Anna Berg", [], None, ("director_election", "Anna Berg")),
         ("Re-elect Jane Doe as Director", [], None, ("director_election", "Jane Doe")),
         ("Election of Class II director to serve until the 2027 Annual Meeting 2027 Richard D. Kinder", [], None, ("director_election", "Richard D. Kinder")),
+        ("Election of 11 nominated directors, each for a one year term expiring in 2027 Richard D. Kinder", ["DIRECTOR ELECTIONS"], "issuer", ("director_election", "Richard D. Kinder")),  # AC-5c, the N-PX text
         ("Elect Director", [], None, ("director_election", None)),
         ("Advisory Vote to Ratify Named Executive Officers' Compensation", [], "issuer", ("say_on_pay", None)),
         ("Anything", ["SECTION 14A SAY-ON-PAY VOTES"], "issuer", ("say_on_pay", None)),
