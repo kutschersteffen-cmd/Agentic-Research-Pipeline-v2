@@ -1460,6 +1460,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desk/chats/{chat_id}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Uploads */
+        get: operations["list_uploads_api_desk_chats__chat_id__uploads_get"];
+        put?: never;
+        /** Post Upload */
+        post: operations["post_upload_api_desk_chats__chat_id__uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desk/chats/{chat_id}/uploads/{upload_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Upload
+         * @description Files the report under its company as `/api/documents/upload` does; the chat keeps its own copy.
+         */
+        post: operations["save_upload_api_desk_chats__chat_id__uploads__upload_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desk/companies": {
         parameters: {
             query?: never;
@@ -10767,6 +10805,14 @@ export interface components {
              */
             file: string;
         };
+        /** Body_post_upload_api_desk_chats__chat_id__uploads_post */
+        Body_post_upload_api_desk_chats__chat_id__uploads_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post */
         Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post: {
             /**
@@ -12822,7 +12868,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "company" | "universe" | "run";
+            kind: "company" | "universe" | "run" | "upload";
             /** Ref */
             ref: string;
         };
@@ -12907,6 +12953,43 @@ export interface components {
             question: string;
             /** Status */
             status: string;
+        };
+        /** DeskUploadOut */
+        DeskUploadOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Detected Company Id */
+            detected_company_id: string | null;
+            /** Detected Company Name */
+            detected_company_name: string | null;
+            /** Detection */
+            detection: string;
+            /** Error */
+            error: string | null;
+            /** Filename */
+            filename: string;
+            /** Id */
+            id: number;
+            /** Saved At */
+            saved_at: string | null;
+            /** Saved Company Id */
+            saved_company_id: string | null;
+            /** Saved Company Name */
+            saved_company_name: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Status */
+            status: string;
+        };
+        /** DeskUploadSaveIn */
+        DeskUploadSaveIn: {
+            /** Company Id */
+            company_id?: string | null;
+            /** @default other */
+            doc_type: components["schemas"]["DocType"];
         };
         /** DisconfirmRequest */
         DisconfirmRequest: {
@@ -25083,6 +25166,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeskTurnStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_uploads_api_desk_chats__chat_id__uploads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskUploadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_upload_api_desk_chats__chat_id__uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_post_upload_api_desk_chats__chat_id__uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_upload_api_desk_chats__chat_id__uploads__upload_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+                upload_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskUploadSaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskUploadOut"];
                 };
             };
             /** @description Validation Error */

@@ -3677,6 +3677,21 @@
     "title": "Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post",
     "type": "object"
    },
+   "Body_post_upload_api_desk_chats__chat_id__uploads_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_post_upload_api_desk_chats__chat_id__uploads_post",
+    "type": "object"
+   },
    "Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post": {
     "properties": {
      "file": {
@@ -9530,7 +9545,8 @@
       "enum": [
        "company",
        "universe",
-       "run"
+       "run",
+       "upload"
       ],
       "title": "Kind",
       "type": "string"
@@ -9767,6 +9783,139 @@
      "created_at"
     ],
     "title": "DeskTurnSummary",
+    "type": "object"
+   },
+   "DeskUploadOut": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "detected_company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detected Company Id"
+     },
+     "detected_company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detected Company Name"
+     },
+     "detection": {
+      "title": "Detection",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "filename": {
+      "title": "Filename",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "saved_company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved Company Id"
+     },
+     "saved_company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved Company Name"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "filename",
+     "size_bytes",
+     "status",
+     "error",
+     "detected_company_id",
+     "detected_company_name",
+     "detection",
+     "saved_company_id",
+     "saved_company_name",
+     "saved_at",
+     "created_at"
+    ],
+    "title": "DeskUploadOut",
+    "type": "object"
+   },
+   "DeskUploadSaveIn": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "doc_type": {
+      "$ref": "#/components/schemas/DocType",
+      "default": "other"
+     }
+    },
+    "title": "DeskUploadSaveIn",
     "type": "object"
    },
    "DisconfirmRequest": {
@@ -40509,6 +40658,164 @@
      }
     },
     "summary": "Post Turn",
+    "tags": [
+     "desk"
+    ]
+   }
+  },
+  "/api/desk/chats/{chat_id}/uploads": {
+   "get": {
+    "operationId": "list_uploads_api_desk_chats__chat_id__uploads_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chat_id",
+      "required": true,
+      "schema": {
+       "title": "Chat Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DeskUploadOut"
+         },
+         "title": "Response List Uploads Api Desk Chats  Chat Id  Uploads Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Uploads",
+    "tags": [
+     "desk"
+    ]
+   },
+   "post": {
+    "operationId": "post_upload_api_desk_chats__chat_id__uploads_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chat_id",
+      "required": true,
+      "schema": {
+       "title": "Chat Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_upload_api_desk_chats__chat_id__uploads_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskUploadOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Upload",
+    "tags": [
+     "desk"
+    ]
+   }
+  },
+  "/api/desk/chats/{chat_id}/uploads/{upload_id}/save": {
+   "post": {
+    "description": "Files the report under its company as `/api/documents/upload` does; the chat keeps its own copy.",
+    "operationId": "save_upload_api_desk_chats__chat_id__uploads__upload_id__save_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chat_id",
+      "required": true,
+      "schema": {
+       "title": "Chat Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "upload_id",
+      "required": true,
+      "schema": {
+       "title": "Upload Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeskUploadSaveIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskUploadOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Upload",
     "tags": [
      "desk"
     ]
