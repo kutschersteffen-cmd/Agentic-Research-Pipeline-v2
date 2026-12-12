@@ -32961,6 +32961,39 @@
     "title": "TurnDocument",
     "type": "object"
    },
+   "TurnThread": {
+    "properties": {
+     "thread_id": {
+      "title": "Thread Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "turns": {
+      "title": "Turns",
+      "type": "integer"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     },
+     "workspace": {
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "thread_id",
+     "title",
+     "workspace",
+     "updated_at",
+     "turns"
+    ],
+    "title": "TurnThread",
+    "type": "object"
+   },
    "UncoveredSector": {
     "properties": {
      "nace2_codes": {
@@ -37152,6 +37185,78 @@
      }
     },
     "summary": "List Skills",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turn-threads": {
+   "get": {
+    "description": "The signed-in person's `POST /api/agent/turns` threads, newest first, at most 50 (the Ask drawer's Chats).",
+    "operationId": "list_turn_threads_api_agent_turn_threads_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TurnThread"
+         },
+         "title": "Response List Turn Threads Api Agent Turn Threads Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Turn Threads",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turn-threads/{thread_id}": {
+   "get": {
+    "operationId": "get_turn_thread_api_agent_turn_threads__thread_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AgentTurn"
+         },
+         "title": "Response Get Turn Thread Api Agent Turn Threads  Thread Id  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Turn Thread",
     "tags": [
      "agent"
     ]
