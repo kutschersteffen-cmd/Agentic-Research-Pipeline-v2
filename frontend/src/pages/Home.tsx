@@ -64,6 +64,12 @@ export function HomePage() {
     setFilter(workspaceOfItem(item).id);
     setChosen(item);
   };
+  // A mark of the wait chart chooses its item here too (StatusLine sends it).
+  useEffect(() => {
+    const onChoose = (e: Event) => choose((e as CustomEvent<ReviewItem>).detail);
+    window.addEventListener("arp:choose-item", onChoose);
+    return () => window.removeEventListener("arp:choose-item", onChoose);
+  });
   useEffect(() => {
     // Braces: scrollIntoView may return a Promise, which React would call as the effect's cleanup.
     document.querySelector("[data-chosen]")?.scrollIntoView?.({ block: "nearest" });

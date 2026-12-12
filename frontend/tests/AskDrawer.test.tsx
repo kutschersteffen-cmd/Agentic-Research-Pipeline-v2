@@ -99,12 +99,12 @@ describe("askContext (AC-49, AC-49b)", () => {
 
 describe("the status line keys (AC-40)", () => {
   const keys = () => document.querySelector(".app-status-keys")!.textContent!.replace(/\s+/g, " ").trim();
-  it("end with / ask on every page, after the page's own keys", async () => {
+  it("end with / ask on every page, after the page's own keys and W wait chart", async () => {
     mount();
-    await waitFor(() => expect(keys()).toBe("J K move · A approve · R reject · / ask"));
+    await waitFor(() => expect(keys()).toBe("J K move · A approve · R reject · W wait chart · / ask"));
     cleanup();
     mount("/history");
-    await waitFor(() => expect(keys()).toBe("/ ask"));
+    await waitFor(() => expect(keys()).toBe("W wait chart · / ask"));
   });
 });
 

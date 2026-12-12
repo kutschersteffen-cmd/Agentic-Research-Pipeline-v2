@@ -8,6 +8,15 @@ import { Assessments } from "./Assessments";
 import { SchemaStudio } from "./SchemaStudio";
 import { ScorecardBuilder } from "./ScorecardBuilder";
 
+/** A screen of the Design Studio redesign whose slice is not built yet (spec design-studio-redesign slice 1). */
+function ComingNext({ title }: { title: string }) {
+  return (
+    <div className="page ti-page scr-page">
+      <ScreenHead crumbs={[[title]]} title={title} lead="This page comes with the next Design Studio update." />
+    </div>
+  );
+}
+
 /** The Transition Intel workbench (`#/transition/<screen>/...`, spec transition-intel-workbench §1). */
 export function TransitionWorkbench({ params }: { params: string[] }) {
   const [screen = "plans", ...rest] = params;
@@ -19,6 +28,8 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "scorecard") return <ScorecardBuilder />;
   if (screen === "assessments") return <Assessments />;
   if (screen === "schemas") return <SchemaStudio />;
+  if (screen === "frameworks") return <ComingNext title={rest[0] === "new" ? "New framework" : "Frameworks"} />;
+  if (screen === "rules") return <ComingNext title="Rules" />;
   return (
     <div className="page ti-page scr-page">
       <ScreenHead crumbs={[["Not found"]]} title="Not found" />
