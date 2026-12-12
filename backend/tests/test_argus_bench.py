@@ -13,6 +13,7 @@ from arp.argus_bench import bench
 from arp.cli import app
 from arp.config import get_settings
 from arp.extraction.steps import MODES
+from arp.ingestion import local_files
 from arp.platform.cost_tracker import estimate_cost_usd
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef
@@ -47,7 +48,8 @@ def small_set(pg, tmp_path, monkeypatch):
         calls.append(path)
         return path.read_text(), PAGES, []
 
-    monkeypatch.setattr(bench, "parse_file_to_text_with_pages", parse)
+    monkeypatch.setattr(local_files, "parse_file_to_text_with_pages", parse)  # what `parse_file_with_report` calls
+    monkeypatch.setattr(bench, "_warm_up", lambda settings: None)
     return cases, calls
 
 
@@ -157,7 +159,7 @@ def test_parse_runs_once_per_run_and_the_retrieval_step_reads_it_back(small_set,
         time.sleep(0.2)
         return path.read_text(), PAGES, []
 
-    monkeypatch.setattr(bench, "parse_file_to_text_with_pages", slow_parse)
+    monkeypatch.setattr(local_files, "parse_file_to_text_with_pages", slow_parse)
     for run in (1, 2):
         report = _run(cases, tmp_path)
         assert report.parse_seconds >= 0.2 and len(calls) == run
@@ -185,16 +187,18 @@ def test_extraction_accuracy_precision_and_cost_come_from_the_models_calls(small
         return ExtractedField(field_id=field_id, field_name=field_id, value=value, confidence=0.9, value_state=ValueState.FOUND,
                               route=RouteKind.AUTO_ACCEPT if field_id == "tp_a_headline_1" else RouteKind.REVIEW)
 
-    async def prepare(company, **kwargs):
+    async def prepare(company, *, llm, **kwargs):
+        await llm.complete_structured()  # a pre-step's call: counted by the bench, not by `_extract_company`
         return company
 
     async def extract(company, schema, *, llm, documents, **kwargs):
         assert [d.title for d in documents] == ["report.txt"] and all(f.status.value == "released" for f in schema.fields)
+        before = len(seen)
         for _ in range(2):  # one call per field
             await llm.complete_structured()
         record = ExtractionRecord(company_id="acme", name="Acme", schema_id=schema.schema_id, run_id="r",
                                   fields=[row("tp_a_headline_1", "yes"), row("tp_a_ambition_3", "wrong")])
-        return type("Result", (), {"record": record})()
+        return type("Result", (), {"record": record, "cost_usd": sum(estimate_cost_usd(u.model, u) for u in seen[before:])})()
 
     monkeypatch.setattr(bench, "build_llm_client", lambda settings: Model())
     monkeypatch.setattr(bench, "build_verifier_llm_client", lambda settings: Model())
@@ -206,7 +210,53 @@ def test_extraction_accuracy_precision_and_cost_come_from_the_models_calls(small
     report = _run(cases, tmp_path, labels=labels)
     e = report.extraction
     assert (e.expected, e.correct, e.accuracy, e.auto_accepted, e.precision, e.review_rate) == (2, 1, 0.5, 1, 1.0, 0.5)
-    assert e.cost_usd == pytest.approx(sum(estimate_cost_usd(u.model, u) for u in seen), abs=1e-6) and len(seen) == 2
+    assert e.cost_usd == pytest.approx(sum(estimate_cost_usd(u.model, u) for u in seen), abs=1e-6) and len(seen) == 3  # the pre-step's call and the two of the extraction
     assert "extraction 1/2 correct (50.0%), precision 100.0%, $" in bench.summary_line(report)
     assert bench.threshold_misses(report, min_recall=None, max_lost_spans=None, min_accuracy=0.6) == [
         "Standard: accuracy 0.5 is below the minimum 0.6."]
+
+
+def test_a_parse_that_fell_back_to_pypdf_is_stored_and_read_under_the_pypdf_version(small_set, tmp_path, monkeypatch):
+    cases, calls = small_set
+
+    def failing_docling(path):
+        calls.append(path)
+        monkeypatch.setattr(local_files, "_plain_pdf", True)  # docling failed to load during this parse
+        return path.read_text(), PAGES, []
+
+    monkeypatch.setattr(local_files, "parse_file_to_text_with_pages", failing_docling)
+    _run(cases, tmp_path)
+    assert len(calls) == 1  # the retrieval step found the parse under the version it looks for now
+    store = bench.content_store_for(get_settings())
+    path = cases.parent / "documents" / "acme" / "report.txt"
+    assert store.lookup(store.content_key_for_file(path), local_files.parser_version()) is not None
+
+
+def test_settings_of_never_reads_the_model_cache():
+    s = bench.settings_of(standard_settings(), get_settings())
+    assert (s.llm_cache_refresh, s.llm_verifier_cache_refresh) == (True, True)
+
+
+def test_labels_for_a_company_the_cases_do_not_list_exit_2(small_set, tmp_path):
+    cases, calls = small_set
+    labels = tmp_path / "labels.json"
+    labels.write_text(json.dumps([{"case_id": "x", "company": {"company_id": "other", "name": "Other"}, "expected": []}]))
+    result = _bench(cases, "--labels", str(labels))
+    assert result.exit_code == 2 and "The labels name companies the cases file does not: other" in result.stderr and calls == []
+
+
+def test_a_company_whose_extraction_raises_counts_its_labels_as_wrong_and_is_reported(small_set, tmp_path, monkeypatch):
+    cases, _ = small_set
+
+    class Model:
+        async def complete_structured(self, **kwargs):
+            raise TimeoutError("model timeout")
+
+    monkeypatch.setattr(bench, "build_llm_client", lambda settings: Model())
+    monkeypatch.setattr(bench, "build_verifier_llm_client", lambda settings: Model())
+    monkeypatch.setattr(bench, "prepare_company", lambda company, *, llm, **kw: llm.complete_structured())
+    labels = [RecordGoldenCase(case_id="acme", company=CompanyRef(company_id="acme", name="Acme"), expected=[
+        ExpectedValue(field_id="tp_a_headline_1", value="yes", value_state=ValueState.FOUND)])]
+    e = _run(cases, tmp_path, labels=labels).extraction
+    assert (e.expected, e.correct, e.failed_companies) == (1, 0, 1)
+    assert "1 companies failed" in bench.summary_line(_run(cases, tmp_path, labels=labels))

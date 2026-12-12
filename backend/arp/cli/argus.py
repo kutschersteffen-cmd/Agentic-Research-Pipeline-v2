@@ -9,7 +9,16 @@ from pathlib import Path
 import typer
 
 from arp.argus.profiles import ProfileSettings, ProfileStore
-from arp.argus_bench.bench import DEFAULT_CASES, DocumentError, load_cases, run_bench, schema_ids, summary_line, threshold_misses
+from arp.argus_bench.bench import (
+    DEFAULT_CASES,
+    DocumentError,
+    load_cases,
+    run_bench,
+    schema_ids,
+    summary_line,
+    threshold_misses,
+    unknown_label_companies,
+)
 from arp.config import get_settings
 from arp.db.session import require_dsn
 from arp.golden_set.precision import load_record_cases
@@ -45,10 +54,12 @@ def bench(
     max_lost_spans: int = typer.Option(None, "--max-lost-spans", help="Exit 1 if the parse lost more gold spans than this."),
     min_accuracy: float = typer.Option(None, "--min-accuracy", help="Exit 1 if extraction accuracy is below this (needs --labels)."),
 ) -> None:
-    """Parse speed, lost spans, retrieval recall and, with labels, extraction accuracy and cost, per profile."""
+    """Parse speed, lost spans, retrieval recall and, with labels, extraction accuracy and cost, per profile.
+
+    Needs the `embeddings` extra while hybrid retrieval is on (`pip install -e .[embeddings]`)."""
+    profiles = _profiles(profile)
     if min_accuracy is not None and labels is None:
         raise _fail("--min-accuracy needs --labels.")
-    profiles = _profiles(profile)
     try:
         case_rows = load_cases(cases)
         label_rows = load_record_cases(labels) if labels else None
@@ -56,6 +67,8 @@ def bench(
         raise _fail(f"Could not read the cases or labels file: {exc}") from exc
     if labels and len(ids := schema_ids(case_rows)) > 1:
         raise _fail(f"The cases file mixes schemas: {', '.join(ids)}")
+    if label_rows and (message := unknown_label_companies(case_rows, label_rows)):
+        raise _fail(message)
     try:
         reports = asyncio.run(run_bench(
             profiles, cases_file=cases, documents_dir=documents_dir or cases.parent / "documents", app_settings=get_settings(),
