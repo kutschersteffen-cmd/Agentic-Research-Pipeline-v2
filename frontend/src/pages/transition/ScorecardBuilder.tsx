@@ -1,24 +1,39 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useMe } from "../../lib/reviewer";
+import { activeProject } from "../../lib/transitionProject";
 import { workbench } from "../../lib/transitionWorkbench";
 import {
   GROUP_NAMES, MISSING, NORMALISATIONS, RULE_TYPES, SCALES, bandsText, contributions, defaultRule, distribution, mapText, parseBands, parseMap,
   ruleSummary, scaleOf, slice6, templateDefinition, weightError,
   type CompanyResult, type Definition, type GroupSpec, type IndicatorSpec, type Rule, type Scorecard,
 } from "../../lib/transitionScorecard";
+import { FeasibilitySimulator } from "./FeasibilitySimulator";
 
 const COMPUTED = ["abatement_on_l_or_m_tech_pct", "coverage_pct"];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Screen 5 (`#/transition/scorecard`): indicator rules in groups, within-group normalisation, company gates and the
- * rating scale, saved as versioned drafts an approver ratifies; a live bottom-up trace for any company. */
+ * rating scale, saved as versioned drafts an approver ratifies; plus live 4-pillar feasibility simulation. */
 export function ScorecardBuilder() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const projectId = activeProject(location.search);
+  const view = new URLSearchParams(location.search).get("view") === "feasibility" ? "feasibility" : "scorecard";
+  const setView = (next: "scorecard" | "feasibility") => {
+    const params = new URLSearchParams(location.search);
+    if (next === "feasibility") params.set("view", "feasibility");
+    else params.delete("view");
+    const qs = params.toString();
+    navigate(`${location.pathname}${qs ? `?${qs}` : ""}`);
+  };
+
   const qc = useQueryClient();
   const canRatify = useMe()?.role === "approver";
-  const cards = useQuery({ queryKey: ["transition", "scorecards"], queryFn: slice6.scorecards });
-  const items = useQuery({ queryKey: ["transition", "indicators"], queryFn: slice6.indicators });
+  const cards = useQuery({ queryKey: ["transition", "scorecards", projectId], queryFn: () => slice6.scorecards(projectId) });
+  const items = useQuery({ queryKey: ["transition", "indicators", projectId], queryFn: () => slice6.indicators(projectId) });
   const [pick, setPick] = useState<{ id: string | null; version: number | null } | null>(null);
   const [name, setName] = useState("Transition scorecard");
   const [def, setDef] = useState<Definition | null>(null);
@@ -62,7 +77,7 @@ export function ScorecardBuilder() {
     try {
       const r = await fn();
       await qc.invalidateQueries({ queryKey: ["transition", "scorecards"] });
-      const fresh = await qc.fetchQuery({ queryKey: ["transition", "scorecards"], queryFn: slice6.scorecards });
+      const fresh = await qc.fetchQuery({ queryKey: ["transition", "scorecards", projectId], queryFn: () => slice6.scorecards(projectId) });
       const c = fresh.find((x) => x.scorecard_id === r.id);
       const v = c?.versions.find((x) => x.version === r.version);
       setPick({ id: r.id, version: r.version });
@@ -78,19 +93,19 @@ export function ScorecardBuilder() {
   const save = () => act(async () => {
     if (!def) throw new Error("nothing to save");
     if (!card) {
-      const c = await slice6.createScorecard(name, def);
+      const c = await slice6.createScorecard(name, def, projectId);
       return { id: c.scorecard_id, version: 1, note: "Saved as version 1 (✎ draft)." };
     }
     if (version?.status === "draft") {
-      const v = await slice6.updateVersion(card.scorecard_id, version.version, name, def);
+      const v = await slice6.updateVersion(card.scorecard_id, version.version, name, def, projectId);
       return { id: card.scorecard_id, version: v.version, note: `Version ${v.version} saved (✎ draft).` };
     }
-    const v = await slice6.newVersion(card.scorecard_id, name, def);
+    const v = await slice6.newVersion(card.scorecard_id, name, def, projectId);
     return { id: card.scorecard_id, version: v.version, note: `Version ${version?.version} is ratified, so the change is saved as version ${v.version} (✎ draft).` };
   });
   const ratify = () => act(async () => {
     if (!card || !version) throw new Error("save the scorecard first");
-    const v = await slice6.ratifyVersion(card.scorecard_id, version.version);
+    const v = await slice6.ratifyVersion(card.scorecard_id, version.version, projectId);
     return { id: card.scorecard_id, version: v.version, note: `Version ${v.version} ratified: Assessments & Rankings now runs on it.` };
   });
 
@@ -102,15 +117,27 @@ export function ScorecardBuilder() {
   return (
     <div className="page ti-page scr-page">
       <ScreenHead crumbs={[["Scorecard"]]} title="Scorecard" lead="Bottom-up company scores and letter ratings: indicator rules, groups and normalisation, company gates and the rating scale. Analysts save drafts; an approver ratifies the version assessments run on." />
-      {(cards.isError || items.isError) && <p className="error-text" role="alert">{((cards.error ?? items.error) as Error).message}</p>}
-      {!def && !cards.isError && <p className="muted" role="status">Loading…</p>}
-      {def && (
+      <div className="sub-nav" role="tablist" aria-label="Scoring mode">
+        <button type="button" role="tab" aria-selected={view === "scorecard"} className={view === "scorecard" ? "nav-tab active" : "nav-tab"} onClick={() => setView("scorecard")}>
+          Credibility scorecard
+        </button>
+        <button type="button" role="tab" aria-selected={view === "feasibility"} className={view === "feasibility" ? "nav-tab active" : "nav-tab"} onClick={() => setView("feasibility")}>
+          4-pillar feasibility
+        </button>
+      </div>
+      {view === "feasibility" ? (
+        <FeasibilitySimulator projectId={projectId} />
+      ) : (
         <>
-          <section className="card ti-card ti-sc-bar" aria-label="Scorecard version">
-            <label className="ti-field ti-grow">
-              Name
-              <input value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
+          {(cards.isError || items.isError) && <p className="error-text" role="alert">{((cards.error ?? items.error) as Error).message}</p>}
+          {!def && !cards.isError && <p className="muted" role="status">Loading…</p>}
+          {def && (
+            <>
+              <section className="card ti-card ti-sc-bar" aria-label="Scorecard version">
+                <label className="ti-field ti-grow">
+                  Name
+                  <input value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
             <div className="ti-versions" role="group" aria-label="Versions">
               {!card && <span className="ti-status proposed-tag">✎ Unsaved template</span>}
               {card?.versions.map((v) => (
@@ -178,7 +205,9 @@ export function ScorecardBuilder() {
             </fieldset>
           </section>
 
-          <Trace def={def} />
+          <Trace def={def} projectId={projectId} />
+            </>
+          )}
         </>
       )}
     </div>
@@ -307,9 +336,9 @@ function ScaleTable({ scale, onChange }: { scale: Definition["rating_scale"]; on
 }
 
 /** The project's companies with the indicator answers they carry (stored inputs, else Argus values). */
-async function companyValues(): Promise<{ refs: { ref: string; company: string }[]; values: Record<string, Record<string, unknown>> }> {
-  const a = await workbench.analysis();
-  const details = await Promise.all(a.companies.map((c) => workbench.company(c.issuer_ref)));
+async function companyValues(projectId: string): Promise<{ refs: { ref: string; company: string }[]; values: Record<string, Record<string, unknown>> }> {
+  const a = await workbench.analysis(projectId);
+  const details = await Promise.all(a.companies.map((c) => workbench.company(c.issuer_ref, projectId)));
   const values: Record<string, Record<string, unknown>> = {};
   for (const d of details) {
     values[d.issuer_ref] = Object.fromEntries(d.walk_talk_indicators.filter((i) => i.answer != null).map((i) => [i.id, i.answer]));
@@ -318,16 +347,16 @@ async function companyValues(): Promise<{ refs: { ref: string; company: string }
 }
 
 /** Live bottom-up calculation trace (Screen 5, step 4): the unsaved definition previewed over every company. */
-function Trace({ def: live }: { def: Definition }) {
+function Trace({ def: live, projectId }: { def: Definition; projectId: string }) {
   const [def, setDef] = useState(live);
   useEffect(() => {
     const t = setTimeout(() => setDef(live), 400); // one preview per pause in typing, not per keystroke
     return () => clearTimeout(t);
   }, [live]);
-  const data = useQuery({ queryKey: ["transition", "trace-values"], queryFn: companyValues });
+  const data = useQuery({ queryKey: ["transition", "trace-values", projectId], queryFn: () => companyValues(projectId) });
   const preview = useQuery({
-    queryKey: ["transition", "preview", JSON.stringify(def), data.dataUpdatedAt],
-    queryFn: () => slice6.preview(def, data.data!.values),
+    queryKey: ["transition", "preview", projectId, JSON.stringify(def), data.dataUpdatedAt],
+    queryFn: () => slice6.preview(def, data.data!.values, projectId),
     enabled: !!data.data && data.data.refs.length > 0,
     placeholderData: keepPreviousData,
   });

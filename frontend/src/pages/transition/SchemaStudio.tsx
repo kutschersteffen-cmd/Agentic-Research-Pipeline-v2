@@ -1,10 +1,12 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { api } from "../../api/client";
 import { DraftInput } from "../../components/DraftInput";
 import { flowHref } from "../../lib/argusFlow";
 import { listText, parseList } from "../../lib/draftInput";
+import { activeProject, withProject } from "../../lib/transitionProject";
 import { DATA_TYPES, DOC_TYPES, blankField, schemaErrors, slice6, type StudioField, type StudioSchema } from "../../lib/transitionScorecard";
 import type { DataPointSchema } from "../../types";
 
@@ -17,10 +19,21 @@ function block(f: StudioField): string {
   return "Custom fields";
 }
 
+function PackTabs({ projectId }: { projectId: string }) {
+  return (
+    <div className="sub-nav" role="tablist" aria-label="Topic pack sections">
+      <a role="tab" aria-selected="false" className="nav-tab" href={`#${withProject("/transition/indicators", projectId)}`}>Plan Indicators</a>
+      <a role="tab" aria-selected="true" className="nav-tab active" href={`#${withProject("/transition/schemas", projectId)}`}>Extraction Schemas</a>
+    </div>
+  );
+}
+
 /** Screen 7 (`#/transition/schemas`): compose a full `DataPointSchema` from the ratified indicators and pathways,
  * edit every field's Argus specification with live validation, and hand it to Argus. */
 export function SchemaStudio() {
-  const composed = useQuery({ queryKey: ["transition", "compose"], queryFn: slice6.compose });
+  const location = useLocation();
+  const projectId = activeProject(location.search);
+  const composed = useQuery({ queryKey: ["transition", "compose", projectId], queryFn: () => slice6.compose(projectId) });
   const [schema, setSchema] = useState<StudioSchema | null>(null);
   const [index, setIndex] = useState(0); // by position, so renaming a field_id keeps it open
   const [asPreset, setAsPreset] = useState(true);
@@ -31,9 +44,9 @@ export function SchemaStudio() {
 
   useEffect(() => {
     if (composed.data && !schema) {
-      setSchema({ ...composed.data, schema_id: "sch_ti_climate_transition", release_flag: false });
+      setSchema({ ...composed.data, schema_id: `sch_ti_${projectId}`, release_flag: false });
     }
-  }, [composed.data, schema]);
+  }, [composed.data, schema, projectId]);
 
   const errors = useMemo(() => (schema ? schemaErrors(schema) : {}), [schema]);
   const errorCount = Object.values(errors).reduce((n, e) => n + e.length, 0);
@@ -47,8 +60,8 @@ export function SchemaStudio() {
     return [...out.entries()];
   }, [schema, filter]);
 
-  if (composed.isError) return <div className="page ti-page scr-page"><ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" /><p className="error-text" role="alert">{(composed.error as Error).message}</p></div>;
-  if (!schema) return <div className="page ti-page scr-page"><ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" /><p className="muted" role="status">Loading…</p></div>;
+  if (composed.isError) return <div className="page ti-page scr-page"><ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" /><PackTabs projectId={projectId} /><p className="error-text" role="alert">{(composed.error as Error).message}</p></div>;
+  if (!schema) return <div className="page ti-page scr-page"><ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" /><PackTabs projectId={projectId} /><p className="muted" role="status">Loading…</p></div>;
 
   const field = schema.fields[index] ?? null;
   const setField = (f: StudioField) => setSchema({ ...schema, fields: schema.fields.map((x, i) => (i === index ? f : x)) });
@@ -67,7 +80,7 @@ export function SchemaStudio() {
   /** Saves the schema (as a published preset when the toggle is on) and returns its id and registry version. */
   const save = async (preset: boolean): Promise<{ schema_id: string; version: number }> => {
     if (preset) {
-      const r = await slice6.publishPreset(schema);
+      const r = await slice6.publishPreset(schema, projectId);
       return { schema_id: r.preset_id, version: r.registry_version };
     }
     const s = await api.registerSchema(schema as unknown as DataPointSchema);
@@ -85,6 +98,7 @@ export function SchemaStudio() {
   return (
     <div className="page ti-page scr-page">
       <ScreenHead crumbs={[["Extraction Schemas"]]} title="Extraction Schemas" lead="An Argus preset schema composed from the ratified indicators, pathways and levers. Edit any field's full specification; it is validated as you type and handed to Argus as a preset or a new extraction." />
+      <PackTabs projectId={projectId} />
 
       <section className="card ti-card" aria-label="Schema header">
         <div className="ti-meta">
