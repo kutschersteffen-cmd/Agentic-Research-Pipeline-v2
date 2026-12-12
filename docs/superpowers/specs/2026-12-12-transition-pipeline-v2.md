@@ -1,6 +1,6 @@
 # Transition Pipeline v2: Hybrid CPU PDF Ingestion, Climate Grounding & Unified Multi-Topic Transition Intel Assessment
 
-Status: Draft for owner approval (Approval A)
+Status: Approved 2026-12-12 (Approval A, spec SHA `518e8037`)
 Slug: `transition-pipeline-v2`
 Base integration branch: `integration/transition-pipeline-v2` (branched off `origin/main` at `2a0193a`)
 Risk: `risk:normal` (Slices 1–3), `risk:high` (Slice 4 — scoring calculations, barrier governance, and cross-workspace UI)
