@@ -13,6 +13,7 @@ import {
 } from "./ProxyBeaconSubTabs";
 
 type ProxySubTab = "ballots" | "sec_lab" | "policy_backtest" | "shadow_audit";
+type BallotFilter = "ALL" | "SIGNIFICANT" | "SPLIT" | "FOR" | "AGAINST" | "REFER" | "NEEDS_YOU";
 
 interface Props {
   actor: ActorKey;
@@ -26,10 +27,68 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
   const [subTab, setSubTab] = useState<ProxySubTab>("ballots");
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [fyFilter, setFyFilter] = useState<number>(2026);
+  const [ballotSearch, setBallotSearch] = useState<string>("");
+  const [ballotFilter, setBallotFilter] = useState<BallotFilter>("ALL");
   const [extractSummary, setExtractSummary] = useState<string | null>(null);
+  const [overrideTargetRecId, setOverrideTargetRecId] = useState<string | null>(null);
+  const [overrideDirection, setOverrideDirection] = useState<"FOR" | "AGAINST" | "ABSTAIN" | "REFER">("AGAINST");
+  const [overrideRationale, setOverrideRationale] = useState<string>("");
+  const [overrideError, setOverrideError] = useState<string | null>(null);
   const qc = useQueryClient();
 
-  const filteredMeetings = meetings.filter((m) => m.fiscal_year === fyFilter);
+  const fyMeetings = meetings.filter((m) => m.fiscal_year === fyFilter);
+
+  // Portfolio-wide ProxyBeacon KPIs for active fiscal year
+  const allFyResolutions = fyMeetings.flatMap((m) => m.resolutions);
+  const totalResCount = allFyResolutions.length;
+  const sigCount = allFyResolutions.filter((r) => r.split_voting?.is_significant_srd2).length;
+  const splitCount = allFyResolutions.filter((r) => r.split_voting?.is_split).length;
+  const referCount = allFyResolutions.filter((r) => r.recommendation?.final_direction === "REFER").length;
+  const needsYouCount = allFyResolutions.filter(
+    (r) =>
+      r.recommendation &&
+      (r.recommendation.final_direction === "REFER" ||
+        (r.recommendation.final_direction !== r.management_rec &&
+          r.recommendation.status !== "APPROVED_RECOMMENDATION"))
+  ).length;
+  const shadowMatches = allFyResolutions.filter(
+    (r) => r.recommendation && r.recommendation.policy_direction === r.recommendation.final_direction
+  ).length;
+  const shadowPct = totalResCount > 0 ? Math.round((shadowMatches / totalResCount) * 100) : 100;
+
+  const matchesResFilter = (r: ProxyMeetingItem["resolutions"][number]) => {
+    const dir = r.recommendation?.final_direction ?? "FOR";
+    if (ballotFilter === "SIGNIFICANT") return Boolean(r.split_voting?.is_significant_srd2);
+    if (ballotFilter === "SPLIT") return Boolean(r.split_voting?.is_split);
+    if (ballotFilter === "FOR") return dir === "FOR";
+    if (ballotFilter === "AGAINST") return dir === "AGAINST";
+    if (ballotFilter === "REFER") return dir === "REFER";
+    if (ballotFilter === "NEEDS_YOU")
+      return Boolean(
+        r.recommendation &&
+          (dir === "REFER" ||
+            (dir !== r.management_rec && r.recommendation.status !== "APPROVED_RECOMMENDATION"))
+      );
+    return true;
+  };
+
+  const q = ballotSearch.trim().toLowerCase();
+  const filteredMeetings = fyMeetings.filter((m) => {
+    const hasResMatch = m.resolutions.some(matchesResFilter);
+    if (!hasResMatch) return false;
+    if (!q) return true;
+    return (
+      m.ticker.toLowerCase().includes(q) ||
+      m.issuer_name.toLowerCase().includes(q) ||
+      m.resolutions.some(
+        (r) =>
+          r.title.toLowerCase().includes(q) ||
+          r.category.toLowerCase().includes(q) ||
+          r.ballot_number.toLowerCase().includes(q)
+      )
+    );
+  });
+
   const activeMeeting =
     filteredMeetings.find((m) => m.meeting_id === selectedMeetingId) ?? filteredMeetings[0] ?? null;
 
@@ -63,8 +122,65 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
   const approveRec = useMutation({
     mutationFn: (recId: string) =>
       apiRequest(`/v1/kinetic/recommendations/${recId}/approve`, { method: "POST" }, actor),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["proxy-meetings"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["proxy-meetings"] });
+      qc.invalidateQueries({ queryKey: ["shadow-audit"] });
+    },
   });
+
+  const overrideRec = useMutation({
+    mutationFn: (p: { recId: string; direction: string; rationale: string; chunkIds: string[] }) =>
+      apiRequest(
+        `/v1/kinetic/recommendations/${p.recId}/override`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            proposed_direction: p.direction,
+            rationale: p.rationale,
+            cited_chunk_ids: p.chunkIds,
+          }),
+        },
+        actor
+      ),
+    onSuccess: () => {
+      setOverrideTargetRecId(null);
+      setOverrideRationale("");
+      setOverrideError(null);
+      qc.invalidateQueries({ queryKey: ["proxy-meetings"] });
+      qc.invalidateQueries({ queryKey: ["shadow-audit"] });
+    },
+    onError: (err: unknown) => {
+      setOverrideError(err instanceof Error ? err.message : "Override failed (requires >= 50 char rationale & >= 48h before deadline).");
+    },
+  });
+
+  const mandateOverride = useMutation({
+    mutationFn: (p: { resolutionId: string; mandateId: string; direction: string }) =>
+      apiRequest(
+        `/v1/proxy/resolutions/${p.resolutionId}/mandate-override`,
+        {
+          method: "POST",
+          body: JSON.stringify({ mandate_id: p.mandateId, direction: p.direction }),
+        },
+        actor
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["proxy-meetings"] });
+      qc.invalidateQueries({ queryKey: ["shadow-audit"] });
+    },
+  });
+
+  const downloadCsv = async (fmt: "csv" | "split_csv", filename: string) => {
+    const res = await fetch(`http://127.0.0.1:8010/v1/proxy/exports/${fmt}?fiscal_year=${fyFilter}`);
+    const text = await res.text();
+    const blob = new Blob([text], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const stagePack = useMutation({
     mutationFn: (meetingId: string) =>
@@ -111,7 +227,72 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
       {subTab === "shadow_audit" && <ShadowAndAuditTab actor={actor} />}
 
       {subTab === "ballots" && (
-    <div className="sos-split">
+    <div>
+      {/* ProxyBeacon Ballots KPI Bar + Quick Exports */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", padding: "12px 0", borderBottom: "1px solid var(--arp-line)" }}>
+        <div className="sos-kpi-strip" style={{ borderBottom: "none", padding: 0, margin: 0 }}>
+          <div className="sos-kpi-item">
+            <span className="sos-kpi-value">{shadowPct}%</span>
+            <span className="sos-kpi-label">shadow agreement ({shadowMatches}/{totalResCount})</span>
+          </div>
+          <div className="sos-kpi-item">
+            <span className="sos-kpi-value">{sigCount}</span>
+            <span className="sos-kpi-label">significant votes (SRD II)</span>
+          </div>
+          <div className="sos-kpi-item">
+            <span className="sos-kpi-value sos-text-amber">{needsYouCount}</span>
+            <span className="sos-kpi-label">needs you (HITL queue)</span>
+          </div>
+          <div className="sos-kpi-item">
+            <span className="sos-kpi-value">{splitCount}</span>
+            <span className="sos-kpi-label">split across mandates</span>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="sos-btn-primary" onClick={() => downloadCsv("csv", `proxybeacon_decisions_fy${fyFilter}.csv`)}>
+            Export Decisions (CSV)
+          </button>
+          <button className="sos-btn" onClick={() => downloadCsv("split_csv", `proxybeacon_split_decisions_fy${fyFilter}.csv`)}>
+            Split Decisions (CSV)
+          </button>
+        </div>
+      </div>
+
+      {/* Filter & Keyboard Triage Bar */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "10px 0 14px", borderBottom: "1px solid var(--arp-line)" }}>
+        <input
+          className="sos-input"
+          style={{ width: 240, minHeight: 30 }}
+          placeholder="Search ticker, issuer, item, category..."
+          value={ballotSearch}
+          onChange={(e) => setBallotSearch(e.target.value)}
+        />
+        {(
+          [
+            ["ALL", `All (${totalResCount})`],
+            ["SIGNIFICANT", `Significant (${sigCount})`],
+            ["SPLIT", `Split (${splitCount})`],
+            ["FOR", "FOR"],
+            ["AGAINST", "AGAINST"],
+            ["REFER", `REFER (${referCount})`],
+            ["NEEDS_YOU", `Needs you (${needsYouCount})`],
+          ] as [BallotFilter, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            className={ballotFilter === key ? "sos-btn-primary" : "sos-btn"}
+            style={{ minHeight: 28, padding: "2px 10px", fontSize: 12 }}
+            onClick={() => setBallotFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="sos-label" style={{ marginLeft: "auto", fontFamily: "var(--font-mono)" }}>
+          j / k triage
+        </span>
+      </div>
+
+    <div className="sos-split" style={{ marginTop: 12 }}>
       <div className="sos-master">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <span className="sos-label">Proxy statements ({filteredMeetings.length})</span>
@@ -268,11 +449,12 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
             <h3 className="sos-section-title">
               Ballot items, policy rule mapping & verbatim DEF 14A traceability
             </h3>
-            {activeMeeting.resolutions.map((r) => {
+            {activeMeeting.resolutions.filter(matchesResFilter).map((r) => {
               const facts = (activeMeeting.governance_facts ?? []).filter(
                 (f) => f.resolution_id === r.resolution_id || f.resolution_id === null
               );
               const triggeredSet = new Set(r.recommendation?.triggered_rule_ids ?? []);
+              const isOverriding = overrideTargetRecId === r.recommendation?.recommendation_id;
               return (
                 <div
                   key={r.resolution_id}
@@ -280,11 +462,21 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: 15 }}>
+                      <div style={{ fontWeight: 600, fontSize: 15, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                         <span style={{ fontFamily: "var(--font-mono)", color: "var(--arp-teal)" }}>
                           #{r.ballot_number}
-                        </span>{" "}
-                        {r.title}
+                        </span>
+                        <span>{r.title}</span>
+                        {r.split_voting?.is_significant_srd2 && (
+                          <span className="sos-text-amber" style={{ fontFamily: "var(--font-mono)", fontSize: 11, border: "1px solid var(--arp-amber)", padding: "0 5px" }}>
+                            SIG
+                          </span>
+                        )}
+                        {r.split_voting?.is_split && (
+                          <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--arp-teal)", border: "1px solid var(--arp-teal)", padding: "0 5px" }}>
+                            SPLIT
+                          </span>
+                        )}
                       </div>
                       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 6, fontSize: 12.5 }}>
                         <span className="sos-label">{r.proponent}</span>
@@ -292,7 +484,11 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
                         <span className="sos-status">
                           <span
                             className={`sos-dot ${
-                              r.recommendation?.final_direction === "AGAINST" ? "sos-dot-red" : "sos-dot-green"
+                              r.recommendation?.final_direction === "AGAINST"
+                                ? "sos-dot-red"
+                                : r.recommendation?.final_direction === "REFER"
+                                ? "sos-dot-amber"
+                                : "sos-dot-green"
                             }`}
                           />
                           House Rec: <b>{r.recommendation?.final_direction}</b>
@@ -300,15 +496,82 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
                         <span className="sos-label">{r.recommendation?.status}</span>
                       </div>
                     </div>
-                    {r.recommendation && r.recommendation.status !== "APPROVED_RECOMMENDATION" && (
-                      <button
-                        className="sos-btn-primary"
-                        onClick={() => approveRec.mutate(r.recommendation!.recommendation_id)}
-                      >
-                        Approve Rec
-                      </button>
+                    {r.recommendation && (
+                      <div style={{ display: "flex", gap: 8 }}>
+                        {r.recommendation.status !== "APPROVED_RECOMMENDATION" && (
+                          <button
+                            className="sos-btn-primary"
+                            onClick={() => approveRec.mutate(r.recommendation!.recommendation_id)}
+                          >
+                            Ratify {r.recommendation.final_direction}
+                          </button>
+                        )}
+                        <button
+                          className="sos-btn"
+                          onClick={() => {
+                            if (isOverriding) {
+                              setOverrideTargetRecId(null);
+                              setOverrideError(null);
+                            } else {
+                              setOverrideTargetRecId(r.recommendation!.recommendation_id);
+                              setOverrideDirection(
+                                r.recommendation!.final_direction === "FOR" ? "AGAINST" : "FOR"
+                              );
+                              setOverrideError(null);
+                            }
+                          }}
+                        >
+                          {isOverriding ? "Cancel" : "Override vote…"}
+                        </button>
+                      </div>
                     )}
                   </div>
+
+                  {isOverriding && r.recommendation && (
+                    <div style={{ marginTop: 10, padding: "10px 12px", borderLeft: "2px solid var(--arp-amber)", background: "rgba(255,255,255,0.02)" }}>
+                      <div className="sos-label" style={{ marginBottom: 6 }}>
+                        Stewardship Override (Recommendation-Only · Requires ≥50 char rationale & cited DEF 14A evidence)
+                      </div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                        <select
+                          className="sos-select"
+                          style={{ width: 130 }}
+                          value={overrideDirection}
+                          onChange={(e) => setOverrideDirection(e.target.value as "FOR" | "AGAINST" | "ABSTAIN" | "REFER")}
+                        >
+                          <option value="FOR">FOR</option>
+                          <option value="AGAINST">AGAINST</option>
+                          <option value="ABSTAIN">ABSTAIN</option>
+                          <option value="REFER">REFER</option>
+                        </select>
+                        <input
+                          className="sos-input"
+                          style={{ flex: 1, minWidth: 260 }}
+                          placeholder="Enter documented stewardship rationale (min 50 chars)..."
+                          value={overrideRationale}
+                          onChange={(e) => setOverrideRationale(e.target.value)}
+                        />
+                        <button
+                          className="sos-btn-primary"
+                          disabled={overrideRec.isPending}
+                          onClick={() =>
+                            overrideRec.mutate({
+                              recId: r.recommendation!.recommendation_id,
+                              direction: overrideDirection,
+                              rationale: overrideRationale,
+                              chunkIds:
+                                (r.recommendation!.cited_chunk_ids?.length ?? 0) > 0
+                                  ? r.recommendation!.cited_chunk_ids ?? []
+                                  : facts.map((f) => f.source_chunk_id).filter(Boolean) as string[],
+                            })
+                          }
+                        >
+                          Submit Override
+                        </button>
+                      </div>
+                      {overrideError && <div className="sos-text-amber" style={{ fontSize: 12, marginTop: 6 }}>{overrideError}</div>}
+                    </div>
+                  )}
 
                   {r.mapped_policy_rules && r.mapped_policy_rules.length > 0 && (
                     <div className="sos-table-wrap" style={{ marginTop: 10 }}>
@@ -368,11 +631,44 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
                         <div style={{ width: `${r.split_voting.for_pct}%`, background: "var(--arp-green)" }} />
                         <div style={{ width: `${r.split_voting.against_pct}%`, background: "var(--arp-red)" }} />
                       </div>
-                      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: "var(--arp-ink2)" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginTop: 6 }}>
                         {r.split_voting.mandate_allocations.map((a) => (
-                          <span key={a.mandate_id}>
-                            {a.mandate_name} ({a.aum_share_pct}%): <b>{a.direction}</b>
-                          </span>
+                          <div
+                            key={a.mandate_id}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: 8,
+                              padding: "6px 0",
+                              borderBottom: "1px solid var(--arp-line)",
+                              fontSize: 12,
+                            }}
+                          >
+                            <div>
+                              <div style={{ fontWeight: 500 }}>
+                                {a.mandate_name} <span className="sos-sub">({a.aum_share_pct}%)</span>
+                              </div>
+                              <div className="sos-sub" style={{ fontSize: 11 }}>{a.policy_name}</div>
+                            </div>
+                            <select
+                              className="sos-select"
+                              style={{ width: 92, minHeight: 26, padding: "2px 6px", fontSize: 11.5 }}
+                              value={a.direction}
+                              onChange={(e) =>
+                                mandateOverride.mutate({
+                                  resolutionId: r.resolution_id,
+                                  mandateId: a.mandate_id,
+                                  direction: e.target.value,
+                                })
+                              }
+                            >
+                              <option value="FOR">FOR</option>
+                              <option value="AGAINST">AGAINST</option>
+                              <option value="ABSTAIN">ABSTAIN</option>
+                              <option value="REFER">REFER</option>
+                            </select>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -421,6 +717,7 @@ export function ProxyBeaconPanel({ actor, meetings, onPackStaged, onOpenWhatIf, 
           </div>
         </div>
       )}
+    </div>
     </div>
       )}
     </div>

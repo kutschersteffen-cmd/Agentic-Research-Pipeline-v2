@@ -68,12 +68,17 @@ from stewardos.domains.proxy_beacon.public import (
     get_policy_catalogue_and_dsl,
     get_sec_lab_samples,
     get_shadow_and_audit_summary,
+    ingest_sec_html_into_ballots,
     list_proxy_meetings,
+    override_mandate_vote,
+    publish_policy_dsl,
     request_recommendation_override,
     run_sec_html_lab,
     run_voteforge_live_check,
+    save_voteforge_policy,
     simulate_portfolio_policy,
     simulate_resolution_policy,
+    update_mandate_policy_assignment,
 )
 from stewardos.domains.semantic.public import get_issuer_kpis, get_portfolio_stewardship_summary
 from stewardos.runtime.container import Container, build_company_360_dossier, wire
@@ -200,6 +205,7 @@ class MergeUniversesRequest(BaseModel):
 class SecHtmlLabRequest(BaseModel):
     raw_html: str = Field(min_length=20)
     meeting_year: int = 2026
+    ticker: str | None = None
 
 
 class VoteForgeCheckRequest(BaseModel):
@@ -209,6 +215,21 @@ class VoteForgeCheckRequest(BaseModel):
     vote_rec: str = "AGAINST"
 
 
+class SaveVoteForgePolicyRequest(BaseModel):
+    policy_name: str = Field(min_length=2)
+    rules: list[dict] = Field(default_factory=list)
+
+
+class AssignMandatePolicyRequest(BaseModel):
+    mandate_id: str
+    policy_name: str
+
+
+class MandateVoteOverrideRequest(BaseModel):
+    mandate_id: str
+    direction: str
+
+
 class DraftYamlRequest(BaseModel):
     instruction: str = Field(min_length=5)
 
@@ -216,6 +237,11 @@ class DraftYamlRequest(BaseModel):
 class BacktestYamlRequest(BaseModel):
     yaml_text: str = Field(min_length=10)
     fiscal_year: int | None = None
+
+
+class PublishPolicyDslRequest(BaseModel):
+    version_tag: str = Field(min_length=2)
+    yaml_text: str = Field(min_length=10)
 
 
 def create_app(container: Container | None = None) -> FastAPI:
@@ -387,6 +413,24 @@ def create_app(container: Container | None = None) -> FastAPI:
     def api_sec_lab_analyze(req: SecHtmlLabRequest) -> dict:
         return run_sec_html_lab(raw_html=req.raw_html, meeting_year=req.meeting_year)
 
+    @app.post("/v1/proxy/sec-lab/ingest")
+    def api_sec_lab_ingest(
+        req: SecHtmlLabRequest,
+        principal: Principal = Depends(get_principal),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        try:
+            principal.require_human("ingest_sec_html_into_ballots")
+            return ingest_sec_html_into_ballots(
+                db,
+                principal=principal,
+                raw_html=req.raw_html,
+                meeting_year=req.meeting_year,
+                ticker=req.ticker,
+            )
+        except StewardOSError as exc:
+            raise _map_domain_error(exc) from exc
+
     @app.get("/v1/proxy/policy-catalogue")
     def api_policy_catalogue() -> dict:
         return get_policy_catalogue_and_dsl()
@@ -401,6 +445,57 @@ def create_app(container: Container | None = None) -> FastAPI:
             vote_rec=req.vote_rec,
         )
 
+    @app.post("/v1/proxy/voteforge/save-policy")
+    def api_voteforge_save_policy(
+        req: SaveVoteForgePolicyRequest,
+        principal: Principal = Depends(get_principal),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        try:
+            principal.require_human("save_voteforge_policy")
+            return save_voteforge_policy(
+                db, principal=principal, policy_name=req.policy_name, rules=req.rules
+            )
+        except StewardOSError as exc:
+            raise _map_domain_error(exc) from exc
+
+    @app.post("/v1/proxy/mandates/assign")
+    def api_assign_mandate_policy(
+        req: AssignMandatePolicyRequest,
+        principal: Principal = Depends(get_principal),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        try:
+            principal.require_human("update_mandate_policy_assignment")
+            return update_mandate_policy_assignment(
+                db, principal=principal, mandate_id=req.mandate_id, policy_name=req.policy_name
+            )
+        except (StewardOSError, ValueError) as exc:
+            if isinstance(exc, StewardOSError):
+                raise _map_domain_error(exc) from exc
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/v1/proxy/resolutions/{resolution_id}/mandate-override")
+    def api_mandate_override(
+        resolution_id: str,
+        req: MandateVoteOverrideRequest,
+        principal: Principal = Depends(get_principal),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        try:
+            principal.require_human("override_mandate_vote")
+            return override_mandate_vote(
+                db,
+                principal=principal,
+                resolution_id=resolution_id,
+                mandate_id=req.mandate_id,
+                direction=req.direction,
+            )
+        except (StewardOSError, ValueError) as exc:
+            if isinstance(exc, StewardOSError):
+                raise _map_domain_error(exc) from exc
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/v1/proxy/dsl/draft")
     def api_dsl_draft(req: DraftYamlRequest) -> dict:
         return draft_policy_yaml(req.instruction)
@@ -408,6 +503,20 @@ def create_app(container: Container | None = None) -> FastAPI:
     @app.post("/v1/proxy/dsl/backtest")
     def api_dsl_backtest(req: BacktestYamlRequest, db: Session = Depends(get_db)) -> dict:
         return backtest_yaml_dsl(db, yaml_text=req.yaml_text, fiscal_year=req.fiscal_year)
+
+    @app.post("/v1/proxy/dsl/publish")
+    def api_dsl_publish(
+        req: PublishPolicyDslRequest,
+        principal: Principal = Depends(get_principal),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        try:
+            principal.require_human("publish_policy_dsl")
+            return publish_policy_dsl(
+                db, principal=principal, version_tag=req.version_tag, yaml_text=req.yaml_text
+            )
+        except StewardOSError as exc:
+            raise _map_domain_error(exc) from exc
 
     @app.get("/v1/proxy/shadow-audit")
     def api_shadow_audit(

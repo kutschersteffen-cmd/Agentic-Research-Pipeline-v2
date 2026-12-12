@@ -23,65 +23,143 @@ class ClientMandate:
     thresholds: PolicyThresholds
 
 
+POLICY_PRESETS: dict[str, PolicyThresholds] = {
+    "House Stewardship 2026 (Standard)": PolicyThresholds(),
+    "US Americas 2026 (Form N-PX Baseline)": PolicyThresholds(
+        max_director_boards=5,
+        max_ceo_pay_ratio=3.5,
+        min_transition_plan_score=30.0,
+    ),
+    "Climate & Net-Zero Stewardship (Strict)": PolicyThresholds(
+        max_director_boards=3,
+        min_board_independence_pct=65.0,
+        max_ceo_pay_ratio=2.0,
+        min_transition_plan_score=65.0,
+    ),
+    "Management-Aligned Baseline": PolicyThresholds(
+        max_director_boards=6,
+        min_board_independence_pct=33.0,
+        max_ceo_pay_ratio=5.0,
+        min_transition_plan_score=0.0,
+    ),
+}
+
 DEFAULT_CLIENT_MANDATES: tuple[ClientMandate, ...] = (
     ClientMandate(
         mandate_id="GLOBAL_CORE_EQ",
         name="Global Core Equity Fund",
         policy_name="House Stewardship 2026 (Standard)",
         aum_share_pct=45,
-        thresholds=PolicyThresholds(),
+        thresholds=POLICY_PRESETS["House Stewardship 2026 (Standard)"],
     ),
     ClientMandate(
         mandate_id="US_500_INDEX",
         name="US Equity 500 Index",
         policy_name="US Americas 2026 (Form N-PX Baseline)",
         aum_share_pct=30,
-        thresholds=PolicyThresholds(
-            max_director_boards=5,
-            max_ceo_pay_ratio=3.5,
-            min_transition_plan_score=30.0,
-        ),
+        thresholds=POLICY_PRESETS["US Americas 2026 (Form N-PX Baseline)"],
     ),
     ClientMandate(
         mandate_id="NORDIC_CLIMATE",
         name="Nordic Pension Climate Alpha",
         policy_name="Climate & Net-Zero Stewardship (Strict)",
         aum_share_pct=15,
-        thresholds=PolicyThresholds(
-            max_director_boards=3,
-            min_board_independence_pct=65.0,
-            max_ceo_pay_ratio=2.0,
-            min_transition_plan_score=65.0,
-        ),
+        thresholds=POLICY_PRESETS["Climate & Net-Zero Stewardship (Strict)"],
     ),
     ClientMandate(
         mandate_id="INST_BETA_MGMT",
         name="Institutional Mandate Beta",
         policy_name="Management-Aligned Baseline",
         aum_share_pct=10,
-        thresholds=PolicyThresholds(
-            max_director_boards=6,
-            min_board_independence_pct=33.0,
-            max_ceo_pay_ratio=5.0,
-            min_transition_plan_score=0.0,
-        ),
+        thresholds=POLICY_PRESETS["Management-Aligned Baseline"],
     ),
 )
+
+# Runtime state for mandate policy assignments & per-resolution mandate overrides
+_ACTIVE_MANDATE_POLICIES: dict[str, str] = {
+    m.mandate_id: m.policy_name for m in DEFAULT_CLIENT_MANDATES
+}
+_MANDATE_VOTE_OVERRIDES: dict[tuple[str, str], str] = {}
+_ACTIVE_POLICY_VERSION: str = "house-2026.1"
+
+
+def get_active_policy_version() -> str:
+    return _ACTIVE_POLICY_VERSION
+
+
+def set_active_policy_version(version_tag: str, thresholds: PolicyThresholds | None = None) -> str:
+    global _ACTIVE_POLICY_VERSION
+    _ACTIVE_POLICY_VERSION = version_tag.strip() or _ACTIVE_POLICY_VERSION
+    if thresholds is not None:
+        POLICY_PRESETS[f"Published ({_ACTIVE_POLICY_VERSION})"] = thresholds
+    return _ACTIVE_POLICY_VERSION
+
+
+def list_policy_preset_names() -> list[str]:
+    return list(POLICY_PRESETS.keys())
+
+
+def register_custom_policy(policy_name: str, thresholds: PolicyThresholds) -> str:
+    clean = policy_name.strip() or "Custom Institutional Policy 2026"
+    POLICY_PRESETS[clean] = thresholds
+    return clean
+
+
+def get_active_mandates() -> tuple[ClientMandate, ...]:
+    result: list[ClientMandate] = []
+    for m in DEFAULT_CLIENT_MANDATES:
+        assigned = _ACTIVE_MANDATE_POLICIES.get(m.mandate_id, m.policy_name)
+        thresholds = POLICY_PRESETS.get(assigned, m.thresholds)
+        result.append(
+            ClientMandate(
+                mandate_id=m.mandate_id,
+                name=m.name,
+                policy_name=assigned,
+                aum_share_pct=m.aum_share_pct,
+                thresholds=thresholds,
+            )
+        )
+    return tuple(result)
+
+
+def assign_mandate_policy(mandate_id: str, policy_name: str) -> dict:
+    if policy_name not in POLICY_PRESETS:
+        raise ValueError(f"Unknown policy preset '{policy_name}'.")
+    _ACTIVE_MANDATE_POLICIES[mandate_id] = policy_name
+    for m in get_active_mandates():
+        if m.mandate_id == mandate_id:
+            return {
+                "mandate_id": m.mandate_id,
+                "name": m.name,
+                "policy_name": m.policy_name,
+                "aum_share_pct": m.aum_share_pct,
+            }
+    raise ValueError(f"Unknown mandate_id '{mandate_id}'.")
+
+
+def set_mandate_vote_override(resolution_id: str, mandate_id: str, direction: str) -> dict:
+    clean = direction.upper()
+    if clean not in {"FOR", "AGAINST", "ABSTAIN", "REFER"}:
+        raise ValueError(f"Invalid vote direction '{direction}'.")
+    _MANDATE_VOTE_OVERRIDES[(resolution_id, mandate_id)] = clean
+    return {"resolution_id": resolution_id, "mandate_id": mandate_id, "direction": clean}
 
 
 def compute_split_voting(
     pin: PolicyInput,
     management_rec: str,
-    mandates: tuple[ClientMandate, ...] = DEFAULT_CLIENT_MANDATES,
+    mandates: tuple[ClientMandate, ...] | None = None,
+    resolution_id: str | None = None,
 ) -> dict:
     """Evaluate a resolution across all client mandates to detect SPLIT and SRD II SIG markers."""
+    active_mandates = mandates if mandates is not None else get_active_mandates()
     allocations: list[dict] = []
     for_pct = 0
     against_pct = 0
     refer_pct = 0
     directions_seen: set[str] = set()
 
-    for m in mandates:
+    for m in active_mandates:
         m_in = PolicyInput(
             category=pin.category,
             proponent=pin.proponent,
@@ -91,7 +169,12 @@ def compute_split_voting(
             thresholds=m.thresholds,
         )
         dec = evaluate_house_policy(m_in)
-        d = dec.recommended_direction.value
+        override_dir = (
+            _MANDATE_VOTE_OVERRIDES.get((resolution_id, m.mandate_id))
+            if resolution_id
+            else None
+        )
+        d = override_dir or dec.recommended_direction.value
         directions_seen.add(d)
         if d == "FOR":
             for_pct += m.aum_share_pct
@@ -106,6 +189,7 @@ def compute_split_voting(
                 "policy_name": m.policy_name,
                 "aum_share_pct": m.aum_share_pct,
                 "direction": d,
+                "is_overridden": override_dir is not None,
                 "triggered_rules": list(dec.triggered_rule_ids),
             }
         )

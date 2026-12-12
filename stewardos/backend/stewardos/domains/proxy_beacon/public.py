@@ -34,11 +34,17 @@ from stewardos.domains.proxy_beacon.catalogue import (
 from stewardos.domains.proxy_beacon.extractor import extract_governance_facts_from_text
 from stewardos.domains.proxy_beacon.fsm import validate_recommendation_transition
 from stewardos.domains.proxy_beacon.mandates import (
-    DEFAULT_CLIENT_MANDATES,
+    assign_mandate_policy,
     compute_split_voting,
     export_decisions_csv,
     export_srd2_json,
     export_stewardship_markdown,
+    get_active_mandates,
+    get_active_policy_version,
+    list_policy_preset_names,
+    register_custom_policy,
+    set_active_policy_version,
+    set_mandate_vote_override,
 )
 from stewardos.domains.proxy_beacon.peer_benchmark import compute_peer_benchmark
 from stewardos.domains.proxy_beacon.policy_engine import (
@@ -165,7 +171,9 @@ def list_proxy_meetings(
                         r,
                         recs_by_res.get(r.id),
                         split_voting=compute_split_voting(
-                            _build_policy_input(session, r.id)[1], r.management_rec
+                            _build_policy_input(session, r.id)[1],
+                            r.management_rec,
+                            resolution_id=r.id,
                         ),
                     )
                     for r in res_list
@@ -611,11 +619,13 @@ def _serialize_resolution(
 
 
 def get_policy_catalogue_and_dsl() -> dict:
-    """Return 46-rule House Policy Catalogue, client mandates, and active Policy YAML DSL."""
+    """Return 46-rule House Policy Catalogue, client mandates, policy presets, and active YAML DSL."""
     return {
+        "active_policy_version": get_active_policy_version(),
         "rule_count": len(HOUSE_POLICY_CATALOGUE_46),
         "rules": HOUSE_POLICY_CATALOGUE_46,
         "default_dsl_yaml": DEFAULT_POLICY_DSL_YAML,
+        "policy_presets": list_policy_preset_names(),
         "client_mandates": [
             {
                 "mandate_id": m.mandate_id,
@@ -623,8 +633,290 @@ def get_policy_catalogue_and_dsl() -> dict:
                 "policy_name": m.policy_name,
                 "aum_share_pct": m.aum_share_pct,
             }
-            for m in DEFAULT_CLIENT_MANDATES
+            for m in get_active_mandates()
         ],
+    }
+
+
+def update_mandate_policy_assignment(
+    session: Session, principal: Principal, mandate_id: str, policy_name: str
+) -> dict:
+    """Assign a policy preset to a client mandate and seal a SHA-256 audit log event."""
+    updated = assign_mandate_policy(mandate_id, policy_name)
+    write_audit_log(
+        session,
+        action_name="MANDATE_POLICY_ASSIGNED",
+        entity_type="ClientMandate",
+        entity_id=mandate_id,
+        principal=principal,
+        after_state=updated,
+        policy_version=get_active_policy_version(),
+    )
+    return updated
+
+
+def override_mandate_vote(
+    session: Session,
+    principal: Principal,
+    resolution_id: str,
+    mandate_id: str,
+    direction: str,
+) -> dict:
+    """Override a specific mandate's vote recommendation on a ballot item (recommendation-only)."""
+    res = session.get(ProxyResolution, resolution_id)
+    if res is None:
+        raise NotFoundError(f"ProxyResolution '{resolution_id}' not found.")
+    result = set_mandate_vote_override(resolution_id, mandate_id, direction)
+    write_audit_log(
+        session,
+        action_name="MANDATE_VOTE_OVERRIDE",
+        entity_type="ProxyResolution",
+        entity_id=resolution_id,
+        principal=principal,
+        after_state=result,
+        policy_version=get_active_policy_version(),
+    )
+    return result
+
+
+def save_voteforge_policy(
+    session: Session,
+    principal: Principal,
+    policy_name: str,
+    rules: list[dict],
+) -> dict:
+    """Save a custom VoteForge policy canvas as a selectable client mandate policy preset."""
+    defaults = PolicyThresholds()
+    overrides: dict[str, int | float] = {}
+    for r in rules:
+        ind = str(r.get("indicator", ""))
+        try:
+            thr = float(r.get("threshold", 0))
+        except (TypeError, ValueError):
+            continue
+        if ind == "director_public_boards":
+            overrides["max_director_boards"] = int(thr)
+        elif ind == "board_independence_pct":
+            overrides["min_board_independence_pct"] = thr
+        elif ind == "ceo_pay_vs_peer_ratio":
+            overrides["max_ceo_pay_ratio"] = thr
+        elif ind == "prior_say_on_pay_support_pct":
+            overrides["min_prior_sop_pct"] = thr
+        elif ind == "auditor_tenure_years":
+            overrides["max_auditor_tenure_years"] = int(thr)
+        elif ind == "non_audit_fee_pct":
+            overrides["max_non_audit_fee_pct"] = thr
+        elif ind == "transition_plan_score":
+            overrides["min_transition_plan_score"] = thr
+
+    thresholds = PolicyThresholds(
+        max_director_boards=int(overrides.get("max_director_boards", defaults.max_director_boards)),
+        min_board_independence_pct=float(
+            overrides.get("min_board_independence_pct", defaults.min_board_independence_pct)
+        ),
+        max_ceo_pay_ratio=float(overrides.get("max_ceo_pay_ratio", defaults.max_ceo_pay_ratio)),
+        min_prior_sop_pct=float(overrides.get("min_prior_sop_pct", defaults.min_prior_sop_pct)),
+        max_auditor_tenure_years=int(
+            overrides.get("max_auditor_tenure_years", defaults.max_auditor_tenure_years)
+        ),
+        max_non_audit_fee_pct=float(
+            overrides.get("max_non_audit_fee_pct", defaults.max_non_audit_fee_pct)
+        ),
+        min_transition_plan_score=float(
+            overrides.get("min_transition_plan_score", defaults.min_transition_plan_score)
+        ),
+    )
+    saved_name = register_custom_policy(policy_name, thresholds)
+    write_audit_log(
+        session,
+        action_name="POLICY_SAVED",
+        entity_type="HousePolicy",
+        entity_id=saved_name,
+        principal=principal,
+        after_state={"policy_name": saved_name, "rule_count": len(rules), "overrides": overrides},
+        policy_version=get_active_policy_version(),
+    )
+    return {
+        "policy_name": saved_name,
+        "policy_presets": list_policy_preset_names(),
+        "rule_count": len(rules),
+    }
+
+
+def publish_policy_dsl(
+    session: Session,
+    principal: Principal,
+    version_tag: str,
+    yaml_text: str,
+) -> dict:
+    """Publish a versioned YAML Policy DSL and seal a POLICY_ACTIVATED SHA-256 audit event."""
+    parsed = parse_thresholds_from_yaml(yaml_text)
+    defaults = PolicyThresholds()
+    thresholds = PolicyThresholds(
+        max_director_boards=int(parsed.get("max_director_boards", defaults.max_director_boards)),
+        max_ceo_boards=int(parsed.get("max_ceo_boards", defaults.max_ceo_boards)),
+        min_board_independence_pct=float(
+            parsed.get("min_board_independence_pct", defaults.min_board_independence_pct)
+        ),
+        min_stalled_days=int(parsed.get("min_stalled_days", defaults.min_stalled_days)),
+        max_ceo_pay_ratio=float(parsed.get("max_ceo_pay_ratio", defaults.max_ceo_pay_ratio)),
+        min_prior_sop_pct=float(parsed.get("min_prior_sop_pct", defaults.min_prior_sop_pct)),
+        max_auditor_tenure_years=int(
+            parsed.get("max_auditor_tenure_years", defaults.max_auditor_tenure_years)
+        ),
+        max_non_audit_fee_pct=float(
+            parsed.get("max_non_audit_fee_pct", defaults.max_non_audit_fee_pct)
+        ),
+        min_transition_plan_score=float(
+            parsed.get("min_transition_plan_score", defaults.min_transition_plan_score)
+        ),
+    )
+    active_ver = set_active_policy_version(version_tag, thresholds=thresholds)
+    write_audit_log(
+        session,
+        action_name="POLICY_ACTIVATED",
+        entity_type="HousePolicy",
+        entity_id=active_ver,
+        principal=principal,
+        after_state={"version_tag": active_ver, "parsed_thresholds": parsed},
+        policy_version=active_ver,
+    )
+    return {
+        "active_policy_version": active_ver,
+        "parsed_thresholds": parsed,
+        "policy_presets": list_policy_preset_names(),
+    }
+
+
+def ingest_sec_html_into_ballots(
+    session: Session,
+    principal: Principal,
+    raw_html: str,
+    meeting_year: int = 2026,
+    ticker: str | None = None,
+) -> dict:
+    """Ingest a parsed Real SEC DEF 14A HTML filing into the Ballots database + SHA-256 audit chain."""
+    analysis = analyze_sec_def14a_html(raw_html=raw_html, meeting_year=meeting_year)
+    upper_html = raw_html.upper()
+    inferred_ticker = (ticker or "").strip().upper()
+    if not inferred_ticker:
+        for cand in ("NVDA", "WMT", "AAPL", "MSFT", "AMZN", "XOM", "CVX", "JPM"):
+            if cand in upper_html:
+                inferred_ticker = cand
+                break
+        if not inferred_ticker:
+            if "NVIDIA" in upper_html:
+                inferred_ticker = "NVDA"
+            elif "WALMART" in upper_html:
+                inferred_ticker = "WMT"
+            elif "APPLE" in upper_html:
+                inferred_ticker = "AAPL"
+            else:
+                inferred_ticker = "NVDA"
+
+    issuer = session.scalar(select(Issuer).where(Issuer.ticker == inferred_ticker))
+    if issuer is None:
+        issuer = session.scalars(select(Issuer)).first()
+    if issuer is None:
+        raise NotFoundError("No issuers available in database for SEC filing ingestion.")
+
+    filing = CompanyFiling(
+        issuer_id=issuer.id,
+        form_type="DEF 14A",
+        accession_number=f"{issuer.cik}-{str(meeting_year)[-2:]}-900{meeting_year % 100:02d}",
+        filing_date=date(meeting_year, 4, 20),
+        title=f"{issuer.name} {meeting_year} DEF 14A (SEC Lab Ingested)",
+        source_url=f"https://www.sec.gov/Archives/edgar/data/{issuer.cik.lstrip('0')}/def14a_lab_{meeting_year}.htm",
+    )
+    session.add(filing)
+    session.flush()
+
+    chunk = ResearchChunk(
+        issuer_id=issuer.id,
+        filing_id=filing.id,
+        vc_node_ids_json=[],
+        access_scope=AudienceScope.PUBLIC_STEWARDSHIP.value,
+        doc_type="DEF_14A_HTML_LAB",
+        page_ref="Real SEC HTML Lab Ingest",
+        content=raw_html[:2400],
+    )
+    session.add(chunk)
+    session.flush()
+
+    meeting = ProxyMeeting(
+        issuer_id=issuer.id,
+        source_filing_id=filing.id,
+        meeting_type="AGM_SEC_LAB",
+        meeting_date=date(meeting_year, 6, 15),
+        vote_deadline=datetime(meeting_year, 6, 12, 17, 0, tzinfo=timezone.utc),
+        fiscal_year=meeting_year,
+        status="UPCOMING",
+    )
+    session.add(meeting)
+    session.flush()
+
+    facts_created = 0
+    for f in analysis["extracted_facts"]:
+        val = f.get("value")
+        session.add(
+            GovernanceFact(
+                meeting_id=meeting.id,
+                resolution_id=None,
+                fact_code=f["fact_code"],
+                fact_label=f["fact_code"].replace("_", " ").title(),
+                value_numeric=float(val) if isinstance(val, (int, float)) else None,
+                value_text=str(val) if not isinstance(val, (int, float, bool)) else None,
+                value_bool=val if isinstance(val, bool) else None,
+                source_chunk_id=chunk.id,
+                verbatim_quote=f.get("verbatim_quote", ""),
+            )
+        )
+        facts_created += 1
+
+    cat_map = {
+        "1": ResolutionCategory.DIRECTOR_ELECTION.value,
+        "2": ResolutionCategory.SAY_ON_PAY.value,
+        "3": ResolutionCategory.AUDITOR_RATIFICATION.value,
+    }
+    res_created = 0
+    for p in analysis["proposals"]:
+        res = ProxyResolution(
+            meeting_id=meeting.id,
+            ballot_number=str(p["ballot_number"]),
+            title=f"{p['title']} — {issuer.name} (SEC Lab)",
+            category=cat_map.get(str(p["ballot_number"]), ResolutionCategory.GOVERNANCE_PROPOSAL.value),
+            proponent="MANAGEMENT",
+            management_rec="FOR",
+            is_contentious=p["recommended_direction"] != "FOR",
+        )
+        session.add(res)
+        session.flush()
+        evaluate_resolution_policy(session, res.id, principal=principal)
+        res_created += 1
+
+    write_audit_log(
+        session,
+        action_name="FILING_INGESTED",
+        entity_type="SecFiling",
+        entity_id=filing.id,
+        principal=principal,
+        after_state={
+            "ticker": issuer.ticker,
+            "meeting_id": meeting.id,
+            "facts_ingested": facts_created,
+            "resolutions_ingested": res_created,
+            "llm_cost_usd": 0.0,
+        },
+        cited_chunk_ids=[chunk.id],
+        policy_version=get_active_policy_version(),
+    )
+    return {
+        "meeting_id": meeting.id,
+        "filing_id": filing.id,
+        "ticker": issuer.ticker,
+        "issuer_name": issuer.name,
+        "facts_ingested": facts_created,
+        "resolutions_ingested": res_created,
     }
 
 

@@ -26,7 +26,7 @@ from stewardos.core.types import (
     InteractionType,
     StagedActionType,
 )
-from stewardos.domains.governance.public import stage_action
+from stewardos.domains.governance.public import stage_action, write_audit_log
 from stewardos.domains.proxy_beacon.public import evaluate_resolution_policy
 from stewardos.platform.db.models import (
     CompanyFiling,
@@ -753,6 +753,71 @@ def seed_database(session: Session) -> dict[str, int]:
             },
             cited_chunk_ids=[public_chunk_by_ticker[tk].id],
         )
+
+    # 6. Mark 2 contested/complex 2026 shareholder proposals as REFER (HITL Needs-You queue)
+    for tk in ("JPM", "META"):
+        iss_ref = issuers_by_ticker[tk]
+        m26 = session.scalar(
+            select(ProxyMeeting).where(
+                ProxyMeeting.issuer_id == iss_ref.id,
+                ProxyMeeting.fiscal_year == 2026,
+            )
+        )
+        if m26 is not None:
+            r4 = session.scalar(
+                select(ProxyResolution).where(
+                    ProxyResolution.meeting_id == m26.id,
+                    ProxyResolution.ballot_number == "4",
+                )
+            )
+            if r4 is not None:
+                rec4 = session.scalar(
+                    select(VoteRecommendation).where(VoteRecommendation.resolution_id == r4.id)
+                )
+                if rec4 is not None:
+                    rec4.policy_direction = "REFER"
+                    rec4.final_direction = "REFER"
+                    rec4.rationale = (
+                        f"HITL Referral: Contested {tk} governance/AI disclosure resolution requires "
+                        f"Stewardship Officer review before final recommendation approval."
+                    )
+
+    # 7. Seal initial tamper-evident SHA-256 hash-chained audit events
+    sys_principal = Principal(
+        actor_id="SYSTEM // POLICY_ENGINE",
+        role=ActorRole.HEAD_OF_STEWARDSHIP,
+        allowed_scopes=frozenset({AudienceScope.PUBLIC_STEWARDSHIP}),
+    )
+    write_audit_log(
+        session,
+        action_name="POLICY_ACTIVATED",
+        entity_type="HousePolicy",
+        entity_id="house-2026.1",
+        principal=sys_principal,
+        after_state={"policy_version": "house-2026.1", "rule_count": 46, "mode": "RECOMMENDATION_ONLY"},
+        policy_version="house-2026.1",
+    )
+    for tk in ("NVDA", "WMT", "AAPL", "XOM", "JPM", "MSFT", "AMZN", "META"):
+        iss_a = issuers_by_ticker[tk]
+        write_audit_log(
+            session,
+            action_name="FILING_INGESTED",
+            entity_type="CompanyFiling",
+            entity_id=f"def14a-{tk.lower()}-2026",
+            principal=sys_principal,
+            after_state={"ticker": tk, "issuer": iss_a.name, "form_type": "DEF 14A", "llm_cost_usd": 0.0},
+            cited_chunk_ids=[public_chunk_by_ticker[tk].id],
+            policy_version="house-2026.1",
+        )
+    write_audit_log(
+        session,
+        action_name="POLICY_BATCH_EVALUATED",
+        entity_type="ProxyUniverse",
+        entity_id="fy2026-batch",
+        principal=sys_principal,
+        after_state={"issuers": len(issuers_by_ticker), "resolutions": resolutions_created},
+        policy_version="house-2026.1",
+    )
 
     session.flush()
     return {
