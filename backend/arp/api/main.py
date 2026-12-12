@@ -26,6 +26,7 @@ from arp.api.routers import (
     argus_profiles,
     argus_review,
     argus_schedules,
+    argus_transition_bridge,
     ask,
     authority_taxonomy,
     backbone,
@@ -205,6 +206,7 @@ app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
 app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
+app.include_router(argus_transition_bridge.router, dependencies=[Depends(authorize)])
 app.include_router(ratings.router, dependencies=[Depends(current_user)])  # own role checks: preview and what-if are open to viewers
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page

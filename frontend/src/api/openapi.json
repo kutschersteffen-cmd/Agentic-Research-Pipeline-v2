@@ -1836,6 +1836,44 @@
     "title": "ApplicabilityRules",
     "type": "object"
    },
+   "ApplyAssessmentBody": {
+    "properties": {
+     "include_unreviewed": {
+      "default": false,
+      "title": "Include Unreviewed",
+      "type": "boolean"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     }
+    },
+    "title": "ApplyAssessmentBody",
+    "type": "object"
+   },
+   "ApplyTransitionFromArgusBody": {
+    "properties": {
+     "include_unreviewed": {
+      "default": false,
+      "title": "Include Unreviewed",
+      "type": "boolean"
+     },
+     "project_id": {
+      "default": "climate_transition",
+      "title": "Project Id",
+      "type": "string"
+     }
+    },
+    "title": "ApplyTransitionFromArgusBody",
+    "type": "object"
+   },
    "ApproveDraftRequest": {
     "properties": {
      "note": {
@@ -12363,6 +12401,14 @@
       "description": "ISO date the definition took effect.",
       "title": "Effective From"
      },
+     "esrs_refs": {
+      "description": "Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
      "extraction_instructions": {
       "description": "Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.",
       "title": "Extraction Instructions",
@@ -12384,6 +12430,22 @@
       "default": false,
       "title": "High Risk",
       "type": "boolean"
+     },
+     "indicator_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
+      "title": "Indicator Kind"
      },
      "name": {
       "title": "Name",
@@ -12438,6 +12500,14 @@
        ]
       },
       "title": "Rules",
+      "type": "array"
+     },
+     "search_queries": {
+      "description": "Declarative multi-query strings fused via RRF during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Search Queries",
       "type": "array"
      },
      "seed_keywords": {
@@ -13223,6 +13293,41 @@
      }
     },
     "title": "FlowSettings",
+    "type": "object"
+   },
+   "FourPillarProposeBody": {
+    "properties": {
+     "proposed_rating": {
+      "enum": [
+       "H",
+       "M",
+       "L"
+      ],
+      "title": "Proposed Rating",
+      "type": "string"
+     },
+     "rationale": {
+      "minLength": 3,
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "proposed_rating",
+     "rationale"
+    ],
+    "title": "FourPillarProposeBody",
+    "type": "object"
+   },
+   "FourPillarRatifyBody": {
+    "properties": {
+     "accept": {
+      "default": true,
+      "title": "Accept",
+      "type": "boolean"
+     }
+    },
+    "title": "FourPillarRatifyBody",
     "type": "object"
    },
    "FromCompaniesRequest": {
@@ -17554,6 +17659,7 @@
       "enum": [
        "climate_transition",
        "nature_tnfd",
+       "critical_minerals",
        "custom"
       ],
       "title": "Theme",
@@ -34801,6 +34907,28 @@
      "sector_barriers": {
       "$ref": "#/components/schemas/WarRoomSectorBarriers"
      },
+     "transition_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transition Grade"
+     },
+     "transition_issuer_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transition Issuer Ref"
+     },
      "voice_assessments": {
       "items": {
        "$ref": "#/components/schemas/WarRoomVoiceAssessment"
@@ -37793,6 +37921,76 @@
     "summary": "Retry Company",
     "tags": [
      "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/companies/{company_ref}/apply-transition-assessment": {
+   "post": {
+    "operationId": "apply_transition_assessment_api_argus_flows__flow_id__companies__company_ref__apply_transition_assessment_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_ref",
+      "required": true,
+      "schema": {
+       "title": "Company Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ApplyTransitionFromArgusBody"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Apply Transition Assessment Api Argus Flows  Flow Id  Companies  Company Ref  Apply Transition Assessment Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apply Transition Assessment",
+    "tags": [
+     "argus-transition-bridge"
     ]
    }
   },
@@ -58503,6 +58701,20 @@
        "title": "Assessment Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "standard",
+       "enum": [
+        "standard",
+        "full"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -59095,6 +59307,50 @@
     ]
    }
   },
+  "/api/transition-projects/{project_id}/barriers/four-pillar-matrix": {
+   "get": {
+    "operationId": "four_pillar_matrix_api_transition_projects__project_id__barriers_four_pillar_matrix_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Four Pillar Matrix Api Transition Projects  Project Id  Barriers Four Pillar Matrix Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Four Pillar Matrix",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
   "/api/transition-projects/{project_id}/barriers/matrix": {
    "get": {
     "operationId": "barrier_matrix_api_transition_projects__project_id__barriers_matrix_get",
@@ -59134,6 +59390,227 @@
      }
     },
     "summary": "Barrier Matrix",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/{code}/{region}/propose": {
+   "post": {
+    "operationId": "propose_four_pillar_cell_api_transition_projects__project_id__barriers__code___region__propose_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "region",
+      "required": true,
+      "schema": {
+       "title": "Region",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FourPillarProposeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Propose Four Pillar Cell Api Transition Projects  Project Id  Barriers  Code   Region  Propose Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Four Pillar Cell",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/barriers/{code}/{region}/ratify": {
+   "post": {
+    "operationId": "ratify_four_pillar_cell_api_transition_projects__project_id__barriers__code___region__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "region",
+      "required": true,
+      "schema": {
+       "title": "Region",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/FourPillarRatifyBody"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ratify Four Pillar Cell Api Transition Projects  Project Id  Barriers  Code   Region  Ratify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Four Pillar Cell",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/companies/{ref}/apply-assessment": {
+   "post": {
+    "operationId": "apply_assessment_api_transition_projects__project_id__companies__ref__apply_assessment_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ApplyAssessmentBody"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Apply Assessment Api Transition Projects  Project Id  Companies  Ref  Apply Assessment Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apply Assessment",
     "tags": [
      "transition-projects"
     ]
@@ -60774,6 +61251,248 @@
      }
     },
     "summary": "Ratify Version",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scoring-config": {
+   "get": {
+    "operationId": "get_scoring_config_api_transition_projects__project_id__scoring_config_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Scoring Config Api Transition Projects  Project Id  Scoring Config Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Scoring Config",
+    "tags": [
+     "transition-projects"
+    ]
+   },
+   "put": {
+    "operationId": "save_scoring_config_api_transition_projects__project_id__scoring_config_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Save Scoring Config Api Transition Projects  Project Id  Scoring Config Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Scoring Config",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scoring-config/preview": {
+   "post": {
+    "operationId": "preview_scoring_config_api_transition_projects__project_id__scoring_config_preview_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Preview Scoring Config Api Transition Projects  Project Id  Scoring Config Preview Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Scoring Config",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/scoring-config/reset": {
+   "post": {
+    "operationId": "reset_scoring_config_api_transition_projects__project_id__scoring_config_reset_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Reset Scoring Config Api Transition Projects  Project Id  Scoring Config Reset Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reset Scoring Config",
+    "tags": [
+     "transition-projects"
+    ]
+   }
+  },
+  "/api/transition-projects/{project_id}/topic-pack": {
+   "get": {
+    "operationId": "topic_pack_api_transition_projects__project_id__topic_pack_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Topic Pack Api Transition Projects  Project Id  Topic Pack Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Topic Pack",
     "tags": [
      "transition-projects"
     ]

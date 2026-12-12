@@ -341,9 +341,16 @@ def ratify_override(project_id: str, assessment_id: str, override_id: str,
 
 
 @router.get(A + "/export.csv")
-def export_csv(project_id: str, assessment_id: str) -> Response:
-    return Response(content=transition.export_csv(project_id, assessment_id), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="{assessment_id}.csv"'})
+def export_csv(
+    project_id: str,
+    assessment_id: str,
+    detail: Literal["standard", "full"] = "standard",
+) -> Response:
+    return Response(
+        content=transition.export_csv(project_id, assessment_id, detail=detail),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{assessment_id}.csv"'},
+    )
 
 
 @router.post(A + "/handoff/stewardship-grades", status_code=201)
@@ -371,3 +378,96 @@ def compose_schema(project_id: str) -> dict:
 @router.post(P + "/schemas/publish-preset", status_code=201)
 def publish_preset(project_id: str, body: dict = Body(...), user: Principal = Depends(current_user)) -> dict:
     return transition.publish_preset(project_id, body, user.user_id)
+
+
+# --- multi-topic engine, 4-pillar barriers, scoring config & apply assessment (slice 4) ---------------------
+
+
+class FourPillarProposeBody(BaseModel):
+    proposed_rating: Literal["H", "M", "L"]
+    rationale: str = Field(min_length=3)
+
+
+class FourPillarRatifyBody(BaseModel):
+    accept: bool = True
+
+
+class ApplyAssessmentBody(BaseModel):
+    run_id: str | None = None
+    include_unreviewed: bool = False
+
+
+@router.get(P + "/topic-pack")
+def topic_pack(project_id: str) -> dict:
+    return transition.topic_pack_summary(project_id)
+
+
+@router.get(P + "/barriers/four-pillar-matrix")
+def four_pillar_matrix(project_id: str) -> dict:
+    return transition.four_pillar_matrix(project_id)
+
+
+@router.post(P + "/barriers/{code}/{region}/propose")
+def propose_four_pillar_cell(
+    project_id: str,
+    code: str,
+    region: str,
+    body: FourPillarProposeBody,
+    user: Principal = Depends(current_user),
+) -> dict:
+    return transition.propose_four_pillar_cell(
+        project_id, code, region, body.proposed_rating, body.rationale, user.user_id
+    )
+
+
+@router.post(P + "/barriers/{code}/{region}/ratify")
+def ratify_four_pillar_cell(
+    project_id: str,
+    code: str,
+    region: str,
+    body: FourPillarRatifyBody | None = None,
+    user: Principal = Depends(approver),
+) -> dict:
+    accept = body.accept if body is not None else True
+    return transition.ratify_four_pillar_cell(
+        project_id, code, region, accept, user.user_id, is_approver=(user.role == "approver")
+    )
+
+
+@router.get(P + "/scoring-config")
+def get_scoring_config(project_id: str) -> dict:
+    return transition.get_scoring_config(project_id)
+
+
+@router.put(P + "/scoring-config")
+def save_scoring_config(
+    project_id: str, body: dict = Body(...), user: Principal = Depends(current_user)
+) -> dict:
+    return transition.save_scoring_config(project_id, body, user.user_id)
+
+
+@router.post(P + "/scoring-config/preview")
+def preview_scoring_config(project_id: str, body: dict = Body(...)) -> dict:
+    return transition.preview_scoring_config(project_id, body)
+
+
+@router.post(P + "/scoring-config/reset")
+def reset_scoring_config(project_id: str, user: Principal = Depends(current_user)) -> dict:
+    return transition.reset_scoring_config(project_id, user.user_id)
+
+
+@router.post(P + "/companies/{ref}/apply-assessment")
+def apply_assessment(
+    project_id: str,
+    ref: str,
+    body: ApplyAssessmentBody | None = None,
+    user: Principal = Depends(current_user),
+) -> dict:
+    payload = body or ApplyAssessmentBody()
+    return transition.apply_assessment_and_detail(
+        project_id,
+        ref,
+        run_id=payload.run_id,
+        include_unreviewed=payload.include_unreviewed,
+        by=user.user_id,
+    )

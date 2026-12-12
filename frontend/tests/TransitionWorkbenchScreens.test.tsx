@@ -169,6 +169,8 @@ describe("Plan Analysis", () => {
 describe("Company page", () => {
   it("shows all five tabs and switches between them and companies", async () => {
     renderAt("/transition/company/iss_volt");
+    expect(await screen.findByRole("tab", { name: "Overview & Scoring", selected: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Walk / Talk" }));
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("1.5C aligned").closest("details")?.open).toBe(false);
     expect(screen.getByText("Partly")).toBeTruthy();

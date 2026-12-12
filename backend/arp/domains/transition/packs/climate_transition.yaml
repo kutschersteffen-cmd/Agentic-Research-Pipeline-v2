@@ -1,0 +1,882 @@
+topic_id: climate_transition
+name: "Climate Transition Plan Assessment"
+short_label: "Climate Transition"
+description: "Corporate climate transition plan credibility and 4-pillar decarbonization feasibility aligned with ESRS E1, TPT, and IFRS S2."
+frameworks:
+  - "ESRS E1"
+  - "TPT Disclosure Framework"
+  - "IFRS S2"
+primary_scope: "scope_1_and_2"
+split_primary_scopes:
+  - "scope_1"
+  - "scope_2"
+value_chain_scope: "scope_3"
+primary_unit: "tCO2e"
+aligned_spend_label: "Transition (Green) CapEx"
+misaligned_spend_label: "Fossil-Fuel (Brown) CapEx"
+sectors:
+  - "power_and_utilities"
+  - "steel"
+  - "cement"
+  - "oil_and_gas"
+  - "financial_services"
+  - "manufacturing"
+  - "software"
+regions:
+  - "European Union"
+  - "United States"
+  - "China"
+
+fx_to_eur:
+  EUR: 1.0
+  USD: 0.92
+  GBP: 1.17
+  CHF: 1.05
+  CNY: 0.13
+
+weights:
+  ambition: 25.0
+  levers: 25.0
+  resources: 20.0
+  governance: 15.0
+  delivery: 15.0
+
+thresholds:
+  near_term_min_years: 5
+  near_term_max_years: 10
+  min_abatement_coverage_ratio: 0.60
+  max_unmitigated_low_ctrl_dep_pct: 30.0
+  min_exec_remuneration_pct: 5.0
+  drift_check_max_years_left: 5
+  advanced_min_score: 75.0
+  intermediate_min_score: 45.0
+  staleness_days: 548
+  critical_misaligned_sectors:
+    - "oil_and_gas"
+    - "power_and_utilities"
+    - "steel"
+    - "cement"
+    - "chemicals"
+
+synonyms:
+  green CapEx:
+    - "EU Taxonomy-aligned capital expenditure"
+    - "climate transition CapEx"
+    - "decarbonization capital plan"
+    - "low-carbon capital expenditure"
+  internal carbon price:
+    - "shadow carbon price"
+    - "implicit carbon price"
+    - "ESRS E1-8 carbon pricing"
+  net-zero target:
+    - "climate neutrality commitment"
+    - "science-based decarbonization target"
+    - "SBTi validated target"
+  locked-in emissions:
+    - "committed GHG emissions"
+    - "legacy asset emissions lock-in"
+
+semantic_registry:
+  near_term_scope_1_2_target:
+    key: "near_term_scope_1_2_target"
+    canonical_name: "Near-Term Scope 1 & 2 Gross Reduction Target"
+    definition: "A quantified percentage reduction in gross Scope 1 and Scope 2 emissions with a target year between 5 and 10 years from the reporting year, consistently specifying location-based or market-based Scope 2."
+    exclusions:
+      - "Targets met primarily through carbon credits or offsets."
+      - "Intensity-only targets without an accompanying absolute emission pathway."
+    common_synonyms:
+      - "operational emissions target"
+      - "direct and energy-indirect GHG target"
+      - "Scope 1 and 2 pathway"
+    framework_mappings:
+      esrs_e1: "E1-4 (GHG emission reduction targets)"
+      tpt: "1.1 Strategic Ambition / 4.1 Metrics & Targets"
+      ifrs_s2: "Paragraphs 33-36"
+
+  scope_3_cat_11_target:
+    key: "scope_3_cat_11_target"
+    canonical_name: "Scope 3 Category 11 (Use of Sold Products) Target"
+    definition: "Quantified reduction target covering downstream emissions from the use of sold fossil or energy-intensive products."
+    exclusions:
+      - "Upstream-only Scope 3 targets (Categories 1-8)."
+    common_synonyms:
+      - "downstream product emissions target"
+      - "sold fuel combustion target"
+    framework_mappings:
+      esrs_e1: "E1-4 (Scope 3 GHG targets)"
+      tpt: "4.1 Value Chain Targets"
+      ifrs_s2: "Paragraph 29(a)(iii) / 33"
+
+  scope_3_cat_15_target:
+    key: "scope_3_cat_15_target"
+    canonical_name: "Scope 3 Category 15 (Financed Emissions) Target"
+    definition: "Quantified PCAF-aligned financed emissions reduction target covering lending, underwriting, or investment portfolios."
+    exclusions:
+      - "Operational-only bank branch or office targets."
+    common_synonyms:
+      - "financed emissions target"
+      - "portfolio decarbonization target"
+      - "PCAF intensity target"
+    framework_mappings:
+      esrs_e1: "E1-4 (Scope 3 Category 15)"
+      tpt: "Financial Sector Guidance"
+      ifrs_s2: "Paragraph 29(a)(vi)(2)"
+
+  transition_capex_allocation:
+    key: "transition_capex_allocation"
+    canonical_name: "Quantified Transition (Green) CapEx"
+    definition: "Capital expenditure explicitly committed to disclosed decarbonization levers over a defined multi-year horizon, distinct from fossil-fuel maintenance or expansion CapEx."
+    exclusions:
+      - "General ESG or CSR budgets not tied to GHG abatement."
+      - "Unquantified narrative commitments to 'invest in green tech'."
+    common_synonyms:
+      - "climate transition CapEx"
+      - "decarbonization capital plan"
+      - "EU Taxonomy-aligned CapEx"
+      - "low-carbon capital expenditure"
+    framework_mappings:
+      esrs_e1: "E1-1 (Financial resources)"
+      tpt: "2.3 Financial Planning"
+      ifrs_s2: "Paragraph 14(a)(iv)"
+
+  fossil_fuel_capex:
+    key: "fossil_fuel_capex"
+    canonical_name: "Fossil-Fuel (Brown) CapEx"
+    definition: "Capital expenditure allocated to coal, oil, or unabated natural gas extraction, refining, generation, or expansion."
+    exclusions:
+      - "Decommissioning or methane-abatement CapEx on existing assets."
+    common_synonyms:
+      - "upstream oil and gas CapEx"
+      - "thermal coal capital spend"
+      - "brown CapEx"
+    framework_mappings:
+      esrs_e1: "E1-1 (Coal, oil, and gas CapEx)"
+      tpt: "2.3 Financial Planning"
+      ifrs_s2: "Paragraph 14(a)(iv)"
+
+  locked_in_ghg_emissions:
+    key: "locked_in_ghg_emissions"
+    canonical_name: "Locked-In GHG Emissions from Key Assets"
+    definition: "Projected cumulative future GHG emissions over the remaining operating lifetime of existing physical assets or sold products that could jeopardize transition targets."
+    exclusions:
+      - "Historical emissions already emitted prior to the reporting year."
+    common_synonyms:
+      - "committed emissions"
+      - "legacy asset emissions lock-in"
+    framework_mappings:
+      esrs_e1: "E1-1 (Locked-in GHG emissions)"
+      tpt: "2.1 Business Operations"
+      ifrs_s2: "Paragraph 14(a)"
+
+  carbon_credits_and_removals:
+    key: "carbon_credits_and_removals"
+    canonical_name: "GHG Removals vs. Carbon Credits"
+    definition: "Distinguishes permanent GHG removals/storage from carbon credits/offsets purchased outside the value chain. Credits must never be netted into gross targets."
+    exclusions:
+      - "Never merge carbon credits into gross emission reduction percentages."
+    common_synonyms:
+      - "carbon offsets"
+      - "voluntary carbon credits"
+      - "engineered removals"
+    framework_mappings:
+      esrs_e1: "E1-7"
+      tpt: "4.2 Carbon Credits"
+      ifrs_s2: "Paragraph 36(e)"
+
+  governance_and_remuneration:
+    key: "governance_and_remuneration"
+    canonical_name: "Board Oversight, Approval & Executive Remuneration"
+    definition: "Formal board-level approval and oversight of the transition plan, plus percentage of executive variable remuneration tied to climate milestones."
+    exclusions:
+      - "Advisory sustainability committees without formal board approval."
+    common_synonyms:
+      - "climate-linked executive pay"
+      - "board transition oversight"
+    framework_mappings:
+      esrs_e1: "E1-1 / GOV-3"
+      tpt: "5.1 / 5.3 Governance"
+      ifrs_s2: "Paragraph 6(a)(v)"
+
+sector_requirements:
+  - rule_id: "SEC_OG_01"
+    sector: "oil_and_gas"
+    required_scope: "scope_3"
+    required_sub_category: "11"
+    severity: "CRITICAL"
+    message: "Oil & Gas companies must disclose a Scope 3 Category 11 (Use of Sold Products) reduction target."
+  - rule_id: "SEC_FIN_01"
+    sector: "financial_services"
+    required_scope: "scope_3"
+    required_sub_category: "15"
+    severity: "CRITICAL"
+    message: "Financial institutions must disclose a Scope 3 Category 15 (Financed Emissions) target."
+
+action_taxonomy:
+  - id: "pwr.renewables"
+    sector: "power_and_utilities"
+    label: "Utility-scale solar PV & onshore/offshore wind build-out"
+    description: "Replacing thermal generation with utility-scale renewable capacity and long-term PPAs."
+  - id: "pwr.storage"
+    sector: "power_and_utilities"
+    label: "Grid-scale battery & long-duration storage"
+    description: "Firming variable renewable generation with BESS and long-duration storage."
+  - id: "steel.h2_dri"
+    sector: "steel"
+    label: "Green hydrogen DRI + Electric Arc Furnace"
+    description: "Replacing blast furnaces with hydrogen-based direct reduced iron and EAF."
+  - id: "steel.scrap_eaf"
+    sector: "steel"
+    label: "Scrap-based Electric Arc Furnace expansion"
+    description: "Increasing secondary steelmaking share via high-grade scrap EAF."
+  - id: "ogu.methane_ldar"
+    sector: "oil_and_gas"
+    label: "Upstream methane LDAR & zero-routine flaring"
+    description: "Continuous leak detection, pneumatic retrofits, and elimination of routine flaring."
+  - id: "ogu.ccs_hub"
+    sector: "oil_and_gas"
+    label: "Industrial CCS / CCUS deployment"
+    description: "Point-source CO2 capture, pipeline transport, and saline aquifer storage."
+  - id: "fin.portfolio_reallocation"
+    sector: "financial_services"
+    label: "Financed-emissions coal exit & green lending reallocation"
+    description: "Phase-out of unabated thermal coal financing and expansion of transition-aligned lending."
+  - id: "mfg.electrification_ppa"
+    sector: "manufacturing"
+    label: "Process electrification & renewable PPAs"
+    description: "Electrifying industrial heat/operations paired with additionality-backed renewable PPAs."
+
+barrier_indicators:
+  # --- POWER & UTILITIES (4 Pillars) ---
+  - code: "PWR-R1"
+    sector: "power_and_utilities"
+    pillar: "regulation"
+    name: "Effective carbon price & coal phase-out mandate"
+    question: "Does binding carbon pricing or a statutory phase-out penalize unabated thermal generation?"
+    metric_description: "Effective carbon price applicable to power generation (USD/tCO2)."
+    unit: "USD/tCO2"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["pwr.renewables", "pwr.storage", "mfg.electrification_ppa"]
+    assumption_metric_keys: ["carbon_price", "carbon_price_usd_tco2"]
+    facts:
+      - id: "carbon_price"
+        label: "Effective power carbon price"
+        type: "number"
+        unit: "USD/tCO2"
+    params:
+      - id: "h_price"
+        label: "High feasibility carbon price floor"
+        value: 60.0
+        source: "IEA NZE / World Bank Carbon Pricing Dashboard"
+      - id: "m_price"
+        label: "Moderate feasibility carbon price floor"
+        value: 20.0
+        source: "World Bank Carbon Pricing Dashboard"
+    levels:
+      H:
+        all:
+          - { fact: "carbon_price", op: ">=", param: "h_price" }
+      M:
+        all:
+          - { fact: "carbon_price", op: ">=", param: "m_price" }
+    rubric_summary:
+      H: "Binding carbon price >= 60 USD/tCO2 on power generation."
+      M: "Regional or moderate carbon price 20–59 USD/tCO2."
+      L: "Absent or sub-20 USD/tCO2 carbon pricing."
+
+  - code: "PWR-T1"
+    sector: "power_and_utilities"
+    pillar: "technology"
+    name: "Grid connection readiness & storage firming ratio"
+    question: "Can grid infrastructure and utility-scale storage integrate planned renewable capacity without severe curtailment?"
+    metric_description: "Average grid interconnection queue wait time (years)."
+    unit: "years"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["pwr.renewables", "pwr.storage", "mfg.electrification_ppa"]
+    assumption_metric_keys: ["grid_queue_years"]
+    facts:
+      - id: "queue_years"
+        label: "Average grid connection queue wait"
+        type: "number"
+        unit: "years"
+    params:
+      - id: "h_wait"
+        label: "High feasibility max queue wait"
+        value: 2.5
+        source: "IEA Electricity Grids & Secure Energy Transitions"
+      - id: "m_wait"
+        label: "Moderate feasibility max queue wait"
+        value: 4.5
+        source: "LBNL Queued Up / ENTSO-E"
+    levels:
+      H:
+        all:
+          - { fact: "queue_years", op: "<=", param: "h_wait" }
+      M:
+        all:
+          - { fact: "queue_years", op: "<=", param: "m_wait" }
+    rubric_summary:
+      H: "Grid connection queue <= 2.5 years with firming storage scaling."
+      M: "Queue 2.6–4.5 years creating moderate commissioning delays."
+      L: "Queue > 4.5 years causing structural renewable deployment bottlenecks."
+
+  - code: "PWR-D1"
+    sector: "power_and_utilities"
+    pillar: "demand"
+    name: "Corporate & utility renewable PPA market depth"
+    question: "Is there deep, bankable long-term buyer demand for renewable electricity?"
+    metric_description: "Annual signed corporate/utility renewable PPA volume (GW/yr)."
+    unit: "GW/yr"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["pwr.renewables", "mfg.electrification_ppa"]
+    assumption_metric_keys: ["ppa_market_gw_yr"]
+    facts:
+      - id: "ppa_gw"
+        label: "Annual signed PPA volume"
+        type: "number"
+        unit: "GW/yr"
+    params:
+      - id: "h_gw"
+        label: "High depth threshold"
+        value: 15.0
+        source: "BNEF Corporate Energy Market Outlook"
+      - id: "m_gw"
+        label: "Moderate depth threshold"
+        value: 6.0
+        source: "BNEF Corporate Energy Market Outlook"
+    levels:
+      H:
+        all:
+          - { fact: "ppa_gw", op: ">=", param: "h_gw" }
+      M:
+        all:
+          - { fact: "ppa_gw", op: ">=", param: "m_gw" }
+    rubric_summary:
+      H: "Deep, liquid corporate PPA market >= 15 GW/yr."
+      M: "Developing PPA market 6–14.9 GW/yr."
+      L: "Thin or restricted bilateral PPA market < 6 GW/yr."
+
+  - code: "PWR-E1"
+    sector: "power_and_utilities"
+    pillar: "economics"
+    name: "Renewable LCOE vs. new-build fossil parity"
+    question: "Are utility-scale solar/wind cheaper than new-build CCGT/coal on an unsubsidized LCOE basis?"
+    metric_description: "Ratio of renewable LCOE to new-build fossil LCOE (<1.0 means renewables are cheaper)."
+    unit: "ratio"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["pwr.renewables", "pwr.storage", "mfg.electrification_ppa"]
+    assumption_metric_keys: ["renewable_lcoe_ratio"]
+    facts:
+      - id: "lcoe_ratio"
+        label: "Renewable-to-fossil LCOE ratio"
+        type: "number"
+        unit: "ratio"
+    params:
+      - id: "h_ratio"
+        label: "Clear cost advantage"
+        value: 0.85
+        source: "IRENA Renewable Power Generation Costs"
+      - id: "m_ratio"
+        label: "At or near cost parity"
+        value: 1.05
+        source: "IRENA / Lazard LCOE+"
+    levels:
+      H:
+        all:
+          - { fact: "lcoe_ratio", op: "<=", param: "h_ratio" }
+      M:
+        all:
+          - { fact: "lcoe_ratio", op: "<=", param: "m_ratio" }
+    rubric_summary:
+      H: "Renewables >= 15% cheaper than new-build fossil (ratio <= 0.85)."
+      M: "Near parity (ratio 0.86–1.05)."
+      L: "Renewables carry a >5% cost disadvantage vs new fossil."
+
+  # --- STEEL (4 Pillars) ---
+  - code: "STL-R1"
+    sector: "steel"
+    pillar: "regulation"
+    name: "Industrial carbon pricing & CBAM border protection"
+    question: "Does policy price steel emissions and shield low-carbon producers from carbon leakage?"
+    metric_description: "Effective industrial carbon price with border adjustment protection."
+    unit: "USD/tCO2"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["steel.h2_dri", "steel.scrap_eaf"]
+    assumption_metric_keys: ["carbon_price", "carbon_price_usd_tco2"]
+    facts:
+      - id: "steel_carbon_price"
+        label: "Effective carbon price on steel"
+        type: "number"
+        unit: "USD/tCO2"
+      - id: "border_protection"
+        label: "CBAM or equivalent border adjustment active"
+        type: "boolean"
+    params:
+      - id: "h_price"
+        label: "High carbon price threshold"
+        value: 60.0
+        source: "EU ETS / CBAM Regulation 2023/956"
+      - id: "m_price"
+        label: "Moderate carbon price threshold"
+        value: 20.0
+        source: "OECD Effective Carbon Rates"
+    levels:
+      H:
+        all:
+          - { fact: "steel_carbon_price", op: ">=", param: "h_price" }
+          - { fact: "border_protection", op: "=", value: true }
+      M:
+        any:
+          - { fact: "steel_carbon_price", op: ">=", param: "m_price" }
+          - { fact: "border_protection", op: "=", value: true }
+    rubric_summary:
+      H: "Carbon price >= 60 USD/tCO2 paired with active border adjustment (CBAM)."
+      M: "Partial carbon pricing or border/procurement support without both."
+      L: "No binding industrial carbon pricing or leakage shield."
+
+  - code: "STL-T1"
+    sector: "steel"
+    pillar: "technology"
+    name: "Commercial green hydrogen & DRI supply readiness"
+    question: "Is commercial-scale low-carbon hydrogen infrastructure available for DRI steelmaking?"
+    metric_description: "Operational electrolyzer capacity serving industrial clusters (GW)."
+    unit: "GW"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["steel.h2_dri"]
+    assumption_metric_keys: ["electrolyzer_gw"]
+    facts:
+      - id: "electrolyzer_gw"
+        label: "Operational green H2 electrolyzer capacity"
+        type: "number"
+        unit: "GW"
+    params:
+      - id: "h_gw"
+        label: "Commercial industrial scale"
+        value: 5.0
+        source: "IEA Global Hydrogen Review"
+      - id: "m_gw"
+        label: "Early cluster scale"
+        value: 1.0
+        source: "IEA Global Hydrogen Review"
+    levels:
+      H:
+        all:
+          - { fact: "electrolyzer_gw", op: ">=", param: "h_gw" }
+      M:
+        all:
+          - { fact: "electrolyzer_gw", op: ">=", param: "m_gw" }
+    rubric_summary:
+      H: ">= 5 GW operational electrolyzer capacity supporting industrial hubs."
+      M: "1–4.9 GW early cluster capacity."
+      L: "< 1 GW operational capacity; H2-DRI faces acute feedstock bottleneck."
+
+  - code: "STL-D1"
+    sector: "steel"
+    pillar: "demand"
+    name: "Low-carbon steel buyer commitments & automotive offtake"
+    question: "Are automotive and construction buyers signing binding green-steel offtake contracts?"
+    metric_description: "Share of regional flat-steel demand covered by binding green-steel offtakes (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["steel.h2_dri", "steel.scrap_eaf"]
+    assumption_metric_keys: ["green_steel_offtake_pct"]
+    facts:
+      - id: "offtake_pct"
+        label: "Green steel offtake coverage"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "High demand pull"
+        value: 15.0
+        source: "First Movers Coalition / SteelZero"
+      - id: "m_pct"
+        label: "Moderate demand pull"
+        value: 5.0
+        source: "Mission Possible Partnership"
+    levels:
+      H:
+        all:
+          - { fact: "offtake_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "offtake_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 15% of regional flat steel covered by binding green offtakes."
+      M: "5–14.9% early-mover offtake commitments."
+      L: "< 5% demand pull; green steel remains uncontracted."
+
+  - code: "STL-E1"
+    sector: "steel"
+    pillar: "economics"
+    name: "Green hydrogen delivered cost vs. steel parity"
+    question: "Does delivered low-carbon hydrogen cost allow H2-DRI steel to compete with BF-BOF?"
+    metric_description: "Delivered green hydrogen cost (USD/kg H2)."
+    unit: "USD/kg"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["steel.h2_dri"]
+    assumption_metric_keys: ["green_h2_cost_usd_kg"]
+    facts:
+      - id: "h2_cost"
+        label: "Delivered green H2 cost"
+        type: "number"
+        unit: "USD/kg"
+    params:
+      - id: "h_cost"
+        label: "Competitive H2 cost ceiling"
+        value: 2.2
+        source: "MPP Making Net-Zero Steel Possible"
+      - id: "m_cost"
+        label: "Subsidy-bridgeable H2 cost ceiling"
+        value: 3.8
+        source: "BNEF Hydrogen Levelized Cost"
+    levels:
+      H:
+        all:
+          - { fact: "h2_cost", op: "<=", param: "h_cost" }
+      M:
+        all:
+          - { fact: "h2_cost", op: "<=", param: "m_cost" }
+    rubric_summary:
+      H: "Delivered H2 <= 2.2 USD/kg (near cost parity with BF-BOF)."
+      M: "Delivered H2 2.3–3.8 USD/kg (viable only with subsidies/carbon price)."
+      L: "Delivered H2 > 3.8 USD/kg (uneconomic without deep public subsidy)."
+
+  # --- OIL & GAS (4 Pillars) ---
+  - code: "OGU-R1"
+    sector: "oil_and_gas"
+    pillar: "regulation"
+    name: "Binding methane abatement & flaring regulation"
+    question: "Are mandatory LDAR and methane fee enforcement active on upstream oil & gas?"
+    metric_description: "Enforceable methane emissions standard or fee active (boolean)."
+    unit: "boolean"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["ogu.methane_ldar", "ogu.ccs_hub"]
+    assumption_metric_keys: ["methane_fee_active"]
+    facts:
+      - id: "methane_enforced"
+        label: "Enforceable methane standard/fee active"
+        type: "boolean"
+    params: []
+    levels:
+      H:
+        all:
+          - { fact: "methane_enforced", op: "=", value: true }
+      M:
+        all:
+          - { fact: "methane_enforced", op: "=", value: true }
+    rubric_summary:
+      H: "Legally binding methane LDAR and fee/import standard actively enforced."
+      M: "Partial voluntary or state-level enforcement."
+      L: "No enforceable federal/regional methane fee or binding LDAR."
+
+  - code: "OGU-T1"
+    sector: "oil_and_gas"
+    pillar: "technology"
+    name: "Commercial CO2 transport & storage hub availability"
+    question: "Are permitted CO2 transport and geological storage hubs operating at commercial scale?"
+    metric_description: "Operational regional CO2 storage capacity (MtCO2/yr)."
+    unit: "MtCO2/yr"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["ogu.ccs_hub"]
+    assumption_metric_keys: ["ccs_storage_mt_yr"]
+    facts:
+      - id: "ccs_mt_yr"
+        label: "Operational CO2 storage capacity"
+        type: "number"
+        unit: "MtCO2/yr"
+    params:
+      - id: "h_mt"
+        label: "Commercial hub scale"
+        value: 25.0
+        source: "Global CCS Institute Status Report"
+      - id: "m_mt"
+        label: "Early hub scale"
+        value: 5.0
+        source: "Global CCS Institute Status Report"
+    levels:
+      H:
+        all:
+          - { fact: "ccs_mt_yr", op: ">=", param: "h_mt" }
+      M:
+        all:
+          - { fact: "ccs_mt_yr", op: ">=", param: "m_mt" }
+    rubric_summary:
+      H: ">= 25 MtCO2/yr operational storage hubs."
+      M: "5–24.9 MtCO2/yr operational capacity."
+      L: "< 5 MtCO2/yr; CCS relies on unbuilt shared infrastructure."
+
+  - code: "OGU-D1"
+    sector: "oil_and_gas"
+    pillar: "demand"
+    name: "Certified low-methane gas & clean-fuel buyer pull"
+    question: "Do importers and industrial buyers mandate certified low-methane oil & gas supply?"
+    metric_description: "Share of regional gas demand subject to binding methane intensity import standards (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["ogu.methane_ldar"]
+    assumption_metric_keys: ["methane_import_coverage_pct"]
+    facts:
+      - id: "import_std_pct"
+        label: "Gas demand under binding methane standards"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "High demand mandate"
+        value: 60.0
+        source: "EU Methane Regulation (EU) 2024/1787"
+      - id: "m_pct"
+        label: "Moderate demand mandate"
+        value: 20.0
+        source: "IEA Global Methane Tracker"
+    levels:
+      H:
+        all:
+          - { fact: "import_std_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "import_std_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 60% of regional gas demand under enforceable methane standards."
+      M: "20–59% covered by voluntary/partial standards."
+      L: "< 20% buyer mandate."
+
+  - code: "OGU-E1"
+    sector: "oil_and_gas"
+    pillar: "economics"
+    name: "CCS full-chain cost vs. carbon incentive"
+    question: "Does the carbon price or tax credit (e.g. 45Q) cover full-chain industrial CCS cost?"
+    metric_description: "Net CCS incentive minus full-chain capture/storage cost (USD/tCO2; >=0 is profitable)."
+    unit: "USD/tCO2"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["ogu.ccs_hub"]
+    assumption_metric_keys: ["ccs_net_margin_usd_tco2"]
+    facts:
+      - id: "ccs_margin"
+        label: "CCS incentive minus full-chain cost"
+        type: "number"
+        unit: "USD/tCO2"
+    params:
+      - id: "h_margin"
+        label: "Positive standalone economics"
+        value: 0.0
+        source: "IEA CCUS in Clean Energy Transitions"
+      - id: "m_margin"
+        label: "Bridgeable gap"
+        value: -25.0
+        source: "BNEF CCUS Market Outlook"
+    levels:
+      H:
+        all:
+          - { fact: "ccs_margin", op: ">=", param: "h_margin" }
+      M:
+        all:
+          - { fact: "ccs_margin", op: ">=", param: "m_margin" }
+    rubric_summary:
+      H: "Carbon price/credit covers full-chain CCS cost (margin >= 0 USD/tCO2)."
+      M: "Small financing gap (-25 to -1 USD/tCO2)."
+      L: "Large negative spread (< -25 USD/tCO2); uneconomic without grants."
+
+  # --- FINANCIALS (4 Pillars) ---
+  - code: "FIN-R1"
+    sector: "financial_services"
+    pillar: "regulation"
+    name: "Mandatory transition plan & climate risk prudential regime"
+    question: "Do financial regulators mandate credible transition plans and financed-emissions disclosure?"
+    metric_description: "Binding prudential transition-plan & climate-disclosure regime active (boolean)."
+    unit: "boolean"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["fin.portfolio_reallocation"]
+    facts:
+      - id: "prudential_active"
+        label: "Binding prudential transition-plan regime"
+        type: "boolean"
+    params: []
+    levels:
+      H:
+        all:
+          - { fact: "prudential_active", op: "=", value: true }
+      M:
+        all:
+          - { fact: "prudential_active", op: "=", value: true }
+    rubric_summary:
+      H: "Binding prudential transition plan rules (e.g. CRD6 / EBA / CSRD)."
+      M: "Voluntary or partial supervisory guidance."
+      L: "No binding prudential transition-plan mandate."
+
+  - code: "FIN-T1"
+    sector: "financial_services"
+    pillar: "technology"
+    name: "PCAF financed-emissions data quality coverage"
+    question: "Is audited counterparty emissions data available at PCAF Score <= 2.5?"
+    metric_description: "Average regional corporate portfolio PCAF data quality score (1=best, 5=worst)."
+    unit: "score"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["fin.portfolio_reallocation"]
+    facts:
+      - id: "pcaf_score"
+        label: "Average PCAF data quality score"
+        type: "number"
+        unit: "score"
+    params:
+      - id: "h_score"
+        label: "High data quality ceiling"
+        value: 2.5
+        source: "PCAF Global GHG Accounting Standard"
+      - id: "m_score"
+        label: "Moderate data quality ceiling"
+        value: 3.5
+        source: "PCAF Global GHG Accounting Standard"
+    levels:
+      H:
+        all:
+          - { fact: "pcaf_score", op: "<=", param: "h_score" }
+      M:
+        all:
+          - { fact: "pcaf_score", op: "<=", param: "m_score" }
+    rubric_summary:
+      H: "Average PCAF data score <= 2.5 (audited reported data)."
+      M: "Average PCAF score 2.6–3.5 (mix of reported and physical proxies)."
+      L: "Average PCAF score > 3.5 (spend-based estimates dominate)."
+
+  - code: "FIN-D1"
+    sector: "financial_services"
+    pillar: "demand"
+    name: "Institutional investor & green bond allocation demand"
+    question: "Is there strong LP/institutional demand for Paris-aligned financing products?"
+    metric_description: "Green & transition bond issuance share of total corporate debt (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["fin.portfolio_reallocation"]
+    facts:
+      - id: "green_debt_pct"
+        label: "Green/transition debt share"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "High market share"
+        value: 12.0
+        source: "Climate Bonds Initiative"
+      - id: "m_pct"
+        label: "Moderate market share"
+        value: 5.0
+        source: "Climate Bonds Initiative"
+    levels:
+      H:
+        all:
+          - { fact: "green_debt_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "green_debt_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 12% of corporate debt issued as green/transition instruments."
+      M: "5–11.9% issuance share."
+      L: "< 5% issuance share."
+
+  - code: "FIN-E1"
+    sector: "financial_services"
+    pillar: "economics"
+    name: "Greenium & transition lending spread competitiveness"
+    question: "Do green/transition assets offer competitive risk-adjusted returns and funding spreads?"
+    metric_description: "Average funding cost advantage (greenium, bps; >= 0 means cheaper funding)."
+    unit: "bps"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["fin.portfolio_reallocation"]
+    facts:
+      - id: "greenium_bps"
+        label: "Green bond / funding advantage"
+        type: "number"
+        unit: "bps"
+    params:
+      - id: "h_bps"
+        label: "Positive greenium"
+        value: 5.0
+        source: "CBI Green Bond Pricing in the Primary Market"
+      - id: "m_bps"
+        label: "Neutral funding parity"
+        value: 0.0
+        source: "CBI Primary Market Report"
+    levels:
+      H:
+        all:
+          - { fact: "greenium_bps", op: ">=", param: "h_bps" }
+      M:
+        all:
+          - { fact: "greenium_bps", op: ">=", param: "m_bps" }
+    rubric_summary:
+      H: "Consistent greenium >= 5 bps lowering transition funding cost."
+      M: "Parity funding cost (0–4.9 bps)."
+      L: "Funding penalty (< 0 bps)."
+
+initial_barrier_facts:
+  # Power & Utilities
+  - { id: "f_pwr_r1_eu", indicator_code: "PWR-R1", region: "European Union", fact_id: "carbon_price", value: 74.0, unit: "USD/tCO2", document: "ICAP Emissions Trading Worldwide 2026", page: 42, quote: "EU ETS allowances averaged USD 74/tCO2 in H1 2026 across covered power installations.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_r1_us", indicator_code: "PWR-R1", region: "United States", fact_id: "carbon_price", value: 18.0, unit: "USD/tCO2", document: "World Bank State and Trends of Carbon Pricing 2026", page: 31, quote: "Coverage-weighted US power carbon price remains USD 18/tCO2 (RGGI + CA-Cap).", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_r1_cn", indicator_code: "PWR-R1", region: "China", fact_id: "carbon_price", value: 13.5, unit: "USD/tCO2", document: "ICAP China National ETS Update 2026", page: 12, quote: "China National ETS power sector CEA allowances traded near USD 13.5/tCO2.", confidence: "high", verified_at: "2026-08-14" }
+
+  - { id: "f_pwr_t1_eu", indicator_code: "PWR-T1", region: "European Union", fact_id: "queue_years", value: 3.8, unit: "years", document: "ENTSO-E Grid Connection Bottleneck Review 2026", page: 19, quote: "Median utility-scale renewable grid connection wait reached 3.8 years across EU TSOs.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_t1_us", indicator_code: "PWR-T1", region: "United States", fact_id: "queue_years", value: 5.1, unit: "years", document: "LBNL Queued Up 2026 Edition", page: 8, quote: "Typical generator interconnection time from request to COD exceeded 5.1 years.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_t1_cn", indicator_code: "PWR-T1", region: "China", fact_id: "queue_years", value: 1.8, unit: "years", document: "NEA China Grid Integration Report 2026", page: 14, quote: "Utility solar and wind interconnection averaged 1.8 years supported by UHV expansion.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_pwr_d1_eu", indicator_code: "PWR-D1", region: "European Union", fact_id: "ppa_gw", value: 19.2, unit: "GW/yr", document: "RE-Source European Corporate PPA Tracker 2026", page: 5, quote: "European corporate renewable PPA signings reached 19.2 GW annualized.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_d1_us", indicator_code: "PWR-D1", region: "United States", fact_id: "ppa_gw", value: 26.5, unit: "GW/yr", document: "BNEF Corporate Energy Market Outlook 2026", page: 11, quote: "US corporate PPA demand surged to 26.5 GW led by hyperscaler clean-power contracts.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_d1_cn", indicator_code: "PWR-D1", region: "China", fact_id: "ppa_gw", value: 8.4, unit: "GW/yr", document: "BNEF Asia Green Power Trading 2026", page: 21, quote: "Direct bilateral corporate green PPAs reached 8.4 GW across provincial markets.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_pwr_e1_eu", indicator_code: "PWR-E1", region: "European Union", fact_id: "lcoe_ratio", value: 0.72, unit: "ratio", document: "IRENA Renewable Power Generation Costs 2026", page: 29, quote: "EU utility solar/onshore wind LCOE sits at 0.72x new-build CCGT.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_e1_us", indicator_code: "PWR-E1", region: "United States", fact_id: "lcoe_ratio", value: 0.81, unit: "ratio", document: "Lazard LCOE+ 2026", page: 7, quote: "Unsubsidized utility wind/solar averages 0.81x new-build US CCGT.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_pwr_e1_cn", indicator_code: "PWR-E1", region: "China", fact_id: "lcoe_ratio", value: 0.68, unit: "ratio", document: "IRENA Costs 2026", page: 33, quote: "Chinese utility PV and onshore wind undercut new coal at 0.68x LCOE.", confidence: "high", verified_at: "2026-08-14" }
+
+  # Steel
+  - { id: "f_stl_r1_eu_p", indicator_code: "STL-R1", region: "European Union", fact_id: "steel_carbon_price", value: 74.0, unit: "USD/tCO2", document: "EU ETS / CBAM Regulation 2023/956", page: 1, quote: "Definitive CBAM regime applies EU ETS price (~USD 74/tCO2) to steel imports as free allowances phase out.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_r1_eu_b", indicator_code: "STL-R1", region: "European Union", fact_id: "border_protection", value: true, unit: "boolean", document: "EU Regulation 2023/956", page: 2, quote: "CBAM definitive period active from January 2026 covering iron and steel.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_r1_us_p", indicator_code: "STL-R1", region: "United States", fact_id: "steel_carbon_price", value: 0.0, unit: "USD/tCO2", document: "OECD Effective Carbon Rates 2026", page: 64, quote: "No federal carbon price applies to US primary steelmaking.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_r1_us_b", indicator_code: "STL-R1", region: "United States", fact_id: "border_protection", value: false, unit: "boolean", document: "US Trade Policy Summary 2026", page: 9, quote: "No statutory carbon border adjustment enacted for steel.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_r1_cn_p", indicator_code: "STL-R1", region: "China", fact_id: "steel_carbon_price", value: 13.5, unit: "USD/tCO2", document: "MEE China ETS Steel Expansion Notice", page: 3, quote: "Steel integrated into China ETS at ~USD 13.5/tCO2 with generous free allocation.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_stl_r1_cn_b", indicator_code: "STL-R1", region: "China", fact_id: "border_protection", value: false, unit: "boolean", document: "MEE Notice 2026", page: 4, quote: "No domestic carbon border mechanism.", confidence: "high", verified_at: "2026-08-14" }
+
+  - { id: "f_stl_t1_eu", indicator_code: "STL-T1", region: "European Union", fact_id: "electrolyzer_gw", value: 1.4, unit: "GW", document: "IEA Global Hydrogen Review 2026", page: 55, quote: "EU operational electrolyzer capacity reached 1.4 GW, well short of 2030 steel cluster demand.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_t1_us", indicator_code: "STL-T1", region: "United States", fact_id: "electrolyzer_gw", value: 0.7, unit: "GW", document: "IEA Global Hydrogen Review 2026", page: 57, quote: "US operational electrolyzer installations stand at 0.7 GW amid delayed FIDs.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_t1_cn", indicator_code: "STL-T1", region: "China", fact_id: "electrolyzer_gw", value: 3.6, unit: "GW", document: "IEA Global Hydrogen Review 2026", page: 59, quote: "China leads global deployment with 3.6 GW operational electrolyzers.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_stl_d1_eu", indicator_code: "STL-D1", region: "European Union", fact_id: "offtake_pct", value: 8.5, unit: "%", document: "MPP European Green Steel Offtake Tracker 2026", page: 12, quote: "Binding automotive and OEM green-steel offtakes cover 8.5% of EU flat-steel demand.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_stl_d1_us", indicator_code: "STL-D1", region: "United States", fact_id: "offtake_pct", value: 4.0, unit: "%", document: "SteelZero North America Review 2026", page: 16, quote: "Signed US green flat-steel offtakes remain near 4.0% of demand.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_stl_d1_cn", indicator_code: "STL-D1", region: "China", fact_id: "offtake_pct", value: 2.5, unit: "%", document: "CISA Low-Carbon Steel Report 2026", page: 22, quote: "Dedicated green-steel offtake contracts represent ~2.5% of domestic demand.", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_stl_e1_eu", indicator_code: "STL-E1", region: "European Union", fact_id: "h2_cost", value: 5.2, unit: "USD/kg", document: "BNEF European Hydrogen Price Index 2026", page: 6, quote: "Delivered renewable H2 in northwest Europe averages USD 5.2/kg.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_stl_e1_us", indicator_code: "STL-E1", region: "United States", fact_id: "h2_cost", value: 4.1, unit: "USD/kg", document: "BNEF US Hydrogen Cost Tracker 2026", page: 9, quote: "Delivered clean H2 averages USD 4.1/kg pre-45V or ~USD 2.9–4.1/kg given guidance friction.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_stl_e1_cn", indicator_code: "STL-E1", region: "China", fact_id: "h2_cost", value: 3.1, unit: "USD/kg", document: "BNEF China Electrolyzer Economics 2026", page: 14, quote: "Delivered green H2 in northern China hubs averages USD 3.1/kg.", confidence: "medium", verified_at: "2026-08-14" }
+
+  # Oil & Gas
+  - { id: "f_ogu_r1_eu", indicator_code: "OGU-R1", region: "European Union", fact_id: "methane_enforced", value: true, unit: "boolean", document: "Regulation (EU) 2024/1787", page: 1, quote: "EU Methane Regulation enforces mandatory LDAR, venting/flaring bans, and import intensity rules.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_ogu_r1_us", indicator_code: "OGU-R1", region: "United States", fact_id: "methane_enforced", value: false, unit: "boolean", document: "P.L. 119-2 (H.J.Res.35)", page: 1, quote: "CRA resolution nullified EPA Waste Emissions Charge implementing rule; collection barred until 2034.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_ogu_r1_cn", indicator_code: "OGU-R1", region: "China", fact_id: "methane_enforced", value: false, unit: "boolean", document: "MEE Methane Action Plan Review 2026", page: 11, quote: "Action plan remains non-binding without enforceable per-tonne methane fee.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_ogu_t1_eu", indicator_code: "OGU-T1", region: "European Union", fact_id: "ccs_mt_yr", value: 6.5, unit: "MtCO2/yr", document: "Global CCS Institute 2026", page: 28, quote: "Operational European storage (Northern Lights + Sleipner/Snohvit) totals 6.5 MtCO2/yr.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_ogu_t1_us", indicator_code: "OGU-T1", region: "United States", fact_id: "ccs_mt_yr", value: 26.0, unit: "MtCO2/yr", document: "Global CCS Institute 2026", page: 24, quote: "US operational CO2 capture and storage capacity reached 26.0 MtCO2/yr.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_ogu_t1_cn", indicator_code: "OGU-T1", region: "China", fact_id: "ccs_mt_yr", value: 4.2, unit: "MtCO2/yr", document: "Global CCS Institute 2026", page: 35, quote: "Operational Chinese CCS capacity stands at 4.2 MtCO2/yr, mostly EOR pilots.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_ogu_d1_eu", indicator_code: "OGU-D1", region: "European Union", fact_id: "import_std_pct", value: 85.0, unit: "%", document: "EU Methane Regulation 2024/1787", page: 14, quote: "Import MRV and intensity rules cover >85% of EU pipeline and LNG imports.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_ogu_d1_us", indicator_code: "OGU-D1", region: "United States", fact_id: "import_std_pct", value: 22.0, unit: "%", document: "IEA Methane Tracker 2026", page: 40, quote: "Export-facing LNG producers adopt voluntary certification covering ~22% of US output.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_ogu_d1_cn", indicator_code: "OGU-D1", region: "China", fact_id: "import_std_pct", value: 10.0, unit: "%", document: "IEA Methane Tracker 2026", page: 44, quote: "Minimal binding methane certification on domestic or imported gas (~10%).", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_ogu_e1_eu", indicator_code: "OGU-E1", region: "European Union", fact_id: "ccs_margin", value: -32.0, unit: "USD/tCO2", document: "BNEF CCUS Economics 2026", page: 18, quote: "EU ETS (~USD 74) leaves a USD -32/tCO2 gap against ~USD 106/tCO2 full-chain CCS cost.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_ogu_e1_us", indicator_code: "OGU-E1", region: "United States", fact_id: "ccs_margin", value: 5.0, unit: "USD/tCO2", document: "BNEF CCUS Economics 2026", page: 15, quote: "USD 85/tCO2 45Q credit clears high-purity point-source capture with +5 USD/tCO2 margin.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_ogu_e1_cn", indicator_code: "OGU-E1", region: "China", fact_id: "ccs_margin", value: -55.0, unit: "USD/tCO2", document: "BNEF CCUS Economics 2026", page: 22, quote: "Low carbon price leaves a USD -55/tCO2 deficit for standalone CCS.", confidence: "medium", verified_at: "2026-08-14" }
+
+  # Financials
+  - { id: "f_fin_r1_eu", indicator_code: "FIN-R1", region: "European Union", fact_id: "prudential_active", value: true, unit: "boolean", document: "CRD6 / EBA ESG Risk Guidelines 2026", page: 5, quote: "EU banks must maintain board-approved prudential transition plans under CRD6.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_fin_r1_us", indicator_code: "FIN-R1", region: "United States", fact_id: "prudential_active", value: false, unit: "boolean", document: "Federal Reserve / OCC Policy Update 2026", page: 2, quote: "No binding federal prudential transition-plan requirement for US banks.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_fin_r1_cn", indicator_code: "FIN-R1", region: "China", fact_id: "prudential_active", value: true, unit: "boolean", document: "PBoC Green Finance Guidelines", page: 7, quote: "PBoC mandates green-credit evaluation and transition taxonomy reporting for major banks.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_fin_t1_eu", indicator_code: "FIN-T1", region: "European Union", fact_id: "pcaf_score", value: 2.3, unit: "score", document: "PCAF Europe Banking Benchmark 2026", page: 10, quote: "CSRD adoption improved EU corporate loan PCAF data quality to average score 2.3.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_fin_t1_us", indicator_code: "FIN-T1", region: "United States", fact_id: "pcaf_score", value: 3.1, unit: "score", document: "PCAF North America Review 2026", page: 12, quote: "US commercial bank portfolios average PCAF score 3.1 due to private borrower gaps.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_fin_t1_cn", indicator_code: "FIN-T1", region: "China", fact_id: "pcaf_score", value: 3.6, unit: "score", document: "PCAF Asia Report 2026", page: 19, quote: "Proxy emission factors dominate outside listed SOEs (average score 3.6).", confidence: "low", verified_at: "2026-08-14" }
+
+  - { id: "f_fin_d1_eu", indicator_code: "FIN-D1", region: "European Union", fact_id: "green_debt_pct", value: 16.4, unit: "%", document: "Climate Bonds Initiative Europe 2026", page: 4, quote: "Green and transition bonds accounted for 16.4% of EU corporate bond issuance.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_fin_d1_us", indicator_code: "FIN-D1", region: "United States", fact_id: "green_debt_pct", value: 6.2, unit: "%", document: "CBI North America 2026", page: 6, quote: "Labelled green/transition debt stood at 6.2% of US corporate issuance.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_fin_d1_cn", indicator_code: "FIN-D1", region: "China", fact_id: "green_debt_pct", value: 13.1, unit: "%", document: "CBI China Green Bond Report 2026", page: 8, quote: "China green bond issuance represented 13.1% of domestic corporate supply.", confidence: "medium", verified_at: "2026-08-14" }
+
+  - { id: "f_fin_e1_eu", indicator_code: "FIN-E1", region: "European Union", fact_id: "greenium_bps", value: 6.0, unit: "bps", document: "CBI Primary Market Pricing 2026", page: 11, quote: "EUR green bonds achieved a median 6.0 bps greenium in primary pricing.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "f_fin_e1_us", indicator_code: "FIN-E1", region: "United States", fact_id: "greenium_bps", value: 2.0, unit: "bps", document: "CBI Primary Market Pricing 2026", page: 12, quote: "USD green issuance priced roughly 2.0 bps inside conventional curves.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "f_fin_e1_cn", indicator_code: "FIN-E1", region: "China", fact_id: "greenium_bps", value: 7.5, unit: "bps", document: "PBoC Green Re-lending Assessment 2026", page: 9, quote: "PBoC green re-lending facilities deliver ~7.5 bps effective funding advantage.", confidence: "medium", verified_at: "2026-08-14" }

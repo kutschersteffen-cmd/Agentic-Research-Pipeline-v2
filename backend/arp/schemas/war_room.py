@@ -130,6 +130,8 @@ class WarRoom(BaseModel):
     voice_assessments: list[WarRoomVoiceAssessment]
     sector_barriers: WarRoomSectorBarriers
     votes: list[WarRoomVote]
+    transition_grade: str | None = None
+    transition_issuer_ref: str | None = None
 
 
 class WarRoomHistoryItem(BaseModel):

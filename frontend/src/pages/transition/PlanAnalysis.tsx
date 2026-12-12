@@ -1,7 +1,7 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PRESET_LABEL, companyHref, fmtPct, segments, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
+import { PRESET_LABEL, companyHref, fmtPct, fmtScore, segments, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
 import { RatingMark, SegBar } from "./marks";
 
 /** Screen 1 landing (`#/transition/plans`): stat tiles, filters and one row per issuer whose dimension cells
@@ -60,6 +60,8 @@ export function PlanAnalysis() {
                 <thead>
                   <tr>
                     <th>Issuer</th>
+                    <th>Final Score</th>
+                    <th>Conclusion</th>
                     <th>Walk / Talk</th>
                     <th>Capex vs. ratified pathway</th>
                     <th>Redlines, flags &amp; live barriers</th>
@@ -69,7 +71,7 @@ export function PlanAnalysis() {
                 </thead>
                 <tbody>
                   {rows.map((r) => <IssuerRow key={r.issuer_ref} r={r} />)}
-                  {rows.length === 0 && <tr><td colSpan={6} className="muted">No issuer matches these filters.</td></tr>}
+                  {rows.length === 0 && <tr><td colSpan={8} className="muted">No issuer matches these filters.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -96,6 +98,17 @@ function IssuerRow({ r }: { r: CompanyRow }) {
       <td>
         <a href={companyHref(r.issuer_ref)} className="ti-company">{r.company}</a>
         <div className="muted ti-sub">{[r.sector, r.region].filter(Boolean).join(" · ")}</div>
+      </td>
+      <td>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "overview")} aria-label={`${r.company}: final score ${fmtScore(r.final_score)}`}>
+          <span className="mono">{fmtScore(r.final_score)}</span>
+          {r.letter_rating && <span className="ti-prov">{r.letter_rating}{r.barrier_cap != null ? ` · Cap ${fmtScore(r.barrier_cap)}` : ""}</span>}
+        </a>
+      </td>
+      <td>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "overview")}>
+          <span>{r.conclusion_label ?? "—"}</span>
+        </a>
       </td>
       <td>
         <a className="ti-cell" href={companyHref(r.issuer_ref, "walk-talk")} aria-label={`${r.company}: walk ${fmtPct(walk)}, talk ${fmtPct(talk)}`}>

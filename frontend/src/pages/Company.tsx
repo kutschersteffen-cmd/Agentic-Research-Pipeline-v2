@@ -8,6 +8,8 @@ import { STATUS_TEXT, primaryCitation, type FactFilters } from "./company/compan
 import { SimulatedEsg } from "./company/SimulatedEsg";
 import { RiskFactorsSection } from "./company/RiskFactorsSection";
 import { TransitionSection } from "./company/TransitionSection";
+import { PILLARS, PILLAR_LABEL, companyHref, fmtScore, workbench, type CompanyDetail as TransitionCompanyDetail, type Rating } from "../lib/transitionWorkbench";
+import { RatingMark } from "./transition/marks";
 
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
 const LIMIT = 500;
@@ -30,6 +32,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   const [viewer, setViewer] = useState<{ title: string; src: string } | null>(null);
   const [transition, setTransition] = useState<CompanyTransition | null>(null);
   const [transitionError, setTransitionError] = useState("");
+  const [tiDetail, setTiDetail] = useState<TransitionCompanyDetail | null>(null);
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -45,6 +48,16 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   useEffect(() => {
     api.getCompanyTransition(companyRef).then(setTransition, (err: Error) => setTransitionError(err.message));
   }, [companyRef]);
+
+  useEffect(() => {
+    if (!company) return;
+    const isin = company.identifiers.find((i) => i.scheme === "ISIN" && !i.valid_to)?.value;
+    const targetRef = isin ? `isin_${isin}` : companyRef;
+    workbench.company(targetRef).then(setTiDetail, () => {
+      if (targetRef !== companyRef) workbench.company(companyRef).then(setTiDetail, () => setTiDetail(null));
+      else setTiDetail(null);
+    });
+  }, [company, companyRef]);
 
   useEffect(() => {
     let live = true;
@@ -125,6 +138,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   }
 
   const counts = company ? Object.entries(company.fact_counts).filter(([, n]) => n) : [];
+  const tiHrefRef = tiDetail?.issuer_ref ?? (company?.identifiers.find((i) => i.scheme === "ISIN" && !i.valid_to)?.value ? `isin_${company.identifiers.find((i) => i.scheme === "ISIN" && !i.valid_to)!.value}` : companyRef);
 
   return (
     <div className="page company-page">
@@ -173,6 +187,31 @@ function CompanyView({ companyRef }: { companyRef: string }) {
             </p>
           )}
         </>
+      )}
+
+      {company && tiDetail?.overall_score && (
+        <section className="card ti-summary-card" aria-label="Transition Summary">
+          <div className="ti-summary-head">
+            <h2>Transition Summary</h2>
+            <a href={companyHref(tiHrefRef, undefined, `company:${companyRef}`)}>Open full Transition Assessment →</a>
+          </div>
+          <div className="ti-exec-badges">
+            <span className="ti-grade-chip">Final Overall Score {fmtScore(tiDetail.overall_score.final_score)}</span>
+            <span className="ti-grade-chip">Barrier Cap {tiDetail.overall_score.barrier_cap != null ? fmtScore(tiDetail.overall_score.barrier_cap) : "Off"}</span>
+            <span className="ti-grade-chip">{tiDetail.overall_score.conclusion_label}</span>
+          </div>
+          <div className="ti-exec-badges">
+            {PILLARS.map((p) => {
+              const r = tiDetail.pillar_ratings?.[p];
+              return (
+                <span key={p} className="ti-grade-chip">
+                  {PILLAR_LABEL[p]}:{" "}
+                  {r && (r === "H" || r === "M" || r === "L") ? <RatingMark rating={r as Rating} /> : (r ?? "—")}
+                </span>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {company && <SimulatedEsg companyRef={companyRef} />}

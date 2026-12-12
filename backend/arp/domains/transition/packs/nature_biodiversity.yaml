@@ -1,0 +1,335 @@
+topic_id: nature_biodiversity
+name: "Nature & Biodiversity Transition Assessment"
+short_label: "Nature & Biodiversity"
+description: "Corporate nature-positive transition credibility and 4-pillar biodiversity feasibility aligned with ESRS E4, TNFD, and SBTN."
+frameworks:
+  - "ESRS E4"
+  - "TNFD LEAP Framework"
+  - "SBTN (Science Based Targets for Nature)"
+primary_scope: "direct_land_water_footprint"
+split_primary_scopes:
+  - "direct_land_use"
+  - "direct_water_withdrawal"
+value_chain_scope: "upstream_ecosystem_footprint"
+primary_unit: "ha_eq"
+aligned_spend_label: "Nature-Positive & Restoration CapEx"
+misaligned_spend_label: "High-Risk Land Conversion CapEx"
+sectors:
+  - "agriculture_food"
+  - "mining_extractives"
+  - "consumer_goods"
+  - "financial_services"
+regions:
+  - "European Union"
+  - "United States"
+  - "Brazil"
+
+fx_to_eur:
+  EUR: 1.0
+  USD: 0.92
+  GBP: 1.17
+  CHF: 1.05
+  CNY: 0.13
+
+weights:
+  ambition: 25.0
+  levers: 25.0
+  resources: 20.0
+  governance: 15.0
+  delivery: 15.0
+
+thresholds:
+  near_term_min_years: 3
+  near_term_max_years: 10
+  min_abatement_coverage_ratio: 0.60
+  max_unmitigated_low_ctrl_dep_pct: 30.0
+  min_exec_remuneration_pct: 5.0
+  drift_check_max_years_left: 5
+  advanced_min_score: 75.0
+  intermediate_min_score: 45.0
+  staleness_days: 548
+  critical_misaligned_sectors:
+    - "agriculture_food"
+    - "mining_extractives"
+
+semantic_registry:
+  zero_deforestation_target:
+    key: "zero_deforestation_target"
+    canonical_name: "Time-Bound Zero Deforestation & Conversion Target"
+    definition: "Quantified target eliminating deforestation and natural ecosystem conversion across direct and upstream high-risk commodities with a cut-off date."
+    exclusions:
+      - "Targets met via out-of-basin biodiversity offsets without avoiding conversion."
+    common_synonyms:
+      - "deforestation-free supply chain"
+      - "no conversion commitment"
+      - "EUDR compliance target"
+    framework_mappings:
+      esrs_e4: "E4-4 (Targets related to biodiversity and ecosystems)"
+      tnfd: "Metrics & Targets (Core Global Disclosure)"
+      sbtn: "Step 3 Land Target (No Conversion)"
+
+  freshwater_footprint_target:
+    key: "freshwater_footprint_target"
+    canonical_name: "Basin-Level Freshwater Withdrawal & Pollution Target"
+    definition: "Quantified reduction in freshwater withdrawal or nutrient runoff in water-stressed priority basins."
+    exclusions:
+      - "Global intensity-only targets that mask stress in local priority watersheds."
+    common_synonyms:
+      - "watershed replenishment target"
+      - "basin water reduction"
+    framework_mappings:
+      esrs_e4: "E3-3 / E4-4"
+      tnfd: "LEAP Evaluate & Assess"
+      sbtn: "Step 3 Freshwater Target"
+
+  nature_positive_capex:
+    key: "nature_positive_capex"
+    canonical_name: "Nature-Positive & Ecosystem Restoration CapEx"
+    definition: "Capital committed to regenerative agriculture, verified traceability, closed-loop water systems, or direct habitat restoration."
+    exclusions:
+      - "Generic philanthropic donations unconnected to operational footprint."
+    common_synonyms:
+      - "regenerative agriculture investment"
+      - "biodiversity restoration CapEx"
+      - "traceability infrastructure spend"
+    framework_mappings:
+      esrs_e4: "E4-3 (Actions and resources)"
+      tnfd: "Strategy C (Financial Planning)"
+      sbtn: "Step 4 Act"
+
+  destructive_land_capex:
+    key: "destructive_land_capex"
+    canonical_name: "High-Risk Ecosystem Conversion CapEx"
+    definition: "Capital expanding operations into intact forests, Key Biodiversity Areas (KBAs), or protected wetlands."
+    exclusions:
+      - "Brownfield modernization on existing non-sensitive sites."
+    common_synonyms:
+      - "greenfield frontier expansion CapEx"
+      - "high-deforestation-risk CapEx"
+    framework_mappings:
+      esrs_e4: "E4-1 / E4-3"
+      tnfd: "Strategy B"
+
+  locked_in_ecosystem_exposure:
+    key: "locked_in_ecosystem_exposure"
+    canonical_name: "Locked-In Sensitive Biome & Concession Footprint"
+    definition: "Long-term concessions, mines, or land-lease commitments inside high-biodiversity or water-stressed priority basins without restoration/exit plans."
+    exclusions:
+      - "Sites with independently verified net-gain rehabilitation plans."
+    common_synonyms:
+      - "KBA overlap footprint"
+      - "priority basin asset lock-in"
+    framework_mappings:
+      esrs_e4: "E4-5 (Impact metrics)"
+      tnfd: "LEAP Locate"
+
+  biodiversity_credits_vs_avoidance:
+    key: "biodiversity_credits_vs_avoidance"
+    canonical_name: "Biodiversity Credits vs. Mitigation Hierarchy Avoidance"
+    definition: "Strict separation between gross avoidance/minimization/restoration and external biodiversity offsets."
+    exclusions:
+      - "Offsets must never substitute for avoiding conversion of intact ecosystems."
+    common_synonyms:
+      - "biodiversity offsets"
+      - "nature certificates"
+    framework_mappings:
+      esrs_e4: "E4-4 (Mitigation hierarchy)"
+      tnfd: "Metrics & Targets"
+
+  nature_governance_oversight:
+    key: "nature_governance_oversight"
+    canonical_name: "Board Nature Oversight & Incentive Alignment"
+    definition: "Board-approved nature transition plan with executive variable pay linked to deforestation/water/biodiversity milestones."
+    exclusions:
+      - "Informal CSR advisory groups without board mandate."
+    common_synonyms:
+      - "biodiversity governance"
+      - "nature-linked executive remuneration"
+    framework_mappings:
+      esrs_e4: "E4-1 / GOV-3"
+      tnfd: "Governance A & B"
+
+sector_requirements:
+  - rule_id: "SEC_NAT_AG_01"
+    sector: "agriculture_food"
+    required_scope: "upstream_ecosystem_footprint"
+    required_sub_category: "deforestation"
+    severity: "CRITICAL"
+    message: "Agriculture & Food companies must disclose an upstream zero-deforestation / zero-conversion target."
+  - rule_id: "SEC_NAT_FIN_01"
+    sector: "financial_services"
+    required_scope: "upstream_ecosystem_footprint"
+    required_sub_category: "financed_nature"
+    severity: "CRITICAL"
+    message: "Financial institutions must disclose a portfolio-level nature/deforestation financing target."
+
+action_taxonomy:
+  - id: "nat.traceability_eudr"
+    sector: "agriculture_food"
+    label: "Polygon-level satellite traceability & deforestation-free sourcing"
+    description: "Geolocated farm-to-port monitoring verifying zero post-2020 land conversion."
+  - id: "nat.regen_ag"
+    sector: "agriculture_food"
+    label: "Regenerative agriculture & soil-health transition"
+    description: "Cover cropping, reduced tillage, agroforestry, and synthetic fertilizer reduction across supplier farms."
+  - id: "nat.water_closed_loop"
+    sector: "mining_extractives"
+    label: "Closed-loop tailings & dry-stack freshwater recycling"
+    description: "Eliminating freshwater withdrawals in priority basins via dry-stack tailings and brine recycling."
+  - id: "nat.kba_restoration"
+    sector: "mining_extractives"
+    label: "KBA avoidance & verified native habitat restoration"
+    description: "No-go commitments in protected biomes paired with audited native ecosystem restoration."
+
+barrier_indicators:
+  # --- AGRICULTURE & FOOD (4 Pillars) ---
+  - code: "NAT-R1"
+    sector: "agriculture_food"
+    pillar: "regulation"
+    name: "Binding deforestation-free trade & land-use enforcement"
+    question: "Does enforceable law ban market placement of commodities linked to recent deforestation?"
+    metric_description: "Binding deforestation-free supply-chain regulation enforced (boolean)."
+    unit: "boolean"
+    regions: ["European Union", "United States", "Brazil"]
+    action_types: ["nat.traceability_eudr", "nat.regen_ag"]
+    facts:
+      - id: "deforestation_law"
+        label: "Binding deforestation-free import/land law enforced"
+        type: "boolean"
+    params: []
+    levels:
+      H:
+        all:
+          - { fact: "deforestation_law", op: "=", value: true }
+      M:
+        all:
+          - { fact: "deforestation_law", op: "=", value: true }
+    rubric_summary:
+      H: "Enforceable deforestation-free due diligence law with geolocation verification (e.g. EUDR)."
+      M: "Partial land-registry enforcement with material compliance gaps."
+      L: "No binding deforestation-free supply-chain mandate."
+
+  - code: "NAT-T1"
+    sector: "agriculture_food"
+    pillar: "technology"
+    name: "Polygon geolocation & satellite MRV coverage"
+    question: "Can satellite MRV and land registries verify smallholder/indirect supplier plots reliably?"
+    metric_description: "Share of tier-1/tier-2 commodity supply with verified polygon geolocation (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "Brazil"]
+    action_types: ["nat.traceability_eudr", "nat.regen_ag"]
+    assumption_metric_keys: ["polygon_traceability_pct"]
+    facts:
+      - id: "traceability_pct"
+        label: "Verified polygon traceability coverage"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "High traceability coverage"
+        value: 80.0
+        source: "Global Forest Watch / Trase"
+      - id: "m_pct"
+        label: "Moderate traceability coverage"
+        value: 45.0
+        source: "Global Forest Watch / Trase"
+    levels:
+      H:
+        all:
+          - { fact: "traceability_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "traceability_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 80% of supply verifiable at polygon level via digital cadastre + satellite MRV."
+      M: "45–79% verified (indirect/smallholder tier remains a gap)."
+      L: "< 45% polygon traceability."
+
+  - code: "NAT-D1"
+    sector: "agriculture_food"
+    pillar: "demand"
+    name: "Verified deforestation-free & regenerative buyer offtake"
+    question: "Do food/retail buyers pay for or mandate verified deforestation-free & regenerative volumes?"
+    metric_description: "Share of regional agricultural volume under certified nature/deforestation-free procurement (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "Brazil"]
+    action_types: ["nat.traceability_eudr", "nat.regen_ag"]
+    assumption_metric_keys: ["certified_offtake_pct"]
+    facts:
+      - id: "certified_demand_pct"
+        label: "Certified deforestation-free/regen demand share"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "High buyer pull"
+        value: 40.0
+        source: "WWF Commodity Scorecard / Accountability Framework"
+      - id: "m_pct"
+        label: "Moderate buyer pull"
+        value: 15.0
+        source: "Accountability Framework Initiative"
+    levels:
+      H:
+        all:
+          - { fact: "certified_demand_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "certified_demand_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 40% of regional buyer procurement requires verified deforestation-free supply."
+      M: "15–39% certified buyer demand."
+      L: "< 15% market pull; non-compliant supply easily diverts."
+
+  - code: "NAT-E1"
+    sector: "agriculture_food"
+    pillar: "economics"
+    name: "Regenerative transition payback & farmer co-financing"
+    question: "Do transition subsidies, green premiums, and yield stability close the 3-year farmer transition valley?"
+    metric_description: "Estimated farm-level payback period for regenerative conversion (years)."
+    unit: "years"
+    regions: ["European Union", "United States", "Brazil"]
+    action_types: ["nat.regen_ag"]
+    assumption_metric_keys: ["regen_payback_years"]
+    facts:
+      - id: "payback_years"
+        label: "Farm-level regenerative payback"
+        type: "number"
+        unit: "years"
+    params:
+      - id: "h_yrs"
+        label: "Bankable payback ceiling"
+        value: 3.0
+        source: "WBCSD OP2B / BCG Regenerative Agriculture Economics"
+      - id: "m_yrs"
+        label: "Moderate payback ceiling"
+        value: 5.5
+        source: "WBCSD OP2B"
+    levels:
+      H:
+        all:
+          - { fact: "payback_years", op: "<=", param: "h_yrs" }
+      M:
+        all:
+          - { fact: "payback_years", op: "<=", param: "m_yrs" }
+    rubric_summary:
+      H: "Payback <= 3 years supported by CAP/co-financing or premiums."
+      M: "Payback 3.1–5.5 years requiring buyer cost-sharing."
+      L: "Payback > 5.5 years without transition credit facilities."
+
+initial_barrier_facts:
+  - { id: "fn_r1_eu", indicator_code: "NAT-R1", region: "European Union", fact_id: "deforestation_law", value: true, unit: "boolean", document: "Regulation (EU) 2023/1115 (EUDR)", page: 1, quote: "EU Deforestation Regulation mandates polygon-verified deforestation-free due diligence statements.", confidence: "high", verified_at: "2026-09-01" }
+  - { id: "fn_r1_us", indicator_code: "NAT-R1", region: "United States", fact_id: "deforestation_law", value: false, unit: "boolean", document: "US FOREST Act Legislative Status 2026", page: 2, quote: "No binding federal deforestation-free commodity import statute enacted.", confidence: "high", verified_at: "2026-09-01" }
+  - { id: "fn_r1_br", indicator_code: "NAT-R1", region: "Brazil", fact_id: "deforestation_law", value: true, unit: "boolean", document: "Brazil Forest Code & CAR Enforcement 2026", page: 11, quote: "Legal Reserve mandates active under Forest Code with expanded IBAMA enforcement in Amazon.", confidence: "medium", verified_at: "2026-09-01" }
+
+  - { id: "fn_t1_eu", indicator_code: "NAT-T1", region: "European Union", fact_id: "traceability_pct", value: 84.0, unit: "%", document: "EC EUDR Readiness Assessment 2026", page: 18, quote: "Domestic EU agricultural parcels achieve 84% digital LPIS polygon coverage.", confidence: "high", verified_at: "2026-09-01" }
+  - { id: "fn_t1_us", indicator_code: "NAT-T1", region: "United States", fact_id: "traceability_pct", value: 62.0, unit: "%", document: "USDA Conservation & Traceability Report 2026", page: 24, quote: "Direct grain/oilseed farm mapping covers ~62% of export-bound acreage.", confidence: "medium", verified_at: "2026-09-01" }
+  - { id: "fn_t1_br", indicator_code: "NAT-T1", region: "Brazil", fact_id: "traceability_pct", value: 38.0, unit: "%", document: "Trase Brazil Soy & Cattle Traceability 2026", page: 9, quote: "Indirect cattle and frontier soy suppliers limit verified end-to-end polygon traceability to 38%.", confidence: "high", verified_at: "2026-09-01" }
+
+  - { id: "fn_d1_eu", indicator_code: "NAT-D1", region: "European Union", fact_id: "certified_demand_pct", value: 52.0, unit: "%", document: "IDH European Sustainable Sourcing Report 2026", page: 7, quote: "52% of EU major retailer commodity volumes carry verified deforestation-free mandates.", confidence: "high", verified_at: "2026-09-01" }
+  - { id: "fn_d1_us", indicator_code: "NAT-D1", region: "United States", fact_id: "certified_demand_pct", value: 21.0, unit: "%", document: "WWF US Buyer Scorecard 2026", page: 14, quote: "21% of US corporate ag procurement incorporates verified deforestation-free covenants.", confidence: "medium", verified_at: "2026-09-01" }
+  - { id: "fn_d1_br", indicator_code: "NAT-D1", region: "Brazil", fact_id: "certified_demand_pct", value: 18.0, unit: "%", document: "Trase Domestic vs Export Market Split 2026", page: 15, quote: "Only 18% of total Brazilian commodity output faces binding buyer deforestation covenants.", confidence: "medium", verified_at: "2026-09-01" }
+
+  - { id: "fn_e1_eu", indicator_code: "NAT-E1", region: "European Union", fact_id: "payback_years", value: 3.4, unit: "years", document: "WBCSD European Regen Ag Economics 2026", page: 19, quote: "CAP eco-schemes reduce European regenerative conversion payback to ~3.4 years.", confidence: "medium", verified_at: "2026-09-01" }
+  - { id: "fn_e1_us", indicator_code: "NAT-E1", region: "United States", fact_id: "payback_years", value: 4.2, unit: "years", document: "Soil Health Institute US Farm Economics 2026", page: 11, quote: "Row-crop regenerative transition averages 4.2-year net payback without carbon payments.", confidence: "medium", verified_at: "2026-09-01" }
+  - { id: "fn_e1_br", indicator_code: "NAT-E1", region: "Brazil", fact_id: "payback_years", value: 6.1, unit: "years", document: "Climate Policy Initiative Brazil Rural Finance 2026", page: 27, quote: "High local interest rates push pasture restoration payback to 6.1 years for mid-sized ranches.", confidence: "high", verified_at: "2026-09-01" }
