@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from arp.config import Settings
 from arp.db import models as m
-from arp.db.companies import identifiers_of, resolve, resolve_company
+from arp.db.companies import company_for_ref, resolve_company
 from arp.db.company_universe import ANNUAL_DOC_TYPES, identifiers, recent_annual_filing
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel
 from arp.db.session import require_dsn, transaction
@@ -123,9 +123,11 @@ def register_universe_file(session: Session, path: Path) -> list[m.Company]:
     """The ledger companies of the file's rows, created where the ledger does not know them; file order."""
     found = []
     for ref in read_universe_file(path):
-        resolved = resolve_company(session, ref)
-        if resolved.company_id is not None:  # None: the row's identifiers name two different ledger companies
-            found.append(session.get(m.Company, resolved.company_id))
+        company_id = company_for_ref(session, ref)  # a known company is left as it is: no identifier is added to it
+        if company_id is None:
+            company_id = resolve_company(session, ref).company_id  # None: the row's identifiers name two different ledger companies
+        if company_id is not None:
+            found.append(session.get(m.Company, company_id))
     return found
 
 
@@ -133,7 +135,7 @@ def find_universe_file_companies(session: Session, path: Path) -> tuple[list[m.C
     """The file's companies the ledger already knows, and the rest; creates nothing."""
     known, unknown = [], []
     for ref in read_universe_file(path):
-        found = resolve(session, identifiers_of(ref), name=ref.name, allow_create=False).company_id
+        found = company_for_ref(session, ref)
         company = session.get(m.Company, found) if found is not None else None
         (known if company is not None else unknown).append(company or ref)
     return known, unknown

@@ -105,7 +105,7 @@ def documents_annual_index(
     universe: str = typer.Option("msci_world", "--universe", help="Universe whose companies get their latest annual report indexed; with --universe-file, its label."),
     universe_file: Path | None = typer.Option(None, "--universe-file", help="Companies from an index holdings .xlsx or a universe .csv/.json instead of a named universe."),
     as_of: str = typer.Option("", "--as-of", help="YYYY-MM-DD; default today. A report counts if published in the year and a half before."),
-    limit: int | None = typer.Option(None, "--limit", help="Only the first N companies by name; for a trial run."),
+    limit: int | None = typer.Option(None, "--limit", help="Only the first N companies (by name; in file order with --universe-file); for a trial run."),
     embed: bool = typer.Option(False, "--embed/--no-embed", help="Also store MiniLM vectors (about 6 chunks a second on 4 cores; a report has 1,000-2,500 chunks)."),
 ) -> None:
     """Full-text indexes the latest annual report of every company in a universe. Safe to re-run: indexed reports are skipped."""

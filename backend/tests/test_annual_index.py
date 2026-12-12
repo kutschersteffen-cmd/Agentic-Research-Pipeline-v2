@@ -331,6 +331,21 @@ def test_coverage_of_a_file_creates_no_ledger_company_and_lists_the_unknown_as_m
     assert len(rows) == 4
 
 
+def test_coverage_and_annual_index_add_no_identifier_to_a_known_company(settings, store, ledger, tmp_path):
+    path = tmp_path / "known.csv"
+    path.write_text("company_id,name,isin\nalpha-file,Alpha,XS0000000000\n")
+
+    def identifier_count():
+        with transaction(settings.postgres_dsn) as s:
+            return s.scalar(select(func.count()).select_from(m.CompanyIdentifier))
+
+    before = identifier_count()
+    assert CliRunner().invoke(cli, ["documents", "coverage", "--universe", "x", "--universe-file", str(path)]).exit_code == 0
+    assert identifier_count() == before
+    index_latest_annual_reports(settings, store, "x", AS_OF, universe_file=path)
+    assert identifier_count() == before
+
+
 def test_coverage_of_a_file_counts_the_companies_the_job_registered(settings, store, tmp_path):
     path = tmp_path / "MSCI_EM.xlsx"
     write_index_xlsx(path)
