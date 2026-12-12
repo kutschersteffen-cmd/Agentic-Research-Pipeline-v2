@@ -11,7 +11,7 @@ const step = (process: string, label: string) =>
 const MASTER = step("Map securities to issuers", "Load security master");
 const MAP = step("Map securities to issuers", "Map holdings");
 const INTAKE = step("Monthly monitoring", "Holdings Intake");
-const ALERTS = step("Monthly monitoring", "Monitoring & Alerts");
+const ALERTS = step("Monthly monitoring", "Alerts");
 const load = (feed: string, status: string, at: string) => ({ feed, last_load: { status, at } });
 const line = (s: typeof MASTER, activity?: Activity | null) =>
   stepStatusLine(stepState(s, [], null, activity), 0, 0, stepActivity(s, activity)?.at ?? null, "en-GB").text;
@@ -52,7 +52,7 @@ test("12b: a process is as far as its steps, so one with a recorded load is not 
   assert.equal(processState(monitor, [], null, { feeds: [load("holdings", "failed", "x")], lastRun: null }), "failed");
 });
 
-test("12b: Monitoring & Alerts is done once a monthly run ran, never failed", () => {
+test("12b: Alerts is done once a monthly run ran, never failed", () => {
   assert.equal(line(ALERTS, { feeds: [load("holdings", "failed", "x")], lastRun: { at: "2026-11-12T10:00:00+00:00" } }), "Done · 12 Nov");
   assert.equal(stepActivity(step("Monthly monitoring", "Steward · Workbench"), { feeds: [], lastRun: { at: "x" } }), null);
 });

@@ -44,6 +44,9 @@ const ICONS: Record<string, string> = {
   "#/engagement": "M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5",
   "#/rfp": "M4 2h5.5L12.5 5v9H4zM9.5 2v3h3M6 8h4M6 10.5h4",
   // Transition Intel
+  "#/transition/frameworks": "M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3zM2.5 11.5 8 14.5l5.5-3",
+  "#/transition/frameworks/new": "M8 3v10M3 8h10",
+  "#/transition/rules": "M2.5 4h6M2.5 8h11M2.5 12h8M11 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z",
   "#/transition/plans": "M4 14V2.5M4 3h8l-1.8 2.7L12 8.4H4",
   "#/transition/pathways": "M8 14V8.5M8 8.5 3.5 4M8 8.5 12.5 4M3.5 7.5V4H7M9 4h3.5v3.5",
   "#/transition/indicators": "M2.5 13.5h11M4.5 13.5V8.5M8 13.5V3.5M11.5 13.5V6.5",

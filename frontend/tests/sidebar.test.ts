@@ -47,7 +47,7 @@ test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 
 test("sidebar_workspace_of_a_route", () => {
-  for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "argus"], ["#/theme", "rdLab"], ["#/rdLab", "rdLab"],
+  for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "transitionIntel"], ["#/theme", "rdLab"], ["#/rdLab", "rdLab"],
     ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"], ["#/definitions/extraction/sch_a", "argus"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
 });
 
