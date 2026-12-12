@@ -1,6 +1,6 @@
 # Argus profile keys: PDF reader, search, reranker and models per profile
 
-Status: Draft
+Status: Approved. Self-approved by thread "Verbessere Argus-Extraktion auf CPU und GPU" on 2026-12-13 under the owner's standing rule (spec approval after all spec-critic findings are resolved; three critic passes, all findings fixed as suggested).
 Slug: `argus-profile-keys`
 Risk: `risk:high` (slice 1 changes which settings an Argus run parses and retrieves with, and threads settings through
 the PDF parser and the document source; no migration)
@@ -58,8 +58,9 @@ sets none of them:
 - `search: "words"` with a `reranker` other than `off`/`None` is refused: `The reranker needs search by words and
   meaning.` (422 on profile writes). `resolve()` checks the same on the profile with the run's overrides applied, so a
   flow start with that combination answers 400 with the same text.
-- `StepSettings` (`arp/extraction/steps.py`) gets `pdf_parser`, `evidence_profile`, `rerank_model` and
-  `evidence_rerank_top`; `step_overrides(profile)` maps the keys to them (and to the existing `llm_verifier_model`,
+- `StepSettings` (`arp/extraction/steps.py`) gets `pdf_parser: Literal["docling","hybrid","text"] | None`,
+  `evidence_profile: Literal["fulltext","lean","rerank"] | None`, `rerank_model: Literal["auto","cross-encoder",
+  "minilm-en","colbert"] | None` and `evidence_rerank_top: int | None` (5 to 200), the types `Settings` has plus `None`; `step_overrides(profile)` maps the keys to them (and to the existing `llm_verifier_model`,
   `adjudicator_model`), so `run_params`, the run manifest and the bench carry them. A key left `None` adds nothing.
   `SETTING_INFO` gets a label and help line for each new field. The mode presets (`MODES`) are not changed.
 - New setting `Settings.evidence_rerank_top: int = 30` (5 to 200); `find_evidence`'s rerank stage uses it where it
@@ -88,9 +89,9 @@ are unchanged.
 **Every reader takes the run's settings.**
 - `parse_file_to_text_with_pages`, `parse_file_with_report` and `parser_version` take an optional
   `settings: Settings | None = None` (`None` = `get_settings()`). With `settings is None` or
-  `settings.pdf_parser == "docling"`, `parse_file_with_report` calls `parse_file_to_text_with_pages(path)` and
-  `parser_version()` without settings, so stand-ins with one argument (or none) keep working; only `hybrid` and
-  `text` pass `settings=`.
+  `settings.pdf_parser == get_settings().pdf_parser`, `parse_file_with_report` calls
+  `parse_file_to_text_with_pages(path)` and `parser_version()` without settings, so stand-ins with one argument (or
+  none) keep working; otherwise it passes `settings=`.
 - In `start_extraction` and `start_extraction_batch`, when the run's `pdf_parser` (after `mode` and `step_settings`
   apply) differs from the app's, the registry passed in is replaced by `build_registry(run_settings,
   get_document_content_store())`; a `KeptDocuments` passed in is rebuilt as `KeptDocuments(<new>, registry.only,
@@ -99,16 +100,19 @@ are unchanged.
   the `SourceDocument.parser_version` stamp, and calls `parse_file_with_report(path, settings=settings)`. The run's
   index, evidence and rerank steps already take the run's `Settings`.
 - The other run paths read with the run's reader too: a restart from any step builds its registry with
-  `build_registry(run_settings, <content store>)`; `resume_run` and step 4 "Retry" apply the run's stored
-  `step_settings` before `model_settings()`; `start_scheduled_run` builds its registry with the run's settings.
+  `build_registry(run_settings, <content store>)`; `start_scheduled_run` builds its registry with the run's settings;
+  `resume_run` reads `<run dir>/step_settings.json` when it exists and applies it before `model_settings()`, and when
+  the resulting `pdf_parser` differs from `get_settings().pdf_parser` it replaces the registry passed in with
+  `build_registry(run_settings, get_document_content_store())` before `for_run(...)`. Step 4 "Retry" and the CLI
+  resume go through `resume_run`.
 - A run whose `pdf_parser` is `hybrid` or `text` parses locally even when `compute_parse_url` is set; `docling` keeps
   using the service as today.
 - The bench (spec `argus-bench`) parses each profile with `parse_file_with_report(path, settings=<profile settings>)`
   and stores under `parser_version(<profile settings>)`.
 - **Re-grounding.** `orchestration/reground.reground_runs` reads the reader from each citation's `parser_version`
-  (`|pdf=text` or `|pdf=text-pypdf` → `text`, `|hybrid=tables|` → `hybrid`, anything else → `docling`). For `docling`
-  it works exactly as today (`parser_version()` and `parse_file_to_text_with_pages(path)` without settings). For
-  `text` and `hybrid` it compares with `parser_version(<app settings with that pdf_parser>)` and re-parses with those
+  (`|pdf=text` or `|pdf=text-pypdf` → `text`, `|hybrid=tables|` → `hybrid`, anything else → `docling`). A citation whose
+  reader equals the app's `pdf_parser` works exactly as today (`parser_version()` and
+  `parse_file_to_text_with_pages(path)` without settings). Any other reader it compares with `parser_version(<app settings with that pdf_parser>)` and re-parses with those
   settings. A citation parsed by the current version of its own reader is not checked.
 
 **Templates.** `GET /api/argus/profiles/templates` (any signed-in user) returns
@@ -143,7 +147,8 @@ On `#/argus/settings` (`frontend/src/pages/ArgusSettings.tsx`, `frontend/src/lib
   = `report.lost_spans`, `<k>` = `report.k`, `<recall>` = `report.recall_at_k` as percent with one decimal or `n/a`,
   `<finished_at>` by `toLocaleString()`. `Testing…` while running; `Not tested yet.` with no test;
   `Test failed: <error>` on `failed`. Saving a changed profile does not clear its last test.
-- **New from template.** In the Profiles card: a `New from template` select listing the templates; picking one creates
+- **New from template.** In the Profiles card: a `New from template` select whose first option is
+  `New from template…` (empty value), then the templates; after each pick it returns to that first option; picking one creates
   a profile named like the template (or `copyName(<template>, <existing names>)` when taken) with the template's
   settings, and selects it.
 - Template and test responses are typed as `Served<S[...]>` in `types.ts`. After the change: a Playwright screenshot
@@ -186,7 +191,7 @@ On `#/argus/settings` (`frontend/src/pages/ArgusSettings.tsx`, `frontend/src/lib
 | AC-18 | 1 | `compute_parse_url` set, runs whose profiles have `parser: "text"` and `parser: "hybrid"`, and one with no `parser` | each run parses a PDF | the compute parse client was not called for the first two; it was called for the third | unit |
 | AC-19 | 1 | a reviewed run whose citations carry the current `...|pdf=text` version | `reground_runs(...)` | `report.checked` 0; no new review decision | unit |
 | AC-20 | 1 | any signed-in user, viewer included | `GET /api/argus/profiles/templates` | 200; names `["Fast (CPU)", "Accurate (GPU)"]` in that order; `Fast (CPU)` has `parser` `hybrid`, `reranker` `off`; `Accurate (GPU)` has `reranker` `cross-encoder`, `rerank_candidates` 40; `GET /api/argus/profiles` is unchanged by the call | holdout |
-| AC-21 | 1 | slice 1's diff | `pytest tests/test_argus_profiles.py tests/test_argus_start.py tests/test_extraction_start.py tests/test_reground_parser.py tests/test_xbrl_publish.py <the argus-bench and parser-routing bench test files> tests/test_hybrid_pdf_parser.py tests/test_parse_report.py tests/test_local_files_cached.py tests/test_capture.py tests/test_doc_identity.py tests/test_risk_view.py tests/test_compute_client.py::test_parser_version_unchanged tests/test_parse_report.py::test_parser_version_unchanged` | all pass, none edited or removed (regression: profiles, run start, hybrid parse, one-argument parse stand-ins, default parser version) | unit |
+| AC-21 | 1 | slice 1's diff | `pytest tests/test_argus_profiles.py tests/test_argus_start.py tests/test_extraction_start.py tests/test_reground_parser.py tests/test_xbrl_publish.py <the argus-bench and parser-routing bench test files> tests/test_hybrid_pdf_parser.py tests/test_parse_report.py tests/test_local_files_cached.py tests/test_capture.py tests/test_doc_identity.py tests/test_risk_view.py tests/test_compute_client.py::test_parser_version_unchanged tests/test_parse_report.py::test_parser_version_unchanged` | all pass; the only edit allowed is adding the six new keys as `None` to the `ALL` and `QUICK` constants of `tests/test_argus_profiles.py` (listed in the PR); no other test edited or removed (regression: profiles, run start, hybrid parse, one-argument parse stand-ins, default parser version) | unit |
 | AC-22 | 1 | the PR's generated files | `cd backend && python scripts/export_openapi.py && cd ../frontend && npm run gen:api && git diff --exit-code src/api` | exit 0; `openapi.json` has `/api/argus/profiles/templates` | unit |
 | AC-23 | 2 | demo pack, `#/argus/settings` as analyst, no profiles stored | open the page | `READING` shows `PDF reader` with `App setting` selected and `Read scanned pages (OCR)`; `FINDING AND EXTRACTING` shows `Search`, `Reranker`, `Passages the reranker sees`; `CHECKING` shows `Verifier model`, `Adjudicator model` | holdout |
 | AC-24 | 2 | AC-23 | choose `Text only (fastest, no tables)` under `PDF reader`, click `Save`, reload | `PDF reader` shows `Text only (fastest, no tables)`; `GET /api/argus/profiles` has `parser` `text` for `Standard` | holdout |
@@ -199,6 +204,7 @@ On `#/argus/settings` (`frontend/src/pages/ArgusSettings.tsx`, `frontend/src/lib
 | AC-31 | 2 | step 3 of a new flow (`#/argus/<flow>/3`), the default profile with no new keys set | open `Settings (optional)` | `PDF reader`, `Search`, `Reranker`, `Passages the reranker sees`, `Verifier model`, `Adjudicator model` are listed | holdout |
 | AC-32 | 2 | AC-31 | choose `Text only (fastest, no tables)` under `PDF reader` | `GET /api/argus/flows/<id>` has `settings.overrides.parser` `text`; `GET /api/argus/profiles` is unchanged | holdout |
 | AC-39 | 2 | the flow settings page `#/argus/<flow>/settings` of a new flow | look at the rows | `PDF reader`, `Search`, `Reranker` and `Passages the reranker sees` are listed | holdout |
+| AC-40 | 2 | AC-39 (default profile, no new keys set) | choose `Text only (fastest, no tables)` under `PDF reader`, then reload | `PDF reader` shows `Text only (fastest, no tables)`; `GET /api/argus/flows/<id>` has `settings.overrides.parser` `text`; `GET /api/argus/profiles` unchanged | holdout |
 | AC-33 | 2 | the settings page at 390 px and 1440 px, both themes | screenshot | no element overflows horizontally; the `Test it` lines wrap inside the card | evaluator |
 | AC-34 | 2 | slice 2's diff | `cd frontend && npm test -- argusProfiles ArgusSettingsPage ArgusSetup` | pass; no existing test removed (new keys added to fixtures are listed in the PR) | unit |
 
