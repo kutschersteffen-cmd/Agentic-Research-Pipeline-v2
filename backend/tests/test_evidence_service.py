@@ -314,3 +314,10 @@ def test_callers_of_the_service_no_longer_cut_documents_themselves():  # central
     root = Path(arp.__file__).parent
     for name in ("extraction/field_graph.py", "research_desk/turn.py", "domains/stewardiq/agents/research_agent.py"):
         assert "chunk_document(" not in (root / name).read_text(), name
+
+
+def test_keyword_tsquery_is_the_or_query_find_evidence_builds_from_keywords():
+    from arp.retrieval.evidence import _tsquery, keyword_tsquery
+
+    assert keyword_tsquery([]) is None
+    assert keyword_tsquery(["grid", "storage"]) == _tsquery(EvidenceRequest(company_id="c", query="", keywords=["grid", "storage"]))
