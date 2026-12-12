@@ -53,23 +53,23 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
   return (
     <div className="fw-rule-form" role="group" aria-label="New rule">
       <label className="field-label">Reads
-        <select value={reads} onChange={(e) => { setReads(e.target.value as ScoringRule["reads"]); setField(""); setValue(""); }}>
+        <select aria-label="Reads" value={reads} onChange={(e) => { setReads(e.target.value as ScoringRule["reads"]); setField(""); setValue(""); }}>
           {READS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       <label className="field-label">Field
-        <select value={chosen} onChange={(e) => setField(e.target.value)}>
+        <select aria-label="Field" value={chosen} onChange={(e) => setField(e.target.value)}>
           {fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </label>
       <label className="field-label">Comparator
-        <select value={comparator} onChange={(e) => setComparator(e.target.value as ScoringRule["comparator"])}>
+        <select aria-label="Comparator" value={comparator} onChange={(e) => setComparator(e.target.value as ScoringRule["comparator"])}>
           {COMPARATORS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       {needsValue && reads === "barrier" && (
         <label className="field-label">Value
-          <select value={barrierValue} onChange={(e) => setValue(e.target.value)}>
+          <select aria-label="Value" value={barrierValue} onChange={(e) => setValue(e.target.value)}>
             {BARRIER_VALUES.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
         </label>
@@ -80,13 +80,13 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
         </label>
       )}
       <label className="field-label">Then
-        <select value={action} onChange={(e) => setAction(e.target.value as ScoringRule["action"])}>
+        <select aria-label="Then" value={action} onChange={(e) => setAction(e.target.value as ScoringRule["action"])}>
           {ACTIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       {action === "set_grade" ? (
         <label className="field-label">Grade
-          <select value={amount || grades[0]} onChange={(e) => setAmount(e.target.value)}>
+          <select aria-label="Grade" value={amount || grades[0]} onChange={(e) => setAmount(e.target.value)}>
             {grades.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </label>
@@ -118,7 +118,7 @@ function Components({ scoring, change, locked }: { scoring: Scoring; change: (s:
               <tr key={c.id}>
                 <td><input aria-label={`Name of ${c.name}`} value={c.name} disabled={locked} onChange={(e) => edit(i, { name: e.target.value })} /></td>
                 <td><input type="number" aria-label={`${c.name} weight`} value={c.weight} disabled={locked} onChange={(e) => edit(i, { weight: Number(e.target.value) })} /></td>
-                <td><ListField label={`${c.name} built from`} value={c.inputs ?? []} locked={locked} onList={(inputs) => edit(i, { inputs })} /></td>
+                <td><ListField bare label={`${c.name} built from`} value={c.inputs ?? []} locked={locked} onList={(inputs) => edit(i, { inputs })} /></td>
                 {!locked && <td><button type="button" className="secondary" aria-label={`Remove ${c.name}`} onClick={() => change({ ...scoring, components: scoring.components.filter((_, j) => j !== i) })}>Remove</button></td>}
               </tr>
             ))}

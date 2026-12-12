@@ -16,7 +16,7 @@ export function BarriersStep({ fields, set, locked }: StepProps) {
                 <li key={i}>
                   <input aria-label={`${label} criterion ${i + 1}`} value={text} disabled={locked}
                     onChange={(e) => change(key, criteria.map((c, j) => (j === i ? e.target.value : c)))} />
-                  {!locked && <button type="button" className="secondary" aria-label={`Remove ${label} criterion ${i + 1}`} onClick={() => change(key, criteria.filter((_, j) => j !== i))}>Remove</button>}
+                  {!locked && <button type="button" className="secondary" aria-label={`Remove criterion ${i + 1} from ${label}`} onClick={() => change(key, criteria.filter((_, j) => j !== i))}>Remove</button>}
                 </li>
               ))}
             </ul>

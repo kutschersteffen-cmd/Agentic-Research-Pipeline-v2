@@ -11,17 +11,13 @@ export interface StepProps {
 }
 
 /** A comma-separated text field that stores a list; typing "Power, " keeps the comma until the next word. */
-export function ListField({ label, value, locked, onList }: { label: string; value: string[]; locked: boolean; onList: (list: string[]) => void }) {
+export function ListField({ label, value, locked, onList, bare }: { label: string; value: string[]; locked: boolean; onList: (list: string[]) => void; bare?: boolean }) {
   const [text, setText] = useState(value.join(", "));
   useEffect(() => {
     if (parseList(text).join("|") !== value.join("|")) setText(value.join(", "));
   }, [value]); // only an outside change (a copy) rewrites what is typed
-  return (
-    <label className="field-label">
-      {label}
-      <input value={text} disabled={locked} onChange={(e) => { setText(e.target.value); onList(parseList(e.target.value)); }} />
-    </label>
-  );
+  const input = <input aria-label={label} value={text} disabled={locked} onChange={(e) => { setText(e.target.value); onList(parseList(e.target.value)); }} />;
+  return bare ? input : <label className="field-label">{label}{input}</label>;
 }
 
 const SOURCES = [["theme_lab", "From Theme Lab"], ["blank", "Start blank"], ["copy", "Copy a framework"]] as const;

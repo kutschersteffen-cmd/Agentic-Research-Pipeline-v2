@@ -9,7 +9,7 @@ export function SchemaStep({ fields, set, locked, choices }: StepProps & { choic
     <div className="fw-fields">
       <label className="field-label">
         Schema
-        <select value={current} disabled={locked} onChange={(e) => set({ schema_id: e.target.value || null })}>
+        <select aria-label="Schema" value={current} disabled={locked} onChange={(e) => set({ schema_id: e.target.value || null })}>
           <option value="">Pick a schema</option>
           {current && !options.some((o) => o.id === current) && <option value={current}>{current}</option>}
           {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
