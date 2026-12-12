@@ -772,3 +772,35 @@ def golden_set_calibrate(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"created_at": datetime.now(UTC).isoformat(), "reports": [str(r) for r in reports],
                                 "bins": bins}, indent=2))
+
+
+@golden_set_app.command("transition-plan")
+def golden_set_transition_plan(
+    cases: Path = typer.Option(..., "--cases", help="Path to transition-plan golden cases JSON file."),
+    min_accuracy: float = typer.Option(0.9375, "--min-accuracy", help="Minimum binary accuracy threshold."),
+    min_recall3: float = typer.Option(0.90, "--min-recall3", help="Minimum Recall@3 threshold."),
+    min_grounding: float = typer.Option(0.90, "--min-grounding", help="Minimum citation grounding rate."),
+) -> None:
+    """Evaluate the BASF SE & Heidelberg Materials FY2025 transition-plan golden set and enforce thresholds."""
+    from arp.golden_set.transition_plan import run_transition_plan_golden
+
+    summary = run_transition_plan_golden(cases)
+    payload = {
+        "total_cases": summary.total_cases,
+        "accuracy": summary.accuracy,
+        "recall_at_3": summary.recall_at_3,
+        "grounding": summary.grounding,
+        "thresholds": {
+            "min_accuracy": min_accuracy,
+            "min_recall3": min_recall3,
+            "min_grounding": min_grounding,
+        },
+        "passed": (
+            summary.accuracy >= min_accuracy
+            and summary.recall_at_3 >= min_recall3
+            and summary.grounding >= min_grounding
+        ),
+    }
+    typer.echo(json.dumps(payload, indent=2))
+    if not payload["passed"]:
+        raise typer.Exit(1)
