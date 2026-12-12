@@ -247,10 +247,11 @@ def _covers(ctx: Context, position: dict) -> bool:
 def _run_checks(ctx: Context, by_id: dict[str, dict]) -> list[Outcome]:
     out = []
     for issue_id, check in CHECKS:
-        if issue_id not in by_id:
-            continue  # a guideline version without this position does not run its check
-        if (result := check(ctx)) is not None:
-            out.append(result)
+        if (result := check(ctx)) is None:
+            continue
+        if issue_id not in by_id:  # a guideline version without this position does not run its check
+            result = Outcome(issue_id, "skipped", "the position is not in the active guidelines", result.fact_ids)
+        out.append(result)
     return out
 
 

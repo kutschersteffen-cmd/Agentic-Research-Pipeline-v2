@@ -458,3 +458,22 @@ def test_load_demo_names_the_meeting_it_cannot_find(db, tmp_path):
         conn.execute(text("DELETE FROM vote_meetings WHERE meeting_id = 'M2'"))
     r = runner.invoke(cli.app, ["voting", "load-demo", str(folder)])
     assert (r.exit_code, r.output.strip()) == (0, "documents 1, facts 2 created")
+
+
+def test_load_demo_reports_a_bad_fact_and_a_missing_field(db, tmp_path):
+    import json
+
+    from typer.testing import CliRunner
+
+    from arp import cli
+
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001' WHERE meeting_id = 'M1'"))
+    folder = demo_dir(tmp_path)
+    facts = json.loads((folder / "facts.json").read_text())
+    (folder / "facts.json").write_text(json.dumps([{**facts[0], "fact_key": "ceo_tweets"}]))
+    r = CliRunner().invoke(cli.app, ["voting", "load-demo", str(folder)])
+    assert r.exit_code == 1 and "Unknown fact key 'ceo_tweets'" in r.output
+    (folder / "facts.json").write_text(json.dumps([{k: v for k, v in facts[0].items() if k != "isin"}]))
+    r = CliRunner().invoke(cli.app, ["voting", "load-demo", str(folder)])
+    assert r.exit_code == 1 and "no 'isin'" in r.output

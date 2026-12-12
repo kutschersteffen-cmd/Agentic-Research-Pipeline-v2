@@ -121,6 +121,12 @@ def test_parameter_set_to_null_skips_the_check():  # AC-14
     assert outcomes(result)["board.attendance"] == "skipped" and result.direction == "for"
 
 
+def test_check_without_its_position_is_skipped_in_the_trace():
+    positions = [p for p in POSITIONS if p["issue_id"] != "pay.quantum"]
+    result = run("say_on_pay", [fact("ceo_pay_peer_percentile", 99)], positions=positions)
+    assert outcomes(result)["pay.quantum"] == "skipped" and result.direction == "for"
+
+
 def test_ungrounded_fact_never_decides():  # AC-12
     facts = [fact("mandates", 9, "A", grounded=False, fid="bad"), fact("attendance_pct", 10, "A", grounded=False)]
     facts += director("A", roles="board_chair")
