@@ -1,25 +1,39 @@
 import { ScreenHead } from "../../components/ScreenHead";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
+import { DEFAULT_FEASIBILITY_CONFIG, companyFeasibility } from "../../lib/transitionFeasibility";
+import { activeProject, withProject } from "../../lib/transitionProject";
 import {
-  COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, VERDICT_LABEL, companyTab, fmtPct, workbench,
-  type CompanyDetail, type CompanyTab,
+  COMPANY_TABS, PRESET_LABEL, PROJECT, REGIONS, REGION_SHORT, VERDICT_LABEL, companyTab, fmtPct, segments, workbench,
+  type Citation, type CompanyDetail, type CompanyTab,
 } from "../../lib/transitionWorkbench";
+import { DocViewer } from "./DocViewer";
+import { CompanyAudit } from "./EvidenceAudit";
 import { RatingMark, SegBar, StatusMark } from "./marks";
-import { segments } from "../../lib/transitionWorkbench";
 
-/** Screen 1 company page (`#/transition/company/<ref>?tab=<key>`): one issuer across five dimension tabs. */
+/** Screen 1 company page (`#/transition/company/<ref>?tab=<key>`): one issuer across six dimension tabs
+ * including inline Evidence & Audit with citation DocViewer (spec transition-intel-4stage-flow §3). */
 export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const projectId = activeProject(location.search);
   const tab = companyTab(new URLSearchParams(location.search).get("tab"));
-  const q = useQuery({ queryKey: ["transition", "company", companyRef], queryFn: () => workbench.company(companyRef) });
-  const go = (ref: string, t: CompanyTab) => navigate(`/transition/company/${encodeURIComponent(ref)}?tab=${t}`);
+  const q = useQuery({ queryKey: ["transition", "company", projectId, companyRef], queryFn: () => workbench.company(companyRef, projectId) });
+  const matrixQ = useQuery({ queryKey: ["transition", "matrix", projectId], queryFn: () => workbench.matrix(projectId) });
+  const [viewing, setViewing] = useState<Citation | null>(null);
+  const go = (ref: string, t: CompanyTab) => {
+    const params = new URLSearchParams();
+    params.set("tab", t);
+    if (projectId !== PROJECT) params.set("project", projectId);
+    navigate(`/transition/company/${encodeURIComponent(ref)}?${params.toString()}`);
+  };
   const d = q.data;
+  const feasibility = d ? companyFeasibility(d, matrixQ.data, DEFAULT_FEASIBILITY_CONFIG) : null;
   return (
     <div className="page ti-page scr-page">
       <ScreenHead
-        crumbs={[["Plan Analysis", "#/transition/plans"], [d?.company ?? "Company"]]}
+        crumbs={[["Plan Analysis", `#${withProject("/transition/plans", projectId)}`], [d?.company ?? "Company"]]}
         title={d?.company ?? "Company"}
         id={d ? [d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ") : undefined}
         aside={d && d.companies.length > 1 && (
@@ -35,6 +49,14 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {d && (
         <>
+          {feasibility && (
+            <section className="stat-tile-grid ti-headroom-strip" aria-label="Feasibility and headroom summary">
+              <div className="stat-tile"><span className="stat-value">{fmtPct(d.walk_talk.walk_pct)}</span><span className="stat-label">Walk</span></div>
+              <div className="stat-tile"><span className="stat-value">{fmtPct(d.walk_talk.talk_pct)}</span><span className="stat-label">Talk</span></div>
+              <div className="stat-tile"><span className="stat-value">{feasibility.score.toFixed(1)}</span><span className="stat-label">4-pillar feasibility</span></div>
+              <div className="stat-tile"><span className="stat-value">{fmtPct(d.abatement_on_l_or_m_tech_pct)}</span><span className="stat-label">L/M tech exposure</span></div>
+            </section>
+          )}
           <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
             {COMPANY_TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
@@ -49,6 +71,14 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
             {tab === "redlines" && <Redlines d={d} />}
             {tab === "actions" && <Actions d={d} />}
             {tab === "coverage" && <Coverage d={d} />}
+            {tab === "evidence" && (
+              <div className="ti-focus-grid">
+                <div className="ti-focus-main">
+                  <CompanyAudit key={`${projectId}:${d.issuer_ref}`} companyRef={d.issuer_ref} projectId={projectId} showCompanyLink={false} onOpen={setViewing} />
+                </div>
+                <DocViewer citation={viewing} onClose={() => setViewing(null)} />
+              </div>
+            )}
           </section>
         </>
       )}

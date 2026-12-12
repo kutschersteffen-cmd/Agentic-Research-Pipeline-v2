@@ -10,18 +10,24 @@ export const REGIONS = ["European Union", "United States", "China"] as const;
 type Region = (typeof REGIONS)[number];
 export const REGION_SHORT: Record<string, string> = { "European Union": "EU", "United States": "US", China: "CN" };
 
-/** The five company-page tabs; the key is the `?tab=` value (AC-67). */
+/** The company-page tabs; the key is the `?tab=` value (AC-67, transition-intel-4stage-flow §3). */
 export const COMPANY_TABS = [
   ["walk-talk", "Walk / Talk"],
   ["capex", "Capex & Pathway"],
   ["redlines", "Redlines, Flags & Barriers"],
   ["actions", "Actions × Tech Barriers"],
   ["coverage", "Coverage & Extraction"],
+  ["evidence", "Evidence & Audit"],
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
 export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "walk-talk");
-export const companyHref = (ref: string, tab?: CompanyTab) =>
-  `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
+export function companyHref(ref: string, tab?: CompanyTab, projectId?: string) {
+  const params = new URLSearchParams();
+  if (tab) params.set("tab", tab);
+  if (projectId && projectId !== PROJECT) params.set("project", projectId);
+  const qs = params.toString();
+  return `#/transition/company/${encodeURIComponent(ref)}${qs ? `?${qs}` : ""}`;
+}
 
 /** D20: the label a person reads for an overlay's status. */
 export function statusLabel(status: OverlayStatus, hasBundled = true): string {
@@ -47,6 +53,7 @@ export interface Criterion {
   code: string;
   sector: string;
   category: string;
+  pillar?: string | null;
   criterion: string;
   status: OverlayStatus;
 }
@@ -188,42 +195,48 @@ export function factCitation(e: FactEvidence | null): Citation | null {
   return url ? { doc_id: e.doc_id, title: e.title, page: e.page, quote: e.quote ?? "", url } : null;
 }
 
-const pid = { project_id: PROJECT };
-const cellPath = (code: string, region: string) => ({ ...pid, code, region });
+type ProjectArg = string | { queryKey?: readonly unknown[] };
+const resolveProject = (arg?: ProjectArg) => (typeof arg === "string" && arg ? arg : PROJECT);
+const pidOf = (projectId?: ProjectArg) => ({ project_id: resolveProject(projectId) });
+const cellPath = (code: string, region: string, projectId?: string) => ({ ...pidOf(projectId), code, region });
 
 export const workbench = {
-  analysis: () => typedApi.GET("/api/transition-projects/{project_id}/analysis", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Analysis),
-  company: (ref: string) =>
-    typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/detail", { params: { path: { ...pid, ref } } }).then((r) => unwrap(r) as unknown as CompanyDetail),
-  matrix: () => typedApi.GET("/api/transition-projects/{project_id}/barriers/matrix", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Matrix),
-  proposeCell: (code: string, region: string, body: { rating: Rating; confidence?: string | null; evidence?: string | null; rationale?: string | null }) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}", { params: { path: cellPath(code, region) }, body: body as never })
+  analysis: (projectId?: ProjectArg) =>
+    typedApi.GET("/api/transition-projects/{project_id}/analysis", { params: { path: pidOf(projectId) } }).then((r) => unwrap(r) as unknown as Analysis),
+  company: (ref: string, projectId = PROJECT) =>
+    typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/detail", { params: { path: { ...pidOf(projectId), ref } } }).then((r) => unwrap(r) as unknown as CompanyDetail),
+  matrix: (projectId?: ProjectArg) =>
+    typedApi.GET("/api/transition-projects/{project_id}/barriers/matrix", { params: { path: pidOf(projectId) } }).then((r) => unwrap(r) as unknown as Matrix),
+  proposeCell: (code: string, region: string, body: { rating: Rating; confidence?: string | null; evidence?: string | null; rationale?: string | null }, projectId = PROJECT) =>
+    typedApi.PUT("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}", { params: { path: cellPath(code, region, projectId) }, body: body as never })
       .then((r) => unwrap(r) as unknown as MatrixCell),
-  ratifyCell: (code: string, region: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify", { params: { path: cellPath(code, region) } })
+  ratifyCell: (code: string, region: string, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify", { params: { path: cellPath(code, region, projectId) } })
       .then((r) => unwrap(r) as unknown as MatrixCell),
-  cellHistory: (code: string, region: string) =>
-    typedApi.GET("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history", { params: { path: cellPath(code, region) } })
+  cellHistory: (code: string, region: string, projectId = PROJECT) =>
+    typedApi.GET("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history", { params: { path: cellPath(code, region, projectId) } })
       .then((r) => unwrap(r) as unknown as HistoryEntry[]),
-  pathways: () => typedApi.GET("/api/transition-projects/{project_id}/pathways", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Pathway[]),
-  proposePathway: (sector: string, body: { low_carbon_capex_pct?: number | null }) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/pathways/{sector}", { params: { path: { ...pid, sector } }, body: body as never })
+  pathways: (projectId?: ProjectArg) =>
+    typedApi.GET("/api/transition-projects/{project_id}/pathways", { params: { path: pidOf(projectId) } }).then((r) => unwrap(r) as unknown as Pathway[]),
+  proposePathway: (sector: string, body: { low_carbon_capex_pct?: number | null }, projectId = PROJECT) =>
+    typedApi.PUT("/api/transition-projects/{project_id}/pathways/{sector}", { params: { path: { ...pidOf(projectId), sector } }, body: body as never })
       .then((r) => unwrap(r) as unknown as Pathway),
-  ratifyPathway: (sector: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pid, sector } } })
+  ratifyPathway: (sector: string, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pidOf(projectId), sector } } })
       .then((r) => unwrap(r) as unknown as Pathway),
-  indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Indicator[]),
-  addIndicator: (body: Partial<IndicatorFields> & { id: string }) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pid }, body: body as never })
+  indicators: (projectId?: ProjectArg) =>
+    typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pidOf(projectId) } }).then((r) => unwrap(r) as unknown as Indicator[]),
+  addIndicator: (body: Partial<IndicatorFields> & { id: string }, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pidOf(projectId) }, body: body as never })
       .then((r) => unwrap(r) as unknown as Indicator),
-  proposeIndicator: (id: string, body: Partial<IndicatorFields>) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/indicators/{indicator_id}", { params: { path: { ...pid, indicator_id: id } }, body: body as never })
+  proposeIndicator: (id: string, body: Partial<IndicatorFields>, projectId = PROJECT) =>
+    typedApi.PUT("/api/transition-projects/{project_id}/indicators/{indicator_id}", { params: { path: { ...pidOf(projectId), indicator_id: id } }, body: body as never })
       .then((r) => unwrap(r) as unknown as Indicator),
-  ratifyIndicator: (id: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators/{indicator_id}/ratify", { params: { path: { ...pid, indicator_id: id } } })
+  ratifyIndicator: (id: string, projectId = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/indicators/{indicator_id}/ratify", { params: { path: { ...pidOf(projectId), indicator_id: id } } })
       .then((r) => unwrap(r) as unknown as Indicator),
-  evidenceAudit: (ref: string) =>
-    typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/evidence-audit", { params: { path: { ...pid, ref } } })
+  evidenceAudit: (ref: string, projectId = PROJECT) =>
+    typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/evidence-audit", { params: { path: { ...pidOf(projectId), ref } } })
       .then((r) => unwrap(r) as unknown as EvidenceAudit),
   research: api.transitionResearch,
 };

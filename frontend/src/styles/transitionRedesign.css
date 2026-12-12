@@ -1,0 +1,306 @@
+/* Transition Intel 4-stage workflow, 2D quadrant plot, inline audit & feasibility simulator
+   (spec transition-intel-4stage-flow). Colours exclusively via var(--arp-*) tokens. */
+
+.ti-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--arp-line);
+}
+
+.ti-stage-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ti-stage-link {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--arp-ink2);
+  text-decoration: none;
+  background: transparent;
+}
+
+.ti-stage-link:hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+.ti-stage-link[aria-current="step"] {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
+  font-weight: 500;
+}
+
+.ti-stage-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ti-substage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  border-right: 1px solid var(--arp-line);
+}
+
+.ti-substage a {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--arp-ink2);
+  text-decoration: none;
+}
+
+.ti-substage a:hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+.ti-substage a[aria-current="page"] {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
+  font-weight: 500;
+}
+
+.ti-pack-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ti-pack-pills button:where([aria-pressed]) {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--arp-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--arp-ink2);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.ti-pack-pills button:where([aria-pressed]):hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+.ti-pack-pills button:where([aria-pressed="true"]) {
+  background: var(--arp-sel);
+  border-color: var(--arp-ghostEdge);
+  color: var(--arp-ink);
+  font-weight: 500;
+}
+
+/* 2D Credibility × Feasibility quadrant plot */
+.ti-quadrant-card {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+}
+
+.ti-quadrant-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ti-quadrant-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--arp-ink);
+}
+
+.ti-quadrant-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.scr-page .ti-quadrant-filters button:where([aria-pressed]) {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--arp-ink2);
+  font-weight: 400;
+}
+
+.scr-page .ti-quadrant-filters button:where([aria-pressed]):hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+.scr-page .ti-quadrant-filters button:where([aria-pressed="true"]) {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
+  font-weight: 500;
+}
+
+.ti-quadrant-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.ti-q-bg-ok { fill: var(--arp-green); fill-opacity: 0.09; }
+.ti-q-bg-warn { fill: var(--arp-navy); fill-opacity: 0.1; }
+.ti-q-bg-bad { fill: var(--arp-red); fill-opacity: 0.08; }
+.ti-q-bg-neutral { fill: var(--arp-band); fill-opacity: 0.55; }
+.ti-q-axis { stroke: var(--arp-line); stroke-width: 1; }
+.ti-q-mid { stroke: var(--arp-ghostEdge); stroke-width: 1; stroke-dasharray: 4 4; }
+.ti-q-label { font-family: var(--font-display); font-size: 11px; fill: var(--arp-ink3); }
+.ti-q-label-ok { fill: var(--arp-green); }
+.ti-q-label-warn { fill: var(--arp-teal); }
+.ti-q-label-bad { fill: var(--arp-red); }
+.ti-q-dot-ok { fill: var(--arp-green); }
+.ti-q-dot-warn { fill: var(--arp-teal); }
+.ti-q-dot-bad { fill: var(--arp-red); }
+.ti-q-dot-neutral { fill: var(--arp-ink2); }
+.ti-q-dot-label { font-family: var(--font-display); font-size: 11px; font-weight: 500; fill: var(--arp-ink); }
+.ti-q-marker { cursor: pointer; text-decoration: none; }
+.ti-q-marker:focus-visible circle { stroke: var(--arp-navy); stroke-width: 3; }
+
+/* Company dossier feasibility summary strip & inline Evidence split */
+.ti-headroom-strip {
+  margin-bottom: 16px;
+}
+
+.ti-panel .ti-focus-grid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
+}
+
+/* 4-pillar barrier filter bar & feasibility simulator */
+.ti-pillar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ti-pillar-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scr-page .ti-pillar-pills button:where([aria-pressed]) {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--arp-ink2);
+  font-weight: 400;
+}
+
+.scr-page .ti-pillar-pills button:where([aria-pressed]):hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+.scr-page .ti-pillar-pills button:where([aria-pressed="true"]) {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
+  font-weight: 500;
+}
+
+.ti-sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ti-sim-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ti-sim-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ti-sim-slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--arp-ink2);
+}
+
+.scr-page .ti-sim-slider-row input[type="range"] {
+  width: 100%;
+  height: auto;
+  border: 0;
+  background: transparent;
+  accent-color: var(--arp-teal);
+}
+
+.ti-sim-weights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ti-sim-scores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ti-sim-scores input[type="number"] {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+}
+
+.ti-delta-pos { color: var(--arp-green); }
+.ti-delta-neg { color: var(--arp-red); }
+.ti-delta-zero { color: var(--arp-ink3); }
+
+@media (max-width: 960px) {
+  .ti-sim-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .ti-substage { border-right: 0; padding-right: 0; }
+  .ti-sim-weights { grid-template-columns: 1fr; }
+  .ti-sim-scores { grid-template-columns: 1fr; }
+}
