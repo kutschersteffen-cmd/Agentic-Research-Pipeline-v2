@@ -73,8 +73,8 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     assert page.get_by_label("Ask about Theme Lab").bounding_box()["y"] + 38 <= 900
     _open(page, "/#/argus")
     panel = page.get_by_role("complementary", name="Ask ARP")
-    expect(panel.get_by_label("Ask about Argus")).to_have_count(1)
-    assert panel.count() == 1 and panel.get_by_label("Ask about Argus").count() == 1
+    expect(panel.get_by_label("Ask about Argus View")).to_have_count(1)
+    assert panel.count() == 1 and panel.get_by_label("Ask about Argus View").count() == 1
     expect(panel.locator("li button")).to_have_text(  # Argus Start enables asking once /api/me has answered
         ["Which extracted values are blocked by a data check?", "Which Argus runs failed?", "Which outputs have not been used yet?"])
 

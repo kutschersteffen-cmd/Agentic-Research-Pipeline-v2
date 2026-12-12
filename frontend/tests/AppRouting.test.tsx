@@ -129,7 +129,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
   it("redirects retired routes and legacy aliases to their target screens", async () => {
     renderEntry(["/extraction"]);
-    await waitFor(() => expect(document.title).toContain("Argus"));
+    await waitFor(() => expect(document.title).toContain("Argus View"));
     cleanup();
 
     renderEntry(["/themeMachine"]);
@@ -137,7 +137,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     cleanup();
 
     renderEntry(["/processes/extract"]);
-    await waitFor(() => expect(document.title).toContain("Argus"));
+    await waitFor(() => expect(document.title).toContain("Argus View"));
   });
 
   it("R&D Lab pages carry Ask ARP for a user who may ask; node and sub views do not (rd-lab-target-state AC-11, AC-13)", async () => {
