@@ -1,0 +1,605 @@
+# Three-Layer Corporate Climate Transition Plan Ontology
+# Layer 1: Regulatory Crosswalk (64 Ind_A_* families <-> ESRS / TPT / IFRS S2 / EU Taxonomy + Declarative Multi-Queries)
+# Layer 2: Sector Decarbonization Lever & Asset Ontology (Chemicals, Cement, extensible to Steel/Power/Oil&Gas)
+# Layer 3: Accounting Boundary, Scope & Unit Disambiguation Rules
+
+schema_version: "1.0"
+
+accounting_boundaries:
+  control_approaches:
+    financial_control:
+      aliases: ["financial control", "consolidated accounting group", "financial consolidation"]
+      esrs_ref: "ESRS E1-6"
+    operational_control:
+      aliases: ["operational control", "operational boundary"]
+      esrs_ref: "GHG Protocol / ESRS E1-6"
+  scope2_methods:
+    market_based:
+      aliases: ["market-based", "market based", "contractual instruments", "ppa", "eac"]
+    location_based:
+      aliases: ["location-based", "location based", "site-based", "grid average"]
+  emission_basis:
+    gross:
+      aliases: ["gross scope 1", "gross emissions", "excluding offsets", "before credits"]
+    net:
+      aliases: ["net scope 1", "net co2", "after alternative fuels", "specific net"]
+    biogenic:
+      aliases: ["biogenic co2", "biomass combustion", "outside of scopes"]
+  unit_to_mtco2e:
+    mtco2e: 1.0
+    mtco2eq: 1.0
+    "million metric tons": 1.0
+    "million t": 1.0
+    "million tonnes": 1.0
+    ktco2e: 0.001
+    ktco2eq: 0.001
+    tco2e: 0.000001
+    tco2eq: 0.000001
+
+sectors:
+  Chemicals:
+    nace_codes: ["C20.1", "C20.14", "C20.15", "C20.16"]
+    eu_taxonomy_activities:
+      - {code: "CCM 3.4", name: "Manufacture of batteries"}
+      - {code: "CCM 3.10", name: "Manufacture of hydrogen"}
+      - {code: "CCM 3.14", name: "Manufacture of organic basic chemicals"}
+      - {code: "CCM 3.15", name: "Manufacture of anhydrous ammonia"}
+      - {code: "CCM 3.16", name: "Manufacture of nitric acid"}
+      - {code: "CCM 3.17", name: "Manufacture of plastics in primary form"}
+    mandatory_scope3_categories: [1, 10, 12]
+    key_asset_types: ["steam cracker", "ammonia synthesis plant", "Verbund CHP power plant", "nitric acid plant"]
+    canonical_levers:
+      chem.low_carbon_h2:
+        name: "Low-carbon hydrogen as feedstock for ammonia and methanol"
+        trl_band: "7-9"
+        implied_abatement_cost_eur_per_t_range: [60, 260]
+        keywords: ["green hydrogen", "blue hydrogen", "water electrolysis", "methane pyrolysis", "low-carbon ammonia"]
+      chem.e_cracker:
+        name: "Electrically heated steam cracking (eFurnace)"
+        trl_band: "6-7"
+        implied_abatement_cost_eur_per_t_range: [80, 320]
+        keywords: ["eFurnace", "electrically heated steam cracker", "electric furnace", "process heat electrification"]
+      chem.ccus:
+        name: "Carbon capture and storage on ammonia, hydrogen and chemical plants"
+        trl_band: "7-9"
+        implied_abatement_cost_eur_per_t_range: [70, 200]
+        keywords: ["Kairos@C", "Antwerp CCS", "carbon capture and storage", "CCS", "CCUS"]
+
+  Cement:
+    nace_codes: ["C23.51"]
+    eu_taxonomy_activities:
+      - {code: "CCM 3.7", name: "Manufacture of cement"}
+      - {code: "CCM 5.12", name: "Underground permanent geological storage of CO2"}
+    mandatory_scope3_categories: [1, 4, 9]
+    key_asset_types: ["clinker rotary kiln", "grinding plant", "quarry"]
+    canonical_levers:
+      cement.clinker_sub:
+        name: "Clinker substitution with supplementary cementitious materials (SCMs)"
+        trl_band: "9"
+        implied_abatement_cost_eur_per_t_range: [10, 80]
+        keywords: ["clinker ratio", "clinker-to-cement", "calcined clay", "SCM", "slag", "evoBuild"]
+      cement.ccus:
+        name: "Carbon capture and storage on cement kilns"
+        trl_band: "8-9"
+        implied_abatement_cost_eur_per_t_range: [70, 180]
+        keywords: ["Brevik", "Padeswood", "evoZero", "carbon capture", "CCS", "CCUS", "oxyfuel", "amine capture"]
+      cement.alt_fuels:
+        name: "Alternative and low-carbon kiln fuels"
+        trl_band: "9"
+        implied_abatement_cost_eur_per_t_range: [15, 90]
+        keywords: ["alternative fuels", "thermal substitution rate", "biomass fuels", "waste-derived fuels"]
+
+# Regulatory Crosswalk & Declarative Multi-Query Templates by Indicator Family Group
+indicator_crosswalk:
+  headline_1:
+    esrs: ["E1-4"]
+    tpt: "1.1 Strategic Ambition / 4.1 Metrics & Targets"
+    ifrs_s2: "Para 33-36"
+    prefer_tables: true
+    declarative_queries:
+      - "absolute GHG emission reduction target Scope 1 and Scope 2 base year target year"
+      - "E1-4 climate targets greenhouse gas reduction MtCO2e percentage"
+  headline_2:
+    esrs: ["E1-4"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "GHG emission intensity target specific CO2 emissions kg CO2 per tonne aligned with absolute emissions"
+      - "E1-4 emission intensity target absolute pathway consistency"
+  ambition_3:
+    esrs: ["E1-1", "E1-4"]
+    tpt: "1.1 Strategic Ambition"
+    ifrs_s2: "Para 33-34"
+    prefer_tables: false
+    declarative_queries:
+      - "company-wide net zero greenhouse gas emissions target 2050 climate neutrality"
+      - "Group-wide net zero commitment Scope 1 Scope 2 Scope 3"
+  ambition_4:
+    esrs: ["E1-1", "E1-4"]
+    tpt: "1.1 Strategic Ambition"
+    ifrs_s2: "Para 33"
+    prefer_tables: false
+    declarative_queries:
+      - "achieve net zero emissions by 2050 or 2040 climate neutral target year"
+      - "long-term net zero 2050 milestone transition roadmap"
+  ambition_5:
+    esrs: ["E1-4"]
+    tpt: "1.1 Strategic Ambition"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "reduce absolute GHG emissions by 50% or percentage target by 2030 compared with base year"
+      - "2030 interim emission reduction target Scope 1 and 2"
+  coverage_6:
+    esrs: ["E1-4", "E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 1 direct GHG emission reduction target 2030 base year"
+      - "E1-4 Scope 1 absolute reduction target MtCO2e"
+  coverage_7:
+    esrs: ["E1-4", "E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 2 indirect energy GHG emission reduction target market-based 2030"
+      - "E1-4 Scope 2 emission reduction target renewable electricity"
+  coverage_8:
+    esrs: ["E1-4", "E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(iii) / 33"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 3 value chain GHG emission reduction target 2030 upstream downstream"
+      - "E1-4 Scope 3 target purchased goods raw materials"
+  pathway_11:
+    esrs: ["E1-1", "E1-4"]
+    tpt: "1.1 Strategic Ambition"
+    ifrs_s2: "Para 33(d)"
+    prefer_tables: true
+    declarative_queries:
+      - "interim climate targets milestones 2025 2030 2035 2040 pathway to 2050"
+      - "E1-4 milestones and target years 2030 2050"
+  pathway_12:
+    esrs: ["E1-1", "E1-4"]
+    tpt: "1.1 Strategic Ambition"
+    ifrs_s2: "Para 33(e)"
+    prefer_tables: false
+    declarative_queries:
+      - "1.5 degree Paris Agreement Science Based Targets initiative SBTi validated sector pathway"
+      - "compatible with limiting global warming to 1.5°C transition plan E1-1"
+  offsetting_13:
+    esrs: ["E1-7"]
+    tpt: "4.2 Carbon Credits"
+    ifrs_s2: "Para 36(e)"
+    prefer_tables: false
+    declarative_queries:
+      - "carbon credits offsets used exclusively for residual unabatable emissions neutralization"
+      - "E1-7 GHG removals carbon credits beyond value chain mitigation"
+  offsetting_14:
+    esrs: ["E1-7"]
+    tpt: "4.2 Carbon Credits"
+    ifrs_s2: "Para 36(e)"
+    prefer_tables: false
+    declarative_queries:
+      - "permanent carbon removals storage durability certification Gold Standard Verra CCUS"
+      - "E1-7 carbon removal projects permanence verification"
+  structure_15:
+    esrs: ["GOV-1", "E1-1"]
+    tpt: "5.1 Board Oversight"
+    ifrs_s2: "Para 6"
+    prefer_tables: false
+    declarative_queries:
+      - "climate governance structure Managing Board Supervisory Board sustainability committee"
+      - "GOV-1 administrative management supervisory bodies climate responsibility"
+  skills_17:
+    esrs: ["GOV-1"]
+    tpt: "5.4 Skills & Culture"
+    ifrs_s2: "Para 6(a)(ii)"
+    prefer_tables: true
+    declarative_queries:
+      - "Supervisory Board Managing Board sustainability climate expertise qualification skills matrix"
+      - "GOV-1 board members climate competencies training"
+  accountability_21:
+    esrs: ["GOV-1", "GOV-2", "E1-1"]
+    tpt: "5.1 Board Oversight"
+    ifrs_s2: "Para 6(a)"
+    prefer_tables: false
+    declarative_queries:
+      - "Board oversight monitoring climate transition plan progress approval sign-off"
+      - "GOV-2 sustainability matters addressed by administrative management supervisory bodies"
+  accountability_22:
+    esrs: ["GOV-2"]
+    tpt: "5.1 Board Oversight"
+    ifrs_s2: "Para 6(a)(iii)"
+    prefer_tables: false
+    declarative_queries:
+      - "quarterly board reporting regular updates climate transition plan targets progress"
+      - "GOV-2 frequency board informed sustainability climate KPIs"
+  incentives_26:
+    esrs: ["GOV-3", "E1-1"]
+    tpt: "5.3 Incentives and Remuneration"
+    ifrs_s2: "Para 6(a)(v)"
+    prefer_tables: true
+    declarative_queries:
+      - "Managing Board executive remuneration variable compensation bonus STI LTI CO2 climate targets"
+      - "GOV-3 sustainability-related performance incentive schemes percentage weight multiplier"
+  transparency_29:
+    esrs: ["BP-1"]
+    tpt: "5.2 Roles & Accountability"
+    ifrs_s2: "Para 36"
+    prefer_tables: false
+    declarative_queries:
+      - "independent auditor limited assurance report ISAE 3000 sustainability statement verification"
+      - "external assurance validation SBTi GHG emissions audit"
+  transparency_30:
+    esrs: ["BP-1", "E1-6"]
+    tpt: "1.1 Foundations"
+    ifrs_s2: "Para 29"
+    prefer_tables: false
+    declarative_queries:
+      - "consolidation scope organizational boundaries financial control same as consolidated financial statements"
+      - "BP-1 basis for preparation consolidation perimeter GHG reporting"
+  management_32:
+    esrs: ["E1-1", "SBM-1"]
+    tpt: "2.1 Business Operations"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "transition plan integrated into corporate business strategy financial planning asset management"
+      - "E1-1 climate transition plan business model decarbonization roadmap"
+  management_34:
+    esrs: ["E1-1", "SBM-3"]
+    tpt: "1.1 Foundations"
+    ifrs_s2: "Para 22"
+    prefer_tables: false
+    declarative_queries:
+      - "climate scenario analysis IEA NZE IPCC RCP SSP physical transition resilience sensitivity"
+      - "SBM-3 climate-related scenario analysis 1.5°C 2030 2050"
+  management_35:
+    esrs: ["E1-1"]
+    tpt: "1.1 Foundations"
+    ifrs_s2: "Para 14(a)(iv)"
+    prefer_tables: false
+    declarative_queries:
+      - "key assumptions external dependencies transition plan carbon price grid decarbonization policy support"
+      - "E1-1 transition plan dependencies uncertainties locked-in emissions"
+  production_39:
+    esrs: ["E1-3", "E1-5"]
+    tpt: "2.1 Business Operations"
+    ifrs_s2: "Para 14"
+    prefer_tables: true
+    declarative_queries:
+      - "renewable electricity procurement PPA wind solar power share MWh energy mix"
+      - "E1-5 energy consumption renewable energy strategy"
+  production_40:
+    esrs: ["E1-3"]
+    tpt: "2.2 Products & Services"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "climate solutions low-carbon products CCUS hydrogen electrification circular economy investments"
+      - "E1-3 decarbonization actions climate technologies"
+  planning_41:
+    esrs: ["E1-1", "E1-3"]
+    tpt: "2.3 Financial Planning"
+    ifrs_s2: "Para 14(a)(iv)"
+    prefer_tables: true
+    declarative_queries:
+      - "OpEx operating expenditure climate transition decarbonization plan EU Taxonomy aligned OpEx"
+      - "E1-3 financial resources OpEx allocated climate mitigation"
+  planning_42:
+    esrs: ["E1-1", "E1-3"]
+    tpt: "2.3 Financial Planning"
+    ifrs_s2: "Para 14(a)(iv)"
+    prefer_tables: true
+    declarative_queries:
+      - "CapEx capital expenditure climate transition decarbonization plan EUR million billion 2025 2029"
+      - "E1-1 E1-3 capital expenditure allocated transition plan EU Taxonomy CapEx"
+  planning_43:
+    esrs: ["E1-1", "SBM-1"]
+    tpt: "2.2 Products & Services"
+    ifrs_s2: "Para 14"
+    prefer_tables: true
+    declarative_queries:
+      - "green revenue sustainable products low-carbon portfolio EU Taxonomy aligned turnover share"
+      - "sustainable solutions revenue target 2030"
+  planning_44:
+    esrs: ["E1-3"]
+    tpt: "2.2 Products & Services"
+    ifrs_s2: "Para 14"
+    prefer_tables: true
+    declarative_queries:
+      - "research and development R&D expenditure low-carbon innovation net zero technologies"
+      - "R&D budget climate transformation innovation hubs"
+  emissions_59:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(i)"
+    prefer_tables: true
+    declarative_queries:
+      - "gross Scope 1 GHG emissions 2025 2024 million metric tons tCO2e E1-6"
+      - "direct Scope 1 CO2 emissions table"
+  emissions_60:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(ii)"
+    prefer_tables: true
+    declarative_queries:
+      - "gross Scope 2 GHG emissions market-based location-based 2025 2024 million t CO2e E1-6"
+      - "Scope 2 indirect energy emissions table"
+  emissions_61:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(iii)"
+    prefer_tables: true
+    declarative_queries:
+      - "gross Scope 3 GHG emissions total value chain 2025 million metric tons tCO2e E1-6"
+      - "Scope 3 indirect emissions table purchased goods"
+  emissions_62:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(vi)"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 3 categories 1 to 15 coverage included excluded methodology GHG Protocol"
+      - "E1-6 Scope 3 category breakdown screening exclusions"
+  capex_75:
+    esrs: ["E1-1", "E1-3"]
+    tpt: "2.3 Financial Planning"
+    ifrs_s2: "Para 14(a)(iv)"
+    prefer_tables: true
+    declarative_queries:
+      - "EU Taxonomy aligned CapEx proportion of CapEx climate change mitigation EUR million %"
+      - "climate aligned capital expenditure transition plan"
+  capex_77:
+    esrs: ["E1-1"]
+    tpt: "2.3 Financial Planning"
+    ifrs_s2: "Para 14(a)(iv)"
+    prefer_tables: true
+    declarative_queries:
+      - "EU Taxonomy non-eligible non-aligned CapEx fossil fuel capital expenditure"
+      - "proportion of CapEx taxonomy non-aligned coal oil gas"
+  revenues_81:
+    esrs: ["E1-1"]
+    tpt: "2.2 Products & Services"
+    ifrs_s2: "Para 14"
+    prefer_tables: true
+    declarative_queries:
+      - "EU Taxonomy aligned turnover sales revenue climate change mitigation EUR million %"
+      - "proportion of turnover taxonomy-aligned climate solutions"
+  revenues_83:
+    esrs: ["E1-1"]
+    tpt: "2.2 Products & Services"
+    ifrs_s2: "Para 14"
+    prefer_tables: true
+    declarative_queries:
+      - "EU Taxonomy non-eligible non-aligned turnover sales revenue fossil fuel"
+      - "proportion of turnover taxonomy non-aligned"
+  skills_18:
+    esrs: ["GOV-1", "S1-13"]
+    tpt: "5.4 Skills & Culture"
+    ifrs_s2: "Para 6(a)(ii)"
+    prefer_tables: false
+    declarative_queries:
+      - "in-house skills climate capacity needs competencies implement transition plan"
+      - "GOV-1 sustainability capabilities workforce expertise gap assessment"
+  skills_19:
+    esrs: ["GOV-1", "S1-13"]
+    tpt: "5.4 Skills & Culture"
+    ifrs_s2: "Para 6(a)(ii)"
+    prefer_tables: false
+    declarative_queries:
+      - "upskilling reskilling training strategy fill climate transition skill capacity needs"
+      - "S1-13 sustainability training programs workforce transition academy"
+  management_33:
+    esrs: ["E1-1", "E1-4"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "quantitative sub-targets climate KPIs business unit segment emissions targets"
+      - "E1-4 granular climate milestones KPI tracking"
+  engagement_45:
+    esrs: ["E1-3", "SBM-1"]
+    tpt: "3.1 Value Chain Engagement"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "upstream supplier engagement net zero decarbonization Scope 3 procurement KPIs"
+      - "supplier sustainability code carbon footprint engagement metrics"
+  engagement_46:
+    esrs: ["E1-3", "SBM-1"]
+    tpt: "3.1 Value Chain Engagement"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "downstream customer engagement low-carbon products net zero value chain metrics"
+      - "customer decarbonization collaboration Scope 3 use of sold products"
+  engagement_47:
+    esrs: ["G1-5", "E1-1"]
+    tpt: "3.3 Government & Policy Engagement"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "policy advocacy climate legislation policymakers Paris Agreement engagement"
+      - "G1-5 political influence lobbying climate policy engagement"
+  engagement_48:
+    esrs: ["G1-5", "E1-1"]
+    tpt: "3.2 Industry Engagement"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "industry association trade association climate policy engagement net zero goals"
+      - "G1-5 industry association membership climate alignment review"
+  engagement_49:
+    esrs: ["G1-5", "E1-3"]
+    tpt: "3.1 Engagement Escalation"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "escalation strategy consequences termination membership supplier contract ineffective climate engagement"
+      - "escalation mechanism non-compliant suppliers misaligned trade associations"
+  fossil_fuels_50:
+    esrs: ["E1-1", "E1-3"]
+    tpt: "2.1 Business Operations"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "no new fossil fuel exploration expansion coal oil gas supply halt commitment"
+      - "stop new fossil fuel projects upstream exploration policy"
+  fossil_fuels_51:
+    esrs: ["E1-1", "E1-3"]
+    tpt: "2.1 Business Operations"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "decommissioning retiring canceling fossil fuel infrastructure coal plant closure"
+      - "phase-out retirement schedule existing fossil fuel assets"
+  fossil_fuels_52:
+    esrs: ["E1-1", "E1-3"]
+    tpt: "2.1 Business Operations"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "phase out fossil fuel consuming products technologies coal oil natural gas substitution"
+      - "E1-3 electrification fuel switching exit fossil combustion"
+  just_transition_53:
+    esrs: ["S1-1", "S3-1", "E1-1"]
+    tpt: "2.4 Just Transition"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "just transition strategy mitigate adverse impacts workforce local communities social dialogue"
+      - "S1-1 S3-1 workforce transition reskilling community impact monitoring"
+  just_transition_54:
+    esrs: ["S1-2", "S3-2", "E1-1"]
+    tpt: "2.4 Just Transition"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "specific just transition plans co-developed with workers unions local communities stakeholders"
+      - "S1-2 S3-2 stakeholder consultation affected employees communities"
+  biosphere_55:
+    esrs: ["E4-1", "E4-3"]
+    tpt: "1.1 Nature & Climate"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "mitigate adverse impacts natural environment ecosystem services biodiversity nature transition"
+      - "E4-1 E4-3 biodiversity ecosystems transition plan actions"
+  biosphere_56:
+    esrs: ["E4-4", "E4-3"]
+    tpt: "1.1 Nature & Climate"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "halt reverse deforestation zero deforestation supply chain 2025 commitment"
+      - "E4-4 deforestation-free sourcing land use change policy"
+  biosphere_57:
+    esrs: ["E4-4", "E4-1"]
+    tpt: "1.1 Nature & Climate"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "halt reverse biodiversity loss 2030 nature positive restoration targets"
+      - "E4-4 biodiversity restoration net positive impact target"
+  biosphere_58:
+    esrs: ["E3-3", "E3-4"]
+    tpt: "1.1 Nature & Climate"
+    ifrs_s2: "Para 14"
+    prefer_tables: true
+    declarative_queries:
+      - "reduce water consumption water withdrawal pollution water stewardship targets"
+      - "E3-3 E3-4 water stress efficiency wastewater reduction"
+  progress_66:
+    esrs: ["E1-4", "E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "annual progress GHG emission reduction compared to base year target trajectory"
+      - "E1-4 tracking progress against climate targets year-on-year emissions"
+  progress_67:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(i)"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 1 absolute GHG emissions five-year historical time series 2021 2022 2023 2024 2025"
+      - "E1-6 multi-year Scope 1 emissions table MtCO2e"
+  progress_68:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(ii)"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 2 absolute GHG emissions five-year historical time series market-based location-based"
+      - "E1-6 multi-year Scope 2 emissions table"
+  progress_69:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29(a)(iii)"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 3 absolute GHG emissions five-year historical time series value chain"
+      - "E1-6 multi-year Scope 3 emissions table"
+  progress_70:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 1 GHG emission intensity trend decline five years tCO2e per revenue tonne"
+      - "E1-6 specific Scope 1 carbon intensity multi-year table"
+  progress_71:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 2 GHG emission intensity trend decline five years"
+      - "E1-6 Scope 2 intensity multi-year table"
+  progress_72:
+    esrs: ["E1-6"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 29"
+    prefer_tables: true
+    declarative_queries:
+      - "Scope 3 GHG emission intensity trend decline five years"
+      - "E1-6 Scope 3 intensity multi-year table"
+  progress_73:
+    esrs: ["E1-6", "E1-4"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: false
+    declarative_queries:
+      - "drivers reasons observed GHG emission changes volume portfolio efficiency abatement bridge"
+      - "E1-6 variance explanation year-on-year emissions change"
+  progress_74:
+    esrs: ["E4-4", "E4-5"]
+    tpt: "4.1 Metrics & Targets"
+    ifrs_s2: "Para 33"
+    prefer_tables: true
+    declarative_queries:
+      - "annual progress against deforestation targets certified deforestation-free volume percentage"
+      - "E4-5 deforestation target tracking annual update"
+  engagement_86:
+    esrs: ["G1-5", "E1-1"]
+    tpt: "3.2 Industry Engagement"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "assessment alignment trade association lobbying policy positions with climate transition plan Paris Agreement"
+      - "G1-5 climate lobbying alignment review report"
+  engagement_87:
+    esrs: ["E1-1", "G1-5"]
+    tpt: "3.1 Portfolio Engagement"
+    ifrs_s2: "Para 14"
+    prefer_tables: false
+    declarative_queries:
+      - "portfolio engagement investee companies proxy voting shareholder resolutions climate transition"
+      - "stewardship voting engagement investees climate reporting period"

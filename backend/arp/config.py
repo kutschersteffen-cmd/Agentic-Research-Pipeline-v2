@@ -312,10 +312,11 @@ class Settings(BaseSettings):
         le=250,
         description="Texts per Gemini embedding call. Lower it (down to 1) if a gateway rejects batched calls.",
     )
-    rerank_model: Literal["cross-encoder", "colbert"] = Field(
+    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert"] = Field(
         default="cross-encoder",
-        description="Which reranker runs when rerank_enabled: the bge-reranker cross-encoder (arp-models, else local "
-        "CPU) or mLateOn ColBERT (arp-models only; without it retrieval order is kept).",
+        description="Which reranker runs when rerank_enabled: auto picks minilm-en for local CPU English and "
+        "cross-encoder otherwise; cross-encoder uses bge-reranker; minilm-en uses ms-marco-MiniLM-L-6-v2; "
+        "colbert runs on arp-models only.",
     )
     # Cloud Run GPU services (arp/compute/). Empty = compute locally.
     compute_parse_url: str | None = Field(default=None, description="arp-parse service URL: PDF parsing on a GPU.")

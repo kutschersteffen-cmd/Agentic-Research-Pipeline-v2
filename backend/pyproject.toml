@@ -45,6 +45,7 @@ dependencies = [
     "rapidfuzz>=3.14,<4.0",
     "cleanco>=2.3,<3.0",
     "tldextract>=5.4,<6.0",
+    "pyyaml>=6.0,<7.0",
 ]
 
 [project.optional-dependencies]
@@ -145,7 +146,8 @@ include = ["arp*"]
 "arp.transition_barrier" = ["data/*.json"]
 "arp.transition_alignment" = ["data/*.json"]
 "arp.transition_plan" = ["data/*.json"]
-"arp.presets" = ["data/*.json"]
+"arp.presets" = ["data/*.json", "data/*.yaml"]
+"arp.domains.transition" = ["packs/*.yaml"]
 "arp.reporting" = ["style/*.json", "style/*.md", "style/templates/*.j2", "style/fonts/*/*.ttf", "style/fonts/*/*.txt", "vendor/elkjs/*"]
 
 [tool.pytest.ini_options]

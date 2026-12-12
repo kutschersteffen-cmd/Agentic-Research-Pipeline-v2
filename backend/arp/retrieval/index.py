@@ -27,7 +27,7 @@ from arp.db.models import Document, IdScheme
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
 from arp.retrieval import embeddings
-from arp.retrieval.sections import CHUNKER_VERSION, Chunk, Section, chunks_of, embedded_string, sections_of
+from arp.retrieval.sections import CHUNKER_VERSION, Chunk, Section, chunks_of, embedded_string, footnotes_for_chunk, sections_of
 from arp.schemas.common import DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
@@ -106,7 +106,7 @@ def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
     key, version = _identity(doc)
     sections = sections_of(doc)
     chunks = chunks_of(doc, sections)
-    vectors = _vectors(chunks, sections) if embed else {}  # before any write: a model failure leaves nothing half-indexed
+    vectors = _vectors(doc, chunks, sections) if embed else {}  # before any write: a model failure leaves nothing half-indexed
     section_rows = [{
         "section_id": _section_id(key, version, s.ordinal), "content_key": key, "parser_version": version,
         "ordinal": s.ordinal, "heading": s.heading, "heading_path": s.heading_path, "role": s.role, "level": s.level,
@@ -131,15 +131,18 @@ def _embed_missing(dsn: str, doc: SourceDocument) -> None:
     """Stores the vectors of the document's chunks that have none: a `lean` search ranks by vector too."""
     _, version = _identity(doc)
     c, s, e = DocumentChunkModel, DocumentSectionModel, ChunkEmbeddingModel
-    stmt = (select(c.chunk_id, s.heading_path, c.text).join(s, s.section_id == c.section_id)
+    stmt = (select(c.chunk_id, s.heading_path, c.text, c.char_start, s.kind).join(s, s.section_id == c.section_id)
             .outerjoin(e, (e.chunk_id == c.chunk_id) & (e.embed_model == EMBED_MODEL))
             .where(c.doc_id == doc.doc_id, c.parser_version == version, c.chunker_version == CHUNKER_VERSION, e.chunk_id.is_(None)))
     with transaction(dsn) as session:
         missing = session.execute(stmt).all()
     if missing:
-        texts = [embedded_string(path, text) for _, path, text in missing]
+        texts = [
+            embedded_string(path, text, footnotes_for_chunk(doc, text, start, is_table=(kind == "table")))
+            for _, path, text, start, kind in missing
+        ]
         vectors = [v for i in range(0, len(texts), _EMBED_BATCH) for v in embeddings.embed_texts(texts[i:i + _EMBED_BATCH])]
-        PgVectorEmbeddingsStore(dsn).store_embeddings({cid: v for (cid, _, _), v in zip(missing, vectors, strict=True)}, EMBED_MODEL)
+        PgVectorEmbeddingsStore(dsn).store_embeddings({cid: v for (cid, *_), v in zip(missing, vectors, strict=True)}, EMBED_MODEL)
 
 
 def _section_id(content_key: str, parser_version: str, ordinal: int) -> str:
@@ -159,8 +162,15 @@ def _insert(session: Session, model, rows: list[dict], key: str) -> int:
     return added
 
 
-def _vectors(chunks: list[Chunk], sections: list[Section]) -> list[np.ndarray]:
-    texts = [embedded_string(sections[c.section_ordinal].heading_path, c.text) for c in chunks]
+def _vectors(doc: SourceDocument, chunks: list[Chunk], sections: list[Section]) -> list[np.ndarray]:
+    texts = [
+        embedded_string(
+            sections[c.section_ordinal].heading_path,
+            c.text,
+            footnotes_for_chunk(doc, c.text, c.char_start, is_table=(sections[c.section_ordinal].kind == "table")),
+        )
+        for c in chunks
+    ]
     out: list[np.ndarray] = []
     for i in range(0, len(texts), _EMBED_BATCH):
         out.extend(embeddings.embed_texts(texts[i:i + _EMBED_BATCH]))

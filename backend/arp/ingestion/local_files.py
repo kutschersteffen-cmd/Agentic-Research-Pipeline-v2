@@ -255,7 +255,52 @@ def table_spans_from_docling(doc, text: str) -> list[TableSpan]:
         caption = table.caption_text(doc).strip() or _caption_before(text, start)
         spans.append(TableSpan(table_id=f"table_{i}", char_start=start, char_end=cursor, caption=caption,
                                unit_note=_unit_note(caption), cells=out_cells))
-    return spans
+    return _stitch_multipage_tables(spans, text)
+
+
+_FOOTNOTE_LINE_RE = re.compile(r"^\s*(?:\d+[.)]|[*†‡])\s+")
+
+
+def _table_column_count(md_block: str) -> int:
+    for line in md_block.splitlines():
+        s = line.strip()
+        if s.startswith("|") and s.endswith("|"):
+            return len([p for p in s.strip("|").split("|")])
+    return 0
+
+
+def _gap_is_stitchable(gap: str) -> bool:
+    if "\n\n" not in gap:
+        return False
+    lines = [ln.strip() for ln in gap.splitlines() if ln.strip()]
+    return len(lines) <= 3 and all(_FOOTNOTE_LINE_RE.match(ln) for ln in lines)
+
+
+def _stitch_multipage_tables(spans: list[TableSpan], text: str) -> list[TableSpan]:
+    """Merge consecutive Docling TableSpans separated by a page break (and <=3 footnote lines) when column counts match."""
+    if len(spans) < 2:
+        return spans
+    merged: list[TableSpan] = [spans[0]]
+    for curr in spans[1:]:
+        prev = merged[-1]
+        cols_a = _table_column_count(text[prev.char_start:prev.char_end])
+        cols_b = _table_column_count(text[curr.char_start:curr.char_end])
+        if cols_a > 0 and cols_b > 0 and abs(cols_a - cols_b) <= 1 and _gap_is_stitchable(text[prev.char_end:curr.char_start]):
+            prev_cols = list(dict.fromkeys(c.col_label for c in prev.cells if c.col_label))
+            curr_cols = list(dict.fromkeys(c.col_label for c in curr.cells if c.col_label))
+            col_remap = {
+                old: prev_cols[idx]
+                for idx, old in enumerate(curr_cols)
+                if idx < len(prev_cols)
+            }
+            extra_cells = [
+                c.model_copy(update={"col_label": col_remap.get(c.col_label, c.col_label)})
+                for c in curr.cells
+            ]
+            merged[-1] = prev.model_copy(update={"char_end": curr.char_end, "cells": [*prev.cells, *extra_cells]})
+        else:
+            merged.append(curr)
+    return merged
 
 
 def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:

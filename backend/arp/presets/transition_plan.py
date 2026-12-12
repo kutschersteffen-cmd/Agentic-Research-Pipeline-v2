@@ -12,12 +12,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import yaml
+
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.rules import Condition, RequiresRule, SeriesRule, ThresholdRule
 from arp.transition_plan.indicators import load_indicators
 
 SCHEMA_ID = "transition_plan_indicators"
 _KEYWORDS = Path(__file__).parent / "data" / "transition_plan_keywords.json"
+_ONTOLOGY = Path(__file__).parent / "data" / "transition_ontology.yaml"
 REQUIRES_YES = {  # child field -> parent field that must also be YES
     "tp_a_headline_2": "tp_a_headline_1", "tp_a_ambition_4": "tp_a_ambition_3",
     "tp_a_ambition_5": "tp_a_headline_1", "tp_a_coverage_6": "tp_a_headline_1",
@@ -108,21 +111,46 @@ def _rules() -> dict[str, list]:
     return rules
 
 
+def _load_ontology_crosswalk() -> dict[str, dict]:
+    raw = yaml.safe_load(_ONTOLOGY.read_text(encoding="utf8")) or {}
+    return raw.get("indicator_crosswalk", {})
+
+
+def _normalize_esrs_tag(tag: str) -> str:
+    clean = tag.strip()
+    if clean.upper().startswith("ESRS ") or clean.lower() == "eu taxonomy":
+        return clean
+    return f"ESRS {clean}"
+
+
+def _ontology_for(crosswalk: dict[str, dict], identifier: str) -> tuple[list[str], list[str]]:
+    key = identifier.removeprefix("A_").replace(" ", "_")
+    entry = crosswalk.get(key, {})
+    queries = list(entry.get("declarative_queries", []))
+    esrs = [_normalize_esrs_tag(t) for t in entry.get("esrs", [])]
+    return queries, esrs
+
+
 def build_transition_plan_schema() -> DataPointSchema:
     keywords = json.loads(_KEYWORDS.read_text(encoding="utf8"))
+    crosswalk = _load_ontology_crosswalk()
     rules = _rules()
+    fields: list[FieldDefinition] = []
+    for i in load_indicators():
+        queries, esrs = _ontology_for(crosswalk, i.identifier)
+        fields.append(
+            FieldDefinition(
+                field_id="tp_" + i.identifier.lower().replace(" ", "_"), name=i.identifier, description=i.question,
+                data_type=FieldDataType.BOOLEAN, extraction_instructions=i.guideline,
+                seed_keywords=keywords[i.identifier], search_queries=queries, esrs_refs=esrs,
+                required=False, high_risk=True,
+                version=_VERSIONS.get(i.identifier, 1) + (i.identifier in _KEYWORDS_CHANGED), rules=rules.get(i.identifier, []),
+            )
+        )
     return DataPointSchema(
         schema_id=SCHEMA_ID,
         name="Transition plan indicators",
         description="The 64 yes/no assessment indicators for corporate climate transition plans "
                     "(targets, governance, strategy, tracking).",
-        fields=[
-            FieldDefinition(
-                field_id="tp_" + i.identifier.lower().replace(" ", "_"), name=i.identifier, description=i.question,
-                data_type=FieldDataType.BOOLEAN, extraction_instructions=i.guideline,
-                seed_keywords=keywords[i.identifier], required=False, high_risk=True,
-                version=_VERSIONS.get(i.identifier, 1) + (i.identifier in _KEYWORDS_CHANGED), rules=rules.get(i.identifier, []),
-            )
-            for i in load_indicators()
-        ] + _helpers(),
+        fields=fields + _helpers(),
     )

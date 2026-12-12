@@ -8,6 +8,7 @@ import logging
 from arp.config import Settings
 from arp.ingestion.doc_tree import DocTree, node_for, tree_for
 from arp.ingestion.outline import heading_path
+from arp.retrieval.sections import extract_esrs_refs, footnotes_for_chunk
 from arp.schemas.common import DocumentChunk, SourceDocument
 
 logger = logging.getLogger(__name__)
@@ -45,4 +46,11 @@ def _index_text(chunk: DocumentChunk, doc: SourceDocument, tree: DocTree | None)
         lines.append(f"Summary: {node.summary}")
         if node.key_terms:
             lines.append("Terms: " + ", ".join(node.key_terms))
+    is_table = bool(chunk.table_id) or any(t.char_start <= chunk.char_start < t.char_end for t in doc.table_spans)
+    footnotes = footnotes_for_chunk(doc, chunk.text, chunk.char_start, is_table=is_table)
+    if footnotes:
+        lines.append("Footnotes: " + " ".join(footnotes))
+    refs = extract_esrs_refs(chunk.text)
+    if refs:
+        lines.append("Refs: " + ", ".join(refs))
     return "\n".join([*lines, chunk.text])
