@@ -1,0 +1,309 @@
+topic_id: critical_minerals
+name: "Critical Minerals Resilience & Due Diligence Assessment"
+short_label: "Critical Minerals"
+description: "Corporate critical-mineral supply resilience, circularity, and responsible sourcing assessment aligned with EU CRMA, EU Battery Regulation, and OECD Due Diligence."
+frameworks:
+  - "EU Critical Raw Materials Act (CRMA)"
+  - "EU Battery Regulation (2023/1542)"
+  - "OECD Responsible Minerals Due Diligence"
+primary_scope: "direct_mineral_concentration"
+split_primary_scopes:
+  - "refining_diversification"
+  - "secondary_recycling"
+value_chain_scope: "upstream_mineral_supply"
+primary_unit: "kt_mineral_eq"
+aligned_spend_label: "Diversification, Refining & Recycling CapEx"
+misaligned_spend_label: "Single-Source Unaudited Extraction CapEx"
+sectors:
+  - "ev_battery_oem"
+  - "mining_refining"
+  - "clean_energy_mfg"
+regions:
+  - "European Union"
+  - "United States"
+  - "China"
+
+fx_to_eur:
+  EUR: 1.0
+  USD: 0.92
+  GBP: 1.17
+  CHF: 1.05
+  CNY: 0.13
+
+weights:
+  ambition: 25.0
+  levers: 25.0
+  resources: 20.0
+  governance: 15.0
+  delivery: 15.0
+
+thresholds:
+  near_term_min_years: 4
+  near_term_max_years: 10
+  min_abatement_coverage_ratio: 0.60
+  max_unmitigated_low_ctrl_dep_pct: 30.0
+  min_exec_remuneration_pct: 5.0
+  drift_check_max_years_left: 5
+  advanced_min_score: 75.0
+  intermediate_min_score: 45.0
+  staleness_days: 548
+  critical_misaligned_sectors:
+    - "mining_refining"
+
+semantic_registry:
+  recycled_content_target:
+    key: "recycled_content_target"
+    canonical_name: "Time-Bound Secondary / Recycled Critical Mineral Target"
+    definition: "Quantified percentage of lithium, cobalt, nickel, or rare-earth demand met through verified post-consumer or industrial scrap recycling."
+    exclusions:
+      - "Unverified book-and-claim certificates without physical chain-of-custody."
+    common_synonyms:
+      - "battery circularity target"
+      - "closed-loop lithium recycling"
+      - "secondary raw materials target"
+    framework_mappings:
+      eu_crma: "Article 5 (25% recycling benchmark)"
+      eu_battery_reg: "Article 8 (Recycled content minimums)"
+
+  supply_diversification_target:
+    key: "supply_diversification_target"
+    canonical_name: "Single-Country Concentration Cap & Diversification Target"
+    definition: "Quantified reduction of single-country refining or extraction concentration below the 65% CRMA benchmark."
+    exclusions:
+      - "Generic 'supplier diversification' narrative without quantitative concentration caps."
+    common_synonyms:
+      - "de-risking target"
+      - "non-concentrated refining share"
+    framework_mappings:
+      eu_crma: "Article 5 (<65% single third-country cap)"
+      oecd: "Step 3 Risk Management Plan"
+
+  resilient_minerals_capex:
+    key: "resilient_minerals_capex"
+    canonical_name: "Diversified Refining, Recycling & Substitution CapEx"
+    definition: "Capital committed to hydrometallurgical recycling plants, diversified regional refining, or chemistry substitution (e.g., LFP, sodium-ion, REE-free motors)."
+    exclusions:
+      - "Routine mining maintenance without diversification or ESG upgrade."
+    common_synonyms:
+      - "battery recycling CapEx"
+      - "midstream refining CapEx"
+      - "mineral substitution R&D"
+    framework_mappings:
+      eu_crma: "Strategic Projects Financing"
+      eu_battery_reg: "Chapter VII Due Diligence"
+
+  concentrated_legacy_capex:
+    key: "concentrated_legacy_capex"
+    canonical_name: "Unaudited / Single-Source Expansion CapEx"
+    definition: "Capital expanding reliance on unaudited high-risk jurisdictions or single-country bottlenecks without OECD Step 4 audits."
+    exclusions:
+      - "IRMA-audited remediation investments."
+    common_synonyms:
+      - "high-risk extraction spend"
+      - "single-country bottleneck CapEx"
+    framework_mappings:
+      oecd: "5-Step Framework"
+
+  locked_in_supply_contracts:
+    key: "locked_in_supply_contracts"
+    canonical_name: "Locked-In Concentrated Long-Term Offtake Exposure"
+    definition: "Multi-year take-or-pay mineral contracts locked into unaudited or single-country supply exceeding diversification targets."
+    exclusions:
+      - "Contracts with termination/audit clauses and verified OECD compliance."
+    common_synonyms:
+      - "concentrated offtake lock-in"
+    framework_mappings:
+      eu_crma: "Article 24 Company Risk Assessment"
+
+  minerals_governance:
+    key: "minerals_governance"
+    canonical_name: "Board Supply-Chain Resilience & OECD Due Diligence Governance"
+    definition: "Board-approved critical minerals strategy with executive incentives tied to recycling, diversification, and third-party site audits (IRMA/RMI)."
+    exclusions:
+      - "Supplier self-declarations without independent audit."
+    common_synonyms:
+      - "responsible sourcing governance"
+      - "battery passport governance"
+    framework_mappings:
+      oecd: "Step 1 Management Systems"
+      eu_battery_reg: "Article 48"
+
+sector_requirements:
+  - rule_id: "SEC_CM_OEM_01"
+    sector: "ev_battery_oem"
+    required_scope: "upstream_mineral_supply"
+    required_sub_category: "recycled_lithium_cobalt"
+    severity: "CRITICAL"
+    message: "EV & Battery OEMs must disclose quantified recycled content targets for lithium/cobalt/nickel."
+  - rule_id: "SEC_CM_MIN_01"
+    sector: "mining_refining"
+    required_scope: "upstream_mineral_supply"
+    required_sub_category: "oecd_traceability"
+    severity: "CRITICAL"
+    message: "Mining & Refining companies must disclose OECD/IRMA third-party site audit & traceability targets."
+
+action_taxonomy:
+  - id: "cm.hydromet_recycling"
+    sector: "ev_battery_oem"
+    label: "Closed-loop hydrometallurgical battery recycling"
+    description: "Recovering battery-grade lithium, nickel, and cobalt from gigafactory scrap and end-of-life packs."
+  - id: "cm.chemistry_sub"
+    sector: "ev_battery_oem"
+    label: "Cobalt/nickel-free chemistry substitution (LFP / Na-ion)"
+    description: "Shifting vehicle platforms from NMC to LFP or sodium-ion cells to reduce critical mineral exposure."
+  - id: "cm.regional_refining"
+    sector: "mining_refining"
+    label: "Diversified regional midstream refining capacity"
+    description: "Building permitted lithium/rare-earth refining capacity outside single-country bottlenecks."
+
+barrier_indicators:
+  - code: "MIN-R1"
+    sector: "ev_battery_oem"
+    pillar: "regulation"
+    name: "Binding recycled-content & strategic permitting mandate"
+    question: "Do statutory recycled-content floors and fast-track permitting accelerate domestic circularity?"
+    metric_description: "Binding recycled-content & strategic-project permitting regime active (boolean)."
+    unit: "boolean"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cm.hydromet_recycling", "cm.regional_refining"]
+    facts:
+      - id: "crma_mandate"
+        label: "Binding recycled-content & permitting statute active"
+        type: "boolean"
+    params: []
+    levels:
+      H:
+        all:
+          - { fact: "crma_mandate", op: "=", value: true }
+      M:
+        all:
+          - { fact: "crma_mandate", op: "=", value: true }
+    rubric_summary:
+      H: "Binding recycled-content minimums and statutory permitting deadlines active (EU CRMA / Battery Reg)."
+      M: "Partial tax-credit sourcing incentives without binding recycling minimums."
+      L: "No binding circularity or permitting acceleration statute."
+
+  - code: "MIN-T1"
+    sector: "ev_battery_oem"
+    pillar: "technology"
+    name: "Commercial black-mass hydrometallurgical recovery rate"
+    question: "Are regional recycling plants achieving battery-grade lithium recovery at commercial scale?"
+    metric_description: "Demonstrated commercial lithium recovery rate from battery black mass (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cm.hydromet_recycling"]
+    assumption_metric_keys: ["li_recovery_pct"]
+    facts:
+      - id: "li_recovery_pct"
+        label: "Commercial lithium recovery rate"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "Battery-grade high recovery"
+        value: 80.0
+        source: "EU Battery Regulation 2031 target / IEA"
+      - id: "m_pct"
+        label: "Intermediate recovery"
+        value: 60.0
+        source: "Benchmark Mineral Intelligence"
+    levels:
+      H:
+        all:
+          - { fact: "li_recovery_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "li_recovery_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 80% commercial battery-grade lithium recovery."
+      M: "60–79% commercial recovery rate."
+      L: "< 60% commercial recovery; feedstock/yield bottlenecks."
+
+  - code: "MIN-D1"
+    sector: "ev_battery_oem"
+    pillar: "demand"
+    name: "OEM diversified & low-cobalt/LFP adoption share"
+    question: "Are regional OEMs signing diversified non-concentrated offtakes and scaling LFP substitution?"
+    metric_description: "Share of regional EV battery demand using cobalt-free (LFP/Na-ion) or diversified supply (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cm.chemistry_sub", "cm.hydromet_recycling", "cm.regional_refining"]
+    assumption_metric_keys: ["lfp_share_pct"]
+    facts:
+      - id: "lfp_share_pct"
+        label: "LFP / diversified battery demand share"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_pct"
+        label: "High substitution adoption"
+        value: 45.0
+        source: "IEA Global EV Outlook"
+      - id: "m_pct"
+        label: "Moderate adoption"
+        value: 20.0
+        source: "IEA Global EV Outlook"
+    levels:
+      H:
+        all:
+          - { fact: "lfp_share_pct", op: ">=", param: "h_pct" }
+      M:
+        all:
+          - { fact: "lfp_share_pct", op: ">=", param: "m_pct" }
+    rubric_summary:
+      H: ">= 45% LFP / diversified chemistry share."
+      M: "20–44.9% adoption."
+      L: "< 20% adoption; high NMC cobalt/nickel dependence."
+
+  - code: "MIN-E1"
+    sector: "ev_battery_oem"
+    pillar: "economics"
+    name: "Regional refining/recycling cost premium vs. incumbent midstream"
+    question: "Can regional refining and recycling compete economically with incumbent Chinese midstream processing?"
+    metric_description: "Processing/recycling unit cost premium over incumbent benchmark (%)."
+    unit: "%"
+    regions: ["European Union", "United States", "China"]
+    action_types: ["cm.hydromet_recycling", "cm.regional_refining"]
+    assumption_metric_keys: ["refining_cost_premium_pct"]
+    facts:
+      - id: "cost_premium_pct"
+        label: "Refining/recycling cost premium vs incumbent"
+        type: "number"
+        unit: "%"
+    params:
+      - id: "h_prem"
+        label: "Competitive cost ceiling"
+        value: 10.0
+        source: "IEA Global Critical Minerals Outlook"
+      - id: "m_prem"
+        label: "Subsidy-bridgeable ceiling"
+        value: 30.0
+        source: "Benchmark Mineral Intelligence"
+    levels:
+      H:
+        all:
+          - { fact: "cost_premium_pct", op: "<=", param: "h_prem" }
+      M:
+        all:
+          - { fact: "cost_premium_pct", op: "<=", param: "m_prem" }
+    rubric_summary:
+      H: "Cost premium <= 10% vs incumbent midstream."
+      M: "Cost premium 11–30% (requires policy/offtake floor)."
+      L: "Cost premium > 30% (severe margin compression at low spot prices)."
+
+initial_barrier_facts:
+  - { id: "fcm_r1_eu", indicator_code: "MIN-R1", region: "European Union", fact_id: "crma_mandate", value: true, unit: "boolean", document: "Regulation (EU) 2024/1252 (CRMA) & 2023/1542", page: 1, quote: "EU CRMA sets 25% recycling and <65% concentration benchmarks with binding battery recycled-content floors.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "fcm_r1_us", indicator_code: "MIN-R1", region: "United States", fact_id: "crma_mandate", value: false, unit: "boolean", document: "P.L. 119-21 (30D termination) & 45X Guidance", page: 4, quote: "Termination of Section 30D EV credit removed consumer-side mineral sourcing hook; 45X remains without recycling floor.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "fcm_r1_cn", indicator_code: "MIN-R1", region: "China", fact_id: "crma_mandate", value: true, unit: "boolean", document: "MIIT Battery Recycling Regulations 2026", page: 3, quote: "MIIT enforces mandatory EV battery recycling traceability and minimum recovery thresholds.", confidence: "high", verified_at: "2026-08-14" }
+
+  - { id: "fcm_t1_eu", indicator_code: "MIN-T1", region: "European Union", fact_id: "li_recovery_pct", value: 68.0, unit: "%", document: "JRC EU Battery Recycling Technology Status 2026", page: 21, quote: "Commercial European hydrometallurgical lines currently average 68% lithium recovery.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "fcm_t1_us", indicator_code: "MIN-T1", region: "United States", fact_id: "li_recovery_pct", value: 64.0, unit: "%", document: "DOE Li-Bridge Supply Chain Assessment 2026", page: 17, quote: "US commercial spokes-and-hubs demonstrate ~64% lithium recovery amid delayed hub startups.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "fcm_t1_cn", indicator_code: "MIN-T1", region: "China", fact_id: "li_recovery_pct", value: 86.0, unit: "%", document: "IEA Critical Minerals Outlook 2026", page: 49, quote: "Leading Chinese hydrometallurgical recyclers exceed 86% commercial lithium recovery.", confidence: "high", verified_at: "2026-08-14" }
+
+  - { id: "fcm_d1_eu", indicator_code: "MIN-D1", region: "European Union", fact_id: "lfp_share_pct", value: 28.0, unit: "%", document: "IEA Global EV Outlook 2026", page: 34, quote: "LFP share of EU EV battery registrations reached 28%.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "fcm_d1_us", indicator_code: "MIN-D1", region: "United States", fact_id: "lfp_share_pct", value: 24.0, unit: "%", document: "IEA Global EV Outlook 2026", page: 35, quote: "US LFP battery penetration stands at 24%.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "fcm_d1_cn", indicator_code: "MIN-D1", region: "China", fact_id: "lfp_share_pct", value: 69.0, unit: "%", document: "CABIA China Battery Statistics 2026", page: 6, quote: "LFP accounts for 69% of Chinese EV battery installations.", confidence: "high", verified_at: "2026-08-14" }
+
+  - { id: "fcm_e1_eu", indicator_code: "MIN-E1", region: "European Union", fact_id: "cost_premium_pct", value: 38.0, unit: "%", document: "Benchmark Mineral Intelligence Midstream Cost Curve 2026", page: 15, quote: "European lithium refining and recycling carry a ~38% cost premium over Chinese incumbents.", confidence: "high", verified_at: "2026-08-14" }
+  - { id: "fcm_e1_us", indicator_code: "MIN-E1", region: "United States", fact_id: "cost_premium_pct", value: 27.0, unit: "%", document: "Benchmark Mineral Intelligence 2026", page: 16, quote: "Section 45X production credit narrows US refining cost premium to ~27%.", confidence: "medium", verified_at: "2026-08-14" }
+  - { id: "fcm_e1_cn", indicator_code: "MIN-E1", region: "China", fact_id: "cost_premium_pct", value: 0.0, unit: "%", document: "Benchmark Mineral Intelligence 2026", page: 14, quote: "Chinese integrated refining/recycling sets the global cost floor (0% premium).", confidence: "high", verified_at: "2026-08-14" }

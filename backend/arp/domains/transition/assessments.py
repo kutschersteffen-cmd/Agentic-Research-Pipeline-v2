@@ -15,6 +15,7 @@ from sqlalchemy import select
 from arp.db.postgres_models import AssessmentIssuerScoreModel, AssessmentSnapshotModel
 from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.audit import company_audit
+from arp.domains.transition.engine_store import evaluate_company
 from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.overlays import barrier_matrix, indicators
 from arp.domains.transition.projects import get_project
@@ -24,6 +25,19 @@ from arp.domains.transition.scorecards import latest_ratified
 from arp.domains.transition.store import Forbidden, Invalid, NotFound, csv_text, now, tx
 
 CSV_TAIL = ("abatement_on_l_or_m_tech_pct", "coverage_pct", "override_status")
+CSV_FULL_TAIL = (
+    "raw_score",
+    "barrier_cap",
+    "final_score",
+    "capped_by_barriers",
+    "feasibility_score",
+    "binding_pillar",
+    "conclusion_label",
+    "walk_pct",
+    "talk_pct",
+    "math_critical_count",
+    "math_warning_count",
+)
 
 
 def _rank_key(row: dict) -> tuple:
@@ -46,10 +60,28 @@ def run_assessment(project_id: str, by: str) -> dict:
     rows = []
     for ref, result in results.items():
         audit = audits[ref]
-        rows.append({**result, "issuer_ref": ref, "company": audit["company"], "sector": audit["sector"],
-                     "abatement_on_l_or_m_tech_pct": audit["abatement_on_l_or_m_tech_pct"],
-                     "coverage_pct": stored[ref].get("coverage_pct"),
-                     "levers": [{"name": lv.get("name"), "verdict": lv["verdict"]} for lv in audit["levers"]]})
+        ev = evaluate_company(project_id, ref)
+        ov = ev["overall_score"]
+        rows.append({
+            **result,
+            "issuer_ref": ref,
+            "company": audit["company"],
+            "sector": audit["sector"],
+            "abatement_on_l_or_m_tech_pct": audit["abatement_on_l_or_m_tech_pct"],
+            "coverage_pct": stored[ref].get("coverage_pct"),
+            "levers": [{"name": lv.get("name"), "verdict": lv["verdict"]} for lv in audit["levers"]],
+            "raw_score": ov["raw_score"],
+            "barrier_cap": ov["barrier_cap"],
+            "final_score": ov["final_score"],
+            "capped_by_barriers": ov["capped_by_barriers"],
+            "feasibility_score": ov["feasibility_score"],
+            "binding_pillar": ov["binding_pillar"],
+            "conclusion_label": ov["conclusion_label"],
+            "walk_pct": ev["walk_pct"],
+            "talk_pct": ev["talk_pct"],
+            "math_critical_count": ev["math_critical_count"],
+            "math_warning_count": ev["math_warning_count"],
+        })
     rows.sort(key=_rank_key)
     assessment_id = f"asm_{uuid.uuid4().hex[:12]}"
     with tx() as session:
@@ -162,15 +194,36 @@ def _cell(value) -> str:
     return "" if value is None else str(value)
 
 
-def export_csv(project_id: str, assessment_id: str) -> str:
-    """D16: header, then one line per company in rank order."""
+def _full_cell(key: str, value) -> str:
+    if value is None:
+        return ""
+    if key == "conclusion_label":
+        return csv_text(value)
+    return str(value)
+
+
+def export_csv(project_id: str, assessment_id: str, *, detail: str = "standard") -> str:
+    """D16 + Slice 4: standard header (unchanged AC-59) or `detail='full'` with 11 engine columns."""
     assessment = get_assessment(project_id, assessment_id)
     groups = assessment["groups"]
+    is_full = detail == "full"
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(["rank", "issuer_ref", "company", "composite_score", "letter_rating", *groups, *CSV_TAIL])
+    header = ["rank", "issuer_ref", "company", "composite_score", "letter_rating", *groups, *CSV_TAIL]
+    if is_full:
+        header = [*header, *CSV_FULL_TAIL]
+    writer.writerow(header)
     for c in assessment["companies"]:
-        writer.writerow([c["rank"], csv_text(c["issuer_ref"]), csv_text(c["company"]), _cell(c["composite"]), _cell(c["letter_rating"]),
-                         *(_cell(c["groups"].get(g, {}).get("score")) for g in groups),
-                         *(_cell(c.get(f)) for f in CSV_TAIL)])
+        row = [
+            c["rank"],
+            csv_text(c["issuer_ref"]),
+            csv_text(c["company"]),
+            _cell(c["composite"]),
+            _cell(c["letter_rating"]),
+            *(_cell(c["groups"].get(g, {}).get("score")) for g in groups),
+            *(_cell(c.get(f)) for f in CSV_TAIL),
+        ]
+        if is_full:
+            row.extend(_full_cell(f, c.get(f)) for f in CSV_FULL_TAIL)
+        writer.writerow(row)
     return out.getvalue()

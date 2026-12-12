@@ -2,7 +2,7 @@ import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../lib/reviewer";
-import { workbench } from "../../lib/transitionWorkbench";
+import { fmtScore, workbench, type ScoringConfig } from "../../lib/transitionWorkbench";
 import {
   GROUP_NAMES, MISSING, NORMALISATIONS, RULE_TYPES, SCALES, bandsText, contributions, defaultRule, distribution, mapText, parseBands, parseMap,
   ruleSummary, scaleOf, slice6, templateDefinition, weightError,
@@ -99,86 +99,114 @@ export function ScorecardBuilder() {
   const set = (patch: Partial<Definition>) => setDef((d) => (d ? { ...d, ...patch } : d));
   const setGroup = (i: number, g: GroupSpec) => set({ groups: def!.groups.map((x, j) => (j === i ? g : x)) });
 
+  const [activeTab, setActiveTab] = useState<"rules" | "engine">("rules");
+
   return (
     <div className="page ti-page scr-page">
       <ScreenHead crumbs={[["Scorecard"]]} title="Scorecard" lead="Bottom-up company scores and letter ratings: indicator rules, groups and normalisation, company gates and the rating scale. Analysts save drafts; an approver ratifies the version assessments run on." />
-      {(cards.isError || items.isError) && <p className="error-text" role="alert">{((cards.error ?? items.error) as Error).message}</p>}
-      {!def && !cards.isError && <p className="muted" role="status">Loading…</p>}
-      {def && (
+      <div className="sub-nav ti-tabs" role="tablist" aria-label="Scorecard sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "rules"}
+          className={activeTab === "rules" ? "nav-tab active" : "nav-tab"}
+          onClick={() => setActiveTab("rules")}
+        >
+          Scorecard Rules
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "engine"}
+          className={activeTab === "engine" ? "nav-tab active" : "nav-tab"}
+          onClick={() => setActiveTab("engine")}
+        >
+          Engine &amp; Barrier Cap
+        </button>
+      </div>
+      {activeTab === "engine" ? (
+        <EngineScoringConfigPanel />
+      ) : (
         <>
-          <section className="card ti-card ti-sc-bar" aria-label="Scorecard version">
-            <label className="ti-field ti-grow">
-              Name
-              <input value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <div className="ti-versions" role="group" aria-label="Versions">
-              {!card && <span className="ti-status proposed-tag">✎ Unsaved template</span>}
-              {card?.versions.map((v) => (
-                <button key={v.version} type="button" className={`ti-ver${v.version === pick?.version ? " on" : ""}`} aria-pressed={v.version === pick?.version} onClick={() => open(card.scorecard_id, v.version)}>
-                  v{v.version} <span className={`ti-status ti-status-${v.status === "draft" ? "proposed proposed-tag" : "ratified"}`}>{v.status === "draft" ? "✎ Draft" : "Ratified"}</span>
-                </button>
+          {(cards.isError || items.isError) && <p className="error-text" role="alert">{((cards.error ?? items.error) as Error).message}</p>}
+          {!def && !cards.isError && <p className="muted" role="status">Loading…</p>}
+          {def && (
+            <>
+              <section className="card ti-card ti-sc-bar" aria-label="Scorecard version">
+                <label className="ti-field ti-grow">
+                  Name
+                  <input value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <div className="ti-versions" role="group" aria-label="Versions">
+                  {!card && <span className="ti-status proposed-tag">✎ Unsaved template</span>}
+                  {card?.versions.map((v) => (
+                    <button key={v.version} type="button" className={`ti-ver${v.version === pick?.version ? " on" : ""}`} aria-pressed={v.version === pick?.version} onClick={() => open(card.scorecard_id, v.version)}>
+                      v{v.version} <span className={`ti-status ti-status-${v.status === "draft" ? "proposed proposed-tag" : "ratified"}`}>{v.status === "draft" ? "✎ Draft" : "Ratified"}</span>
+                    </button>
+                  ))}
+                  {(cards.data?.length ?? 0) > 1 && (
+                    <select aria-label="Scorecard" value={card?.scorecard_id ?? ""} onChange={(e) => { const c = cards.data!.find((x) => x.scorecard_id === e.target.value); if (c) open(c.scorecard_id, c.version); }}>
+                      {cards.data!.map((c) => <option key={c.scorecard_id} value={c.scorecard_id}>{c.name}</option>)}
+                    </select>
+                  )}
+                </div>
+                <div className="ti-actions">
+                  <button type="button" disabled={busy || !dirty || !!wErr} onClick={save}>
+                    {version?.status === "ratified" ? `Save as v${(card?.versions.length ?? 0) + 1} draft` : "Save draft"}
+                  </button>
+                  {canRatify && version?.status === "draft" && (
+                    <button type="button" className="secondary" disabled={busy || dirty} title={dirty ? "Save the draft first" : undefined} onClick={ratify}>Ratify v{version.version}</button>
+                  )}
+                  {items.data && <button type="button" className="secondary" disabled={busy} onClick={() => setDef(templateDefinition(items.data))}>Reset to template</button>}
+                </div>
+                {wErr && <p className="error-text" role="alert">{wErr}</p>}
+                {error && <p className="error-text" role="alert">{error}</p>}
+                {note && <p className="muted" role="status">{note}</p>}
+                {version?.status === "draft" && !canRatify && <p className="muted ti-sub">An approver ratifies this draft before assessments use it.</p>}
+              </section>
+
+              <h2 className="ti-layer">Layers 1 & 2 · Indicator rules, groups and normalisation</h2>
+              <datalist id="ti-sc-ids">
+                {items.data?.map((i) => <option key={i.id} value={i.id}>{i.identifier ?? i.question ?? i.id}</option>)}
+                {COMPUTED.map((c) => <option key={c} value={c} />)}
+              </datalist>
+              {def.groups.map((g, i) => (
+                <GroupCard key={i} g={g} total={def.groups.reduce((n, x) => n + x.weight, 0)} onChange={(x) => setGroup(i, x)}
+                  onRemove={def.groups.length > 1 ? () => set({ groups: def.groups.filter((_, j) => j !== i) }) : undefined} />
               ))}
-              {(cards.data?.length ?? 0) > 1 && (
-                <select aria-label="Scorecard" value={card?.scorecard_id ?? ""} onChange={(e) => { const c = cards.data!.find((x) => x.scorecard_id === e.target.value); if (c) open(c.scorecard_id, c.version); }}>
-                  {cards.data!.map((c) => <option key={c.scorecard_id} value={c.scorecard_id}>{c.name}</option>)}
-                </select>
-              )}
-            </div>
-            <div className="ti-actions">
-              <button type="button" disabled={busy || !dirty || !!wErr} onClick={save}>
-                {version?.status === "ratified" ? `Save as v${(card?.versions.length ?? 0) + 1} draft` : "Save draft"}
+              <button type="button" className="secondary ti-add-group" onClick={() => set({ groups: [...def.groups, { id: `G${def.groups.length + 1}`, weight: 0, normalisation: "pct_of_max", cap: null, indicators: [{ id: "", weight: 1, missing_policy: "score_0", rule: { type: "yes_no" } }] }] })}>
+                + Add group
               </button>
-              {canRatify && version?.status === "draft" && (
-                <button type="button" className="secondary" disabled={busy || dirty} title={dirty ? "Save the draft first" : undefined} onClick={ratify}>Ratify v{version.version}</button>
-              )}
-              {items.data && <button type="button" className="secondary" disabled={busy} onClick={() => setDef(templateDefinition(items.data))}>Reset to template</button>}
-            </div>
-            {wErr && <p className="error-text" role="alert">{wErr}</p>}
-            {error && <p className="error-text" role="alert">{error}</p>}
-            {note && <p className="muted" role="status">{note}</p>}
-            {version?.status === "draft" && !canRatify && <p className="muted ti-sub">An approver ratifies this draft before assessments use it.</p>}
-          </section>
 
-          <h2 className="ti-layer">Layers 1 & 2 · Indicator rules, groups and normalisation</h2>
-          <datalist id="ti-sc-ids">
-            {items.data?.map((i) => <option key={i.id} value={i.id}>{i.identifier ?? i.question ?? i.id}</option>)}
-            {COMPUTED.map((c) => <option key={c} value={c} />)}
-          </datalist>
-          {def.groups.map((g, i) => (
-            <GroupCard key={i} g={g} total={def.groups.reduce((n, x) => n + x.weight, 0)} onChange={(x) => setGroup(i, x)}
-              onRemove={def.groups.length > 1 ? () => set({ groups: def.groups.filter((_, j) => j !== i) }) : undefined} />
-          ))}
-          <button type="button" className="secondary ti-add-group" onClick={() => set({ groups: [...def.groups, { id: `G${def.groups.length + 1}`, weight: 0, normalisation: "pct_of_max", cap: null, indicators: [{ id: "", weight: 1, missing_policy: "score_0", rule: { type: "yes_no" } }] }] })}>
-            + Add group
-          </button>
+              <h2 className="ti-layer">Layer 3 · Company gates and rating scale</h2>
+              <section className="card ti-card ti-compare">
+                <div>
+                  <label className="ti-field">
+                    Rating scale
+                    <select value={typeof def.rating_scale === "string" ? def.rating_scale : "custom"} onChange={(e) => set({ rating_scale: e.target.value === "custom" ? { ...SCALES["7_band"] } : (e.target.value as "7_band" | "5_band") })}>
+                      <option value="7_band">Asset Manager 7-band (AAA … CCC)</option>
+                      <option value="5_band">House 5-band (A+ … D)</option>
+                      <option value="custom">Custom bands</option>
+                    </select>
+                  </label>
+                  <ScaleTable scale={def.rating_scale} onChange={(s) => set({ rating_scale: s })} />
+                </div>
+                <fieldset className="ti-gates">
+                  <legend>Company gates, applied after the composite</legend>
+                  {([
+                    ["redline_cap", `Any breached sector redline caps the letter at ${scaleOf(def.rating_scale).redline_cap_band ?? "—"}`],
+                    ["flag_penalty", "Each consistency flag −5 points (at most −20)"],
+                    ["divergence_tag", "Tag walk vs. talk divergence above 30 pp"],
+                    ["provisional", "Coverage below 50% makes the rating provisional"],
+                  ] as const).map(([k, label]) => (
+                    <label key={k} className="ti-check"><input type="checkbox" checked={def.gates[k]} onChange={(e) => set({ gates: { ...def.gates, [k]: e.target.checked } })} /> {label}</label>
+                  ))}
+                </fieldset>
+              </section>
 
-          <h2 className="ti-layer">Layer 3 · Company gates and rating scale</h2>
-          <section className="card ti-card ti-compare">
-            <div>
-              <label className="ti-field">
-                Rating scale
-                <select value={typeof def.rating_scale === "string" ? def.rating_scale : "custom"} onChange={(e) => set({ rating_scale: e.target.value === "custom" ? { ...SCALES["7_band"] } : (e.target.value as "7_band" | "5_band") })}>
-                  <option value="7_band">Asset Manager 7-band (AAA … CCC)</option>
-                  <option value="5_band">House 5-band (A+ … D)</option>
-                  <option value="custom">Custom bands</option>
-                </select>
-              </label>
-              <ScaleTable scale={def.rating_scale} onChange={(s) => set({ rating_scale: s })} />
-            </div>
-            <fieldset className="ti-gates">
-              <legend>Company gates, applied after the composite</legend>
-              {([
-                ["redline_cap", `Any breached sector redline caps the letter at ${scaleOf(def.rating_scale).redline_cap_band ?? "—"}`],
-                ["flag_penalty", "Each consistency flag −5 points (at most −20)"],
-                ["divergence_tag", "Tag walk vs. talk divergence above 30 pp"],
-                ["provisional", "Coverage below 50% makes the rating provisional"],
-              ] as const).map(([k, label]) => (
-                <label key={k} className="ti-check"><input type="checkbox" checked={def.gates[k]} onChange={(e) => set({ gates: { ...def.gates, [k]: e.target.checked } })} /> {label}</label>
-              ))}
-            </fieldset>
-          </section>
-
-          <Trace def={def} />
+              <Trace def={def} />
+            </>
+          )}
         </>
       )}
     </div>
@@ -415,3 +443,229 @@ function TraceTable({ def, result, values }: { def: Definition; result: CompanyR
     </>
   );
 }
+
+function EngineScoringConfigPanel() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["transition", "scoring-config"], queryFn: workbench.scoringConfig });
+  const [cfg, setCfg] = useState<ScoringConfig | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (q.data?.config && !cfg) setCfg(q.data.config);
+  }, [q.data, cfg]);
+
+  const weightSum = cfg
+    ? Math.round((cfg.weights.ambition + cfg.weights.levers + cfg.weights.resources + cfg.weights.governance + cfg.weights.delivery) * 100) / 100
+    : 100;
+  const weightBad = Math.abs(weightSum - 100) > 0.01;
+
+  const preview = useQuery({
+    queryKey: ["transition", "scoring-config-preview", cfg],
+    queryFn: () => workbench.previewScoringConfig(cfg!),
+    enabled: Boolean(cfg && !weightBad),
+    placeholderData: keepPreviousData,
+  });
+
+  const save = async () => {
+    if (!cfg || weightBad) return;
+    setSaving(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const saved = await workbench.saveScoringConfig(cfg);
+      setCfg(saved.config);
+      qc.setQueryData(["transition", "scoring-config"], saved);
+      void qc.invalidateQueries({ queryKey: ["transition"] });
+      setMsg("Scoring configuration saved.");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reset = async () => {
+    setSaving(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const fresh = await workbench.resetScoringConfig();
+      setCfg(fresh.config);
+      qc.setQueryData(["transition", "scoring-config"], fresh);
+      void qc.invalidateQueries({ queryKey: ["transition"] });
+      setMsg("Scoring configuration reset to defaults.");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
+  if (!cfg) return <p className="muted" role="status">Loading…</p>;
+
+  const cap = cfg.barrier_overlay_cap;
+  const setCap = (patch: Partial<typeof cap>) =>
+    setCfg({ ...cfg, barrier_overlay_cap: { ...cap, ...patch } });
+  const setWeight = (key: "ambition" | "levers" | "resources" | "governance" | "delivery", val: number) =>
+    setCfg({ ...cfg, weights: { ...cfg.weights, [key]: val } });
+
+  return (
+    <>
+      <section className="card ti-card" aria-label="Barrier Overlay Cap Settings">
+        <h2>Barrier Overlay Cap</h2>
+        <label className="ti-check">
+          <input
+            type="checkbox"
+            checked={cap.enabled}
+            onChange={(e) => setCap({ enabled: e.target.checked })}
+          />{" "}
+          Enable Barrier Overlay Cap
+        </label>
+        <div className="ti-cfg-grid">
+          <label className="ti-field">
+            Severe cap (severe_cap)
+            <input
+              type="number"
+              className="ti-num"
+              value={cap.severe_cap}
+              onChange={(e) => setCap({ severe_cap: Number(e.target.value) })}
+            />
+          </label>
+          <label className="ti-field">
+            Moderate cap (moderate_cap)
+            <input
+              type="number"
+              className="ti-num"
+              value={cap.moderate_cap}
+              onChange={(e) => setCap({ moderate_cap: Number(e.target.value) })}
+            />
+          </label>
+          <label className="ti-field">
+            Supportive cap (low_cap)
+            <input
+              type="number"
+              className="ti-num"
+              value={cap.low_cap}
+              onChange={(e) => setCap({ low_cap: Number(e.target.value) })}
+            />
+          </label>
+          <label className="ti-field">
+            Severe L-count threshold
+            <input
+              type="number"
+              className="ti-num"
+              value={cap.severe_l_count_threshold}
+              onChange={(e) => setCap({ severe_l_count_threshold: Number(e.target.value) })}
+            />
+          </label>
+          <label className="ti-field">
+            Severe low-exposure %
+            <input
+              type="number"
+              className="ti-num"
+              value={cap.severe_low_exposure_pct}
+              onChange={(e) => setCap({ severe_low_exposure_pct: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="card ti-card" aria-label="Credibility Weights & Flag Penalties">
+        <h2>Credibility Dimension Weights &amp; Flag Penalties</h2>
+        <div className="ti-cfg-grid">
+          {(["ambition", "levers", "resources", "governance", "delivery"] as const).map((k) => (
+            <label key={k} className="ti-field ti-cap">
+              {k} weight %
+              <input
+                type="number"
+                className="ti-num"
+                value={cfg.weights[k]}
+                onChange={(e) => setWeight(k, Number(e.target.value))}
+              />
+            </label>
+          ))}
+          <label className="ti-field">
+            Critical flag penalty
+            <input
+              type="number"
+              className="ti-num"
+              value={cfg.critical_flag_penalty}
+              onChange={(e) => setCfg({ ...cfg, critical_flag_penalty: Number(e.target.value) })}
+            />
+          </label>
+          <label className="ti-field">
+            Warning flag penalty
+            <input
+              type="number"
+              className="ti-num"
+              value={cfg.warning_flag_penalty}
+              onChange={(e) => setCfg({ ...cfg, warning_flag_penalty: Number(e.target.value) })}
+            />
+          </label>
+          <label className="ti-field">
+            Max flag penalty
+            <input
+              type="number"
+              className="ti-num"
+              value={cfg.max_flag_penalty}
+              onChange={(e) => setCfg({ ...cfg, max_flag_penalty: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+        {weightBad && <p className="error-text" role="alert">Dimension weights sum to {weightSum}, must be 100.</p>}
+        <div className="toolbar">
+          <button type="button" disabled={saving || weightBad} onClick={() => void save()}>
+            Save scoring config
+          </button>
+          <button type="button" className="secondary" disabled={saving} onClick={() => void reset()}>
+            Reset defaults
+          </button>
+        </div>
+        {err && <p className="error-text" role="alert">{err}</p>}
+        {msg && <p className="muted" role="status">{msg}</p>}
+      </section>
+
+      <section className="card ti-card" aria-label="Live Scoring Preview">
+        <h2>Live Impact Preview</h2>
+        {preview.isError && <p className="error-text" role="alert">{(preview.error as Error).message}</p>}
+        {preview.data && preview.data.companies.length === 0 && (
+          <p className="muted">No companies in scope yet.</p>
+        )}
+        {preview.data && preview.data.companies.length > 0 && (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Raw</th>
+                  <th>Post-Penalty</th>
+                  <th>Barrier Cap</th>
+                  <th>Final</th>
+                  <th>Rating</th>
+                  <th>Conclusion</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.data.companies.map((c) => (
+                  <tr key={c.issuer_ref}>
+                    <td>{c.company}</td>
+                    <td className="mono">{fmtScore(c.raw_score)}</td>
+                    <td className="mono">{fmtScore(c.post_penalty_score)}</td>
+                    <td className="mono">{c.barrier_cap != null ? fmtScore(c.barrier_cap) : "Off"}</td>
+                    <td className="mono">{fmtScore(c.final_score)}</td>
+                    <td className="mono">{c.letter_rating} ({c.stewardiq_grade})</td>
+                    <td>{c.conclusion_label}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+

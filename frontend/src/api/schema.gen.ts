@@ -541,6 +541,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/companies/{company_ref}/apply-transition-assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Transition Assessment */
+        post: operations["apply_transition_assessment_api_argus_flows__flow_id__companies__company_ref__apply_transition_assessment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/discard": {
         parameters: {
             query?: never;
@@ -8329,6 +8346,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transition-projects/{project_id}/barriers/four-pillar-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Four Pillar Matrix */
+        get: operations["four_pillar_matrix_api_transition_projects__project_id__barriers_four_pillar_matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transition-projects/{project_id}/barriers/matrix": {
         parameters: {
             query?: never;
@@ -8340,6 +8374,57 @@ export interface paths {
         get: operations["barrier_matrix_api_transition_projects__project_id__barriers_matrix_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/barriers/{code}/{region}/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Four Pillar Cell */
+        post: operations["propose_four_pillar_cell_api_transition_projects__project_id__barriers__code___region__propose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/barriers/{code}/{region}/ratify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ratify Four Pillar Cell */
+        post: operations["ratify_four_pillar_cell_api_transition_projects__project_id__barriers__code___region__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/companies/{ref}/apply-assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Assessment */
+        post: operations["apply_assessment_api_transition_projects__project_id__companies__ref__apply_assessment_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8818,6 +8903,75 @@ export interface paths {
         put?: never;
         /** Ratify Version */
         post: operations["ratify_version_api_transition_projects__project_id__scorecards__scorecard_id__versions__version__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/scoring-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scoring Config */
+        get: operations["get_scoring_config_api_transition_projects__project_id__scoring_config_get"];
+        /** Save Scoring Config */
+        put: operations["save_scoring_config_api_transition_projects__project_id__scoring_config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/scoring-config/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Scoring Config */
+        post: operations["preview_scoring_config_api_transition_projects__project_id__scoring_config_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/scoring-config/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Scoring Config */
+        post: operations["reset_scoring_config_api_transition_projects__project_id__scoring_config_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transition-projects/{project_id}/topic-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Topic Pack */
+        get: operations["topic_pack_api_transition_projects__project_id__topic_pack_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9957,6 +10111,29 @@ export interface components {
              * @description ISIC Rev.4 code prefixes, e.g. '10'..'33'.
              */
             sector_codes?: string[];
+        };
+        /** ApplyAssessmentBody */
+        ApplyAssessmentBody: {
+            /**
+             * Include Unreviewed
+             * @default false
+             */
+            include_unreviewed: boolean;
+            /** Run Id */
+            run_id?: string | null;
+        };
+        /** ApplyTransitionFromArgusBody */
+        ApplyTransitionFromArgusBody: {
+            /**
+             * Include Unreviewed
+             * @default false
+             */
+            include_unreviewed: boolean;
+            /**
+             * Project Id
+             * @default climate_transition
+             */
+            project_id: string;
         };
         /** ApproveDraftRequest */
         ApproveDraftRequest: {
@@ -13787,6 +13964,11 @@ export interface components {
              */
             effective_from?: string | null;
             /**
+             * Esrs Refs
+             * @description Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.
+             */
+            esrs_refs?: string[];
+            /**
              * Extraction Instructions
              * @description Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.
              */
@@ -13803,6 +13985,11 @@ export interface components {
              * @default false
              */
             high_risk: boolean;
+            /**
+             * Indicator Kind
+             * @description Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.
+             */
+            indicator_kind?: ("walk" | "talk") | null;
             /** Name */
             name: string;
             /**
@@ -13820,6 +14007,11 @@ export interface components {
              * @description Typed conditions on this field's extracted value.
              */
             rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            /**
+             * Search Queries
+             * @description Declarative multi-query strings fused via RRF during evidence retrieval.
+             */
+            search_queries?: string[];
             /**
              * Seed Keywords
              * @description Seed keywords driving evidence-chunk retrieval for this field.
@@ -14072,6 +14264,24 @@ export interface components {
             overrides: components["schemas"]["ProfileOverrides"];
             /** Profile */
             profile?: string | null;
+        };
+        /** FourPillarProposeBody */
+        FourPillarProposeBody: {
+            /**
+             * Proposed Rating
+             * @enum {string}
+             */
+            proposed_rating: "H" | "M" | "L";
+            /** Rationale */
+            rationale: string;
+        };
+        /** FourPillarRatifyBody */
+        FourPillarRatifyBody: {
+            /**
+             * Accept
+             * @default true
+             */
+            accept: boolean;
         };
         /** FromCompaniesRequest */
         FromCompaniesRequest: {
@@ -15628,7 +15838,7 @@ export interface components {
              * Theme
              * @enum {string}
              */
-            theme: "climate_transition" | "nature_tnfd" | "custom";
+            theme: "climate_transition" | "nature_tnfd" | "critical_minerals" | "custom";
         };
         /** NewVersionRequest */
         NewVersionRequest: {
@@ -21801,6 +22011,10 @@ export interface components {
             /** Sector */
             sector: string | null;
             sector_barriers: components["schemas"]["WarRoomSectorBarriers"];
+            /** Transition Grade */
+            transition_grade?: string | null;
+            /** Transition Issuer Ref */
+            transition_issuer_ref?: string | null;
             /** Voice Assessments */
             voice_assessments: components["schemas"]["WarRoomVoiceAssessment"][];
             /** Votes */
@@ -23301,6 +23515,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowProgress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_transition_assessment_api_argus_flows__flow_id__companies__company_ref__apply_transition_assessment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+                company_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyTransitionFromArgusBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -37505,7 +37757,9 @@ export interface operations {
     };
     export_csv_api_transition_projects__project_id__assessments__assessment_id__export_csv_get: {
         parameters: {
-            query?: never;
+            query?: {
+                detail?: "standard" | "full";
+            };
             header?: never;
             path: {
                 project_id: string;
@@ -37864,6 +38118,39 @@ export interface operations {
             };
         };
     };
+    four_pillar_matrix_api_transition_projects__project_id__barriers_four_pillar_matrix_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     barrier_matrix_api_transition_projects__project_id__barriers_matrix_get: {
         parameters: {
             query?: never;
@@ -37874,6 +38161,122 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_four_pillar_cell_api_transition_projects__project_id__barriers__code___region__propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                code: string;
+                region: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FourPillarProposeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ratify_four_pillar_cell_api_transition_projects__project_id__barriers__code___region__ratify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                code: string;
+                region: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FourPillarRatifyBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_assessment_api_transition_projects__project_id__companies__ref__apply_assessment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyAssessmentBody"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -38945,6 +39348,183 @@ export interface operations {
                 project_id: string;
                 scorecard_id: string;
                 version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scoring_config_api_transition_projects__project_id__scoring_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_scoring_config_api_transition_projects__project_id__scoring_config_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_scoring_config_api_transition_projects__project_id__scoring_config_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_scoring_config_api_transition_projects__project_id__scoring_config_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    topic_pack_api_transition_projects__project_id__topic_pack_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
             };
             cookie?: never;
         };

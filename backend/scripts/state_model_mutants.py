@@ -22,9 +22,13 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps"))
+BATCH, REVIEW, PLAN, T_BARRIERS, T_APPLY = (
+    f"tests/state_models/test_{name}.py"
+    for name in ("batch_runs", "review_item", "plan_steps", "transition_barriers", "transition_apply")
+)
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
+ENGINE_STORE = "arp/domains/transition/engine_store.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -49,6 +53,14 @@ BUGS: list[dict] = [
     {"id": "P4-1", "file": EXECUTOR, "find": '_STARTABLE = {"approved", "failed"}', "replace": '_STARTABLE = {"approved", "failed", "cancelled"}', "test": PLAN},
     {"id": "P5-1", "file": EXECUTOR, "find": 'if c["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "TB1-1", "file": ENGINE_STORE, "find": 'if current.get("proposed_by") == by:', "replace": "if False:", "test": T_BARRIERS},
+    {"id": "TB1-2", "file": ENGINE_STORE, "find": "    if not is_approver:\n        raise Forbidden", "replace": "    if False:\n        raise Forbidden", "test": T_BARRIERS},
+    {"id": "TB2-1", "file": ENGINE_STORE, "find": 'if not current or not current.get("proposed_rating"):', "replace": "if not current:", "test": T_BARRIERS},
+    {"id": "TB3-1", "file": ENGINE_STORE, "find": '        state["rating"] = new_rating\n        state["has_ratified"] = True', "replace": '        state["has_ratified"] = True', "test": T_BARRIERS},
+    {"id": "TB4-1", "file": ENGINE_STORE, "find": '    state["proposed_rating"] = proposed_rating', "replace": '    state["rating"] = proposed_rating\n    state["proposed_rating"] = proposed_rating', "test": T_BARRIERS},
+    {"id": "TB5-1", "file": ENGINE_STORE, "find": '        state["status"] = "ratified" if state.get("has_ratified") else "bundled"', "replace": '        state["status"] = "proposed"', "test": T_BARRIERS},
+    {"id": "TA1-1", "file": ENGINE_STORE, "find": "_repo(NS_COMPANY_ASSESSMENTS).put(_assessment_key(project_id, issuer_ref), record)", "replace": '_repo(NS_COMPANY_ASSESSMENTS).put(f"{project_id}:{issuer_ref}:{now()}", record)', "test": T_APPLY},
+    {"id": "TA2-1", "file": ENGINE_STORE, "find": "    provisional = bool(used_unreviewed or cov_pct < 50.0)", "replace": "    provisional = False", "test": T_APPLY},
 ]
 # fmt: on
 
@@ -68,7 +80,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN):
+    for model in (BATCH, REVIEW, PLAN, T_BARRIERS, T_APPLY):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
@@ -96,7 +108,7 @@ def run_bug(bug: dict) -> str:
         return "skipped (known broken)"
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "backend"
-        shutil.copytree(BACKEND, copy, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.egg-info"))
+        shutil.copytree(BACKEND, copy, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.egg-info", ".venv"))
         target = copy / bug["file"]
         target.write_text(target.read_text().replace(bug["find"], bug["replace"]))
         env = {**os.environ, "PYTHONPATH": str(copy), "PYTHONDONTWRITEBYTECODE": "1"}

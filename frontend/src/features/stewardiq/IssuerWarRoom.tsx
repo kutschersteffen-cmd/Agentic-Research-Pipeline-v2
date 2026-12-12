@@ -94,6 +94,14 @@ function OneIssuer({ cuuid }: { cuuid: string }) {
       <h1>{w.issuer_name}</h1>
       <p className="muted">{w.sector ?? "Unclassified"} · {w.country ?? "n/a"}</p>
       <div className="chip-row" aria-label="Programmes">
+        {w.transition_grade && w.transition_issuer_ref && (
+          <a
+            className="chip"
+            href={`#/transition/company/${encodeURIComponent(w.transition_issuer_ref)}?from=stewardiq`}
+          >
+            Transition Grade: <strong>{w.transition_grade}</strong>
+          </a>
+        )}
         {w.programmes.map((p) => (
           <span key={p.programme_id} className="chip">
             {p.label}: {p.status === "enrolled" ? <strong>{STATUS_WORD.enrolled}</strong> : STATUS_WORD[p.status] ?? p.status}

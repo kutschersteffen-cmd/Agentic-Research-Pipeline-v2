@@ -1,49 +1,129 @@
+import { useState } from "react";
 import { ScreenHead } from "../../components/ScreenHead";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, VERDICT_LABEL, companyTab, fmtPct, workbench,
-  type CompanyDetail, type CompanyTab,
+  COMPANY_TABS,
+  PILLARS,
+  PILLAR_LABEL,
+  PRESET_LABEL,
+  REGIONS,
+  REGION_SHORT,
+  VERDICT_LABEL,
+  companyTab,
+  fmtPct,
+  fmtScore,
+  segments,
+  workbench,
+  type CompanyDetail,
+  type CompanyTab,
+  type Rating,
 } from "../../lib/transitionWorkbench";
 import { RatingMark, SegBar, StatusMark } from "./marks";
-import { segments } from "../../lib/transitionWorkbench";
 
-/** Screen 1 company page (`#/transition/company/<ref>?tab=<key>`): one issuer across five dimension tabs. */
+function returnTarget(from: string | null): { href: string; label: string } | null {
+  if (!from) return null;
+  if (from.startsWith("argus:")) {
+    const flowId = from.slice("argus:".length);
+    return flowId ? { href: `#/argus/${encodeURIComponent(flowId)}`, label: "← Return to Argus" } : null;
+  }
+  if (from.startsWith("company:")) {
+    const ref = from.slice("company:".length);
+    return ref ? { href: `#/companies/${encodeURIComponent(ref)}/facts`, label: "← Return to Company" } : null;
+  }
+  if (from === "stewardiq") {
+    return { href: "#/stewardship/workbench", label: "← Return to StewardIQ" };
+  }
+  return null;
+}
+
+/** One Canonical Cross-Workspace Transition Assessment Screen (`#/transition/company/<ref>`). */
 export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const tab = companyTab(new URLSearchParams(location.search).get("tab"));
+  const qc = useQueryClient();
+  const params = new URLSearchParams(location.search);
+  const tab = companyTab(params.get("tab"));
+  const from = params.get("from");
+  const backLink = returnTarget(from);
+
   const q = useQuery({ queryKey: ["transition", "company", companyRef], queryFn: () => workbench.company(companyRef) });
-  const go = (ref: string, t: CompanyTab) => navigate(`/transition/company/${encodeURIComponent(ref)}?tab=${t}`);
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+
+  const go = (ref: string, t: CompanyTab) => {
+    const next = new URLSearchParams();
+    next.set("tab", t);
+    if (from) next.set("from", from);
+    navigate(`/transition/company/${encodeURIComponent(ref)}?${next.toString()}`);
+  };
+
+  const reapply = async () => {
+    if (!q.data) return;
+    setApplying(true);
+    setApplyError(null);
+    try {
+      const updated = await workbench.applyAssessment(q.data.issuer_ref, {
+        run_id: q.data.last_applied?.run_id ?? null,
+        include_unreviewed: q.data.last_applied?.include_unreviewed ?? false,
+      });
+      qc.setQueryData(["transition", "company", companyRef], updated);
+      void qc.invalidateQueries({ queryKey: ["transition", "analysis"] });
+    } catch (err) {
+      setApplyError((err as Error).message);
+    } finally {
+      setApplying(false);
+    }
+  };
+
   const d = q.data;
+  const aside = (backLink || (d && d.companies.length > 1)) ? (
+    <div className="ti-aside-stack">
+      {backLink && <a href={backLink.href} className="ti-return-link">{backLink.label}</a>}
+      {d && d.companies.length > 1 && (
+        <label className="ti-switch">
+          Company{" "}
+          <select value={d.issuer_ref} onChange={(e) => go(e.target.value, tab)}>
+            {d.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
+          </select>
+        </label>
+      )}
+    </div>
+  ) : undefined;
+
   return (
     <div className="page ti-page scr-page">
       <ScreenHead
         crumbs={[["Plan Analysis", "#/transition/plans"], [d?.company ?? "Company"]]}
         title={d?.company ?? "Company"}
         id={d ? [d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ") : undefined}
-        aside={d && d.companies.length > 1 && (
-          <label className="ti-switch">
-            Company{" "}
-            <select value={d.issuer_ref} onChange={(e) => go(e.target.value, tab)}>
-              {d.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
-            </select>
-          </label>
-        )}
+        aside={aside}
       />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {d && (
         <>
+          {d.overall_score && (
+            <ExecutiveHeader d={d} applying={applying} applyError={applyError} onReapply={() => void reapply()} />
+          )}
           <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
             {COMPANY_TABS.map(([key, label]) => (
-              <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
-                className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(d.issuer_ref, key)}>
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`tab-${key}`}
+                aria-selected={key === tab}
+                aria-controls="ti-tabpanel"
+                className={key === tab ? "nav-tab active" : "nav-tab"}
+                onClick={() => go(d.issuer_ref, key)}
+              >
                 {label}
               </button>
             ))}
           </div>
           <section id="ti-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="ti-panel">
+            {tab === "overview" && <Overview d={d} />}
             {tab === "walk-talk" && <WalkTalk d={d} />}
             {tab === "capex" && <Capex d={d} />}
             {tab === "redlines" && <Redlines d={d} />}
@@ -53,6 +133,190 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
         </>
       )}
     </div>
+  );
+}
+
+function ExecutiveHeader({
+  d,
+  applying,
+  applyError,
+  onReapply,
+}: {
+  d: CompanyDetail;
+  applying: boolean;
+  applyError: string | null;
+  onReapply: () => void;
+}) {
+  const ov = d.overall_score!;
+  return (
+    <section className="ti-exec-header" aria-label="Transition Assessment Summary">
+      <div className="ti-exec-top">
+        <div className="ti-waterfall" aria-label="Score Waterfall">
+          <div className="ti-wf-step">
+            <span className="ti-wf-label">Raw</span>
+            <span className="ti-wf-val" data-testid="score-raw">{fmtScore(ov.raw_score)}</span>
+          </div>
+          <span className="ti-wf-arrow" aria-hidden="true">→</span>
+          <div className="ti-wf-step">
+            <span className="ti-wf-label">Penalties</span>
+            <span className="ti-wf-val" data-testid="score-penalty">−{fmtScore(ov.flag_penalty)}</span>
+          </div>
+          <span className="ti-wf-arrow" aria-hidden="true">→</span>
+          <div className="ti-wf-step">
+            <span className="ti-wf-label">Barrier Cap</span>
+            <span className="ti-wf-val" data-testid="score-cap">{ov.barrier_cap != null ? fmtScore(ov.barrier_cap) : "Off"}</span>
+          </div>
+          <span className="ti-wf-arrow" aria-hidden="true">→</span>
+          <div className="ti-wf-step ti-wf-step-final">
+            <span className="ti-wf-label">Final Overall Score</span>
+            <span className="ti-wf-val" data-testid="score-final">{fmtScore(ov.final_score)}</span>
+          </div>
+        </div>
+        <div className="ti-exec-badges">
+          <span className="ti-grade-chip" data-testid="letter-rating">Rating {ov.letter_rating}</span>
+          <span className="ti-grade-chip" data-testid="stewardiq-grade">StewardIQ {ov.stewardiq_grade}</span>
+          {ov.provisional && <span className="proposed-tag ti-status" data-testid="provisional-pill">Provisional</span>}
+          <button type="button" className="secondary" disabled={applying} onClick={onReapply}>
+            {applying ? "Re-applying…" : "Re-apply from latest Argus facts"}
+          </button>
+        </div>
+      </div>
+
+      <div className="ti-conclusion-bar">
+        <div>
+          <span className="ti-conclusion-title" data-testid="conclusion-label">{ov.conclusion_label}</span>
+          <span className="muted ti-sub"> · {ov.maturity_tier} Plan / {ov.feasibility_tier} Feasibility</span>
+        </div>
+        {d.last_applied?.applied_at && (
+          <span className="muted mono ti-sub" data-testid="last-applied-at">
+            Last applied {d.last_applied.applied_at.slice(0, 19).replace("T", " ")} UTC
+          </span>
+        )}
+      </div>
+
+      {applyError && <p className="error-text" role="alert">{applyError}</p>}
+
+      <div className="ti-pillar-strip" aria-label="Four-Pillar Feasibility">
+        {PILLARS.map((p) => {
+          const score = d.pillar_feasibility?.[p];
+          const rating = d.pillar_ratings?.[p];
+          const isBinding = ov.binding_pillar === p;
+          return (
+            <div
+              key={p}
+              className={`ti-pillar-tile${isBinding ? " ti-pillar-tile-binding" : ""}`}
+              data-testid={`pillar-${p}`}
+            >
+              <div>
+                <div>{PILLAR_LABEL[p]}</div>
+                <div className="muted mono ti-sub">{score != null ? fmtScore(score) : "—"}</div>
+              </div>
+              <div className="ti-exec-badges">
+                {rating && (rating === "H" || rating === "M" || rating === "L") ? (
+                  <RatingMark rating={rating as Rating} />
+                ) : (
+                  <span className="muted mono ti-sub">{rating ?? "—"}</span>
+                )}
+                {isBinding && <span className="ti-binding-tag">Binding</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Overview({ d }: { d: CompanyDetail }) {
+  const ov = d.overall_score;
+  const dims = d.component_scores ?? [];
+  const findings = d.plan_findings ?? [];
+  const mathFindings = d.math_audit_findings ?? [];
+  return (
+    <>
+      <div className="ti-compare">
+        <div className="card ti-card">
+          <h2>Plan Credibility Components</h2>
+          {dims.length === 0 ? (
+            <p className="muted">No credibility component scores computed yet.</p>
+          ) : (
+            <div className="ti-dim-list">
+              {dims.map((c) => {
+                const pct = c.max_score > 0 ? Math.min(100, Math.round((c.score / c.max_score) * 100)) : 0;
+                return (
+                  <div key={c.dimension} className="ti-dim-row">
+                    <div className="ti-dim-head">
+                      <span className="ti-cap">{c.dimension}</span>
+                      <span className="mono">{fmtScore(c.score)} / {fmtScore(c.max_score)}</span>
+                    </div>
+                    <div className="ti-dim-track" aria-hidden="true">
+                      <div className="ti-dim-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="muted ti-sub">{c.rationale}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="card ti-card">
+          <h2>Active Barrier Cap &amp; Walk / Talk</h2>
+          {ov ? (
+            <>
+              <p className="ti-figure ti-figure-sm">
+                {ov.barrier_cap != null ? `Cap ${fmtScore(ov.barrier_cap)}` : "Barrier cap disabled"}
+              </p>
+              <p className="muted">
+                {ov.barrier_cap_reason}
+                {ov.capped_by_barriers ? " · Active cap limits final score" : " · Not binding on current score"}
+              </p>
+              <p className="mono ti-sub muted">
+                Mapped barriers: L={ov.l_barrier_count ?? 0} · M={ov.m_barrier_count ?? 0} · H={ov.h_barrier_count ?? 0} · Low exposure {fmtPct(ov.low_barrier_exposure_pct)}
+              </p>
+              <p className="muted">{ov.conclusion_summary}</p>
+            </>
+          ) : (
+            <p className="muted">Apply assessment to compute barrier overlay cap.</p>
+          )}
+          <div className="stat-tile-grid">
+            <div className="stat-tile"><span className="stat-value">{fmtPct(d.walk_talk.walk_pct)}</span><span className="stat-label">Walk</span></div>
+            <div className="stat-tile"><span className="stat-value">{fmtPct(d.walk_talk.talk_pct)}</span><span className="stat-label">Talk</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card ti-card">
+        <h2>Deterministic Plan Findings &amp; Climate Math Audit</h2>
+        {findings.length === 0 && mathFindings.length === 0 ? (
+          <p className="muted">No consistency or climate math warnings flagged.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>Rule</th><th>Severity</th><th>Source</th><th>Detail</th></tr></thead>
+              <tbody>
+                {findings.map((f, idx) => (
+                  <tr key={`plan-${f.rule_id}-${idx}`}>
+                    <td className="mono">{f.rule_id}</td>
+                    <td><span className={f.severity === "CRITICAL" ? "ti-breach" : "muted mono"}>{f.severity}</span></td>
+                    <td className="ti-cap">{f.dimension}</td>
+                    <td className="detail-cell">{f.message}</td>
+                  </tr>
+                ))}
+                {mathFindings.map((m, idx) => (
+                  <tr key={`math-${m.rule_id}-${idx}`}>
+                    <td className="mono">{m.rule_id}</td>
+                    <td><span className={m.severity === "CRITICAL" ? "ti-breach" : m.severity === "PASS" ? "ti-pass" : "muted mono"}>{m.severity}</span></td>
+                    <td>Climate Math</td>
+                    <td className="detail-cell">{m.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -197,31 +461,106 @@ function Redlines({ d }: { d: CompanyDetail }) {
 }
 
 function Actions({ d }: { d: CompanyDetail }) {
+  const leverAssessments = d.lever_assessments ?? [];
+  const gaps = d.assumption_gaps ?? [];
   return (
-    <div className="card ti-card">
-      <h2>Decarbonisation levers × tech barriers</h2>
-      <p><span className="ti-figure ti-figure-sm">{d.abatement_on_l_or_m_tech_pct == null ? "—" : `${d.abatement_on_l_or_m_tech_pct}%`}</span> <span className="muted">of promised abatement rests on L or M tech barriers</span></p>
-      {d.levers.length === 0 ? <p className="muted">No levers recorded for this issuer.</p> : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Lever</th><th>Region</th><th>Status</th><th>Abatement share</th><th>Capex allocated / needed</th><th>Tech barrier</th><th>Verdict</th></tr></thead>
-            <tbody>
-              {d.levers.map((l, i) => (
-                <tr key={i}>
-                  <td>{l.name ?? "—"}</td>
-                  <td className="mono">{l.region ? REGION_SHORT[l.region] : "—"}</td>
-                  <td>{l.status ?? "—"}</td>
-                  <td className="mono">{fmtPct(l.promised_abatement_share)}</td>
-                  <td className="mono">{l.capex_allocated ?? "—"} / {l.capex_needed ?? "—"}</td>
-                  <td>{l.tech_rating ? <><span className="mono muted">{l.matched_criterion}</span> <RatingMark rating={l.tech_rating} /></> : <span className="muted">—</span>}</td>
-                  <td><span className={`ti-verdict ti-verdict-${l.verdict}`}>{VERDICT_LABEL[l.verdict]}</span></td>
+    <>
+      <div className="card ti-card">
+        <h2>Decarbonisation levers × tech barriers</h2>
+        <p><span className="ti-figure ti-figure-sm">{d.abatement_on_l_or_m_tech_pct == null ? "—" : `${d.abatement_on_l_or_m_tech_pct}%`}</span> <span className="muted">of promised abatement rests on L or M tech barriers</span></p>
+        {d.levers.length === 0 ? <p className="muted">No levers recorded for this issuer.</p> : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>Lever</th><th>Region</th><th>Status</th><th>Abatement share</th><th>Capex allocated / needed</th><th>Tech barrier</th><th>Verdict</th></tr></thead>
+              <tbody>
+                {d.levers.map((l, i) => (
+                  <tr key={i}>
+                    <td>{l.name ?? "—"}</td>
+                    <td className="mono">{l.region ? REGION_SHORT[l.region] : "—"}</td>
+                    <td>{l.status ?? "—"}</td>
+                    <td className="mono">{fmtPct(l.promised_abatement_share)}</td>
+                    <td className="mono">{l.capex_allocated ?? "—"} / {l.capex_needed ?? "—"}</td>
+                    <td>{l.tech_rating ? <><span className="mono muted">{l.matched_criterion}</span> <RatingMark rating={l.tech_rating} /></> : <span className="muted">—</span>}</td>
+                    <td><span className={`ti-verdict ti-verdict-${l.verdict}`}>{VERDICT_LABEL[l.verdict]}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {leverAssessments.length > 0 && (
+        <div className="card ti-card">
+          <h2>Lever × 4-Pillar Barrier Feasibility</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Lever</th>
+                  <th>Effective Feasibility</th>
+                  <th>Binding Pillar</th>
+                  <th>Mapped Barriers</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {leverAssessments.map((lv) => (
+                  <tr key={lv.lever_id}>
+                    <td>
+                      {lv.lever_name}
+                      <div className="muted mono ti-sub">{lv.status} · readiness ×{lv.readiness_multiplier.toFixed(2)}</div>
+                    </td>
+                    <td className="mono">{lv.effective_feasibility_score != null ? `${fmtScore(lv.effective_feasibility_score)} (${lv.feasibility_band})` : lv.feasibility_band}</td>
+                    <td className="ti-cap">{lv.binding_pillar ? PILLAR_LABEL[lv.binding_pillar] : "None"}</td>
+                    <td>
+                      {lv.matched_barriers.length === 0 ? (
+                        <span className="muted">—</span>
+                      ) : (
+                        lv.matched_barriers.map((lk) => (
+                          <a
+                            key={`${lk.indicator_code}-${lk.region}`}
+                            href={`#/transition/pathways/cell/${encodeURIComponent(lk.indicator_code)}/${encodeURIComponent(lk.region)}`}
+                            className="ti-barrier-btn"
+                            title={`${lk.indicator_name} (${lk.region})`}
+                          >
+                            {lk.indicator_code}:{lk.rating}
+                          </a>
+                        ))
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </div>
+
+      {gaps.length > 0 && (
+        <div className="card ti-card">
+          <h2>Company Assumptions vs. Verified Barrier Reality</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr><th>Metric</th><th>Region</th><th>Assumed</th><th>Verified</th><th>Assessment</th><th>Detail</th></tr>
+              </thead>
+              <tbody>
+                {gaps.map((g, idx) => (
+                  <tr key={`${g.dependency_id}-${g.region}-${idx}`}>
+                    <td className="mono">{g.metric_key}</td>
+                    <td>{g.region}</td>
+                    <td className="mono">{g.assumed_value} {g.assumed_unit ?? ""}</td>
+                    <td className="mono">{g.verified_value != null ? `${g.verified_value} ${g.verified_unit ?? ""}` : "—"}</td>
+                    <td><span className={g.assessment === "optimistic_gap" ? "ti-breach" : g.assessment === "aligned" ? "ti-pass" : "muted mono"}>{g.assessment}</span></td>
+                    <td className="detail-cell muted">{g.explanation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

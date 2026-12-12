@@ -14,7 +14,20 @@ import { ledgerHref } from "../lib/argusLedger";
 import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, periodText, walkTalkLine } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, DataPointSchema, ReviewDecision, TransitionPlanIndicatorDef } from "../types";
 import { citationSource } from "../lib/citationSource";
+import { fmtScore, workbench, type ApplyTransitionBridgeResponse } from "../lib/transitionWorkbench";
 import { useResultRows, type Row } from "./argusResultsData";
+
+const TRANSITION_SCHEMA_IDS = new Set([
+  "transition_plan_indicators",
+  "sch_transition_capex",
+  "sch_transition_plan_actions",
+  "sch_transition_delivery_kpis",
+]);
+
+function isTransitionSchemaId(schemaId: string | null | undefined): boolean {
+  if (!schemaId) return false;
+  return TRANSITION_SCHEMA_IDS.has(schemaId) || schemaId.startsWith("sch_transition_") || schemaId.startsWith("ti_");
+}
 
 /** The row a "How was this found?" link belongs to, named for a screen reader. */
 /** The words of a row's STATE column. */
@@ -56,8 +69,28 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
   const filterInput = useRef<HTMLInputElement>(null);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const [indicators, setIndicators] = useState<TransitionPlanIndicatorDef[] | null>(null);
+  const [includeUnreviewed, setIncludeUnreviewed] = useState<Record<string, boolean>>({});
+  const [applyingCompany, setApplyingCompany] = useState<Record<string, boolean>>({});
+  const [appliedTransition, setAppliedTransition] = useState<Record<string, ApplyTransitionBridgeResponse>>({});
+  const [applyTransitionErr, setApplyTransitionErr] = useState<Record<string, string>>({});
   const choice = flow.schema_choice;
   const transitionPlan = choice?.kind === "schema" && choice.schema_id === TRANSITION_PLAN_TEMPLATE;
+  const canApplyTransition = Boolean(flow.run_id && choice?.kind === "schema" && isTransitionSchemaId(choice.schema_id));
+
+  const handleApplyTransition = async (groupKey: string, companyRef: string) => {
+    setApplyingCompany((prev) => ({ ...prev, [groupKey]: true }));
+    setApplyTransitionErr((prev) => ({ ...prev, [groupKey]: "" }));
+    try {
+      const res = await workbench.applyTransitionFromArgus(flow.flow_id, companyRef, {
+        include_unreviewed: Boolean(includeUnreviewed[groupKey]),
+      });
+      setAppliedTransition((prev) => ({ ...prev, [groupKey]: res }));
+    } catch (err) {
+      setApplyTransitionErr((prev) => ({ ...prev, [groupKey]: (err as Error).message }));
+    } finally {
+      setApplyingCompany((prev) => ({ ...prev, [groupKey]: false }));
+    }
+  };
 
   useEffect(() => {
     if (choice?.kind !== "schema" || !choice.schema_id || !choice.version) return;
@@ -291,6 +324,43 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
                       <span className="argus-group-count">
                         {g.open > 0 && <><span className="await-text">{g.open} open</span> · </>}{g.approved} approved{g.rejected > 0 && ` · ${g.rejected} rejected`}
                       </span>
+                      {canApplyTransition && (
+                        <span className="argus-ti-trigger" onClick={(e) => e.stopPropagation()}>
+                          {g.open > 0 && (
+                            <label className="ti-check">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(includeUnreviewed[g.key])}
+                                onChange={(e) => setIncludeUnreviewed((prev) => ({ ...prev, [g.key]: e.target.checked }))}
+                              />{" "}
+                              Include unreviewed values
+                            </label>
+                          )}
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={Boolean(applyingCompany[g.key])}
+                            onClick={() => void handleApplyTransition(g.key, g.companyId)}
+                          >
+                            {applyingCompany[g.key] ? "Applying…" : "Apply Transition Intel Assessment"}
+                          </button>
+                          {appliedTransition[g.key] && (
+                            <>
+                              <span className="ti-grade-chip" data-testid={`argus-ti-badge-${g.companyId}`}>
+                                Final {fmtScore(appliedTransition[g.key].overall_score.final_score)} · Cap{" "}
+                                {appliedTransition[g.key].overall_score.barrier_cap != null
+                                  ? fmtScore(appliedTransition[g.key].overall_score.barrier_cap)
+                                  : "Off"}{" "}
+                                · {appliedTransition[g.key].overall_score.conclusion_label}
+                              </span>
+                              <a href={appliedTransition[g.key].canonical_href}>Open full assessment →</a>
+                            </>
+                          )}
+                          {applyTransitionErr[g.key] && (
+                            <span className="error-text" role="alert">{applyTransitionErr[g.key]}</span>
+                          )}
+                        </span>
+                      )}
                     </th>
                   </tr>
                   {isOpen(g.key, at) && g.rows.map((r) => (

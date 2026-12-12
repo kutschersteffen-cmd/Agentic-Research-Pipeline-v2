@@ -3,8 +3,21 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../lib/reviewer";
 import {
-  PROJECT, REGIONS, REGION_SHORT, citationsOf, fmtPct, workbench,
-  type Citation, type Criterion, type MatrixCell, type Pathway, type Rating,
+  PILLARS,
+  PILLAR_LABEL,
+  PROJECT,
+  REGIONS,
+  REGION_SHORT,
+  citationsOf,
+  fmtPct,
+  workbench,
+  type Citation,
+  type Criterion,
+  type FourPillarCell,
+  type MatrixCell,
+  type Pathway,
+  type PillarKey,
+  type Rating,
 } from "../../lib/transitionWorkbench";
 import { DocViewer } from "./DocViewer";
 import { RatingMark, StatusMark } from "./marks";
@@ -12,9 +25,13 @@ import { ResearchPane } from "./ResearchPane";
 
 const cellHref = (code: string, region: string) => `#/transition/pathways/cell/${encodeURIComponent(code)}/${encodeURIComponent(region)}`;
 const sectorHref = (sector: string) => `#/transition/pathways/sector/${encodeURIComponent(sector)}`;
-const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
+const KEYS = {
+  matrix: ["transition", "matrix"],
+  fourPillar: ["transition", "four-pillar-matrix"],
+  pathways: ["transition", "pathways"],
+} as const;
 
-/** Screen 2 (`#/transition/pathways`): the Feasibility Matrix and Sector Pathways overviews; a cell or a sector
+/** Screen 2 (`#/transition/pathways`): the 4-Pillar Feasibility Matrix and Sector Pathways overviews; a cell or a sector
  * opens its full-window research and drafting workbench with the Doc/PDF viewer beside it. */
 export function PolicyPathways({ params }: { params: string[] }) {
   const [mode, a, b] = params;
@@ -22,7 +39,7 @@ export function PolicyPathways({ params }: { params: string[] }) {
   if (mode === "sector" && a) return <SectorWorkbench sector={a} />;
   return (
     <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments." />
+      <ScreenHead crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live 4-pillar feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments." />
       <div className="sub-nav" role="tablist" aria-label="Mode">
         <a role="tab" aria-selected={mode !== "sectors"} className={mode !== "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways">Regulatory &amp; Transition Barriers</a>
         <a role="tab" aria-selected={mode === "sectors"} className={mode === "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways/sectors">Sector Pathways &amp; Benchmarks</a>
@@ -33,15 +50,106 @@ export function PolicyPathways({ params }: { params: string[] }) {
 }
 
 function FeasibilityMatrix() {
-  const q = useQuery({ queryKey: KEYS.matrix, queryFn: workbench.matrix });
-  if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  const fp = useQuery({ queryKey: KEYS.fourPillar, queryFn: workbench.fourPillarMatrix });
+  const legacy = useQuery({ queryKey: KEYS.matrix, queryFn: workbench.matrix });
+  const [pillarFilter, setPillarFilter] = useState<"all" | PillarKey>("all");
+
+  const hasFourPillar = Boolean(fp.data && Array.isArray(fp.data.indicators) && fp.data.indicators.length > 0);
+  if (hasFourPillar && fp.data) {
+    const regions = fp.data.regions;
+    const filtered = pillarFilter === "all"
+      ? fp.data.indicators
+      : fp.data.indicators.filter((ind) => ind.pillar === pillarFilter);
+    const cellMap = new Map<string, FourPillarCell>();
+    for (const c of fp.data.cells) cellMap.set(`${c.indicator_code}:${c.region}`, c);
+    const proposedCount = fp.data.cells.filter((c) => c.proposed_rating).length;
+    const bySector = new Map<string, typeof filtered>();
+    for (const ind of filtered) bySector.set(ind.sector, [...(bySector.get(ind.sector) ?? []), ind]);
+
+    return (
+      <>
+        <div className="ti-pillar-pills" role="group" aria-label="Filter by pillar">
+          <button
+            type="button"
+            className="ti-pillar-pill"
+            aria-pressed={pillarFilter === "all"}
+            onClick={() => setPillarFilter("all")}
+          >
+            All
+          </button>
+          {PILLARS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              className="ti-pillar-pill"
+              aria-pressed={pillarFilter === p}
+              onClick={() => setPillarFilter(p)}
+            >
+              {PILLAR_LABEL[p]}
+            </button>
+          ))}
+        </div>
+        <p className="muted">
+          {filtered.length} indicators × {regions.length} regions
+          {proposedCount > 0 && <> · <span className="proposed-tag ti-proposed-mark">{proposedCount} ✎ Proposed awaiting ratification</span></>}
+        </p>
+        <div className="table-wrap">
+          <table className="data-table ti-feas">
+            <thead>
+              <tr>
+                <th>Indicator</th>
+                <th>Pillar</th>
+                {regions.map((r) => <th key={r} title={r}>{REGION_SHORT[r] ?? r}</th>)}
+              </tr>
+            </thead>
+            {[...bySector].map(([sector, inds]) => (
+              <tbody key={sector}>
+                <tr className="ti-group"><th colSpan={2 + regions.length} scope="rowgroup">{sector}</th></tr>
+                {inds.map((ind) => (
+                  <tr key={ind.code}>
+                    <td className="detail-cell">
+                      <span className="mono">{ind.code}</span> {ind.name}
+                    </td>
+                    <td className="muted">{PILLAR_LABEL[ind.pillar]}</td>
+                    {regions.map((r) => {
+                      const c = cellMap.get(`${ind.code}:${r}`);
+                      if (!c) return <td key={r} className="muted">—</td>;
+                      return (
+                        <td key={r} data-testid={`cell-${ind.code}-${r}`}>
+                          <a
+                            href={cellHref(ind.code, r)}
+                            className="ti-cell-link"
+                            aria-label={`${ind.code} ${r}: ${c.rating}${c.proposed_rating ? `, proposed ${c.proposed_rating}` : ""}`}
+                          >
+                            {(c.rating === "H" || c.rating === "M" || c.rating === "L") ? (
+                              <RatingMark rating={c.rating as Rating} />
+                            ) : (
+                              <span className="muted mono">{c.rating}</span>
+                            )}
+                            {c.proposed_rating && <span className="proposed-tag ti-proposed-mark">✎ Proposed {c.proposed_rating}</span>}
+                            {!c.proposed_rating && c.status === "ratified" && <span className="ti-prov">Ratified</span>}
+                          </a>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </>
+    );
+  }
+
+  if (legacy.isError) return <p className="error-text" role="alert">{(legacy.error as Error).message}</p>;
+  if (!legacy.data) return <p className="muted" role="status">Loading…</p>;
   const bySector = new Map<string, Criterion[]>();
-  for (const c of q.data.criteria) bySector.set(c.sector, [...(bySector.get(c.sector) ?? []), c]);
-  const proposed = Object.values(q.data.cells).flatMap((r) => Object.values(r)).filter((c) => c?.proposed).length;
+  for (const c of legacy.data.criteria) bySector.set(c.sector, [...(bySector.get(c.sector) ?? []), c]);
+  const proposed = Object.values(legacy.data.cells).flatMap((r) => Object.values(r)).filter((c) => c?.proposed).length;
   return (
     <>
-      <p className="muted">{q.data.criteria.length} criteria × {q.data.regions.length} regions{proposed > 0 && <> · <span className="proposed-tag ti-proposed-mark">{proposed} ✎ Proposed awaiting ratification</span></>}</p>
+      <p className="muted">{legacy.data.criteria.length} criteria × {legacy.data.regions.length} regions{proposed > 0 && <> · <span className="proposed-tag ti-proposed-mark">{proposed} ✎ Proposed awaiting ratification</span></>}</p>
       <div className="table-wrap">
         <table className="data-table ti-feas">
           <thead><tr><th>Criterion</th><th>Type</th>{REGIONS.map((r) => <th key={r} title={r}>{REGION_SHORT[r]}</th>)}</tr></thead>
@@ -52,7 +160,7 @@ function FeasibilityMatrix() {
                 <tr key={c.code}>
                   <td className="detail-cell"><span className="mono">{c.code}</span> {c.criterion}{c.status !== "bundled" && <> <StatusMark status={c.status} hasBundled={false} /></>}</td>
                   <td className="muted">{c.category === "Technology" ? "Tech" : c.category === "Regulation" ? "Regulatory" : "Demand"}</td>
-                  {REGIONS.map((r) => <MatrixCellLink key={r} cell={q.data.cells[c.code]?.[r]} code={c.code} region={r} />)}
+                  {REGIONS.map((r) => <MatrixCellLink key={r} cell={legacy.data.cells[c.code]?.[r]} code={c.code} region={r} />)}
                 </tr>
               ))}
             </tbody>
@@ -120,14 +228,66 @@ function useCanRatify() {
 
 function CellWorkbench({ code, region }: { code: string; region: string }) {
   const qc = useQueryClient();
+  const fp = useQuery({ queryKey: KEYS.fourPillar, queryFn: workbench.fourPillarMatrix });
   const matrix = useQuery({ queryKey: KEYS.matrix, queryFn: workbench.matrix });
   const history = useQuery({ queryKey: ["transition", "history", code, region], queryFn: () => workbench.cellHistory(code, region) });
   const [viewing, setViewing] = useState<Citation | null>(null);
+
+  const fpCell = Array.isArray(fp.data?.cells)
+    ? fp.data.cells.find((c) => c.indicator_code === code && c.region === region)
+    : undefined;
   const cell = matrix.data?.cells[code]?.[region as MatrixCell["region"]];
   const crit = matrix.data?.criteria.find((c) => c.code === code);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["transition"] });
   };
+
+  if (fpCell) {
+    return (
+      <FocusLayout
+        back={["#/transition/pathways", "Policies & Pathways"]}
+        kicker={`${fpCell.sector} · ${PILLAR_LABEL[fpCell.pillar]} · ${region}`}
+        title={`${code} · ${fpCell.indicator_name}`}
+        viewer={<DocViewer citation={viewing} docs={[]} onClose={() => setViewing(null)} />}
+      >
+        <div className="card ti-card ti-live">
+          <div>
+            <p className="ti-sub muted">Live rating</p>
+            <p className="ti-figure" data-testid="live-rating">
+              {(fpCell.rating === "H" || fpCell.rating === "M" || fpCell.rating === "L") ? (
+                <RatingMark rating={fpCell.rating as Rating} />
+              ) : (
+                fpCell.rating
+              )}
+            </p>
+          </div>
+          <div><StatusMark status={fpCell.status} /></div>
+          {fpCell.proposed_rating && (
+            <div className="ti-await-box">
+              <span className="proposed-tag ti-proposed-mark">✎ Proposed {fpCell.proposed_rating}</span>
+              <span className="muted ti-sub">by {fpCell.proposed_by}{fpCell.proposed_rationale ? ` · ${fpCell.proposed_rationale}` : ""}</span>
+            </div>
+          )}
+        </div>
+        <FourPillarCellForm key={`${fpCell.rating}:${fpCell.proposed_rating ?? ""}:${fpCell.audit_count}`} cell={fpCell} onSaved={refresh} />
+        {fpCell.audit && fpCell.audit.length > 0 && (
+          <section className="card ti-card" aria-labelledby="ti-fp-hist">
+            <h2 id="ti-fp-hist">Governance Audit ({fpCell.audit.length})</h2>
+            <ol className="ti-history">
+              {fpCell.audit.map((a, i) => (
+                <li key={i}>
+                  <span className="ti-origin">{a.action}</span>
+                  {a.rating && (a.rating === "H" || a.rating === "M" || a.rating === "L") && <RatingMark rating={a.rating as Rating} />}
+                  <span className="muted ti-sub">{a.by} · {a.at.slice(0, 16).replace("T", " ")}{a.rationale ? ` · ${a.rationale}` : ""}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </FocusLayout>
+    );
+  }
+
   const cited = citationsOf(cell?.proposed?.approved_sources);
   return (
     <FocusLayout
@@ -176,6 +336,64 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
         </>
       )}
     </FocusLayout>
+  );
+}
+
+function FourPillarCellForm({ cell, onSaved }: { cell: FourPillarCell; onSaved: () => void }) {
+  const initialRating: Rating =
+    cell.proposed_rating ?? (cell.rating === "H" || cell.rating === "M" || cell.rating === "L" ? (cell.rating as Rating) : "M");
+  const [rating, setRating] = useState<Rating>(initialRating);
+  const [rationale, setRationale] = useState(cell.proposed_rationale ?? "");
+  const [error, setError] = useState("");
+  const canRatify = useCanRatify();
+  const act = (f: () => Promise<unknown>) => {
+    setError("");
+    f().then(onSaved, (e: Error) => setError(e.message));
+  };
+  return (
+    <section className="card ti-card" aria-labelledby="ti-fp-assess">
+      <h2 id="ti-fp-assess">4-Pillar Barrier Governance</h2>
+      <fieldset className="ti-ratings">
+        <legend>Proposed rating</legend>
+        {(["H", "M", "L"] as Rating[]).map((r) => (
+          <label key={r} className={rating === r ? "ti-radio on" : "ti-radio"}>
+            <input type="radio" name="fp-rating" value={r} checked={rating === r} onChange={() => setRating(r)} /> <RatingMark rating={r} />
+          </label>
+        ))}
+      </fieldset>
+      <label className="ti-field">
+        Rationale
+        <textarea rows={2} value={rationale} onChange={(e) => setRationale(e.target.value)} />
+      </label>
+      <div className="toolbar">
+        <button
+          type="button"
+          onClick={() => act(() => workbench.proposeFourPillarCell(cell.indicator_code, cell.region, { proposed_rating: rating, rationale }))}
+        >
+          Propose
+        </button>
+        {cell.proposed_rating && canRatify && (
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => act(() => workbench.ratifyFourPillarCell(cell.indicator_code, cell.region, true))}
+            >
+              Ratify ✎ Proposed {cell.proposed_rating}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => act(() => workbench.ratifyFourPillarCell(cell.indicator_code, cell.region, false))}
+            >
+              Reject Proposal
+            </button>
+          </>
+        )}
+        {cell.proposed_rating && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+    </section>
   );
 }
 

@@ -12,7 +12,7 @@ from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import war_room
-from arp.domains.transition.public import barrier_scores, barrier_sectors
+from arp.domains.transition.public import barrier_scores, barrier_sectors, live_grades
 from arp.schemas.war_room import WarRoom, WarRoomIssuerHistory, WarRoomIssuerList
 
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
@@ -42,7 +42,14 @@ def list_issuers(q: str | None = None, settings: Settings = Depends(settings_dep
 
 @router.get("/issuers/{company_uuid}/warroom", response_model=WarRoom)
 def get_war_room(company_uuid: str, settings: Settings = Depends(settings_dep)) -> dict:
-    return _run(settings, war_room.war_room, _uuid(company_uuid), _BARRIERS)
+    data = _run(settings, war_room.war_room, _uuid(company_uuid), _BARRIERS)
+    grades = live_grades()
+    isin = (data.get("identifiers") or {}).get("ISIN")
+    candidates = [c for c in (f"isin_{isin}" if isin else None, company_uuid) if c]
+    matched_ref = next((ref for ref in candidates if ref in grades), None)
+    data["transition_grade"] = grades[matched_ref] if matched_ref else None
+    data["transition_issuer_ref"] = matched_ref
+    return data
 
 
 @router.get("/issuers/{company_uuid}/history", response_model=WarRoomIssuerHistory)

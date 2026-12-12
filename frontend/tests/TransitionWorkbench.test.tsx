@@ -101,7 +101,7 @@ describe("Transition Intel workspace", () => {
 describe("workbench helpers", () => {
   it("reads tab keys, D20 labels and page citations", () => {
     expect(companyTab("capex")).toBe("capex");
-    expect(companyTab("nope")).toBe("walk-talk");
+    expect(companyTab("nope")).toBe("overview");
     expect([statusLabel("bundled"), statusLabel("proposed"), statusLabel("ratified"), statusLabel("ratified", false)]).toEqual(["Bundled", "✎ Proposed", "Ratified", "Custom"]);
     expect(citationsOf(["S1", { doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }, { doc_id: "doc_2" }])).toEqual([{ doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }]);
     // One quote grounding several fields is listed once.

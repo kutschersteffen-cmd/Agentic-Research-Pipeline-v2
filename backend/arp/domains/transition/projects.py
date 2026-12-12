@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from arp.db.postgres_models import AssessmentProjectModel
 from arp.domains.transition.store import NotFound, tx
 
-Theme = Literal["climate_transition", "nature_tnfd", "custom"]
+Theme = Literal["climate_transition", "nature_tnfd", "critical_minerals", "custom"]
 FLAGSHIP = "climate_transition"
 
 

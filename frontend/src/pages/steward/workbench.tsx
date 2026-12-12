@@ -92,11 +92,14 @@ function Cell({ col, row, asOf, onRemove }: { col: Column; row: WorklistRow; asO
     }
     case "transition_grade":
       return row.transition_grade ? (
-        <>
+        <a
+          href={`#/transition/company/${encodeURIComponent(row.issuer_id)}?from=stewardiq`}
+          onClick={(e) => e.stopPropagation()}
+        >
           {`${row.transition_grade.value} ${row.transition_grade.label}`}
           {sim}
           {row.transition_grade.provenance === "live_ratified" && <span className="live-tag" title="Ratified Transition Intel rating">Live · Ratified</span>}
-        </>
+        </a>
       ) : "—";
     case "esg_score":
       return row.esg_score ? <>{fixed(Number(row.esg_score.value), 1)}{sim}</> : "—";
