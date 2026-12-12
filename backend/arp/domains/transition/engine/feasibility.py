@@ -63,7 +63,17 @@ _SECTOR_ALIASES: dict[str, str] = {
 def normalize_sector_for_pack(sector: str | None, pack: TopicPack) -> str:
     """Map human-readable ARPv2 sector names to the pack's barrier indicator sector key."""
     if not sector:
-        return pack.barrier_indicators[0].sector if pack.barrier_indicators else "power_and_utilities"
+        fallback = pack.barrier_indicators[0].sector if pack.barrier_indicators else "power_and_utilities"
+        from arp.platform.signals import emit_signal
+
+        emit_signal(
+            stage="domain",
+            signal_type="sector_fallback_used",
+            severity="warn",
+            field_key="sector:missing",
+            payload={"input_sector": None, "fallback_sector": fallback, "pack_id": pack.topic_id},
+        )
+        return fallback
     s_clean = sector.strip().lower()
     pack_sectors = {ind.sector for ind in pack.barrier_indicators}
     if s_clean in pack_sectors:
@@ -71,6 +81,15 @@ def normalize_sector_for_pack(sector: str | None, pack: TopicPack) -> str:
     mapped = _SECTOR_ALIASES.get(s_clean)
     if mapped and mapped in pack_sectors:
         return mapped
+    from arp.platform.signals import emit_signal
+
+    emit_signal(
+        stage="domain",
+        signal_type="sector_fallback_used",
+        severity="warn",
+        field_key=f"sector:{s_clean}",
+        payload={"input_sector": sector, "fallback_sector": s_clean, "pack_id": pack.topic_id},
+    )
     return s_clean
 
 
@@ -161,6 +180,16 @@ def _material_regions_and_weights(
 ) -> tuple[list[str], dict[str, float]]:
     """Filter immaterial regions (< threshold) when revenue/asset weights are supplied."""
     if not entity_weights:
+        if len(regions) > 1:
+            from arp.platform.signals import emit_signal
+
+            emit_signal(
+                stage="domain",
+                signal_type="unweighted_region_fallback",
+                severity="info",
+                field_key="region_weights",
+                payload={"regions": regions},
+            )
         return regions, {r: 1.0 for r in regions}
     positive = {r: float(entity_weights[r]) for r in regions if entity_weights.get(r, 0.0) > 0}
     total = sum(positive.values())
@@ -248,6 +277,16 @@ def _map_single_lever(
     readiness, notes = _lever_readiness_multiplier(lever, plan, cfg)
 
     if not scored_pillars:
+        from arp.platform.signals import emit_signal
+
+        emit_signal(
+            stage="domain",
+            signal_type="unmapped_action_lever",
+            severity="warn",
+            company_id=plan.entity.entity_id,
+            field_key=f"action_type:{lever.action_type}",
+            payload={"lever_id": lever.lever_id, "sector": plan.entity.sector, "regions": regions},
+        )
         notes.append(f"No barrier indicators mapped to action_type '{lever.action_type}' in {', '.join(regions)}.")
         return LeverFeasibilityResult(
             lever_id=lever.lever_id,

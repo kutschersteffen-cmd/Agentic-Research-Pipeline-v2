@@ -173,6 +173,20 @@ def check_boolean_modality(spec: FieldDefinition, field: ExtractedField, _ctx: C
     subject_kws = _extract_subject_keywords(spec)
     modalities = [classify_modality_for_field(q, subject_kws) for q in grounded_quotes]
     all_negation = all(m == "NEGATION" for m in modalities)
+    if all_negation:
+        from arp.platform.signals import emit_signal
+
+        first_cit = next((c for c in field.citations if c.grounded), None)
+        emit_signal(
+            stage="check",
+            signal_type="modality_block_triggered",
+            severity="warn",
+            document_id=first_cit.doc_id if first_cit else "",
+            field_key=spec.field_id,
+            rule_id="modality.negation_contradiction",
+            page=first_cit.page if first_cit else None,
+            payload={"quote_count": len(grounded_quotes)},
+        )
     neg_res = CheckResult(
         check_id="modality.negation_contradiction",
         layer=2,
