@@ -27,8 +27,8 @@ _NOT_LETTERS = re.compile(r"[\W\d_]+")
 _SENTENCE_END = re.compile(r"""[.!?]["')\]]*\s+|\n[ \t]*\n\s*""")
 _FOOTNOTE_RE = re.compile(r"^\s*(\d+[.)]|[*†‡])\s+(.+)")
 _ESRS_REF_RE = re.compile(
-    r"(?<!\w)(?:ESRS\s+(E[1-5]|S[1-4]|G1|GOV|SBM|IRO)(?:[-–](\d+))?|"
-    r"(E[1-5]|S[1-4]|G1|GOV|SBM|IRO)[-–](\d+)|"
+    r"(?<!\w)(?:ESRS\s+(E[1-5]|S[1-4]|G1|BP|GOV|SBM|IRO)(?:[-–](\d+))?|"
+    r"(E[1-5]|S[1-4]|G1|BP|GOV|SBM|IRO)[-–](\d+)|"
     r"(EU\s+Taxonomy))(?!\w)",
     re.IGNORECASE,
 )

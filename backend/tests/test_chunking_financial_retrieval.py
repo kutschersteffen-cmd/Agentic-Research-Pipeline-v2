@@ -333,3 +333,22 @@ def test_chunker_v2_and_64_indicator_ontology():  # AC-37
     for f in indicator_fields:
         assert len(f.search_queries) >= 1, f"{f.name} missing search_queries"
         assert len(f.esrs_refs) >= 1, f"{f.name} missing esrs_refs"
+
+
+def test_esrs_2_bp_references_are_recognised():
+    assert extract_esrs_refs("see ESRS BP-1 and BP-2") == ["ESRS BP-1", "ESRS BP-2"]
+
+
+def test_a_failing_minilm_does_not_switch_the_cross_encoder_off(monkeypatch):
+    from arp.retrieval import rerank
+
+    monkeypatch.setattr(rerank, "_unavailable", False)
+    monkeypatch.setattr(rerank, "_minilm_unavailable", False)
+
+    def boom(query, texts):
+        raise ValueError("model not supported")
+
+    monkeypatch.setattr(rerank, "_score_minilm_en", boom)
+    monkeypatch.setattr(rerank, "_score", lambda query, texts: [float(len(t)) for t in texts])
+    assert rerank._local_scores("minilm-en", "q", ["a", "bb"]) is None
+    assert rerank._local_scores("cross-encoder", "q", ["a", "bb"]) == [1.0, 2.0]

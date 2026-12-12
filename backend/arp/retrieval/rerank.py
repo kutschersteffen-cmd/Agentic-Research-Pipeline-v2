@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # Multilingual (EN/DE) cross-encoder, the smallest multilingual one fastembed
 # lists (~0.57GB INT8 ONNX); the smaller ms-marco/jina-tiny models are English-only.
 RERANK_MODEL_NAME = "BAAI/bge-reranker-v2-m3-int8"
-MINILM_EN_RERANK_MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+MINILM_EN_RERANK_MODEL_NAME = "Xenova/ms-marco-MiniLM-L-6-v2"
 
 # Settings.rerank_model -> registry key
 RERANK_KEYS = {
@@ -26,7 +26,8 @@ RERANK_KEYS = {
     "colbert": "rerank_colbert",
 }
 
-_unavailable = False
+_unavailable = False  # the multilingual cross-encoder failed to load or score
+_minilm_unavailable = False  # the English MiniLM failed; it must not switch the other reranker off
 
 
 def resolve_rerank_model(model: str, language: str | None = None) -> str:
@@ -73,16 +74,20 @@ def _cloud_scores(query: str, texts: list[str], key: str) -> list[float] | None:
 
 
 def _local_scores(resolved: str, query: str, texts: list[str]) -> list[float] | None:
-    global _unavailable
-    if _unavailable:
+    global _unavailable, _minilm_unavailable
+    minilm = resolved == "minilm-en"
+    if _minilm_unavailable if minilm else _unavailable:
         return None
-    scorer = _score_minilm_en if resolved == "minilm-en" else _score
+    scorer = _score_minilm_en if minilm else _score
     try:
         scores, _ = models.rerank(query, texts, score=lambda q, ts: scorer(q, ts))
         return scores
     except Exception as exc:  # noqa: BLE001
-        _unavailable = True
-        logger.warning("Reranker unavailable (%s: %s); keeping retrieval order.", type(exc).__name__, exc)
+        if minilm:
+            _minilm_unavailable = True
+        else:
+            _unavailable = True
+        logger.warning("Reranker %s unavailable (%s: %s); keeping retrieval order.", resolved, type(exc).__name__, exc)
         return None
 
 
