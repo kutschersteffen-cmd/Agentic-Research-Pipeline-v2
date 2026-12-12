@@ -1,6 +1,6 @@
 # Design Studio redesign, part 2: assessing companies inside a framework
 
-Status: Draft 2026-12-12
+Status: Approved 2026-12-12 (owner card 23:49 Berlin)
 Slug: `design-studio-part2`
 Amends: `2026-12-12-design-studio-redesign.md` (part 1, PR #458). Part 1's "Part 2" outline is replaced by this text.
 Risk: `risk:normal` for every slice (no DDL; new data lives in `app_documents` and in the existing transition tables)
