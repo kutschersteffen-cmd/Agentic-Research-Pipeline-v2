@@ -1,0 +1,589 @@
+/* StewardOS — Box-Free Linear/ARPv2 Target Design (Marine & Schneeweiß)
+ * Flat canvas, 1px hairline dividers, inline stat strips, tabular typography,
+ * amber reserved strictly for human decisions, warm paper strictly for verbatim SEC quotes.
+ */
+
+:root,
+[data-theme="marine"] {
+  --arp-primary: #a9d8e2;
+  --arp-onPrimary: #071426;
+  --arp-ground: #0b0e14;
+  --arp-rail: #11151d;
+  --arp-band: #10141d;
+  --arp-hover: #151b27;
+  --arp-selection: #19243a;
+  --arp-line: #1f2634;
+  --arp-lineStrong: #2f3a4f;
+  --arp-ink: #eaf1f7;
+  --arp-ink2: #a3aebf;
+  --arp-ink3: #768296;
+  --arp-teal: #73c4ca;
+  --arp-amber: #f0a06e;
+  --arp-amberWash: rgb(236 132 74 / 0.1);
+  --arp-red: #f06a7d;
+  --arp-green: #6fd08c;
+  --arp-focus: #a9c3ee;
+  --arp-paper: #f5f2ea;
+  --arp-paperInk: #1b1a17;
+  --arp-paperMuted: #5f5b52;
+  --arp-paperEdge: #d8d0be;
+}
+
+[data-theme="schneeweiss"] {
+  --arp-primary: #071426;
+  --arp-onPrimary: #ffffff;
+  --arp-ground: #ffffff;
+  --arp-rail: #f4f5f7;
+  --arp-band: #f8fafc;
+  --arp-hover: #f1f5f9;
+  --arp-selection: #e6eef9;
+  --arp-line: #e2e8f0;
+  --arp-lineStrong: #cbd5e1;
+  --arp-ink: #071426;
+  --arp-ink2: #475569;
+  --arp-ink3: #64748b;
+  --arp-teal: #1c5e63;
+  --arp-amber: #9a5218;
+  --arp-amberWash: rgb(210 115 31 / 0.08);
+  --arp-red: #c8281e;
+  --arp-green: #1b7f31;
+  --arp-focus: #1f3a8a;
+  --arp-paper: #faf8f4;
+  --arp-paperInk: #1b1a17;
+  --arp-paperMuted: #526577;
+  --arp-paperEdge: #d5cfc2;
+}
+
+:root {
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--arp-ground);
+  color: var(--arp-ink);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--arp-focus);
+  outline-offset: 2px;
+}
+
+/* 1-Rail Workbench Shell */
+.sos-shell {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sos-rail {
+  background: var(--arp-rail);
+  border-right: 1px solid var(--arp-line);
+  padding: 20px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sos-brand {
+  padding: 2px 8px;
+}
+
+.sos-brand-title {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--arp-ink);
+}
+
+.sos-brand-sub {
+  font-size: 12px;
+  color: var(--arp-ink3);
+  margin-top: 2px;
+}
+
+.sos-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sos-nav-group {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--arp-ink3);
+  padding: 12px 8px 4px;
+  letter-spacing: 0.04em;
+}
+
+.sos-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--arp-ink2);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.sos-nav-btn:hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+.sos-nav-btn.active {
+  background: var(--arp-selection);
+  color: var(--arp-ink);
+}
+
+.sos-rail-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--arp-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Main Editorial Canvas (No Boxes) */
+.sos-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sos-content {
+  padding: 24px 36px 40px;
+  max-width: 1320px;
+  width: 100%;
+  flex: 1;
+}
+
+/* Breadcrumb + Page Title */
+.sos-crumb {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--arp-ink3);
+  margin-bottom: 6px;
+}
+
+.sos-page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.sos-page-desc {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--arp-ink2);
+  max-width: 72ch;
+}
+
+/* Flat Inline Stat Strip (replaces KPI card boxes) */
+.sos-stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 20px 32px;
+  padding: 16px 0;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--arp-line);
+}
+
+.sos-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--arp-ink2);
+}
+
+.sos-stat b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--arp-ink);
+}
+
+.sos-stat-amber b {
+  color: var(--arp-amber);
+}
+
+/* Hairline Split (Flat Master-Detail, zero box borders) */
+.sos-split {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 0;
+  align-items: start;
+}
+
+.sos-master {
+  padding-right: 20px;
+  border-right: 1px solid var(--arp-line);
+  min-width: 0;
+}
+
+.sos-detail {
+  padding-left: 28px;
+  min-width: 0;
+}
+
+.sos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 680px;
+  overflow-y: auto;
+}
+
+.sos-list-row {
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--arp-ink);
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background 110ms ease;
+}
+
+.sos-list-row:hover {
+  background: var(--arp-hover);
+}
+
+.sos-list-row.selected {
+  background: var(--arp-selection);
+}
+
+/* Flat Sections separated by Hairline Rules */
+.sos-section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--arp-line);
+}
+
+.sos-section:first-child {
+  padding-top: 0;
+}
+
+.sos-section:last-child {
+  border-bottom: none;
+}
+
+.sos-section-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--arp-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sos-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--arp-ink3);
+  font-weight: 500;
+}
+
+.sos-sub {
+  font-size: 13px;
+  color: var(--arp-ink2);
+}
+
+/* Key-Value Metadata Grid (ARPv2 Run-detail style) */
+.sos-kv {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  row-gap: 6px;
+  column-gap: 16px;
+  font-size: 13.5px;
+}
+
+.sos-kv dt {
+  color: var(--arp-ink3);
+  font-size: 12.5px;
+}
+
+.sos-kv dd {
+  margin: 0;
+  color: var(--arp-ink);
+}
+
+/* Quiet Status Dots & Inline Semantics */
+.sos-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--arp-ink2);
+}
+
+.sos-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  background: var(--arp-ink3);
+}
+
+.sos-dot-amber { background: var(--arp-amber); }
+.sos-dot-green { background: var(--arp-green); }
+.sos-dot-red { background: var(--arp-red); }
+.sos-dot-teal { background: var(--arp-teal); }
+
+.sos-text-amber { color: var(--arp-amber); }
+.sos-text-green { color: var(--arp-green); }
+.sos-text-red { color: var(--arp-red); }
+.sos-text-teal { color: var(--arp-teal); }
+
+/* Controls */
+.sos-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: var(--arp-primary);
+  color: var(--arp-onPrimary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sos-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid var(--arp-lineStrong);
+  background: transparent;
+  color: var(--arp-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sos-btn-ghost:hover {
+  background: var(--arp-hover);
+}
+
+.sos-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid var(--arp-red);
+  background: transparent;
+  color: var(--arp-red);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sos-tab-strip {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--arp-line);
+  margin-bottom: 20px;
+}
+
+.sos-tab {
+  padding: 8px 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--arp-ink2);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sos-tab:hover {
+  color: var(--arp-ink);
+}
+
+.sos-tab.active {
+  color: var(--arp-ink);
+  border-bottom-color: var(--arp-teal);
+}
+
+.sos-input,
+.sos-select,
+.sos-textarea {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--arp-lineStrong);
+  background: var(--arp-ground);
+  color: var(--arp-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+/* Signature Paper Excerpt (ONLY surface with warm material contrast) */
+.sos-paper-quote {
+  background: var(--arp-paper);
+  color: var(--arp-paperInk);
+  border-left: 3px solid var(--arp-paperEdge);
+  border-radius: 2px;
+  padding: 10px 14px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.sos-paper-quote-clickable {
+  cursor: pointer;
+  transition: border-left-color 120ms ease, filter 120ms ease;
+}
+
+.sos-paper-quote-clickable:hover {
+  border-left-color: var(--arp-teal);
+  filter: brightness(0.97);
+}
+
+.sos-paper-mark {
+  background: #f6ecd6;
+  color: #1b1a17;
+  padding: 1px 3px;
+  border-bottom: 2px solid #85601a;
+}
+
+/* Right-Hand Original Filing & Evidence Trace Drawer */
+.sos-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(7 9 13 / 0.55);
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sos-drawer {
+  width: min(580px, 100vw);
+  height: 100vh;
+  background: var(--arp-ground);
+  border-left: 1px solid var(--arp-lineStrong);
+  overflow-y: auto;
+  padding: 24px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sos-paper-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--arp-paperMuted);
+  margin-bottom: 4px;
+}
+
+/* Flat Hairline Tables */
+.sos-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.sos-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sos-table th {
+  text-align: left;
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid var(--arp-lineStrong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--arp-ink3);
+}
+
+.sos-table td {
+  padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--arp-line);
+  vertical-align: top;
+}
+
+.sos-table tbody tr:hover {
+  background: var(--arp-hover);
+}
+
+.sos-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Quiet Bottom Status Bar (ARPv2 style) */
+.sos-statusbar {
+  border-top: 1px solid var(--arp-line);
+  padding: 8px 36px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--arp-ink3);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .sos-shell { grid-template-columns: 1fr; }
+  .sos-rail { border-right: none; border-bottom: 1px solid var(--arp-line); padding: 12px 16px; }
+  .sos-nav { flex-direction: row; flex-wrap: wrap; }
+  .sos-nav-btn { width: auto; }
+  .sos-content { padding: 16px; }
+  .sos-split { grid-template-columns: 1fr; }
+  .sos-master { padding-right: 0; border-right: none; border-bottom: 1px solid var(--arp-line); padding-bottom: 16px; margin-bottom: 16px; }
+  .sos-detail { padding-left: 0; }
+  .sos-statusbar { padding: 8px 16px; }
+}

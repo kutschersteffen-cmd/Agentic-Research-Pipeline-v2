@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stewardos"
+version = "0.1.0"
+description = "Neuro-symbolic Investment Stewardship, Proxy Research & Engagement Platform"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "sqlalchemy>=2.0.35",
+    "alembic>=1.13.3",
+    "httpx>=0.27.2",
+    "typer>=0.12.5",
+]
+
+[project.optional-dependencies]
+postgres = [
+    "psycopg[binary]>=3.2.0",
+    "pgvector>=0.3.5",
+]
+agents = [
+    "langgraph>=0.2.40",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.7.0",
+    "hypothesis>=6.115.0",
+]
+
+[project.scripts]
+stewardos = "stewardos.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["stewardos*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "C901"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"stewardos/runtime/seed_sec_data.py" = ["E501", "C901"]
+"stewardos/domains/proxy_beacon/catalogue.py" = ["E501"]
+"stewardos/domains/proxy_beacon/sec_html_lab.py" = ["E501"]
+"stewardos/api/main.py" = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

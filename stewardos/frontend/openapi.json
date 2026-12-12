@@ -1,0 +1,2382 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StewardOS API",
+    "description": "API-first neuro-symbolic Investment Stewardship, ProxyBeacon Recommendation, and Engagement Lifecycle platform (recommendation-only; zero external vote execution).",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/semantic/portfolio-summary": {
+      "get": {
+        "summary": "Api Portfolio Summary",
+        "operationId": "api_portfolio_summary_v1_semantic_portfolio_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Portfolio Summary V1 Semantic Portfolio Summary Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/semantic/issuers/{issuer_id}/kpis": {
+      "get": {
+        "summary": "Api Issuer Kpis",
+        "operationId": "api_issuer_kpis_v1_semantic_issuers__issuer_id__kpis_get",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Issuer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Issuer Kpis V1 Semantic Issuers  Issuer Id  Kpis Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ontology/issuers": {
+      "get": {
+        "summary": "Api List Issuers",
+        "operationId": "api_list_issuers_v1_ontology_issuers_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "portfolio_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api List Issuers V1 Ontology Issuers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ontology/value-chain-nodes": {
+      "get": {
+        "summary": "Api List Vc Nodes",
+        "operationId": "api_list_vc_nodes_v1_ontology_value_chain_nodes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Api List Vc Nodes V1 Ontology Value Chain Nodes Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ontology/shock-analysis": {
+      "post": {
+        "summary": "Api Shock Analysis",
+        "operationId": "api_shock_analysis_v1_ontology_shock_analysis_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShockAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Shock Analysis V1 Ontology Shock Analysis Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/company360/{issuer_id}": {
+      "get": {
+        "summary": "Api Company 360",
+        "operationId": "api_company_360_v1_company360__issuer_id__get",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Issuer Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Company 360 V1 Company360  Issuer Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/context/search": {
+      "post": {
+        "summary": "Api Context Search",
+        "operationId": "api_context_search_v1_context_search_post",
+        "parameters": [
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContextSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api Context Search V1 Context Search Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/meetings": {
+      "get": {
+        "summary": "Api List Meetings",
+        "operationId": "api_list_meetings_v1_proxy_meetings_get",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Issuer Id"
+            }
+          },
+          {
+            "name": "fiscal_year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fiscal Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api List Meetings V1 Proxy Meetings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/issuers/{issuer_id}/peer-benchmark": {
+      "get": {
+        "summary": "Api Peer Benchmark",
+        "operationId": "api_peer_benchmark_v1_proxy_issuers__issuer_id__peer_benchmark_get",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Issuer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Peer Benchmark V1 Proxy Issuers  Issuer Id  Peer Benchmark Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/meetings/{meeting_id}/extract-facts": {
+      "post": {
+        "summary": "Api Extract Meeting Facts",
+        "operationId": "api_extract_meeting_facts_v1_proxy_meetings__meeting_id__extract_facts_post",
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Extract Meeting Facts V1 Proxy Meetings  Meeting Id  Extract Facts Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/meetings/{meeting_id}/research-pack": {
+      "post": {
+        "summary": "Api Agm Research Pack",
+        "operationId": "api_agm_research_pack_v1_proxy_meetings__meeting_id__research_pack_post",
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Stage"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Agm Research Pack V1 Proxy Meetings  Meeting Id  Research Pack Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/resolutions/{resolution_id}/simulate": {
+      "post": {
+        "summary": "Api Simulate Resolution",
+        "operationId": "api_simulate_resolution_v1_proxy_resolutions__resolution_id__simulate_post",
+        "parameters": [
+          {
+            "name": "resolution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resolution Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyThresholdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Simulate Resolution V1 Proxy Resolutions  Resolution Id  Simulate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/simulate-portfolio": {
+      "post": {
+        "summary": "Api Simulate Portfolio",
+        "operationId": "api_simulate_portfolio_v1_proxy_simulate_portfolio_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioSimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Simulate Portfolio V1 Proxy Simulate Portfolio Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/proxy/resolutions/{resolution_id}/evaluate": {
+      "post": {
+        "summary": "Api Eval Resolution",
+        "operationId": "api_eval_resolution_v1_proxy_resolutions__resolution_id__evaluate_post",
+        "parameters": [
+          {
+            "name": "resolution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resolution Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PolicyThresholdsRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Eval Resolution V1 Proxy Resolutions  Resolution Id  Evaluate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinetic/recommendations/{recommendation_id}/override": {
+      "post": {
+        "summary": "Api Request Override",
+        "operationId": "api_request_override_v1_kinetic_recommendations__recommendation_id__override_post",
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideRecommendationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Request Override V1 Kinetic Recommendations  Recommendation Id  Override Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinetic/recommendations/{recommendation_id}/approve": {
+      "post": {
+        "summary": "Api Approve Recommendation",
+        "operationId": "api_approve_recommendation_v1_kinetic_recommendations__recommendation_id__approve_post",
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Approve Recommendation V1 Kinetic Recommendations  Recommendation Id  Approve Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engagements/target-selection": {
+      "get": {
+        "summary": "Api Target Selection",
+        "operationId": "api_target_selection_v1_engagements_target_selection_get",
+        "parameters": [
+          {
+            "name": "only_unengaged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Unengaged"
+            }
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sector"
+            }
+          },
+          {
+            "name": "min_score",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "default": 0.0,
+              "title": "Min Score"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api Target Selection V1 Engagements Target Selection Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engagements": {
+      "get": {
+        "summary": "Api List Engagements",
+        "operationId": "api_list_engagements_v1_engagements_get",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Issuer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api List Engagements V1 Engagements Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engagements/universes/preview": {
+      "post": {
+        "summary": "Api Preview Universe",
+        "operationId": "api_preview_universe_v1_engagements_universes_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UniverseRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Preview Universe V1 Engagements Universes Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engagements/universes": {
+      "get": {
+        "summary": "Api List Universes",
+        "operationId": "api_list_universes_v1_engagements_universes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api List Universes V1 Engagements Universes Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Api Save Universe",
+        "operationId": "api_save_universe_v1_engagements_universes_post",
+        "parameters": [
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveUniverseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Save Universe V1 Engagements Universes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engagements/universes/merge": {
+      "post": {
+        "summary": "Api Merge Universes",
+        "operationId": "api_merge_universes_v1_engagements_universes_merge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeUniversesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Merge Universes V1 Engagements Universes Merge Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/engagements/{issuer_id}/gap-briefing": {
+      "post": {
+        "summary": "Api Gap Briefing",
+        "operationId": "api_gap_briefing_v1_engagements__issuer_id__gap_briefing_post",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Issuer Id"
+            }
+          },
+          {
+            "name": "stage_briefing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Stage Briefing"
+            }
+          },
+          {
+            "name": "stage_outreach",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Stage Outreach"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Gap Briefing V1 Engagements  Issuer Id  Gap Briefing Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinetic/engagements": {
+      "post": {
+        "summary": "Api Create Engagement",
+        "operationId": "api_create_engagement_v1_kinetic_engagements_post",
+        "parameters": [
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEngagementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Create Engagement V1 Kinetic Engagements Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinetic/engagements/{engagement_id}/interactions": {
+      "post": {
+        "summary": "Api Log Interaction",
+        "operationId": "api_log_interaction_v1_kinetic_engagements__engagement_id__interactions_post",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engagement Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogInteractionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Log Interaction V1 Kinetic Engagements  Engagement Id  Interactions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staged-actions/doc-extraction/{engagement_id}": {
+      "post": {
+        "summary": "Api Stage Doc Extraction",
+        "operationId": "api_stage_doc_extraction_v1_staged_actions_doc_extraction__engagement_id__post",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engagement Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageDocExtractionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Stage Doc Extraction V1 Staged Actions Doc Extraction  Engagement Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinetic/engagements/{engagement_id}/advance": {
+      "post": {
+        "summary": "Api Advance Engagement",
+        "operationId": "api_advance_engagement_v1_kinetic_engagements__engagement_id__advance_post",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engagement Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvanceEngagementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Advance Engagement V1 Kinetic Engagements  Engagement Id  Advance Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staged-actions/engagement-briefing/{issuer_id}": {
+      "post": {
+        "summary": "Api Stage Eng Briefing",
+        "operationId": "api_stage_eng_briefing_v1_staged_actions_engagement_briefing__issuer_id__post",
+        "parameters": [
+          {
+            "name": "issuer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Issuer Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Stage Eng Briefing V1 Staged Actions Engagement Briefing  Issuer Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staged-actions/outreach-draft": {
+      "post": {
+        "summary": "Api Stage Outreach",
+        "operationId": "api_stage_outreach_v1_staged_actions_outreach_draft_post",
+        "parameters": [
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutreachDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Stage Outreach V1 Staged Actions Outreach Draft Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staged-actions": {
+      "get": {
+        "summary": "Api List Staged",
+        "operationId": "api_list_staged_v1_staged_actions_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api List Staged V1 Staged Actions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Api Create Staged",
+        "operationId": "api_create_staged_v1_staged_actions_post",
+        "parameters": [
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Create Staged V1 Staged Actions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinetic/staged-actions/{action_id}/review": {
+      "post": {
+        "summary": "Api Review Staged",
+        "operationId": "api_review_staged_v1_kinetic_staged_actions__action_id__review_post",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action Id"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewStagedActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Review Staged V1 Kinetic Staged Actions  Action Id  Review Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit-log": {
+      "get": {
+        "summary": "Api Audit Log",
+        "operationId": "api_audit_log_v1_audit_log_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-StewardOS-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "analyst",
+              "title": "X-Stewardos-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Api Audit Log V1 Audit Log Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdvanceEngagementRequest": {
+        "properties": {
+          "target_stage": {
+            "$ref": "#/components/schemas/EngagementStage"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_stage"
+        ],
+        "title": "AdvanceEngagementRequest"
+      },
+      "AudienceScope": {
+        "type": "string",
+        "enum": [
+          "PUBLIC_STEWARDSHIP",
+          "PRIVATE_CREDIT",
+          "RESTRICTED"
+        ],
+        "title": "AudienceScope"
+      },
+      "ContextSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "default": ""
+          },
+          "issuer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Id"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 8
+          }
+        },
+        "type": "object",
+        "title": "ContextSearchRequest"
+      },
+      "CreateEngagementRequest": {
+        "properties": {
+          "issuer_id": {
+            "type": "string",
+            "title": "Issuer Id"
+          },
+          "theme": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Theme"
+          },
+          "objective": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Objective"
+          },
+          "priority_tier": {
+            "type": "string",
+            "title": "Priority Tier",
+            "default": "TIER_1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issuer_id",
+          "theme",
+          "objective"
+        ],
+        "title": "CreateEngagementRequest"
+      },
+      "EngagementStage": {
+        "type": "string",
+        "enum": [
+          "STAGE_1_OBJECTIVE_SET",
+          "STAGE_2_ACKNOWLEDGED",
+          "STAGE_3_STRATEGY_COMMITTED",
+          "STAGE_4_DEMONSTRATED_OUTCOME",
+          "STALLED",
+          "ESCALATED",
+          "CLOSED"
+        ],
+        "title": "EngagementStage"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InteractionType": {
+        "type": "string",
+        "enum": [
+          "OUTREACH_LETTER",
+          "MANAGEMENT_CALL",
+          "BOARD_MEETING",
+          "AGM_PRE_DECLARATION",
+          "FOLLOW_UP_EMAIL"
+        ],
+        "title": "InteractionType"
+      },
+      "LogInteractionRequest": {
+        "properties": {
+          "interaction_type": {
+            "$ref": "#/components/schemas/InteractionType",
+            "default": "MANAGEMENT_CALL"
+          },
+          "counterparties": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Counterparties"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Summary"
+          },
+          "auto_extract_commitments": {
+            "type": "boolean",
+            "title": "Auto Extract Commitments",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "counterparties",
+          "summary"
+        ],
+        "title": "LogInteractionRequest"
+      },
+      "MergeUniversesRequest": {
+        "properties": {
+          "universe_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Universe Ids"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "UNION"
+          },
+          "portfolios": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolios"
+          }
+        },
+        "type": "object",
+        "required": [
+          "universe_ids"
+        ],
+        "title": "MergeUniversesRequest"
+      },
+      "OutreachDraftRequest": {
+        "properties": {
+          "issuer_id": {
+            "type": "string",
+            "title": "Issuer Id"
+          },
+          "interaction_type": {
+            "$ref": "#/components/schemas/InteractionType",
+            "default": "OUTREACH_LETTER"
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Topic"
+          },
+          "audience_scope": {
+            "$ref": "#/components/schemas/AudienceScope",
+            "default": "PUBLIC_STEWARDSHIP"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issuer_id",
+          "topic"
+        ],
+        "title": "OutreachDraftRequest"
+      },
+      "OverrideRecommendationRequest": {
+        "properties": {
+          "proposed_direction": {
+            "$ref": "#/components/schemas/VoteDirection"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 50,
+            "title": "Rationale"
+          },
+          "cited_chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Cited Chunk Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposed_direction",
+          "rationale",
+          "cited_chunk_ids"
+        ],
+        "title": "OverrideRecommendationRequest"
+      },
+      "PolicyThresholdsRequest": {
+        "properties": {
+          "max_director_boards": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Director Boards",
+            "default": 4
+          },
+          "max_ceo_boards": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Max Ceo Boards",
+            "default": 2
+          },
+          "min_board_independence_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Board Independence Pct",
+            "default": 50.0
+          },
+          "min_stalled_days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 30.0,
+            "title": "Min Stalled Days",
+            "default": 180
+          },
+          "max_ceo_pay_ratio": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.5,
+            "title": "Max Ceo Pay Ratio",
+            "default": 2.5
+          },
+          "min_prior_sop_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Prior Sop Pct",
+            "default": 70.0
+          },
+          "max_auditor_tenure_years": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Auditor Tenure Years",
+            "default": 20
+          },
+          "max_non_audit_fee_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Max Non Audit Fee Pct",
+            "default": 50.0
+          },
+          "min_transition_plan_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Transition Plan Score",
+            "default": 50.0
+          }
+        },
+        "type": "object",
+        "title": "PolicyThresholdsRequest"
+      },
+      "PortfolioSimulationRequest": {
+        "properties": {
+          "max_director_boards": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Director Boards",
+            "default": 4
+          },
+          "max_ceo_boards": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Max Ceo Boards",
+            "default": 2
+          },
+          "min_board_independence_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Board Independence Pct",
+            "default": 50.0
+          },
+          "min_stalled_days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 30.0,
+            "title": "Min Stalled Days",
+            "default": 180
+          },
+          "max_ceo_pay_ratio": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.5,
+            "title": "Max Ceo Pay Ratio",
+            "default": 2.5
+          },
+          "min_prior_sop_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Prior Sop Pct",
+            "default": 70.0
+          },
+          "max_auditor_tenure_years": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Auditor Tenure Years",
+            "default": 20
+          },
+          "max_non_audit_fee_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Max Non Audit Fee Pct",
+            "default": 50.0
+          },
+          "min_transition_plan_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Transition Plan Score",
+            "default": 50.0
+          },
+          "fiscal_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Year"
+          }
+        },
+        "type": "object",
+        "title": "PortfolioSimulationRequest"
+      },
+      "ReviewStagedActionRequest": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/StagedActionStatus"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewStagedActionRequest"
+      },
+      "SaveUniverseRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "rules": {
+            "$ref": "#/components/schemas/UniverseRulesRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rules"
+        ],
+        "title": "SaveUniverseRequest"
+      },
+      "ShockAnalysisRequest": {
+        "properties": {
+          "origin_node_code": {
+            "type": "string",
+            "title": "Origin Node Code"
+          },
+          "max_hops": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Max Hops",
+            "default": 3
+          },
+          "include_unverified": {
+            "type": "boolean",
+            "title": "Include Unverified",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin_node_code"
+        ],
+        "title": "ShockAnalysisRequest"
+      },
+      "StageActionRequest": {
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/StagedActionType"
+          },
+          "issuer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Id"
+          },
+          "audience_scope": {
+            "$ref": "#/components/schemas/AudienceScope",
+            "default": "PUBLIC_STEWARDSHIP"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "cited_chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cited Chunk Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_type",
+          "payload"
+        ],
+        "title": "StageActionRequest"
+      },
+      "StageDocExtractionRequest": {
+        "properties": {
+          "interaction_type": {
+            "$ref": "#/components/schemas/InteractionType",
+            "default": "MANAGEMENT_CALL"
+          },
+          "counterparties": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Counterparties"
+          },
+          "raw_notes": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Raw Notes"
+          },
+          "audience_scope": {
+            "$ref": "#/components/schemas/AudienceScope",
+            "default": "PUBLIC_STEWARDSHIP"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counterparties",
+          "raw_notes"
+        ],
+        "title": "StageDocExtractionRequest"
+      },
+      "StagedActionStatus": {
+        "type": "string",
+        "enum": [
+          "PROPOSED",
+          "VERIFICATION_FAILED",
+          "READY_FOR_REVIEW",
+          "APPROVED",
+          "REJECTED",
+          "EXPIRED"
+        ],
+        "title": "StagedActionStatus"
+      },
+      "StagedActionType": {
+        "type": "string",
+        "enum": [
+          "AGM_BRIEFING",
+          "VOTE_RECOMMENDATION_DRAFT",
+          "ENGAGEMENT_TARGET_PROPOSAL",
+          "ENGAGEMENT_PREP_BRIEFING",
+          "ENGAGEMENT_OUTREACH_DRAFT",
+          "ENGAGEMENT_DOC_EXTRACTION",
+          "VC_LINK_PROPOSAL"
+        ],
+        "title": "StagedActionType"
+      },
+      "UniverseRulesRequest": {
+        "properties": {
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "portfolios": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolios"
+          },
+          "min_aum_m": {
+            "type": "number",
+            "title": "Min Aum M",
+            "default": 0.0
+          },
+          "min_carbon_intensity": {
+            "type": "number",
+            "title": "Min Carbon Intensity",
+            "default": 0.0
+          },
+          "max_transition_score": {
+            "type": "number",
+            "title": "Max Transition Score",
+            "default": 100.0
+          },
+          "min_contentious_resolutions": {
+            "type": "integer",
+            "title": "Min Contentious Resolutions",
+            "default": 0
+          },
+          "target_financed_emissions_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Financed Emissions Pct"
+          }
+        },
+        "type": "object",
+        "title": "UniverseRulesRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VoteDirection": {
+        "type": "string",
+        "enum": [
+          "FOR",
+          "AGAINST",
+          "ABSTAIN",
+          "WITHHOLD"
+        ],
+        "title": "VoteDirection"
+      }
+    }
+  }
+}
