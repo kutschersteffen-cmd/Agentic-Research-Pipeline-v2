@@ -35,7 +35,7 @@ reviewed run's decisions as `RecordGoldenCase` JSON. That is the "promote overri
 ### Slice 1: `arp argus bench`
 
 New command group `arp argus` (Typer app registered in `arp/cli/__init__.py`, code in `arp/cli/argus.py`) with one
-command, `bench`. The measuring code lives in `arp/argus/bench.py`, not under `arp/golden_set/`, and
+command, `bench`. The measuring code lives in `arp/argus_bench/bench.py` (a package of its own: `arp.argus` importing `arp.golden_set` would close an import cycle that `arch_guard --strict` refuses), not under `arp/golden_set/`, and
 `arp/golden_set/*.py` stay unchanged (so the real-model golden-set CI job is not triggered). It may import from
 `arp.golden_set.retrieval` and `arp.golden_set.precision`.
 
@@ -107,7 +107,7 @@ any such line was printed, else 0.
 
 ### Slice 2: test a profile from the app
 
-- New module `arp/argus/profile_test.py`, two routes in `arp/api/routers/argus_profiles.py` (and the existing
+- New module `arp/argus_bench/profile_test.py`, two routes in `arp/api/routers/argus_profiles.py` (and the existing
   `DELETE /api/argus/profiles/{name}` also deletes `argus_profile_tests`/`<name>`), and a state model
   `backend/tests/state_models/test_profile_tests.py` for the rules PT1 to PT4 below.
 - `POST /api/argus/profiles/{name}/test` (role `analyst`), no body, status 202. Unknown profile: 404
