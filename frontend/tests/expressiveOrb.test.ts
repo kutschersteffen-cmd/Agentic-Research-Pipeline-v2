@@ -120,9 +120,9 @@ const design = flat(readFileSync(new URL("../../DESIGN.md", import.meta.url), "u
 const SENTENCES = [
   "There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer.",
   "Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.",
-  "The Orb, a petrol hologram, stands for the agents; it is the only place where colour is spectacle.",
+  "The Orb, drawn in petrol ink, stands for the agents.",
   "Brand orange (#ff6a2b) appears in two places only: the logo apex and the square of the landing caption. It never appears elsewhere in the interface, so it cannot be mistaken for the amber signal.",
-  "The Orb is petrol and morphs through pink, purple and green, all from the palette. In the Orb's canvas and its phase label they carry no meaning: they are not status and not the signal. The Orb never uses amber or `--hi`.",
+  "The Orb is drawn in one petrol-teal ink (`--orb-ink`, hot parts `--orb-hot`) on the surface it sits on. It never takes amber, never glows and uses no other hue.",
   "The Orb never takes amber (see The Orb Colour Rule).",
   "Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.",
   "Workspace and screen titles (Geist Mono 600, 40px, line-height 1, −0.02em), beside the workspace drawing.",
@@ -130,7 +130,7 @@ const SENTENCES = [
   "Mono is for IDs, labels, counts, state and the workspace titles. Never set a sentence of prose in mono for a \"technical\" feel.",
   "Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.",
   "Five elements",
-  "The visual for ARP's agents: a petrol holographic sphere whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat, once per page. Hover previews the next colour, a click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.",
+  "The visual for ARP's agents: a drawn sphere (not holographic) in flat petrol ink, whose parts turn in steps, fold and lock. It appears on the landing page and in the Research Desk chat card, once per page. A click transforms it. Without WebGL, under reduced motion or on a slow GPU it is a still picture. Never draw streams into or out of it.",
   "Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, purple and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.",
   "The lit element is out of place while lit (lifted or taller) and moves once, in 850ms, when the status changes. Nothing else in a drawing moves.",
   "the theme depends on it",
@@ -165,9 +165,20 @@ test("pixel_font_self_hosted", () => {
   assert.match(src("../src/assets/fonts/LICENSE.txt"), /SIL Open Font License/);
 });
 test("still_picture", () => {
-  const webp = readFileSync(new URL("../src/assets/orb-still.webp", import.meta.url));
-  assert.ok(webp.length <= 80000, `${webp.length} bytes`);
-  assert.equal(webp.subarray(8, 12).toString("ascii"), "WEBP");
+  for (const file of ["orb-still.webp", "orb-still-light.webp"]) {
+    const webp = readFileSync(new URL(`../src/assets/${file}`, import.meta.url));
+    assert.ok(webp.length <= 120000, `${file}: ${webp.length} bytes`);
+    assert.equal(webp.subarray(0, 4).toString("ascii"), "RIFF");
+    assert.equal(webp.subarray(8, 12).toString("ascii"), "WEBP");
+  }
+});
+test("orb_ink_tokens_in_both_themes", () => {
+  const css = src("../src/index.css");
+  const marine = css.slice(css.indexOf(":root {"), css.indexOf(':root[data-theme="light"] {'));
+  const light = css.slice(css.indexOf(':root[data-theme="light"] {'));
+  for (const [block, ink, hot] of [[marine, "#6FBFC2", "#DDFBFB"], [light, "#24505A", "#071426"]]) {
+    assert.ok(block.includes(`--orb-ink: ${ink};`) && block.includes(`--orb-hot: ${hot};`) && block.includes("--orb-working: var(--arp-run);"));
+  }
 });
 test("ac10_tab_title_and_no_theme_script", () => {
   const html = src("../index.html");

@@ -189,6 +189,10 @@
   --arp-red: #F06A7D;
   --arp-green: #6FD08C;
   --arp-run: #B3A1EC;
+  /* The drawn Orb (DESIGN.md, The Orb Colour Rule): flat ink, hot where a line is brightest; --orb-working is the agent mark's core while an agent works. */
+  --orb-ink: #6FBFC2;
+  --orb-hot: #DDFBFB;
+  --orb-working: var(--arp-run);
   --arp-navy: #A9C3EE;
   --arp-segEdge: #465266;
   --arp-segLine: #606E87;
@@ -265,6 +269,9 @@
   --arp-red: #C8281E;
   --arp-green: #1B7F31;
   --arp-run: #6B55C2;
+  --orb-ink: #24505A;
+  --orb-hot: #071426;
+  --orb-working: var(--arp-run);
   --arp-navy: #1F3A8A;
   --arp-segEdge: #B5C6D4;
   --arp-segLine: #7D8FA1;
@@ -2627,8 +2634,6 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 /* The Orb's box is the largest square that fits the stage, at most 600px (radius 300px). */
 .landing-stage { position: relative; container-type: size; min-height: 480px; display: grid; place-items: center; }
 .landing-stage .orb { width: min(100cqw, 100cqh, 600px); height: min(100cqw, 100cqh, 600px); }
-/* The landing Orb is composited onto the page ground inside its canvas (Orb.tsx), so the canvas takes no filter or blend. */
-.landing .orb > canvas, :root[data-theme="light"] .landing .orb > canvas { filter: none; mix-blend-mode: normal; opacity: 1; }
 .landing-promises { margin: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); padding: 22px 0 30px; border-top: 1px solid var(--arp-line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .landing-promises div { display: flex; flex-direction: column; gap: 6px; }
 .landing-promises .landing-n { font-family: var(--font-mono); font-size: 13px; color: var(--arp-teal); }
@@ -2654,15 +2659,17 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 }
 
 /* The Orb (components/Orb.tsx). Its canvas or still fills the square box; the phase label and the hover
-   hint are siblings that the surrounding stage positions. The Orb's colours stay inside the canvas and the
-   label's square (DESIGN.md, The Orb Colour Rule). */
+   hint are siblings that the surrounding stage positions. The Orb is drawn onto its surface colour inside the
+   canvas (Orb.tsx), so the canvas takes no filter or blend (DESIGN.md, The Orb Colour Rule). */
 .orb { position: relative; touch-action: pan-y; }
 .orb > canvas, .orb > img { display: block; width: 100%; height: 100%; }
-/* The Orb renders on opaque black; "lighten" lets the graphite page show through its black. */
-.orb > canvas, .orb > img { mix-blend-mode: lighten; }
+/* Both stills are rendered in still mode; the one for the theme shows. */
+.orb > img.orb-still-light { display: none; }
+:root[data-theme="light"] .orb > img.orb-still-light { display: block; }
+:root[data-theme="light"] .orb > img.orb-still-dark { display: none; }
 .orb[data-orb-mode="live"]:not([data-orb="agent"]) { cursor: pointer; }
 .orb-label { position: absolute; right: 0; bottom: var(--s-4); display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
-.orb-label i { width: 8px; height: 8px; }
+.orb-label i { width: 8px; height: 8px; background: var(--orb-ink); }
 .orb-hint { position: absolute; z-index: 3; transform: translate(16px, -50%); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); white-space: nowrap; pointer-events: none; }
 .orb-hint[hidden] { display: none; }
 
@@ -3453,9 +3460,6 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
 :root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }
 :root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
-/* The Orb is drawn light-on-black. On a light page it is inverted (dark lines on white, hue turned back) and
-   multiplied into the page, so it reads as a line drawing on the paper. */
-:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; opacity: 0.8; }
 /* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
