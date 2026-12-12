@@ -22,9 +22,10 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps"))
+BATCH, REVIEW, PLAN, VOTE = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "vote_recommendation"))
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
+VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -49,6 +50,15 @@ BUGS: list[dict] = [
     {"id": "P4-1", "file": EXECUTOR, "find": '_STARTABLE = {"approved", "failed"}', "replace": '_STARTABLE = {"approved", "failed", "cancelled"}', "test": PLAN},
     {"id": "P5-1", "file": EXECUTOR, "find": 'if c["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
+    {"id": "V1-2", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "approved":', "replace": "if False:", "test": VOTE},
+    {"id": "V2-1", "file": VOTE_FLOW, "find": 'authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]', "replace": 'authors = [rec["override_by"] or ""]', "test": VOTE},
+    {"id": "V2-2", "file": VOTE_FLOW, "find": 'authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]', "replace": 'authors = [rec["evaluated_by"] or ""]', "test": VOTE},
+    {"id": "V3-1", "file": VOTE_FLOW, "find": '"prev_hash": prev["hash"] if prev else GENESIS', "replace": '"prev_hash": GENESIS', "test": VOTE},
+    {"id": "V3-2", "file": VOTE_FLOW, "find": 'return {**event, "hash": event_digest(event)}', "replace": 'return {**event, "hash": event_digest({**event, "actor": "x"})}', "test": VOTE},
+    {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
+    {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
+    {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
 ]
 # fmt: on
 
@@ -68,7 +78,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN):
+    for model in (BATCH, REVIEW, PLAN, VOTE):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

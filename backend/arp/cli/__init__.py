@@ -40,6 +40,7 @@ from arp.cli.transition_barrier import transition_barrier_app
 from arp.cli.transition_intel import transition_intel_app
 from arp.cli.transition_plan import transition_plan_app
 from arp.cli.universe import universe_app
+from arp.cli.voting import voting_app
 from arp.cli.worker import worker_app
 from arp.cli.xbrl import xbrl_app
 from arp.runtime.container import wire as wire_runtime
@@ -134,6 +135,7 @@ app.add_typer(scale_app, name="scale")
 app.add_typer(universe_app, name="universe")
 app.add_typer(engagement_app, name="engagement")
 app.add_typer(stewardship_app, name="stewardship")
+app.add_typer(voting_app, name="voting")
 app.add_typer(portfolio_app, name="portfolio")
 app.add_typer(documents_app, name="documents")
 app.add_typer(evidence_app, name="evidence")

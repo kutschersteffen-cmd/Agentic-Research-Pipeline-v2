@@ -12,6 +12,7 @@ from arp.api.routers import (
     stewardship_policies,
     stewardship_reporting,
     stewardship_triage,
+    stewardship_voting,
     stewardship_war_room,
 )
 
@@ -23,4 +24,5 @@ router.include_router(stewardship_outreach.router)
 router.include_router(stewardship_mandates.router)
 router.include_router(stewardship_lifecycle.router)
 router.include_router(stewardship_triage.router)
+router.include_router(stewardship_voting.router)
 router.include_router(stewardship_war_room.router)
