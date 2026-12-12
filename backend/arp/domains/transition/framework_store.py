@@ -14,6 +14,8 @@ from arp.domains.transition.store import Conflict, Invalid, NotFound
 
 # (taxonomy_id, taxonomy_version) -> does Theme Lab know it
 TaxonomyKnown = Callable[[str, int | None], bool]
+# rule_id -> does the screen rule store know it
+RuleKnown = Callable[[str], bool]
 
 
 class FrameworkStore:
@@ -53,9 +55,17 @@ class FrameworkStore:
         if theme["source"] == "theme_lab" and not (taxonomy_id and taxonomy_known(taxonomy_id, theme.get("taxonomy_version"))):
             raise Invalid(f"Unknown Theme Lab theme: {taxonomy_id}.")
 
-    def create(self, sent: dict, user: Principal, taxonomy_known: TaxonomyKnown) -> dict:
+    def _check_rules(self, rule_ids: list[str], already: list[str], rule_known: RuleKnown | None) -> None:
+        """A screen rule id that is new to the framework must exist (one the framework already holds may have been
+        deleted since as a draft; refusing it would block every later save)."""
+        for rule_id in rule_ids:
+            if rule_id not in already and rule_known is not None and not rule_known(rule_id):
+                raise Invalid(f"Unknown screen rule: {rule_id}.")
+
+    def create(self, sent: dict, user: Principal, taxonomy_known: TaxonomyKnown, rule_known: RuleKnown | None = None) -> dict:
         theme = sent.get("theme", {"source": "blank"})
         self._check_theme(theme, taxonomy_known)
+        self._check_rules(sent.get("rule_ids", []), [], rule_known)
         copied = None
         if theme["source"] == "copy":
             try:
@@ -75,9 +85,11 @@ class FrameworkStore:
 
         return self.repo.update(version_key(framework_id, version), updater)
 
-    def edit(self, framework_id: str, version: int, patch: dict, user: Principal, taxonomy_known: TaxonomyKnown) -> dict:
+    def edit(self, framework_id: str, version: int, patch: dict, user: Principal, taxonomy_known: TaxonomyKnown,
+             rule_known: RuleKnown | None = None) -> dict:
         def change(doc: dict) -> dict:
             changed = rules.edit(doc, patch, user)
+            self._check_rules(changed["rule_ids"], doc["rule_ids"], rule_known)
             if "theme" in patch:
                 self._check_theme(changed["theme"], taxonomy_known)
             if "name" in patch:
