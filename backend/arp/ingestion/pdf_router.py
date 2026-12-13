@@ -24,10 +24,14 @@ from arp.schemas.common import TableSpan
 
 logger = logging.getLogger(__name__)
 
+FAST_READER_VERSION = 2  # part of the hybrid parser version: bump when `extract_fast_pages` changes what it returns
 PageRouteKind = Literal["empty", "scanned", "table_heavy", "text_only"]
 
 # Matches US & European financial tokens: 1,234 | €45.6 | $12.5 | (1,250) | -12.4% | 1.234,5
 _FINANCIAL_NUM_RE = re.compile(r"^\(?[-–−+]?[$€£¥]?\d[\d,\.]*%?\)?$")
+# PyMuPDF4LLM wraps every bold line in its own `**...**`, so a quote that runs over bold lines would no longer match
+# its source text (and a grounded citation of it would fail); Docling's markdown has no such markers on prose.
+_EMPHASIS_RE = re.compile(r"\*\*|(?<![_\w])__(?=\S)|(?<=\S)__(?![_\w])")
 _LIST_MARKER_RE = re.compile(r"^\d{1,2}\.$")
 _CHART_TEXT_RE = re.compile(
     r"(bridge|waterfall|chart|pathway|trajectory|emissions|capex|mtco2|ktco2|tco2|%)",
@@ -281,7 +285,7 @@ def extract_fast_pages(pdf_path: Path | str, page_indices: list[int]) -> dict[in
             meta = chunk.get("metadata") or {}
             pg = meta.get("page") or meta.get("page_number")
             page_no = int(pg) if pg is not None else ordered[pos]
-            out[page_no] = chunk.get("text", "")
+            out[page_no] = _EMPHASIS_RE.sub("", chunk.get("text", ""))
         for p in ordered:
             if p not in out and 1 <= p <= len(doc):
                 out[p] = doc[p - 1].get_text("text") or ""

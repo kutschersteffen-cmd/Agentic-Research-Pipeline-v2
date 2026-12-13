@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import pymupdf
@@ -16,7 +17,13 @@ from arp.argus_bench import bench
 from arp.cli import app
 from arp.config import Settings, get_settings
 from arp.ingestion.local_files import _remote_parser_version, parse_file_with_report, parser_version
-from arp.ingestion.pdf_router import checkpoint_config_hash, classify_pdf_page, preset_config
+from arp.ingestion.pdf_router import (
+    FAST_READER_VERSION,
+    checkpoint_config_hash,
+    classify_pdf_page,
+    extract_fast_pages,
+    preset_config,
+)
 from tests.test_hybrid_pdf_parser import _install_stub_docling
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
@@ -219,3 +226,19 @@ def test_a_hybrid_parse_key_names_the_parse_service_only_while_it_answers(monkey
 def test_a_docling_upgrade_orphans_the_page_checkpoints():
     assert checkpoint_config_hash("tables", "fast", False, "docling=2.140.0") != checkpoint_config_hash(
         "tables", "fast", False, "docling=2.141.0")
+
+
+def test_fast_reader_text_has_no_bold_markers_so_a_quote_over_bold_lines_matches():
+    doc = pymupdf.open()
+    page = doc.new_page()
+    for i, line in enumerate(("In allen aktiven Abbaustaetten soll bis 2030", "jeweils 15 % der Flaeche vorbehalten", "sein")):
+        page.insert_text((72, 72 + i * 14), line, fontname="cobo", fontsize=11)  # Courier-Bold
+    pdf = Path(tempfile.mkdtemp()) / "bold.pdf"
+    doc.save(pdf)
+    text = extract_fast_pages(pdf, [1])[1]
+    assert "**" not in text and "In allen aktiven Abbaustaetten soll bis 2030\njeweils 15 % der Flaeche vorbehalten\nsein" in text
+
+
+def test_the_fast_reader_version_is_part_of_the_hybrid_parser_version(monkeypatch):
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "true")
+    assert f"|fast={FAST_READER_VERSION}" in parser_version()

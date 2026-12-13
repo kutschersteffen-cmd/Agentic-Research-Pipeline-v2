@@ -27,6 +27,7 @@ from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
 from arp.ingestion.markdown_tables import extract_markdown_table_spans
 from arp.ingestion.pdf_router import (
+    FAST_READER_VERSION,
     build_routing_report,
     chart_pages_of,
     checkpoint_config_hash,
@@ -77,7 +78,7 @@ def parser_version() -> str:
     settings = get_settings()
     hybrid = ""
     if _hybrid_on(settings):
-        hybrid = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode()}"
+        hybrid = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode()}|fast={FAST_READER_VERSION}"
         if compute_client.parse_available():  # after a failed call the parse ran here: its key says so
             hybrid += f"|compute={settings.compute_parse_url}"
     return _docling_parser_version() + hybrid + ("|pdf=pypdf" if _plain_pdf else "")
