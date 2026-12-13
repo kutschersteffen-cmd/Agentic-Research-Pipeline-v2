@@ -10701,6 +10701,11 @@ export interface components {
             cost_usd: number;
             /** Expected */
             expected: number;
+            /**
+             * Failed Companies
+             * @default 0
+             */
+            failed_companies: number;
             /** Precision */
             precision: number | null;
             /** Review Rate */

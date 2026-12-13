@@ -3479,6 +3479,11 @@
       "title": "Expected",
       "type": "integer"
      },
+     "failed_companies": {
+      "default": 0,
+      "title": "Failed Companies",
+      "type": "integer"
+     },
      "precision": {
       "anyOf": [
        {
