@@ -24,6 +24,7 @@ from arp.db import models as m
 from arp.db.companies import company_for, company_for_ref, lookup
 from arp.db.company_data import relations_at
 from arp.db.session import require_dsn, transaction
+from arp.domains.rd_lab.drivers_impact import read_driver_impact
 from arp.domains.rd_lab.ontology_context import company_context, node_context
 from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
@@ -35,6 +36,9 @@ from arp.platform.semantic.query_engine import (
     EXPOSURE_TIER_ORDER,
     MAX_EDGES_PER_RELATION,
     ActivitySummary,
+    CompanyDrivers,
+    DriverImpact,
+    DriverImpactRequest,
     EmergingCandidateSummary,
     IndirectExposure,
     NoteCitationRef,
@@ -319,6 +323,9 @@ class RdLabThemeSource:
         read = company_context if req.company_id else node_context
         with transaction(settings.postgres_dsn) as s:
             return read(s, store, req)
+
+    def driver_impact(self, req: DriverImpactRequest) -> DriverImpact | CompanyDrivers:
+        return read_driver_impact(req.driver_id, req.company_id)
 
     @staticmethod
     def _dossier(req: QueryThemesRequest, dossiers: DossierStore) -> tuple[Dossier | None, str | None]:

@@ -5,7 +5,7 @@ import inspect
 import json
 import logging
 import os
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
@@ -431,9 +431,9 @@ class PortfolioStore:
         atomic_write_text(self.portfolios_dir / LATEST_FILE, _LatestFile.model_construct(format=_latest_format(), entries=entries).model_dump_json())
         return True
 
-    def list_observation_keys(self) -> list[tuple[str, str]]:
+    def list_observation_keys(self, field_ids: Collection[str] | None = None) -> list[tuple[str, str]]:
         """Every (company_id, field_id) pair with at least one recorded
-        observation -- a pure directory listing, no resolution logic."""
+        observation (only those of `field_ids` when given) -- a pure directory listing, no resolution logic."""
         datapoints_dir = self.portfolios_dir / "datapoints"
         if not datapoints_dir.exists():
             return []
@@ -444,7 +444,7 @@ class PortfolioStore:
                 if company.is_dir():
                     with os.scandir(company.path) as files:
                         keys += [(company.name, f.name[: -len(".jsonl")]) for f in files if f.name.endswith(".jsonl") and f.is_file()]
-        return sorted(keys)
+        return sorted(k for k in keys if field_ids is None or k[1] in field_ids)
 
     # --- news + risk flags ---
 

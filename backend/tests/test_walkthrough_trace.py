@@ -1,7 +1,6 @@
-import pytest
 
 from arp.extraction.verifier_agent import VerifierOutput
-from arp.job_runtime.trace import call, field_entry, passage, read_trace, trace_path, write_trace
+from arp.job_runtime.trace import call, field_entry, passage, read_trace, write_trace
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocType, DocumentChunk
 
@@ -53,34 +52,27 @@ def test_write_then_read_round_trip(run_store):
     trace = {"fields": [field_entry("f1")]}
     write_trace(run_store, RUN, "c1", trace)
     assert read_trace(run_store, RUN, "c1") == trace
-    assert (run_store.run_dir(RUN) / "traces" / "c1.json").is_file()
 
 
 def test_empty_trace_is_not_written(run_store):
     write_trace(run_store, RUN, "c1", {})
     assert read_trace(run_store, RUN, "c1") is None
-    assert not (run_store.run_dir(RUN) / "traces").exists()
+    assert run_store.read_traces(RUN) == []
 
 
-def test_write_failure_records_event_and_does_not_raise(run_store):
-    (run_store.run_dir(RUN) / "traces").write_text("in the way")
+def test_write_failure_records_event_and_does_not_raise(run_store, monkeypatch):  # AC-87
+    def refuse(*a, **k):
+        raise RuntimeError("insert refused")
+
+    monkeypatch.setattr(run_store, "save_trace", refuse)
     write_trace(run_store, RUN, "c1", {"fields": [field_entry("f1")]})
     events = run_store.read_events(RUN)
     assert [(e["type"], e["company_id"]) for e in events] == [("trace_write_failed", "c1")]
     assert "at" in events[0]
 
 
-def test_corrupt_trace_reads_as_none(run_store):
-    path = trace_path(run_store, RUN, "c1")
-    path.parent.mkdir(parents=True)
-    path.write_text("{not json")
-    assert read_trace(run_store, RUN, "c1") is None
-
-
-def test_company_id_with_path_parts_is_refused(run_store):
-    with pytest.raises(ValueError):
-        trace_path(run_store, RUN, "../x")
+def test_company_id_with_path_parts_is_just_a_key(run_store):  # a trace is a row now: no path to escape from
     write_trace(run_store, RUN, "../x", {"fields": [field_entry("f1")]})
-    assert [e["type"] for e in run_store.read_events(RUN)] == ["trace_write_failed"]
-    assert not list(run_store.run_dir(RUN).rglob("x.json"))
+    assert read_trace(run_store, RUN, "../x") == {"fields": [field_entry("f1")]}
+    assert run_store.read_events(RUN) == []
     assert not (run_store.run_dir(RUN).parent / "x.json").exists()

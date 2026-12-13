@@ -134,3 +134,40 @@ class ScheduledRun(Base):
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_run_id: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str | None] = mapped_column(Text)
+
+
+RUN_LOG_STREAMS = ("events", "live_log", "restatements")
+
+
+class RunLog(Base):
+    """One line of a run's event log, live log or restatement candidates (spec postgres-job-engine, slice 4)."""
+
+    __tablename__ = "run_log"
+    __table_args__ = (
+        Index("ix_run_log_run_stream", "run_id", "stream", "id"),
+        CheckConstraint(_in("stream", RUN_LOG_STREAMS), name="ck_run_log_stream"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.run_id", ondelete="CASCADE"))
+    stream: Mapped[str] = mapped_column(Text)
+    body: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RunSnapshot(Base):
+    __tablename__ = "run_snapshots"
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.run_id", ondelete="CASCADE"), primary_key=True)
+    snapshot_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RunTrace(Base):
+    __tablename__ = "run_traces"
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.run_id", ondelete="CASCADE"), primary_key=True)
+    company_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    trace: Mapped[dict] = mapped_column(JSONB)
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

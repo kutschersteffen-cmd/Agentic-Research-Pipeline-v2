@@ -6,13 +6,11 @@ from pydantic import BaseModel
 from arp.agents.taxonomy_researcher import (
     TaxonomyResearcherScheduler,
     create_taxonomy_research_run,
-    execute_taxonomy_research_run,
 )
 from arp.api.deps import get_taxonomy_store, settings_dep
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.platform.llm.base import LLMClient
 from arp.runtime.schedulers import get_taxonomy_researcher_scheduler, get_web_search_client
 from arp.schemas.taxonomy_researcher import TaxonomyResearcherScheduleConfig
 from arp.storage.run_store import RunStore
@@ -40,23 +38,14 @@ async def start_taxonomy_research_run(
     `taxonomy_ids`, if given). Uses the exact same pipeline the automatic
     schedule uses. Only ever writes new DRAFT taxonomy versions --
     ratification stays a separate, human-only step."""
-    search_client = get_web_search_client()
+    get_web_search_client()  # the same fail-fast for its own construction as the LLM clients' in schedule_job
 
-    async def _run(run_id: str, llm: LLMClient, _verifier_llm: LLMClient) -> None:
-        await execute_taxonomy_research_run(
-            run_id, llm=llm, search_client=search_client, settings=settings,
-            taxonomy_store=taxonomy_store, run_store=run_store, taxonomy_ids=req.taxonomy_ids,
-        )
-
-    # Through the shared helper rather than a hand-rolled create_task: it
-    # resolves the LLM clients before create_fn runs, so an unconfigured key
-    # 503s instead of leaving a "running" manifest that nothing will ever
-    # finish. This endpoint has no separate verifier role, so _run ignores
-    # the second client. Resolving the search client first is the same
-    # fail-fast for its own construction.
-    run_id = schedule_llm_run(
+    # Through the shared helper: it resolves the LLM clients before create_fn runs, so an unconfigured key 503s
+    # instead of leaving a "running" manifest that nothing will ever finish.
+    run_id = schedule_job(
+        "taxonomy_research_run",
         create_fn=lambda: create_taxonomy_research_run(taxonomy_store, run_store, req.taxonomy_ids, "manual"),
-        run=_run,
+        params={"taxonomy_ids": req.taxonomy_ids}, settings=settings, run_store=run_store,
     )
     return {"run_id": run_id}
 
