@@ -77,7 +77,7 @@ from arp.domains.rd_lab.theme_tracking import (
     tracking_lines,
 )
 from arp.domains.rd_lab.theme_tracking import (
-    query_terms as tracked_query_terms,
+    query_groups as tracked_query_groups,
 )
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -166,7 +166,7 @@ __all__ = [
     "track_after_scan",
     "track_candidate",
     "track_week",
-    "tracked_query_terms",
+    "tracked_query_groups",
     "tracking_lines",
     "untrack_candidate",
 ]
