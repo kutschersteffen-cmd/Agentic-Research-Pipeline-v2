@@ -62,6 +62,8 @@ phase:
   them by name (`/hallmark`, `/unslop`); never pick them yourself. Licence and update notes: their `NOTICE.md`.
   `modern-web-guidance` (Google Chrome, Apache-2.0, pinned 1.0.4, telemetry off) is a lookup for platform how-to (dialog,
   popover, tables, focus, scroll) before frontend HTML/CSS work; trial since 2026-12-08.
+  `web-design-guidelines` (UI checklist) and `react-best-practices` (React performance, 52 of 70 rules), both
+  Vercel, MIT, trimmed copies (`NOTICE.md`), run only in the factory UI review or when the owner names them.
 - **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering; `/ponytail-review` where
   the plugin hook did not run) plus
   `/code-review` (correctness). Do not use `superpowers:requesting-code-review` or
