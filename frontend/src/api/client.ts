@@ -684,6 +684,9 @@ export const api = {
   },
   listArgusFlows: () => request<{ flows: ArgusDraft[] }>("/api/argus/flows"),
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
+  /** A Research Desk answer handed to Argus: a flow at step 3 with the chat's companies and these fields as a released schema. */
+  flowFromDesk: (chatId: number, fields: { field_id: string; name: string; description: string; type: string; unit: string | null }[]) =>
+    request<ArgusFlow>("/api/argus/flows/from-desk", { method: "POST", body: JSON.stringify({ chat_id: chatId, fields }) }),
   patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
   // Argus settings profiles (#/argus/settings)
