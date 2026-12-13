@@ -78,7 +78,7 @@ export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: 
         onSelect={(id) => { window.location.hash = `/definitions/${id}`; }}
       />
       {benchmarks
-        ? benchmarks[0] ? <BenchmarkPage key={benchmarks[0]} id={benchmarks[0]} step={benchmarks[1]} canEdit={canEdit} /> : <BenchmarkList canEdit={canEdit} />
+        ? benchmarks[0] ? <BenchmarkPage key={benchmarks[0]} id={benchmarks[0]} step={benchmarks[1]} search={search} canEdit={canEdit} /> : <BenchmarkList canEdit={canEdit} />
         : <ExtractionTab schemaId={schemaId} search={search} canCreate={canEdit} />}
     </div>
   );

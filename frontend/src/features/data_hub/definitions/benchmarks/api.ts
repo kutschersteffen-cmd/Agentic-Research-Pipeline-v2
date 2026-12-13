@@ -10,6 +10,8 @@ export const createBenchmark = async (name: string) => unwrap(await typedApi.POS
 export const getBenchmark = async (id: string) => unwrap(await typedApi.GET("/api/benchmarks/{benchmark_id}", path(id)));
 export const setSchema = async (id: string, schema_id: string) =>
   unwrap(await typedApi.PATCH("/api/benchmarks/{benchmark_id}", { ...path(id), body: { schema_id } }));
+export const setDraft = async (id: string, draft_id: string) =>
+  unwrap(await typedApi.PATCH("/api/benchmarks/{benchmark_id}", { ...path(id), body: { draft_id } }));
 export const saveMapping = async (id: string, rows: S["MappingIn"][]) =>
   unwrap(await typedApi.PUT("/api/benchmarks/{benchmark_id}/mapping", { ...path(id), body: { rows } }));
 export const openInArgus = async (id: string, reporting_year: number) =>
