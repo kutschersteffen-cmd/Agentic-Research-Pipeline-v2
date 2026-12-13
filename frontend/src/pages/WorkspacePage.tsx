@@ -10,7 +10,7 @@ import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
 import { reviewItemsQuery } from "../lib/sharedQueries";
-import { AskDrawerContext } from "../lib/useAskDrawer";
+import { AskPanelContext } from "../lib/useAskChat";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
 import { useResume } from "../lib/useResume";
 import { cardView, stepState, type Activity as StepActivity } from "../lib/workspaceCard";
@@ -38,7 +38,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
   const allItems = itemsQuery.data ?? [];
   const items = oldestFirst(itemsOf(w, allItems), runs ?? []);
   const [pressed, setPressed] = useState<KpiId>("needs");
-  const ask = useContext(AskDrawerContext);
+  const ask = useContext(AskPanelContext);
 
   const stepsRunning = w.processes.flatMap((p) => p.steps).filter((s) => !s.planned && runs && stepState(s, runs, flow, activity) === "now").length;
   const kpis = runs ? workspaceKpis(w, runs, allItems, new Date()) : null;

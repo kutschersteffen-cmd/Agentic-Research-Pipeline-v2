@@ -1,4 +1,5 @@
-// The Ask ARP drawer (spec app-a1b-layout, slice 2): AC-41 to AC-57, AC-49 and AC-49b for askContext.
+// The context panel and its Ask tab (spec context-panel, slice 1; the Ask drawer of spec app-a1b-layout, slice 2, before): the panel frame, its keys and
+// remembered state, the sidebar collapse, and the Ask chat (askContext, asking, Chats, the palette's ask).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -48,11 +49,11 @@ function GoTo({ to }: { to: string }) {
   const navigate = useNavigate();
   return <button onClick={() => navigate(to)}>go to {to}</button>;
 }
-const mount = (path = "/home") => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /><GoTo to="/rdLab" /></MemoryRouter></QueryClientProvider>);
-const drawer = () => screen.queryByRole("complementary", { name: "Ask ARP" });
+const mount = (path = "/home") => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /><GoTo to="/rdLab" /><GoTo to="/home" /></MemoryRouter></QueryClientProvider>);
+const panel = () => screen.queryByRole("complementary", { name: "Context" });
 const composer = () => screen.getByRole("textbox", { name: "Question" }) as HTMLTextAreaElement;
-/** `/`, then waits until the person's role is known, as the composer is disabled before. */
-async function openDrawer() {
+/** `/` (the panel lies over the page here: no media query matches in jsdom), then waits until the person's role is known, as the composer is disabled before. */
+async function openPanel() {
   fireEvent.keyDown(document.body, { key: "/" });
   await waitFor(() => expect(composer().disabled).toBe(false));
 }
@@ -73,7 +74,7 @@ afterEach(() => {
 
 describe("askContext (AC-49, AC-49b)", () => {
   const at = (hash: string) => { const a = askContext(hash, "X"); return [a.context, a.kind, a.label]; };
-  it("maps every page to what the router is told and what the drawer shows", () => {
+  it("maps every page to what the router is told and what the Ask tab shows", () => {
     expect(at("#/argus/ledger/C9")).toEqual([{ workspace: "argus", company_id: "C9" }, "Company", "X"]);
     expect(at("#/companies/C9/facts")).toEqual([{ workspace: "data_hub", company_id: "C9" }, "Company", "X"]);
     expect(at("#/taxonomy/graph/T1/2")).toEqual([{ workspace: "rd_lab", taxonomy_id: "T1" }, "Theme", "X"]);
@@ -108,31 +109,31 @@ describe("the status line keys (AC-40)", () => {
   });
 });
 
-describe("the drawer (AC-41, AC-41b, AC-42, AC-42b)", () => {
+describe("the panel over the page, below 1280 px (AC-13)", () => {
   it("is not in the page until / opens it, with the composer focused and the page as context; Esc closes it and gives the focus back", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    expect(drawer()).toBeNull();
+    expect(panel()).toBeNull();
     const home = screen.getAllByRole("link", { name: /^Home/ })[0];
     home.focus();
     press("/");
-    expect(drawer()).toBeTruthy();
+    expect(panel()).toBeTruthy();
     expect(document.activeElement).toBe(composer());
     const context = document.querySelector(".ask-context")!;
     expect(context.textContent).toBe("Everything you can see Home Use this page");
     press("Escape");
-    expect(drawer()).toBeNull();
+    expect(panel()).toBeNull();
     expect(document.activeElement).toBe(home);
   });
 
-  it("opens from the Ask ARP button in the Home head and closes with Close, back on the button", async () => {
+  it("opens from the Ask ARP button in the Home head and closes with Close panel, back on the button", async () => {
     mount();
     const button = await screen.findByRole("button", { name: /^Ask ARP/ });
     button.focus();
     fireEvent.click(button);
-    expect(drawer()).toBeTruthy();
-    fireEvent.click(within(drawer()!).getByRole("button", { name: /^Close/ }));
-    expect(drawer()).toBeNull();
+    expect(panel()).toBeTruthy();
+    fireEvent.click(within(panel()!).getByRole("button", { name: "Close panel" }));
+    expect(panel()).toBeNull();
     expect(document.activeElement).toBe(button);
   });
 
@@ -142,34 +143,34 @@ describe("the drawer (AC-41, AC-41b, AC-42, AC-42b)", () => {
     const input = document.body.appendChild(document.createElement("input"));
     input.focus();
     fireEvent.keyDown(input, { key: "/" });
-    expect(drawer()).toBeNull();
+    expect(panel()).toBeNull();
     input.remove();
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     await screen.findByRole("dialog", { name: "Search or ask" });
     fireEvent.keyDown(document.body, { key: "/" });
-    expect(drawer()).toBeNull();
+    expect(panel()).toBeNull();
   });
 
   it("Esc closes only the overlay opened last", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     press("/");
-    pushOverlay("wait"); // the wait chart opened after the drawer
+    pushOverlay("wait"); // the wait chart opened after the panel
     press("Escape");
-    expect(drawer()).toBeTruthy();
+    expect(panel()).toBeTruthy();
     dropOverlay("wait");
     press("Escape");
-    expect(drawer()).toBeNull();
+    expect(panel()).toBeNull();
   });
 
   it("a second / only focuses the composer", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     press("/");
-    screen.getByRole("button", { name: /^Close/ }).focus();
+    screen.getByRole("button", { name: "Close panel" }).focus();
     press("/");
     expect(document.activeElement).toBe(composer());
-    expect(screen.getAllByRole("complementary", { name: "Ask ARP" })).toHaveLength(1);
+    expect(screen.getAllByRole("complementary", { name: "Context" })).toHaveLength(1);
   });
 });
 
@@ -177,14 +178,14 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
   it("sends the question with the page's context, shows Working… while it is out, then the answer; the next question continues the thread", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
+    await openPanel();
     fireEvent.change(composer(), { target: { value: "zzqx which runs failed" } });
     press("Enter");
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ question: "zzqx which runs failed", context: { workspace: "home" } });
     expect(screen.getByText("Working…")).toBeTruthy();
     answer({ question: "zzqx which runs failed" });
-    await waitFor(() => expect(drawer()!.querySelectorAll("div.ask-card")).toHaveLength(1));
+    await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     expect(screen.getByText("zzqx which runs failed")).toBeTruthy();
     expect(composer().value).toBe("");
     fireEvent.change(composer(), { target: { value: "second" } });
@@ -196,7 +197,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
   it("Shift+Enter adds a line instead of sending", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
+    await openPanel();
     fireEvent.change(composer(), { target: { value: "a" } });
     press("Enter", { shiftKey: true });
     expect(posts).toHaveLength(0);
@@ -205,9 +206,9 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
   it("an empty chat offers two suggestions, and pressing one asks it", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
-    expect(drawer()!.textContent).toContain("Asks about Everything you can see. Answers cite their source; nothing changes without your approval.");
-    expect(within(drawer()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Which runs failed?", "Which items wait longest?"]);
+    await openPanel();
+    expect(panel()!.textContent).toContain("Asks about Everything you can see. Answers cite their source; nothing changes without your approval.");
+    expect(within(panel()!).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Which runs failed?", "Which items wait longest?"]);
     fireEvent.click(screen.getByRole("button", { name: "Which runs failed?" }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0].question).toBe("Which runs failed?");
@@ -217,7 +218,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     stub({ fail: true });
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
+    await openPanel();
     fireEvent.change(composer(), { target: { value: "x" } });
     press("Enter");
     const alert = await screen.findByRole("alert");
@@ -230,7 +231,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     press("/");
-    expect(drawer()!.textContent).toContain("Your role can read answers but not ask questions.");
+    expect(panel()!.textContent).toContain("Your role can read answers but not ask questions.");
     expect(composer().disabled).toBe(true);
   });
 });
@@ -239,31 +240,41 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
   it("a run page sends the run and shows its kind", async () => {
     mount("/argus/monitor/R1");
     await waitFor(() => expect(document.title).toContain("Argus View"));
-    await openDrawer();
+    await openPanel();
     expect(document.querySelector(".ask-context")!.textContent).toBe("Argus View Run Use this page");
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");
     await waitFor(() => expect(posts[0]).toEqual({ question: "q", context: { workspace: "argus", run_id: "R1" } }));
   });
 
-  it("stays on the page it was opened on until Use this page", async () => {
+  it("an empty chat follows the page; a chat with a question keeps its page until Use this page (AC-12b, AC-12c)", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
+    await openPanel();
+    fireEvent.click(screen.getByRole("button", { name: "go to /rdLab" }));
+    await waitFor(() => expect(document.querySelector(".ask-context")!.textContent).toBe("Theme Lab Workspace Use this page"));
+    fireEvent.click(screen.getByRole("button", { name: "go to /home" }));
+    await waitFor(() => expect(document.querySelector(".ask-context b")!.textContent).toBe("Everything you can see"));
+    fireEvent.change(composer(), { target: { value: "q" } });
+    press("Enter");
+    await waitFor(() => expect(posts[0].context).toEqual({ workspace: "home" }));
+    answer();
+    await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "go to /rdLab" }));
     await waitFor(() => expect(document.title).toContain("Theme Lab"));
     expect(document.querySelector(".ask-context b")!.textContent).toBe("Everything you can see");
     fireEvent.click(screen.getByRole("button", { name: "Use this page" }));
     expect(document.querySelector(".ask-context")!.textContent).toBe("Theme Lab Workspace Use this page");
-    fireEvent.change(composer(), { target: { value: "q" } });
+    hold = null;
+    fireEvent.change(composer(), { target: { value: "q2" } });
     press("Enter");
-    await waitFor(() => expect(posts[0].context).toEqual({ workspace: "rd_lab" }));
+    await waitFor(() => expect(posts[1].context).toEqual({ workspace: "rd_lab" }));
   });
 
-  it("the head button of a workspace page opens the drawer on that workspace (AC-55)", async () => {
+  it("the head button of a workspace page opens the panel on that workspace (AC-55)", async () => {
     mount("/rdLab");
     fireEvent.click(await screen.findByRole("button", { name: "Ask about Theme Lab" }));
-    expect(drawer()).toBeTruthy();
+    expect(panel()).toBeTruthy();
     expect(document.querySelector("#wsp-ask, aside.ask-panel")).toBeNull();
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");
@@ -275,17 +286,17 @@ describe("Chats (AC-51, AC-51b, AC-51c, AC-52)", () => {
   it("lists the person's chats, loads one into This chat and continues its thread", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
+    await openPanel();
     fireEvent.click(await screen.findByRole("button", { name: "Chats 2" }));
-    const rows = within(drawer()!).getAllByRole("listitem").map((li) => li.textContent);
+    const rows = within(panel()!).getAllByRole("listitem").map((li) => li.textContent);
     expect(rows[0]).toContain("A");
     expect(rows[0]).toContain("Argus View");
     expect(rows[0]).toContain("3 questions");
     expect(rows[1]).toContain("Home");
     expect(rows[1]).toContain("1 question");
-    fireEvent.click(within(drawer()!).getAllByRole("button").find((b) => b.textContent!.includes("Argus View"))!);
+    fireEvent.click(within(panel()!).getAllByRole("button").find((b) => b.textContent!.includes("Argus View"))!);
     await waitFor(() => expect(screen.getByRole("button", { name: "This chat" }).getAttribute("aria-pressed")).toBe("true"));
-    await waitFor(() => expect(drawer()!.querySelectorAll("div.ask-card")).toHaveLength(3));
+    await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(3));
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");
     await waitFor(() => expect(posts[0]).toMatchObject({ question: "q", thread_id: "A" }));
@@ -294,15 +305,15 @@ describe("Chats (AC-51, AC-51b, AC-51c, AC-52)", () => {
   it("New chat about this page empties the chat: the suggestions return and the next ask has no thread", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
-    await openDrawer();
+    await openPanel();
     fireEvent.change(composer(), { target: { value: "one" } });
     press("Enter");
     await waitFor(() => expect(hold).not.toBeNull());
     answer();
-    await waitFor(() => expect(drawer()!.querySelectorAll("div.ask-card")).toHaveLength(1));
+    await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: /^Chats/ }));
     fireEvent.click(screen.getByRole("button", { name: "New chat about this page" }));
-    expect(within(drawer()!).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(panel()!).getAllByRole("listitem")).toHaveLength(2);
     hold = null;
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");
@@ -317,16 +328,16 @@ describe("the palette's ask (AC-56, AC-56b)", () => {
     fireEvent.change(await screen.findByRole("combobox", { name: "Search or ask" }), { target: { value: question } });
     fireEvent.click(await screen.findByText(`Ask ARP: “${question}”`));
   }
-  it("opens the drawer and sends the question as the first of a new chat, then continues the open thread", async () => {
+  it("opens the panel and sends the question as the first of a new chat, then continues the open thread", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     await paletteAsk("zzqx palette ask");
-    expect(drawer()).toBeTruthy();
+    expect(panel()).toBeTruthy();
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ question: "zzqx palette ask", context: { workspace: "home" } });
     expect(window.location.hash).not.toContain("agent");
     answer();
-    await waitFor(() => expect(drawer()!.querySelectorAll("div.ask-card")).toHaveLength(1));
+    await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     hold = null;
     await paletteAsk("zzqx again");
     await waitFor(() => expect(posts).toHaveLength(2));

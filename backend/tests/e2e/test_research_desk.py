@@ -8,6 +8,7 @@ import os
 import pytest
 
 from arp.config import Settings
+from tests.e2e import PANEL_CLOSED
 
 URL = os.environ.get("ARP_E2E_URL")
 pytestmark = [
@@ -69,6 +70,7 @@ def page():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
         page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.add_init_script(PANEL_CLOSED)
         page.set_default_timeout(10_000)
         yield page
         browser.close()

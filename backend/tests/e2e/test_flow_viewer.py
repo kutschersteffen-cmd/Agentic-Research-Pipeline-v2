@@ -95,7 +95,7 @@ def test_small_zoom_grows_cards_to_fill(page):  # noqa: F811
 
 
 def test_ctrl_wheel_zooms_the_flow_not_the_page(page):  # noqa: F811
-    _start(page)  # step 2: with the 240 px sidebar step 3 sits behind the Ask ARP panel at 1440 px
+    _start(page, height=600)  # step 2: with the 240 px sidebar step 3 sat behind the pinned Ask panel; the page is no longer taller than a 900 px window, so scroll a shorter one
     page.evaluate("window.__seen = []; window.addEventListener('wheel', (e) => window.__seen.push(e.defaultPrevented))")
     box = page.locator("#step-thematic-2").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2

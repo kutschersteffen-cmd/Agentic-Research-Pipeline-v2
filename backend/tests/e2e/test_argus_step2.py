@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 from arp.config import Settings
+from tests.e2e import PANEL_CLOSED
 from tests.pdf_fixtures import FILLER, make_pdf
 
 URL = os.environ.get("ARP_E2E_URL")
@@ -30,6 +31,7 @@ def page():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.add_init_script(PANEL_CLOSED)
         page.set_default_timeout(15_000)
         page.console_errors = []
         page.on("console", lambda m: m.type == "error" and page.console_errors.append(m.text))
