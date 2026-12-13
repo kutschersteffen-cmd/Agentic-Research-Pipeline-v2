@@ -219,6 +219,15 @@ def test_the_longest_name_wins_and_two_companies_with_it_mean_none(env):
     assert env.ready(cid, data=pdf("Acme Power report"))["detection"] == "none"
 
 
+def test_a_company_with_two_universe_ids_gets_one_key_however_it_is_found(env):
+    with transaction() as s:
+        acme = s.scalars(select(m.Company).where(m.Company.name == "Acme Power")).one()
+        s.add(m.CompanyIdentifier(company_id=acme.id, scheme="UNIVERSE", value="ACME"))
+    by_lei = env.ready(env.chat(), data=pdf(f"Report {LEI}"))
+    by_name = env.ready(env.chat(), data=pdf("Acme Power annual report"))
+    assert by_lei["detected_company_id"] == by_name["detected_company_id"] == "acme"
+
+
 def test_the_issuer_named_most_often_wins_over_a_customer_named_once(env):
     with transaction() as s:
         customer = m.Company(name="Northwind Grid Holdings")

@@ -100,11 +100,12 @@ def create_upload(owner_id: str, chat_id: int, filename: str, data: bytes) -> di
 
 def registry_keys() -> dict[str, tuple[str, str]]:
     """Upper-cased company key -> (the key in its stored spelling, the name); a company's key is its active UNIVERSE
-    identifier's value, else its id."""
+    identifier's value (the earliest one), else its id."""
     with transaction() as s:
         rows = s.execute(select(m.Company.id, m.Company.name, m.CompanyIdentifier.value).outerjoin(
             m.CompanyIdentifier, (m.CompanyIdentifier.company_id == m.Company.id)
-            & (m.CompanyIdentifier.scheme == str(m.IdScheme.UNIVERSE)) & m.CompanyIdentifier.valid_to.is_(None)))
+            & (m.CompanyIdentifier.scheme == str(m.IdScheme.UNIVERSE)) & m.CompanyIdentifier.valid_to.is_(None)
+        ).order_by(m.CompanyIdentifier.id.desc().nulls_first()))  # the dict keeps the last row: the earliest identifier, as universe_key
         return {(value or str(cid)).upper(): (value or str(cid), name) for cid, name, value in rows}
 
 
