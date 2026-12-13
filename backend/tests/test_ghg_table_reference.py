@@ -108,6 +108,13 @@ def test_ambiguous_separators_and_intensity_captions_are_skipped():
     assert _values({"Scope 1": {"2024": "2.5"}}, caption="GHG emissions 2023/2024 (MtCO2e)") == {"scope1_mt": {2024: 2.5}}
 
 
+def test_ambiguous_columns_and_intensity_unit_notes():  # AC-15i, AC-15j, AC-15k
+    assert _values({"Scope 1": {"2024": "1,234", "2023": "812.345"}}, caption="GHG emissions (ktCO2e)") == {}
+    assert _values({"Scope 1": {"2024": "2.5"}}, unit_note="tCO2e per EUR million revenue") == {}
+    assert _values({"Scope 1": {"2024": "2.5"}}, caption="GHG intensity (MtCO2e)") == {}
+    assert _values({"Scope 1": {"2024": "1,234.5"}}, caption="GHG emissions (ktCO2e)") == {"scope1_mt": {2024: 1.2345}}
+
+
 def test_intensity_rows_and_change_columns_are_skipped():
     rows = {"Scope 1 intensity (tCO2e per EUR million revenue)": {"2024": "120"}, "Scope 1": {"% change 2024": "-3", "2024": "2.5"}}
     assert _values(rows) == {"scope1_mt": {2024: 2.5}}
