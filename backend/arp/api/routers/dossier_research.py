@@ -8,12 +8,10 @@ from pydantic import BaseModel, field_validator
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, get_taxonomy_store, settings_dep
 from arp.api.dossier_deps import get_dossier_store, get_research_store
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename
-from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.job_runtime.job_manager import JobManager
-from arp.platform.llm.base import LLMClient
 from arp.schemas.common import now_iso
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.run_store import RunStore
@@ -29,13 +27,9 @@ from arp.themes.research import (
     ResearchSource,
     ResearchStore,
     SourceFile,
-    merge_proposals,
     open_round,
-    propose_sources,
-    read_sources,
     start_note,
     start_proposal,
-    write_note,
     written_note,
 )
 
@@ -153,27 +147,11 @@ async def propose(
             return run_id
         return _apply(store, dossier_id, fn)
 
-    async def run(run_id: str, llm: LLMClient, _verifier: LLMClient) -> None:
-        proposed, error, unreachable = None, None, False
-        try:
-            proposed = await propose_sources(taxonomy, build_web_search_client(settings.discovery_user_agent), llm)
-        except Exception as exc:  # noqa: BLE001 - recorded on the round and the run
-            error, unreachable = f"{type(exc).__name__}: {exc}", isinstance(exc, SearchUnreachable)
-
-        def finish(record: ResearchRecord) -> None:
-            r = record.latest
-            if r is None or r.proposal_run_id != run_id:
-                return
-            r.search_unreachable = unreachable
-            if proposed is None:
-                r.plan_status = "proposal_failed"
-            else:
-                merge_proposals(r, proposed)
-
-        store.update(dossier_id, finish)
-        JobManager(run_store).finish_run(run_id, error=error)
-
-    run_id = schedule_llm_run(create_fn=create, run=run, run_store=run_store, started_by=principal)
+    run_id = schedule_job(
+        "dossier_research", create_fn=create, run_store=run_store, started_by=principal, settings=settings,
+        params={"action": "propose", "dossier_id": dossier_id, "taxonomy_id": taxonomy.taxonomy_id,
+                "taxonomy_version": taxonomy.version},
+    )
     return ProposalStarted(run_id=run_id, round=started["round"])
 
 
@@ -282,34 +260,11 @@ async def start_writing(
             return run_id
         return _apply(store, dossier_id, fn)
 
-    async def run(run_id: str, llm: LLMClient, _verifier: LLMClient) -> None:
-        record = store.get(dossier_id)
-        r = record.latest
-        error, unread = None, []
-        try:
-            docs, unread = await read_sources([(s, store.file_path(dossier_id, s)) for s in r.sources],
-                                              settings.discovery_user_agent)
-            if not docs:
-                error = "no approved source could be read"
-            else:
-                sections, dropped = await write_note(taxonomy, docs, llm)
-        except Exception as exc:  # noqa: BLE001 - recorded on the note and the run
-            error = f"{type(exc).__name__}: {exc}"
-
-        def finish(rec: ResearchRecord) -> None:
-            note = rec.latest.note if rec.latest and rec.latest.note_run_id == run_id else None
-            if note is None:
-                return
-            if error:
-                note.status, note.error = "write_failed", error
-            else:
-                note.status, note.sections, note.dropped_items, note.written_at, note.error = "written", sections, dropped, now_iso(), None
-            note.unread_sources = unread
-
-        store.update(dossier_id, finish)
-        JobManager(run_store).finish_run(run_id, error=error)
-
-    run_id = schedule_llm_run(create_fn=create, run=run, run_store=run_store, started_by=principal)
+    run_id = schedule_job(
+        "dossier_research", create_fn=create, run_store=run_store, started_by=principal, settings=settings,
+        params={"action": "note", "dossier_id": dossier_id, "taxonomy_id": taxonomy.taxonomy_id,
+                "taxonomy_version": taxonomy.version},
+    )
     return RunStarted(run_id=run_id)
 
 

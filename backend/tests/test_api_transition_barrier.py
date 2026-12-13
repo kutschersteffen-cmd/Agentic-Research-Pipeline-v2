@@ -22,6 +22,7 @@ from arp.transition_barrier.refresh.pipeline import (
     RefreshDisabledError,
     create_refresh_run,
 )
+from tests.job_helpers import jobs
 
 
 def _settings(**overrides) -> Settings:
@@ -123,11 +124,7 @@ def test_create_refresh_run_counts_sources_when_enabled(run_store):
     assert manifest.company_count == 15, "the unit of work is one legal act, not one issuer"
 
 
-async def test_refresh_run_is_launched_under_the_run_lease(run_store, monkeypatch):
-    from arp.api.routers import transition_barrier as router
-
-    launched = []
-    monkeypatch.setattr(router, "get_job_launcher",
-                        lambda: type("L", (), {"launch": lambda _s, rid, job, run_store: launched.append((rid, run_store))})())
+async def test_refresh_run_is_queued_as_a_job(run_store):
     out = await start_refresh_run(settings=_settings(transition_barrier_refresh_enabled=True), run_store=run_store)
-    assert launched == [(out["run_id"], run_store)]
+    (job,) = jobs(run_store.dsn)
+    assert (job["kind"], job["status"], job["run_id"]) == ("transition_refresh_run", "queued", out["run_id"])

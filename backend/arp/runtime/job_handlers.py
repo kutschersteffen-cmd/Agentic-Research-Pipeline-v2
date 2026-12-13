@@ -1,0 +1,277 @@
+"""Handlers of the job kinds that start the pipelines the API used to run from a closure (spec postgres-job-engine,
+slice 2). Each rebuilds what the closure captured from its params, the stored run and `restore_settings`: it runs in
+`arp worker run`, not in the request. Registered by `arp.runtime.job_kinds`."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Awaitable, Callable
+from pathlib import PurePath
+
+from arp.agent.presentation.gather import PresentationIn, gather
+from arp.agent.presentation.sources import load_source
+from arp.agents.calibration_agent import execute_calibration_run
+from arp.agents.taxonomy_researcher import execute_taxonomy_research_run
+from arp.config import Settings
+from arp.core.auth import Principal
+from arp.db import models as m
+from arp.db.session import require_dsn, transaction
+from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.emerging_themes.pipeline import execute_emerging_themes_run
+from arp.emerging_themes.scheduler import default_sources
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import hold_run, restore_settings
+from arp.llm.factory import build_llm_client, build_verifier_llm_client
+from arp.platform.storage.document_blob_store import blob_store_for
+from arp.platform.storage.indexing_config import IndexingConfig
+from arp.refine.agent import run_turn
+from arp.refine.turns import finish_turn
+from arp.reporting.service import ReportingService
+from arp.research.authority_taxonomy import run as authority_run
+from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
+from arp.research.pipeline import execute_theme_run
+from arp.retrieval.content_store_factory import content_store_for
+from arp.retrieval.registry_factory import _xbrl_source, build_registry
+from arp.rfp import store as rfp_store
+from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_search_client
+from arp.schemas.common import CompanyRef, now_iso
+from arp.schemas.reporting import PresentationOrigin, ReportStatus
+from arp.schemas.thematic import ThemeDefinition
+from arp.storage.reporting_store import ReportingStore
+from arp.storage.run_store import RunStore
+from arp.storage.taxonomy_store import TaxonomyStore
+from arp.themes.research import (
+    ResearchRecord,
+    ResearchStore,
+    merge_proposals,
+    propose_sources,
+    read_sources,
+    write_note,
+)
+from arp.transition_barrier.refresh.pipeline import execute_refresh_run
+
+logger = logging.getLogger(__name__)
+
+Body = Callable[[dict, Settings, RunStore], Awaitable[None]]
+
+
+def run_store_for(settings: Settings) -> RunStore:
+    return RunStore(require_dsn(settings), settings.runs_dir)
+
+
+def _reporting_store(settings: Settings) -> ReportingStore:
+    return ReportingStore(settings.reports_dir, settings.report_templates_dir, settings.report_images_dir)
+
+
+def _taxonomy_store(settings: Settings) -> TaxonomyStore:
+    return TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+
+
+def registry_for(settings: Settings):
+    return build_registry(settings, content_store_for(settings))
+
+
+async def _in_run(params: dict, body: Body) -> None:
+    """The run's job: `body` under the run's lease (which marks the run failed if it raises), with the settings the
+    request ran under."""
+    settings = restore_settings(params.get("settings") or {})
+    run_store = run_store_for(settings)
+    with hold_run(run_store, params["_run_id"]):
+        await body(params, settings, run_store)
+
+
+def handler(body: Body) -> Callable[[dict], Awaitable[None]]:
+    async def run(params: dict) -> None:
+        await _in_run(params, body)
+
+    return run
+
+
+async def _taxonomy_research(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await execute_taxonomy_research_run(
+        params["_run_id"], llm=build_llm_client(settings), search_client=get_web_search_client(), settings=settings,
+        taxonomy_store=_taxonomy_store(settings), run_store=run_store, taxonomy_ids=params.get("taxonomy_ids"),
+    )
+
+
+async def _risk_theme(params: dict, settings: Settings, run_store: RunStore) -> None:
+    """Kind `risk_theme_run`: not resumable (`create_risk_theme_run` stores no extraction schema), so one attempt."""
+    run_id = params["_run_id"]
+    theme = ThemeDefinition.model_validate_json((run_store.run_dir(run_id) / "theme.json").read_text())
+    await execute_theme_run(
+        run_id, theme, run_store.load_companies(run_id), llm=build_llm_client(settings),
+        verifier_llm=build_verifier_llm_client(settings), registry=registry_for(settings), settings=settings,
+        run_store=run_store,
+    )
+
+
+def mark_report_failed(store, report_id: str, error: str) -> None:
+    manifest = store.load_manifest(report_id)
+    if manifest is not None and manifest.status != ReportStatus.FAILED:
+        manifest.status, manifest.error = ReportStatus.FAILED, error
+        store.save_manifest(manifest)
+
+
+async def _presentation(params: dict, settings: Settings, run_store: RunStore) -> None:
+    run_id, report_id = params["_run_id"], params["report_id"]
+    store, llm = _reporting_store(settings), build_llm_client(settings)
+    body = PresentationIn.model_validate(params["body"])
+    origin = PresentationOrigin.model_validate(params["origin"])
+    try:
+        source = load_source(body.source.kind, body.source.id, require_dsn(settings)) if body.source else None
+        request, usage = await gather(body, source, llm, Principal.model_validate(params["user"]))
+        await ReportingService(store).create_and_plan(request, llm, report_id=report_id, presentation=origin)
+        done = store.load_manifest(report_id)
+        done.input_tokens += usage.input_tokens
+        done.output_tokens += usage.output_tokens
+        store.save_manifest(done)
+    except Exception as exc:  # noqa: BLE001 -- persisted on the report and its run, for the Agent screen to show
+        logger.warning("Presentation %s failed: %s", report_id, exc)
+        mark_report_failed(store, report_id, str(exc))
+        JobManager(run_store).finish_run(run_id, error=str(exc))
+        return
+    JobManager(run_store).finish_run(run_id)
+
+
+def presentation_gave_up(params: dict, error: str) -> None:
+    """After a timeout or the last lost worker: the report fails as the closure's `except` failed it."""
+    mark_report_failed(_reporting_store(restore_settings(params.get("settings") or {})), params["report_id"], error)
+
+
+def _research_store(settings: Settings) -> ResearchStore:
+    return ResearchStore(settings.runs_dir / "_dossiers" / "research")
+
+
+async def _dossier_research(params: dict, settings: Settings, run_store: RunStore) -> None:
+    run_id, dossier_id = params["_run_id"], params["dossier_id"]
+    store = _research_store(settings)
+    taxonomy = _taxonomy_store(settings).get(params["taxonomy_id"], params["taxonomy_version"])
+    llm = build_llm_client(settings)
+    if params["action"] == "propose":
+        finish = await _propose(run_id, taxonomy, settings, llm)
+    else:
+        finish = await _write_note(run_id, dossier_id, taxonomy, settings, llm, store)
+    store.update(dossier_id, finish[0])
+    JobManager(run_store).finish_run(run_id, error=finish[1])
+
+
+async def _propose(run_id, taxonomy, settings, llm):
+    proposed, error, unreachable = None, None, False
+    try:
+        proposed = await propose_sources(taxonomy, build_web_search_client(settings.discovery_user_agent), llm)
+    except Exception as exc:  # noqa: BLE001 - recorded on the round and the run
+        error, unreachable = f"{type(exc).__name__}: {exc}", isinstance(exc, SearchUnreachable)
+
+    def finish(record: ResearchRecord) -> None:
+        r = record.latest
+        if r is None or r.proposal_run_id != run_id:
+            return
+        r.search_unreachable = unreachable
+        if proposed is None:
+            r.plan_status = "proposal_failed"
+        else:
+            merge_proposals(r, proposed)
+
+    return finish, error
+
+
+async def _write_note(run_id, dossier_id, taxonomy, settings, llm, store):
+    r = store.get(dossier_id).latest
+    error, unread = None, []
+    try:
+        docs, unread = await read_sources([(s, store.file_path(dossier_id, s)) for s in r.sources],
+                                          settings.discovery_user_agent)
+        if not docs:
+            error = "no approved source could be read"
+        else:
+            sections, dropped = await write_note(taxonomy, docs, llm)
+    except Exception as exc:  # noqa: BLE001 - recorded on the note and the run
+        error = f"{type(exc).__name__}: {exc}"
+
+    def finish(rec: ResearchRecord) -> None:
+        note = rec.latest.note if rec.latest and rec.latest.note_run_id == run_id else None
+        if note is None:
+            return
+        if error:
+            note.status, note.error = "write_failed", error
+        else:
+            note.status, note.sections, note.dropped_items, note.written_at, note.error = "written", sections, dropped, now_iso(), None
+        note.unread_sources = unread
+
+    return finish, error
+
+
+async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
+    """Kind `rfp_detect` (a new project: find the questions, then draft) and `rfp_draft` (`redetect`: find them first)."""
+    run_id, project_id = params["_run_id"], params["project_id"]
+    llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
+    if params.get("redetect", True):
+        with transaction() as s:  # the original is fetched here, after the project row lock is released
+            project = s.get(m.RfpProject, project_id)
+            filename, key = project.filename, project.content_key
+        try:
+            data = blob_store_for(IndexingConfig.from_settings(settings)).get(key)
+        except Exception:
+            rfp_store.set_run_status(project_id, "failed")
+            raise
+        await rfp_store.detect_and_fill(project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings)
+    else:
+        try:
+            await rfp_store.autofill(project_id, llm, verifier, settings)
+            rfp_store.set_run_status(project_id, "done")
+        except Exception:
+            rfp_store.set_run_status(project_id, "failed")
+            raise
+    JobManager(run_store).finish_run(run_id)
+
+
+async def _refine_turn(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await run_turn(
+        params["turn_id"], params["kind"], params["doc_id"], params["message"], params["history"],
+        build_llm_client(settings), _reporting_store(settings), today=rfp_store.today(), verifier=build_verifier_llm_client(settings),
+    )
+    JobManager(run_store).finish_run(params["_run_id"])
+
+
+def refine_turn_gave_up(params: dict, error: str) -> None:
+    finish_turn(params["turn_id"], "failed", error="interrupted")  # a timeout and a lost worker read the same
+
+
+async def _authority_taxonomy(params: dict, settings: Settings, run_store: RunStore) -> None:
+    run_id, llm = params["_run_id"], build_llm_client(settings)
+    if params["stage"] == "discover":
+        await authority_run.discover(run_id, run_store=run_store, search_client=get_web_search_client(), llm=llm,
+                                     user_agent=settings.discovery_user_agent)
+        return
+    model = resolve_indirect_exposure_model(settings) if authority_run.load_state(run_id, run_store).value_chain else None
+    await authority_run.extract(run_id, run_store=run_store, llm=llm, settings=settings,
+                                user_agent=settings.discovery_user_agent, value_chain_model=model)
+
+
+async def _calibration(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await execute_calibration_run(params["_run_id"], registry=registry_for(settings), run_store=run_store)
+
+
+async def _emerging_themes(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await execute_emerging_themes_run(
+        params["_run_id"], [CompanyRef.model_validate(c) for c in params["companies"]], llm=build_llm_client(settings),
+        sources=default_sources(settings), settings=settings, run_store=run_store, topic_store=get_topic_store(),
+        xbrl_source=_xbrl_source(settings) if settings.xbrl_facts_enabled else None, signal_store=get_signal_store(),
+        fetch=params["fetch"],
+    )
+
+
+async def _transition_refresh(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await execute_refresh_run(params["_run_id"], settings=settings, run_store=run_store)
+
+
+risk_theme_run = handler(_risk_theme)
+taxonomy_research_run = handler(_taxonomy_research)
+presentation = handler(_presentation)
+dossier_research = handler(_dossier_research)
+rfp = handler(_rfp)
+refine_turn = handler(_refine_turn)
+authority_taxonomy = handler(_authority_taxonomy)
+calibration_run = handler(_calibration)
+emerging_themes_run = handler(_emerging_themes)
+transition_refresh_run = handler(_transition_refresh)

@@ -1,6 +1,6 @@
 """An unconfigured LLM key must not leave a run manifest behind.
 
-`api/run_scheduling.schedule_llm_run` exists to resolve the LLM clients
+`api/run_scheduling.schedule_job` exists to resolve the LLM clients
 before `create_fn` runs, precisely so a failed key check cannot strand a
 manifest in "running" with no task that will ever call `finish_run()`.
 This endpoint hand-rolled `asyncio.create_task` and created the manifest
@@ -41,11 +41,11 @@ def client(tmp_path, pg):
 
 
 def test_unconfigured_llm_leaves_no_orphaned_run(client, monkeypatch):
-    def _no_key() -> None:
+    def _no_key(_settings) -> None:
         raise RuntimeError("No API key configured")
 
-    # schedule_llm_run resolves the client, so patch it where it is looked up.
-    monkeypatch.setattr(run_scheduling, "get_llm_client", _no_key)
+    # schedule_job resolves the client, so patch it where it is looked up.
+    monkeypatch.setattr(run_scheduling, "build_llm_client", _no_key)
 
     response = client.post("/api/taxonomy-researcher/runs", json={})
 
