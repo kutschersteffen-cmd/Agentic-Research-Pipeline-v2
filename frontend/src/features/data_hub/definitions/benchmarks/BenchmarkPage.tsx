@@ -11,7 +11,7 @@ import { SchemaStep } from "./SchemaStep";
 import { SourceStep } from "./SourceStep";
 
 /** `#/definitions/benchmarks/<id>/<n>`: one benchmark, its four steps. */
-export function BenchmarkPage({ id, step, canEdit }: { id: string; step?: string; canEdit: boolean }) {
+export function BenchmarkPage({ id, step, search, canEdit }: { id: string; step?: string; search: string; canEdit: boolean }) {
   const client = useQueryClient();
   const bm = useQuery({ queryKey: ["benchmark", id], queryFn: () => getBenchmark(id) });
   const schemas = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
@@ -40,7 +40,7 @@ export function BenchmarkPage({ id, step, canEdit }: { id: string; step?: string
             ))}
           </nav>
           {n === 1 && <SourceStep bm={bm.data} canEdit={canEdit} onChange={changed} />}
-          {n === 2 && <SchemaStep bm={bm.data} canEdit={canEdit} onChange={changed} />}
+          {n === 2 && <SchemaStep bm={bm.data} canEdit={canEdit} search={search} onChange={changed} />}
           {n === 3 && <RunStep bm={bm.data} canEdit={canEdit} schemaName={schemaName} />}
           {n === 4 && <CompareStep bm={bm.data} canEdit={canEdit} schemaName={schemaName} />}
         </>

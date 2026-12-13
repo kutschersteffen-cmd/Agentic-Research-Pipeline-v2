@@ -14,10 +14,10 @@ export const turnWorkspaceName = (workspace: string): string =>
   workspace === "home" ? "Home" : WORKSPACES.find((w) => TURN_WORKSPACE[w.id] === workspace)?.name ?? workspace;
 
 export type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme";
-/** What the drawer asks about: shown as `label` over `kind`, sent as `context` (spec app-a1b-layout, slice 2). */
+/** What the Ask tab asks about: shown as `label` over `kind`, sent as `context` (spec app-a1b-layout, slice 2). */
 export type AskPage = { label: string; kind: AskKind; context: TurnContext };
 
-/** The page open at `hash` (`#/argus/monitor/R1`) as an Ask target. `title` is the page's title without ` · ARP`. */
+/** The page open at `hash` (`#/argus/monitor/R1`) as an Ask target. `title` is the page's title, as the tab shows it without ` · ARP`. */
 export function askContext(hash: string, title: string): AskPage {
   const [tab, a, b] = hash.replace(/^#\/?/, "").split("?")[0].split("/").map(safeDecode);
   if (tab === "argus" && b && ["monitor", "inspector", "review"].includes(a)) return { label: title, kind: "Run", context: { workspace: "argus", run_id: b } };
@@ -29,10 +29,7 @@ export function askContext(hash: string, title: string): AskPage {
   return { label: HOME_LABEL, kind: "Home", context: { workspace: "home" } };
 }
 
-/** The page title, as App sets it (`Argus View · ARP`), without its ending. */
-export const pageTitle = (): string => document.title.replace(/ · ARP$/, "");
-
-/** Two questions to start with, by what the drawer asks about. */
+/** Two questions to start with, by what the Ask tab asks about. */
 export const SUGGESTIONS: Record<AskKind, string[]> = {
   Home: ["Which runs failed?", "Which items wait longest?"],
   Workspace: ["Which runs failed?", "Which issues are open?"],

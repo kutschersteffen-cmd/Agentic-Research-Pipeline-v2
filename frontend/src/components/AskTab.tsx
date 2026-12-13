@@ -1,56 +1,52 @@
-import "./askDrawer.css";
-import { useEffect, useRef, useState } from "react";
+import "./askTab.css";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { SUGGESTIONS, turnWorkspaceName } from "../lib/askContext";
 import { sendsComposer } from "../lib/agent";
 import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
-import type { AskDrawerState } from "../lib/useAskDrawer";
+import type { AskChatState } from "../lib/useAskChat";
 import type { TurnThread } from "../types";
+import { AgentMark } from "./AgentMark";
 import { TurnCard } from "./TurnCard";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** The Ask ARP drawer on the right of every app page (spec app-a1b-layout, slice 2): one chat that sends the page it was
- * opened on as context, and the person's earlier chats. State lives in the app shell (`useAskDrawer`); this is rendered
- * only while the drawer is open. */
-export function AskDrawer({ drawer }: { drawer: AskDrawerState }) {
-  const { view, setView, close } = drawer;
+/** The Ask tab of the context panel (spec context-panel; the Ask ARP drawer of spec app-a1b-layout, slice 2, moved here): one chat
+ * that sends the page it was opened on as context, and the person's earlier chats. State lives in the app shell (`useAskChat`). */
+export function AskTab({ chat }: { chat: AskChatState }) {
+  const { view, setView } = chat;
   const threads = useQuery({ queryKey: queryKeys.turnThreads, queryFn: () => api.listTurnThreads() });
-  // Opening, "New chat" and choosing a chat all end on This chat with the composer ready.
-  useEffect(() => {
-    if (view === "chat") drawer.composer.current?.focus();
-  }, [view, drawer.composer]);
   return (
-    <aside className="ask-drawer" aria-label="Ask ARP">
-      <header className="ask-drawer-head">
-        <span className="ask-drawer-dot" aria-hidden="true" />
-        <h2>Ask ARP</h2>
-        <div className="ask-drawer-tabs">
-          <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
-          <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
-            Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
-          </button>
-        </div>
-        <button type="button" className="ask-drawer-close" onClick={close}>Close <kbd>Esc</kbd></button>
-      </header>
-      {view === "chat" ? <ThisChat drawer={drawer} /> : <Chats drawer={drawer} threads={threads.data} failed={threads.isError} />}
-    </aside>
+    <div className="ask-tab">
+      <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
+      <div className="ask-tabs">
+        <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
+        <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
+          Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
+        </button>
+      </div>
+      {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}
+    </div>
   );
 }
 
-function ThisChat({ drawer }: { drawer: AskDrawerState }) {
-  const { page, turns, asking, error, canAsk, composer } = drawer;
-  const [text, setText] = useState("");
+function ThisChat({ chat }: { chat: AskChatState }) {
+  const { page, turns, asking, error, canAsk, draft, setDraft, focusTick } = chat;
   const log = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  // `/`, an `Ask about …` button, "New chat" and choosing a chat end with the composer ready; a page load does not take the focus.
+  useEffect(() => {
+    if (focusTick > 0) composer.current?.focus();
+  }, [focusTick]);
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [turns, asking, error]);
 
   async function send(question: string) {
-    if (await drawer.ask(question)) setText("");
+    if (await chat.ask(question)) setDraft("");
   }
 
   return (
@@ -60,7 +56,7 @@ function ThisChat({ drawer }: { drawer: AskDrawerState }) {
           <b>{page.label}</b>{" "}
           <span>{page.kind}</span>{" "}
         </div>
-        <button type="button" onClick={drawer.adoptPage}>Use this page</button>
+        <button type="button" onClick={chat.adoptPage}>Use this page</button>
       </div>
       <div ref={log} className="ask-log" role="log" aria-live="polite" aria-label="Answers" tabIndex={0}>
         {turns.length === 0 && asking === null && !error && (
@@ -78,6 +74,7 @@ function ThisChat({ drawer }: { drawer: AskDrawerState }) {
         {turns.map((t) => (
           <div key={t.turn_id} className="ask-turn">
             <p className="ask-question">{t.question}</p>
+            <p className="ask-answerer"><AgentMark size={16} named /> ARP</p>
             <TurnCard turn={t} />
           </div>
         ))}
@@ -92,7 +89,7 @@ function ThisChat({ drawer }: { drawer: AskDrawerState }) {
         className="ask-composer"
         onSubmit={(e) => {
           e.preventDefault();
-          void send(text);
+          void send(draft);
         }}
       >
         <textarea
@@ -100,36 +97,36 @@ function ThisChat({ drawer }: { drawer: AskDrawerState }) {
           aria-label="Question"
           placeholder={`Ask about ${page.label}`}
           rows={3}
-          value={text}
+          value={draft}
           disabled={!canAsk}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
               e.preventDefault();
-              void send(text);
+              void send(draft);
             }
           }}
         />
         <div className="ask-composer-foot">
           <span>{canAsk ? "Enter sends, Shift Enter for a new line" : "Your role can read answers but not ask questions."}</span>
-          <button type="submit" disabled={!canAsk || asking !== null || !text.trim()}>Ask</button>
+          <button type="submit" disabled={!canAsk || asking !== null || !draft.trim()}>Ask</button>
         </div>
       </form>
     </>
   );
 }
 
-function Chats({ drawer, threads, failed }: { drawer: AskDrawerState; threads: TurnThread[] | undefined; failed: boolean }) {
+function Chats({ chat, threads, failed }: { chat: AskChatState; threads: TurnThread[] | undefined; failed: boolean }) {
   return (
     <div className="ask-chats">
-      <button type="button" className="ask-new" onClick={drawer.newChat}>New chat about this page</button>
-      {drawer.loadError && <p className="error-text" role="alert">{drawer.loadError}</p>}
+      <button type="button" className="ask-new" onClick={chat.newChat}>New chat about this page</button>
+      {chat.loadError && <p className="error-text" role="alert">{chat.loadError}</p>}
       {failed && <p className="error-text" role="alert">Chats could not be loaded.</p>}
       {threads?.length === 0 && <p className="muted">No chats yet.</p>}
       <ul>
         {(threads ?? []).map((t) => (
           <li key={t.thread_id}>
-            <button type="button" onClick={() => void drawer.openThread(t.thread_id)}>
+            <button type="button" onClick={() => void chat.openThread(t.thread_id)}>
               <b>{t.title}</b>
               <span>{turnWorkspaceName(t.workspace)} · {dayMonth(t.updated_at)} {clock(t.updated_at)}</span>
               <span>{t.turns} question{t.turns === 1 ? "" : "s"}</span>

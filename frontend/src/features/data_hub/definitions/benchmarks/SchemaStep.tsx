@@ -1,23 +1,37 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../api/client";
 import type { components } from "../../../../api/schema.gen";
 import { apiMessage } from "../../../../lib/apiError";
 import { saveMapping, setSchema } from "./api";
 import { benchmarkHref } from "./format";
+import { MethodologyDraft } from "./MethodologyDraft";
 import { Labeled } from "./Labeled";
 
 type View = components["schemas"]["BenchmarkView"];
 type Row = components["schemas"]["MappingRow"];
 
 /** Step 2: the extraction schema, and which of its fields each provider data point is compared with. */
-export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boolean; onChange: (v: View) => void }) {
+export function SchemaStep({ bm, canEdit, search, onChange }: { bm: View; canEdit: boolean; search: string; onChange: (v: View) => void }) {
   const schemas = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
   const schema = useQuery({ queryKey: ["schema", bm.schema_id], queryFn: () => api.getSchema(bm.schema_id as string), enabled: !!bm.schema_id });
   const [rows, setRows] = useState<Row[]>(bm.mapping);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setRows(bm.mapping), [bm.mapping]);
+
+  // Back from the Workbench with `schema=<id>&draft=<id>`: pick that schema once, then drop both from the address.
+  // A viewer cannot save, so for them the address is only cleaned.
+  const handled = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const saved = params.get("schema");
+    if (!saved || !params.get("draft") || !bm.upload || handled.current) return;
+    handled.current = true;
+    (canEdit ? setSchema(bm.benchmark_id, saved).then(onChange) : Promise.resolve())
+      .catch((err) => setError(apiMessage(err)))
+      .finally(() => window.location.replace(benchmarkHref(bm.benchmark_id, 2)));
+  }, [search, canEdit, bm.upload, bm.benchmark_id, onChange]);
 
   if (!bm.upload) {
     return <p>Upload the provider's data first. <a href={benchmarkHref(bm.benchmark_id, 1)}>Go to step 1</a></p>;
@@ -48,6 +62,7 @@ export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
           </select>
         )}
       </Labeled>
+      <MethodologyDraft bm={bm} canEdit={canEdit} onChange={onChange} />
       {error && <p className="error-text" role="alert">{error}</p>}
       {bm.schema_id && (
         <>

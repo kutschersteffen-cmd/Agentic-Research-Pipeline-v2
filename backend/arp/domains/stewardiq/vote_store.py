@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import statistics
+import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select, text
@@ -106,15 +107,17 @@ SELECT * FROM (
       + (SELECT count(*) FROM vote_recommendations r WHERE r.meeting_id = m.meeting_id) AS touched
   FROM vote_meetings m LEFT JOIN stw_companies c ON c.company_id = m.company_id
 ) t
-WHERE (:all OR (touched > 0 AND open_items > 0))
+WHERE (:all OR (touched > 0 AND open_items > 0)){{company_filter}}
 ORDER BY meeting_date DESC NULLS LAST, meeting_id
 LIMIT :limit
 """
 
 
-def list_meetings(s: Session, status: str, limit: int) -> list[dict]:
+def list_meetings(s: Session, status: str, limit: int, company_uuid: uuid.UUID | None = None) -> list[dict]:
     out = []
-    for r in s.execute(text(_MEETINGS), {"all": status == "all", "limit": limit}).mappings():
+    only = " AND company_uuid = :company_uuid" if company_uuid else ""
+    params = {"all": status == "all", "limit": limit, **({"company_uuid": company_uuid} if company_uuid else {})}
+    for r in s.execute(text(_MEETINGS.replace("{company_filter}", only)), params).mappings():
         row = {k: v for k, v in r.items() if k != "touched"}
         cutoff = utc(row["cutoff_at"])
         out.append({**row, "frozen_at": utc(row["frozen_at"]), "cutoff_at": cutoff,

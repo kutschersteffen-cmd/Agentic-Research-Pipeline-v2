@@ -55,7 +55,7 @@ def test_values_by_year_change_and_last_run(env):
     assert r.status_code == 200
     body = r.json()
     assert (body["name"], body["ticker"]) == ("RWE", "RWEG")
-    assert body["rows"] == [{"field": "Total capex", "values": {"2023": 8690, "2024": 11320, "2025": 11887},
+    assert body["rows"] == [{"field": "Total capex", "field_id": "capex", "values": {"2023": 8690, "2024": 11320, "2025": 11887},
                              "change": "+5 %", "last_run": "29 Nov"}]
     assert [(x["run_id"], x["label"], x["date"]) for x in body["runs"]] == [("c", "Capex v2", "29 Nov"), ("b", "Capex v2", "1 Nov"),
                                                                               ("a", "Capex v2", "12 Oct")]
@@ -151,3 +151,74 @@ def test_a_correction_as_the_review_form_sends_it(env):
     rows = {r["field"]: r for r in client.get("/api/argus/ledger/rwe").json()["rows"]}
     assert rows["Total capex"]["values"] == {"2023": 11320, "2024": None, "2025": 11887}
     assert rows["Missed"]["values"] == {"2023": None, "2024": 7, "2025": None}  # a value supplied for a missing one
+
+
+def _cited(f, quote, page=41):
+    return f | {"citations": [{"doc_id": "d1", "grounded": True, "char_start": 10, "char_end": 10 + len(quote), "quote": quote, "page": page}]}
+
+
+def _source_fixture(store):
+    """R1 reported 2024 in t CO2e, newer R2 reported 2025 in Mt CO2e: the ledger shows both in Mt CO2e."""
+    f24 = _cited(_unit(11_000_000, 2024, "t CO2e", 11e6, "t CO2e") | {"field_id": "F", "field_name": "Scope 1"}, "Scope 1 was 11 000 000 t")
+    f25 = _unit(12.5, 2025, "Mt CO2e", 12.5e6, "t CO2e") | {"field_id": "F", "field_name": "Scope 1"}
+    _run(store, "R1", "2026-10-01T00:00:00+00:00", [f24])
+    _run(store, "R2", "2026-11-01T00:00:00+00:00", [f25])
+    return f24
+
+
+def _source(client, year, field="F"):
+    return client.get("/api/argus/ledger/rwe/source", params={"field_id": field, "year": year})
+
+
+def test_every_row_has_its_field_id(env):
+    client, store = env
+    _source_fixture(store)
+    assert [r["field_id"] for r in client.get("/api/argus/ledger/rwe").json()["rows"]] == ["F"]
+
+
+def test_source_is_the_cell_in_the_rows_unit_and_the_value_as_reported(env):
+    client, store = env
+    _source_fixture(store)
+    body = _source(client, 2024).json()
+    assert (body["run_id"], body["value"], body["unit"]) == ("R1", 11.0, "Mt CO2e")
+    assert (body["reported_value"], body["reported_unit"]) == (11_000_000, "t CO2e")
+    [e] = body["evidence"]
+    assert (e["quote"], e["page"], e["doc_id"]) == ("Scope 1 was 11 000 000 t", 41, "d1")
+
+
+def test_source_of_a_value_that_cannot_be_converted_is_as_reported(env):
+    client, store = env
+    f24 = _source_fixture(store)
+    # the 2024 value has no canonical value
+    _run(store, "R1", "2026-10-01T00:00:00+00:00", [f24 | {"canonical_value": None, "canonical_unit": None}])
+    body = _source(client, 2024).json()
+    assert (body["value"], body["unit"]) == (body["reported_value"], body["reported_unit"]) == (11_000_000, "t CO2e")
+
+
+def test_source_follows_a_persons_correction(env):
+    client, store = env
+    f24 = _source_fixture(store)
+    _run(store, "R1", "2026-10-01T00:00:00+00:00", [f24 | {"route": "review"}])
+    _review(store, "R1", f24 | {"route": "review"}, "correct", {"value": 10.9, "unit": "Mt CO2e"})
+    body = _source(client, 2024).json()
+    assert (body["reported_value"], body["reported_unit"], body["value"]) == (10.9, "Mt CO2e", 10.9)
+
+
+def test_one_cell_that_cannot_be_converted_leaves_the_others_converted(env):
+    client, store = env
+    _source_fixture(store)
+    f23 = _unit(5.0, 2023, "kt CO2e", None, None) | {"field_id": "F", "field_name": "Scope 1"}
+    _run(store, "R0", "2026-09-01T00:00:00+00:00", [f23])
+    body = _source(client, 2024).json()
+    assert (body["value"], body["unit"]) == (11.0, "Mt CO2e")
+    assert _source(client, 2023).json()["unit"] == "kt CO2e"
+
+
+def test_source_404s(env):
+    client, store = env
+    _source_fixture(store)
+    for year, field in ((1999, "F"), (2025, "nope")):
+        r = _source(client, year, field)
+        assert (r.status_code, r.json()["detail"]) == (404, "No value for this field and year")
+    r = client.get("/api/argus/ledger/nope/source", params={"field_id": "F", "year": 2025})
+    assert (r.status_code, r.json()["detail"]) == (404, "Company not found")

@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { useRunProgress } from "../lib/runList";
 import { isTraced, logCompany, logLines, runTitle, stepBar } from "../lib/runningNow";
 import { ACTIVE_STATUSES } from "../lib/runs";
+import { AgentMark } from "./AgentMark";
 import type { RunManifest } from "../types";
 
 const SHOWN = 3;
@@ -9,7 +11,7 @@ const REFRESH_MS = 3000;
 
 /** One running run: its title, step text, step bar and the last three log lines. Refreshes itself every 3 s. */
 function RunningAgent({ run }: { run: RunManifest }) {
-  const progress = useQuery({ queryKey: ["run", "progress", run.run_id], queryFn: () => api.getRunProgress(run.run_id), refetchInterval: REFRESH_MS });
+  const progress = useRunProgress(run);
   const company = isTraced(progress.data) ? logCompany(progress.data) : undefined;
   const calls = useQuery({
     queryKey: ["run", "calls", run.run_id, company?.company_id],
@@ -23,7 +25,7 @@ function RunningAgent({ run }: { run: RunManifest }) {
   return (
     <div className="running-agent">
       <div className="running-agent-head">
-        <a href={title.href}>{title.text}</a>
+        <a href={title.href}><AgentMark size={24} working named />{title.text}</a>
         <span className={bar.failed ? "running-step-text failed" : "running-step-text"}>{bar.text}</span>
       </div>
       <div className="running-steps" aria-hidden="true">

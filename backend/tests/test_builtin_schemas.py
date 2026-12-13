@@ -206,6 +206,7 @@ def _demo_pack(monkeypatch, tmp_path, builtins):
 
     monkeypatch.setattr(demo_pack, "_extract", lambda *_a: pack)
     monkeypatch.setattr(demo_pack, "_psql", lambda _dsn, sql: "0" if "information_schema" in sql else "1")
+    monkeypatch.setattr(demo_pack, "_index_stale", lambda _settings: True)  # needs a database; test_document_index_pg covers it
     monkeypatch.setattr(demo_pack.shutil, "which", lambda _name: "/usr/bin/psql")
     monkeypatch.setattr(demo_pack.subprocess, "run", run)
     monkeypatch.setattr(sys, "executable", "python")

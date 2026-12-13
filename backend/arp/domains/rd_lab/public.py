@@ -4,6 +4,23 @@ from __future__ import annotations
 
 from arp.domains.rd_lab.bom import import_boms, list_boms, parse_file, review_line, show_bom
 from arp.domains.rd_lab.bom_models import Bom, BomLine
+from arp.domains.rd_lab.drivers import (
+    Driver,
+    DriverDetail,
+    DriverImportResult,
+    DriverIn,
+    DriverLink,
+    DriverLinkIn,
+    DriverLinkReviewIn,
+    DriverPatch,
+    create_driver,
+    get_driver,
+    import_drivers,
+    list_drivers,
+    propose_driver_link,
+    review_driver_link,
+    update_driver,
+)
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
@@ -104,6 +121,21 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "Driver",
+    "DriverDetail",
+    "DriverImportResult",
+    "DriverIn",
+    "DriverLink",
+    "DriverLinkIn",
+    "DriverLinkReviewIn",
+    "DriverPatch",
+    "create_driver",
+    "get_driver",
+    "import_drivers",
+    "list_drivers",
+    "propose_driver_link",
+    "review_driver_link",
+    "update_driver",
     "adopt_folder",
     "activity_words",
     "Bom",
