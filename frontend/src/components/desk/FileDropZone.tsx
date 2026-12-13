@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 
 /** Where reports are dropped or browsed for: hands every file to `onFiles`; the API refuses the wrong types. */
-export function FileDropZone({ onFiles, disabled, compact }: { onFiles: (files: File[]) => void; disabled?: boolean; compact?: boolean }) {
+export function FileDropZone({ onFiles, disabled, compact, uploading = 0 }: { onFiles: (files: File[]) => void; disabled?: boolean; compact?: boolean; uploading?: number }) {
+  disabled = disabled || uploading > 0;
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const send = (list: FileList | null) => { if (list?.length && !disabled) onFiles([...list]); };
@@ -17,6 +18,7 @@ export function FileDropZone({ onFiles, disabled, compact }: { onFiles: (files: 
     >
       <h2>Upload documents</h2>
       <p>Drop reports here, from any companies</p>
+      {uploading > 0 && <p role="status">Uploading {uploading} {uploading === 1 ? "file" : "files"}…</p>}
       <p className="muted">
         PDF, Word or Excel · or <button type="button" className="link-button" disabled={disabled} onClick={() => input.current?.click()}>browse</button>
       </p>

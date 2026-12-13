@@ -324,7 +324,9 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), registry: 
     items = []
     for c in found.values():
         name = names.get(c["company_id"].upper(), c["company_id"])
-        if (registry or c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"]) and (
+        listed = c["company_id"].upper() in names if registry else (
+            c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"])
+        if listed and (
                 q.lower() in name.lower() or q.lower() in c["company_id"].lower()):
             items.append({**c, "name": name})
     items.sort(key=lambda c: c["name"].lower())

@@ -12,7 +12,7 @@ function UploadRow({ chatId, upload, onSaved }: { chatId: string; upload: DeskUp
   const [message, setMessage] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<DeskCompanies["items"]>([]);
+  const [hits, setHits] = useState<DeskCompanies["items"] | null>(null);
   const latest = useRef(0); // only the newest search's answer is shown
 
   useEffect(() => {
@@ -29,7 +29,7 @@ function UploadRow({ chatId, upload, onSaved }: { chatId: string; upload: DeskUp
     } catch (err) {
       const detail = errorDetail(err as Error);
       setMessage(detail);
-      setPicking(detail === PICK_COMPANY || picking);
+      if (detail === PICK_COMPANY) setPicking(true);
     }
   };
 
@@ -47,12 +47,13 @@ function UploadRow({ chatId, upload, onSaved }: { chatId: string; upload: DeskUp
           <button type="button" className="secondary" onClick={() => save()}>Save to the company</button>
         </>
       ))}
-      {message && <p className="error-text" role="alert">{message}</p>}
+      {message && <p className={message === PICK_COMPANY ? "desk-upload-warn" : "error-text"} role="alert">{message}</p>}
       {picking && (
         <div className="desk-upload-pick">
-          <input type="search" aria-label="Find the company" placeholder="Find the company" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" aria-label="Find the company" placeholder="Find the company" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+          {hits?.length === 0 && <p className="muted">No company matches.</p>}
           <ul>
-            {hits.map((c) => <li key={c.company_id}><button type="button" className="link-button" onClick={() => save(c.company_id)}>{c.name}</button></li>)}
+            {hits?.map((c) => <li key={c.company_id}><button type="button" className="link-button" onClick={() => save(c.company_id)}>{c.name}</button></li>)}
           </ul>
         </div>
       )}
@@ -65,29 +66,34 @@ export function ChatUploads({ chatId, onUploaded }: { chatId: string; onUploaded
   const [rows, setRows] = useState<DeskUpload[]>([]);
   const [refused, setRefused] = useState<RefusedFile[]>(() => readRefused(chatId));
   const [round, setRound] = useState(0); // bumped after each drop: read the list again
+  const [sending, setSending] = useState(0); // files being sent
   const [error, setError] = useState<string | null>(null);
 
   // Read the list; while an upload is still being read, again every 2 seconds.
   useEffect(() => {
     let stopped = false;
     let timer: number | undefined;
+    let again = false; // the last read showed an upload still being read: one failed read must not end the polling
     const read = async () => {
       try {
         const list = await api.listDeskUploads(chatId);
         if (stopped) return;
         setRows(list);
         setError(null);
-        if (list.some((u) => u.status === "reading")) timer = window.setTimeout(read, 2000);
+        again = list.some((u) => u.status === "reading");
       } catch (err) {
         if (!stopped) setError(errorDetail(err as Error));
       }
+      if (!stopped && again) timer = window.setTimeout(read, 2000);
     };
     read();
     return () => { stopped = true; window.clearTimeout(timer); };
   }, [chatId, round]);
 
   const drop = async (files: File[]) => {
+    setSending(files.length);
     await uploadFiles(Number(chatId), files);
+    setSending(0);
     setRefused(readRefused(chatId));
     setRound((n) => n + 1);
     onUploaded(); // the chat's scope now holds the new uploads
@@ -108,7 +114,7 @@ export function ChatUploads({ chatId, onUploaded }: { chatId: string; onUploaded
           <p className="muted">Uploads stay with this chat for 30 days. Save them to the company to keep them.</p>
         </section>
       )}
-      <FileDropZone onFiles={drop} />
+      <FileDropZone onFiles={drop} uploading={sending} />
     </>
   );
 }

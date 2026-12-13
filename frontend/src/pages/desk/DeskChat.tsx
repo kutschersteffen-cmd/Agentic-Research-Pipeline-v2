@@ -109,6 +109,17 @@ export function DeskChat({ chatId }: { chatId: string }) {
     }
   };
 
+  // After a drop the new upload items join the scope; companies picked but not yet asked about stay.
+  const addUploads = async () => {
+    try {
+      const c = await api.getDeskChat(chatId);
+      setChat(c);
+      setScope((s) => [...s, ...c.scope.filter((x) => x.kind === "upload" && !s.some((y) => y.kind === x.kind && y.ref === x.ref))]);
+    } catch (err) {
+      setError(errorDetail(err as Error));
+    }
+  };
+
   const href = `#/argus/desk/${chatId}`;
 
   const copy = async () => {
@@ -130,7 +141,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
       <div className="desk-content">
       <div className={cited !== null ? "desk-layout desk-layout-panel" : "desk-layout"}>
         <div className="desk-main">
-          <ChatUploads chatId={chatId} onUploaded={load} />
+          <ChatUploads chatId={chatId} onUploaded={addUploads} />
           <OrbChat
             context="Research Desk"
             phase={running ? "WORKING" : turn?.status === "failed" ? "FAILED" : turn ? "DONE" : "READY"}

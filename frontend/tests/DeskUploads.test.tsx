@@ -123,7 +123,7 @@ describe("a chat's uploads", () => {
     });
     render(<DeskChat chatId="7" />);
     fireEvent.click(await screen.findByRole("button", { name: "Save to the company" }));
-    expect(await screen.findByText("Pick the company to save this report under.")).toBeTruthy();
+    expect((await screen.findByText("Pick the company to save this report under.")).className).not.toContain("error-text");
     fireEvent.change(screen.getByRole("searchbox", { name: "Find the company" }), { target: { value: "acm" } });
     fireEvent.click(await screen.findByRole("button", { name: "Acme Power" }));
     expect(await screen.findByText("Saved to Acme Power")).toBeTruthy();
@@ -144,5 +144,47 @@ describe("a chat's uploads", () => {
     expect(seen).toBe(2);
     await vi.advanceTimersByTimeAsync(5000);
     expect(reads()).toBe(seen);
+  });
+
+  it("keeps a company picked but not yet asked about when a file is dropped", async () => {
+    let dropped = false;
+    route({
+      ...chatRoutes(() => []),
+      "GET /api/desk/chats/7": () => ({ ...chat, scope: dropped ? [{ kind: "upload", ref: "5", label: "report.pdf" }] : [] }),
+      "POST /api/desk/chats/7/uploads": () => { dropped = true; return upload({ id: 5, filename: "report.pdf" }); },
+    });
+    render(<DeskChat chatId="7" />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ Saved company" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Acme Power" }));
+    dropOn(screen.getByRole("group", { name: "Upload documents" }), [pdf("report.pdf")]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove report.pdf" })).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Remove Acme Power" })).toBeTruthy();
+  });
+
+  it("says that files are being sent while they upload", async () => {
+    let finish: () => void = () => {};
+    route({ ...chatRoutes(() => []), "POST /api/desk/chats/7/uploads": () => upload() });
+    const sent = new Promise<void>((r) => { finish = r; });
+    const real = fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") await sent;
+      return real(input, init);
+    }));
+    render(<DeskChat chatId="7" />);
+    await screen.findByRole("group", { name: "Upload documents" });
+    dropOn(screen.getByRole("group", { name: "Upload documents" }), [pdf("a.pdf"), pdf("b.pdf")]);
+    expect(await screen.findByText("Uploading 2 files…")).toBeTruthy();
+    finish();
+    await waitFor(() => expect(screen.queryByText("Uploading 2 files…")).toBeNull());
+  });
+
+  it("keeps polling after one failed list read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let n = 0;
+    route(chatRoutes(() => (++n === 2 ? json({ detail: "down" }, 503) : [upload({ status: n < 4 ? "reading" : "ready" })])));
+    render(<DeskChat chatId="7" />);
+    await screen.findByText("Reading");
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(await screen.findByText("Ready")).toBeTruthy();
   });
 });

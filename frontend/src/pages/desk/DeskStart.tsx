@@ -71,12 +71,15 @@ export function DeskStart() {
     }
   };
 
+  const [sending, setSending] = useState(0); // files being sent
   const dropFiles = async (files: File[]) => {
+    setSending(files.length);
     try {
       await startChatWithFiles(files, scope.map(({ kind, ref }) => ({ kind, ref })));
     } catch (err) {
       setError(`The chat could not be started: ${errorDetail(err as Error)}`);
     }
+    setSending(0);
   };
 
   return (
@@ -99,7 +102,7 @@ export function DeskStart() {
         </div>
       </OrbChat>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <FileDropZone onFiles={dropFiles} />
+      <FileDropZone onFiles={dropFiles} uploading={sending} />
       <section className="desk-saved" aria-labelledby="desk-saved-h">
         <h2 id="desk-saved-h">Saved company data</h2>
         {withRisks.length > 0 && <button type="button" className="secondary" onClick={addAllWithRisks}>Add all {withRisks.length} companies with 10-K risks</button>}
