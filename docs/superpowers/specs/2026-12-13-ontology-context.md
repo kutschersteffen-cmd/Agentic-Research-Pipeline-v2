@@ -213,7 +213,10 @@ Unique `(taxonomy_id, taxonomy_version, node_id, scheme, code)` where `status <>
 
 - `seed <taxonomy_id> <version>`: for every node not `rejected` and each entry of its `industry_codes`: scheme `NACE`
   maps to `NACE2.1`, `CPA` to `CPA2.1`, `HS` to `HS2022`; others are skipped as `scheme`. The code is stripped of
-  spaces; for NACE one leading letter is dropped when a digit follows (`C27.11` → `27.11`). Each code is checked in
+  spaces; for NACE one leading letter is dropped when a digit follows (`C27.11` → `27.11`). A NACE code is then read as NACE Rev. 2 (taxonomies map
+  ISIC 4 to Rev. 2) through Eurostat's Rev. 2 → 2.1 correspondence (`arp.core.nace.nace_revision_rows`): it keeps its
+  number when the 2.1 targets include it, takes its only target otherwise, and counts as unknown code when it maps to
+  several other codes; a code not in that table is taken as written. Each code is checked in
   this order and counts once, at its first failure: scheme, node kind (Decision 6), unknown code (not in
   `backbone_codes`), already linked (same node, scheme and code proposed or approved). A code that passes all four is
   inserted as `proposed`, `match` `exact`, `source` and `proposed_by` `seed`. Stdout one line
