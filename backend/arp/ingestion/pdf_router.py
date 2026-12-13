@@ -290,9 +290,10 @@ def extract_fast_pages(pdf_path: Path | str, page_indices: list[int]) -> dict[in
         doc.close()
 
 
-def checkpoint_config_hash(preset: str, tf_mode: str, ocr: bool) -> str:
-    """12-char hex digest identifying routing preset, TableFormer mode, and OCR setting."""
-    return hashlib.sha256(f"{preset}:{tf_mode}:{ocr}".encode()).hexdigest()[:12]
+def checkpoint_config_hash(preset: str, tf_mode: str, ocr: bool, parser: str) -> str:
+    """12-char hex digest identifying routing preset, TableFormer mode, OCR setting and the Docling version (`parser`),
+    so a page checkpointed by one Docling is never resumed by another."""
+    return hashlib.sha256(f"{preset}:{tf_mode}:{ocr}:{parser}".encode()).hexdigest()[:12]
 
 
 def checkpoint_path(checkpoint_dir: Path, file_sha256: str, cfg_hash12: str, page_no: int) -> Path:

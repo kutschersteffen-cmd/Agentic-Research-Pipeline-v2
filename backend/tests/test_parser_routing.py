@@ -15,7 +15,7 @@ from arp.argus_bench import bench
 from arp.cli import app
 from arp.config import Settings, get_settings
 from arp.ingestion.local_files import _remote_parser_version, parse_file_with_report, parser_version
-from arp.ingestion.pdf_router import classify_pdf_page, preset_config
+from arp.ingestion.pdf_router import checkpoint_config_hash, classify_pdf_page, preset_config
 from tests.test_hybrid_pdf_parser import _install_stub_docling
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
@@ -194,3 +194,23 @@ def test_fetch_retries_only_rate_limits_and_server_errors(monkeypatch, capsys, f
     assert jupyter_models.main("fetch") == (0 if ok else 1)
     assert (slept, len(seen)) == (waits, calls)
     assert capsys.readouterr().out.strip() == ("ok model cache embed" if ok else f"FAIL model cache embed: HTTP {code}")
+
+
+def test_a_hybrid_parse_key_names_the_parse_service_only_when_one_is_configured(monkeypatch, tmp_path):
+    key = tmp_path / "key.json"
+    key.write_text("{}")
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "true")
+    local = parser_version()
+    monkeypatch.setenv("ARP_COMPUTE_PARSE_URL", "https://parse.test")
+    monkeypatch.setenv("ARP_COMPUTE_BUCKET", "b")
+    monkeypatch.setenv("ARP_COMPUTE_CREDENTIALS_FILE", str(key))
+    get_settings.cache_clear()
+    assert parser_version() == f"{local}|compute=https://parse.test" and "|hybrid=" in local
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
+    get_settings.cache_clear()
+    assert parser_version() == _remote_parser_version()  # the default key does not change for a service user
+
+
+def test_a_docling_upgrade_orphans_the_page_checkpoints():
+    assert checkpoint_config_hash("tables", "fast", False, "docling=2.140.0") != checkpoint_config_hash(
+        "tables", "fast", False, "docling=2.141.0")
