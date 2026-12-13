@@ -57,8 +57,8 @@ export function DriverPage({ driverId }: { driverId: string }) {
 
 const targetCell = (l: Link) =>
   l.target === "node"
-    ? <><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0, l.node_id ?? "")}>{l.node_name ?? l.node_id}</a> <span className="muted">{versionText(l.taxonomy_id ?? "", l.taxonomy_version)}</span></>
-    : <>{l.scheme} {l.code}{l.code_label ? <> · {l.code_label}</> : null}</>;
+    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0, l.node_id ?? "")}>{l.node_name ?? l.node_id}</a> <span className="muted">{versionText(l.taxonomy_id ?? "", l.taxonomy_version)}</span></div>
+    : <div className="drv-target">{l.scheme} {l.code}{l.code_label ? <> · {l.code_label}</> : null}</div>;
 
 function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]; me: Me | null }) {
   const [adding, setAdding] = useState(false);

@@ -106,7 +106,7 @@ function ThemeExposures({ rows }: { rows: S["ExposureRow"][] }) {
 function Drivers({ drivers }: { drivers: S["CompanyDriver"][] }) {
   return (
     <Section title="Drivers">
-      <Table caption="Drivers" head={["Driver", "Kind", "Through", "Direction", "Mechanism", "Band", "Share"]}>
+      <Table caption="Drivers" className="ledger-exposures" head={["Driver", "Kind", "Through", "Direction", "Mechanism", "Band", "Share"]}>
         {drivers.flatMap((d) => d.hits.map((h, i) => (
           <tr key={`${d.driver_id}:${i}`}>
             <td><a href={driverHash(d.driver_id)}>{d.title}</a></td>
