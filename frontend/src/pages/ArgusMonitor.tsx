@@ -67,10 +67,11 @@ function MonitorRun({ run, refetchRun }: { run: RunManifest; refetchRun: () => P
     }
   }
   const resume = () => act(() => api.resumeRun(run.run_id));
+  const profile = typeof run.params?.settings_profile === "string" ? run.params.settings_profile : "Standard";
 
   return (
     <section className="scr">
-      <ScreenHead screen="Monitor" crumbs={<span className="mono scr-run">{run.run_id} · {label(run)}</span>}>
+      <ScreenHead screen="Monitor" crumbs={<span className="mono scr-run">{run.run_id} · {label(run)} · Profile {profile}</span>}>
         <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(run.run_id)}`}>Open inspector</a>
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(run.run_id)} name={`audit-run-${run.run_id}.zip`}>Download audit package</FileLink>
         {(run.status === "completed" || run.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(run.run_id)}`}>Run review</a>}
