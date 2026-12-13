@@ -52,7 +52,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         <div className="card ti-empty">
           <h2>No issuers in scope yet</h2>
           <p className="muted">An issuer appears here once an analyst enters its plan inputs or Argus extracts them with the transition presets.</p>
-          <a href="#/transition/plans">Open Plan Analysis →</a>
+          <a href="#/transition/plans">Open Plan assessment →</a>
         </div>
       )}
       {ref && (

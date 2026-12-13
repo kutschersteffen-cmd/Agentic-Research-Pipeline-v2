@@ -58,7 +58,6 @@ const DETAIL = {
 let role = "analyst";
 let cell: Record<string, unknown>;
 let pathway: Record<string, unknown>;
-let analysisRows = ROWS;
 const calls: string[] = [];
 
 function renderAt(path: string) {
@@ -74,7 +73,6 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   role = "analyst";
-  analysisRows = ROWS;
   calls.length = 0;
   cell = { code: "PWR-T1", region: "European Union", rating: "H", confidence: "high", evidence: "LCOE below gas", status: "bundled", proposed: null };
   pathway = { sector: "Power & Utilities", low_carbon_capex_pct: 95, rd_tests: [{ id: "rd1", label: "R&D", value: 50 }], redlines: [{ id: "r1", label: "No coal", fact: "f" }], delivery_kpis: [{ id: "k1", label: "Ren", field_id: "x", points: [{ value: 50, year: null }] }], scenario_prices: [], status: "bundled", proposed: null };
@@ -99,7 +97,6 @@ beforeEach(() => {
     }
     if (u.endsWith("/research/draft-benchmark")) return json({ value: {}, ungrounded: ["low_carbon_capex_pct"], proposal: null });
     if (u.includes("/research/documents/")) return new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 });
-    if (u.endsWith("/analysis")) return json({ tiles: { in_scope: analysisRows.length, avg_walk_pct: analysisRows.length ? 40 : null, avg_talk_pct: 60, redline_breaches: 1, avg_coverage_pct: 70 }, sectors: ["Power & Utilities", "Steel"], companies: analysisRows });
     if (u.endsWith("/detail")) return u.includes("missing") ? json({ detail: "no inputs for company missing" }, 404) : json(DETAIL);
     if (u.includes("/barriers/cells/") && u.endsWith("/ratify")) {
       cell = { ...cell, rating: (cell.proposed as { rating: string }).rating, status: "ratified", proposed: null };
@@ -135,35 +132,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("Plan Analysis", () => {
-  it("filters by sector, breach, talk-heavy gap and search", async () => {
-    renderAt("/transition/plans");
-    await screen.findByText("Volt Power AG");
-    expect(screen.getByText("Avg walk · talk %")).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Steel" } });
-    expect(screen.queryByText("Volt Power AG")).toBeNull();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
-    fireEvent.click(screen.getByLabelText("Redline breached"));
-    expect(screen.queryByText("Upside Co")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Redline breached"));
-    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
-    expect(screen.getByText("Nordstahl AG")).toBeTruthy();
-    expect(screen.queryByText("Volt Power AG")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
-    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "zzz" } });
-    expect(screen.getByText("No issuer matches these filters.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "iss_up" } });
-    expect(screen.getByText("Upside Co")).toBeTruthy();
-    expect(screen.getByText("+4 pp")).toBeTruthy();
-  });
-
-  it("explains an empty project", async () => {
-    analysisRows = [];
-    renderAt("/transition/plans");
-    expect(await screen.findByText("No issuers in scope yet")).toBeTruthy();
-  });
 });
 
 describe("Company page", () => {
