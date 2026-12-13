@@ -1,6 +1,6 @@
 # One context panel: navigation left, work in the middle, the selection explained on the right
 
-Status: Draft 2026-12-13 (spec-critic: 4 rounds, all findings fixed)
+Status: Approved 2026-12-13 10:44 Berlin (owner card tap; spec-critic: 4 rounds, all findings fixed)
 Slug: `context-panel`
 Risk: `risk:normal` for every slice (frontend; slice 3 adds one read-only API route and one field on a response model;
 no schema or migration change)
