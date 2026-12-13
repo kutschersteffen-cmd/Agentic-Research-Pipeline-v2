@@ -1,5 +1,6 @@
 """Guideline checks, the preview of a guideline change, the audit list and the exports of the voting recommendations
-(spec stewardiq-stewardos, slice 4). Reads only; `vote_shadow` holds the comparison with filed votes."""
+(spec stewardiq-stewardos, slice 4). Reads only; `vote_shadow` holds the comparison with filed votes. The underscore
+helpers imported from `vote_store` are shared on purpose: they read the same rows the evaluation reads."""
 
 from __future__ import annotations
 
@@ -39,6 +40,12 @@ CSV_HEADER = ("company", "meeting_date", "item_number", "text", "management_reco
               "final_direction", "status", "positions", "approved_by")  # fmt: skip
 
 
+def _cell(value: str | None) -> str:
+    """A text for a CSV cell; one that starts like a spreadsheet formula gets a leading quote so Excel shows it as text."""
+    text = value or ""
+    return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 class UnknownCheck(Exception):
     """The position has no numeric check."""
 
@@ -68,31 +75,35 @@ def _outcomes(trace: list[dict]) -> dict[str, str]:
     return {t["issue_id"]: t["outcome"] for t in trace}
 
 
+def _meeting_inputs(s: Session, meeting_id: str) -> tuple[str | None, list[dict], bool]:
+    """(company name, facts, whether the company is escalating) of one meeting; looked up once per meeting."""
+    meeting = _meeting(s, meeting_id)
+    company = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
+    return (company.name if company else meeting.issuer_name), _facts(s, meeting_id), _escalating(s, meeting.company_id)
+
+
 def preview(s: Session, active: list[dict], content: dict) -> dict:
     """Re-run the engine on the current facts of every recommendation that is not approved, under the active
     positions and under `content`; the items whose direction differs are `changed`."""
     new_positions = content["positions"]
     changed, unchanged = [], 0
-    recs = s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.status != "approved").order_by(VoteRecommendationModel.item_id))
-    facts: dict[str, list[dict]] = {}
-    for rec in recs:
-        item = s.get(VoteItemModel, rec.item_id)
-        meeting = _meeting(s, rec.meeting_id)
-        if rec.meeting_id not in facts:
-            facts[rec.meeting_id] = _facts(s, rec.meeting_id)
+    q = (select(VoteRecommendationModel.meeting_id, VoteItemModel).join(VoteItemModel, VoteItemModel.item_id == VoteRecommendationModel.item_id)
+         .where(VoteRecommendationModel.status != "approved").order_by(VoteRecommendationModel.item_id))  # fmt: skip
+    inputs: dict[str, tuple[str | None, list[dict], bool]] = {}
+    for meeting_id, item in s.execute(q).all():
+        if meeting_id not in inputs:
+            inputs[meeting_id] = _meeting_inputs(s, meeting_id)
+        company, facts, escalating = inputs[meeting_id]
         kind, director = voting.classify(item.description, item.categories or [], item.proponent)
-        escalating = _escalating(s, meeting.company_id)
-        before = voting.evaluate(kind, director, facts[rec.meeting_id], active, escalating)
-        after = voting.evaluate(kind, director, facts[rec.meeting_id], new_positions, escalating)
+        before = voting.evaluate(kind, director, facts, active, escalating)
+        after = voting.evaluate(kind, director, facts, new_positions, escalating)
         if before.direction == after.direction:
             unchanged += 1
             continue
         old, new = _outcomes(before.trace), _outcomes(after.trace)
         ids = [t["issue_id"] for t in after.trace if old.get(t["issue_id"]) != new[t["issue_id"]]]
-        company = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
-        changed.append({"item_id": rec.item_id, "company_name": company.name if company else meeting.issuer_name,
-                        "item_number": item.item_number, "description": item.description, "from": before.direction,
-                        "to": after.direction, "issue_ids": ids})  # fmt: skip
+        changed.append({"item_id": item.item_id, "company_name": company, "item_number": item.item_number, "description": item.description,
+                        "from": before.direction, "to": after.direction, "issue_ids": ids})  # fmt: skip
     return {"changed": changed, "unchanged": unchanged}
 
 
@@ -123,14 +134,14 @@ def export_csv(s: Session, meeting_id: str) -> str:
     day = meeting.meeting_date.date().isoformat() if meeting.meeting_date else ""
     for i in items:
         r = recs.get(i["item_id"])
-        writer.writerow([name or "", day, i["item_number"] or "", i["description"] or "", i["management_recommendation"] or "",
+        writer.writerow([_cell(name), day, i["item_number"] or "", _cell(i["description"]), i["management_recommendation"] or "",
                          r["policy_direction"] if r else "", r["final_direction"] if r else "", r["status"] if r else "",
                          ";".join(_positions(r)) if r else "", (r["approved_by"] if r else None) or ""])  # fmt: skip
     return out.getvalue()
 
 
 def _reason(rec: dict, management: str | None) -> str | None:
-    if rec["final_direction"] not in ("refer", (management or "").lower()):
+    if management and rec["final_direction"] not in ("refer", management.lower()):
         return "against_management"
     if rec["override_by"]:
         return "override"

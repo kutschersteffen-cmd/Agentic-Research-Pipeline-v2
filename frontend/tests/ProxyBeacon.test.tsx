@@ -36,7 +36,7 @@ const meeting = (over: Partial<MeetingDetail> = {}): MeetingDetail => ({
 });
 const row = (open_items: number) => ({
   meeting_id: "M1", company_uuid: null, company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", frozen_at: null, record_date: null, cutoff_at: null, market_tz: null, ready_by: null,
-  items: 3, open_items, against_items: 1,
+  items: 3, open_items, open_recommendations: open_items, against_items: 1,
 });
 const ME = { user_id: "approver2", name: "approver2", role: "approver" as const };
 

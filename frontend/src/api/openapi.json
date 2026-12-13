@@ -21779,6 +21779,10 @@
       "title": "Open Items",
       "type": "integer"
      },
+     "open_recommendations": {
+      "title": "Open Recommendations",
+      "type": "integer"
+     },
      "ready_by": {
       "anyOf": [
        {
@@ -21816,6 +21820,7 @@
      "ready_by",
      "items",
      "open_items",
+     "open_recommendations",
      "against_items"
     ],
     "title": "MeetingRow",

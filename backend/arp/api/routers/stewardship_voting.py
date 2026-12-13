@@ -40,6 +40,7 @@ class MeetingRow(BaseModel):
     ready_by: datetime | None
     items: int
     open_items: int
+    open_recommendations: int
     against_items: int
 
 

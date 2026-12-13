@@ -18047,6 +18047,8 @@ export interface components {
             meeting_id: string;
             /** Open Items */
             open_items: number;
+            /** Open Recommendations */
+            open_recommendations: number;
             /** Ready By */
             ready_by: string | null;
             /** Record Date */

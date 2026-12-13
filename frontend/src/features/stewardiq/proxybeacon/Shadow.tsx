@@ -62,12 +62,7 @@ function Section({ title, source, check, column }: { title: string; source: stri
           <table className="pb-table">
             <thead><tr><th>Company</th><th>Item</th><th>{column}</th><th>Policy</th><th>Positions</th><th>Class</th></tr></thead>
             <tbody>
-              {check.disagreements.map((d) => (
-                <tr key={d.item_id}>
-                  <td>{d.company_name}</td><td>{d.item_number}</td><td>{d.filed}</td><td>{d.policy}</td><td className="pb-key">{d.issue_ids.join(", ")}</td>
-                  <td><ClassCell d={d} source={source} /></td>
-                </tr>
-              ))}
+              {check.disagreements.map((d) => <DisagreementRows key={d.item_id} d={d} source={source} />)}
             </tbody>
           </table>
         </div>
@@ -76,8 +71,8 @@ function Section({ title, source, check, column }: { title: string; source: stri
   );
 }
 
-/** Open, proposed or decided; analysts propose, an approver other than the proposer decides. */
-function ClassCell({ d, source }: { d: Disagreement; source: string }) {
+/** One disagreement: its row, and below it the class form while it is open. Analysts propose a class, an approver other than the proposer decides. */
+function DisagreementRows({ d, source }: { d: Disagreement; source: string }) {
   const me = useMe();
   const qc = useQueryClient();
   const [form, setForm] = useState(false);
@@ -96,33 +91,41 @@ function ClassCell({ d, source }: { d: Disagreement; source: string }) {
     onSuccess: done,
   });
   const decide = useMutation({ mutationFn: () => votesApi.decideClass(d.item_id, { source, class: cls, reason }), onSuccess: done });
-  const canWrite = me != null && me.role !== "viewer";
-  const canDecide = me?.role === "approver";
-  if (d.class_status === "decided") return <span>{className(d.class)} · decided by {d.decided_by}</span>;
   const pending = d.class_status === "proposed";
-  const label = pending ? `Proposed: ${className(d.proposed_class)} by ${d.proposed_by}` : "Open";
-  const action = pending ? (canDecide ? "Decide" : null) : canWrite ? "Propose class" : null;
   const mutation = pending ? decide : propose;
+  const action = pending ? (me?.role === "approver" ? "Decide" : null) : me && me.role !== "viewer" ? "Propose class" : null;
+  const decided = d.class_status === "decided";
   return (
-    <div className="pb-class">
-      <span className="pb-amber">{label}</span>
-      {action && !form && <button type="button" className="secondary" onClick={() => setForm(true)}>{action}</button>}
-      {form && (
-        <div className="pb-classform">
-          <label>Class<select value={cls} onChange={(e) => setCls(e.target.value)}>{CLASSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-          <label>Reason<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-          {!pending && (
-            <label>Evidence<select value={evidence} onChange={(e) => setEvidence(e.target.value)}>
-              <option value="">Pick a fact</option>
-              {facts.map((f) => <option key={f.fact_id} value={f.fact_id}>{f.fact_key} · page {f.page}</option>)}
-            </select></label>
-          )}
-          <button type="button" disabled={reason.trim().length < 20 || (!pending && !evidence) || mutation.isPending} onClick={() => mutation.mutate()}>{pending ? "Decide" : "Propose"}</button>
-          <button type="button" className="secondary" onClick={() => setForm(false)}>Cancel</button>
-          {mutation.error && <p className="error-text" role="alert">{errorDetail(mutation.error)}</p>}
-        </div>
+    <>
+      <tr>
+        <td>{d.company_name}</td><td>{d.item_number}</td><td>{d.filed}</td><td>{d.policy}</td><td className="pb-key">{d.issue_ids.join(", ")}</td>
+        <td className="pb-class">
+          {decided ? <span>{className(d.class)} · decided by {d.decided_by}</span> : <span className="pb-amber">{pending ? `Proposed: ${className(d.proposed_class)} by ${d.proposed_by}` : "Open"}</span>}
+          {action && !form && <button type="button" className="secondary" onClick={() => setForm(true)}>{action}</button>}
+        </td>
+      </tr>
+      {form && !decided && (
+        <tr>
+          <td colSpan={6}>
+            <div className="pb-classform">
+              <label>Class<select value={cls} onChange={(e) => setCls(e.target.value)}>{CLASSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+              <label>Reason<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+              {!pending && (
+                <label>Evidence<select value={evidence} onChange={(e) => setEvidence(e.target.value)}>
+                  <option value="">Pick a fact</option>
+                  {facts.map((f) => <option key={f.fact_id} value={f.fact_id}>{f.fact_key} · page {f.page}</option>)}
+                </select></label>
+              )}
+              <div className="pb-buttons">
+                <button type="button" disabled={reason.trim().length < 20 || (!pending && !evidence) || mutation.isPending} onClick={() => mutation.mutate()}>{pending ? "Decide" : "Propose"}</button>
+                <button type="button" className="secondary" onClick={() => setForm(false)}>Cancel</button>
+              </div>
+              {mutation.error && <p className="error-text" role="alert">{errorDetail(mutation.error)}</p>}
+            </div>
+          </td>
+        </tr>
       )}
-    </div>
+    </>
   );
 }
 

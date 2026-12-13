@@ -30,7 +30,7 @@ const ME = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
 
 function mount(ui: React.ReactElement, as = ME, checked: ReturnType<typeof check> = check(), stored = policy()) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
-  vi.spyOn(votesApi, "meetings").mockResolvedValue([{ meeting_id: "M1", company_uuid: null, company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", frozen_at: null, record_date: null, cutoff_at: null, market_tz: null, ready_by: null, items: 7, open_items: 7, against_items: 2 }]);
+  vi.spyOn(votesApi, "meetings").mockResolvedValue([{ meeting_id: "M1", company_uuid: null, company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", frozen_at: null, record_date: null, cutoff_at: null, market_tz: null, ready_by: null, items: 7, open_items: 7, open_recommendations: 7, against_items: 2 }]);
   vi.spyOn(votesApi, "check").mockImplementation((_m, source) => Promise.resolve({ ...checked, source: source ?? "npx" } as never));
   vi.spyOn(votesApi, "significant").mockResolvedValue([{ item_id: "M1-1" }, { item_id: "M1-2" }] as never);
   vi.spyOn(votesApi, "readiness").mockResolvedValue({ meetings: 0, items: 0, ready: 0, ready_pct: null, late: 0, automatic: { items: 0, ready: 0 }, specialist: { items: 0, ready: 0 }, target_pct: 95 });

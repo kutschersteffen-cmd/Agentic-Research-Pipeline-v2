@@ -101,6 +101,7 @@ function PositionRow({ position, title, base, open, canEdit, onToggle, onChange 
     <div className="pb-position">
       <div className="pb-posline">
         <strong>{title}</strong>
+        <span className="muted pb-key">{position.issue_id}</span>
         <span>{actionText(position.action)}</span>
         <span className="muted">{position.vote_target}</span>
         {CHECKED.has(position.issue_id) && <span className="pb-checked">Checked</span>}
@@ -142,8 +143,14 @@ function LiveCheck() {
     <section aria-label="Live guideline check" className="pb-live">
       <h2>Live guideline check</h2>
       <div className="pb-bar2">
-        <label>Position<select value={issue} onChange={(e) => setIssue(e.target.value)}>{NUMERIC.map(([id]) => <option key={id} value={id}>{id}</option>)}</select></label>
-        <label>Value<input type="number" value={value} onChange={(e) => setValue(e.target.value)} /></label>
+        <div className="pb-field">
+          <label htmlFor="pb-live-issue">Position</label>
+          <select id="pb-live-issue" value={issue} onChange={(e) => setIssue(e.target.value)}>{NUMERIC.map(([id]) => <option key={id} value={id}>{id}</option>)}</select>
+        </div>
+        <div className="pb-field">
+          <label htmlFor="pb-live-value">Value</label>
+          <input id="pb-live-value" type="number" value={value} onChange={(e) => setValue(e.target.value)} />
+        </div>
       </div>
       {line && <p>{line}</p>}
       {check.isError && <p className="error-text" role="alert">{errorDetail(check.error)}</p>}

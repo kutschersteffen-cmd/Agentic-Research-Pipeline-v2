@@ -66,7 +66,7 @@ export function WhatIf() {
               return (
                 <label key={s.parameter} className="pb-slider">
                   <span>{s.label} <strong>{shown(current(s), s.step)}</strong></span>
-                  <input type="range" min={s.min} max={s.max} step={s.step} disabled={!canSimulate} value={current(s)}
+                  <input type="range" aria-label={s.label} min={s.min} max={s.max} step={s.step} disabled={!canSimulate} value={current(s)}
                     onChange={(e) => setValues({ ...(values ?? {}), [s.parameter]: Number(e.target.value) })} />
                   <span className="muted">Active version: {base === null ? "not set" : shown(base, s.step)}</span>
                 </label>

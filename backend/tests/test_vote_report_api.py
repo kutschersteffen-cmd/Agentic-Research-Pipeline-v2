@@ -95,3 +95,29 @@ def test_significant_votes(db, evaluated):  # AC-171, AC-172
     assert act("analyst1", 6, "override", direction="against", reason="x" * 25).status_code == 200
     reasons = {e["item_id"]: e["reason"] for e in get("significant-votes.json").json()}
     assert reasons["M1-1"] == "against_management" and reasons["M1-6"] == "against_management"
+
+
+def test_key_figures_inputs_after_a_freeze(db, evaluated):  # AC-169
+    assert _as("analyst1").post(f"{BASE}/meetings/M1/freeze").status_code == 201
+    assert {e["item_id"] for e in get("significant-votes.json").json()} == {"M1-1", "M1-2"}
+    meetings = get("meetings").json()
+    assert [(m["meeting_id"], m["open_items"]) for m in meetings] == [("M1", 7)]
+    assert get("readiness").json()["meetings"] == 0
+
+
+def test_preview_tenure_flips_the_auditor_item(db, evaluated):  # AC-177
+    content = draft(max_auditor_tenure_years=10)
+    resp = _as("analyst1").post(f"{BASE}/preview", json={"content": content})
+    assert resp.status_code == 200, resp.text
+    r = resp.json()
+    assert [(c["item_id"], c["from"], c["to"], c["issue_ids"]) for c in r["changed"]] == [("M1-4", "for", "against", ["audit.auditor_tenure"])]
+
+
+def test_csv_cells_that_look_like_formulas_are_quoted_and_no_management_view_is_not_significant(db, evaluated):
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_items SET description = '=HYPERLINK(1)' WHERE item_id = 'M1-4'"))
+        conn.execute(text("UPDATE vote_items SET management_recommendation = NULL WHERE item_id = 'M1-1'"))
+    rows = {r[2]: r for r in csv.reader(io.StringIO(get("export.csv?meeting_id=M1").text))}
+    assert rows["4"][3] == "'=HYPERLINK(1)"
+    assert "M1-1" not in {e["item_id"] for e in get("significant-votes.json").json()}
+    assert [m["open_recommendations"] for m in get("meetings").json()] == [7]

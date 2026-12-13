@@ -18,7 +18,7 @@ export function KpiStrip() {
   }
   if (significant.data) kpis.push({ figure: String(significant.data.length), label: "significant votes" });
   if (meetings.data) {
-    const open = meetings.data.reduce((n, m) => n + m.open_items, 0);
+    const open = meetings.data.reduce((n, m) => n + m.open_recommendations, 0); // items with a recommendation that waits on a person
     kpis.push({ figure: String(open), label: "recommendations to decide", amber: open > 0 });
   }
   const r = readiness.data;
@@ -31,6 +31,8 @@ export function KpiStrip() {
       kpis.push({ figure: `${pct(ready)} %`, label: `${base}, target ${r.target_pct} %${r.late > 0 ? ` · ${r.late} late` : ""}`, amber: ready < r.target_pct });
     }
   }
+  const settled = [check, significant, meetings, readiness].every((q) => !q.isPending);
+  if (!settled) return null; // all four figures appear together
   return (
     <dl className="pb-kpis" aria-label="Key figures">
       {kpis.map((k) => (
