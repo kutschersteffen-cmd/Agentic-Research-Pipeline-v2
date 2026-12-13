@@ -16,11 +16,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_stream_store, settings_dep
+from arp.api.deps import get_edgar_source, get_stream_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_shadow, vote_store, vote_workflow
+from arp.domains.stewardiq import vote_lab, vote_shadow, vote_store, vote_workflow
 from arp.domains.stewardiq.public import ApprovalRefused
+from arp.ingestion.edgar import EdgarDocumentSource
 from arp.stewardship.config_store import PolicyStore, StreamStore
 
 router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
@@ -29,6 +30,7 @@ POLICY = "voting_guidelines"
 
 class MeetingRow(BaseModel):
     meeting_id: str
+    company_uuid: uuid.UUID | None
     company_name: str | None
     meeting_date: datetime | None
     frozen_at: datetime | None
@@ -132,6 +134,14 @@ class MeetingDetail(BaseModel):
     ready_by: datetime | None
     items: list[MeetingItem]
     facts: list[MeetingFact]
+
+
+class LabResult(BaseModel):
+    document_id: str
+    title: str
+    filed_at: date | None
+    facts_stored: int
+    grounded: int
 
 
 class EvaluateResult(BaseModel):
@@ -356,6 +366,22 @@ def post_fact(
     principal: Principal = Depends(require_role("analyst")),
 ) -> dict:  # fmt: skip
     return _run(settings, vote_store.new_fact, meeting_id, body.model_dump(), "manual", principal.user_id)
+
+
+@router.post("/meetings/{meeting_id}/lab", response_model=LabResult)
+async def post_lab(
+    meeting_id: str, settings: Settings = Depends(settings_dep), source: EdgarDocumentSource = Depends(get_edgar_source),
+    principal: Principal = Depends(require_role("analyst")),
+) -> dict:  # fmt: skip
+    """The newest DEF 14A on or before the meeting date, read for governance facts (SEC lab)."""
+    try:
+        return await vote_lab.run(require_dsn(settings), settings, source, meeting_id, principal.user_id)
+    except vote_store.NotFound as e:
+        raise HTTPException(404, str(e)) from None
+    except vote_store.BadFact as e:
+        raise HTTPException(422, str(e)) from None
+    except vote_workflow.VoteRefused as e:
+        raise HTTPException(e.status, e.message) from None
 
 
 @router.get("/documents/{document_id}", response_model=Document)

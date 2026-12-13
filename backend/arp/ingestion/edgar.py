@@ -95,15 +95,18 @@ class EdgarDocumentSource(DocumentSource):
         self._submissions_ttl_hours = submissions_ttl_hours
         self._indexing_config = indexing_config
 
-    async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
+    async def fetch(
+        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None
+    ) -> list[SourceDocument]:
+        """`filed_by` (an ISO date) skips filings after it, so the newest one on or before that day comes back."""
         error: Exception | None = None
         try:
-            live = await self._fetch_live(company, doc_types)
+            live = await self._fetch_live(company, doc_types, filed_by)
         except (httpx.HTTPError, ValueError) as exc:  # unreachable, or a proxy's block page where JSON should be
             live, error = None, exc
         if live is not None:
             return live
-        stored = self._stored_filings(company, doc_types)  # SEC gave no answer: read what an earlier fetch stored
+        stored = self._stored_filings(company, doc_types, filed_by)  # SEC gave no answer: read what an earlier fetch stored
         if stored:
             logger.warning("SEC EDGAR gave no answer for %s (%s); using %d stored filing(s)", company.company_id,
                            f"{type(error).__name__}: {error}" if error else "no submissions", len(stored))
@@ -111,7 +114,9 @@ class EdgarDocumentSource(DocumentSource):
             raise error
         return stored
 
-    def _stored_filings(self, company: CompanyRef, doc_types: list[DocType] | None) -> list[SourceDocument]:
+    def _stored_filings(
+        self, company: CompanyRef, doc_types: list[DocType] | None, filed_by: str | None = None
+    ) -> list[SourceDocument]:
         """The newest registered SEC filing per form whose parsed text is still in the content store."""
         if self._content_store is None:
             return []
@@ -119,6 +124,8 @@ class EdgarDocumentSource(DocumentSource):
         parsed_by_key = {}
         for ref in sorted(self._content_store.list_all_documents(), key=lambda r: r.last_seen_at or ""):
             if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(_ARCHIVES_PREFIX):
+                if filed_by and (ref.published_at or "")[:10] > filed_by:
+                    continue
                 parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())
                 if parsed is not None and parsed.full_text.strip():
                     parsed_by_key[ref.doc_type] = (ref, parsed)  # the last one with text per form wins
@@ -131,7 +138,9 @@ class EdgarDocumentSource(DocumentSource):
             for ref, parsed in parsed_by_key.values()
         ]
 
-    async def _fetch_live(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument] | None:
+    async def _fetch_live(
+        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None
+    ) -> list[SourceDocument] | None:
         """None when SEC has no submissions to give (a 404, which a blocking proxy also answers)."""
         wanted_forms = [f for f, dt in _FORM_TO_DOCTYPE.items() if not doc_types or dt in doc_types]
         if not wanted_forms:
@@ -161,7 +170,8 @@ class EdgarDocumentSource(DocumentSource):
             docs: list[SourceDocument] = []
             for form in wanted_forms:
                 match = ANNUAL_FORMS if form == "10-K" else (form,)
-                idx = next((i for i, f in enumerate(forms) if f in match), None)
+                filed = recent.get("filingDate", [""] * len(forms))
+                idx = next((i for i, f in enumerate(forms) if f in match and (not filed_by or filed[i] <= filed_by)), None)
                 if idx is None:
                     continue
                 accession = recent["accessionNumber"][idx].replace("-", "")

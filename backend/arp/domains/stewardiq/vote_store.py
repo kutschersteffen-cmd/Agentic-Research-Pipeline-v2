@@ -7,6 +7,8 @@ the audit chain and the status rules see one change at a time."""
 
 from __future__ import annotations
 
+import hashlib
+import json
 import statistics
 from datetime import UTC, datetime
 
@@ -91,7 +93,7 @@ def meeting_dates(meeting: VoteMeetingModel) -> dict:
 _OPEN = f"(r.rec_id IS NULL OR r.status IN ({', '.join(repr(s) for s in wf.OPEN_STATUSES)}))"
 _MEETINGS = f"""
 SELECT * FROM (
-  SELECT m.meeting_id, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
+  SELECT m.meeting_id, m.company_uuid, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
     (SELECT f.frozen_at FROM vote_meeting_freezes f
        WHERE f.meeting_id = m.meeting_id AND f.reopened_at IS NULL ORDER BY f.version DESC LIMIT 1) AS frozen_at,
     m.record_date, m.cutoff_at, m.market_tz,
@@ -214,6 +216,12 @@ def validate_fact(fact: dict) -> None:
         raise BadFact(f"Fact '{key}' needs {field}")
     if key in voting.DIRECTOR_FACT_KEYS and not (fact.get("director_name") or "").strip():
         raise BadFact(f"Fact '{key}' needs director_name")
+
+
+def fact_id(meeting_id: str, fact: dict) -> str:
+    """The id of a fact made from a file or a reading: from its content, so loading it again adds nothing."""
+    key = json.dumps([meeting_id, fact.get("director_name"), fact["fact_key"], fact.get("quote")])
+    return f"vfact_{hashlib.sha256(key.encode()).hexdigest()[:12]}"
 
 
 def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: str) -> dict:

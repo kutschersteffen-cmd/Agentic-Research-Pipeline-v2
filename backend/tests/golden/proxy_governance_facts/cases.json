@@ -1,0 +1,345 @@
+[
+ {
+  "case_id": "nucor",
+  "company": {
+   "company_id": "nucor",
+   "name": "Nucor Corporation",
+   "cik": "73309"
+  },
+  "expected": [
+   {
+    "field_id": "board_independence_pct",
+    "value": 87.5,
+    "value_state": "found"
+   },
+   {
+    "field_id": "audit_committee_independence_pct",
+    "value": 100.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "prior_say_on_pay_support_pct",
+    "value": 86.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "auditor_tenure_years",
+    "value": 37.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "audit_fees",
+    "value": 6322638.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "non_audit_fees",
+    "value": 417700.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "fees_fiscal_period",
+    "value": "FY2025",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_name",
+    "value": "Norma B. Clayton",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_name",
+    "value": "Patrick J. Dempsey",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_3_name",
+    "value": "Nicholas C. Gangestad",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_3_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_4_name",
+    "value": "Christopher J. Kearney",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_4_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_5_name",
+    "value": "Laurette T. Koellner",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_5_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_6_name",
+    "value": "Michael W. Lamach",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_6_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_name",
+    "value": "Leon J. Topalian",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_independent",
+    "value": false,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_8_name",
+    "value": "Nadja Y. West",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_8_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "women_on_board_pct",
+    "value": 37.5,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_attendance_pct",
+    "value": 75.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_mandates",
+    "value": 1.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_5_mandates",
+    "value": 4.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_is_executive",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_roles",
+    "value": "board_chair",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_9_name",
+    "value_state": "not_found"
+   }
+  ]
+ },
+ {
+  "case_id": "kmi",
+  "company": {
+   "company_id": "kmi",
+   "name": "Kinder Morgan, Inc.",
+   "cik": "1506307"
+  },
+  "expected": [
+   {
+    "field_id": "board_independence_pct",
+    "value": 72.7,
+    "value_state": "found"
+   },
+   {
+    "field_id": "audit_committee_independence_pct",
+    "value": 100.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "prior_say_on_pay_support_pct",
+    "value": 95.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "auditor_tenure_years",
+    "value": 29.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "audit_fees",
+    "value": 8054500.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "non_audit_fees",
+    "value": 442840.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "fees_fiscal_period",
+    "value": "FY2025",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_name",
+    "value": "Richard D. Kinder",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_independent",
+    "value": false,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_name",
+    "value": "Kimberly A. Dang",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_independent",
+    "value": false,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_3_name",
+    "value": "Amy W. Chronis",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_3_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_4_name",
+    "value": "Ted A. Gardner",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_4_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_5_name",
+    "value": "Anthony W. Hall, Jr.",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_5_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_6_name",
+    "value": "Steven J. Kean",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_6_independent",
+    "value": false,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_name",
+    "value": "Michael C. Morgan",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_8_name",
+    "value": "Arthur C. Reichstetter",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_8_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_9_name",
+    "value": "C. Park Shaper",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_9_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_10_name",
+    "value": "William A. Smith",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_10_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_11_name",
+    "value": "Robert F. Vagt",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_11_independent",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_attendance_pct",
+    "value": 75.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_is_executive",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_roles",
+    "value": "board_chair",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_is_executive",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_3_roles",
+    "value": "audit_committee_member",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_12_name",
+    "value_state": "not_found"
+   }
+  ]
+ }
+]
