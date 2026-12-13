@@ -64,7 +64,7 @@ def _ac1_llm(fake_llm):
     return fake_llm({"ExtractionDraft": [_draft(120.0, "invested $120 million in green capex")], "VerifierOutput": [AGREE]})
 
 
-async def _run(tmp_path, llm, *, schema=None, docs=(DOC,), settings=None, ):
+async def _run(tmp_path, llm, *, schema=None, docs=(DOC,), settings=None):
     settings = settings or _settings(tmp_path).model_copy(update={"hybrid_retrieval_enabled": False})
     store = RunStore(settings.postgres_dsn, settings.runs_dir)
     schema = schema or SCHEMA

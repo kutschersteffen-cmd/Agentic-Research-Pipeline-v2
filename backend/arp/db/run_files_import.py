@@ -37,7 +37,7 @@ def _log_rows(path: Path, stream: str) -> list[dict]:
     if stream != "live_log":
         return read_jsonl(path)
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if line.strip():
             try:
                 rows.append(json.loads(line))

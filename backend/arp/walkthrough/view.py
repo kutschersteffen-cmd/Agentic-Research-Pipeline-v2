@@ -63,7 +63,7 @@ def _not_recorded_reason(run_store, settings, run_id: str, company_id: str) -> s
     if created.tzinfo is None:
         created = created.replace(tzinfo=UTC)
     if datetime.now(UTC) - created > timedelta(days=settings.retention_runs_days):
-        return "expired"
+        return "expired"  # traces no longer expire; this is a run whose files were pruned before they moved to Postgres
     return "before_traces"
 
 

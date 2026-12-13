@@ -364,9 +364,12 @@ class RunStore:
 
     def read_log(self, run_id: str, stream: str, after: int = 0) -> tuple[list[dict], int]:
         """The rows of a stream after the first `after`, in append order, and how many rows the stream has now."""
+        rows = select(RunLog.body).where(RunLog.run_id == run_id, RunLog.stream == stream)
         with self._tx(run_id) as s:
-            rows = list(s.scalars(select(RunLog.body).where(RunLog.run_id == run_id, RunLog.stream == stream).order_by(RunLog.id)))
-        return rows[max(after, 0):], len(rows)
+            count = s.scalar(select(func.count()).select_from(rows.subquery()))
+            # Offsets count rows in id order; concurrent appends can commit out of id order, so a poll may rarely
+            # show one line twice and miss another until the next poll.
+            return list(s.scalars(rows.order_by(RunLog.id).offset(max(after, 0)))), count
 
     def read_restatements(self, run_id: str) -> list[dict]:
         return self.read_log(run_id, "restatements")[0]
