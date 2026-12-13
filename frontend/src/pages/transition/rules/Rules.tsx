@@ -54,8 +54,8 @@ export function Rules() {
             <thead><tr><th>Rule</th><th>Kind</th><th>Condition</th><th>State</th></tr></thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} aria-selected={r.id === openId}>
-                  <td data-label="Rule"><button type="button" className="link-button" onClick={() => setOpenId(r.id === openId ? null : r.id)}>{r.name}</button></td>
+                <tr key={r.id} aria-selected={r.id === openId} onClick={() => setOpenId(r.id)}>
+                  <td data-label="Rule"><button type="button" className="link-button">{r.name}</button></td>
                   <td data-label="Kind">{r.kind === "alert" ? "Alert" : "Screen"}</td>
                   <td data-label="Condition">{r.condition}</td>
                   <td data-label="State" className="rules-state" data-state={r.state}>{r.state}</td>
