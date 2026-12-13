@@ -13854,6 +13854,11 @@ export interface components {
              */
             effective_from?: string | null;
             /**
+             * Esrs Refs
+             * @description Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.
+             */
+            esrs_refs?: string[];
+            /**
              * Extraction Instructions
              * @description Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.
              */
@@ -13870,6 +13875,11 @@ export interface components {
              * @default false
              */
             high_risk: boolean;
+            /**
+             * Indicator Kind
+             * @description Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.
+             */
+            indicator_kind?: ("walk" | "talk") | null;
             /** Name */
             name: string;
             /**
@@ -13887,6 +13897,11 @@ export interface components {
              * @description Typed conditions on this field's extracted value.
              */
             rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            /**
+             * Search Queries
+             * @description Declarative multi-query strings fused via RRF during evidence retrieval.
+             */
+            search_queries?: string[];
             /**
              * Seed Keywords
              * @description Seed keywords driving evidence-chunk retrieval for this field.

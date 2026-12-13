@@ -12431,6 +12431,14 @@
       "description": "ISO date the definition took effect.",
       "title": "Effective From"
      },
+     "esrs_refs": {
+      "description": "Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
      "extraction_instructions": {
       "description": "Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.",
       "title": "Extraction Instructions",
@@ -12452,6 +12460,22 @@
       "default": false,
       "title": "High Risk",
       "type": "boolean"
+     },
+     "indicator_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
+      "title": "Indicator Kind"
      },
      "name": {
       "title": "Name",
@@ -12506,6 +12530,14 @@
        ]
       },
       "title": "Rules",
+      "type": "array"
+     },
+     "search_queries": {
+      "description": "Declarative multi-query strings fused via RRF during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Search Queries",
       "type": "array"
      },
      "seed_keywords": {
