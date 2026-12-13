@@ -1,5 +1,5 @@
 """`arp theme-catalog`: import theme candidates from a CSV file, the bundled seed, the taxonomies or the radar, list
-them, merge duplicates and draft them into taxonomies (spec theme-catalog, slices 1 to 4)."""
+them, merge duplicates, draft them into taxonomies and adopt reviewed definitions (specs theme-catalog, theme-catalog-adopt)."""
 
 from __future__ import annotations
 
@@ -89,6 +89,23 @@ def draft_candidates(
         rd_lab.run_draft(require_dsn(settings), make, limit, retry_failed, typer.echo)
     except rd_lab.CatalogError as e:
         raise _fail(str(e)) from e
+
+
+@theme_catalog_app.command("adopt")
+def adopt(
+    folder: str = typer.Argument(..., help="Folder of reviewed ThemeDefinition JSON files, as `arp taxonomy new-version --theme` reads."),
+    by: str = typer.Option(..., "--by", help="Name of the person who ratifies the adopted versions."),
+) -> None:
+    """Ratify, link and track every definition in the folder; an unchanged file changes nothing (spec theme-catalog-adopt)."""
+    try:
+        summary = rd_lab.adopt_folder(
+            require_dsn(get_settings()), _taxonomy_store(), folder, by, typer.echo, lambda line: typer.echo(line, err=True)
+        )
+    except rd_lab.CatalogError as e:
+        raise _fail(str(e)) from e
+    typer.echo(summary.line())
+    if summary.skipped:
+        raise typer.Exit(1)
 
 
 @theme_catalog_app.command("suggest-merges")
