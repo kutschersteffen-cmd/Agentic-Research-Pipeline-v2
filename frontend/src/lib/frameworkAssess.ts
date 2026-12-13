@@ -60,6 +60,9 @@ export function useFrameworkProject() {
   return { frameworkId, projectId, error: q.error as Error | null };
 }
 
+/** A company's ref on the plan screens: `isin_<ISIN>` when it has one, else its registry UUID (as `argus_values` builds refs). */
+export const issuerRef = (uuid: string, isin?: string | null) => (isin ? `isin_${isin}` : uuid);
+
 /** The company screen's address; Climate transition, the default, stays out of it. */
 export const companyScreenHref = (ref: string, framework_id: string, tab?: string) => {
   const params = new URLSearchParams();

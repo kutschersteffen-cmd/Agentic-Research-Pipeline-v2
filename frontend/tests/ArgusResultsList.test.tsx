@@ -87,11 +87,14 @@ describe("Argus step 5, transition plan", () => {
       { number: 1, identifier: "capex", category: "target", walk_or_talk: "walk", question: "Q?", guideline: "", options: ["Yes", "No"] },
       { number: 2, identifier: "rev", category: "target", walk_or_talk: "talk", question: "Q?", guideline: "", options: ["Yes", "No"] },
     ] as never);
-    const flow = { run_id: "run1", companies: [{ company_id: "c1", name: "Alpha AG" }, { company_id: "c2", name: "Beta plc" }], repeat: {}, repeat_rows: [], schema_choice: { kind: "schema", schema_id: "transition_plan_indicators", version: 1, profile: null } } as unknown as ArgusFlow;
+    const flow = { run_id: "run1", companies: [{ company_id: "c1", name: "Alpha AG", isin: "DE0001" }, { company_id: "c2", name: "Beta plc" }], repeat: {}, repeat_rows: [], schema_choice: { kind: "schema", schema_id: "transition_plan_indicators", version: 1, profile: null } } as unknown as ArgusFlow;
     render(<ArgusResults flow={flow} />);
     await screen.findByText("Disclosure per company (of 2 indicators)");
     const lines = within(screen.getByRole("list", { name: "Indicators by company" })).getAllByRole("listitem");
-    expect(lines.map((l) => l.textContent)).toEqual(["Alpha AGDisclosed 2 of 2 · Walk 1 of 1 · Talk 1 of 1", "Beta plcDisclosed 1 of 2 · Walk 1 of 1 · Talk 0 of 1"]);
+    expect(lines.map((l) => l.textContent)).toEqual(["Alpha AGDisclosed 2 of 2 · Walk 1 of 1 · Talk 1 of 1Open in Design Studio", "Beta plcDisclosed 1 of 2 · Walk 1 of 1 · Talk 0 of 1Open in Design Studio"]);
+    // AC-254: the ref is isin_<ISIN> where the company has one, else its UUID
+    expect(within(screen.getByRole("list", { name: "Indicators by company" })).getAllByRole("link", { name: "Open in Design Studio" }).map((a) => a.getAttribute("href")))
+      .toEqual(["#/transition/company/isin_DE0001", "#/transition/company/c2"]);
   });
 });
 
