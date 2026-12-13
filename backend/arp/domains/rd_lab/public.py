@@ -80,6 +80,7 @@ from arp.domains.rd_lab.theme_tracking import (
 )
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
+from arp.research.theme_exposures import NotSynced, sync_after_finish, sync_run_exposures, theme_run_ids
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 
@@ -95,6 +96,7 @@ __all__ = [
     "CatalogError",
     "CatalogRow",
     "Direction",
+    "NotSynced",
     "EdgeIn",
     "EntryIn",
     "Graph",
@@ -152,8 +154,11 @@ __all__ = [
     "seed_rows",
     "show_bom",
     "suggest_merges",
+    "sync_after_finish",
+    "sync_run_exposures",
     "taxonomy_rows",
     "theme_detail",
+    "theme_run_ids",
     "theme_trends",
     "trace_graph",
     "track_after_scan",

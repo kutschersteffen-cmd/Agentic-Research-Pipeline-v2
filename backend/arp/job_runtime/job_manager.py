@@ -4,6 +4,8 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 
+from arp.job_runtime.run_events import log_event
+from arp.platform.hooks import get_exposure_sync
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
 from arp.storage.run_store import RunStore
@@ -124,7 +126,19 @@ class JobManager:
             else:
                 manifest.status = JobStatus.COMPLETED
 
-        return self._update(run_id, fn)
+        manifest = self._update(run_id, fn)
+        if manifest.run_type == "theme" and manifest.status in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED):
+            self._sync_exposures(run_id)
+        return manifest
+
+    def _sync_exposures(self, run_id: str) -> None:
+        """Stores the finished run's company exposures per theme graph node; a failure only goes to the run's live log."""
+        if (sync := get_exposure_sync()) is None:
+            return
+        try:
+            sync(self.store, run_id)
+        except Exception as exc:  # noqa: BLE001 - the run is finished whatever the sync does
+            log_event(self.store, run_id, "", f"exposures not synced: {exc}")
 
     def set_started_by(self, run_id: str, user_id: str, name: str) -> RunManifest:
         """The id is what Only mine matches on; the name is what the start page shows."""

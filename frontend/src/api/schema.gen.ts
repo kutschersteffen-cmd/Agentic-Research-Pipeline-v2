@@ -9367,6 +9367,11 @@ export interface components {
         ActivitiesContent: {
             /** Classifications */
             classifications: components["schemas"]["ClassificationRow"][];
+            /**
+             * Exposures
+             * @default []
+             */
+            exposures: components["schemas"]["ExposureRow"][];
             /** Themes */
             themes: components["schemas"]["ThemeRun"][];
             /**
@@ -13707,6 +13712,41 @@ export interface components {
              */
             share: number;
         };
+        /**
+         * ExposureRow
+         * @description A company's verdict on one theme graph node in its newest run of a taxonomy (spec ontology-context). Shares are
+         *     fractions from 0 to 1.
+         */
+        ExposureRow: {
+            /** Activity Id */
+            activity_id: string;
+            /** Basis */
+            basis: string | null;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Exposure Estimate */
+            exposure_estimate: string;
+            /** Node Id */
+            node_id: string;
+            /** Node Name */
+            node_name: string;
+            /** Role */
+            role: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Share */
+            share: number | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Version */
+            taxonomy_version: number;
+            /** Verdict */
+            verdict: string;
+        };
         /** ExposureThresholds */
         ExposureThresholds: {
             /** Majority */
@@ -13854,6 +13894,11 @@ export interface components {
              */
             effective_from?: string | null;
             /**
+             * Esrs Refs
+             * @description Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.
+             */
+            esrs_refs?: string[];
+            /**
              * Extraction Instructions
              * @description Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.
              */
@@ -13870,6 +13915,11 @@ export interface components {
              * @default false
              */
             high_risk: boolean;
+            /**
+             * Indicator Kind
+             * @description Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.
+             */
+            indicator_kind?: ("walk" | "talk") | null;
             /** Name */
             name: string;
             /**
@@ -13887,6 +13937,11 @@ export interface components {
              * @description Typed conditions on this field's extracted value.
              */
             rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            /**
+             * Search Queries
+             * @description Declarative multi-query strings fused via RRF during evidence retrieval.
+             */
+            search_queries?: string[];
             /**
              * Seed Keywords
              * @description Seed keywords driving evidence-chunk retrieval for this field.
@@ -17671,7 +17726,7 @@ export interface components {
          * RelationKind
          * @enum {string}
          */
-        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON";
+        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "EXPOSED_TO_NODE" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON";
         /** RelationResult */
         RelationResult: {
             /** Available */
