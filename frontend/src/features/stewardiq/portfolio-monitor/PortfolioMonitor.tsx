@@ -122,7 +122,7 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
                 {data.charts.map((c) => <ChartSpecView key={c.chart_id} spec={c} />)}
               </div>
 
-              <h2>Programme gaps</h2>
+              <h3>Programme gaps</h3>
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
@@ -141,7 +141,7 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
                 </table>
               </div>
 
-              <h2>Issuers</h2>
+              <h3>Issuers</h3>
               <input
                 type="search"
                 className="pm-search"
@@ -198,7 +198,7 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
       )}
 
       <section className="card pm-ask">
-        <h2>Ask the portfolio</h2>
+        <h3>Ask the portfolio</h3>
         <form
           onSubmit={(e) => {
             e.preventDefault();

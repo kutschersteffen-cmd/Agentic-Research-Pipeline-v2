@@ -129,6 +129,7 @@ describe("PortfolioMonitor page", () => {
     renderPage("p1");
     await screen.findByRole("link", { name: "Alpha" });
     expect(screen.getByRole("heading", { level: 2, name: "Financed emissions" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Exposure by Sector", "Programme gaps", "Issuers", "Ask the portfolio"]);
     expect(screen.queryByRole("combobox", { name: "Portfolio" })).toBeNull();
     expect(screen.getByRole("columnheader", { name: "Share" })).toBeTruthy();
     expect(issuerRows().map((r) => within(r).getAllByRole("cell")[8].textContent)).toEqual(["60.0%", "40.0%"]);
