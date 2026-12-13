@@ -1,0 +1,115 @@
+"""The handlers of the job kinds (spec postgres-job-engine), registered by `wire()`. A handler rebuilds everything
+it needs from its params, the stored run and `restore_settings`: it runs in `arp worker run`, not in the request."""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime
+
+from arp.argus.run_review import review_after_run
+from arp.config import get_settings
+from arp.db.session import require_dsn
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import JobKind, hold_run, register_kind, restore_settings
+from arp.orchestration.resume import execute_stored_run, resume_run
+from arp.retrieval.content_store_factory import content_store_for
+from arp.retrieval.registry_factory import build_registry
+from arp.schemas.common import JobStatus
+from arp.storage.run_store import RunStore
+
+logger = logging.getLogger(__name__)
+
+RUN_ATTEMPTS = 3  # a lost worker costs at most two repeats: attempts 2 and 3 resume, skipping the companies already done
+_registered = False
+
+
+def _run_store(settings) -> RunStore:
+    return RunStore(require_dsn(settings), settings.runs_dir)
+
+
+def _registry(settings):
+    return build_registry(settings, content_store_for(settings))
+
+
+def _drop_retrying(run_store: RunStore, run_id: str) -> None:
+    """The run is no longer retrying a company, however the job ended."""
+    with run_store.lock(run_id):
+        current = run_store.load_manifest(run_id)
+        current.params = {k: v for k, v in current.params.items() if k != "retrying"}
+        run_store.save_manifest(current)
+
+
+def _is_over(run_store: RunStore, run_id: str) -> bool:
+    """A retried start whose run is already over: the lost attempt finished it, or the user cancelled it meanwhile
+    (a resume would clear that request). Nothing is left to run; a cancel request is carried out."""
+    manifest = run_store.load_manifest(run_id)
+    if manifest.status not in (JobStatus.RUNNING, JobStatus.PENDING):
+        return True
+    if manifest.cancel_requested:
+        JobManager(run_store).finish_run(run_id)
+        return True
+    return False
+
+
+async def _run_job(params: dict) -> None:
+    """Kind `run`. `mode` `start` runs the run type's stored execution; `resume` continues it (what `resume_run`
+    does, for `company_ids` only when given); attempts 2 and 3 always resume. `review_after` starts the Argus run
+    review once a start has succeeded."""
+    try:
+        settings = restore_settings(params.get("settings") or {})
+        run_store = _run_store(settings)
+    except Exception as exc:  # a patch this worker cannot read: nothing else would end the run
+        _run_job_gave_up(params, f"Could not start the run: {exc}")
+        raise
+    run_id, company_ids = params["_run_id"], params.get("company_ids")
+    retry = params["_attempt"] > 1 and params.get("mode") != "resume"  # the worker of the previous attempt was lost
+    if retry and _is_over(run_store, run_id):
+        return
+    resume = params.get("mode") == "resume" or retry
+    try:
+        with hold_run(run_store, run_id):
+            if resume:
+                if company_ids:
+                    run_store.clear_errors(run_id, company_ids)  # a retried company no longer reads as failed meanwhile
+                await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), lease=False,
+                                 company_ids=company_ids)
+            else:
+                if run_store.load_manifest(run_id).params.get("batch_id") and not JobManager(run_store).start_if_pending(run_id):
+                    return  # a batch's sub-run that was cancelled before its turn: nothing to run
+                await execute_stored_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings))
+            if params.get("review_after"):
+                review_after_run(run_store, run_id, settings)
+    except Exception:
+        # failed before a retried company ran again (model setup, a crash): its error comes back, so it reads Failed, not Stopped
+        if rows := params.get("restore_errors"):
+            skip = run_store.done_keys(run_id, include_errors=True) | {r.get("key") for r in run_store.read_errors(run_id)}
+            for row in rows:
+                if row.get("key") not in skip:
+                    run_store.append_error(run_id, row)
+        raise
+    finally:
+        if company_ids:
+            _drop_retrying(run_store, run_id)
+
+
+def _run_job_gave_up(params: dict, error: str) -> None:
+    """Kind `run`, after a timeout or the last lost worker: the run fails as the old reapers failed it."""
+    try:
+        settings = restore_settings(params.get("settings") or {})
+    except Exception:  # noqa: BLE001 - only the database and the run folder are needed to end the run
+        settings = get_settings()
+    run_id, run_store = params["_run_id"], _run_store(settings)
+    JobManager(run_store).finish_run(run_id, error=error)
+    run_store.append_event(run_id, {"type": "run_failed", "at": datetime.now(UTC).isoformat(),
+                                    "traceback": error})
+    if params.get("company_ids"):
+        _drop_retrying(run_store, run_id)
+
+
+def register_job_kinds() -> None:
+    """Idempotent: every entrypoint calls `wire()`."""
+    global _registered
+    if _registered:
+        return
+    register_kind(JobKind("run", _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    _registered = True

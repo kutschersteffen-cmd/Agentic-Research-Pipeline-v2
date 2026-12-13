@@ -1,15 +1,20 @@
-"""Batch sub-runs (spec state-model-tests B1..B6): a batch of extraction runs that start one after another,
-with cancel. The real JobManager, LocalJobLauncher and cancel_batch run on Postgres; only the launch is faked."""
+"""Batch sub-runs (spec state-model-tests B1..B6, on the job engine of spec postgres-job-engine): a batch of extraction
+runs that start one after another, with cancel. The real JobManager, job engine (enqueue, claim, finish) and cancel_batch
+run on Postgres; the worker's start step (`start_if_pending`) is what the `run` handler does first, and the pipeline is
+left out."""
 
 from __future__ import annotations
 
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, precondition, rule, run_state_machine_as_test
+from sqlalchemy import text
 
+from arp.config import get_settings
+from arp.db.engine import get_engine
 from arp.job_runtime import batches
 from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot, JobManager
-from arp.job_runtime.jobs import LocalJobLauncher
+from arp.job_runtime.jobs import _Runner, enqueue_run
 from arp.schemas.common import JobStatus, new_id
 from arp.storage.run_store import RunStore
 
@@ -20,47 +25,56 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py", "arp/job_runtime/batches.py")
-SYNC = "c1b79eb"
+SYNC = "31da8dc"
 
 DONE = {JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED}
 
 
 class BatchMachine(RuleBasedStateMachine):
-    def __init__(self, dsn, monkeypatch, runs_dir) -> None:
+    def __init__(self, dsn, runs_dir) -> None:
         super().__init__()
+        self.dsn = dsn
+        with get_engine(dsn).begin() as conn:  # the jobs of earlier examples: a worker claims the oldest job of any batch
+            conn.execute(text("DELETE FROM jobs"))
         self.store = RunStore(dsn, runs_dir)
         self.jobs = JobManager(self.store)
+        self.runner = _Runner(get_settings())
         self.batch_id = new_id("batch")
-        self.launcher = LocalJobLauncher(lambda: self.store)
-        self.launcher.launch = lambda run_id, job: None  # a started sub-run does no work here
-        self.start_next_results: list[str | None] = []  # every start_next call, also those made by cancel_batch
-        real_start_next = self.launcher.start_next
-
-        def recording_start_next(batch_id):
-            started = real_start_next(batch_id)
-            self.start_next_results.append(started)
-            return started
-
-        self.launcher.start_next = recording_start_next
-        monkeypatch.setattr(batches, "get_job_launcher", lambda: self.launcher)
         self.run_ids: list[str] = []
         self.cancelled_while_pending: set[str] = set()
         self.runs: list = []  # the sub-runs' manifests as of the last step
         self.last_status: dict[str, JobStatus] = {}
 
     @initialize(company_counts=st.lists(st.integers(1, 3), min_size=1, max_size=4))
-    def create_and_start(self, company_counts):
-        """The sub-runs are stored `pending`, as POST /api/extraction/batches does, then the first one starts."""
+    def create_and_queue(self, company_counts):
+        """The sub-runs are stored `pending` and queued in batch order, as POST /api/extraction/batches does."""
         for index, count in enumerate(company_counts):
             token = BATCH_SLOT.set(BatchSlot(self.batch_id, index, len(company_counts)))
             try:
                 run_id = self.jobs.create_run("extraction", {}, count).run_id
+                enqueue_run(self.store, run_id, get_settings())
             finally:
                 BATCH_SLOT.reset(token)
-            self.launcher.enqueue(self.batch_id, index, run_id, job=None)
             self.run_ids.append(run_id)
-        self.launcher.start_next(self.batch_id)
         self.after_step()
+
+    @rule()
+    def worker_claims_next(self):
+        """A worker claims the next job and starts its sub-run, as the `run` handler does first; a cancelled one ends
+        without work."""
+        job = self.runner.claim()
+        if job is not None and not self.jobs.start_if_pending(job["run_id"]):
+            self.runner.finish(job["id"], "done", None)
+        self.after_step()
+
+    def job_of(self, run_id) -> int:
+        with get_engine(self.dsn).connect() as conn:
+            return conn.scalar(text("SELECT id FROM jobs WHERE run_id = :run_id AND status = 'running'"), {"run_id": run_id})
+
+    def active_jobs(self) -> int:
+        with get_engine(self.dsn).connect() as conn:
+            return conn.scalar(text("SELECT count(*) FROM jobs WHERE batch_id = :b AND status IN ('queued', 'running')"),
+                               {"b": self.batch_id})
 
     def running(self):
         return [m for m in self.runs if m.status == JobStatus.RUNNING]
@@ -88,7 +102,7 @@ class BatchMachine(RuleBasedStateMachine):
         assert not cut_short or finished.status == JobStatus.CANCELLED or "B6" in KNOWN_BROKEN, (
             f"B6: sub-run {run.run_id} was cancelled before all items were done but ended {finished.status}"
         )
-        self.launcher._start_batch_successor(self.store, run.run_id)
+        self.runner.finish(self.job_of(run.run_id), "done", None)  # the worker ends the job; the next one may be claimed
         self.after_step()
 
     def note_cancel(self, run_ids) -> None:
@@ -118,7 +132,7 @@ class BatchMachine(RuleBasedStateMachine):
         batches.cancel_batch(self.store, self.batch_id)
         self.after_step()
 
-    @invariant()  # first checked after create_and_start, so start_next_results is never empty
+    @invariant()
     def rules_hold(self):
         """One invariant, because Hypothesis reports the first one that fails and runs them by name: B2 goes before B1,
         since a cancelled run that starts next to the running one breaks both and the cancel is the better message."""
@@ -128,11 +142,10 @@ class BatchMachine(RuleBasedStateMachine):
         for m in self.running():
             behind = [o.run_id for o in self.pending() if o.params["batch_index"] < m.params["batch_index"]]
             assert not behind or "B3" in KNOWN_BROKEN, f"B3: sub-run {m.run_id} runs while {behind} is still pending"
-        if self.start_next_results[-1] is None and not self.running():
-            assert not self.pending() or "B5" in KNOWN_BROKEN, (
-                f"B5: start_next found nothing to start but {[m.run_id for m in self.pending()]} is still pending"
-            )
+        assert not self.pending() or self.active_jobs() or "B5" in KNOWN_BROKEN, (
+            f"B5: {[m.run_id for m in self.pending()]} is still pending but no job of the batch is queued or running"
+        )
 
 
-def test_batch_runs(pg, monkeypatch, tmp_path):
-    run_state_machine_as_test(lambda: BatchMachine(pg, monkeypatch, tmp_path / "runs"), settings=settings.get_profile("state-models"))
+def test_batch_runs(pg, tmp_path):
+    run_state_machine_as_test(lambda: BatchMachine(pg, tmp_path / "runs"), settings=settings.get_profile("state-models"))

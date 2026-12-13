@@ -24,13 +24,19 @@ from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 
-async def _and_drain(coro):
-    """Awaits `coro`, then every job it launched (event-driven refresh runs),
-    so `asyncio.run` returning does not cancel them; prints their run ids."""
-    from arp.job_runtime.jobs import get_job_launcher
+async def _and_drain(coro, own_run: str | None = None):
+    """Awaits `coro`, then runs every job it enqueued (event-driven refresh runs), and the jobs those enqueue, so the
+    command needs no worker; prints the runs of those jobs except `own_run`, the one the command itself started."""
+    from arp.job_runtime.jobs import collect_jobs, job_runs, run_now
 
-    result = await coro
-    started = await get_job_launcher().drain()
+    settings = get_settings()
+    with collect_jobs() as enqueued:
+        result = await coro
+        ran: list[int] = []
+        while pending := [job_id for job_id in enqueued if job_id not in ran]:
+            ran += pending
+            await run_now(settings, pending)
+    started = [run_id for run_id in job_runs(require_dsn(settings), ran).values() if run_id and run_id != own_run] if ran else []
     if started:
         typer.echo(f"Refresh runs started: {', '.join(started)}")
     return result

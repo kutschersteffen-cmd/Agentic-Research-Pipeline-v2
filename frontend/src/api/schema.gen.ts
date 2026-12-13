@@ -569,7 +569,7 @@ export interface paths {
         /**
          * Retry Company
          * @description Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).
-         *     Async: the launcher starts the job on this event loop. Nothing changes until the job holds the run.
+         *     Its job is queued last: the kept files are in the run's folder first.
          */
         post: operations["retry_company_api_argus_flows__flow_id__companies__company_id__retry_post"];
         delete?: never;
@@ -3047,7 +3047,7 @@ export interface paths {
         /**
          * Start Extraction Batch
          * @description Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are
-         *     created now (`pending`); they run one after another, each started when the one before has ended.
+         *     created and queued now (`pending`); they run one after another, each started when the one before has ended.
          */
         post: operations["start_extraction_batch_api_extraction_batches_post"];
         delete?: never;

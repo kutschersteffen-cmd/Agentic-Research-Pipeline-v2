@@ -1,25 +1,34 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import os
+import socket
+import threading
+import time
 import traceback
+import uuid
 from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import NullPool
 
 from arp.core.errors import NotConfigured
+from arp.db.engine import get_engine
 from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
 from arp.job_runtime.job_manager import JobManager
 from arp.storage.run_store import RunStore
 
 if TYPE_CHECKING:
-    pass
+    from arp.config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -104,38 +113,12 @@ def _mark_failed(run_store: RunStore, run_id: str, exc: Exception) -> None:
 class LocalJobLauncher:
     """Runs a run's job as a background task in this process, under the
     run's lease. `run_store` is a factory so the app's current settings
-    decide where `runs/` is at launch time."""
+    decide where `runs/` is at launch time. (The extraction sites run on the job engine below;
+    the other sites move over in the next slices.)"""
 
     def __init__(self, run_store: Callable[[], RunStore]) -> None:
         self._run_store = run_store
         self._tasks: set[asyncio.Task] = set()  # strong refs: a running task is never garbage-collected
-        self._queued: dict[str, dict[int, tuple[str, Callable[[], Awaitable[None]]]]] = {}  # batch id -> index -> run, job
-
-    def enqueue(self, batch_id: str, index: int, run_id: str, job: Callable[[], Awaitable[None]]) -> None:
-        """Holds a batch's sub-run (stored `pending`) until `start_next` reaches it."""
-        self._queued.setdefault(batch_id, {})[index] = (run_id, job)
-
-    def start_next(self, batch_id: str) -> str | None:
-        """Starts the batch's next sub-run that is still `pending`, lowest index first; a cancelled one is dropped.
-        Returns its run id, or None when none is left."""
-        queue = self._queued.get(batch_id, {})
-        store = self._run_store()
-        while queue:
-            run_id, job = queue.pop(min(queue))
-            if JobManager(store).start_if_pending(run_id):
-                self.launch(run_id, job)
-                return run_id
-        self._queued.pop(batch_id, None)
-        return None
-
-    def _start_batch_successor(self, run_store: RunStore, run_id: str) -> None:
-        """A sub-run ended, whatever its status: the batch moves on."""
-        try:
-            manifest = run_store.load_manifest(run_id)
-            if manifest and (batch_id := manifest.params.get("batch_id")):
-                self.start_next(batch_id)
-        except Exception:  # noqa: BLE001 - nobody awaits the task
-            logger.exception("Could not start the batch run after %s", run_id)
 
     def launch(self, run_id: str, job: Callable[[], Awaitable[None]], *, run_store: RunStore | None = None) -> None:
         """`run_store`, when given, is where the lease is taken (the caller's
@@ -147,23 +130,10 @@ class LocalJobLauncher:
                     await job()
             except Exception:  # noqa: BLE001 - nobody awaits the task
                 logger.exception("Job for run %s failed", run_id)
-            self._start_batch_successor(run_store or self._run_store(), run_id)  # after the lease is free
 
         task = asyncio.create_task(_leased(), name=run_id)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
-
-    async def drain(self) -> list[str]:
-        """Waits for every launched job, including any launched meanwhile, so a
-        short-lived caller (a CLI `asyncio.run`) does not cancel them on exit.
-        Returns the run ids it waited for."""
-        drained: list[str] = []
-        while self._tasks:
-            tasks = list(self._tasks)
-            drained += [t.get_name() for t in tasks]
-            await asyncio.gather(*tasks, return_exceptions=True)
-            self._tasks.difference_update(tasks)
-        return drained
 
 
 _launcher: LocalJobLauncher | None = None
@@ -195,3 +165,400 @@ def run_alive(run_store, run_id: str | None) -> bool:
             return False
     except RunBusy:
         return True
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The job engine (spec postgres-job-engine): the API writes a row to `jobs`, `arp worker run` claims it with
+# FOR UPDATE SKIP LOCKED, keeps its lease alive with a heartbeat and runs it. A job whose worker died is found by
+# `recover`: retried, or given up with the failure the old reapers wrote.
+# ---------------------------------------------------------------------------------------------------------------
+
+JobHandler = Callable[[dict], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class JobKind:
+    """How one kind of job runs. `handler` gets the row's params plus `_job_id`, `_run_id` and `_attempt` (1, 2, ...).
+    `on_fail(params, error)` is called only when the handler had no chance to record the failure itself (timeout,
+    give-up); a handler that raises records its own."""
+
+    name: str
+    handler: JobHandler
+    max_attempts: int = 1
+    timeout_s: float | None = None
+    on_fail: Callable[[dict, str], None] | None = None
+    sweep: Callable[[str], int] | None = None
+
+
+_KINDS: dict[str, JobKind] = {}
+
+
+def register_kind(kind: JobKind) -> None:
+    if kind.name in _KINDS:
+        raise ValueError(f"Job kind {kind.name!r} is already registered")
+    _KINDS[kind.name] = kind
+
+
+_COLLECTED: ContextVar[list[int] | None] = ContextVar("collected_jobs", default=None)
+
+
+@contextmanager
+def collect_jobs() -> Iterator[list[int]]:
+    """The ids `enqueue` returns inside the block, also those of tasks it starts: for a CLI command that runs them."""
+    ids: list[int] = []
+    token = _COLLECTED.set(ids)
+    try:
+        yield ids
+    finally:
+        _COLLECTED.reset(token)
+
+
+_in_process_tasks: set[asyncio.Task] = set()  # strong refs: a running task is never garbage-collected
+
+
+def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, batch_id: str | None = None,
+            batch_index: int | None = None) -> int:
+    """Inserts a `queued` job and returns its id. With `run_id` and an active job for that run it raises `RunBusy`
+    and inserts nothing."""
+    if kind not in _KINDS:
+        raise ValueError(f"Unknown job kind {kind!r}")
+    insert = text(
+        "INSERT INTO jobs (kind, params, run_id, status, batch_id, batch_index, max_attempts) "
+        "VALUES (:kind, CAST(:params AS jsonb), :run_id, 'queued', :batch_id, :batch_index, :max_attempts) RETURNING id"
+    )
+    values = {"kind": kind, "params": json.dumps(params), "run_id": run_id, "batch_id": batch_id,
+              "batch_index": batch_index, "max_attempts": _KINDS[kind].max_attempts}
+    try:
+        with get_engine(dsn).begin() as conn:
+            job_id = conn.execute(insert, values).scalar_one()
+    except IntegrityError as exc:
+        if run_id is not None and "uq_jobs_active_run" in str(exc):
+            raise RunBusy(f"Run {run_id} already has a worker") from None
+        raise
+    if (collected := _COLLECTED.get()) is not None:
+        collected.append(job_id)
+    _maybe_run_in_process(job_id)
+    return job_id
+
+
+def enqueue_run(run_store: RunStore, run_id: str, settings: Settings, *, mode: str = "start", review_after: bool = False,
+                company_ids: list[str] | None = None, restore_errors: list[dict] | None = None) -> int:
+    """Enqueues the `run` job of an existing run (kind `run`, see arp.runtime.job_kinds). Call it last: everything the
+    job reads is written first. A batch's sub-run (`BATCH_SLOT` set while it was created) is queued in batch order."""
+    from arp.job_runtime.job_manager import BATCH_SLOT
+
+    params = {"mode": mode, "settings": settings_patch(settings), "review_after": review_after,
+              "company_ids": company_ids, "restore_errors": restore_errors}
+    slot = BATCH_SLOT.get()
+    return enqueue(run_store.dsn, "run", params, run_id=run_id,
+                   batch_id=slot.batch_id if slot else None, batch_index=slot.index if slot else None)
+
+
+def enqueue_new_run(run_store: RunStore, run_id: str, settings: Settings, **kwargs) -> int:
+    """`enqueue_run` for a run its caller has just created: if no job can be queued nothing would ever end the run,
+    so it is finished `failed` first."""
+    try:
+        return enqueue_run(run_store, run_id, settings, **kwargs)
+    except Exception as exc:
+        from arp.job_runtime.job_manager import JobManager
+
+        JobManager(run_store).finish_run(run_id, error=f"Could not start the run: {exc}")
+        raise
+
+
+def _maybe_run_in_process(job_id: int) -> None:
+    from arp.config import get_settings
+
+    settings = get_settings()
+    if not settings.jobs_in_process:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        threading.Thread(target=lambda: asyncio.run(run_now(settings, [job_id])), daemon=True).start()
+        return
+    task = loop.create_task(run_now(settings, [job_id]))
+    _in_process_tasks.add(task)
+    task.add_done_callback(_in_process_tasks.discard)
+
+
+def cancel_queued(dsn: str, run_id: str) -> bool:
+    """A `queued` job of the run becomes `cancelled`; False when it has none."""
+    with get_engine(dsn).begin() as conn:
+        done = conn.execute(
+            text("UPDATE jobs SET status = 'cancelled', finished_at = now() WHERE run_id = :run_id AND status = 'queued'"),
+            {"run_id": run_id},
+        )
+    return done.rowcount > 0
+
+
+def job_runs(dsn: str, job_ids: list[int]) -> dict[int, str | None]:
+    """Job id -> its run id (None for a job without one)."""
+    with get_engine(dsn).connect() as conn:
+        rows = conn.execute(text("SELECT id, run_id FROM jobs WHERE id = ANY(:ids)"), {"ids": list(job_ids)})
+        return {row.id: row.run_id for row in rows}
+
+
+def settings_patch(settings: Settings) -> dict:
+    """The fields of `settings` that differ from `get_settings()`, as JSON. Keys, secrets, passwords, tokens and DSNs
+    are never written: the worker uses its own."""
+    from arp.config import get_settings
+
+    base, now = get_settings().model_dump(mode="json"), settings.model_dump(mode="json")
+    return {k: v for k, v in now.items() if v != base.get(k) and not k.endswith(_NEVER_STORED)}
+
+
+def restore_settings(patch: dict) -> Settings:
+    """`get_settings()` with the patch on it, validated. `llm_batch` is the one field `Settings` refuses globally: a
+    run sets it itself (`batch_settings`), so it is copied in after the validation."""
+    from arp.config import Settings, get_settings
+
+    patch = dict(patch)
+    batch = patch.pop("llm_batch", False)
+    restored = Settings.model_validate({**get_settings().model_dump(), **patch})
+    return restored.model_copy(update={"llm_batch": True}) if batch else restored
+
+
+_NEVER_STORED = ("_key", "_secret", "_password", "_token", "_dsn")
+
+_CLAIM = text("""
+    UPDATE jobs SET status = 'running', attempts = attempts + 1, lease_owner = :owner, started_at = now(),
+        heartbeat_at = now(), lease_expires_at = now() + make_interval(secs => :lease)
+    WHERE id = (
+        SELECT j.id FROM jobs j
+        WHERE j.status = 'queued' AND (CAST(:only AS bigint) IS NULL OR j.id = CAST(:only AS bigint))
+          AND (j.batch_id IS NULL OR NOT EXISTS (
+                SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND b.batch_index < j.batch_index
+                AND b.status IN ('queued', 'running')))
+        ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+    RETURNING id, kind, params, run_id, attempts
+""")
+_FINISH = text("""
+    UPDATE jobs SET status = :status, error = :error, finished_at = now(), lease_owner = NULL, lease_expires_at = NULL
+    WHERE id = :id AND lease_owner = :owner AND status = 'running' RETURNING id
+""")
+_REQUEUE = text("""
+    UPDATE jobs SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL
+    WHERE id IN (SELECT id FROM jobs WHERE status = 'running' AND lease_expires_at < now() AND attempts < max_attempts
+                 FOR UPDATE SKIP LOCKED)
+""")
+_GIVE_UP = text("""
+    UPDATE jobs SET status = 'failed', error = 'interrupted', finished_at = now(), lease_owner = NULL, lease_expires_at = NULL
+    WHERE id IN (SELECT id FROM jobs WHERE status = 'running' AND lease_expires_at < now() AND attempts >= max_attempts
+                 FOR UPDATE SKIP LOCKED)
+    RETURNING kind, params, run_id
+""")
+
+
+def recover(dsn: str) -> list[dict]:
+    """One pass over `running` jobs whose lease ran out: back to `queued` while attempts are left, else `failed` with
+    `interrupted` and the kind's `on_fail`. Returns the jobs it gave up."""
+    with get_engine(dsn).begin() as conn:
+        conn.execute(_REQUEUE)
+        given_up = [{"kind": r.kind, "params": r.params, "run_id": r.run_id} for r in conn.execute(_GIVE_UP)]
+    for job in given_up:
+        _call_on_fail(job["kind"], {**job["params"], "_run_id": job["run_id"]}, "interrupted")
+    return given_up
+
+
+def _call_on_fail(kind_name: str, params: dict, error: str) -> None:
+    kind = _KINDS.get(kind_name)
+    if kind is None or kind.on_fail is None:
+        return
+    try:
+        kind.on_fail(params, error)
+    except Exception:  # noqa: BLE001 - the job is already failed; its cleanup must not stop the worker
+        logger.exception("on_fail of job kind %s failed", kind_name)
+
+
+# One heartbeat thread per process (not an asyncio task: a blocked event loop must not lose the leases) renews every
+# lease this process holds. A job whose lease it cannot renew has been taken over: its task is cancelled.
+@dataclass
+class _Beat:
+    dsn: str
+    owner: str
+    lease_s: float
+    heartbeat_s: float
+    loop: asyncio.AbstractEventLoop
+    task: asyncio.Task
+
+
+_beats: dict[int, _Beat] = {}
+_beats_lock = threading.Lock()
+_beat_thread: threading.Thread | None = None
+_beat_wake = threading.Event()  # set when a job with a shorter heartbeat than the thread is sleeping for arrives
+_beat_sleep = 1.0
+_RENEW = text("""
+    UPDATE jobs SET lease_expires_at = now() + make_interval(secs => :lease), heartbeat_at = now()
+    WHERE lease_owner = :owner AND status = 'running' AND id = ANY(:ids) RETURNING id
+""")
+
+
+def _hold(job_id: int, held: _Beat) -> None:
+    global _beat_thread
+    with _beats_lock:
+        _beats[job_id] = held
+        if _beat_thread is None or not _beat_thread.is_alive():
+            _beat_thread = threading.Thread(target=_beat_loop, name="job-heartbeat", daemon=True)
+            _beat_thread.start()
+        elif held.heartbeat_s < _beat_sleep:
+            _beat_wake.set()
+
+
+def _release(job_id: int) -> _Beat | None:
+    with _beats_lock:
+        return _beats.pop(job_id, None)
+
+
+def _beat_loop() -> None:
+    global _beat_sleep
+    while True:
+        with _beats_lock:
+            _beat_sleep = min((h.heartbeat_s for h in _beats.values()), default=1.0)
+            _beat_wake.clear()
+        _beat_wake.wait(_beat_sleep)
+        _beat_once()
+
+
+def _beat_once() -> None:
+    with _beats_lock:
+        groups: dict[tuple[str, str, float], list[tuple[int, _Beat]]] = {}
+        for job_id, held in _beats.items():
+            groups.setdefault((held.dsn, held.owner, held.lease_s), []).append((job_id, held))
+    for (dsn, owner, lease), items in groups.items():
+        try:
+            with get_engine(dsn).begin() as conn:
+                alive = {r[0] for r in conn.execute(_RENEW, {"lease": lease, "owner": owner, "ids": [i for i, _ in items]})}
+        except Exception:  # noqa: BLE001 - the next beat tries again; the lease runs out meanwhile if the database is down
+            logger.exception("job heartbeat failed")
+            continue
+        for job_id, held in items:
+            if job_id not in alive and not held.task.done():
+                logger.warning("job %s lost its lease; cancelling it", job_id)
+                with suppress(RuntimeError):  # the loop is closed
+                    held.loop.call_soon_threadsafe(_cancel_if_held, job_id, held)
+
+
+def _cancel_if_held(job_id: int, held: _Beat) -> None:
+    """On the loop: a job that finished since the beat read it (its entry is released first) is left alone."""
+    if _beats.get(job_id) is held:
+        held.task.cancel()
+
+
+class _Runner:
+    """The claims, leases and finishes of one `work()` loop or `run_now` call (one lease owner)."""
+
+    def __init__(self, settings: Settings) -> None:
+        from arp.db.session import require_dsn
+
+        self.settings = settings
+        self.dsn = require_dsn(settings)
+        self.owner = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
+        self.tasks: dict[int, asyncio.Task] = {}
+
+    def claim(self, only: int | None = None) -> dict | None:
+        with get_engine(self.dsn).begin() as conn:
+            row = conn.execute(_CLAIM, {"owner": self.owner, "lease": self.settings.job_lease_seconds, "only": only}).first()
+        return None if row is None else {"id": row.id, "kind": row.kind, "params": row.params, "run_id": row.run_id,
+                                          "attempts": row.attempts}
+
+    def finish(self, job_id: int, status: str, error: str | None) -> bool:
+        with get_engine(self.dsn).begin() as conn:
+            return conn.execute(_FINISH, {"id": job_id, "owner": self.owner, "status": status, "error": error}).first() is not None
+
+    def start(self, job: dict) -> asyncio.Task:
+        task = asyncio.get_running_loop().create_task(self._run(job), name=f"job-{job['id']}")
+        self.tasks[job["id"]] = task
+        held = _Beat(self.dsn, self.owner, self.settings.job_lease_seconds, self.settings.job_heartbeat_seconds,
+                     asyncio.get_running_loop(), task)
+        _hold(job["id"], held)
+        task.add_done_callback(lambda _t, i=job["id"]: self.tasks.pop(i, None))
+        return task
+
+    async def _run(self, job: dict) -> None:
+        job_id = job["id"]
+        kind = _KINDS.get(job["kind"])
+        params = {**job["params"], "_job_id": job_id, "_run_id": job["run_id"], "_attempt": job["attempts"]}
+        status, error, give_up = "done", None, False
+        try:
+            if kind is None:
+                status, error = "failed", f"Unknown job kind {job['kind']!r}"
+            else:
+                try:
+                    async with asyncio.timeout(kind.timeout_s) as timeout:
+                        await kind.handler(params)
+                except TimeoutError:
+                    if not timeout.expired():
+                        raise
+                    status, error, give_up = "failed", f"timed out after {kind.timeout_s:g} s", True
+                except Exception as exc:  # noqa: BLE001 - the failure is the job's outcome
+                    logger.exception("Job %s (%s) failed", job_id, job["kind"])
+                    status, error = "failed", f"{type(exc).__name__}: {exc}"
+        except asyncio.CancelledError:
+            raise  # a lost lease or a stopping worker: the row is not ours to finish
+        finally:
+            _release(job_id)  # before the finish: a finished job must not read as a lost lease
+        if await self._finish(job_id, status, error) and give_up:
+            await asyncio.to_thread(_call_on_fail, job["kind"], params, error)
+
+    async def _finish(self, job_id: int, status: str, error: str | None) -> bool:
+        return await asyncio.to_thread(self.finish, job_id, status, error)
+
+    async def stop(self) -> None:
+        """Cancels what runs and expires its leases at once (status stays `running`): the next recovery pass,
+        in any worker, handles them."""
+        tasks = list(self.tasks.values())
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.wait(tasks, timeout=5)
+        try:
+            with get_engine(self.dsn).begin() as conn:
+                conn.execute(text("UPDATE jobs SET lease_expires_at = now() WHERE lease_owner = :owner AND status = 'running'"),
+                             {"owner": self.owner})
+        except Exception:  # noqa: BLE001 - the leases run out by themselves; a database that is down must not stop the shutdown
+            logger.exception("could not expire the leases of %s", self.owner)
+
+
+async def work(settings: Settings, stop: asyncio.Event) -> None:
+    """The worker loop: claims while fewer than `job_slots` jobs run, polls when idle, runs each claimed job under
+    its kind's timeout and every `job_heartbeat_seconds` recovers the jobs of dead workers."""
+    runner = _Runner(settings)
+    poll = min(1.0, settings.job_heartbeat_seconds)
+    last_recovery = float("-inf")
+    stopped = asyncio.ensure_future(stop.wait())
+    try:
+        while not stop.is_set():
+            if time.monotonic() - last_recovery >= settings.job_heartbeat_seconds:
+                last_recovery = time.monotonic()
+                try:
+                    await asyncio.to_thread(recover, runner.dsn)
+                except Exception:  # noqa: BLE001 - the next pass tries again
+                    logger.exception("job recovery failed")
+            while len(runner.tasks) < settings.job_slots and not stop.is_set():
+                try:
+                    job = await asyncio.to_thread(runner.claim)
+                except Exception:  # noqa: BLE001 - e.g. the database is down for a moment
+                    logger.exception("job claim failed")
+                    break
+                if job is None:
+                    break
+                runner.start(job)
+            await asyncio.wait([stopped, *runner.tasks.values()], timeout=poll, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        stopped.cancel()
+        await runner.stop()
+
+
+async def run_now(settings: Settings, job_ids: list[int]) -> None:
+    """Claims exactly these jobs in this process (same claim, lease and finish as `work()`) and returns when all have
+    ended: a CLI command or a test runs its jobs without a worker. A job another worker holds is left to it."""
+    runner = _Runner(settings)
+    try:
+        started = []
+        for job_id in job_ids:
+            if (job := await asyncio.to_thread(runner.claim, job_id)) is not None:
+                started.append(runner.start(job))
+        await asyncio.gather(*started, return_exceptions=True)
+    finally:
+        await runner.stop()

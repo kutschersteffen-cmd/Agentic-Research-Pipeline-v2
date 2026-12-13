@@ -11,33 +11,29 @@ from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import (
     get_document_content_store,
     get_llm_client,
-    get_registry,
     get_run_store,
     get_taxonomy_store,
-    get_xbrl_source,
     settings_dep,
 )
-from arp.api.run_scheduling import schedule_llm_run
 from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
-from arp.argus.run_review import review_after_run
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.session import transaction
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
-from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
+from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
-from arp.ingestion.registry import ONLY_DOCUMENTS, DocumentSourceRegistry, for_run
+from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
 from arp.job_runtime.batches import batch_runs, cancel_batch
-from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot
-from arp.job_runtime.jobs import get_job_launcher
+from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot, JobManager
+from arp.job_runtime.jobs import enqueue_new_run
 from arp.job_runtime.review_queue import effective_decisions, item_states, public_decision, record_cosign
 from arp.job_runtime.step_tally import step_counts
-from arp.llm.factory import batch_settings
+from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.platform.hooks import get_preset_provider
 from arp.presets.green import green_summary
 from arp.presets.registry import PRESETS, install_preset
@@ -216,15 +212,8 @@ class RunRequest(BaseModel):
     )
 
 
-@router.post("/runs")
-async def start_extraction_run(
-    req: RunRequest,
-    settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store),
-    registry: DocumentSourceRegistry = Depends(get_registry),
-    xbrl_source=Depends(get_xbrl_source),
-    principal: Principal = Depends(current_user),
-) -> dict:
+def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, principal: Principal) -> tuple[str, list[CompanyRef]]:
+    """Validates the request and creates the run (not started: the caller enqueues its job, last)."""
     settings = batch_settings(settings, req.batch)
     companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
     if not companies:
@@ -244,26 +233,27 @@ async def start_extraction_run(
 
     params = req.profile_params.model_dump() if req.profile_params else {}
     params["outputs"] = req.outputs
+    build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
+    run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
+                                   already_registered=req.schema_ref is not None, extra_params=params)
+    JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
+    return run_id, companies
 
-    def _create() -> str:
-        return create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                     already_registered=req.schema_ref is not None, extra_params=params)
 
-    async def _run(run_id: str, llm, verifier_llm) -> None:
-        await execute_extraction_run(
-            run_id,
-            schema,
-            companies,
-            llm=llm,
-            verifier_llm=verifier_llm,
-            registry=registry,
-            settings=settings,
-            run_store=run_store,
-            xbrl_source=xbrl_source,
-        )
-        review_after_run(run_store, run_id, settings)
+def _enqueue_run(run_store: RunStore, run_id: str, settings: Settings) -> None:
+    """The run's job; if it cannot be queued the run is finished failed."""
+    enqueue_new_run(run_store, run_id, settings, review_after=True)
 
-    run_id = schedule_llm_run(create_fn=_create, run=_run, settings=settings, run_store=run_store, started_by=principal)
+
+@router.post("/runs")
+async def start_extraction_run(
+    req: RunRequest,
+    settings: Settings = Depends(settings_dep),
+    run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user),
+) -> dict:
+    run_id, companies = _create_run(req, settings, run_store, principal)
+    _enqueue_run(run_store, run_id, batch_settings(settings, req.batch))
     return {"run_id": run_id, "company_count": len(companies)}
 
 
@@ -272,8 +262,6 @@ async def start_extraction(
     req: StartRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
-    registry: DocumentSourceRegistry = Depends(get_registry),
-    xbrl_source=Depends(get_xbrl_source),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """The single entry point for the extraction pipelines: custom schema,
@@ -281,11 +269,17 @@ async def start_extraction(
     It hands the request to that pipeline's own start endpoint, which stays
     available for existing callers. Returns `run_type` so a caller knows
     which results to read."""
+    return await start_with_files(req, settings, run_store, principal)
+
+
+async def start_with_files(req: StartRequest, settings: Settings, run_store: RunStore, principal: Principal,
+                           files: dict[str, str] | None = None) -> dict:
+    """`start_extraction`, and `files` (name -> text) written into the run's folder before its job is queued."""
     if req.mode:
         settings = MODES[req.mode].apply(settings)
     if req.step_settings:
         settings = req.step_settings.apply(settings)
-    return await _dispatch(req, settings, run_store, registry, xbrl_source, principal)
+    return await _dispatch(req, settings, run_store, principal, files)
 
 
 class BatchStartRequest(StartRequest):
@@ -297,12 +291,10 @@ async def start_extraction_batch(
     req: BatchStartRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
-    registry: DocumentSourceRegistry = Depends(get_registry),
-    xbrl_source=Depends(get_xbrl_source),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are
-    created now (`pending`); they run one after another, each started when the one before has ended."""
+    created and queued now (`pending`); they run one after another, each started when the one before has ended."""
     if req.mode:
         settings = MODES[req.mode].apply(settings)
     if req.step_settings:
@@ -317,13 +309,12 @@ async def start_extraction_batch(
             token = BATCH_SLOT.set(BatchSlot(batch_id, index, req.batch_size))
             try:
                 sub = req.model_copy(update={"companies": companies[start:start + req.batch_size]})
-                run_ids.append((await _dispatch(sub, settings, run_store, registry, xbrl_source, principal))["run_id"])
+                run_ids.append((await _dispatch(sub, settings, run_store, principal))["run_id"])
             finally:
                 BATCH_SLOT.reset(token)
     except Exception:
         cancel_batch(run_store, batch_id)  # no half-made batch is left waiting
         raise
-    get_job_launcher().start_next(batch_id)
     return {"batch_id": batch_id, "run_ids": run_ids}
 
 
@@ -335,28 +326,7 @@ async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(g
     return cancel_batch(run_store, batch_id)
 
 
-async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, registry, xbrl_source, principal) -> dict:
-    companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
-    if not companies:
-        raise HTTPException(400, "Provide either `companies` or `universe_path`.")
-    common = {
-        "companies": companies,
-        "batch": req.batch,
-    }
-    stores = {"settings": settings, "run_store": run_store, "registry": registry, "principal": principal}
-    schema = req.datapoint_schema
-    if req.profile == "transition_plan":  # the preset, installed (a no-op when saved) and run like a custom schema
-        if req.schema_ref is not None:
-            raise HTTPException(400, "schema_ref is for the custom profile.")
-        schema = install_preset(TRANSITION_PLAN_SCHEMA_ID, _registry_for(settings))
-    elif schema is None and req.schema_ref is None:
-        raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
-    started = await start_extraction_run(
-        RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial,
-                   profile_params=req.profile_params, outputs=req.outputs, **common),
-        **stores, xbrl_source=xbrl_source,
-    )
-    run_dir = run_store.run_dir(started["run_id"])
+def _write_run_files(run_dir, req: StartRequest, companies: list[CompanyRef], settings: Settings, files: dict[str, str] | None) -> None:
     # What the run used, overrides or not, for its step view; and what it
     # was started with, companies resolved, so it can be restarted.
     (run_dir / "step_settings.json").write_text(StepSettings.effective(settings).model_dump_json())
@@ -364,7 +334,32 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
     (run_dir / "start_request.json").write_text(saved.model_dump_json())
     if req.universe_path:  # the saved universe it read: the output catalog's "used by" link
         (run_dir / "inputs.json").write_text(json.dumps({"universe_path": req.universe_path}))
-    return {**started, "run_type": "extraction"}
+    for name, text in (files or {}).items():
+        (run_dir / name).write_text(text)
+
+
+async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None = None) -> dict:
+    companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
+    if not companies:
+        raise HTTPException(400, "Provide either `companies` or `universe_path`.")
+    schema = req.datapoint_schema
+    if req.profile == "transition_plan":  # the preset, installed (a no-op when saved) and run like a custom schema
+        if req.schema_ref is not None:
+            raise HTTPException(400, "schema_ref is for the custom profile.")
+        schema = install_preset(TRANSITION_PLAN_SCHEMA_ID, _registry_for(settings))
+    elif schema is None and req.schema_ref is None:
+        raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
+    run_id, companies = _create_run(
+        RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial, profile_params=req.profile_params,
+                   outputs=req.outputs, companies=companies, batch=req.batch),
+        settings, run_store, principal)
+    try:  # what the handler reads goes in before the job: if a file cannot be written no job will ever end the run
+        _write_run_files(run_store.run_dir(run_id), req, companies, settings, files)
+    except Exception as exc:
+        JobManager(run_store).finish_run(run_id, error=f"Could not start the run: {exc}")
+        raise
+    _enqueue_run(run_store, run_id, batch_settings(settings, req.batch))
+    return {"run_id": run_id, "company_count": len(companies), "run_type": "extraction"}
 
 
 @router.get("/pipeline")
@@ -444,7 +439,6 @@ async def restart_run(
     req: RestartRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
-    xbrl_source=Depends(get_xbrl_source),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Starts the run again from one of its steps, as a new run with the
@@ -473,23 +467,12 @@ async def restart_run(
 
     overrides = restart_overrides(req.from_step)
     run_settings = (original.step_settings or StepSettings()).apply(settings).model_copy(update=overrides)
-    registry = get_registry()
-    if overrides.get("document_cache_enabled") is False:
-        from arp.api.deps import build_registry
-        from arp.db.session import require_dsn
-        from arp.storage.document_store import DocumentContentStore
-
-        registry = build_registry(run_settings, DocumentContentStore(run_settings.document_store_dir, enabled=False, dsn=require_dsn(run_settings)))
     old_dir = run_store.run_dir(run_id)
-    started = await _dispatch(
-        original.model_copy(update={"companies": companies}), run_settings, run_store, for_run(registry, old_dir), xbrl_source, principal
-    )
-    if (old_dir / ONLY_DOCUMENTS).is_file():  # an Argus run's kept files carry over to the restarted run
-        (run_store.run_dir(started["run_id"]) / ONLY_DOCUMENTS).write_bytes((old_dir / ONLY_DOCUMENTS).read_bytes())
-    (run_store.run_dir(started["run_id"]) / "restarted_from.json").write_text(
-        json.dumps({"run_id": run_id, "step": req.from_step, "company_count": len(companies)})
-    )
-    return started
+    files = {"restarted_from.json": json.dumps({"run_id": run_id, "step": req.from_step, "company_count": len(companies)})}
+    for kept in (ONLY_DOCUMENTS, KEPT_NAMES):  # an Argus run's kept files (and their names) carry over to the restarted run
+        if (old_dir / kept).is_file():
+            files[kept] = (old_dir / kept).read_text()
+    return await _dispatch(original.model_copy(update={"companies": companies}), run_settings, run_store, principal, files)
 
 
 @router.get("/runs/{run_id}/results")

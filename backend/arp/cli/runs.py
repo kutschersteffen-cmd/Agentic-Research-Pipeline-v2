@@ -6,6 +6,7 @@ import typer
 
 from arp.cli._shared import _run_store
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import cancel_queued
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
 from arp.research.results_diff import diff_theme_results
 from arp.schemas.common import JobStatus
@@ -34,7 +35,10 @@ def runs_cancel(run_id: str) -> None:
     if manifest.status not in (JobStatus.RUNNING, JobStatus.PENDING):
         typer.echo(f"Run {run_id} is already {manifest.status.value} -- nothing to cancel.", err=True)
         raise typer.Exit(1)
-    JobManager(store).request_cancel(run_id)
+    jobs = JobManager(store)
+    jobs.request_cancel(run_id)
+    if cancel_queued(store.dsn, run_id):  # no worker took the job yet: nothing will see the request, so the run ends now
+        jobs.finish_run(run_id)
     typer.echo(f"Cancellation requested for {run_id}.")
 
 

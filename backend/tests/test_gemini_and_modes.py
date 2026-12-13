@@ -169,7 +169,7 @@ async def test_a_run_mode_applies_and_step_settings_override_it(monkeypatch):
 
     monkeypatch.setattr(extraction, "_dispatch", fake_dispatch)
     req = extraction.StartRequest(profile="custom", mode="max", step_settings=StepSettings(evidence_max_chunks=5))
-    await extraction.start_extraction(req, Settings(), None, None, None, None)
+    await extraction.start_extraction(req, Settings(), None, None)
     s = seen["settings"]
     assert (s.llm_model, s.llm_verifier_model, s.vision_fallback_enabled) == ("claude-opus-5-5", "gemini-4-argon", True)
     assert s.evidence_max_chunks == 5  # the editor's own setting wins over the mode

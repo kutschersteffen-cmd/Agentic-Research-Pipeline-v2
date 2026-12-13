@@ -21,6 +21,7 @@ from arp.platform.hooks import (
 )
 from arp.platform.semantic.registry import register_semantic_adapters
 from arp.platform.trace import register_trace_recorder
+from arp.runtime.job_kinds import register_job_kinds
 from arp.runtime.platform_agents import PLATFORM_AGENTS
 from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
 
@@ -66,6 +67,7 @@ def wire() -> None:
     from arp.domains.transition import public as transition
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
+    register_job_kinds()
     register_trace_recorder(PostgresTraceRecorder())
     register_transition_grade_provider(transition.live_grades)
     register_preset_provider(transition.published_presets)
