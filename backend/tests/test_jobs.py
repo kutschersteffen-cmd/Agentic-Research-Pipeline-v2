@@ -11,7 +11,7 @@ from arp.config import Settings
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.discovery.pipeline import create_discovery_run
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import LocalJobLauncher, RunBusy, _mark_failed, hold_run, run_lease
+from arp.job_runtime.jobs import RunBusy, _mark_failed, hold_run, run_lease
 from arp.research.pipeline import create_theme_run
 from arp.schemas.common import CompanyRef
 from arp.schemas.thematic import ThemeDefinition
@@ -60,27 +60,6 @@ def test_run_lease_released_when_process_killed(tmp_path, pg):
         proc.wait()
     with run_lease(RunStore(pg, tmp_path), "r1"):
         pass
-
-
-def test_local_launcher_runs_job_under_lease(tmp_path, pg):
-    store = RunStore(pg, tmp_path)
-    outcome = []
-
-    async def job():
-        try:
-            with run_lease(store, "r1"):
-                outcome.append("got lease")
-        except RunBusy:
-            outcome.append("busy")
-
-    async def go():
-        launcher = LocalJobLauncher(lambda: store)
-        launcher.launch("r1", job)
-        await asyncio.gather(*launcher._tasks)
-        assert not launcher._tasks
-
-    asyncio.run(go())
-    assert outcome == ["busy"]
 
 
 def _fail_under_hold_run(store, message):

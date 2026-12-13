@@ -3,11 +3,9 @@ full scan reads/cap/recording, light scan, LightScanScheduler, HTTP routes, heal
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -16,9 +14,8 @@ from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, pool, text
 
-from arp.api.deps import get_llm_client, get_xbrl_source
+from arp.api.deps import get_llm_client
 from arp.api.main import app
-from arp.api.routers import emerging_themes as router
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
 from arp.db.migrations import alembic_config, upgrade_head
@@ -34,6 +31,7 @@ from arp.emerging_themes.pipeline import (
 )
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler, default_sources
 from arp.emerging_themes.signal_store import SignalStore
+from arp.runtime import job_handlers
 from arp.runtime.schedulers import get_emerging_themes_scheduler, get_light_scan_scheduler, get_signal_store
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
@@ -46,6 +44,7 @@ from arp.schemas.emerging_themes import (
 )
 from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
+from tests.job_helpers import run_queued
 from tests.schedule_store import FakeScheduleStore
 
 T0 = datetime(2000, 1, 1, tzinfo=UTC)
@@ -364,23 +363,21 @@ def test_ac11_post_run_without_fetch_calls_no_source(pg, store, monkeypatch, tmp
     monkeypatch.setenv("ARP_EMERGING_THEMES_STATE_DIR", str(tmp_path / "et"))
     get_settings.cache_clear()
     source = _Source([item("https://x.example", "X", "x")])
-    tasks = []
-    monkeypatch.setattr(router, "default_sources", lambda _settings: [source])
-    monkeypatch.setattr(router, "get_job_launcher", lambda: SimpleNamespace(launch=lambda _id, job, **_: tasks.append(job())))
-    app.dependency_overrides.update(
-        {get_signal_store: lambda: store, get_llm_client: lambda: None, get_xbrl_source: lambda: None}
-    )
+    monkeypatch.setattr(job_handlers, "default_sources", lambda _settings: [source])
+    monkeypatch.setattr(job_handlers, "get_signal_store", lambda: store)
+    monkeypatch.setattr(job_handlers, "build_llm_client", lambda _settings: None)
+    app.dependency_overrides.update({get_llm_client: lambda: None})
     try:
         r = TestClient(app).post(
             "/api/emerging-themes/runs",
             json={"companies": [{"company_id": "a", "name": "A"}], "fetch": False},
         )
     finally:
-        for dep in (get_signal_store, get_llm_client, get_xbrl_source):
-            app.dependency_overrides.pop(dep, None)
+        app.dependency_overrides.pop(get_llm_client, None)
     assert r.status_code == 200
     assert r.json()["run_id"]
-    asyncio.run(tasks[0])
+    (job,) = run_queued(pg)
+    assert job["status"] == "done"
     assert source.calls == 0
 
 

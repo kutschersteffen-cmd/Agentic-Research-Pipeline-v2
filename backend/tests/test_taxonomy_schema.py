@@ -75,7 +75,7 @@ async def test_workbench_release_drives_the_saved_runs_search(api, monkeypatch):
     assert client.get(url, params={"released": True}).json()["version"] == released.version
     assert _run(client, taxonomy_id=tid, taxonomy_version=1, schema_version=draft.version).status_code == 409
 
-    monkeypatch.setattr(themes, "schedule_llm_run", lambda *, create_fn, **_kw: create_fn())
+    monkeypatch.setattr(themes, "schedule_job", lambda _kind, *, create_fn, **_kw: create_fn())
     response = _run(client, taxonomy_id=tid, taxonomy_version=1, schema_version=released.version)
     assert response.status_code == 200
     run_id = response.json()["run_id"]
@@ -232,7 +232,7 @@ def test_theme_run_gate(api, monkeypatch):
     assert (missing.status_code, missing.json()["detail"]) == (404, "Taxonomy not found: tax_zz")
 
     registry.release(saved["schema_id"], saved["version"], released_by="own")
-    monkeypatch.setattr(themes, "schedule_llm_run", lambda *, create_fn, **_k: create_fn())
+    monkeypatch.setattr(themes, "schedule_job", lambda _kind, *, create_fn, **_k: create_fn())
     res = _run(client, taxonomy_id=tid, taxonomy_version=1)
     assert res.status_code == 200
     params = run_store.load_manifest(res.json()["run_id"]).params

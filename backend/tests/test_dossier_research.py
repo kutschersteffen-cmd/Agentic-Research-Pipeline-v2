@@ -1,6 +1,5 @@
 """Dossier step 3: source plan -> approval -> cited note -> approval, answered by the test stand-ins."""
 
-import asyncio
 import io
 import json
 import re
@@ -8,6 +7,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
+from sqlalchemy import create_engine, text
 
 from arp import standins
 from arp.api import deps, run_scheduling
@@ -19,6 +19,7 @@ from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.job_helpers import run_queued
 
 IEA, EUROSTAT, TTX, PAPER = "https://iea.org/weo", "https://ec.europa.eu/eurostat/x", "https://ttx.org/b", "https://doi.org/10.1/x"
 GRID, PRICES = "Grid investment must double by 2030.", "Electricity prices rose 12% in 2023."
@@ -47,14 +48,8 @@ def env(tmp_path, pg, monkeypatch):
     monkeypatch.setattr(standins, "get_settings", lambda: settings)
     monkeypatch.setattr(deps, "get_settings", lambda: settings)
     monkeypatch.setattr(run_scheduling, "get_settings", lambda: settings)
-    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(settings.taxonomies_dir)
-    jobs, who = [], {"user": USERS["ana"]}
-
-    class Launcher:
-        def launch(self, run_id, job):
-            jobs.append(job)
-
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", Launcher)
+    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(settings.taxonomies_dir, dsn=pg)  # the job reads it the way the app does
+    who = {"user": USERS["ana"]}
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides[current_user] = lambda: who["user"]
     app.dependency_overrides[settings_dep] = lambda: settings
@@ -79,11 +74,11 @@ def env(tmp_path, pg, monkeypatch):
             who["user"] = USERS[name]
 
         def run_jobs(self):
-            while jobs:
-                asyncio.run(jobs.pop(0)())
+            run_queued(pg)
 
         def drop_jobs(self):  # as a crash would
-            jobs.clear()
+            with create_engine(pg).begin() as conn:
+                conn.execute(text("DELETE FROM jobs WHERE status = 'queued'"))
 
         def url(self, path=""):
             return f"/api/dossiers/{self.d}/research{path}"
@@ -492,11 +487,11 @@ def test_an_empty_search_is_not_search_down(env):  # AC-108
 def test_a_bot_challenge_is_search_down(env, monkeypatch):  # AC-23
     import httpx
 
-    from arp.api.routers import dossier_research
     from arp.discovery.site_finder import DuckDuckGoSearchClient
+    from arp.runtime import job_handlers
 
     transport = httpx.MockTransport(lambda request: httpx.Response(202, text="challenge"))
-    monkeypatch.setattr(dossier_research, "build_web_search_client",
+    monkeypatch.setattr(job_handlers, "build_web_search_client",
                         lambda ua: DuckDuckGoSearchClient(ua, transport=transport))
     env.proposed()
     r = env.research()["rounds"][0]

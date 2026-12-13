@@ -17,6 +17,7 @@ from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_store import PlanStore
+from arp.runtime import job_handlers
 from arp.schemas.common import RunManifest
 from arp.schemas.reporting import (
     Deck,
@@ -84,11 +85,13 @@ def env(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("ARP_STANDINS_DIR", str(folder))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
     get_settings.cache_clear()
     who = {"user": USERS["alice"]}
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides[current_user] = lambda: who["user"]
     reports = ReportingStore(tmp_path / "reports", tmp_path / "tpl")
+    monkeypatch.setattr(job_handlers, "_reporting_store", lambda _settings: reports)  # the job uses the store the request did
     app.dependency_overrides[get_reporting_store] = lambda: reports
     e = None
     with TestClient(app) as c:

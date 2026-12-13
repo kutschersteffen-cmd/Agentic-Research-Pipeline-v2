@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import blob_store_dep, get_llm_client, get_run_store, settings_dep
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
@@ -205,7 +205,7 @@ async def create_project(
     run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Stores the investor's file unchanged and starts finding and auto-filling its questions in the background."""
-    suffix = _suffix(file.filename)
+    _suffix(file.filename)  # 400 for a file that is not .docx or .xlsx
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
@@ -223,11 +223,8 @@ async def create_project(
             created["id"] = p.id
         return run_id
 
-    async def run(run_id, llm, verifier) -> None:
-        await store.detect_and_fill(created["id"], data, suffix, llm, verifier, settings)
-        JobManager(run_store).finish_run(run_id)
-
-    schedule_llm_run(create_fn=create, run=run)
+    schedule_job("rfp_detect", create_fn=create, settings=settings, run_store=run_store,
+                 params=lambda _run_id: {"project_id": created["id"]})
     return get_project(created["id"])
 
 
@@ -239,7 +236,7 @@ def get_project(project_id: int) -> RfpProjectOut:
 
 @router.post("/projects/{project_id}/autofill", response_model=RfpProjectOut)
 async def autofill_project(
-    project_id: int, settings=Depends(settings_dep), run_store=Depends(get_run_store), blobs=Depends(blob_store_dep)
+    project_id: int, settings=Depends(settings_dep), run_store=Depends(get_run_store)
 ) -> RfpProjectOut:
     """Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet
     (its detection failed) finds them first."""
@@ -251,31 +248,14 @@ async def autofill_project(
         if p.run_status in ("detecting", "drafting") and run_alive(run_store, p.run_id):
             raise HTTPException(409, "This RFP is still being processed.")
         redetect = not store.questions_of(s, project_id)
-        filename, key = p.filename, p.content_key
 
         def create() -> str:
             run_id = JobManager(run_store).create_run("rfp", {"project_id": project_id}, 0).run_id
             p.run_status, p.run_id = ("detecting" if redetect else "drafting"), run_id
             return run_id
 
-        async def run(run_id, llm, verifier) -> None:
-            if redetect:  # the original is fetched here, after the project row lock is released
-                try:
-                    data = blobs.get(key)
-                except Exception:
-                    store.set_run_status(project_id, "failed")
-                    raise
-                await store.detect_and_fill(project_id, data, _suffix(filename), llm, verifier, settings)
-            else:
-                try:
-                    await store.autofill(project_id, llm, verifier, settings)
-                    store.set_run_status(project_id, "done")
-                except Exception:
-                    store.set_run_status(project_id, "failed")
-                    raise
-            JobManager(run_store).finish_run(run_id)
-
-        schedule_llm_run(create_fn=create, run=run)
+        schedule_job("rfp_draft", create_fn=create, settings=settings, run_store=run_store,
+                     params={"project_id": project_id, "redetect": redetect})
     return get_project(project_id)
 
 
