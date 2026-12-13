@@ -78,7 +78,8 @@ def _is_html(ref) -> bool:
 
 
 def _pdf_ref(ref, documents_dir: Path, page_breaks: list[int]) -> dict | None:
-    """The page-image address of a registered PDF (a file strictly under `documents_dir`), else None."""
+    """The page-image address of a registered PDF, else None. The page URL is built from company, type and file name,
+    so the address needs that file under `documents_dir` (it need not be the registered path itself)."""
     if ref is None or not ref.local_path or not ref.local_path.lower().endswith(".pdf"):
         return None
     name = Path(ref.local_path).name

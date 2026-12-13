@@ -62,11 +62,20 @@ class _Cell(NamedTuple):
     canonical_unit: str | None
 
 
-def review_state(run_store: RunStore, run_id: str) -> tuple[dict[str, dict], set[str], set[str]]:
+class ReviewState(NamedTuple):
     """What `accepted_field` needs of a run: its final decisions by item key, the queued item keys, the decided item keys."""
-    decided = effective_decisions(run_store, run_id)
-    queued = {r["item_key"] for r in run_store.read_review_queue(run_id) if r.get("item_key")}
-    return decided, queued, {d["item_key"] for d in run_store.read_decisions(run_id)}
+
+    decided: dict[str, dict]
+    queued: set[str]
+    decided_keys: set[str]
+
+
+def review_state(run_store: RunStore, run_id: str) -> ReviewState:
+    return ReviewState(
+        effective_decisions(run_store, run_id),
+        {r["item_key"] for r in run_store.read_review_queue(run_id) if r.get("item_key")},
+        {d["item_key"] for d in run_store.read_decisions(run_id)},
+    )
 
 
 def accepted_field(record: dict, f: dict, decided: dict[str, dict], queued: set[str], decided_keys: set[str]) -> dict | None:

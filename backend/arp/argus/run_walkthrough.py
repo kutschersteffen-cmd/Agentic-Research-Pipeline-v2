@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from arp.argus.ledger import accepted_field, review_state
+from arp.argus.ledger import ReviewState, accepted_field, review_state
 from arp.argus.progress import STAGES
 from arp.job_runtime.step_tally import step_counts
 from arp.job_runtime.trace import read_trace
@@ -41,9 +41,9 @@ def _seconds(started: str, ended: str) -> float:
     return max(0.0, (datetime.fromisoformat(ended) - datetime.fromisoformat(started)).total_seconds())
 
 
-def _status(record: dict, f: dict, review: tuple) -> str:
+def _status(record: dict, f: dict, review: ReviewState) -> str:
     """`rejected`, `not_found`, `accepted` or `needs_you`, first match wins (walkthrough-pages spec, item 8)."""
-    if review[0].get(results_field_key(record, f), {}).get("decision") == "reject":
+    if review.decided.get(results_field_key(record, f), {}).get("decision") == "reject":
         return "rejected"
     accepted = accepted_field(record, f, *review)
     if (accepted or f).get("value") is None:  # a person's edit or correction may have given it one
