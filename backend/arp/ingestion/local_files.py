@@ -20,6 +20,7 @@ from typing import Literal
 import arp.compute_client as compute_client
 from arp.config import get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
@@ -553,6 +554,7 @@ def _extract_docx_text(path: Path) -> tuple[str, list[TableSpan]]:
     declaratively (no layout model), so this is fast. A .docx has no fixed
     pages, hence no page breaks: citations ground to the text, without a
     page number."""
+    check_zip(path)
     doc = _convert(path)
     text = doc.export_to_markdown()
     return text, table_spans_from_docling(doc, text)
@@ -572,6 +574,7 @@ def _extract_xlsx_text(path: Path) -> str:
     into walls of pipes."""
     from openpyxl import load_workbook
 
+    check_zip(path)
     wb = load_workbook(path, data_only=True, read_only=True)
     sections = []
     for sheet_name in wb.sheetnames:

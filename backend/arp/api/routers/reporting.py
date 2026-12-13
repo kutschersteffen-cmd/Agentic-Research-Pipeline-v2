@@ -17,12 +17,15 @@ from arp.reporting.html_render import render_deck_html
 from arp.reporting.preview import ensure_preview_images
 from arp.reporting.service import ReportingService
 from arp.reporting.storyline import _errors as storyline_errors
-from arp.reporting.template_frame import TemplateFrameError, font_family_of, frame_preview_html
+from arp.reporting.template_frame import TemplateFrameError, font_family_of, frame_preview_html, house_tokens
 from arp.schemas.reporting import Deck, ReportManifest, ReportPlan, ReportRequest, ReportStatus, Storyline
 from arp.storage.report_images import MAX_BYTES, ImageError, ImageTooLarge
 from arp.storage.reporting_store import ReportingStore
 
 router = APIRouter(prefix="/api/reports", tags=["reporting"])
+
+# The deck HTML carries its fonts and images as data: URLs and no script.
+_DECK_CSP = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; frame-ancestors 'self'"
 
 _CONTENT_TYPES = {
     "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -299,7 +302,16 @@ def get_deck_html(report_id: str, store: ReportingStore = Depends(get_reporting_
     for s in deck.slides:  # a dataset deleted after the build leaves its chart slot empty instead of failing the view
         if s.chart and s.chart.dataset_id not in known:
             s.chart = None
-    return HTMLResponse(render_deck_html(deck, request.datasets, mode=request.layout.theme))
+    try:
+        images = store.load_report_images(report_id, request)
+    except ImageError as exc:  # the export fails on the same report
+        raise HTTPException(409, str(exc)) from exc
+    except FileNotFoundError:  # a stored image's file is gone; never say where it was
+        gone = next(e.name for e in request.images if not store.report_image_path(report_id, e.name).exists())
+        raise HTTPException(409, f"image '{gone}' is missing from report '{report_id}'") from None
+    html = render_deck_html(deck, request.datasets, house_tokens(request, store), mode=request.layout.theme, images=images,
+                            cover_image=request.deck.cover_image)
+    return HTMLResponse(html, headers={"Content-Security-Policy": _DECK_CSP})
 
 
 @router.post("/{report_id}/render")

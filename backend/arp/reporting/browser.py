@@ -60,6 +60,7 @@ async def _page(html: str, scale: float = 1.0):
             ) from e
         try:
             page = await browser.new_page(viewport={"width": t.width, "height": t.height}, device_scale_factor=scale)
+            await page.route("**/*", lambda route: route.abort())  # offline: fonts and images are `data:` URLs
             await page.set_content(html)
             await page.evaluate("document.fonts.ready")
             yield page
