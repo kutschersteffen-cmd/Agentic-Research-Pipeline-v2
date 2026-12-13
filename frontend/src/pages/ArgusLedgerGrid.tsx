@@ -125,7 +125,7 @@ export function LedgerGridView() {
     );
   };
   const csvPath = api.ledgerGridCsvPath({ ...query, year });
-  const closePanel = useCallback(() => { picked?.opener.focus(); setPicked(null); }, [picked]);
+  const closePanel = useCallback(() => { if (picked?.opener.isConnected) picked.opener.focus(); setPicked(null); }, [picked]);
 
   return (
     <section className="ledger-grid" aria-label="Values across companies">
@@ -143,14 +143,16 @@ export function LedgerGridView() {
         </label>
         <label>Filter companies<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
         <label className="ledger-grid-check"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only what needs me</label>
-        <a href={csvPath} onClick={(e) => { e.preventDefault(); downloadFile(`${API_BASE}${csvPath}`, "company-ledger.csv").catch((err) => setError(errorDetail(err as Error))); }}>Download CSV</a>
+        <a href={csvPath} onClick={(e) => { e.preventDefault(); downloadFile(`${API_BASE}${csvPath}`, `company-ledger-${year}.csv`).catch((err) => setError(errorDetail(err as Error))); }}>Download CSV</a>
       </div>
       <ul className="ledger-grid-legend" aria-label="Legend">
         {STATUS_ORDER.map((s) => <li key={s}><Dot status={s} /> {STATUS_LABEL[s]}</li>)}
       </ul>
       {error && <p className="error-text" role="alert">The values could not be loaded: {error}.</p>}
       {!grid && !error && <p className="muted" role="status">Loading…</p>}
-      {grid && grid.years.length === 0 && <p className="muted">No extracted values yet. Start an extraction run to fill the ledger.</p>}
+      {grid && grid.years.length === 0 && (
+        <p className="muted">{schemaId ? "No company has values for this schema yet. Pick another schema or All fields." : "No extracted values yet. Start an extraction run to fill the ledger."}</p>
+      )}
       {grid && grid.years.length > 0 && (
         <div className={`ledger-grid-body${picked ? " has-source" : ""}`}>
           <div>

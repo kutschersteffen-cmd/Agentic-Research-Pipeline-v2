@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Literal, NamedTuple
 
@@ -134,6 +135,8 @@ def _decided_cell(c: _Candidate) -> tuple[Status, object, str | None]:
     accepted = accepted_field(c.record, f, {c.item_key: s.effective}, set(), {c.item_key})
     if accepted is None:  # a final hold or escalation
         return "needs_you", f.get("value"), f.get("unit")
+    if accepted.get("value") is None:  # approving a field with no value confirms it was not found
+        return "not_disclosed", None, accepted.get("unit")
     return "approved", accepted.get("value"), accepted.get("unit")
 
 
@@ -153,11 +156,11 @@ def _derived_fields(run_store: RunStore, run_id: str, cache: dict[str, set[str]]
     return cache[run_id]
 
 
-def _cell(run_store: RunStore, c: _Candidate, derived: dict[str, set[str]]) -> GridCell:
+def _cell(run_store: RunStore, c: _Candidate, company_id: str, derived: dict[str, set[str]]) -> GridCell:
     status, value, unit = _decided_cell(c) if c.state else _undecided_cell(c)
     if status == "approved" and c.field["field_id"] in _derived_fields(run_store, c.run_id, derived):
         status = "calculated"
-    return GridCell(company_id=c.company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
+    return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key)
 
 
@@ -167,31 +170,34 @@ def _csv_list(raw: str | None) -> set[str]:
 
 def build_grid(run_store: RunStore, flow_years: dict[str, int], *, year: int | None = None, fields: str | None = None,
                companies: str | None = None, limit: int | None = MAX_GRID_COMPANIES) -> LedgerGrid:
-    """The winning cell of every company and field, for `year` (the newest year with a cell when None).
+    """The winning cell of every company and field, for `year` (the year with the most cells when None, the newer on a tie).
     `flow_years` maps a run or batch id to the reporting year of the flow that started it. `limit` caps the companies."""
     want_fields, want_companies = _csv_list(fields), _csv_list(companies)
     winners: dict[tuple[str, str, int], _Candidate] = {}
-    names: dict[str, str] = {}  # company key -> name, field id -> name: the newest run holding them
+    names: dict[str, str] = {}  # company key -> name and id spelling, field id -> name: the newest run holding them
+    spelling: dict[str, str] = {}
     field_names: dict[str, str] = {}
     for m in run_store.extraction_runs():  # newest first, so a time tie goes to the newer run
         for c in _run_candidates(run_store, m, flow_years, want_fields, want_companies):
             names.setdefault(c.company_id.lower(), c.record.get("name") or c.company_id)
+            spelling.setdefault(c.company_id.lower(), c.company_id)
             field_names.setdefault(c.field["field_id"], c.field.get("field_name") or c.field["field_id"])
             slot = (c.company_id.lower(), c.field["field_id"], c.year)
             if not _dropped(c) and (slot not in winners or _time(c) > _time(winners[slot])):
                 winners[slot] = c
     years = sorted({y for _, _, y in winners}, reverse=True)
-    year = year if year is not None else (years[0] if years else None)
+    if year is None and years:
+        per_year = Counter(y for _, _, y in winners)
+        year = max(years, key=lambda y: (per_year[y], y))
     in_year = [c for (_, _, y), c in winners.items() if y == year]
-    by_name = sorted({c.company_id.lower(): c.company_id for c in in_year}.items(), key=lambda kv: names[kv[0]].lower())
-    shown = by_name[:limit]
-    keep = {k for k, _ in shown}
+    by_name = sorted({c.company_id.lower() for c in in_year}, key=lambda k: names[k].lower())
+    keep = set(by_name[:limit])
     derived: dict[str, set[str]] = {}
-    cells = [_cell(run_store, c, derived) for c in in_year if c.company_id.lower() in keep]
+    cells = [_cell(run_store, c, spelling[c.company_id.lower()], derived) for c in in_year if c.company_id.lower() in keep]
     cell_fields = sorted({c.field_id for c in cells}, key=lambda i: field_names[i].lower())
     return LedgerGrid(
         year=year, years=years, companies_total=len(by_name),
-        companies=[GridCompany(company_id=cid, name=names[k]) for k, cid in shown],
+        companies=[GridCompany(company_id=spelling[k], name=names[k]) for k in by_name[:limit]],
         fields=[GridField(field_id=i, name=field_names[i]) for i in cell_fields], cells=cells,
     )
 

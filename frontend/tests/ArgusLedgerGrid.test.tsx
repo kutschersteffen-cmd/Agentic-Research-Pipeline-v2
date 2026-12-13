@@ -102,7 +102,7 @@ describe("ledger grid", () => {
     const download = vi.spyOn(client, "downloadFile").mockResolvedValue();
     await open();
     fireEvent.click(screen.getByRole("link", { name: "Download CSV" }));
-    expect(download).toHaveBeenCalledWith(expect.stringContaining("/api/argus/ledger-grid.csv?year=2025"), "company-ledger.csv");
+    expect(download).toHaveBeenCalledWith(expect.stringContaining("/api/argus/ledger-grid.csv?year=2025"), "company-ledger-2025.csv");
   });
 
   it("says how many companies are shown of how many, and what an empty ledger needs", async () => {
@@ -113,6 +113,12 @@ describe("ledger grid", () => {
     getGrid.mockResolvedValueOnce({ year: null, years: [], companies: [], companies_total: 0, fields: [], cells: [] });
     render(<ArgusLedger companyId={null} />);
     expect(await screen.findByText(/No extracted values yet/)).toBeTruthy();
+    cleanup();
+    getGrid.mockResolvedValue({ year: null, years: [], companies: [], companies_total: 0, fields: [], cells: [] });
+    render(<ArgusLedger companyId={null} />);
+    await screen.findByText(/No extracted values yet/);
+    fireEvent.change(screen.getByLabelText("What"), { target: { value: "climate" } });
+    expect(await screen.findByText(/No company has values for this schema yet/)).toBeTruthy();
   });
 
   it("keeps the head: Company ledger and the new help line", async () => {

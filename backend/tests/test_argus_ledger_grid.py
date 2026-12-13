@@ -146,3 +146,23 @@ def test_list_item_fields_are_left_out_and_the_csv_has_every_company(env):
     assert lines[0] == "company,company_id,field,field_id,year,value,unit,status,run_id,item_key" and len(lines) == 206
     assert r.headers["content-disposition"] == 'attachment; filename="company-ledger-2025.csv"'
     assert lines[1].startswith("Co 000,c000,Total capex,capex,2025,0,EUR m,approved,r0,")
+
+
+def test_an_approved_field_without_a_value_is_not_disclosed_and_the_default_year_has_the_most_cells(env):
+    client, store = env
+    nothing = _field(None, "2025", route="review", state="not_found")
+    _run(store, "R1", "2026-11-01T00:00:00+00:00", [nothing, _field(1, "2025", "b", "B"), _field(2, "2026", "c", "C")])
+    _decide(store, "R1", nothing, "approve")
+    body = _cells(client)  # 2025 holds two cells, 2026 one: the year with the most
+    assert body["year"] == 2025 and body["years"] == [2026, 2025]
+    cell = next(c for c in body["cells"] if c["field_id"] == "capex")
+    assert (cell["status"], cell["value"]) == ("not_disclosed", None)
+
+
+def test_company_ids_use_the_newest_runs_spelling_in_companies_and_cells(env):
+    client, store = env
+    _run(store, "old", "2026-10-01T00:00:00+00:00", [_field(1)], company_id="rwe")
+    _run(store, "new", "2026-11-01T00:00:00+00:00", [_field(2, field_id="x", name="X")], company_id="RWE")
+    body = _cells(client, year=2025)
+    assert [c["company_id"] for c in body["companies"]] == ["RWE"]
+    assert {c["company_id"] for c in body["cells"]} == {"RWE"}
