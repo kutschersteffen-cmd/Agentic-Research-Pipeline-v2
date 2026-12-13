@@ -1,4 +1,4 @@
-"""The 19 capabilities registered by `wire()`: 12 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 20 capabilities registered by `wire()`: 13 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -81,6 +81,10 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           "A company's theme-node exposures and classifications, or a theme graph node's codes, neighbours, BoMs and exposed companies.",
           qe.OntologyContextRequest, "OntologyContextResponse",
           lambda req, _who: qe.ontology_context(req, registry.get("ThemeSource"))),
+    _read("driver_impact",
+          "A theme driver's affected graph nodes and exposed companies, or the drivers that reach a company; approved links only.",
+          qe.DriverImpactRequest, "DriverImpactResponse",
+          lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments and vote meetings.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, settings_dep
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename
-from arp.job_runtime.jobs import get_job_launcher
+from arp.job_runtime.jobs import RunBusy, enqueue_other
 from arp.research.authority_taxonomy import run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.runtime.schedulers import get_web_search_client
@@ -74,12 +74,7 @@ async def start(
 ) -> AuthorityRunStarted:
     state = run.create_run(req.theme_name, req.theme_key, req.scope, req.guidance, req.value_chain, run_store=run_store)
 
-    async def job() -> None:
-        await run.discover(
-            state.run_id, run_store=run_store, search_client=search_client, llm=llm, user_agent=settings.discovery_user_agent,
-        )
-
-    get_job_launcher().launch(state.run_id, job, run_store=run_store)
+    enqueue_other(run_store, "authority_taxonomy", state.run_id, settings, {"stage": "discover"})
     return AuthorityRunStarted(id=state.run_id, stage=state.stage)
 
 
@@ -116,19 +111,17 @@ async def select_sources(
             raise HTTPException(422, f"file not allowed: {Path(f).name}")
         paths.append(path)
     state = _state(run_id, run_store)
-    model = resolve_indirect_exposure_model(settings) if state.value_chain else None
+    if state.value_chain:
+        resolve_indirect_exposure_model(settings)  # a missing model file fails here, not in the worker
     try:
         started = run.begin_extraction(run_id, req.urls, paths, run_store=run_store)
     except (run.WrongStage, ValueError, OSError) as e:
         raise _http(e) from None
 
-    async def job() -> None:
-        await run.extract(
-            run_id, run_store=run_store, llm=llm, settings=settings, user_agent=settings.discovery_user_agent,
-            value_chain_model=model,
-        )
-
-    get_job_launcher().launch(run_id, job, run_store=run_store)
+    try:
+        enqueue_other(run_store, "authority_taxonomy", run_id, settings, {"stage": "extract"})
+    except RunBusy:
+        raise HTTPException(409, "run already has a job") from None
     return started
 
 
