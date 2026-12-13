@@ -67,6 +67,14 @@ def test_pages(store):  # AC-4, AC-5
     assert body["summary"]["empty_pages"] == [3]
 
 
+def test_a_stored_page_one_start_is_no_page_break(store):  # parsers store 0 as the first entry: pages must not shift
+    body = _get(_cache(store, "t1z", T1, [0, *T1_BREAKS], "10-K")).json()
+    plain = _get(_cache(store, "t1y", T1, T1_BREAKS, "10-K")).json()
+    assert [(p["page_start"], p["page_end"]) for p in body["passages"]] == [(p["page_start"], p["page_end"]) for p in plain["passages"]]
+    assert body["passages"][0]["page_start"] == 1
+    assert (body["page_count"], body["summary"]["empty_pages"]) == (3, [3])
+
+
 def test_section_and_summary_counts(store):  # AC-6, AC-7
     body = _get(_cache(store, "t1s", T1, T1_BREAKS, "10-K")).json()
     assert body["passages"][0]["section"] == "Risk"
