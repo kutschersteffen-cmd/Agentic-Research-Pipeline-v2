@@ -1,6 +1,7 @@
 // Desk uploads slice 2 (spec desk-uploads-ledger): the drop zone, the chat's upload list and saving to a company.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { DeskStart } from "../src/pages/desk/DeskStart";
 import { DeskChat } from "../src/pages/desk/DeskChat";
 
@@ -46,7 +47,7 @@ describe("starting a chat by dropping files", () => {
       "PUT /api/desk/chats/7/scope": () => ({ scope: [] }),
       "POST /api/desk/chats/7/uploads": () => upload({ status: "reading" }),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("checkbox", { name: /Acme Power/ }));
     dropOn(screen.getByRole("group", { name: "Upload documents" }), [pdf("a.pdf"), pdf("b.pdf")]);
     await waitFor(() => expect(window.location.hash).toBe("#/argus/desk/7"));
@@ -62,7 +63,7 @@ describe("starting a chat by dropping files", () => {
       "GET /api/desk/chats*": () => [],
       "POST /api/desk/chats": () => json({ detail: "Database is down." }, 503),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     dropOn(screen.getByRole("group", { name: "Upload documents" }), [pdf()]);
     expect(await screen.findByText("The chat could not be started: Database is down.")).toBeTruthy();
     expect(window.location.hash).toBe("");
@@ -70,7 +71,7 @@ describe("starting a chat by dropping files", () => {
 
   it("opens the file chooser from the browse button", () => {
     route({ "GET /api/desk/companies*": () => ({ total: 0, items: [] }), "GET /api/desk/chats*": () => [] });
-    const { container } = render(<DeskStart />);
+    const { container } = render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const click = vi.spyOn(container.querySelector<HTMLInputElement>('input[type="file"]')!, "click");
     fireEvent.click(screen.getByRole("button", { name: "browse" }));
     expect(click).toHaveBeenCalled();
