@@ -52,7 +52,7 @@ def _cell(v):
     return v.strip() if isinstance(v, str) else v
 
 
-from arp.core.zip_guard import MAX_RATIO, MAX_UNZIPPED, RATIO_MIN_SIZE, _check_zip  # noqa: E402, F401
+from arp.core.zip_guard import MAX_RATIO, MAX_UNZIPPED, RATIO_MIN_SIZE, check_zip  # noqa: E402, F401
 
 MAX_ROWS = 200_000
 MAX_CELL = 10_000
@@ -64,7 +64,7 @@ def _records(data: bytes, suffix: str, mapping: Mapping, max_rows: int):
         reader = csv.DictReader(io.StringIO(text, newline=""), delimiter=_sniff_delimiter(text))
         yield from ((i, {k: v for k, v in rec.items() if k is not None}) for i, rec in enumerate(reader, start=2))
         return
-    _check_zip(data)
+    check_zip(data)
     wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     try:
         ws = wb[mapping.sheet] if mapping.sheet else wb.worksheets[0]
