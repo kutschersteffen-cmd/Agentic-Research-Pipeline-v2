@@ -44,6 +44,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
 
   return (
     <>
+      <p className="muted">Recommendations from the house voting guidelines. A person approves; nothing is sent.</p>
       <div className="pb-bar">
         <div className="sub-nav pb-itemtabs" role="group" aria-label="Items">
           {ITEM_TABS.map(([id, label]) => (
