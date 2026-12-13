@@ -14,8 +14,9 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "
 
 /** The bar at the bottom of every app page (spec app-a1b-layout, slices 1 and 3): what waits (a button that opens the wait
  * chart, also `W`), how many agents run, when the runs were last fetched, and the keys of the page. A figure nobody
- * received is left out, never shown as zero. `home`: a mark of the chart chooses its item on Home instead of leaving. */
-export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
+ * received is left out, never shown as zero. `home`: a mark of the chart chooses its item on Home instead of leaving.
+ * `onOpenPanel` is given while the context panel is closed: it adds the button that opens it. */
+export function StatusLine({ keys, home, onOpenPanel }: { keys: KeyHints; home: boolean; onOpenPanel?: () => void }) {
   const waiting = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() });
   const runs = useQuery({
     queryKey: queryKeys.allRuns,
@@ -77,6 +78,7 @@ export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
         </span>
       )}
       {runs.data && <span className="app-status-sync">last sync {clock(runs.dataUpdatedAt)}</span>}
+      {onOpenPanel && <button type="button" className="app-status-open" onClick={onOpenPanel}>Open panel</button>}
       <span className="app-status-keys">
         {keys.map(([k, does], i) => (
           <Fragment key={does}>

@@ -67,7 +67,7 @@ test("eo_ac54_55_ask_box", () => {
 });
 
 test("eo_ac56_sends_trimmed", () => {
-  assert.match(src("components/PinnedAsk.tsx"), /const q = question\.trim\(\);\s*if \(!q \|\| asking !== null \|\| !canAsk\) return;/);
+  assert.match(src("lib/useAskChat.ts"), /const q = question\.trim\(\);\s*if \(!q \|\| asking !== null \|\| !canAsk\) return false;/);
   assert.match(src("App.tsx"), /<WorkspacePage key=\{active\} id=\{active\} canAsk=\{canAsk\} \/>/);
 });
 

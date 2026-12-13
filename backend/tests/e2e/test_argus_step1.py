@@ -6,6 +6,7 @@ import re
 import pytest
 
 from arp.config import Settings
+from tests.e2e import PANEL_CLOSED
 
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
@@ -28,6 +29,7 @@ def page():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.add_init_script(PANEL_CLOSED)
         page.set_default_timeout(10_000)
         page.console_errors = []
         page.on("console", lambda m: m.type == "error" and page.console_errors.append(m.text))

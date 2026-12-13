@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
@@ -18,8 +18,9 @@ import { useMe } from "./lib/reviewer";
 import { AppSidebar } from "./components/AppSidebar";
 import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
-import { AskDrawer } from "./components/AskDrawer";
-import { AskDrawerContext, useAskDrawer } from "./lib/useAskDrawer";
+import { ContextPanel } from "./components/ContextPanel";
+import { PanelSelectionContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
@@ -216,10 +217,11 @@ function App() {
   const recentRuns = recentRunsQuery.data ?? [];
 
   const hub = hubOf(active);
+  const title = hub?.label ?? TABS.find((t) => t.id === active)!.label;
   // The tab title names the screen, for browser tabs and screen readers.
   useEffect(() => {
-    document.title = `${hub?.label ?? TABS.find((t) => t.id === active)!.label} · ARP`;
-  }, [active, hub]);
+    document.title = `${title} · ARP`;
+  }, [title]);
 
   const pendingReview =
     active === "review" && route.params.length === 2 && REVIEWABLE_RUN_TYPES.has(route.params[0])
@@ -229,8 +231,10 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
-  // The Ask ARP drawer: its chat and its `/` and Esc keys live here, not in the drawer.
-  const drawer = useAskDrawer(canAsk, `#${location.pathname}`);
+  // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
+  const panel = useContextPanel();
+  const chat = useAskChat(canAsk, `#${location.pathname}`, title, panel.show);
+  const nav = useNavIcons();
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -271,8 +275,9 @@ function App() {
   }
 
   return (
-    <AskDrawerContext.Provider value={{ show: drawer.show }}>
-    <div className={drawer.open ? "app-shell app-shell-linear app-shell-ask" : "app-shell app-shell-linear"}>
+    <AskPanelContext.Provider value={{ show: chat.show, about: chat.about }}>
+    <PanelSelectionContext.Provider value={panel.setSelection}>
+    <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.wide ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -286,12 +291,12 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} />
+      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} onCollapse={nav.toggle} collapsed={nav.collapsed} />
       {paletteOpen && (
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
           onClose={() => setPaletteOpen(false)}
-          onAsk={canAsk ? drawer.askNow : undefined}
+          onAsk={canAsk ? chat.askNow : undefined}
         />
       )}
       <main className="app-main" id="main" tabIndex={-1}>
@@ -331,9 +336,9 @@ function App() {
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
         {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
         {active === "taxonomy" && route.params[0] === "theme" && route.params[1] && <TaxonomyStepper key={route.params[1]} taxonomyId={route.params[1]} step={route.params[2]} onUseInTheme={sendToTheme} />}
-        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary canAsk={canAsk} catalog={route.params[0] === "catalog"} creating={route.params[0] === "new"} />}
+        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} creating={route.params[0] === "new"} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
-        {active === "designStrategy" && <DesignStrategy canAsk={canAsk} />}
+        {active === "designStrategy" && <DesignStrategy />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
@@ -351,7 +356,7 @@ function App() {
         {active === "engagement" && <EngagementDashboard />}
         {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
-        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
+        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
@@ -359,11 +364,12 @@ function App() {
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine home={active === "home"} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
+        <StatusLine home={active === "home"} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
-      {drawer.open && <AskDrawer drawer={drawer} />}
+      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
-    </AskDrawerContext.Provider>
+    </PanelSelectionContext.Provider>
+    </AskPanelContext.Provider>
   );
 }
 

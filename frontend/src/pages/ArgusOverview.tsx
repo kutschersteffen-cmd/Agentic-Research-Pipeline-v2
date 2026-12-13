@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
-import { PinnedAsk } from "../components/PinnedAsk";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import {
   GROUPS, headPill, oldestItem, overviewRows, visibleRows,
@@ -14,12 +13,8 @@ import { useRuns } from "../lib/hubData";
 import { PROMISES } from "../lib/landing";
 import { usePoll } from "../lib/poll";
 import { queryKeys } from "../lib/queryClient";
-import { useMe } from "../lib/reviewer";
 import "../styles/argusOverview.css";
 import type { ArgusDraft } from "../types";
-
-// Questions Ask ARP's tools can answer today (issues, outputs and portfolio data); it cannot see review state or steps.
-const ASK_SUGGESTIONS = ["Which extracted values are blocked by a data check?", "Which Argus runs failed?", "Which outputs have not been used yet?"];
 
 /** Every page of `GET /api/argus/runs`: each answer names the cursor of the next. */
 async function listEveryRun(): Promise<ListedRun[]> {
@@ -35,7 +30,6 @@ async function listEveryRun(): Promise<ListedRun[]> {
 /** `#/argus`: what runs, what waits for a person and what is planned, with the oldest open value beside it. */
 export function ArgusOverview() {
   const queryClient = useQueryClient();
-  const me = useMe();
   const { runs: manifests } = useRuns();
   const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) });
   const [runs, setRuns] = useState<ListedRun[] | null>(null);
@@ -46,7 +40,6 @@ export function ArgusOverview() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [group, setGroup] = useState<GroupId | null>(null);
   const [filter, setFilter] = useState("");
-  const [chatOpen, setChatOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const resuming = useRef(false);
 
@@ -85,7 +78,6 @@ export function ArgusOverview() {
     argusRuns.filter((r) => ["failed", "cancelled", "partially_completed"].includes(r.status)).length,
   );
   const oldest = oldestItem(items.data ?? [], ARGUS_RUN_TYPES, new Map((manifests ?? []).map((r) => [r.run_id, r.created_at])));
-  const canAsk = me !== null && me.role !== "viewer";
 
   async function resume(runIds: string[]) {
     if (resuming.current) return;
@@ -142,16 +134,12 @@ export function ArgusOverview() {
           </div>
           {plannedError && <p className="ov-note" role="status">Scheduled runs could not be loaded.</p>}
         </section>
-        <div className="ov-side" onKeyDown={(e) => e.key === "Escape" && setChatOpen(false)}>
+        <div className="ov-side">
           {oldest ? (
             <DecisionPanel key={`${oldest.run_id}/${oldest.item_key}`} item={oldest} onDecided={() => void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems })} />
           ) : (
             <p className="ov-nothing">{items.isSuccess ? "Nothing waits for you." : "Loading what waits for you…"}</p>
           )}
-          <button type="button" className="secondary ov-chat-open" aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>Chat with documents</button>
-          <div className={`ov-chat${chatOpen ? " ov-chat-shown" : ""}`}>
-            <PinnedAsk about="Argus View" canAsk={canAsk} suggestions={ASK_SUGGESTIONS} context={{ workspace: "argus" }} />
-          </div>
         </div>
       </div>
       <ul className="ov-strip" aria-label="How Argus works">

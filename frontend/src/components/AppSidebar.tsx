@@ -118,9 +118,10 @@ export function ThemeToggle() {
   );
 }
 
-/** The app's navigation: one sidebar (240 px; icons only from 1279 px down; a drawer behind a phone bar at 640 px and less).
- * `hash` is the current address (`#/...`), `needsYou` the total of `GET /api/waiting` (null when unknown). */
-export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYou: number | null; onSearch: () => void }) {
+/** The app's navigation: one sidebar (240 px; icons only from 1279 px down, or when collapsed; a drawer behind a phone bar at 640 px
+ * and less). `hash` is the current address (`#/...`), `needsYou` the total of `GET /api/waiting` (null when unknown). `onCollapse`
+ * switches between the two forms; it is missing where the sidebar has only one. */
+export function AppSidebar({ hash, needsYou, onSearch, onCollapse, collapsed }: { hash: string; needsYou: number | null; onSearch: () => void; onCollapse?: () => void; collapsed: boolean }) {
   const me = useMe();
   const [reviewer, setReviewer] = useReviewer();
   // Signed in, the verified name is the reviewer: flows that still send the typed name (voting) record it.
@@ -243,6 +244,14 @@ export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYo
             {!me && <ReviewerField hint={false} />}
             <SignedInAs />
             <ThemeToggle />
+            {onCollapse && (
+              <button type="button" className="app-collapse" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-keyshortcuts="Control+B" onClick={onCollapse}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2.5 2.5h11v11h-11zM6 2.5v11" />
+                  <path d={collapsed ? "M8.5 6.5 10 8l-1.5 1.5" : "M10 6.5 8.5 8 10 9.5"} />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </nav>

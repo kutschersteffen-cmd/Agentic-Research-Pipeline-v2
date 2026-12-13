@@ -1,13 +1,11 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useState, type CSSProperties } from "react";
 import { api } from "../api/client";
 import { CompanyRail } from "../components/argus/CompanyRail";
 import { FieldFlow, type FlowCard } from "../components/argus/FieldFlow";
 import { ItemAskCard } from "../components/argus/ItemAskCard";
 import { ReviewDock } from "../components/argus/ReviewDock";
-import { PinnedAsk } from "../components/PinnedAsk";
 import { ResizeHandle } from "../components/argus/ResizeHandle";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
-import { useMe } from "../lib/reviewer";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
 import { cardLine, dataTypeLabel, decisionOptions, detailHref, fieldOf, neighbourKey, passageLine, questionFor, railCompanies, sourceHref, takePick } from "../lib/argusDetail";
 import { flowHref } from "../lib/argusFlow";
@@ -15,6 +13,7 @@ import { appliedChecks, type CheckStep } from "../lib/checkLabels";
 import { citationSource } from "../lib/citationSource";
 import { routedSentences } from "../lib/routeReasons";
 import { useNumberPref } from "../lib/usePref";
+import { AskPanelContext } from "../lib/useAskChat";
 import type { ArgusFlow as Flow, DataPointSchema, ItemContext } from "../types";
 import { useResultRows } from "./argusResultsData";
 import { decodeEntities } from "../lib/entities";
@@ -31,11 +30,10 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   const [step, setStep] = useState<string | null>(null);
   /** The note typed on the Ask ARP card; it travels with the decision. */
   const [note, setNote] = useState("");
-  const [ask, setAsk] = useState<{ text: string } | null>(null);
   /** The schema of this company's values, read once for the page: the cards show each field's question from it. */
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const [panelW, setPanelW] = useNumberPref("arp.argus.panelW", 460, 320, 820);
-  const me = useMe();
+  const askPanel = useContext(AskPanelContext);
   /** A passage chosen on the source page: it opens a correction with that passage as its source. */
   const [picked] = useState(() => takePick(itemKey));
   const row = rows?.find((r) => r.key === itemKey) ?? null;
@@ -58,7 +56,6 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   useEffect(() => {
     setStep(null);
     setNote("");
-    setAsk(null);
     setCtx(null);
     setSource(firstSource);
     if (!runId || !hasItem || companyLevel) return;
@@ -161,7 +158,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
               note={note}
               onNote={setNote}
               onOtherPassage={() => firstSource && setSource(firstSource)}
-              onAsk={() => setAsk({ text: `About ${[row.company, row.field, row.period].filter(Boolean).join(", ")}: ` })}
+              onAsk={() => askPanel.about({ workspace: "argus", run_id: row.runId, company_id: row.companyId }, `About ${[row.company, row.field, row.period].filter(Boolean).join(", ")}: `)}
             />
           )}
           <ReviewDock
@@ -202,7 +199,6 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
             <SourcePanel zoomable source={{ ...source, fullHref: sourceHref(flow.flow_id, itemKey) }} onClose={() => setSource(null)} />
           </>
         )}
-        {ask && <PinnedAsk about={`${row.company}, ${row.field}`} canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} context={{ workspace: "argus", run_id: row.runId, company_id: row.companyId }} />}
       </div>
     </section>
   );

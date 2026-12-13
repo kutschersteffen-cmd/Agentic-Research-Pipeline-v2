@@ -1,6 +1,6 @@
 import "../styles/rdLabOverview.css";
 import { useEffect, useState } from "react";
-import { RdLabHead, WithAsk } from "../components/RdLabHead";
+import { RdLabHead } from "../components/RdLabHead";
 import { api } from "../api/client";
 import { ActivityEditorTable } from "../components/ActivityEditorTable";
 import { SourceDiscoveryPanel } from "../components/SourceDiscoveryPanel";
@@ -49,7 +49,6 @@ const SUB_TABS = [
 ] as const;
 
 interface Props {
-  canAsk?: boolean;
   /** `#/taxonomy/catalog` shows the theme catalog. */
   catalog?: boolean;
   /** `#/taxonomy/new` shows the New taxonomy tab. */
@@ -58,9 +57,7 @@ interface Props {
 
 const themeUrl = (id: string) => `#/taxonomy/theme/${encodeURIComponent(id)}`;
 
-const ASK = ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"];
-
-export function TaxonomyLibrary({ canAsk = false, catalog = false, creating = false }: Props = {}) {
+export function TaxonomyLibrary({ catalog = false, creating = false }: Props = {}) {
   const routedTab = catalog ? "catalog" : creating ? "new" : null;
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(routedTab ?? "library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
@@ -95,7 +92,6 @@ export function TaxonomyLibrary({ canAsk = false, catalog = false, creating = fa
   return (
     <div className="page scr-page">
       <RdLabHead title="Define theme" purpose="Versioned thematic taxonomies with provenance: draft one from a source, news or transcripts, then review, ratify, compare and merge." />
-      <WithAsk about="Define theme" canAsk={canAsk} suggestions={ASK}>
       <div className="inline-block">
         <button onClick={() => { window.location.hash = "#/taxonomy/authority"; }}>Build from authority sources</button>
       </div>
@@ -113,7 +109,6 @@ export function TaxonomyLibrary({ canAsk = false, catalog = false, creating = fa
       {sub === "compare" && <CompareMergeView taxonomies={taxonomies} onSaved={refreshLibrary} />}
       {sub === "universe" && <UniverseBuilderView />}
       {sub === "overlap" && <OverlapView />}
-      </WithAsk>
     </div>
   );
 }
