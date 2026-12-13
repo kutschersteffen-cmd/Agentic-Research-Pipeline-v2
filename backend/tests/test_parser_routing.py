@@ -242,3 +242,10 @@ def test_fast_reader_text_has_no_bold_markers_so_a_quote_over_bold_lines_matches
 def test_the_fast_reader_version_is_part_of_the_hybrid_parser_version(monkeypatch):
     monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "true")
     assert f"|fast={FAST_READER_VERSION}" in parser_version()
+
+
+def test_a_lone_bold_line_becomes_a_heading_and_underline_tags_go():
+    from arp.ingestion.pdf_router import _clean_fast_text
+
+    text = "**Maßnahmen**\n\nBody <u>text</u> here.\n\n**one bold**\n**block of two**\n\n**Last heading**"
+    assert _clean_fast_text(text) == "## Maßnahmen\n\nBody text here.\n\none bold\nblock of two\n\n## Last heading"
