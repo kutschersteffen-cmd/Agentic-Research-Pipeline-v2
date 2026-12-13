@@ -153,12 +153,12 @@ test("the needs-you list takes the first four open items in the server's order a
 });
 
 test("each Argus route marks one tab", () => {
-  assert.equal(argusTab("argus", []), "overview");
-  assert.equal(argusTab("argus", ["new"]), "new");
-  assert.equal(argusTab("argus", ["f9", "3"]), "new");
-  assert.equal(argusTab("argus", ["f9", "5", "k1"]), "new");
-  assert.equal(argusTab("argus", ["desk", "7"]), "desk");
-  assert.equal(argusTab("argus", ["ledger", "rwe"]), "ledger");
-  assert.equal(argusTab("argus", ["settings"]), "settings");
-  assert.equal(argusTab("argus", ["walkthrough", "run", "r1"]), "walkthrough");
+  assert.equal(argusTab([]), "overview");
+  assert.equal(argusTab(["new"]), "new");
+  assert.equal(argusTab(["f9", "3"]), "new");
+  assert.equal(argusTab(["f9", "5", "k1"]), "new");
+  assert.equal(argusTab(["desk", "7"]), "desk");
+  assert.equal(argusTab(["ledger", "rwe"]), "ledger");
+  assert.equal(argusTab(["settings"]), "settings");
+  assert.equal(argusTab(["walkthrough", "run", "r1"]), "walkthrough");
 });

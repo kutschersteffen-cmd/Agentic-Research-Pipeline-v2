@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
-import { takePick } from "../src/lib/argusDetail";
 import * as reviewer from "../src/lib/reviewer";
 import { ArgusSource } from "../src/pages/ArgusSource";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
@@ -72,12 +71,21 @@ describe("source page", () => {
     expect(screen.getByText("1 of 3")).toBeTruthy();
   });
 
-  it("hands the picked passage to the Detail page", async () => {
+  it("picking a passage shows its page and no button that leads to the unrouted Detail page", async () => {
     await setup();
     fireEvent.click(screen.getByRole("button", { name: "p. 101 · score 0.74" }));
-    fireEvent.click(screen.getByRole("button", { name: "Use this passage instead" }));
-    expect(window.location.hash).toBe(`#/argus/f1/5/${encodeURIComponent(KEY)}`);
-    expect(takePick(KEY)).toMatchObject({ doc_id: "d1", page: 101, quote: "Capex of 11" });
+    expect(await screen.findByText("p. 101 / 309")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Use this passage instead" })).toBeNull();
+  });
+
+  it("a page that holds no passage has nothing to box, so no 'could not be located' line", async () => {
+    const boxes = vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] });
+    await setup();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("p. 103 / 309")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(boxes).not.toHaveBeenCalledWith(expect.anything(), 103, expect.anything());
+    expect(screen.queryByText(/could not be located/)).toBeNull();
   });
 
   it("AC-26: a PDF opens on the page image; Show text swaps it for the page text and keeps page and zoom", async () => {

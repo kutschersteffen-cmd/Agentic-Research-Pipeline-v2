@@ -1,15 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { PdfPageView } from "../components/PdfPageView";
-import { detailHref, keepPick } from "../lib/argusDetail";
 import { reviewHref } from "../lib/argusFlow";
 import { ZOOM } from "../lib/pageZoom";
 import type { ArgusFlow as Flow, ItemPassages, ItemSource } from "../types";
 import { useResultRows } from "./argusResultsData";
-
-const go = (href: string) => {
-  window.location.hash = href;
-};
 
 /** The passage as the list shows it: "p. 102 · score 0.91 · used". */
 export const passageLabel = (p: { page: number; score: number | null; used: boolean }) =>
@@ -41,7 +36,6 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
   const [found, setFound] = useState<ItemPassages | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
-  const [picked, setPicked] = useState<number | null>(null);
   const [text, setText] = useState<ItemSource | null>(null);
   const [zoom, setZoom] = useState(ZOOM.start);
   const [query, setQuery] = useState("");
@@ -103,7 +97,6 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
     if (matches[to]) setPage(matches[to].page);
   };
   const onPage = (matches.slice(0, at).filter((m) => m.page === page).length);
-  const pick = found.passages.find((p) => p.page === picked);
   const pages = found.pages ?? text?.pages ?? null;
 
   return (
@@ -119,16 +112,10 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
           <ul>
             {found.passages.map((p) => (
               <li key={p.page}>
-                <button type="button" className="secondary" aria-pressed={p.page === page} onClick={() => { setPicked(p.page); setPage(p.page); }}>{passageLabel(p)}</button>
+                <button type="button" className="secondary" aria-pressed={p.page === page} onClick={() => setPage(p.page)}>{passageLabel(p)}</button>
               </li>
             ))}
           </ul>
-          {pick && !pick.used && (
-            <button type="button" onClick={() => {
-              keepPick({ item_key: itemKey, doc_id: found.doc_id, doc_type: found.doc_type ?? "", page: pick.page, quote: pick.quote });
-              go(detailHref(flow.flow_id, itemKey));
-            }}>Use this passage instead</button>
-          )}
         </aside>
         <div className="argus-source-viewer">
           <div className="toolbar source-pagebar">
@@ -144,7 +131,7 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
                 </span>
               </>
             )}
-            {isPdf && <button type="button" className="secondary" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
+            {isPdf && <button type="button" className="secondary argus-source-toggle" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
             <label className="argus-filter">
               <input type="search" aria-label="Search the document" placeholder="Search the document…" value={query} onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && matches.length > 0 && (e.preventDefault(), move((at + 1) % matches.length))} />
@@ -155,7 +142,7 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
             <PdfPageView
               rawUrl={api.documentRawUrl(found.company_id ?? "", found.doc_type ?? "", found.source_filename ?? "")}
               page={page} pages={pages} onPage={setPage} zoom={zoom} onZoom={setZoom}
-              mark={query.trim() || pick?.quote || found.passages.find((p) => p.used)?.quote}
+              mark={query.trim() || found.passages.find((p) => p.page === page)?.quote} // a page with no passage has nothing to box
               thumbs={found.passages.map((p) => p.page)}
             />
           ) : (

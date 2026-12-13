@@ -12,7 +12,7 @@ const ARGUS_TABS = [
 export type ArgusTabId = (typeof ARGUS_TABS)[number]["id"];
 
 /** The tab a route marks: `_top` is the top-level route (always `argus`), `params` what follows it. */
-export function argusTab(_top: string, params: string[]): ArgusTabId {
+export function argusTab(params: string[]): ArgusTabId {
   const first = params[0];
   if (!first) return "overview";
   if (first === "desk") return "desk";

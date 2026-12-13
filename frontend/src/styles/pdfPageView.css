@@ -4,4 +4,4 @@
 .pdf-view-strip { display: flex; gap: var(--s-2); overflow-x: auto; padding: 1px; }
 .pdf-view-strip button { flex: none; margin: 0; padding: 0; min-height: 0; border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: var(--well); }
 .pdf-view-strip button[aria-current="page"] { outline: 1px solid var(--text); outline-offset: 1px; }
-.pdf-view-strip img { display: block; height: 72px; width: auto; border-radius: var(--r-sm); background: white; }
+.pdf-view-strip img { display: block; height: 72px; width: auto; border-radius: var(--r-sm); background: white; /* the paper of a PDF page is white in both themes */ }
