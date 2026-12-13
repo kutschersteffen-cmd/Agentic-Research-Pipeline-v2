@@ -53,7 +53,8 @@ async function downloadBrief(cuuid: string, issuerName: string) {
 /** The votes of one company: its meetings, and the item table of the earliest one that still has open items. */
 function Meetings({ cuuid }: { cuuid: string }) {
   const meetings = useQuery({ queryKey: ["stewardiq", "meetings", "company", cuuid], retry: false, queryFn: () => api.listVotingMeetings({ status: "all", company_uuid: cuuid }) });
-  const list = meetings.data ?? [];
+  // The route filters by company_uuid from slice 3 on; until then (and for rows without the field) only exact matches count.
+  const list = (meetings.data ?? []).filter((m) => m.company_uuid === cuuid);
   const open = tableMeeting(list);
   const detail = useQuery({ queryKey: ["stewardiq", "meeting", open?.meeting_id], enabled: !!open, retry: false, queryFn: () => api.getVotingMeeting(open!.meeting_id) });
   return (
@@ -74,7 +75,7 @@ function Meetings({ cuuid }: { cuuid: string }) {
       {open && detail.data && (
         <>
           <Table head={["Item", "Resolution", "Mgmt", "House rec"]}
-            rows={detail.data.items.map((i) => [i.item_number, i.description, i.management_recommendation ?? "—", <Direction key={i.item_id} item={i} />])} />
+            rows={detail.data.items.map((i) => [i.item_number ?? "—", i.description ?? "—", i.management_recommendation ?? "—", <Direction key={i.item_id} item={i} />])} />
           <p><a href={`#/proxybeacon?meeting=${encodeURIComponent(open.meeting_id)}`}>Open in ProxyBeacon</a></p>
         </>
       )}

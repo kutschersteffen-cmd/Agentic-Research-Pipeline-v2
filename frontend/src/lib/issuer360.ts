@@ -5,9 +5,9 @@ import type { components } from "../api/schema.gen";
 type IssuerRow = components["schemas"]["WarRoomIssuerRow"];
 
 /** A row of `GET /api/stewardship/voting/meetings`. */
-export type MeetingRow = { meeting_id: string; company_name: string; company_uuid: string | null; meeting_date: string; items: number; open_items: number; against_items: number };
+export type MeetingRow = { meeting_id: string; company_name: string | null; company_uuid?: string | null; meeting_date: string | null; items: number; open_items: number; against_items: number };
 export type Recommendation = { final_direction: string; status: string };
-export type MeetingItem = { item_id: string; item_number: string; description: string; management_recommendation: string | null; recommendation: Recommendation | null };
+export type MeetingItem = { item_id: string; item_number: string | null; description: string | null; management_recommendation: string | null; recommendation: Recommendation | null };
 export type MeetingDetail = { meeting_id: string; items: MeetingItem[] };
 
 export type CompanyRow = { uuid: string; name: string; sector: string | null; country: string | null; engaged: boolean; votesOnly: boolean };
@@ -18,7 +18,7 @@ export function companyRows(issuers: IssuerRow[], meetings: MeetingRow[]): Compa
   const rows = new Map<string, CompanyRow>();
   for (const i of issuers) rows.set(i.company_uuid, { uuid: i.company_uuid, name: i.name, sector: i.sector, country: i.country, engaged: i.engagement_count > 0, votesOnly: false });
   for (const m of meetings) {
-    if (m.company_uuid && !rows.has(m.company_uuid)) rows.set(m.company_uuid, { uuid: m.company_uuid, name: m.company_name, sector: null, country: null, engaged: false, votesOnly: true });
+    if (m.company_uuid && !rows.has(m.company_uuid)) rows.set(m.company_uuid, { uuid: m.company_uuid, name: m.company_name ?? "Unnamed company", sector: null, country: null, engaged: false, votesOnly: true });
   }
   return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
@@ -40,7 +40,7 @@ export function dayMonth(iso: string | null | undefined): string {
 
 /** The meeting whose item table the dossier shows: the earliest one that still has open items. */
 export const tableMeeting = (meetings: MeetingRow[]): MeetingRow | undefined =>
-  meetings.filter((m) => m.open_items > 0).sort((a, b) => a.meeting_date.localeCompare(b.meeting_date))[0];
+  meetings.filter((m) => m.open_items > 0).sort((a, b) => (a.meeting_date ?? "").localeCompare(b.meeting_date ?? ""))[0];
 
 export type Mark = { word: string; kind: "against" | "for" | "amber" | "approved" | "none" };
 /** The house recommendation as ProxyBeacon shows it: amber only where a person must act. */

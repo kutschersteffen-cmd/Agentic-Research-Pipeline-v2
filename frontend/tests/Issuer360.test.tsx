@@ -127,6 +127,14 @@ describe("Issuer 360", () => {
     expect(lines).toEqual(["1 Mar 2026Newer call", "1 Jan 2026Older call"]);
   });
 
+  it("shows only the meetings of this company, whatever the route returns", async () => {
+    stub({ issuers: [issuer(U, "Test Corp", 1)], all: [{ ...MEETING, meeting_id: "M9", company_uuid: V, items: 9 }] });
+    show([U]);
+    const meetings = (await screen.findByRole("heading", { name: "Meetings and recommendations" })).closest("section")!;
+    expect(await within(meetings).findByText("None yet.")).toBeTruthy();
+    expect(within(meetings).queryByText(/9 ballot items/)).toBeNull();
+  });
+
   it("keeps the dossier when the votes cannot be loaded, and says so in their section", async () => {
     stub({ issuers: [issuer(U, "Test Corp", 1)], meetingsFail: true });
     show([U]);
