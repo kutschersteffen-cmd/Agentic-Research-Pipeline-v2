@@ -14,7 +14,7 @@ h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.15rem 1rem;margin:0}dt{color:#555}dd{margin:0}
 code,dd,li{overflow-wrap:anywhere}ul{margin:.2rem 0;padding-left:1.2rem}li{margin-bottom:.4rem}
 table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.15rem .4rem;text-align:left}
-@media print{@page{size:A4;margin:15mm}body{margin:0;max-width:none}h2{break-after:avoid}li,tr{break-inside:avoid}}
+@media print{@page{size:A4;margin:15mm}body{margin:0;max-width:none}h2,h3{break-after:avoid}li,tr{break-inside:avoid}}
 """
 
 
@@ -70,7 +70,8 @@ def _evidence(o: dict, titles: dict[str, str]) -> str:
 
 def _checks(o: dict) -> str:
     checks = o["checks"] if isinstance(o["checks"], list) else []
-    lines = [f"{_e(c.get('check_id'))}: {_e(c.get('outcome'))} {_e(c.get('detail') or '')}".strip() for c in checks]
+    lines = [f"{_e(c.get('check_id'))}: {_e(c.get('outcome'))} {_e(c.get('detail') or '')}".strip()
+             for c in checks if isinstance(c, dict)]
     d = o["model_diversity"]
     lines.append(f"Model diversity: extractor models {_e(', '.join(d['extractor_models']) or None)};"
                  f" verifier models {_e(', '.join(d['verifier_models']) or None)}")

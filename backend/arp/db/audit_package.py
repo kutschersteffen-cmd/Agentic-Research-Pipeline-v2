@@ -81,8 +81,8 @@ def run_package(session: Session, run_id: str, user: Principal) -> bytes:
 
 def _package(session: Session, scope: _Scope, user: Principal, *, run_id: str | None, calls_of_run: bool) -> dict:
     observations = session.scalars(select(m.FieldObservation).where(scope.where).order_by(m.FieldObservation.id)).all()
-    only_field = None if calls_of_run else observations[0].field_id
-    calls = _calls(session, run_id, only_field) if run_id else []
+    only = None if calls_of_run else observations[0]  # one observation: only its company's calls on its field
+    calls = _calls(session, run_id, only) if run_id else []
     entries = _observation_entries(session, scope, observations, calls)
     sent = {call_id for e in entries for call_id in e["model_call_ids"]}
     in_scope = calls if calls_of_run else [c for c in calls if c["call_id"] in sent]
@@ -195,16 +195,18 @@ def _loads(session: Session, observations: list) -> dict[int, dict]:
     return {load_id: {"source_name": name, "fetched_at": fetched.isoformat()} for load_id, name, fetched in rows}
 
 
-def _calls(session: Session, run_id: str, field_id: str | None) -> list[dict]:
-    """The run's model calls, ascending by id, with their chunks and the hashes of the texts sent. `field_id` narrows
-    them to the calls that cover that field. A call without `company_id` gets its company from the run's own list."""
+def _calls(session: Session, run_id: str, only: m.FieldObservation | None) -> list[dict]:
+    """The run's model calls, ascending by id, with their chunks and the hashes of the texts sent. `only` narrows them
+    to the calls that cover that observation's field and company. A call without `company_id` gets its company from
+    the run's own list."""
     company = func.coalesce(ModelCall.company_id, m.RunCompany.company_id)
     query = (select(ModelCall, company)
-             .outerjoin(m.RunCompany, (m.RunCompany.run_id == ModelCall.run_id)
+             .outerjoin(m.RunCompany, ModelCall.company_id.is_(None) & (m.RunCompany.run_id == ModelCall.run_id)
                         & (m.RunCompany.ref["company_id"].astext == ModelCall.company_key))
              .where(ModelCall.run_id == run_id).order_by(ModelCall.call_id))
-    if field_id is not None:
-        query = query.where(or_(ModelCall.field_id == field_id, ModelCall.field_ids.contains([field_id])))
+    if only is not None:
+        query = query.where(company == only.company_id, or_(
+            ModelCall.field_id == only.field_id, ModelCall.field_ids.contains([only.field_id])))
     rows = session.execute(query).all()
     chunks: dict[int, list[dict]] = defaultdict(list)
     call_ids = [call.call_id for call, _ in rows]

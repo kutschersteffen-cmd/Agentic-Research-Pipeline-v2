@@ -271,16 +271,37 @@ def test_without_a_review_the_page_says_so(client, seeded):
     assert pkg["observations"][0]["approvals"] == [] and "No human decision recorded." in _html(client, seeded)
 
 
-def test_two_requests_give_the_same_package_and_change_nothing(client, seeded):
-    def snapshot():
-        with transaction() as s:
-            return [s.scalars(select(t)).all().__len__() for t in (m.FieldObservation, m.ValueCitation, ModelCall,
-                                                                    m.ReviewDecision, m.CompanyFact)]
+def _rows() -> list:
+    with transaction() as s:
+        return [[{c.name: getattr(r, c.name) for c in t.__table__.columns} for r in s.scalars(select(t).order_by(
+            t.__table__.primary_key.columns.values()[0]))]
+            for t in (m.FieldObservation, m.ValueCitation, ModelCall, m.ReviewDecision, m.CompanyFact)]
 
-    before = snapshot()
+
+def test_two_requests_give_the_same_package_and_change_no_row(client, seeded):
+    before = _rows()
     first, second = _package(client, seeded), _package(client, seeded)
     first.pop("generated_at"), second.pop("generated_at")
-    assert first == second and snapshot() == before
+    assert first == second and _rows() == before
+
+
+def test_the_trail_and_the_call_detail_are_unchanged_by_a_package_request(client, seeded):
+    with transaction() as s:
+        fact_id = s.scalar(select(m.CompanyFact.id).where(m.CompanyFact.observation_id == seeded.o1))
+    urls = [f"/api/facts/{fact_id}/trail", f"/api/model-calls/{seeded.calls[0]}"]
+    before = [client.get(u).json() for u in urls]
+    _package(client, seeded)
+    assert [client.get(u).json() for u in urls] == before
+
+
+def test_an_observation_package_leaves_out_another_companys_calls(client, seeded):
+    with transaction() as s:
+        other = ensure_universe_company(s, "beta", name="Beta SE")
+        s.add(m.RunCompany(run_id="run_a", company_id=other, ordinal=1, ref={"company_id": "beta"}))
+        s.add(ModelCall(run_id="run_a", attempt_no=1, company_key="beta", company_id=other, field_id="scope1_emissions",
+                        field_ids=["scope1_emissions"], stage="extract", role="extractor", model="model-x",
+                        system="s", prompt="beta prompt"))
+    assert [c["prompt"] for c in _package(client, seeded)["model_calls"]] == ["prompt-C1", "prompt-C2", "prompt-C3"]
 
 
 def _document(client, seeded) -> dict:
