@@ -26,6 +26,7 @@ BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS = (
     f"tests/state_models/test_{name}.py"
     for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests", "theme_node_codes", "frameworks"))
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
+HYBRID, SELECT = "tests/state_models/test_hybrid_recovery.py", "arp/retrieval/select_evidence.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
@@ -74,6 +75,10 @@ BUGS: list[dict] = [
     {"id": "C1-1", "file": GRAPH_REVIEW, "find": 'if status == "rejected" or status == _RESULT_STATUS[decision]:', "replace": "if status == _RESULT_STATUS[decision]:", "test": CODES},
     {"id": "C2-1", "file": GRAPH_CODES, "find": "            elif key in linked:", "replace": "            elif False:", "test": CODES},
     {"id": "C3-1", "file": GRAPH_CODES, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": CODES},
+    {"id": "H1-1", "file": SELECT, "find": "time.monotonic() < state.retry_at", "replace": "time.monotonic() + 1 < state.retry_at", "test": HYBRID},
+    {"id": "H2-1", "file": SELECT, "find": "state.probing = True", "replace": "state.probing = False", "test": HYBRID},
+    {"id": "H3-1", "file": SELECT, "find": "if state.probing:\n        with _fusion_lock:", "replace": "if True:\n        with _fusion_lock:", "test": HYBRID},
+    {"id": "H4-1", "file": SELECT, "find": "if _fusion_states[model] is state:", "replace": "if True:", "test": HYBRID},
 ]
 # fmt: on
 
@@ -93,7 +98,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, HYBRID):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
