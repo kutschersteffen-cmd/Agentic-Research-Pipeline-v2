@@ -18,8 +18,18 @@ test("redirectHash sends the old Extraction screens into the Argus flow (AC-62..
   assert.equal(redirectHash("#/discovery/x"), "#/argus/new");
   assert.equal(redirectHash("#/transitionPlan"), "#/argus/new/transition_plan");
   assert.equal(redirectHash("#/transitionPlan/x"), "#/argus/new/transition_plan");
-  assert.equal(redirectHash("#/argusWalkthrough"), null);  // the walkthrough stays
+  assert.equal(redirectHash("#/argusWalkthrough"), "#/argus/walkthrough");  // the walkthrough moved under Argus
   assert.equal(redirectHash("#/argus/new"), null);
+});
+
+test("redirectHash moves every #/argusWalkthrough address under #/argus/walkthrough, query and segments as written (AC-22a, AC-23, AC-24a..c)", () => {
+  assert.equal(redirectHash("#/argusWalkthrough/run"), "#/argus/walkthrough/run");
+  assert.equal(redirectHash("#/argusWalkthrough/run/r1"), "#/argus/walkthrough/r1");
+  assert.equal(redirectHash("#/argusWalkthrough/r1"), "#/argus/walkthrough/r1");
+  assert.equal(redirectHash("#/argusWalkthrough/r%201/c/f/2025-12-31"), "#/argus/walkthrough/r%201/c/f/2025-12-31");
+  assert.equal(redirectHash("#/argusWalkthrough/r1/c/f/2030-12-31?basis=action:3"), "#/argus/walkthrough/r1/c/f/2030-12-31?basis=action:3");
+  assert.equal(redirectHash("#/argus/walkthrough/r1/c/f/2030-12-31?basis=action:3"), null); // already there
+  assert.equal(redirectHash("#/argusWalkthroughs"), null);
 });
 
 test("redirectHash leaves every other hash alone", () => {

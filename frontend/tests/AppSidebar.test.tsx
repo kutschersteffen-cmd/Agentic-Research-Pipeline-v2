@@ -82,7 +82,7 @@ describe("sidebar links", () => {
     stub();
     mount("#/home");
     expect(hrefs()).not.toContain("#/argus/settings");
-    expect(hrefs()).not.toContain("#/argusWalkthrough");
+    expect(hrefs()).not.toContain("#/argus/walkthrough");
   });
 });
 

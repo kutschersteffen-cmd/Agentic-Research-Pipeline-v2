@@ -10,6 +10,7 @@ import { errorDetail } from "../lib/barrier";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusFlowSettings } from "./ArgusFlowSettings";
+import { ArgusSource } from "./ArgusSource";
 import { ReviewAndStart } from "./ReviewAndStart";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
@@ -52,7 +53,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
 
 /** #/argus/<flow_id>/<step>: one extraction being set up (Settings, Companies, Documents, Schema). The flow lives on the server, so a reload or a teammate's link shows the same step and data.
  * The retired steps 4 and 5 and /review send you to where the flow's run is now (Monitor, Review). */
-export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: string | undefined; itemKey?: string }) {
+export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; param: string | undefined; itemKey?: string; view?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,12 +66,15 @@ export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: s
   const [schemaName, setSchemaName] = useState<string | null>(null);
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
+  // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
+  const sourceHash = param === "5" && view === "source" && !!itemKey;
+  const showSource = sourceHash && !!flow?.run_id;
   // A retired step is read fresh (the flow shown may be older than its run) before it sends you on.
-  const retired = param === "4" || param === "5" || param === "review";
+  const retired = (param === "4" || param === "5" || param === "review") && !sourceHash;
   useEffect(() => {
-    if (!flow || retired || !target || !("to" in target)) return;
+    if (!flow || retired || showSource || !target || !("to" in target)) return;
     window.location.replace(target.to);
-  }, [flow, retired, target]);
+  }, [flow, retired, showSource, target]);
   useEffect(() => {
     if (!retired) return;
     let live = true;
@@ -150,6 +154,7 @@ export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: s
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
 
+  if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} />;
   if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
 
   return (
