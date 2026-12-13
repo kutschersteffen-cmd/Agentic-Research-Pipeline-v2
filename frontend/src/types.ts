@@ -424,7 +424,7 @@ export interface ExtractedField {
   conflicting_sources: boolean;
   value_state?: "found" | "not_found" | "not_applicable" | "zero";
   /** Why a not-found row was not found; absent on runs from before A3. */
-  not_found_reason?: "no_passage" | "passages_silent" | "held" | null;
+  not_found_reason?: "no_passage" | "passages_silent" | "held" | "extraction_failed" | null;
   unit?: string | null;
   canonical_value?: string | number | null;
   canonical_unit?: string | null;

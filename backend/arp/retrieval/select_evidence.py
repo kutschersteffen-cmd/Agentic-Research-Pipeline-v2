@@ -23,10 +23,6 @@ _FALLBACK_WARNING = "arp-models unavailable; embedding with MiniLM"
 logger = logging.getLogger(__name__)
 
 
-# Set once the embedding model failed to load in this process; hybrid search is then BM25 only (as rerank.py does).
-_embeddings_unavailable = False
-
-
 def _rrf_fuse(rankings: list[list[str]], k: int = _RRF_K, scores_out: dict[str, float] | None = None) -> list[str]:
     """Reciprocal rank fusion: each ranking contributes 1/(k + rank) to a
     chunk_id's score (0 if absent from that ranking -- not a penalty),
@@ -517,9 +513,9 @@ def select_relevant_chunks(
         scores.setdefault(chunk_id, {})["bm25"] = float(score)
     rankings["bm25"] = [chunk_id for chunk_id, _ in scored]
 
-    global _embeddings_unavailable
     fused = None
-    if hybrid_retrieval_enabled and content_store is not None and not _embeddings_unavailable:
+    embeddings_failed = False
+    if hybrid_retrieval_enabled and content_store is not None:
         try:
             fused, ran["embed_model"] = _hybrid_fuse(
                 candidates, dense_text, content_store, texts, [chunk_id for chunk_id, _ in scored],
@@ -527,7 +523,7 @@ def select_relevant_chunks(
                 rankings=rankings, piece_rankings=piece_rankings, piece_scores=piece_scores,
             )
         except Exception as exc:  # no [embeddings] extra, or its model isn't cached and can't be downloaded (offline)
-            _embeddings_unavailable = True
+            embeddings_failed = True  # this call only: the next one tries again, so a model that comes back is used
             logger.warning("Hybrid search is on but embeddings are not usable (%s: %s); evidence is ranked by BM25 only",
                            type(exc).__name__, exc)
     if fused is not None:
@@ -541,7 +537,7 @@ def select_relevant_chunks(
             on_unranked_fallback()
         ranked, method = candidates, "unranked"
     else:
-        ranked, method = [by_id[chunk_id] for chunk_id, _ in scored], "bm25"
+        ranked, method = [by_id[chunk_id] for chunk_id, _ in scored], "bm25 (fallback)" if embeddings_failed else "bm25"
 
     return _finalize_ranking(
         ranked, method,

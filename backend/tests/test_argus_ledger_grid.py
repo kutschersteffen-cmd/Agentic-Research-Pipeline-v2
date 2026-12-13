@@ -97,7 +97,14 @@ def test_a_newer_run_that_never_needed_review_beats_an_older_decision(env):
     _decide(store, "R1", a, "approve", decided_at="2026-01-10T00:00:00+00:00")
     _run(store, "R3", "2026-02-01T00:00:00+00:00", [_field(110)])
     (cell,) = _cells(client, year=2025)["cells"]
-    assert (cell["value"], cell["status"], cell["run_id"]) == (110, "approved", "R3")
+    assert (cell["value"], cell["status"], cell["run_id"]) == (110, "unreviewed", "R3")  # auto-accepted, nobody approved it
+
+
+def test_an_auto_accepted_miss_is_unreviewed_not_not_disclosed(env):
+    client, store = env
+    _run(store, "R1", "2026-02-01T00:00:00+00:00", [_field(None, state="not_found", not_found_reason="no_passage")])
+    (cell,) = _cells(client, year=2025)["cells"]
+    assert (cell["value"], cell["status"]) == (None, "unreviewed")
 
 
 def test_a_correction_gives_its_value_and_unit_and_a_derived_boolean_is_calculated(env):
@@ -145,7 +152,7 @@ def test_list_item_fields_are_left_out_and_the_csv_has_every_company(env):
     lines = r.text.splitlines()
     assert lines[0] == "company,company_id,field,field_id,year,value,unit,status,run_id,item_key" and len(lines) == 206
     assert r.headers["content-disposition"] == 'attachment; filename="company-ledger-2025.csv"'
-    assert lines[1].startswith("Co 000,c000,Total capex,capex,2025,0,EUR m,approved,r0,")
+    assert lines[1].startswith("Co 000,c000,Total capex,capex,2025,0,EUR m,unreviewed,r0,")
 
 
 def test_an_approved_field_without_a_value_is_not_disclosed_and_the_default_year_has_the_most_cells(env):

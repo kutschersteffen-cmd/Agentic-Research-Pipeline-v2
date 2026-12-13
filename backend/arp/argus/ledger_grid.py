@@ -23,7 +23,7 @@ from arp.schemas.review import LIST_ITEM_BASES, results_field_key
 from arp.storage.run_store import RunStore
 
 MAX_GRID_COMPANIES = 200
-Status = Literal["approved", "needs_you", "calculated", "not_disclosed"]
+Status = Literal["approved", "needs_you", "calculated", "not_disclosed", "unreviewed"]
 CSV_HEADER = ["company", "company_id", "field", "field_id", "year", "value", "unit", "status", "run_id", "item_key"]
 
 
@@ -161,17 +161,18 @@ def _decided_cell(c: _Candidate) -> tuple[Status, object, str | None]:
 
 
 def _undecided_cell(c: _Candidate) -> tuple[Status, object, str | None]:
+    """Nobody decided it: a pipeline answer that was auto-accepted is only `unreviewed`, never `approved` (a found
+    value) or `not_disclosed` (a miss); both words are for a person's decision."""
     f = c.field
     if f.get("route") in ("review", "hold") or c.queued:
         return "needs_you", f.get("value"), f.get("unit")
-    if f.get("value_state") in ("found", "zero"):
-        return "approved", f.get("value"), f.get("unit")
-    return "not_disclosed", None, f.get("unit")
+    found = f.get("value_state") in ("found", "zero")
+    return "unreviewed", f.get("value") if found else None, f.get("unit")
 
 
 def _cell(c: _Candidate, company_id: str) -> GridCell:
     status, value, unit = _decided_cell(c) if c.state else _undecided_cell(c)
-    if status == "approved" and c.derived:
+    if c.derived and (status == "approved" or (status == "unreviewed" and value is not None)):
         status = "calculated"
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key)

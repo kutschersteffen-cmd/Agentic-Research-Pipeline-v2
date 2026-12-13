@@ -248,6 +248,23 @@ def test_finishing_a_theme_run_stores_its_exposures(finishing):  # AC-16
     assert len(stored()) == 2
 
 
+def test_a_run_that_finished_before_the_graph_is_synced_when_it_starts(finishing, store):
+    finishing.finish_run("R")
+    assert stored() == []
+    add_graph()
+    assert theme_exposures.sync_after_graph_init(store, "T", 1) == 1
+    assert len(stored()) == 2
+    assert any("synced after the theme graph" in e["text"] for e in read_events(store, "R")[0])
+
+
+def test_graph_start_leaves_other_taxonomies_and_trials_alone(finishing, store):
+    make_run(store, "R2", basic_matches(), params={"taxonomy_id": "OTHER", "taxonomy_version": 1})
+    finishing.finish_run("R")
+    add_graph()
+    assert theme_exposures.sync_after_graph_init(store, "T", 1) == 1
+    assert stored("R2") == []
+
+
 def test_finishing_without_a_graph_is_silent(finishing, store):  # AC-16b
     manifest = finishing.finish_run("R")
     assert manifest.status.value == "completed"
@@ -326,6 +343,16 @@ def test_ledger_passes_over_a_run_that_is_running_again(store):  # AC-20b
     with transaction() as s:
         s.execute(text("update runs set status = 'running' where run_id = 'R'"))
     assert exposures(company_of()) == []
+
+
+def test_ledger_leaves_out_a_rejected_node(store):  # the ledger and ontology_context read the same rows
+    add_graph()
+    make_run(store, matches=[match("a1", "include"), match("a2", "include")])
+    sync("--run", "R")
+    assert len(exposures(company_of())) == 2
+    with transaction() as s:
+        s.execute(text("update theme_graph_nodes set status = 'rejected' where node_id = 'n_a1_v1'"))
+    assert [e["node_id"] for e in exposures(company_of())] == ["n_a2_v1"]
 
 
 def test_ledger_orders_by_share_with_nulls_last(store):  # AC-21

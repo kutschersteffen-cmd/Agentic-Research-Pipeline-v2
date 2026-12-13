@@ -77,6 +77,7 @@ map to CPA and HS codes, BoM lines to product nodes, and both reach companies th
    queue tab are unchanged; codes have their own list.
 9. **`ontology_context` lists approved knowledge only** (approved nodes, edges and codes), plus exposures, which come
    from runs and carry their verdict.
+   An exposure on a `rejected` node is not listed, here or in the company ledger (both read `current_exposures`).
 10. **No traversal change.** `traverse_relations` keeps its four relations; `EXPOSED_TO_NODE` is described by
     `describe_ontology` and read through `ontology_context`.
 11. **Skills unchanged.** No skill lists `ontology_context` yet; adding it is a later skill change.
