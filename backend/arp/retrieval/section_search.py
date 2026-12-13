@@ -15,7 +15,7 @@ from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.postgres_models import DocumentSectionModel as Section
 from arp.db.session import transaction
 from arp.platform.semantic.query_engine import check_company_ids, split_company_id
-from arp.retrieval.sections import CHUNKER_VERSION
+from arp.retrieval.sections import CHAT_ONLY_PREFIX, CHUNKER_VERSION
 from arp.schemas.common import DocType
 
 MAX_COMPANIES = 50
@@ -69,7 +69,8 @@ def search_sections(req: SearchSectionsRequest) -> SearchSectionsResponse:
         rank = func.round(cast(func.ts_rank_cd(Chunk.tsv, query), Numeric), 6)
         stmt = (select(Chunk, Section.heading, Section.heading_path, rank.label("rank"))
                 .join(Section, Section.section_id == Chunk.section_id)
-                .where(Chunk.chunker_version == CHUNKER_VERSION, Chunk.tsv.op("@@")(query)))
+                .where(Chunk.chunker_version == CHUNKER_VERSION, Chunk.tsv.op("@@")(query),
+                        ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)))
         if company_filter is not None:
             stmt = stmt.where(Chunk.company_id.in_(company_filter))
         if req.doc_types:

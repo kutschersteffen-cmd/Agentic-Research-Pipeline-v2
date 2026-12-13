@@ -41,7 +41,7 @@ class EdgarFullTextSearchSource(MentionSource):
     def __init__(
         self,
         user_agent: str,
-        query_terms: list[str] | None = None,
+        query_terms: list[str | list[str]] | None = None,
         forms: str | None = None,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -58,8 +58,11 @@ class EdgarFullTextSearchSource(MentionSource):
             headers={"User-Agent": self._user_agent}, timeout=30.0, transport=self._transport
         ) as client:
             for term in self._query_terms:
+                query = f'"{term}"' if isinstance(term, str) else " OR ".join(f'"{t}"' for t in term)
+                if not query:
+                    continue
                 params = {
-                    "q": f'"{term}"',
+                    "q": query,
                     "dateRange": "custom",
                     "startdt": since.date().isoformat(),
                     "enddt": datetime.now(UTC).date().isoformat(),
@@ -71,13 +74,14 @@ class EdgarFullTextSearchSource(MentionSource):
                     payload = resp.json()
                 except (httpx.HTTPError, ValueError) as exc:
                     self.failed_requests += 1
-                    logger.warning("EDGAR full-text search failed for %r: %s", term, exc)
+                    logger.warning("EDGAR full-text search failed for %r: %s", query, exc)
                     continue
-                mentions.extend(self._parse_hits(payload, term))
+                mentions.extend(self._parse_hits(payload, term if isinstance(term, str) else None))
         return mentions
 
     @staticmethod
-    def _parse_hits(payload: dict, query_term: str) -> list[RawMention]:
+    def _parse_hits(payload: dict, query_term: str | None) -> list[RawMention]:
+        """`query_term` is None for a group query, whose fallback text names no term."""
         hits = payload.get("hits", {}).get("hits", [])
         mentions: list[RawMention] = []
         for hit in hits:
@@ -96,7 +100,8 @@ class EdgarFullTextSearchSource(MentionSource):
             root_forms = source.get("root_forms") or []
             form = root_forms[0] if root_forms else source.get("file_type", "filing")
             title = f"{form} filed by {', '.join(display_names) or 'unknown filer'}".strip()
-            text = " ".join(highlight_fragments) if highlight_fragments else f"Matched search term '{query_term}' in a {form} filing by {', '.join(display_names)}."
+            matched = f"search term '{query_term}'" if query_term else "a tracked-theme search"
+            text = " ".join(highlight_fragments) if highlight_fragments else f"Matched {matched} in a {form} filing by {', '.join(display_names)}."
             mentions.append(
                 RawMention(
                     source_type=MentionSourceType.EDGAR_FTS,

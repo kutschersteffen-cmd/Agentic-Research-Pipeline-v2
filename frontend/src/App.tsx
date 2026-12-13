@@ -75,7 +75,7 @@ const TABS = [
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
-  { id: "portfolio-monitoring", label: "Risk Monitoring" },
+  { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan Analysis" },
   { id: "review", label: "Needs you" },
   { id: "history", label: "Run History" },
@@ -102,11 +102,11 @@ const hubOf = (id: TabId) => HUBS.find((h) => h.tabs.some(([t]) => t === id));
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
 
 // Everything the command palette can jump to: every screen (under its hub's
-// name where it has one), plus the Steward stages and Risk Monitoring tabs.
+// name where it has one), plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, hint: hubOf(t.id)?.label.replace(t.label, "") || undefined, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Risk Monitoring", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
 ];
 

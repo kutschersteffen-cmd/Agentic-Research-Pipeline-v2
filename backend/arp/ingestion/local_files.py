@@ -344,7 +344,13 @@ def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]
 def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:
     """The docling parse itself, never sent to the cloud (`arp compute check` compares against it)."""
     if _hybrid_on(get_settings()):
-        routed = _extract_pdf_text_routed(path)
+        try:
+            routed = _extract_pdf_text_routed(path)
+        except (ImportError, OSError):
+            raise
+        except Exception:  # noqa: BLE001 - a classifier or PyMuPDF4LLM failure must not lose the document
+            logger.warning("Hybrid parse of %s failed; parsing the whole document with Docling.", path.name, exc_info=True)
+            routed = None
         if routed is not None:
             return routed
     doc = _convert(path)

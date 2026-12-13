@@ -70,7 +70,7 @@ from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.llm.factory import build_llm_client
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
-from arp.research_desk.turn import company_entities
+from arp.research_desk.uploads import registry_entities
 from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
@@ -296,11 +296,11 @@ def _scope_companies(scope: list[tuple[str, str]], run_store: RunStore, runs_dir
     """The companies a desk chat's scope names, in scope order, each once (keys compare case-insensitively).
     A run's companies and a universe file's rows keep their own fields; a company the register knows by key gets
     the register's id and name."""
-    entities = company_entities()
+    entities = registry_entities()
 
     def known(c: CompanyRef) -> CompanyRef:
         hit = entities.get(c.company_id.upper())
-        return c.model_copy(update={"entity_id": hit[0], "name": hit[1]}) if hit else c
+        return c.model_copy(update={"entity_id": hit[0], "name": hit[2]}) if hit else c
 
     found: dict[str, CompanyRef] = {}
     for kind, ref in scope:

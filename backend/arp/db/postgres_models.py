@@ -1372,6 +1372,41 @@ class CompanyThemeExposureModel(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
+class ThemeNodeCodeModel(Base):
+    """A theme graph node linked to one official backbone code, with a four-eyes review (spec ontology-context,
+    slice 2). `scheme` and `code` are not a foreign key: `arp backbone import` deletes and re-inserts the backbone."""
+
+    __tablename__ = "theme_node_codes"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        Index("ix_theme_node_codes_node", "taxonomy_id", "taxonomy_version", "node_id"),
+        Index("uq_theme_node_codes_live", "taxonomy_id", "taxonomy_version", "node_id", "scheme", "code", unique=True,
+              postgresql_where=sql_text("status <> 'rejected'")),
+        CheckConstraint("match IN ('exact', 'broader', 'narrower', 'related')", name="ck_theme_node_codes_match"),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_node_codes_status"),
+        CheckConstraint("source IN ('seed', 'user')", name="ck_theme_node_codes_source"),
+        CheckConstraint("status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_by <> proposed_by)",
+                        name="ck_theme_node_codes_four_eyes"),
+    )
+
+    code_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    scheme: Mapped[str] = mapped_column(Text, nullable=False)
+    code: Mapped[str] = mapped_column(Text, nullable=False)
+    match: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    source: Mapped[str] = mapped_column(String, nullable=False)
+    proposed_by: Mapped[str] = mapped_column(String, nullable=False)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class PortfolioEventModel(Base):
     """One line of an append-only portfolio log (spec postgres-only-state, slice 3). `stream` is `alert` (scope_id =
     the alert scope), `governance`, `holdings_audit`, `news` or `risk_flag` (company_id); `payload` is the JSON object

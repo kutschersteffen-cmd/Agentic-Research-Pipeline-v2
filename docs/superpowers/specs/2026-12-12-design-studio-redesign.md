@@ -287,6 +287,8 @@ buttons. Unless the version is a `draft` and the viewer is its author, every `in
 
 - It calls `aggregate_holdings` once per metric with the same `portfolio_ids`, `group_by` and `as_of`, the caller's
   principal and the default trust floor, and joins the groups by `key`; a key one metric lacks has `null` for it.
+- A holding's company is its security's registry company (`securities.company_uuid`) when set, otherwise the company
+  its universe id (`UNIVERSE` alias) names; one with neither groups as `(unresolved)`.
 - `label`: for `company_id` the registry company's name (`describe_companies`, as `PortfolioHoldingsSource` uses it);
   for `portfolio_id` the portfolio's name; otherwise the key. Key `(unresolved)` has label `Unresolved`.
 - `rows` sort by the first metric's value descending, `null` last, then `label` ascending.

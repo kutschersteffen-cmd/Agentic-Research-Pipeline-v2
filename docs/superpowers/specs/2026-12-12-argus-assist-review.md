@@ -76,8 +76,8 @@ colour, `--arp-run`) means an agent is working; grey/ink is settled; UI text in 
 6. **`from-desk` takes the chat's companies.** `POST /api/argus/flows/from-desk` also fills `flow.companies` from the chat's
    scope: every scope item is expanded in scope order and duplicate keys (case-insensitive) are dropped. A `company` item
    gives `CompanyRef(company_id=<ref>, name=<ref>)`; a `universe` item gives a copy of each row of that saved universe
-   file (`CompanyRef` with its own name, ticker, CIK, ISIN, ...); in both, a key the register knows (`company_entities()`
-   in `arp.research_desk.turn`) takes the register's company id as `entity_id` and its name. A `run` item gives a copy of
+   file (`CompanyRef` with its own name, ticker, CIK, ISIN, ...); in both, a key the register knows (`registry_entities()`
+   in `arp.research_desk.uploads`) takes the register's company id as `entity_id` and its name. A `run` item gives a copy of
    each of that run's own `CompanyRef`s (`RunStore.load_companies`), names included. The new flow's `step` is `3` and `started_from` stays `Research Desk`. Everything else of that endpoint
    stays (schema saved and released, `desk_chat` set, 404 for another user's chat, 422 for no fields).
 6a. **Generated types.** Slice 1 changes response models, so it commits the regenerated `frontend/src/api/openapi.json`
