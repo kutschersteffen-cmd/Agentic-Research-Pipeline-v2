@@ -56,7 +56,7 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
 ];
 
 /** StewardIQ has fixed groups too (spec stewardiq-stewardos): the final ones, with the screens it has not replaced yet under "More". */
-export const STEWARDIQ_GROUPS: SidebarGroup[] = [
+const STEWARDIQ_GROUPS: SidebarGroup[] = [
   { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
   { title: "Engage", links: [["#/stewardship/drafting", "Drafting"]] },
   { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"]] },
