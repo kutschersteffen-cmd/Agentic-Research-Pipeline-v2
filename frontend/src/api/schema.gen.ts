@@ -446,8 +446,8 @@ export interface paths {
         put?: never;
         /**
          * Flow From Desk
-         * @description A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the
-         *     chat, with the fields of that answer. Only the chat's owner can hand it over.
+         * @description A Research Desk answer handed over: a new flow at step 3 that holds the chat's companies and a released schema,
+         *     named after the chat, with the fields of that answer. Only the chat's owner can hand it over.
          */
         post: operations["flow_from_desk_api_argus_flows_from_desk_post"];
         delete?: never;
@@ -489,8 +489,8 @@ export interface paths {
         put?: never;
         /**
          * Flow Assist
-         * @description The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's
-         *     (steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer.
+         * @description The Ask ARP card of step 1, 2, 3 or 5: the buttons and counts are computed here, the paragraph is the model's
+         *     (steps 1 and 2) or the template (steps 3 and 5), and the template alone when the model cannot answer.
          */
         post: operations["flow_assist_api_argus_flows__flow_id__assist_post"];
         delete?: never;
@@ -906,6 +906,26 @@ export interface paths {
         get: operations["list_argus_runs_api_argus_runs_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/runs/{run_id}/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Assist
+         * @description The Ask ARP card of the Review page: step 5's card for this run's open values.
+         */
+        post: operations["run_assist_api_argus_runs__run_id__assist_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10844,22 +10864,32 @@ export interface components {
         /** AssistAction */
         AssistAction: {
             /** Company Id */
-            company_id: string;
+            company_id?: string | null;
+            field?: components["schemas"]["FieldDefinition"] | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "edit_company" | "find_documents";
+            kind: "edit_company" | "find_documents" | "add_field" | "use_profile";
             /** Label */
             label: string;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Rules
+             * @default []
+             */
+            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
         };
         /** AssistIn */
         AssistIn: {
+            /** Message */
+            message?: string | null;
             /**
              * Step
              * @enum {integer}
              */
-            step: 1 | 2 | 5;
+            step: 1 | 2 | 3 | 5;
         };
         /** AssistOut */
         AssistOut: {
@@ -25187,6 +25217,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_assist_api_argus_runs__run_id__assist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistOut"];
                 };
             };
             /** @description Validation Error */

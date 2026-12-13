@@ -288,7 +288,7 @@ export function ArgusFlow({ flowId, param, itemKey }: { flowId: string; param: s
               disabled={busy || locked}
               onAction={(a) => {
                 const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
-                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id });
+                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
               }}
             />
             <div className="row-actions argus-flow-actions">

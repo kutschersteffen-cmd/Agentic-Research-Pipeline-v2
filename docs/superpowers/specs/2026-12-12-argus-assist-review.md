@@ -73,11 +73,12 @@ colour, `--arp-run`) means an agent is working; grey/ink is settled; UI text in 
 5. **Ask card for a run.** New `POST /api/argus/runs/{run_id}/assist` (role `analyst`, no body) returns `AssistOut` with
    exactly what step 5 of the flow assist computes, for that run's open value items. `404` `Run not found` when the run
    store has no manifest for `run_id`.
-6. **`from-desk` takes the chat's companies.** `POST /api/argus/flows/from-desk` also fills `flow.companies` from the
-   chat's scope: every scope item is expanded in scope order and duplicate keys (case-insensitive) are dropped. A
-   `company` or `universe` item gives `CompanyRef(company_id=<key>, name=<company_names()[key.upper()] or the key>)`
-   (keys from `arp.research_desk.turn.scope_companies`); a `run` item gives a copy of each of that run's own
-   `CompanyRef`s (`RunStore.load_companies`), names included. The new flow's `step` is `3` and `started_from` stays `Research Desk`. Everything else of that endpoint
+6. **`from-desk` takes the chat's companies.** `POST /api/argus/flows/from-desk` also fills `flow.companies` from the chat's
+   scope: every scope item is expanded in scope order and duplicate keys (case-insensitive) are dropped. A `company` item
+   gives `CompanyRef(company_id=<ref>, name=<ref>)`; a `universe` item gives a copy of each row of that saved universe
+   file (`CompanyRef` with its own name, ticker, CIK, ISIN, ...); in both, a key the register knows (`registry_entities()`
+   in `arp.research_desk.uploads`) takes the register's company id as `entity_id` and its name. A `run` item gives a copy of
+   each of that run's own `CompanyRef`s (`RunStore.load_companies`), names included. The new flow's `step` is `3` and `started_from` stays `Research Desk`. Everything else of that endpoint
    stays (schema saved and released, `desk_chat` set, 404 for another user's chat, 422 for no fields).
 6a. **Generated types.** Slice 1 changes response models, so it commits the regenerated `frontend/src/api/openapi.json`
    and `schema.gen.ts` and the type fixes `tsc -b` asks for (step 1 and 2 handlers read `company_id` as `string | null`).
@@ -169,14 +170,14 @@ companies `ACME` (name `Acme`, a company with UNIVERSE identifier `ACME` and a d
 `argus_profile_tests` holds `Standard` `{cases: 50, hits: 41, seconds: 192.4, cost_usd: 0.84, ran_at: "2026-12-10T08:00:00Z"}`
 and `Precise` `{cases: 50, hits: 46, seconds: 474.0, cost_usd: 2.1, ran_at: "2026-12-11T08:00:00Z"}`. F-draft: `_SchemaDraft.json`
 returns fields `Grid capex` (number, `EUR m`) and `Total capex`; `RuleSuggestions.json` holds
-`{"output": {"rules": [{"field_id": "fld_new_1", "rule": {"rule_id": "r1", "kind": "series", "field": "fld_new_1", "years": 3}}], "helper_fields": []}}`. F-run: an extraction run R with 3 open value items, 2 of them quick yes (score ≥ 0.8, one citation, no
+`{"output": {"rules": [{"field_id": "fld_new_1", "rule": {"rule_id": "r1", "kind": "series", "field": "<field id of v1's Total capex>", "years": 3}}], "helper_fields": []}}` (a rule never names its own field). F-run: an extraction run R with 3 open value items, 2 of them quick yes (score ≥ 0.8, one citation, no
 `verifier_disagrees`), `params.settings_profile` `Standard climate`.
 
 | ID | Slice | Given | When | Then (observable, exact) | Checked by |
 |----|-------|-------|------|--------------------------|------------|
 | AC-1 | 1 | F-flow, F-draft | `POST /api/argus/flows/F/assist` `{"step": 3, "message": "grid capex"}` | 200; `issues` 1; `actions` is one item with `kind` `add_field`, `label` `+ Add Grid capex`, `field.name` `Grid capex`, `field.unit` `EUR m` | holdout |
 | AC-2 | 1 | The same | The same call | `message` is `I drafted 1 field: Grid capex. Add the ones you want; nothing is saved until you save the schema.` | holdout |
-| AC-3 | 1 | The same | The same call, twice | `field.field_id` starts with `fld_`, is not a field id of v1, and differs between the two answers; `rules` has 1 `series` rule whose `field` is that `field_id` | holdout |
+| AC-3 | 1 | The same | The same call, twice | `field.field_id` starts with `fld_` (not `fld_new_`), is not a field id of v1, and differs between the two answers; `rules` has 1 `series` rule whose `field` is v1's `Total capex` field id | holdout |
 | AC-4 | 1 | The same | `GET /api/argus/flows/F` and `GET /api/schemas` before and after the call | Both bodies are equal before and after | holdout |
 | AC-5 | 1 | F-flow; `_SchemaDraft.json` returns only a field `total capex` | `{"step": 3, "message": "capex"}` | `issues` 0; `actions` `[]`; `message` `I could not draft a new field from that. Name the value and its unit, for example grid capex in EUR m.` | holdout |
 | AC-6 | 1 | F-flow; the draft stand-in fails | `{"step": 3, "message": "grid capex"}` | 502; `detail` `Drafting fields failed. Try again.` | holdout |

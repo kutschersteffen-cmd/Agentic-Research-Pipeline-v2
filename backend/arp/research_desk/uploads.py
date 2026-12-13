@@ -15,6 +15,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from uuid import UUID
 
 from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.orm import defer
@@ -98,15 +99,20 @@ def create_upload(owner_id: str, chat_id: int, filename: str, data: bytes) -> di
         return record(row, {})
 
 
-def registry_keys() -> dict[str, tuple[str, str]]:
-    """Upper-cased company key -> (the key in its stored spelling, the name); a company's key is its active UNIVERSE
-    identifier's value (the earliest one), else its id."""
+def registry_entities() -> dict[str, tuple[UUID, str, str]]:
+    """Upper-cased company key -> (company id, the key in its stored spelling, the name); a company's key is its active
+    UNIVERSE identifier's value (the earliest one), else its id."""
     with transaction() as s:
         rows = s.execute(select(m.Company.id, m.Company.name, m.CompanyIdentifier.value).outerjoin(
             m.CompanyIdentifier, (m.CompanyIdentifier.company_id == m.Company.id)
             & (m.CompanyIdentifier.scheme == str(m.IdScheme.UNIVERSE)) & m.CompanyIdentifier.valid_to.is_(None)
         ).order_by(m.CompanyIdentifier.id.desc().nulls_first()))  # the dict keeps the last row: the earliest identifier, as universe_key
-        return {(value or str(cid)).upper(): (value or str(cid), name) for cid, name, value in rows}
+        return {(value or str(cid)).upper(): (cid, value or str(cid), name) for cid, name, value in rows}
+
+
+def registry_keys() -> dict[str, tuple[str, str]]:
+    """Upper-cased company key -> (the key in its stored spelling, the name)."""
+    return {key: (stored, name) for key, (_, stored, name) in registry_entities().items()}
 
 
 def _company(keys: dict[str, tuple[str, str]], key: str | None) -> dict:
