@@ -7,13 +7,13 @@ from arp.cli import taxonomy as cli
 from arp.research.authority_taxonomy import run
 from arp.research.authority_taxonomy.discovery import Candidate
 from arp.research.authority_taxonomy.extract import SourceExtraction
-from arp.storage.run_store import LegacyRunStore
+from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.test_authority_taxonomy_consolidate import _act, _fake, _settings
 
 
 @pytest.fixture
-def env(monkeypatch, tmp_path):
+def env(monkeypatch, tmp_path, pg):
     async def fake_discover(theme_name, theme_key, guidance, **kw):
         return [Candidate(url="https://a.org", title="A", source_type="agency_report", summary="sum", reason="r",
                           fetchable=True, covers=[], from_library=False)]
@@ -30,7 +30,7 @@ def env(monkeypatch, tmp_path):
 
     monkeypatch.setattr(run, "fetch_source_pages", fake_pages)
     monkeypatch.setattr(run, "extract_source", fake_extract)
-    store, tax = LegacyRunStore(tmp_path / "runs"), TaxonomyStore(tmp_path / "tax")
+    store, tax = RunStore(pg, tmp_path / "runs"), TaxonomyStore(tmp_path / "tax")
     monkeypatch.setattr(cli, "_run_store", lambda: store)
     monkeypatch.setattr(cli, "_taxonomy_store", lambda: tax)
     monkeypatch.setattr(cli, "get_settings", lambda: _settings(tmp_path))

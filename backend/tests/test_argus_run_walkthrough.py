@@ -1,6 +1,5 @@
 """The run-wide walkthrough: totals from the manifest, the verifier disagreements from the rows, seconds per value from the traces."""
 
-import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -9,7 +8,6 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store
 from arp.api.main import app
-from arp.job_runtime.trace import trace_path
 from arp.schemas.common import RunManifest
 from arp.storage.run_store import RunStore
 
@@ -29,8 +27,7 @@ def client(tmp_path, pg, monkeypatch):
                                  input_tokens=1_000_000, output_tokens=180_000, estimated_cost_usd=6.12))
     rs.append_result("r1", {"company_id": "c1", "name": "Alpha", "fields": [row("capex", "Capex", review_reasons=["verifier_disagrees"]), row("rev", "Revenue")]})
     rs.append_result("r1", {"company_id": "c2", "name": "Beta", "fields": [row("capex", "Capex")]})
-    trace_path(rs, "r1", "c1").parent.mkdir(parents=True, exist_ok=True)
-    trace_path(rs, "r1", "c1").write_text(json.dumps({"fields": {"capex": {"seconds": {"extract": 30.0, "verify": 12.5, "aggregate": 5.5}}}}))
+    rs.save_trace("r1", "c1", {"fields": {"capex": {"seconds": {"extract": 30.0, "verify": 12.5, "aggregate": 5.5}}}})
     app.dependency_overrides[get_run_store] = lambda: rs
     app.dependency_overrides[current_user] = lambda: Principal(user_id="a", name="A", role="analyst")
     yield TestClient(app)
