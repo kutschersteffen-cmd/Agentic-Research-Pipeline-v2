@@ -1,3 +1,4 @@
+import { FileLink } from "../../../components/FileLink";
 import { SchemaFieldsEditor } from "../../../components/SchemaFieldsEditor";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { PreviewHitsButton } from "./PreviewHitsButton";
@@ -18,6 +19,19 @@ function GraphTerms({ field, editing, leftOut, onToggle }: { field: FieldDefinit
           : <span key={term} className="chip defs-term">{label}</span>;
       })}
     </div>
+  );
+}
+
+/** Where in the standard a drafted field comes from: one line per quote, and the stored file when the draft is open. */
+function FieldSources({ field, sourceFile }: { field: FieldDefinition; sourceFile?: { url: string; title: string } }) {
+  const sources = field.source_refs ?? [];
+  if (!sources.length) return null;
+  return (
+    <section className="defs-sources" aria-label="Sources">
+      <h4>Sources</h4>
+      <ul>{sources.map((s, i) => <li key={i}>{`${s.page != null ? `p. ${s.page}: ` : ""}"${s.quote}"`}</li>)}</ul>
+      {sourceFile && <FileLink url={sourceFile.url} name={sourceFile.title} open>Open document</FileLink>}
+    </section>
   );
 }
 
@@ -57,7 +71,7 @@ function Changes({ previous, schema }: { previous: DataPointSchema; schema: Data
 
 /** The `Edit` step: the field list (each field tagged new or changed against the previous version), the selected field and
  * what the version changed. `fields` are the draft's while editing, else the shown version's. */
-export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onField, editing, onFields, leftOut, onToggleTerm }: {
+export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onField, editing, onFields, leftOut, onToggleTerm, sourceFile }: {
   schema: DataPointSchema;
   /** False for a draft that is not registered yet: it has no trial sample to preview against. */
   saved: boolean;
@@ -69,6 +83,8 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
   onFields: (fields: FieldDefinition[]) => void;
   leftOut: Set<string>;
   onToggleTerm: (key: string) => void;
+  /** The stored file of a draft from a document, for the `Open document` link of each field's sources. */
+  sourceFile?: { url: string; title: string };
 }) {
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
@@ -92,6 +108,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
       {field && (
         <section className="defs-field-body" aria-label={`Field ${field.name}`}>
           <h3>{editing ? "Edit field" : field.name} <code>{field.field_id}</code></h3>
+          <FieldSources field={field} sourceFile={sourceFile} />
           {editing && <p className="muted">Underlined fields can be changed. Plain text is a label.</p>}
           {editing
             ? <SchemaFieldsEditor fields={[field]} onChange={([edited]) => onFields(fields.map((f) => (f.field_id === edited.field_id ? edited : f)))} />

@@ -328,6 +328,8 @@ export interface FieldDefinition {
   check_config?: S["CheckConfig"];
   derived_rule?: S["DerivedRule"] | null;
   planned_field_id?: string | null;
+  /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
+  source_refs?: S["SourceRef"][];
 }
 
 export type SchemaRef = S["SchemaRef"];
@@ -343,6 +345,11 @@ export interface DataPointSchema {
   released_by?: string | null;
   released_at?: string | null;
 }
+
+/** A schema drafted from a document (`GET /api/extraction/schema-drafts/{id}`); `schema` is there from `done` on. */
+export type SchemaDraft = Omit<Served<S["Draft"]>, "schema"> & { schema: DataPointSchema | null };
+export type SchemaDraftRow = Served<S["DraftRow"]>;
+export type SchemaDraftKind = "criteria" | "disclosures";
 
 /** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list shows it. */
 export interface SchemaOverviewRow {
