@@ -62,12 +62,19 @@ def _running(turn_id: int):
 
 
 def sweep(dsn: str) -> int:
-    """`running` turns started more than `ORPHAN_AFTER_MINUTES` ago that no `refine_turn` job names: failed."""
+    """`running` turns started more than `ORPHAN_AFTER_MINUTES` ago that no `refine_turn` job names: failed, and the
+    `refine` run each one started with them."""
     del dsn  # the session below is the app's
     with transaction() as s:
-        return s.execute(update(m.RefineTurn).where(
+        ids = s.scalars(update(m.RefineTurn).where(
             m.RefineTurn.status == "running", m.RefineTurn.created_at < func.now() - timedelta(minutes=ORPHAN_AFTER_MINUTES),
-            text(no_job_names("refine_turn", "turn_id", "refine_turns.id"))).values(status="failed", error="interrupted")).rowcount
+            text(no_job_names("refine_turn", "turn_id", "refine_turns.id"))).values(status="failed", error="interrupted")
+            .returning(m.RefineTurn.id)).all()
+        if ids:
+            s.execute(update(m.Run).where(
+                m.Run.run_type == "refine", m.Run.status.in_([m.RunStatus.PENDING, m.RunStatus.RUNNING]),
+                m.Run.params["turn_id"].astext.in_([str(i) for i in ids])).values(status=m.RunStatus.FAILED, error="interrupted"))
+        return len(ids)
 
 
 def _out(t: m.RefineTurn) -> dict:

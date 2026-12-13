@@ -103,6 +103,8 @@ class ProfileTestStore:
 
 
 _ONE_AT_A_TIME = threading.Lock()  # a parse waiting on the process-wide Docling lock would be timed with its wait
+# A thread cannot be cancelled: after a job timeout or a lost lease it runs on (its writes are refused) and keeps this lock
+# until it ends, so the next test in the process waits behind it, and a stopping worker waits for it.
 
 
 def run_profile_test(name: str, profile: ProfileSettings, started_at: str, settings: Settings) -> None:

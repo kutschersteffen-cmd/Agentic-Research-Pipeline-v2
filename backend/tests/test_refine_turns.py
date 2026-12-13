@@ -69,3 +69,16 @@ def test_save_progress_merges_result(pg):
     turns.save_progress(tid, result={"reply": "r"})
     turns.save_progress(tid, result={"changed": [1]})
     assert (turns.turn_out(tid)["reply"], turns.turn_out(tid)["changed"]) == ("r", [1])
+
+
+def test_sweep_also_ends_the_refine_run_of_the_turn(pg, tmp_path):
+    from arp.job_runtime.job_manager import JobManager
+    from arp.schemas.common import JobStatus
+    from arp.storage.run_store import RunStore
+
+    store = RunStore(pg, tmp_path / "runs")
+    tid, other = turns.start_turn("rfp", "7", "alice", "m"), turns.start_turn("rfp", "8", "alice", "m")
+    runs = {t: JobManager(store).create_run("refine", {"turn_id": t, "kind": "rfp", "doc_id": str(t)}, 0).run_id for t in (tid, other)}
+    _age(tid)
+    assert turns.sweep(pg) == 1
+    assert [store.load_manifest(runs[t]).status for t in (tid, other)] == [JobStatus.FAILED, JobStatus.RUNNING]

@@ -44,6 +44,7 @@ MIN_NAME_CHARS = 4
 _LEI = re.compile(r"\b[A-Z0-9]{18}[0-9]{2}\b")
 _ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b")
 _READERS = ThreadPoolExecutor(READ_SLOTS, thread_name_prefix="desk-upload")  # its size is the cap; the rest wait in `reading`
+# A read cannot be cancelled: after a job timeout or a lost lease it runs on in its slot (its writes are refused) until it ends.
 
 
 class UploadError(Exception):

@@ -3,6 +3,7 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from typer.testing import CliRunner
 
 import arp.research.pipeline as research_pipeline
@@ -12,6 +13,7 @@ from arp.api.main import app
 from arp.cli.extraction import extract_app
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.session import transaction
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
@@ -595,3 +597,72 @@ def test_dead_lease_connection_keeps_the_runs_outcome(tmp_path, pg):
         raise ValueError("real")
     with run_lease(store, run_id):  # and the lease is free again
         pass
+
+
+async def test_a_plan_step_waits_for_a_crashed_workers_job_to_be_requeued_and_run(tmp_path, fake, pg, monkeypatch):  # AC-68
+    """`run_as_job` on a run whose worker died returns only when the run has ended, not when the lease runs out."""
+    from arp.job_runtime.jobs import run_as_job
+
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    settings = _settings(tmp_path)
+    store = RunStore(pg, settings.runs_dir)
+    run_id = _theme_run(COMPANIES[:2], settings, store)
+    enqueue_run(store, run_id, settings)
+    with transaction() as s:  # attempt 1 of 3 is held by a worker that is gone; its lease ends in 1 s
+        s.execute(text("UPDATE jobs SET status = 'running', attempts = 1, lease_owner = 'dead', "
+                       "lease_expires_at = now() + interval '1 second' WHERE run_id = :r"), {"r": run_id})
+    await asyncio.wait_for(run_as_job(store, run_id, settings), timeout=60)
+    assert store.load_manifest(run_id).status == JobStatus.COMPLETED
+    assert [(j["status"], j["attempts"]) for j in jobs(pg)] == [("done", 2)]
+
+
+async def test_a_running_plan_step_blocks_a_resume_and_keeps_its_attempt(tmp_path, fake, api, pg, monkeypatch):  # AC-68d, AC-68e
+    from arp.db import trace_store
+    from arp.job_runtime.jobs import run_as_job
+    from arp.worker.trace_attempts import interrupt_dead_attempts
+
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    settings, store = api
+    run_id = _theme_run(COMPANIES[:2], settings, store)
+    trace_store.PostgresTraceRecorder().start_attempt(run_id)
+    fake.block_after = 1
+    task = asyncio.create_task(run_as_job(store, run_id, settings))
+    while not fake.calls:
+        await asyncio.sleep(0.01)
+    assert interrupt_dead_attempts(store) == 0  # the run has a running job: its attempt stays `running`
+    assert [j["status"] for j in jobs(pg, f"run_id = '{run_id}'")] == ["running"]
+    res = await asyncio.to_thread(TestClient(app).post, f"/api/runs/{run_id}/resume")
+    assert (res.status_code, res.json()["detail"]) == (409, f"Run {run_id} already has a worker")
+    fake.release.set()
+    await task
+    assert store.load_manifest(run_id).status == JobStatus.COMPLETED
+
+
+async def test_a_scheduled_discovery_run_holds_the_run_against_a_resume(tmp_path, api, pg, monkeypatch):  # AC-68f
+    import arp.discovery.pipeline as discovery_pipeline
+    import arp.discovery.scheduler as scheduler
+    from arp.schemas.discovery import DiscoveryScheduleConfig
+    from tests.schedule_store import FakeScheduleStore
+
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    settings, store = api
+    release, started = asyncio.Event(), asyncio.Event()
+
+    async def blocked_source(run_id, *args, **kwargs):
+        started.set()
+        await release.wait()
+        JobManager(kwargs.get("run_store") or store).finish_run(run_id)
+        return run_id
+
+    monkeypatch.setattr(discovery_pipeline, "execute_discovery_run", blocked_source)
+    monkeypatch.setattr(scheduler, "load_company_universe", lambda path: COMPANIES[:1])
+    sched = scheduler.DiscoveryScheduler(settings, store, config_store=FakeScheduleStore())
+    task = asyncio.create_task(sched._run(DiscoveryScheduleConfig(enabled=True, universe_path="u.csv")))
+    await asyncio.wait_for(started.wait(), timeout=30)
+    rows = jobs(pg)
+    assert [j["status"] for j in rows] == ["running"]
+    res = await asyncio.to_thread(TestClient(app).post, f"/api/runs/{rows[0]['run_id']}/resume")
+    assert (res.status_code, res.json()["detail"]) == (409, f"Run {rows[0]['run_id']} already has a worker")
+    assert len(jobs(pg)) == 1
+    release.set()
+    await task

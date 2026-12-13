@@ -591,21 +591,32 @@ async def run_until_done(settings: Settings, job_ids: list[int]) -> None:
 async def run_as_job(run_store: RunStore, run_id: str, settings: Settings, *, review_after: bool = False) -> None:
     """Runs the stored execution of a run the caller has just created (a plan step, a scheduler, a CLI command) as a
     `run` job: enqueued, then run here (or by a worker that claims it first) until it has ended. A run that already has
-    an active job (a plan resumed after a crash) is waited for, polling every 2 s. Raises if the job failed."""
+    an active job (a plan resumed after a crash) is waited for the same way, a dead worker's job being requeued and run
+    here; if the run is still unfinished when that job has ended, it gets a job of its own. Raises if the job failed."""
     from arp.db.session import require_dsn
 
     dsn = require_dsn(settings)
-    try:
-        job_id = enqueue_run(run_store, run_id, settings, review_after=review_after)
-    except RunBusy:
-        while await asyncio.to_thread(job_alive, dsn, run_id):
-            await asyncio.sleep(2)
+    while True:
+        try:
+            job_id = enqueue_run(run_store, run_id, settings, review_after=review_after)
+        except RunBusy:
+            await run_until_done(settings, await asyncio.to_thread(_active_job_ids, dsn, run_id))
+            manifest = run_store.load_manifest(run_id)
+            if manifest is not None and manifest.status.value not in {"pending", "running"}:
+                return
+            continue
+        await run_until_done(settings, [job_id])
+        with get_engine(dsn).connect() as conn:
+            status, error = conn.execute(text("SELECT status, error FROM jobs WHERE id = :id"), {"id": job_id}).one()
+        if status == "failed":
+            raise RuntimeError(error)
         return
-    await run_until_done(settings, [job_id])
+
+
+def _active_job_ids(dsn: str, run_id: str) -> list[int]:
     with get_engine(dsn).connect() as conn:
-        status, error = conn.execute(text("SELECT status, error FROM jobs WHERE id = :id"), {"id": job_id}).one()
-    if status == "failed":
-        raise RuntimeError(error)
+        return [r[0] for r in conn.execute(text("SELECT id FROM jobs WHERE run_id = :run_id AND status IN ('queued', 'running') ORDER BY id"),
+                                           {"run_id": run_id})]
 
 
 async def run_now(settings: Settings, job_ids: list[int]) -> None:
