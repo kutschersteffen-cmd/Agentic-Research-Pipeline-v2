@@ -1210,6 +1210,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Benchmarks */
+        get: operations["list_benchmarks_api_benchmarks_get"];
+        put?: never;
+        /** Create Benchmark */
+        post: operations["create_benchmark_api_benchmarks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/template.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template */
+        get: operations["template_api_benchmarks_template_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Benchmark */
+        get: operations["get_benchmark_api_benchmarks__benchmark_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Benchmark
+         * @description Removes the document only; the provider values, the load and the Argus flows stay.
+         */
+        delete: operations["delete_benchmark_api_benchmarks__benchmark_id__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Benchmark */
+        patch: operations["patch_benchmark_api_benchmarks__benchmark_id__patch"];
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Class
+         * @description Records why a difference exists. A class never changes an observation, a review item or a company fact.
+         */
+        put: operations["put_class_api_benchmarks__benchmark_id__classes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison */
+        get: operations["comparison_api_benchmarks__benchmark_id__comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/comparison.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison File */
+        get: operations["comparison_file_api_benchmarks__benchmark_id__comparison_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Mapping */
+        put: operations["put_mapping_api_benchmarks__benchmark_id__mapping_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open In Argus
+         * @description One Argus flow for a reporting year, at step 2, holding the file's companies and the schema's newest version.
+         */
+        post: operations["open_in_argus_api_benchmarks__benchmark_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Source */
+        post: operations["upload_source_api_benchmarks__benchmark_id__source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boms/{taxonomy_id}/{version}": {
         parameters: {
             query?: never;
@@ -10846,6 +11011,7 @@ export interface components {
         };
         /** ArgusFlow */
         ArgusFlow: {
+            benchmark?: components["schemas"]["BenchmarkOrigin"] | null;
             /**
              * Companies
              * @default []
@@ -10912,7 +11078,7 @@ export interface components {
              * @default Typed
              * @enum {string}
              */
-            started_from: "Saved universe" | "Upload" | "Research Desk" | "Typed";
+            started_from: "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
             /**
              * Starting
              * @default false
@@ -10930,6 +11096,7 @@ export interface components {
         };
         /** ArgusFlowView */
         ArgusFlowView: {
+            benchmark?: components["schemas"]["BenchmarkOrigin"] | null;
             /**
              * Companies
              * @default []
@@ -11013,7 +11180,7 @@ export interface components {
              * @default Typed
              * @enum {string}
              */
-            started_from: "Saved universe" | "Upload" | "Research Desk" | "Typed";
+            started_from: "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
             /**
              * Starting
              * @default false
@@ -11028,6 +11195,25 @@ export interface components {
             step: number;
             /** Updated At */
             updated_at: string;
+        };
+        /** ArpCell */
+        ArpCell: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Item Key */
+            item_key?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Quote */
+            quote?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value?: unknown;
+            /** Value State */
+            value_state: string;
         };
         /**
          * AskAnswer
@@ -11559,6 +11745,21 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** BenchmarkList */
+        BenchmarkList: {
+            /** Benchmarks */
+            benchmarks: components["schemas"]["ListEntry"][];
+        };
+        /**
+         * BenchmarkOrigin
+         * @description The provider benchmark a flow was started from: step 2 links back to it.
+         */
+        BenchmarkOrigin: {
+            /** Benchmark Id */
+            benchmark_id: string;
+            /** Name */
+            name: string;
+        };
         /** BenchmarkOut */
         BenchmarkOut: {
             /** Citation */
@@ -11573,6 +11774,67 @@ export interface components {
             url: string | null;
             /** Value */
             value: number;
+        };
+        /** BenchmarkPatch */
+        BenchmarkPatch: {
+            /** Draft Id */
+            draft_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Pass Agreement */
+            pass_agreement?: number | null;
+            /** Pass Coverage */
+            pass_coverage?: number | null;
+            /** Schema Id */
+            schema_id?: string | null;
+        };
+        /** BenchmarkView */
+        BenchmarkView: {
+            /** Benchmark Id */
+            benchmark_id: string;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Draft Id */
+            draft_id?: string | null;
+            /** Load Id */
+            load_id?: number | null;
+            /**
+             * Mapping
+             * @default []
+             */
+            mapping: components["schemas"]["MappingRow"][];
+            /** Name */
+            name: string;
+            /**
+             * Pass Agreement
+             * @default 0.99
+             */
+            pass_agreement: number;
+            /**
+             * Pass Coverage
+             * @default 0.98
+             */
+            pass_coverage: number;
+            /**
+             * Period Ends
+             * @default []
+             */
+            period_ends: string[];
+            /** Provider */
+            provider?: string | null;
+            /** Provider Name */
+            provider_name?: string | null;
+            /** Runs */
+            runs: components["schemas"]["RunEntry"][];
+            /** Schema Id */
+            schema_id?: string | null;
+            /** Source Slug */
+            source_slug?: string | null;
+            /** Updated At */
+            updated_at: string;
+            upload?: components["schemas"]["Upload"] | null;
         };
         /** BenchmarksOut */
         BenchmarksOut: {
@@ -11857,6 +12119,20 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_upload_source_api_benchmarks__benchmark_id__source_post */
+        Body_upload_source_api_benchmarks__benchmark_id__source_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Period End */
+            period_end?: string | null;
+            /** Provider */
+            provider: string;
+            /** Provider Name */
+            provider_name?: string | null;
         };
         /** Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post */
         Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post: {
@@ -12636,6 +12912,47 @@ export interface components {
          * @enum {string}
          */
         CitationRole: "primary" | "corroborating" | "alternative";
+        /** ClassCounts */
+        ClassCounts: {
+            /**
+             * Arp Wrong
+             * @default 0
+             */
+            arp_wrong: number;
+            /**
+             * Definition
+             * @default 0
+             */
+            definition: number;
+            /**
+             * Period Scope
+             * @default 0
+             */
+            period_scope: number;
+            /**
+             * Provider Wrong
+             * @default 0
+             */
+            provider_wrong: number;
+        };
+        /** ClassPut */
+        ClassPut: {
+            /** Class */
+            class: ("arp_wrong" | "provider_wrong" | "definition" | "period_scope") | null;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Provider Code */
+            provider_code: string;
+            /** Run Id */
+            run_id: string;
+            /** Stage */
+            stage?: ("document" | "parsing" | "ranking" | "extraction" | "verification") | null;
+        };
         /** ClassificationRow */
         ClassificationRow: {
             /** Basis */
@@ -13266,6 +13583,16 @@ export interface components {
             a: components["schemas"]["TaxonomyRef"];
             b: components["schemas"]["TaxonomyRef"];
         };
+        /** Comparison */
+        Comparison: {
+            /** Fields */
+            fields: components["schemas"]["FieldResult"][];
+            /** Period End */
+            period_end: string;
+            /** Rows */
+            rows: components["schemas"]["ComparisonRow"][];
+            run: components["schemas"]["RunEntry"];
+        };
         /** ComparisonOut */
         ComparisonOut: {
             /** Assumption */
@@ -13280,6 +13607,30 @@ export interface components {
             reason: string | null;
             /** Region */
             region: string;
+        };
+        /** ComparisonRow */
+        ComparisonRow: {
+            arp?: components["schemas"]["ArpCell"] | null;
+            /** Arp Reason */
+            arp_reason?: string | null;
+            /** Class */
+            class?: ("arp_wrong" | "provider_wrong" | "definition" | "period_scope") | null;
+            /** Company Id */
+            company_id: string;
+            /** Company Name */
+            company_name: string;
+            /** Field Id */
+            field_id: string;
+            /** Outcome */
+            outcome: string;
+            /** Provider Code */
+            provider_code: string;
+            /** Provider Unit */
+            provider_unit?: string | null;
+            /** Provider Value */
+            provider_value?: unknown;
+            /** Stage */
+            stage?: ("document" | "parsing" | "ranking" | "extraction" | "verification") | null;
         };
         /** ComputedRule */
         ComputedRule: {
@@ -15160,6 +15511,27 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FieldResult */
+        FieldResult: {
+            /** Agreement */
+            agreement: number | null;
+            /** Agreement High */
+            agreement_high: number | null;
+            /** Agreement Low */
+            agreement_low: number | null;
+            classes: components["schemas"]["ClassCounts"];
+            counts: components["schemas"]["OutcomeCounts"];
+            /** Coverage */
+            coverage: number | null;
+            /** Field Id */
+            field_id: string;
+            /** Field Name */
+            field_name: string;
+            /** Pass */
+            pass: boolean | null;
+            /** Provider Code */
+            provider_code: string;
+        };
         /**
          * FieldStatus
          * @enum {string}
@@ -15278,6 +15650,11 @@ export interface components {
             state?: ("kept" | "removed") | null;
             /** Year */
             year: number | null;
+        };
+        /** FlowId */
+        FlowId: {
+            /** Flow Id */
+            flow_id: string;
         };
         /** FlowList */
         FlowList: {
@@ -16792,6 +17169,24 @@ export interface components {
             /** Scheme */
             scheme: string;
         };
+        /** ListEntry */
+        ListEntry: {
+            /** Benchmark Id */
+            benchmark_id: string;
+            /** Companies */
+            companies: number;
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @description The provider's display name (MSCI, ISS, TPI or the name given for Other), not the form value GET /{id} returns.
+             */
+            provider: string | null;
+            /** Runs */
+            runs: number;
+            /** Updated At */
+            updated_at: string;
+        };
         /** LoadOut */
         LoadOut: {
             /**
@@ -16868,6 +17263,52 @@ export interface components {
             use_sample_standards: boolean;
             /** Version */
             version?: number | null;
+        };
+        /** MappingIn */
+        MappingIn: {
+            /** Confirmed */
+            confirmed: boolean;
+            /** Field Id */
+            field_id: string | null;
+            /** Provider Code */
+            provider_code: string;
+            /** Scale */
+            scale: number;
+            /** Tolerance Pct */
+            tolerance_pct: number;
+        };
+        /** MappingPut */
+        MappingPut: {
+            /** Rows */
+            rows: components["schemas"]["MappingIn"][];
+        };
+        /** MappingRow */
+        MappingRow: {
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+            /** Data Type */
+            data_type: string;
+            /** Field Id */
+            field_id?: string | null;
+            /** Field Name */
+            field_name?: string | null;
+            /** Provider Code */
+            provider_code: string;
+            /** Provider Name */
+            provider_name: string;
+            /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+            /**
+             * Tolerance Pct
+             * @default 1
+             */
+            tolerance_pct: number;
         };
         /**
          * MatchVerdict
@@ -17207,6 +17648,11 @@ export interface components {
              * @default 0
              */
             triggers: number;
+        };
+        /** NewBenchmark */
+        NewBenchmark: {
+            /** Name */
+            name: string;
         };
         /** NewCriterion */
         NewCriterion: {
@@ -17714,6 +18160,39 @@ export interface components {
             source_detail: string;
             /** Theme */
             theme: string;
+        };
+        /** OutcomeCounts */
+        OutcomeCounts: {
+            /**
+             * Arp Only
+             * @default 0
+             */
+            arp_only: number;
+            /**
+             * Both Empty
+             * @default 0
+             */
+            both_empty: number;
+            /**
+             * Different
+             * @default 0
+             */
+            different: number;
+            /**
+             * Equal
+             * @default 0
+             */
+            equal: number;
+            /**
+             * No Result
+             * @default 0
+             */
+            no_result: number;
+            /**
+             * Provider Only
+             * @default 0
+             */
+            provider_only: number;
         };
         /**
          * OutputFormat
@@ -20387,6 +20866,27 @@ export interface components {
             report_run_id: string;
             /** Status */
             status: string;
+        };
+        /** RunEntry */
+        RunEntry: {
+            /** Created At */
+            created_at: string | null;
+            /** Flow Id */
+            flow_id: string;
+            /** Profile */
+            profile: string | null;
+            /** Reporting Year */
+            reporting_year: number | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Schema Id */
+            schema_id: string | null;
+            /** Schema Version */
+            schema_version: number | null;
+            /** Status */
+            status: string | null;
+            /** Step */
+            step: number;
         };
         /** RunFailure */
         RunFailure: {
@@ -23273,6 +23773,17 @@ export interface components {
              */
             source: "sample" | "portfolio";
         };
+        /** UnmatchedIssuer */
+        UnmatchedIssuer: {
+            /** Cik */
+            cik: string | null;
+            /** Isin */
+            isin: string | null;
+            /** Lei */
+            lei: string | null;
+            /** Name */
+            name: string | null;
+        };
         /** UnreadSource */
         UnreadSource: {
             /**
@@ -23288,6 +23799,36 @@ export interface components {
             interaction_type?: components["schemas"]["InteractionType"] | null;
             /** Text */
             text?: string | null;
+        };
+        /** Upload */
+        Upload: {
+            /** Blank Values */
+            blank_values: number;
+            /** Collisions */
+            collisions: string[];
+            /** File Name */
+            file_name: string;
+            /** Issuers */
+            issuers: number;
+            /** Matched */
+            matched: number;
+            /** Metrics */
+            metrics: components["schemas"]["UploadMetric"][];
+            /** Rows */
+            rows: number;
+            /** Unchanged */
+            unchanged: boolean;
+            /** Unmatched */
+            unmatched: components["schemas"]["UnmatchedIssuer"][];
+        };
+        /** UploadMetric */
+        UploadMetric: {
+            /** Code */
+            code: string;
+            /** Data Type */
+            data_type: string;
+            /** Name */
+            name: string;
         };
         /** UploadResponse */
         UploadResponse: {
@@ -24263,6 +24804,11 @@ export interface components {
         WorklistScopes: {
             /** Scopes */
             scopes: components["schemas"]["WorklistScope"][];
+        };
+        /** RunRequest */
+        arp__api__routers__benchmarks__RunRequest: {
+            /** Reporting Year */
+            reporting_year: number;
         };
         /** RunRequest */
         arp__api__routers__extraction__RunRequest: {
@@ -26771,6 +27317,382 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackboneCode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_benchmarks_api_benchmarks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkList"];
+                };
+            };
+        };
+    };
+    create_benchmark_api_benchmarks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBenchmark"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_api_benchmarks_template_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_benchmark_api_benchmarks__benchmark_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_benchmark_api_benchmarks__benchmark_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_benchmark_api_benchmarks__benchmark_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenchmarkPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_class_api_benchmarks__benchmark_id__classes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_api_benchmarks__benchmark_id__comparison_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                period_end?: string | null;
+            };
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_file_api_benchmarks__benchmark_id__comparison_csv_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                period_end?: string | null;
+            };
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_mapping_api_benchmarks__benchmark_id__mapping_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_in_argus_api_benchmarks__benchmark_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__benchmarks__RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowId"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_source_api_benchmarks__benchmark_id__source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_source_api_benchmarks__benchmark_id__source_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkView"];
                 };
             };
             /** @description Validation Error */

@@ -60,6 +60,13 @@ class DeskOrigin(BaseModel):
     fields: int
 
 
+class BenchmarkOrigin(BaseModel):
+    """The provider benchmark a flow was started from: step 2 links back to it."""
+
+    benchmark_id: str
+    name: str
+
+
 class FlowSettings(BaseModel):
     mode: Literal["cheap", "normal", "max"] = "normal"
     evidence_passages: int | None = Field(default=None, ge=1, le=50)
@@ -90,8 +97,9 @@ class ArgusFlow(BaseModel):
     repeat: dict[str, Literal["skip", "run"]] = {}
     run_id: str | None = None
     # how the flow got its first companies; flows stored before this field read "Typed"
-    started_from: Literal["Saved universe", "Upload", "Research Desk", "Typed"] = "Typed"
+    started_from: Literal["Saved universe", "Upload", "Research Desk", "Benchmark", "Typed"] = "Typed"
     desk_chat: DeskOrigin | None = None  # set when started from a Research Desk answer: step 3 says so
+    benchmark: BenchmarkOrigin | None = None  # set when started from a provider benchmark: step 2 links back
     starting: bool = False  # set while a Start is being dispatched
     starting_at: str | None = None  # when that Start began
     problems: dict[str, str] = {}  # company key -> why its ticker gave no identifier (step 1 shows it)
