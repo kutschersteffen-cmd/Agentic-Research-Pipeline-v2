@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pydantic_core
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import Response
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
@@ -71,6 +71,7 @@ def _in_scope(key: str, sample: dict, settings: Settings) -> set[str]:
     if key == "house":
         return {i["issuer_id"] for i in sample["issuers"]}
     store = build_portfolio_store(settings)
+    # the callers read `sample` from `house_universe()` (tests patch it), so this is a second version check
     funds = house_build().funds if worklist.has_funds(sample) else {}
     return {i["issuer_id"] for i in worklist.scope_issuers(sample, _scope(key, sample, store), funds)}
 
@@ -81,16 +82,16 @@ def get_worklist(
     settings: Settings = Depends(settings_dep),
     streams: StreamStore = Depends(get_stream_store),
     engagements: EngagementStore = Depends(get_engagement_store),
-) -> JSONResponse:
+) -> Response:
     """One row per company of the scope (house, `portfolio:<id>` or `group:<id>`), computed from stored values on every request."""
-    # `worklist.build` already returns the `Worklist` shape; a JSONResponse skips FastAPI's second validation, and
-    # `response_model` keeps the documented schema.
+    # `worklist.build` already returns the `Worklist` shape; returning a Response skips FastAPI's second validation
+    # (to_json serializes in Rust; jsonable_encoder was slower than the validation), `response_model` keeps the schema.
     sample, store, inputs, funds = _load(settings)
     resolved = _scope(scope, sample, store)
-    return JSONResponse(jsonable_encoder(worklist.build(
+    return Response(pydantic_core.to_json(worklist.build(
         streams.root, sample, engagements.list_all(), scope=resolved, funds=funds,
         labels=worklist.scope_labels(store), dsn=settings.postgres_dsn, **inputs,
-    )))  # fmt: skip
+    )), media_type="application/json")  # fmt: skip
 
 
 @router.get("/worklist/scopes", response_model=WorklistScopes)
