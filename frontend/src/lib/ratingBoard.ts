@@ -279,14 +279,23 @@ export function withField(r: RuleBlock, f: RatingField): RuleBlock {
 
 // ---- reading a result ----
 
+/** An analyst's override of a letter; it counts once an approver other than the proposer approves it. */
+export interface RatingOverride { letter: string; reason: string; proposed_by: string; status: "proposed" | "approved"; approved_by: string | null }
+/** The primary citation of a stored value (saved versions only; a preview carries none). */
+interface Citation { quote: string | null; page: number | null; title: string | null; doc_id: string | null }
 export interface CompanyResult {
   issuer_ref: string; company: string | null; score: number | null; letter: string | null; calc_letter: string | null; coverage_pct: number;
   provisional: boolean;
   pillars: Record<string, { score: number | null; themes: Record<string, number | null> }>;
   rules_applied: { rule: number; type: string; from: string; to: string }[];
-  indicators: Record<string, { value: unknown; points: number | null; max_points: number; missing: boolean }>;
+  override?: RatingOverride | null;
+  indicators: Record<string, { value: unknown; points: number | null; max_points: number; missing: boolean; citation?: Citation | null }>;
 }
 export interface PreviewResult { companies: CompanyResult[] }
+/** `GET /api/ratings/{id}/versions/{v}/results`. */
+export interface RatingResults extends PreviewResult { rating_id: string; version: number; status: "draft" | "ratified" }
+/** `GET /api/ratings/{id}/versions/{v}/diff`: who changes letter against an earlier version. */
+export interface RatingDiff { against: number; changed: { issuer_ref: string; company: string | null; from: string | null; to: string | null; score_from: number | null; score_to: number | null }[] }
 
 /** Who changed letter between two results, with the direction on the scale (up = better). */
 export function movedBetween(scale: Scale, before: PreviewResult | null, after: PreviewResult | null) {
