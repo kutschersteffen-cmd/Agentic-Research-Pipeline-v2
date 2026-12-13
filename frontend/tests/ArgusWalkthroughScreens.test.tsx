@@ -1,6 +1,7 @@
 // walkthrough-pages slice 3: the whole-run filters, status dots, picked-value panel, and page lines in the one-value view.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import { Evidence } from "../src/components/WalkthroughEvidence";
 import { ArgusWalkthrough } from "../src/pages/ArgusWalkthrough";
