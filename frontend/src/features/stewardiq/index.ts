@@ -7,4 +7,4 @@ export const PortfolioMonitor = lazy(() => import("./portfolio-monitor/Portfolio
 export const RfpAnswers = lazy(() => import("../../pages/RfpAnswers").then((x) => ({ default: x.RfpAnswers })));
 export const SelectionWorkbench = lazy(() => import("./SelectionWorkbench").then((x) => ({ default: x.SelectionWorkbench })));
 export const TriageInbox = lazy(() => import("./triage/TriageInbox").then((x) => ({ default: x.TriageInbox })));
-export const IssuerWarRoom = lazy(() => import("./IssuerWarRoom").then((x) => ({ default: x.IssuerWarRoom })));
+export const Issuer360 = lazy(() => import("./Issuer360").then((x) => ({ default: x.Issuer360 })));

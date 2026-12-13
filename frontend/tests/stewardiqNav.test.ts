@@ -19,7 +19,7 @@ const D1: { href: string; label: string; present: boolean; old?: [string, string
   { href: "#/portfolio-monitoring/emissions", label: "Portfolio Monitor", present: TAB_IDS.has("portfolio-monitoring"), old: ["#/stewardiq/monitor", "#/portfolio-monitoring/emissions"] },
   { href: "#/triage", label: "Triage Inbox", present: TAB_IDS.has("triage"), old: ["#/stewardiq/triage", "#/triage"] },
   { href: "#/selection", label: "Selection Workbench", present: TAB_IDS.has("selection"), old: ["#/stewardiq/selection", "#/selection"] },
-  { href: "#/issuerWarRoom", label: "Issuer War-Room", present: TAB_IDS.has("issuerWarRoom"), old: ["#/stewardiq/war-room/abc", "#/issuerWarRoom/abc"] },
+  { href: "#/issuer360", label: "Issuer 360", present: TAB_IDS.has("issuer360"), old: ["#/stewardiq/war-room/abc", "#/issuer360/abc"] },
   { href: "#/stewardship/mandates", label: "Client overlay", present: STAGE_IDS.has("mandates"), old: ["#/stewardiq/overlay/nordic", "#/stewardship/mandates/nordic"] },
   { href: "#/stewardship/reporting", label: "Reporting", present: STAGE_IDS.has("reporting"), old: ["#/stewardiq/reporting", "#/stewardship/reporting"] },
   { href: "#/stewardship/workbench", label: "Priority worklist", present: true },
@@ -47,8 +47,10 @@ test("every StewardIQ screen names a TABS id, or a STAGE_TABS id under #/steward
 test("#63 addresses of present pages redirect, keeping the rest of the path (AC-6, AC-7, AC-8)", () => {
   const war = D1[3];
   if (war.present) {
-    assert.equal(redirectHash("#/stewardiq/war-room/abc"), "#/issuerWarRoom/abc");
-    assert.equal(redirectHash("#/stewardiq/war-room"), "#/issuerWarRoom");
+    assert.equal(redirectHash("#/stewardiq/war-room/abc"), "#/issuer360/abc");
+    assert.equal(redirectHash("#/stewardiq/war-room"), "#/issuer360");
+    assert.equal(redirectHash("#/issuerWarRoom/abc"), "#/issuer360/abc");
+    assert.equal(redirectHash("#/issuerWarRoom"), "#/issuer360");
   }
   const cases: [number, string, string][] = [
     [0, "#/stewardiq/monitor", "#/portfolio-monitoring/emissions"],
