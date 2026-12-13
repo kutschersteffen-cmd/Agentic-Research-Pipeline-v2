@@ -14,6 +14,7 @@ import { useRuns } from "../lib/hubData";
 import { PROMISES } from "../lib/landing";
 import { usePoll } from "../lib/poll";
 import { queryKeys } from "../lib/queryClient";
+import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useMe } from "../lib/reviewer";
 import "../styles/argusOverview.css";
 import type { ArgusDraft } from "../types";
@@ -37,7 +38,7 @@ export function ArgusOverview() {
   const queryClient = useQueryClient();
   const me = useMe();
   const { runs: manifests } = useRuns();
-  const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) });
+  const items = useQuery(reviewItemsQuery);
   const [runs, setRuns] = useState<ListedRun[] | null>(null);
   const [flows, setFlows] = useState<ArgusDraft[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);

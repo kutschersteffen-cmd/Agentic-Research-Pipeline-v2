@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
 import { useRuns } from "../lib/hubData";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { WORKSPACES } from "../lib/processes";
-import { queryKeys } from "../lib/queryClient";
+import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useMe, useReviewer } from "../lib/reviewer";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { SIDEBAR_ORDER, currentHref, sidebarGroupsFor, sidebarWorkspace, type SidebarLink } from "../lib/sidebar";
@@ -129,7 +128,7 @@ export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYo
   }, [me, reviewer, setReviewer]);
 
   const { runs } = useRuns();
-  const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
+  const items = useQuery(reviewItemsQuery).data ?? [];
   const openIn = (runTypes: readonly string[]) => items.filter((i) => runTypes.includes(i.run_type)).length;
 
   const current = sidebarWorkspace(hash);

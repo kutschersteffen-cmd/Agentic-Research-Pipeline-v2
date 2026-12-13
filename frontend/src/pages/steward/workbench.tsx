@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { simulatedSchemaQuery } from "../../lib/sharedQueries";
 import { api } from "../../api/client";
 import { Modal } from "../../components/Modal";
 import {
@@ -156,7 +158,6 @@ export function WorkbenchStudio({ onRowsShown }: { onRowsShown?: () => void }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [visible, setVisible] = useState<Set<string>>(() => new Set(COLUMNS.filter((c) => !c.hidden).map((c) => c.id)));
   const [programmes, setProgrammes] = useState<WorkProgramme[]>([]);
-  const [fieldLabels, setFieldLabels] = useState<Record<string, string>>({});
   const [selection, setSelection] = useState<SelectionList | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
@@ -202,9 +203,10 @@ export function WorkbenchStudio({ onRowsShown }: { onRowsShown?: () => void }) {
     if (!loaded) return;
     loadScopes();
     api.listProgrammes().then((r) => setProgrammes(r.programmes), () => undefined);
-    api.getSimulatedSchema().then((s) => setFieldLabels(Object.fromEntries(s.fields.map((f) => [f.field_id, f.name]))), () => undefined);
   }, [loaded, loadScopes]);
 
+  const schema = useQuery({ ...simulatedSchemaQuery, enabled: loaded }).data;
+  const fieldLabels = useMemo(() => Object.fromEntries((schema?.fields ?? []).map((f) => [f.field_id, f.name])), [schema]);
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const columns = useMemo(() => [...COLUMNS, ...extraColumns(rows, fieldLabels)], [rows, fieldLabels]);
   const shown = columns.filter((c) => c.pinned || visible.has(c.id));
