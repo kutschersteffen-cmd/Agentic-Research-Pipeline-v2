@@ -11,10 +11,12 @@ from arp.config import Settings
 from arp.extraction.pipeline import create_extraction_run
 from arp.schemas.datapoints import DataPointSchema
 
+KEYS = {"parser": None, "search": None, "reranker": None, "rerank_candidates": None, "verifier_model": None,
+        "adjudicator_model": None}  # spec argus-profile-keys: unset means the app's setting
 ALL = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": None, "ocr": "auto",
-       "cost_limit_usd": 25, "run_review": True}
+       "cost_limit_usd": 25, "run_review": True, **KEYS}
 QUICK = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
-         "cost_limit_usd": 1.0, "run_review": False}
+         "cost_limit_usd": 1.0, "run_review": False, **KEYS}
 
 
 @pytest.fixture

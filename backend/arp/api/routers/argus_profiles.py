@@ -15,6 +15,8 @@ from arp.argus.profiles import (
     ProfileMissing,
     ProfileStore,
     ProfileUpdate,
+    TemplateList,
+    templates,
 )
 from arp.argus_bench.profile_test import ProfileTest, ProfileTestStore, ProfileTestView, start_thread
 from arp.config import Settings
@@ -34,6 +36,11 @@ def profile_test_store(settings: Settings = Depends(settings_dep)) -> ProfileTes
 @router.get("", dependencies=[Depends(current_user)])
 def list_profiles(store: ProfileStore = Depends(profile_store)) -> ProfileList:
     return ProfileList(profiles=store.list())
+
+
+@router.get("/templates", dependencies=[Depends(current_user)])
+def list_templates() -> TemplateList:
+    return templates()
 
 
 @router.post("", status_code=201, dependencies=[Depends(require_role("analyst"))])

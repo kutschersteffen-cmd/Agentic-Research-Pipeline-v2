@@ -45,6 +45,7 @@ from arp.presets.transition_capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
 from arp.presets.transition_delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
+from arp.retrieval.registry_factory import registry_for_run
 from arp.review.context import run_field_names, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
@@ -285,7 +286,7 @@ async def start_extraction(
         settings = MODES[req.mode].apply(settings)
     if req.step_settings:
         settings = req.step_settings.apply(settings)
-    return await _dispatch(req, settings, run_store, registry, xbrl_source, principal)
+    return await _dispatch(req, settings, run_store, registry_for_run(registry, settings), xbrl_source, principal)
 
 
 class BatchStartRequest(StartRequest):
@@ -307,6 +308,7 @@ async def start_extraction_batch(
         settings = MODES[req.mode].apply(settings)
     if req.step_settings:
         settings = req.step_settings.apply(settings)
+    registry = registry_for_run(registry, settings)
     companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
     if not companies:
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
@@ -473,13 +475,14 @@ async def restart_run(
 
     overrides = restart_overrides(req.from_step)
     run_settings = (original.step_settings or StepSettings()).apply(settings).model_copy(update=overrides)
-    registry = get_registry()
     if overrides.get("document_cache_enabled") is False:
         from arp.api.deps import build_registry
         from arp.db.session import require_dsn
         from arp.storage.document_store import DocumentContentStore
 
         registry = build_registry(run_settings, DocumentContentStore(run_settings.document_store_dir, enabled=False, dsn=require_dsn(run_settings)))
+    else:
+        registry = registry_for_run(get_registry(), run_settings)
     old_dir = run_store.run_dir(run_id)
     started = await _dispatch(
         original.model_copy(update={"companies": companies}), run_settings, run_store, for_run(registry, old_dir), xbrl_source, principal
