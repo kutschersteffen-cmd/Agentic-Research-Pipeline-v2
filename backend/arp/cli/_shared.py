@@ -79,6 +79,17 @@ def _registry() -> DocumentSourceRegistry:
 
 
 
+def _local_registry() -> DocumentSourceRegistry:
+    """Local files only: for commands that must make no network request (`arp documents ingest-local`)."""
+    settings = get_settings()
+    return DocumentSourceRegistry(
+        [LocalFileDocumentSource(
+            settings.documents_dir, content_store=_document_content_store(),
+            max_concurrent_parses=settings.max_concurrent_parses, indexing_config=IndexingConfig.from_settings(settings))],
+        settings=settings,
+    )
+
+
 def _xbrl_source() -> XbrlFactSource:
     settings = get_settings()
     edgar = EdgarDocumentSource(
