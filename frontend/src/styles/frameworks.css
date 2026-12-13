@@ -44,7 +44,7 @@
 .fw-scroll table { width: 100%; }
 .fw-scroll input { min-width: 0; max-width: 100%; }
 .fw-scroll input[type="number"] { width: 90px; }
-.fw-row-actions { display: flex; gap: 6px; }
+.fw-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .fw-rule-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 
 .fw-decision { display: grid; gap: 12px; justify-items: start; max-width: 640px; padding: 16px; }

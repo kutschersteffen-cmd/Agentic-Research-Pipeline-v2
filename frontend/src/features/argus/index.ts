@@ -12,3 +12,4 @@ export const ArgusSettings = lazy(() => import("../../pages/ArgusSettings").then
 export const RatingsRoute = lazy(() => import("../../pages/Ratings").then((x) => ({ default: x.RatingsRoute })));
 export const ArgusMonitor = lazy(() => import("../../pages/ArgusMonitor").then((x) => ({ default: x.ArgusMonitor })));
 export const ArgusInspector = lazy(() => import("../../pages/ArgusInspector").then((x) => ({ default: x.ArgusInspector })));
+export const ArgusRunSuggestions = lazy(() => import("../../pages/ArgusRunSuggestions").then((x) => ({ default: x.ArgusRunSuggestions })));

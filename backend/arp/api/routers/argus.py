@@ -10,6 +10,7 @@ from typing import Literal
 from anyio import from_thread
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
@@ -33,12 +34,13 @@ from arp.argus.companies import Refused, add_companies, parse_rows, register, re
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
 from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
+from arp.argus.ledger_grid import MAX_GRID_COMPANIES, LedgerGrid, build_grid, grid_csv
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
 from arp.argus.run_list import RunListStatus, run_list
-from arp.argus.run_walkthrough import run_walkthrough
+from arp.argus.run_walkthrough import CellFilter, run_walkthrough
 from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
 from arp.config import Settings
@@ -154,6 +156,19 @@ class WalkCell(BaseModel):
     period_end: str | None
     seconds: float
     steps: dict[str, float]
+    status: Literal["accepted", "needs_you", "rejected", "not_found"]
+    cost_usd: float | None  # the field's trace cost; None without a trace or from before step costs
+    grouped: bool  # extracted by a group call, so `cost_usd` is the shared call
+
+
+class WalkCompany(BaseModel):
+    company_id: str | None
+    company: str | None
+
+
+class WalkField(BaseModel):
+    field_id: str | None
+    field: str | None
 
 
 class RunWalkthroughOut(BaseModel):
@@ -165,6 +180,10 @@ class RunWalkthroughOut(BaseModel):
     disagreed: int
     cells: list[WalkCell]
     reads: dict[str, float | None]  # the step tally's read-node seconds per company; None where it kept none
+    matching: int  # cells that pass the filters; `cells` holds at most MAX_CELLS of them
+    truncated: bool
+    companies: list[WalkCompany]  # every company and field of the run, so the filter lists do not shrink
+    fields: list[WalkField]
 
 
 class PassagePage(BaseModel):
@@ -481,10 +500,14 @@ def list_argus_runs(
 
 
 @router.get("/runs/{run_id}/walkthrough")
-async def run_wide_walkthrough(run_id: str, run_store: RunStore = Depends(get_run_store)) -> RunWalkthroughOut:
+async def run_wide_walkthrough(
+    run_id: str, company: str | None = None, field: str | None = None,
+    status: Literal["accepted", "needs_you", "rejected", "not_found"] | None = None, min_cost: float | None = Query(None, ge=0),
+    run_store: RunStore = Depends(get_run_store),
+) -> RunWalkthroughOut:
     """The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
-    the seconds each value spent."""
-    walk = await run_in_threadpool(run_walkthrough, run_store, run_id)
+    the seconds each value spent. The filters narrow `cells` only (at most 2,000); the tiles stay whole-run figures."""
+    walk = await run_in_threadpool(run_walkthrough, run_store, run_id, CellFilter(company, field, status, min_cost))
     if walk is None:
         raise HTTPException(404, "Run not found")
     return RunWalkthroughOut(**walk)
@@ -933,6 +956,33 @@ def list_model_roles(settings: Settings = Depends(settings_dep)) -> list[ModelRo
 def search_ledger_companies(q: str = "", run_store: RunStore = Depends(get_run_store)) -> list[LedgerCompany]:
     # shortcut: reads every extraction run's companies per call; index by company if runs pile up
     return search_companies(run_store, q)
+
+
+@router.get("/ledger-grid", dependencies=[Depends(current_user)])
+def get_ledger_grid(
+    year: int | None = None, fields: str | None = None, companies: str | None = None,
+    run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store),
+) -> LedgerGrid:
+    """One year of extracted values for many companies, each cell with the status of the value that wins it (newest decision or run)."""
+    return _ledger_grid(run_store, flows, year, fields, companies, MAX_GRID_COMPANIES)
+
+
+@router.get("/ledger-grid.csv", dependencies=[Depends(current_user)])
+def get_ledger_grid_csv(
+    year: int | None = None, fields: str | None = None, companies: str | None = None,
+    run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store),
+) -> Response:
+    """The same cells as CSV, for every company (the JSON caps at 200)."""
+    grid = _ledger_grid(run_store, flows, year, fields, companies, None)
+    return Response(grid_csv(grid), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="company-ledger-{grid.year}.csv"'})
+
+
+def _ledger_grid(run_store: RunStore, flows: FlowStore, year: int | None, fields: str | None, companies: str | None,
+                 limit: int | None) -> LedgerGrid:
+    # run (or batch) id -> the reporting year of the flow that started it
+    flow_years = {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
+    return build_grid(run_store, flow_years, year=year, fields=fields, companies=companies, limit=limit)
 
 
 @router.get("/ledger/{company_id}", dependencies=[Depends(current_user)])

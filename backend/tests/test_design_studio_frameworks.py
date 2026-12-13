@@ -128,8 +128,10 @@ def test_bad_scoring_is_refused_and_good_rules_keep_their_order(client):
     bad_rule = {"reads": "barrier", "field": "any_pillar", "comparator": "eq", "value": "red", "action": "cap", "amount": 55}
     bad_grades = [{"grade": "A", "min": 50}, {"grade": "B", "min": 60}, {"grade": "C", "min": 0}]
     bad_letter = {"reads": "metric", "field": "waci", "comparator": "gt", "value": 600, "action": "set_grade", "amount": "Z"}
+    no_value = {"reads": "metric", "field": "waci", "comparator": "gt", "value": "", "action": "cap", "amount": 0}
     for change, detail in (({"rules": [bad_rule]}, None), ({"grades": bad_grades}, "Grades must step down to 0."),
-                           ({"rules": [bad_letter]}, None)):
+                           ({"rules": [bad_letter]}, None), ({"rules": [no_value]}, "A rule that compares needs a value."),
+                           ({"rules": [{**no_value, "value": None}]}, "A rule that compares needs a value.")):
         res = client.put(url(doc), json={"scoring": {**default_scoring(), **change}})
         assert res.status_code == 422
         assert detail is None or res.json()["detail"] == detail

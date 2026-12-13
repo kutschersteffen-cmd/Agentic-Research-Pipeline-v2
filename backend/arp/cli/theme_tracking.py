@@ -71,6 +71,6 @@ def list_trends() -> None:
 
 @theme_tracking_app.command("terms")
 def terms() -> None:
-    """The extra search terms the radar's EDGAR and GDELT sources take from the tracked definitions."""
-    found = rd_lab.tracked_query_terms(get_settings())
-    typer.echo("\n".join([*found, f"{len(found)} terms"]))
+    """The extra queries the radar's EDGAR and GDELT sources take from the tracked definitions, one line per theme."""
+    groups = rd_lab.tracked_query_groups(get_settings())
+    typer.echo("\n".join([*(" OR ".join(g) for g in groups), f"queries: {len(groups)}, terms: {sum(map(len, groups))}"]))

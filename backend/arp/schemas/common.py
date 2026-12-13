@@ -138,6 +138,10 @@ class SourceDocument(BaseModel):
         ),
     )
     table_spans: list[TableSpan] = Field(default_factory=list, description="Docling tables located in full_text.")
+    chart_pages: list[int] = Field(
+        default_factory=list,
+        description="1-indexed PDF pages flagged as vector-heavy chart/waterfall candidates by hybrid PDF routing.",
+    )
 
 
 class DocumentChunk(BaseModel):
@@ -150,6 +154,8 @@ class DocumentChunk(BaseModel):
     unit_note: str | None = None  # a table passage's unit caption, e.g. "in EUR millions"
     table_id: str | None = None  # set on whole-table passages
     page: int | None = None  # 1-indexed page of the stored chunk the passage is built around (a context window may start earlier)
+    page_start: int | None = None  # 1-indexed first and last page of `text`, from the document's page_breaks; None without them
+    page_end: int | None = None
     text: str
     char_start: int
     char_end: int

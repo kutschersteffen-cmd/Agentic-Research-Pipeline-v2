@@ -12,6 +12,7 @@ from arp.platform.agent.agents import register_agents
 from arp.platform.agent.catalog import Lane
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
+    register_exposure_sync,
     register_extraction_runner,
     register_preset_provider,
     register_query_terms_provider,
@@ -69,7 +70,8 @@ def wire() -> None:
     register_transition_grade_provider(transition.live_grades)
     register_preset_provider(transition.published_presets)
     register_theme_tracker(rd_lab.track_after_scan)
-    register_query_terms_provider(rd_lab.tracked_query_terms)
+    register_exposure_sync(rd_lab.sync_after_finish)
+    register_query_terms_provider(rd_lab.tracked_query_groups)
     register_semantic_adapters(
         MetricSource=data_hub.PostgresMetricSource(), EntityResolver=data_hub.PostgresEntityResolver(),
         FactSource=data_hub.PostgresFactSource(), HoldingsSource=data_hub.PortfolioHoldingsSource(),

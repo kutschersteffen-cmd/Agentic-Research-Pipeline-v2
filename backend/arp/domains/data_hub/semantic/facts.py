@@ -4,7 +4,7 @@ stored-marker table of spec agent-semantic-layer-ontology Phase 1.2 (first match
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time
 from uuid import UUID
 
 from sqlalchemy import and_, exists, or_, select
@@ -118,7 +118,8 @@ class PostgresFactSource:
         if as_of is None:
             q = q.where(F.valid_to.is_(None))
         else:
-            q = q.where(F.valid_from <= as_of, or_(F.valid_to.is_(None), F.valid_to > as_of))
+            cut = _cutoff(as_of)
+            q = q.where(F.valid_from <= cut, or_(F.valid_to.is_(None), F.valid_to > cut))
         out = []
         for f, o in s.execute(q):
             src = sources.get(o.source_id)
@@ -145,7 +146,7 @@ class PostgresFactSource:
         if ids is not None:
             q = q.where(Obs.company_id.in_(ids))
         if as_of is not None:
-            q = q.where(Obs.created_at <= as_of)
+            q = q.where(Obs.created_at <= _cutoff(as_of))
         out = []
         for o in s.scalars(q):
             src = sources.get(o.source_id)
@@ -214,3 +215,12 @@ class PostgresFactSource:
         year = int(period_end[:4]) if period_end else date.today().year - 1
         converted, _rate = convert_amount(value, from_unit, to_unit, year)
         return converted
+
+
+def _cutoff(as_of: str) -> datetime:
+    """`as_of` (a date or an ISO timestamp) as an aware timestamp for the timestamptz columns; a bare date is the end of
+    that day in UTC."""
+    if len(as_of) == 10:
+        return datetime.combine(date.fromisoformat(as_of), time.max, UTC)
+    ts = datetime.fromisoformat(as_of)
+    return ts if ts.tzinfo else ts.replace(tzinfo=UTC)
