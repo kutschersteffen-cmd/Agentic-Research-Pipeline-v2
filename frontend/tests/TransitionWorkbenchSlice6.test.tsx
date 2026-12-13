@@ -195,7 +195,7 @@ describe("Assessments & Rankings", () => {
     renderAt("/transition/assessments");
     fireEvent.click(await screen.findByRole("button", { name: "Run assessment" }));
     expect(await screen.findByText(/no ratified scorecard/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ratify a scorecard first →" }).getAttribute("href")).toBe("#/transition/scorecard");
+    expect(screen.getByRole("link", { name: "Ratify a scorecard first →" }).getAttribute("href")).toBe("#/transition/scorecard?tab=builder");
   });
 
   it("ranks companies, publishes live ratings and pushes a cohort", async () => {

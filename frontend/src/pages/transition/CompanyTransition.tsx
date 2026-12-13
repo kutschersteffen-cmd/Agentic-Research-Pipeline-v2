@@ -32,7 +32,8 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const head = climate ? d : f;
   const company = (climate ? d?.company : f?.company) ?? "Company";
   const choices = climate ? d?.companies : others.data?.companies;
-  const error = (climate ? legacy.error : null) ?? framework.error;
+  const frameworkTab = FRAMEWORK_TABS.includes(tab);
+  const current = frameworkTab ? framework : legacy;
   const tabs = COMPANY_TABS.filter(([key]) => climate || FRAMEWORK_TABS.includes(key));
   return (
     <div className="page ti-page scr-page">
@@ -50,28 +51,24 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
         )}
       />
       <FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={select} />
-      {error && <p className="error-text" role="alert">{error.message}</p>}
-      {!error && (climate ? !d || !f : !f) && <p className="muted" role="status">Loading…</p>}
-      {!error && f && (!climate || d) && (
-        <>
-          <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
-            {tabs.map(([key, label]) => (
-              <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
-                className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(companyRef, key)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <section id="ti-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="ti-panel">
-            {tab === "overview" && <Overview d={f} />}
-            {tab === "actions" && <ActionsAndBarriers d={f} frameworkId={chosen} />}
-            {d && tab === "walk-talk" && <WalkTalk d={d} />}
-            {d && tab === "capex" && <Capex d={d} />}
-            {d && tab === "redlines" && <Redlines d={d} />}
-            {d && tab === "coverage" && <Coverage d={d} />}
-          </section>
-        </>
-      )}
+      <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
+            className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(companyRef, key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <section id="ti-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="ti-panel">
+        {current.error && <p className="error-text" role="alert">{current.error.message}</p>}
+        {!current.error && !current.data && <p className="muted" role="status">Loading…</p>}
+        {f && tab === "overview" && <Overview d={f} />}
+        {f && tab === "actions" && <ActionsAndBarriers d={f} frameworkId={chosen} />}
+        {d && tab === "walk-talk" && <WalkTalk d={d} />}
+        {d && tab === "capex" && <Capex d={d} />}
+        {d && tab === "redlines" && <Redlines d={d} />}
+        {d && tab === "coverage" && <Coverage d={d} />}
+      </section>
     </div>
   );
 }

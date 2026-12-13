@@ -165,7 +165,7 @@ describe("Company page", () => {
   });
 
   it("shows an unknown company's error", async () => {
-    renderAt("/transition/company/missing");
+    renderAt("/transition/company/missing?tab=walk-talk");
     expect((await screen.findByRole("alert")).textContent).toContain("no inputs");
   });
 });

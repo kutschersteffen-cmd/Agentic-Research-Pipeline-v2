@@ -30,6 +30,8 @@
 .scr-page .fw-switch-screen button { background: transparent; border: 1px solid var(--arp-line); color: var(--arp-ink2); font-weight: 400; }
 .scr-page .fw-switch-screen button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 .scr-page .fw-switch-screen button[aria-pressed="true"] { background: var(--arp-sel); border-color: var(--arp-navy); color: var(--arp-ink); }
+.scr-page .fw-switch-screen { margin: 0 0 var(--space-3, 12px); }
+.scr-page td a.mono { white-space: nowrap; }
 
 /* Company screen: score line and pillar strip. */
 .co-score, .co-pillars { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }

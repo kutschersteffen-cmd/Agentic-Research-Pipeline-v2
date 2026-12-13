@@ -245,8 +245,8 @@ function BarrierMatrixPage() {
         crumbs={[["Barriers"]]}
         title="Barriers"
         lead={<>What blocks a company from carrying out its plan, by pillar and region. <strong>Supports means the barrier is low</strong>: the transition is more feasible there.</>}
-        aside={<FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={(id) => { setDetail(null); select(id); }} />}
       />
+      <FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={(id) => { setDetail(null); select(id); }} />
       {error && <p className="error-text" role="alert">{error}</p>}
       <FrameworkBarriers frameworkId={chosen} sectors={sectors} onOpenBundled={climate ? openCriterion : undefined} />
       {climate && detail && <CriterionDetail detail={detail} refreshEnabled={legacy.data?.refresh_enabled ?? false} onClose={() => setDetail(null)} />}

@@ -278,6 +278,7 @@ describe("Framework builder", () => {
     expect(screen.getByLabelText("Name")).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: /4 Scoring/ }));
     expect(screen.queryByRole("button", { name: "Add rule" })).toBeNull();
+    expect(screen.queryByLabelText("Try it on a company")).toBeNull();
     await waitFor(() => expect(button).toHaveProperty("disabled", false));
     fireEvent.click(button);
     await waitFor(() => expect(calls).toContain("POST /api/design-studio/frameworks/fw_000000000001/versions"));

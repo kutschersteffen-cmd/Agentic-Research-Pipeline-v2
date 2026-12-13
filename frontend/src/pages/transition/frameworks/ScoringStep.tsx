@@ -216,7 +216,7 @@ export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { 
       <Components scoring={fields.scoring} change={change} locked={locked} />
       <Rules scoring={fields.scoring} change={change} locked={locked} names={names} options={options} />
       <Grades scoring={fields.scoring} change={change} locked={locked} />
-      {frameworkId && <TryOnCompany frameworkId={frameworkId} scoring={fields.scoring} />}
+      {frameworkId && !locked && <TryOnCompany frameworkId={frameworkId} scoring={fields.scoring} />}
     </div>
   );
 }
