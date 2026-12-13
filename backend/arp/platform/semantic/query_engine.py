@@ -1063,3 +1063,96 @@ def ontology_context(req: OntologyContextRequest, source: Any) -> OntologyContex
     involved = [str(req.company_id)] if by_company else [c.company_id for c in resp.companies]
     resp.provenance.restricted_issuers = _restricted(involved)
     return resp
+
+
+# --- driver_impact (spec theme-drivers, slice 2) ----------------------------------------------------------------
+
+
+class DriverImpactRequest(BaseModel):
+    driver_id: str | None = Field(None, description="A driver: the nodes and companies its approved links reach.")
+    company_id: UUID | None = Field(None, description="A company: the drivers that reach it.")
+
+
+class DriverImpactNode(BaseModel):
+    taxonomy_id: str
+    taxonomy_version: int
+    node_id: str
+    node_name: str
+    node_kind: str
+    step: int = Field(description="0 for a linked node, 1 or 2 for a node reached along the flow edges.")
+    via: Literal["node", "code", "flow"]
+    link_id: str
+    direction: Literal["positive", "negative"]
+    mechanism: str
+    band: Literal["weak", "medium", "strong"]
+
+
+class DriverHit(BaseModel):
+    """`exposure`: through a node (node fields and exposure share set). `classification`: through a code link
+    (`scheme` and `code` set, `share` = share_pct / 100, no node, `step` 0)."""
+
+    source: Literal["exposure", "classification"]
+    taxonomy_id: str | None
+    taxonomy_version: int | None
+    node_id: str | None
+    node_name: str | None
+    scheme: str | None
+    code: str | None
+    step: int
+    direction: Literal["positive", "negative"]
+    mechanism: str
+    band: Literal["weak", "medium", "strong"]
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str | None
+
+
+class DriverImpactCompany(BaseModel):
+    company_id: str
+    name: str
+    hits: list[DriverHit]
+
+
+class DriverImpact(BaseModel):
+    driver_id: str
+    nodes: list[DriverImpactNode]
+    companies: list[DriverImpactCompany]
+    companies_more: int = Field(description="Companies left out after the first 200.")
+
+
+class CompanyDriver(BaseModel):
+    driver_id: str
+    title: str
+    kind: str
+    stage: str
+    hits: list[DriverHit]
+
+
+class CompanyDrivers(BaseModel):
+    company_id: str
+    drivers: list[CompanyDriver]
+
+
+class DriverImpactResponse(BaseModel):
+    """With `driver_id`: `nodes`, `companies` and `companies_more`. With `company_id`: `drivers`."""
+
+    driver_id: str | None = None
+    nodes: list[DriverImpactNode] = []
+    companies: list[DriverImpactCompany] = []
+    companies_more: int = 0
+    company_id: str | None = None
+    drivers: list[CompanyDriver] = []
+    provenance: ProvenanceEnvelope
+
+
+def driver_impact(req: DriverImpactRequest, source: Any) -> DriverImpactResponse:
+    """The reach of a driver, or the drivers that reach a company, read through the registered `ThemeSource`."""
+    if (req.driver_id is None) == (req.company_id is None):
+        raise SemanticQueryError("give driver_id or company_id")
+    out = source.driver_impact(req)
+    involved = [str(req.company_id)] if req.company_id else [c.company_id for c in out.companies]
+    provenance = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=datetime.now(UTC).date().isoformat(),
+                                    coverage_by_tier={}, missing_count=0, restricted_issuers=_restricted(involved))
+    return DriverImpactResponse(**out.model_dump(), provenance=provenance)

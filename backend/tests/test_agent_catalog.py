@@ -19,7 +19,7 @@ from arp.schemas.taxonomy import DerivationMethod, Taxonomy, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import Dossier, DossierStore
 
-SANDBOX = ["aggregate_holdings", "describe_ontology", "ontology_context", "query_facts", "query_operations",
+SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_facts", "query_operations",
            "query_stewardship", "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "search_sections",
            "traverse_relations"]
 PLAN = ["document_discovery", "extraction", "identity_resolution", "report_render", "universe_build", "xbrl_facts"]
@@ -30,12 +30,12 @@ def _python(code: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
 
 
-def test_the_route_lists_19_capabilities_sandbox_then_plan_then_router_lane():  # AC-1, AC-2, AC-3; agent-turn-router AC-1
+def test_the_route_lists_20_capabilities_sandbox_then_plan_then_router_lane():  # AC-1, AC-2, AC-3; agent-turn-router AC-1
     body = TestClient(app).get("/api/capabilities").json()
     assert [c["id"] for c in body] == SANDBOX + PLAN + ROUTER
-    assert {(c["lane"], c["effect"], c["domain"]) for c in body[:12]} == {("sandbox", "read", "platform")}
-    assert {(c["lane"], c["effect"], c["domain"]) for c in body[12:18]} == {("plan", "run", "platform")}
-    assert (body[18]["lane"], body[18]["effect"], body[18]["domain"]) == ("router", "read", "transition")
+    assert {(c["lane"], c["effect"], c["domain"]) for c in body[:13]} == {("sandbox", "read", "platform")}
+    assert {(c["lane"], c["effect"], c["domain"]) for c in body[13:19]} == {("plan", "run", "platform")}
+    assert (body[19]["lane"], body[19]["effect"], body[19]["domain"]) == ("router", "read", "transition")
 
 
 def test_the_old_catalog_module_is_gone():  # AC-4
@@ -43,10 +43,10 @@ def test_the_old_catalog_module_is_gone():  # AC-4
     assert result.returncode != 0 and "ModuleNotFoundError" in result.stderr
 
 
-def test_wire_registers_the_19_once():  # AC-5
+def test_wire_registers_the_20_once():  # AC-5
     result = _python("from arp.runtime.container import wire; from arp.platform.agent import catalog\n"
                      "wire(); wire(); print(len(catalog.catalog()))")
-    assert result.stdout.strip() == "19", result.stderr
+    assert result.stdout.strip() == "20", result.stderr
 
 
 def test_the_catalog_is_empty_before_wire():  # AC-12c
@@ -59,7 +59,7 @@ def test_registering_a_known_id_raises_naming_it():  # AC-6
     facts = next(c for c in cat.catalog() if c.id == "query_facts")
     with pytest.raises(ValueError, match="query_facts"):
         cat.register(replace(facts))
-    assert len(cat.catalog()) == 19
+    assert len(cat.catalog()) == 20
 
 
 def test_the_openapi_schema_has_domain_and_the_propose_effect():  # AC-7
