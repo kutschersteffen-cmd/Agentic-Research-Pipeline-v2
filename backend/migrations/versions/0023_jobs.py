@@ -4,7 +4,7 @@ Spec: docs/superpowers/specs/2026-12-13-postgres-job-engine.md. Idempotent (also
 exists is left alone. Imports nothing from `arp`, so later model changes cannot change this revision.
 
 Revision ID: 0023_jobs
-Revises: 0021_vote_recommendations
+Revises: 0022_vote_shadow_season
 Create Date: 2026-12-13
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision: str = "0023_jobs"
-down_revision: str | Sequence[str] | None = "0021_vote_recommendations"
+down_revision: str | Sequence[str] | None = "0022_vote_shadow_season"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

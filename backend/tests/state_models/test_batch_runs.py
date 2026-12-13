@@ -58,6 +58,7 @@ class BatchMachine(RuleBasedStateMachine):
             self.run_ids.append(run_id)
         self.after_step()
 
+    @precondition(lambda self: self.queued_jobs())
     @rule()
     def worker_claims_next(self):
         """A worker claims the next job and starts its sub-run, as the `run` handler does first; a cancelled one ends
@@ -66,6 +67,10 @@ class BatchMachine(RuleBasedStateMachine):
         if job is not None and not self.jobs.start_if_pending(job["run_id"]):
             self.runner.finish(job["id"], "done", None)
         self.after_step()
+
+    def queued_jobs(self) -> int:
+        with get_engine(self.dsn).connect() as conn:
+            return conn.scalar(text("SELECT count(*) FROM jobs WHERE batch_id = :b AND status = 'queued'"), {"b": self.batch_id})
 
     def job_of(self, run_id) -> int:
         with get_engine(self.dsn).connect() as conn:
@@ -121,9 +126,18 @@ class BatchMachine(RuleBasedStateMachine):
     @rule(which=st.integers(0, 3))
     def cancel_if_pending(self, which):
         run_id = self.run_ids[which % len(self.run_ids)]
+        before = next(m.status for m in self.runs if m.run_id == run_id)
         self.note_cancel({run_id})
         self.jobs.cancel_if_pending(run_id)
         self.after_step()
+        after = next(m.status for m in self.runs if m.run_id == run_id)
+        # a sub-run that never started is cancelled; one that started, or ended, is left as it is
+        assert before != JobStatus.PENDING or after == JobStatus.CANCELLED or "B2" in KNOWN_BROKEN, (
+            f"B2: sub-run {run_id} is {after} after cancel_if_pending, not cancelled"
+        )
+        assert before == JobStatus.PENDING or after == before or "B4" in KNOWN_BROKEN, (
+            f"B4: sub-run {run_id} went from {before} to {after} on cancel_if_pending"
+        )
 
     @precondition(lambda self: self.pending() or self.running())
     @rule()
@@ -148,4 +162,5 @@ class BatchMachine(RuleBasedStateMachine):
 
 
 def test_batch_runs(pg, tmp_path):
-    run_state_machine_as_test(lambda: BatchMachine(pg, tmp_path / "runs"), settings=settings.get_profile("state-models"))
+    profile = settings(settings.get_profile("state-models"), max_examples=150)  # a cancel that reaches a sub-run before its turn
+    run_state_machine_as_test(lambda: BatchMachine(pg, tmp_path / "runs"), settings=profile)

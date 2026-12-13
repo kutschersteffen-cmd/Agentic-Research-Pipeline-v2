@@ -965,6 +965,9 @@ class VoteMeetingModel(Base):
     meeting_type: Mapped[str | None] = _text()
     company_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("companies.id", name="fk_vote_meetings_company_uuid"), nullable=True)
     source_accession: Mapped[str | None] = mapped_column(Text, nullable=True)
+    record_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # set by an analyst (shadow season, A6)
+    cutoff_at: Mapped[datetime | None] = _ts()
+    market_tz: Mapped[str | None] = _text()
 
 
 class VoteItemModel(Base):
@@ -1049,6 +1052,7 @@ class VoteGovernanceFactModel(Base):
     source: Mapped[str] = mapped_column(Text)
     created_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fiscal_period: Mapped[str | None] = _text()  # `FY<yyyy>`; the fee facts need it (shadow season, A5)
 
 
 class VoteRecommendationModel(Base):
@@ -1096,6 +1100,77 @@ class VoteRecommendationEventModel(Base):
     after: Mapped[dict] = mapped_column(JSONB)
     prev_hash: Mapped[str] = mapped_column(Text)
     hash: Mapped[str] = mapped_column(Text)
+
+
+class VoteMeetingFreezeModel(Base):
+    """A meeting's recommendations frozen before any comparison (shadow season, A3); a reopen and a new freeze add
+    version n + 1, no version is ever changed or removed (only `reopened_at` and `reopened_by` are set, once)."""
+
+    __tablename__ = "vote_meeting_freezes"
+
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("vote_meetings.meeting_id"), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    frozen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    frozen_by: Mapped[str] = mapped_column(Text)
+    policy_version: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[list] = mapped_column(JSONB)
+    sha256: Mapped[str] = mapped_column(Text)
+    change_reason: Mapped[str | None] = _text()
+    reopened_at: Mapped[datetime | None] = _ts()
+    reopened_by: Mapped[str | None] = _text()
+    reopen_reason: Mapped[str | None] = _text()  # becomes `change_reason` of the next version
+
+
+class VoteShadowDisagreementModel(Base):
+    """The class of one disagreement between a frozen recommendation and a compared source (A4): proposed by one
+    person with evidence, decided once by an approver who did not propose it."""
+
+    __tablename__ = "vote_shadow_disagreements"
+
+    item_id: Mapped[str] = mapped_column(ForeignKey("vote_items.item_id"), primary_key=True)
+    source: Mapped[str] = mapped_column(Text, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    proposed_class: Mapped[str] = mapped_column(Text)
+    proposed_by: Mapped[str] = mapped_column(Text)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(Text)
+    fact_id: Mapped[str | None] = _fk("vote_governance_facts", "fact_id", nullable=True)
+    document_id: Mapped[str | None] = _fk("vote_documents", "document_id", nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    decided_class: Mapped[str | None] = _text()
+    decided_by: Mapped[str | None] = _text()
+    decided_at: Mapped[datetime | None] = _ts()
+    decision_reason: Mapped[str | None] = _text()
+
+
+class VoteNpxRowModel(Base):
+    """One CSV row of an N-PX file, accepted or quarantined with its reason (A7), so rows = accepted + quarantined."""
+
+    __tablename__ = "vote_npx_rows"
+
+    file: Mapped[str] = mapped_column(Text, primary_key=True)
+    line: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = _text()
+    decision_id: Mapped[str | None] = _fk("vote_decisions", "decision_id", nullable=True)
+
+
+class VoteProviderRecommendationModel(Base):
+    """One row of a provider's recommendation file (A9), matched to a ballot item or quarantined."""
+
+    __tablename__ = "vote_provider_recommendations"
+    __table_args__ = (Index("ix_vote_provider_recommendations_item_id", "item_id"),)
+
+    file: Mapped[str] = mapped_column(Text, primary_key=True)
+    line: Mapped[int] = mapped_column(Integer, primary_key=True)
+    provider: Mapped[str] = mapped_column(Text)
+    isin: Mapped[str | None] = _text()
+    meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    proposal_text: Mapped[str | None] = _text()
+    recommendation: Mapped[str | None] = _text()
+    item_id: Mapped[str | None] = _fk("vote_items", "item_id", nullable=True)
+    status: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = _text()
 
 
 class SignalItemModel(Base):

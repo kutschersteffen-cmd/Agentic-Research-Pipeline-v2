@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -69,6 +70,15 @@ def _row_ts(row: dict, key: str):
 
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
+
+
+class ReviewRows(NamedTuple):
+    """One run's review rows as the single-run readers return them; `results` is empty unless asked for."""
+
+    queue: list[dict]
+    decisions: list[dict]
+    cosigns: list[dict]
+    results: list[dict]
 
 
 class RunStore:
@@ -296,6 +306,24 @@ class RunStore:
             )
             if decision is not None and apply_facts:
                 observations_db.apply_review(s, run_id, row.get("item_key"))
+
+    def read_review_rows(self, run_ids: list[str], *, results_for: frozenset[str] = frozenset()) -> dict[str, ReviewRows]:
+        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` for `results_for`) of many runs
+        in four statements at most, however many runs there are. Reads in its own transaction."""
+        out = {r: ReviewRows([], [], [], []) for r in run_ids}
+        if not run_ids:
+            return out
+        wanted = [(ReviewItem, ReviewItem.payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
+                  (ReviewCosign, ReviewCosign.row, "cosigns")]
+        with transaction(self.dsn) as s:
+            for table, column, name in wanted:
+                for run_id, value in s.execute(select(table.run_id, column).where(table.run_id.in_(run_ids)).order_by(table.id)):
+                    getattr(out[run_id], name).append(value)
+            if results_for:
+                q = select(RunResult.run_id, RunResult.result).where(RunResult.run_id.in_(results_for)).order_by(RunResult.id)
+                for run_id, value in s.execute(q):
+                    out[run_id].results.append(value)
+        return out
 
     def read_cosigns(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:

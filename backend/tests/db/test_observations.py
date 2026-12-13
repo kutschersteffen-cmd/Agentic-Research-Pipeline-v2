@@ -312,6 +312,19 @@ def test_vote_and_theme_decisions_reach_facts(run_store, pg):
     }
 
 
+def test_human_vote_decision_has_its_own_field(run_store, pg):  # AC-193
+    cid = _company(pg)
+    run_store.save_manifest(RunManifest(run_id="v2", run_type="proxy_voting"))
+    vote = {"proposal": {"company_id": "acme", "meeting_id": "M1", "proposal_number": "3", "type": "other", "sponsor": "Management", "resolution_text": "t"},
+            "policy_recommendation": {"vote": "for", "confidence": 0.8}, "human_decision": {"vote": "against"}}
+    ballot = {"company_id": "acme", "name": "Acme", "meeting_id": "M1", "votes": [vote], "_key": "acme"}
+    run_store.record_company_result("v2", ballot, observations=to_observations("proxy_voting", cid, "v2", ballot, trial=False),
+                                    review_items=[("acme:3", vote)], company=CompanyRef(company_id="acme", name="Acme", entity_id=cid))
+    assert _facts(pg) == {"vote:M1:3": ("for", m.FactStatus.PENDING_REVIEW), "vote_decision:M1:3": ("against", m.FactStatus.PENDING_REVIEW)}
+    with transaction(pg) as s:
+        assert {f.field_id for f in s.scalars(select(m.FieldDefinition))} >= {"vote:M1:3", "vote_decision:M1:3"}
+
+
 def test_theme_approve_reaches_fact(run_store, pg):
     _ballot_and_theme(run_store, pg)
     record_review_decision(run_store, "t1", "acme:A1", "approve", "bob", None)

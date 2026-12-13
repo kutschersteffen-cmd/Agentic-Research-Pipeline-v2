@@ -65,7 +65,12 @@ def _mandate_portfolios(store) -> dict[str, dict]:
     return out
 
 
-def _holdings(store, funds: dict[str, dict], portfolio_ids: list[str]) -> tuple[list[dict], float]:
+def _company_names(store) -> dict[str, str]:
+    """company id -> name for every company, one read per request; an empty name is left out."""
+    return {c.company_id: c.name for c in store.list_companies() if c.name}
+
+
+def _holdings(names: dict[str, str], funds: dict[str, dict], portfolio_ids: list[str]) -> tuple[list[dict], float]:
     exposure: dict[str, float] = {}
     for pid in portfolio_ids:
         for cid, (mv, _equity) in funds.get(pid, {}).get("companies", {}).items():
@@ -74,11 +79,10 @@ def _holdings(store, funds: dict[str, dict], portfolio_ids: list[str]) -> tuple[
     total = sum(held.values())
     rows = []
     for cid, v in sorted(held.items(), key=lambda kv: (-kv[1], kv[0])):
-        company = store.get_company(cid)
         rows.append(
             {
                 "company_id": cid,
-                "name": company.name if company is not None and company.name else cid,
+                "name": names.get(cid, cid),
                 "exposure_eur": round(v, 2),
                 "weight_pct": round(v / total * 100, 2) if total else 0.0,
             }
@@ -87,10 +91,10 @@ def _holdings(store, funds: dict[str, dict], portfolio_ids: list[str]) -> tuple[
 
 
 def list_mandates(store) -> list[dict]:
-    funds = fund_holdings(store)
+    funds, names = fund_holdings(store), _company_names(store)
     out = []
     for mid, m in _mandate_portfolios(store).items():
-        rows, aum = _holdings(store, funds, m["portfolio_ids"])
+        rows, aum = _holdings(names, funds, m["portfolio_ids"])
         out.append({"mandate_id": mid, **m, "aum_eur": aum, "company_count": len(rows)})
     return out
 
@@ -144,7 +148,7 @@ def list_exceptions(store, dsn: str, mandate_id: str) -> list[dict]:
 def overlay(store, dsn: str, records, mandate_id: str) -> dict:
     """The mandate's holdings with house engagement coverage and its exceptions. `records`: every engagement record."""
     m = _mandate(store, mandate_id)
-    rows, aum = _holdings(store, fund_holdings(store), m["portfolio_ids"])
+    rows, aum = _holdings(_company_names(store), fund_holdings(store), m["portfolio_ids"])
     open_issues = {r.company_id: sum(1 for i in r.issues if i.status in OPEN) for r in records}
     exceptions = [] if mandate_id == HOUSE else _list_exceptions(dsn, mandate_id)
     live: dict[str, int] = {}
@@ -176,7 +180,7 @@ def create_exception(
     m = _mandate(store, mandate_id)
     if not (note := note.strip()):
         raise ValueError("Note must not be blank")
-    rows, _ = _holdings(store, fund_holdings(store), m["portfolio_ids"])
+    rows, _ = _holdings(_company_names(store), fund_holdings(store), m["portfolio_ids"])
     if company_id not in {r["company_id"] for r in rows}:
         raise ValueError(f"Company {company_id} is not held by mandate {mandate_id}")
     exception_id = new_id("cexc")
