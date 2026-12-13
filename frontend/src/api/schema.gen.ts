@@ -11106,6 +11106,10 @@ export interface components {
             recall_at_5: number | null;
             /** Recall At K */
             recall_at_k: number | null;
+            /** Routing */
+            routing?: {
+                [key: string]: number;
+            } | null;
             /** Seconds Per Page */
             seconds_per_page: number | null;
             /** Settings */

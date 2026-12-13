@@ -3939,6 +3939,20 @@
       ],
       "title": "Recall At K"
      },
+     "routing": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Routing"
+     },
      "seconds_per_page": {
       "anyOf": [
        {
