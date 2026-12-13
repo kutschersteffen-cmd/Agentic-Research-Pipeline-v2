@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { ConfirmSignedIn } from "../../../components/ConfirmSignedIn";
@@ -77,12 +77,14 @@ export interface SchemaWorkbenchProps {
   taxonomy?: { taxonomy_id: string; version: number };
   /** The stored file an unsaved draft from a document was made from: each field's sources link to it. */
   sourceFile?: { url: string; title: string };
+  /** A line under the schema's name (the report of a draft from a document). */
+  note?: ReactNode;
   /** Called after every save or release, with the schema that was saved or released. */
   onChange?: (saved: DataPointSchema) => void;
 }
 
 /** One schema's workbench: start a version, edit its fields, release it. Used by Definitions and next to a taxonomy. */
-export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFile, onChange }: SchemaWorkbenchProps) {
+export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFile, note, onChange }: SchemaWorkbenchProps) {
   const me = useMe();
   const client = useQueryClient();
   const [viewing, setViewing] = useState<number | null>(version ?? null);
@@ -157,6 +159,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFi
         <strong>{`${schema.name} · schema v${schema.version} · ${schema.release_flag ? "released" : "draft"}`}</strong>
         {readOnly && <span className="defs-tag">Read-only</span>}
         <p className="mono muted">{schema.schema_id}</p>
+        {note}
         {schema.release_flag && <p className="muted">Released by {schema.released_by} on {schema.released_at?.slice(0, 10)}</p>}
         {readOnly && <p className="muted">{READ_ONLY_TEXT}</p>}
       </header>
@@ -176,16 +179,17 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFi
         <>
           <div className="toolbar">
             {canEdit && !draft && <button type="button" onClick={() => openDraft(schema)} disabled={busy || !field}>Edit fields</button>}
-            {draft && (
+            {draft && canEdit && (
               <>
                 <button type="button" disabled={busy} onClick={() => void run(() => api.registerSchema(prepareSave(draft, latest ?? null, leftOut), base), afterSave)}>Save new draft version</button>
                 <button type="button" className="secondary" disabled={busy || !!unsaved} onClick={() => setDraft(null)}>Cancel</button>
               </>
             )}
+            {unsaved && !canEdit && <p className="muted">Analysts and approvers save drafts.</p>}
           </div>
           <SchemaEditStep
             schema={schema} saved={!unsaved} previous={previous} fields={fields} fieldId={field?.field_id ?? ""} onField={setFieldId}
-            editing={!!draft} onFields={(next: FieldDefinition[]) => setDraft({ ...(draft ?? schema), fields: next })}
+            editing={!!draft && canEdit} onFields={(next: FieldDefinition[]) => setDraft({ ...(draft ?? schema), fields: next })}
             leftOut={leftOut} onToggleTerm={toggleTerm} sourceFile={sourceFile}
           />
         </>

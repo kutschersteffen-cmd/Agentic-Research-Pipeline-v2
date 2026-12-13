@@ -13,7 +13,7 @@ from arp.schemas.review import field_item_key, period_key
 
 
 class Reference(BaseModel):
-    source: Literal["tagged", "text", "published"]
+    source: Literal["tagged", "text", "published", "table"]
     value: float
     unit: str | None = None
 
