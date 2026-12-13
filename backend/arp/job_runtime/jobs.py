@@ -9,10 +9,12 @@ import threading
 import time
 import traceback
 import uuid
+import weakref
 from collections.abc import Awaitable, Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -326,7 +328,8 @@ _CLAIM = text("""
         heartbeat_at = now(), lease_expires_at = now() + make_interval(secs => :lease)
     WHERE id = (
         SELECT j.id FROM jobs j
-        WHERE j.status = 'queued' AND (CAST(:only AS bigint) IS NULL OR j.id = CAST(:only AS bigint))
+        WHERE j.status = 'queued' AND j.kind = ANY(CAST(:kinds AS text[]))
+          AND (CAST(:only AS bigint) IS NULL OR j.id = CAST(:only AS bigint))
           AND (j.batch_id IS NULL OR NOT EXISTS (
                 SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND b.batch_index < j.batch_index
                 AND b.status IN ('queued', 'running')))
@@ -381,6 +384,7 @@ class _Beat:
     heartbeat_s: float
     loop: asyncio.AbstractEventLoop
     task: asyncio.Task
+    renewed: float = field(default_factory=time.monotonic)  # when the last renewal was sent (monotonic): the lease is at least this young
 
 
 _beats: dict[int, _Beat] = {}
@@ -426,23 +430,73 @@ def _beat_once() -> None:
         for job_id, held in _beats.items():
             groups.setdefault((held.dsn, held.owner, held.lease_s), []).append((job_id, held))
     for (dsn, owner, lease), items in groups.items():
+        sent = time.monotonic()
         try:
-            with get_engine(dsn).begin() as conn:
+            with _lease_engine(dsn).begin() as conn:  # not the app's pool: a full pool must not delay a renewal
                 alive = {r[0] for r in conn.execute(_RENEW, {"lease": lease, "owner": owner, "ids": [i for i, _ in items]})}
-        except Exception:  # noqa: BLE001 - the next beat tries again; the lease runs out meanwhile if the database is down
+        except Exception:  # noqa: BLE001 - the next beat tries again
             logger.exception("job heartbeat failed")
+            _fence(items)
             continue
         for job_id, held in items:
+            if job_id in alive:
+                held.renewed = sent
             if job_id not in alive and not held.task.done():
                 logger.warning("job %s lost its lease; cancelling it", job_id)
                 with suppress(RuntimeError):  # the loop is closed
                     held.loop.call_soon_threadsafe(_cancel_if_held, job_id, held)
 
 
+def _fence(items: list[tuple[int, _Beat]]) -> None:
+    """Renewals keep failing: a job whose lease is about to run out is cancelled here, before another worker's recovery
+    can requeue it and run it a second time. One beat of margin, because the next beat comes too late."""
+    now = time.monotonic()
+    for job_id, held in items:
+        if now - held.renewed >= held.lease_s - held.heartbeat_s and not held.task.done():
+            logger.warning("job %s could not renew its lease; cancelling it", job_id)
+            with suppress(RuntimeError):  # the loop is closed
+                held.loop.call_soon_threadsafe(_cancel_if_held, job_id, held)
+
+
 def _cancel_if_held(job_id: int, held: _Beat) -> None:
     """On the loop: a job that finished since the beat read it (its entry is released first) is left alone."""
     if _beats.get(job_id) is held:
         held.task.cancel()
+
+
+class _CountingExecutor(ThreadPoolExecutor):
+    """The loop's default executor, which counts the calls still running: a cancelled task's `to_thread` call goes on."""
+
+    def __init__(self) -> None:
+        super().__init__(thread_name_prefix="asyncio")
+        self.busy = 0
+        self._busy_lock = threading.Lock()
+
+    def submit(self, fn, /, *args, **kwargs):
+        with self._busy_lock:
+            self.busy += 1
+        future = super().submit(fn, *args, **kwargs)
+        future.add_done_callback(self._done)
+        return future
+
+    def _done(self, _future) -> None:
+        with self._busy_lock:
+            self.busy -= 1
+
+
+_executors: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, _CountingExecutor] = weakref.WeakKeyDictionary()
+
+
+def _threads_of(loop: asyncio.AbstractEventLoop) -> _CountingExecutor:
+    if (executor := _executors.get(loop)) is None:
+        executor = _executors[loop] = _CountingExecutor()
+        loop.set_default_executor(executor)
+    return executor
+
+
+def _stop_wait(settings: Settings) -> float:
+    """How long a stopping worker waits for the threads of its cancelled jobs: well inside the lease."""
+    return settings.job_lease_seconds / 2
 
 
 class _Runner:
@@ -458,7 +512,8 @@ class _Runner:
 
     def claim(self, only: int | None = None) -> dict | None:
         with get_engine(self.dsn).begin() as conn:
-            row = conn.execute(_CLAIM, {"owner": self.owner, "lease": self.settings.job_lease_seconds, "only": only}).first()
+            row = conn.execute(_CLAIM, {"owner": self.owner, "lease": self.settings.job_lease_seconds, "only": only,
+                                        "kinds": list(_KINDS)}).first()
         return None if row is None else {"id": row.id, "kind": row.kind, "params": row.params, "run_id": row.run_id,
                                           "attempts": row.attempts}
 
@@ -467,6 +522,7 @@ class _Runner:
             return conn.execute(_FINISH, {"id": job_id, "owner": self.owner, "status": status, "error": error}).first() is not None
 
     def start(self, job: dict) -> asyncio.Task:
+        _threads_of(asyncio.get_running_loop())  # before the handler's first `to_thread`
         task = asyncio.get_running_loop().create_task(self._run(job), name=f"job-{job['id']}")
         self.tasks[job["id"]] = task
         held = _Beat(self.dsn, self.owner, self.settings.job_lease_seconds, self.settings.job_heartbeat_seconds,
@@ -477,23 +533,20 @@ class _Runner:
 
     async def _run(self, job: dict) -> None:
         job_id = job["id"]
-        kind = _KINDS.get(job["kind"])
+        kind = _KINDS[job["kind"]]  # the claim takes only registered kinds
         params = {**job["params"], "_job_id": job_id, "_run_id": job["run_id"], "_attempt": job["attempts"]}
         status, error, give_up = "done", None, False
         try:
-            if kind is None:
-                status, error = "failed", f"Unknown job kind {job['kind']!r}"
-            else:
-                try:
-                    async with asyncio.timeout(kind.timeout_s) as timeout:
-                        await kind.handler(params)
-                except TimeoutError:
-                    if not timeout.expired():
-                        raise
-                    status, error, give_up = "failed", f"timed out after {kind.timeout_s:g} s", True
-                except Exception as exc:  # noqa: BLE001 - the failure is the job's outcome
-                    logger.exception("Job %s (%s) failed", job_id, job["kind"])
-                    status, error = "failed", f"{type(exc).__name__}: {exc}"
+            try:
+                async with asyncio.timeout(kind.timeout_s) as timeout:
+                    await kind.handler(params)
+            except TimeoutError:
+                if not timeout.expired():
+                    raise
+                status, error, give_up = "failed", f"timed out after {kind.timeout_s:g} s", True
+            except Exception as exc:  # noqa: BLE001 - the failure is the job's outcome
+                logger.exception("Job %s (%s) failed", job_id, job["kind"])
+                status, error = "failed", f"{type(exc).__name__}: {exc}"
         except asyncio.CancelledError:
             raise  # a lost lease or a stopping worker: the row is not ours to finish
         finally:
@@ -505,13 +558,20 @@ class _Runner:
         return await asyncio.to_thread(self.finish, job_id, status, error)
 
     async def stop(self) -> None:
-        """Cancels what runs and expires its leases at once (status stays `running`): the next recovery pass,
-        in any worker, handles them."""
+        """Cancels what runs, waits (bounded) for the threads of those jobs, then expires their leases at once (status
+        stays `running`): the next recovery pass, in any worker, handles them. A thread still busy after the wait leaves
+        the leases to run out, so no other worker takes a job over while this process still writes for it."""
         tasks = list(self.tasks.values())
         for task in tasks:
             task.cancel()
         if tasks:
             await asyncio.wait(tasks, timeout=5)
+            threads, deadline = _threads_of(asyncio.get_running_loop()), time.monotonic() + _stop_wait(self.settings)
+            while threads.busy and time.monotonic() < deadline:  # a pipeline's `to_thread` write is still going on
+                await asyncio.sleep(0.05)
+            if threads.busy:
+                logger.warning("%s still runs %d threads of its cancelled jobs; their leases run out by themselves", self.owner, threads.busy)
+                return
         try:
             with get_engine(self.dsn).begin() as conn:
                 conn.execute(text("UPDATE jobs SET lease_expires_at = now() WHERE lease_owner = :owner AND status = 'running'"),
@@ -548,6 +608,26 @@ async def work(settings: Settings, stop: asyncio.Event) -> None:
     finally:
         stopped.cancel()
         await runner.stop()
+
+
+def _unfinished(dsn: str, job_ids: list[int]) -> list[int]:
+    with get_engine(dsn).connect() as conn:
+        return [r[0] for r in conn.execute(text("SELECT id FROM jobs WHERE id = ANY(:ids) AND status IN ('queued', 'running') ORDER BY id"),
+                                           {"ids": job_ids})]
+
+
+async def run_until_done(settings: Settings, job_ids: list[int]) -> None:
+    """`run_now`, then waits for the jobs a worker took first (recovering them if that worker dies): a CLI command
+    reports a run complete only when its jobs have ended."""
+    from arp.db.session import require_dsn
+
+    dsn = require_dsn(settings)
+    while True:
+        await run_now(settings, job_ids)
+        if not (job_ids := await asyncio.to_thread(_unfinished, dsn, job_ids)):
+            return
+        await asyncio.sleep(1)
+        await asyncio.to_thread(recover, dsn)
 
 
 async def run_now(settings: Settings, job_ids: list[int]) -> None:

@@ -8,18 +8,21 @@ import subprocess
 import sys
 import textwrap
 import time
+from datetime import timedelta
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 
 from arp.api import deps
 from arp.api.auth import Principal, current_user
 from arp.api.routers import extraction
 from arp.config import Settings, get_settings
 from arp.extraction import pipeline
+from arp.job_runtime import jobs as jobs_module
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import (
     JobKind,
@@ -30,6 +33,7 @@ from arp.job_runtime.jobs import (
     register_kind,
     restore_settings,
     run_now,
+    run_until_done,
     settings_patch,
     work,
 )
@@ -71,6 +75,18 @@ async def _sleep_30(params):
     await asyncio.sleep(30)
 
 
+THREAD: list = []
+
+
+async def _write_in_a_thread(params):
+    def write():
+        THREAD.append("started")
+        time.sleep(1)
+        THREAD.append("written")
+
+    await asyncio.to_thread(write)
+
+
 def _note(params, error):
     FAILED_WITH.append((params["_job_id"], error))
 
@@ -82,13 +98,14 @@ for _kind in (
     JobKind("engine_timeout", _sleep_5, timeout_s=1, on_fail=_note),
     JobKind("engine_boom", _boom, on_fail=_note),
     JobKind("engine_sleep_30", _sleep_30, max_attempts=3),
+    JobKind("engine_thread", _write_in_a_thread, max_attempts=3),
 ):
     register_kind(_kind)
 
 
 @pytest.fixture(autouse=True)
 def _reset(pg):
-    SEEN.clear(), LOST.clear(), FAILED_WITH.clear()
+    SEEN.clear(), LOST.clear(), FAILED_WITH.clear(), THREAD.clear()
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -207,11 +224,12 @@ def test_an_unknown_kind_is_refused_when_enqueued(pg):
         enqueue(pg, "engine_nope", {})
 
 
-def test_a_job_of_a_kind_the_worker_does_not_know_fails(pg):
+def test_a_worker_leaves_a_job_of_a_kind_it_does_not_know_queued(pg):
+    """Slice 2 adds kinds: a worker that still runs the older code must not fail their jobs during an upgrade."""
     with create_engine(pg).begin() as conn:
         job_id = conn.execute(text("INSERT INTO jobs (kind, status, max_attempts) VALUES ('engine_gone', 'queued', 1) RETURNING id")).scalar_one()
     asyncio.run(run_now(get_settings(), [job_id]))
-    assert (_row(pg, job_id)["status"], _row(pg, job_id)["error"]) == ("failed", "Unknown job kind 'engine_gone'")
+    assert (_row(pg, job_id)["status"], _row(pg, job_id)["attempts"]) == ("queued", 0)
 
 
 def test_recovery_requeues_while_attempts_are_left_and_then_gives_up(pg):
@@ -259,6 +277,72 @@ def test_sigterm_ends_the_worker_at_once_and_its_job_is_recovered(pg, tmp_path):
     assert (left.status, left.expired) == ("running", True)
     recover(pg)
     assert _row(pg, job_id)["status"] == "queued"
+
+
+async def _stop_during_a_thread_write(pg, wait):
+    job_id = enqueue(pg, "engine_thread", {})
+    settings, stop = _settings(job_lease_seconds=60, job_heartbeat_seconds=15), asyncio.Event()
+    loop_task = asyncio.create_task(work(settings, stop))
+    while "started" not in THREAD:
+        await asyncio.sleep(0.02)
+    stop.set()
+    await loop_task
+    return _row(pg, job_id)
+
+
+async def test_a_stopping_worker_waits_for_the_threads_of_its_jobs_before_it_hands_them_over(pg):
+    row = await _stop_during_a_thread_write(pg, None)
+    assert THREAD == ["started", "written"]  # no other worker could have claimed the job before the write ended
+    assert row["status"] == "running" and row["lease_expires_at"] <= row["heartbeat_at"] + timedelta(seconds=60)
+    with create_engine(pg).connect() as conn:
+        assert conn.scalar(text("SELECT lease_expires_at <= now() FROM jobs WHERE id = :id"), {"id": row["id"]})
+
+
+async def test_a_stopping_worker_leaves_the_lease_alone_while_a_thread_still_writes(pg, monkeypatch):
+    monkeypatch.setattr(jobs_module, "_stop_wait", lambda settings: 0.2)
+    row = await _stop_during_a_thread_write(pg, None)
+    assert THREAD == ["started"]  # it did not wait for the write...
+    with create_engine(pg).connect() as conn:  # ...so it also did not expire the lease: that runs out by itself
+        assert conn.scalar(text("SELECT lease_expires_at > now() + interval '30 seconds' FROM jobs WHERE id = :id"), {"id": row["id"]})
+    await asyncio.sleep(1)  # the thread ends before the test does
+
+
+async def test_a_job_that_cannot_renew_its_lease_stops_itself(pg, monkeypatch):
+    def down(dsn):
+        raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+    monkeypatch.setattr(jobs_module, "_lease_engine", down)  # the heartbeat has its own engine, which is what fails here
+    job_id = enqueue(pg, "engine_sleep_10", {})
+    task = asyncio.create_task(run_now(_settings(job_lease_seconds=2, job_heartbeat_seconds=0.5), [job_id]))
+    started = time.monotonic()
+    while not LOST and time.monotonic() - started < 6:
+        await asyncio.sleep(0.05)
+    assert LOST == ["cancelled"]
+    assert time.monotonic() - started < 2.5  # before the lease ran out: at lease - heartbeat
+    await task
+    assert _row(pg, job_id)["status"] == "running"  # not ours to finish; recovery handles it
+
+
+async def test_run_until_done_waits_for_a_job_another_worker_holds(pg):
+    with create_engine(pg).begin() as conn:
+        job_id = conn.execute(text(
+            "INSERT INTO jobs (kind, status, attempts, max_attempts, lease_owner, lease_expires_at) "
+            "VALUES ('engine_collect', 'running', 1, 3, 'other:1:00000000', now() + interval '1 minute') RETURNING id")).scalar_one()
+    waiting = asyncio.create_task(run_until_done(get_settings(), [job_id]))
+    await asyncio.sleep(1.5)
+    assert not waiting.done() and SEEN == []
+    with create_engine(pg).begin() as conn:
+        conn.execute(text("UPDATE jobs SET status = 'done', lease_owner = NULL WHERE id = :id"), {"id": job_id})
+    await asyncio.wait_for(waiting, 5)
+
+
+async def test_run_until_done_recovers_and_runs_the_job_of_a_dead_worker(pg):
+    with create_engine(pg).begin() as conn:
+        job_id = conn.execute(text(
+            "INSERT INTO jobs (kind, status, attempts, max_attempts, lease_owner, lease_expires_at) "
+            "VALUES ('engine_collect', 'running', 1, 3, 'gone:1:00000000', now() - interval '1 minute') RETURNING id")).scalar_one()
+    await asyncio.wait_for(run_until_done(get_settings(), [job_id]), 10)
+    assert [job_id] == SEEN and _row(pg, job_id)["status"] == "done"
 
 
 # --- the request side: S1 is POST /api/extraction/runs ---
@@ -388,3 +472,36 @@ async def test_a_settings_patch_the_worker_cannot_read_fails_the_run(pg, tmp_pat
         await job_kinds._run_job(_run_params(run_id, 1, settings={"job_heartbeat_seconds": 1000}))
     manifest = store.load_manifest(run_id)
     assert manifest.status == JobStatus.FAILED and "Could not start the run" in manifest.error
+
+
+async def test_a_retried_company_gets_its_error_back_when_the_job_gives_up(pg, tmp_path):
+    from arp.runtime import job_kinds
+
+    store = RunStore(pg, tmp_path / "runs")
+    run_id = JobManager(store).create_run("extraction", {}, 1).run_id
+    store.append_error(run_id, {"key": "c1", "error": "old"})
+    error_row = {"key": "c2", "error": "kept"}
+    job_kinds._run_job_gave_up(_run_params(run_id, 3, settings={}, restore_errors=[{"key": "c1", "error": "old"}, error_row],
+                                           company_ids=["c2"]), "interrupted")
+    assert [r["key"] for r in store.read_errors(run_id)] == ["c1", "c2"]  # c1 had its row already; c2's came back once
+    assert store.load_manifest(run_id).status == JobStatus.FAILED
+
+
+async def test_a_retry_that_is_cancelled_keeps_retrying_until_the_job_ends(pg, tmp_path, monkeypatch):
+    from arp.runtime import job_kinds
+
+    async def cancelled(*_a, **_k):
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(job_kinds, "resume_run", cancelled)
+    store = RunStore(pg, tmp_path / "runs")
+    run_id = JobManager(store).create_run("extraction", {}, 1).run_id
+    manifest = store.load_manifest(run_id)
+    manifest.params["retrying"] = ["c1"]
+    store.save_manifest(manifest)
+    params = _run_params(run_id, 1, mode="resume", company_ids=["c1"])
+    with pytest.raises(asyncio.CancelledError):
+        await job_kinds._run_job(params)
+    assert store.load_manifest(run_id).params.get("retrying") == ["c1"]  # the job is retried: the company stays Waiting
+    job_kinds._run_job_gave_up(params, "interrupted")
+    assert "retrying" not in store.load_manifest(run_id).params

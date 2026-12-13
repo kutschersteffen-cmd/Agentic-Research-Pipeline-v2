@@ -3,6 +3,7 @@ it needs from its params, the stored run and `restore_settings`: it runs in `arp
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 
@@ -39,6 +40,16 @@ def _drop_retrying(run_store: RunStore, run_id: str) -> None:
         run_store.save_manifest(current)
 
 
+def _restore_errors(run_store: RunStore, run_id: str, rows: list[dict] | None) -> None:
+    """A retried company's errors, which the attempt cleared before it ran again: back, so it reads Failed, not Stopped.
+    Rows of companies that ran again since (done, or failed anew) stay as they are."""
+    if rows:
+        skip = run_store.done_keys(run_id, include_errors=True) | {r.get("key") for r in run_store.read_errors(run_id)}
+        for row in rows:
+            if row.get("key") not in skip:
+                run_store.append_error(run_id, row)
+
+
 def _is_over(run_store: RunStore, run_id: str) -> bool:
     """A retried start whose run is already over: the lost attempt finished it, or the user cancelled it meanwhile
     (a resume would clear that request). Nothing is left to run; a cancel request is carried out."""
@@ -66,6 +77,7 @@ async def _run_job(params: dict) -> None:
     if retry and _is_over(run_store, run_id):
         return
     resume = params.get("mode") == "resume" or retry
+    ended = True
     try:
         with hold_run(run_store, run_id):
             if resume:
@@ -79,16 +91,14 @@ async def _run_job(params: dict) -> None:
                 await execute_stored_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings))
             if params.get("review_after"):
                 review_after_run(run_store, run_id, settings)
+    except asyncio.CancelledError:
+        ended = False  # a lost lease or a stopping worker: the job is retried, or given up (which cleans up)
+        raise
     except Exception:
-        # failed before a retried company ran again (model setup, a crash): its error comes back, so it reads Failed, not Stopped
-        if rows := params.get("restore_errors"):
-            skip = run_store.done_keys(run_id, include_errors=True) | {r.get("key") for r in run_store.read_errors(run_id)}
-            for row in rows:
-                if row.get("key") not in skip:
-                    run_store.append_error(run_id, row)
+        _restore_errors(run_store, run_id, params.get("restore_errors"))  # failed before the company ran again
         raise
     finally:
-        if company_ids:
+        if company_ids and ended:
             _drop_retrying(run_store, run_id)
 
 
@@ -99,6 +109,7 @@ def _run_job_gave_up(params: dict, error: str) -> None:
     except Exception:  # noqa: BLE001 - only the database and the run folder are needed to end the run
         settings = get_settings()
     run_id, run_store = params["_run_id"], _run_store(settings)
+    _restore_errors(run_store, run_id, params.get("restore_errors"))
     JobManager(run_store).finish_run(run_id, error=error)
     run_store.append_event(run_id, {"type": "run_failed", "at": datetime.now(UTC).isoformat(),
                                     "traceback": error})
