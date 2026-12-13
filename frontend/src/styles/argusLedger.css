@@ -27,8 +27,6 @@
 .argus-ledger-tabs button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 .argus-ledger-tabs button[aria-selected="true"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
 
-.argus-ledger-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: 16px; align-items: start; }
-.argus-ledger-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .argus-ledger-values, .argus-ledger-card { min-width: 0; padding: 20px 24px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-card); color: var(--arp-ink); }
 .argus-ledger h2 { margin: 0; font: 600 20px/1.2 var(--font-display); color: var(--arp-ink); }
 .argus-ledger-values > p, .argus-ledger-card > p { margin: 6px 0 0; color: var(--arp-ink2); font-size: 14px; }
@@ -45,7 +43,11 @@
 .argus-ledger td.argus-ledger-field .link-button { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding: 0; white-space: normal; text-align: left; font-weight: 400; color: var(--arp-ink); }
 .argus-ledger tr[aria-selected="true"] td { background: var(--arp-sel); }
 
-.argus-ledger-chart svg { display: block; width: 100%; height: auto; margin-top: 12px; }
+.argus-ledger-cell { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline transparent; text-underline-offset: 3px; }
+.argus-ledger-cell:hover { text-decoration-color: var(--arp-ink3); }
+.argus-ledger-ratings { margin-top: 16px; }
+
+.argus-ledger-chart { display: block; width: 100%; height: auto; }
 .argus-ledger-chart .grid path { stroke: var(--arp-line); fill: none; }
 .argus-ledger-chart .line { stroke: var(--arp-teal); stroke-width: 2; fill: none; }
 .argus-ledger-chart circle { fill: var(--arp-teal); }
@@ -59,7 +61,6 @@
 .argus-ledger-empty { color: var(--arp-ink2); }
 
 @media (max-width: 899px) {
-  .argus-ledger-grid { grid-template-columns: minmax(0, 1fr); }
   .argus-ledger-switch { width: 100%; }
   .argus-ledger .wk-head-crumb { flex-wrap: wrap; height: auto; min-height: 48px; padding-bottom: 8px; }
 }

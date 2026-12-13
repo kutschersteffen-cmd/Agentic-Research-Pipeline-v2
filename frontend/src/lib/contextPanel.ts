@@ -22,6 +22,8 @@ export type PanelSelection = {
   detail?: string;
   /** Decision controls and the like, in the head under the title. */
   actions?: ReactNode;
+  /** A small chart under the title (the ledger value's years). */
+  chart?: ReactNode;
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;

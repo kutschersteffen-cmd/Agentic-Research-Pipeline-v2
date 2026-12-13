@@ -20471,6 +20471,10 @@
       "title": "Field",
       "type": "string"
      },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
      "last_run": {
       "title": "Last Run",
       "type": "string"
@@ -20501,6 +20505,7 @@
     },
     "required": [
      "field",
+     "field_id",
      "values",
      "change",
      "last_run"
@@ -20529,6 +20534,112 @@
      "date"
     ],
     "title": "LedgerRun",
+    "type": "object"
+   },
+   "LedgerSource": {
+    "description": "The value one ledger cell shows and where it was read: the cell in the row's unit, the value as reported, its citations.",
+    "properties": {
+     "evidence": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "reported_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reported Unit"
+     },
+     "reported_value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reported Value"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "run_id",
+     "field_id",
+     "period_end",
+     "value",
+     "unit",
+     "reported_value",
+     "reported_unit",
+     "evidence"
+    ],
+    "title": "LedgerSource",
     "type": "object"
    },
    "LeftOut": {
@@ -45733,6 +45844,67 @@
      }
     },
     "summary": "Get Ledger",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/ledger/{company_id}/source": {
+   "get": {
+    "description": "The value one ledger cell shows with the page it was read from: the run that wins that year and its citations.",
+    "operationId": "get_ledger_source_api_argus_ledger__company_id__source_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "field_id",
+      "required": true,
+      "schema": {
+       "title": "Field Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerSource"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ledger Source",
     "tags": [
      "argus"
     ]
