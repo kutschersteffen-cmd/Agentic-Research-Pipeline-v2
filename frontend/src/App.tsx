@@ -34,6 +34,7 @@ import {
   EngagementDashboard,
   Issuer360,
   ProxyBeacon,
+  WhatIf,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -93,6 +94,7 @@ const TABS = [
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -355,6 +357,7 @@ function App() {
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
