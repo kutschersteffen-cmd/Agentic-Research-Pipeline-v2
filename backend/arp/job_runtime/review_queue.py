@@ -125,12 +125,19 @@ def record_cosign(run_store: RunStore, run_id: str, item_key: str, principal: Pr
 def item_states(run_store: RunStore, run_id: str) -> dict[str, ItemState]:
     """Every decided item's state, under the run type's co-sign rule."""
     manifest = run_store.load_manifest(run_id)
-    cosign_required = cosign_rule(manifest.run_type if manifest else "")
+    return states_from_rows(
+        manifest.run_type if manifest else "", run_store.read_decisions(run_id), run_store.read_cosigns(run_id)
+    )
+
+
+def states_from_rows(run_type: str, decisions: list[dict], cosigns: list[dict]) -> dict[str, ItemState]:
+    """`item_states` for rows already read."""
+    cosign_required = cosign_rule(run_type)
     rows: dict[str, list[dict]] = defaultdict(list)
-    for r in run_store.read_decisions(run_id):
+    for r in decisions:
         rows[r["item_key"]].append(r)
     signed: dict[str, set[str]] = defaultdict(set)
-    for c in run_store.read_cosigns(run_id):
+    for c in cosigns:
         signed[c["item_key"]].add(c["decision_decided_at"])
     return {k: item_state(v, cosigned_at=signed[k], cosign_required=cosign_required) for k, v in rows.items()}
 
