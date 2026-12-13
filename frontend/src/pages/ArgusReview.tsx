@@ -2,25 +2,23 @@ import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
-import { ChecksTab, ItemHead, SourceTab } from "../components/review/ItemPanel";
+import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { SignedInAs } from "../components/SignedInAs";
-import { ValueTrace } from "../components/TraceLines";
-import { announce } from "../lib/announce";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useRuns } from "../lib/hubData";
 import { plainKey } from "../lib/keys";
-import { itemTitle } from "../lib/itemTitle";
 import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
+import { useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL } from "../lib/reviewKeys";
-import { itemsFor, reviewRow, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { itemsFor, reviewRow, valueHead, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { alsoWaiting } from "../lib/workspaceCard";
-import type { FlowAssist, ItemDecisionBody, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
+import type { FlowAssist, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
@@ -79,11 +77,8 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [overriding, setOverriding] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
-  const note = useRef(""); // typed in the panel head; read when a decision is made
   const table = useRef<HTMLDivElement>(null);
   const focusChosen = useRef(false);
   const focusedOnLoad = useRef(false);
@@ -123,6 +118,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     enabled: !!chosen,
   });
   const ctx = context.data;
+  const { busy, error, setError, note, decide } = useItemDecision(chosen?.item ?? null, ctx, finish);
   const canDecide = !!chosen && !!ctx && !busy && argusValue && !waitsForSecond(chosen.item);
 
   function choose(to: number) {
@@ -143,26 +139,6 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     focusChosen.current = !!next;
   }
 
-  async function decide(decision: ItemDecisionBody["decision"], extra: Partial<ItemDecisionBody> = {}) {
-    if (!chosen || !ctx || busy) return;
-    setBusy(true);
-    setError(null);
-    const evidence = ctx.evidence?.[0];
-    const body: ItemDecisionBody = {
-      decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.current.trim() || null, context_etag: ctx.etag, ...extra,
-    };
-    if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
-    try {
-      await api.decideItem(chosen.item.run_id, chosen.item.item_key, body);
-      announce(`${{ approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" }[decision]}: ${itemTitle(chosen.item)}`);
-      finish();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   // The panel's controls call these through one stable object, so the selection published to the panel does not change on every render.
   const latest = useRef({ decide, finish, about: askPanel.about });
   latest.current = { decide, finish, about: askPanel.about };
@@ -176,9 +152,6 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     note: (text: string) => { note.current = text; },
     toggleQuick: () => setQuickOnly((q) => !q),
   }), []);
-
-  // The note belongs to the chosen item: another item, whatever way it was chosen, starts empty.
-  useEffect(() => { note.current = ""; }, [chosenKey]);
 
   // The chosen row takes focus after a key move or a decision, and once on load when nothing else has focus.
   useEffect(() => {
@@ -224,18 +197,11 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     const ask = card ? <RunAskCard card={card} quickOnly={quickOnly} onToggle={act.toggleQuick} onAsk={() => latest.current.about({ workspace: "argus", run_id: runId! }, `About these ${card.issues} open values of ${runId}: `)} /> : undefined;
     if (!chosen) return ask ? { title: "Review", detail: runId ?? undefined, ask, tabs: {} } : null;
     const { item } = chosen;
-    const companyId = item.payload.company_id;
-    const fieldId = item.payload.field_id;
     const q = fromReviewItem(item);
-    const tabs: PanelSelection["tabs"] = {};
-    if (argusValue || (ctx?.evidence ?? []).length > 0) tabs.source = <SourceTab key={chosen.key} runId={item.run_id} itemKey={item.item_key} ctx={ctx} />;
-    tabs.checks = <ChecksTab key={chosen.key} ctx={ctx} error={context.isError} />;
-    if (typeof companyId === "string" && typeof fieldId === "string") tabs.trace = <ValueTrace key={chosen.key} runId={item.run_id} companyId={companyId} fieldId={fieldId} />;
     return {
-      title: argusValue ? `${chosen.company} · ${chosen.field}` : chosen.company,
-      detail: argusValue ? `${chosen.period === "—" ? "" : `${chosen.period} · `}${chosen.value} · ${chosen.reason}` : chosen.field,
+      ...(argusValue ? valueHead(chosen) : { title: chosen.company, detail: chosen.field }),
       ask,
-      tabs,
+      tabs: itemTabs(item, ctx, context.isError, argusValue),
       actions: argusValue ? (
         <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={canDecide} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />

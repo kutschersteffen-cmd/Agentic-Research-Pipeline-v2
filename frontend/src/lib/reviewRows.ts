@@ -22,7 +22,7 @@ export interface ReviewRow {
 }
 
 /** The item's reason codes, from the payload the extraction wrote. */
-const reasonCodes = (item: ReviewItem): string[] => {
+export const reasonCodes = (item: ReviewItem): string[] => {
   const codes = item.payload.reason_codes;
   return Array.isArray(codes) ? codes.map(String) : [];
 };
@@ -55,6 +55,9 @@ export function reviewRow(item: ReviewItem): ReviewRow {
     reason: codes[0] ? reasonSentence(codes[0]).replace(/\.$/, "") : item.kind,
   };
 }
+
+/** The panel head of a value: `<company> · <field>` over `<period> · <value> · <reason>`. */
+export const valueHead = (r: ReviewRow) => ({ title: `${r.company} · ${r.field}`, detail: `${r.period === "—" ? "" : `${r.period} · `}${r.value} · ${r.reason}` });
 
 /** One line of the Passages list: a quoted passage with the page, chunk and score its citation gave. */
 export interface PassageLine { page: number | null; chunk: string | null; score: number | null; evidence: EvidenceSpan }
