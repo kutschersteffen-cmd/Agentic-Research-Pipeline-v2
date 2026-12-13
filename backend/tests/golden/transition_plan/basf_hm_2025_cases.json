@@ -1,0 +1,162 @@
+[
+  {
+    "company": "BASF SE",
+    "ticker": "BAS",
+    "corpus_file": "corpus/basf_fy2025.md",
+    "indicator_id": "A_emissions_59",
+    "expected_pages": [49, 50, 51],
+    "expected_binary": 1,
+    "expected_substrings": ["15.369", "scope 1"],
+    "notes": "BASF FY2025 Gross Scope 1 emissions (15.369 MtCO2e financial control)"
+  },
+  {
+    "company": "BASF SE",
+    "ticker": "BAS",
+    "corpus_file": "corpus/basf_fy2025.md",
+    "indicator_id": "A_emissions_60",
+    "expected_pages": [49, 50],
+    "expected_binary": 1,
+    "expected_substrings": ["scope 2", "1.901"],
+    "notes": "BASF FY2025 Gross Scope 2 market-based emissions (1.901 MtCO2e)"
+  },
+  {
+    "company": "BASF SE",
+    "ticker": "BAS",
+    "corpus_file": "corpus/basf_fy2025.md",
+    "indicator_id": "A_emissions_61",
+    "expected_pages": [50, 51],
+    "expected_binary": 1,
+    "expected_substrings": ["scope 3", "111.24"],
+    "notes": "BASF FY2025 Scope 3 / value chain GHG emissions"
+  },
+  {
+    "company": "BASF SE",
+    "ticker": "BAS",
+    "corpus_file": "corpus/basf_fy2025.md",
+    "indicator_id": "A_coverage_6",
+    "expected_pages": [37, 45, 47, 50],
+    "expected_binary": 1,
+    "expected_substrings": ["2030", "25%"],
+    "notes": "BASF 2030 Scope 1 & 2 -25% vs 2018 target"
+  },
+  {
+    "company": "BASF SE",
+    "ticker": "BAS",
+    "corpus_file": "corpus/basf_fy2025.md",
+    "indicator_id": "A_capex_75",
+    "expected_pages": [101, 102],
+    "expected_binary": 1,
+    "expected_substrings": ["capex", "taxonomy"],
+    "notes": "BASF FY2025 EU Taxonomy CapEx table (EUR 4,684M total, 18.8% eligible, 0.5% aligned)"
+  },
+  {
+    "company": "BASF SE",
+    "ticker": "BAS",
+    "corpus_file": "corpus/basf_fy2025.md",
+    "indicator_id": "A_biosphere_58",
+    "expected_pages": [74, 75, 76, 77],
+    "expected_binary": 1,
+    "expected_substrings": ["water"],
+    "notes": "BASF E3 Water consumption & management targets"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_emissions_59",
+    "expected_pages": [117],
+    "expected_binary": 1,
+    "expected_substrings": ["59.4", "scope 1"],
+    "notes": "HM FY2025 Gross Scope 1 cement emissions (59.4 MtCO2eq, 512 kg CO2/t net)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_emissions_60",
+    "expected_pages": [118],
+    "expected_binary": 1,
+    "expected_substrings": ["scope 2", "4.4"],
+    "notes": "HM FY2025 Gross Scope 2 market-based emissions (4.4 MtCO2eq)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_emissions_61",
+    "expected_pages": [119],
+    "expected_binary": 1,
+    "expected_substrings": ["scope 3", "24.5"],
+    "notes": "HM FY2025 Gross Scope 3 emissions (24.5 MtCO2eq)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_ambition_3",
+    "expected_pages": [85, 93, 94, 121],
+    "expected_binary": 0,
+    "expected_substrings": ["2050"],
+    "notes": "Negation trap check: p.121 explicitly states company-wide targets have NOT been set (cement-only)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_coverage_6",
+    "expected_pages": [93, 94, 113, 114, 344],
+    "expected_binary": 1,
+    "expected_substrings": ["400", "2030"],
+    "notes": "HM 2030 Scope 1 target tightened to <400 kg CO2/t (-24% vs 2020)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_capex_75",
+    "expected_pages": [125, 128, 129, 130],
+    "expected_binary": 1,
+    "expected_substrings": ["capex", "taxonomy"],
+    "notes": "HM FY2025 EU Taxonomy CapEx (58.7% eligible, 13.1% aligned CCM)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_incentives_26",
+    "expected_pages": [88, 109, 304, 314],
+    "expected_binary": 1,
+    "expected_substrings": ["remuneration", "co2"],
+    "notes": "HM Managing Board CO2 remuneration multiplier (0.7x-1.3x)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_structure_15",
+    "expected_pages": [86, 87, 343],
+    "expected_binary": 1,
+    "expected_substrings": ["board"],
+    "notes": "HM climate governance structure (ESRS 2 GOV-1 & TCFD p.343)"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_engagement_48",
+    "expected_pages": [201],
+    "expected_binary": 1,
+    "expected_substrings": ["association"],
+    "notes": "HM trade/industry association climate policy alignment p.201"
+  },
+  {
+    "company": "Heidelberg Materials AG",
+    "ticker": "HEI",
+    "corpus_file": "corpus/heidelberg_materials_fy2025.md",
+    "indicator_id": "A_biosphere_57",
+    "expected_pages": [145, 146],
+    "expected_binary": 1,
+    "expected_substrings": ["biodiversity", "2030"],
+    "notes": "HM E4 biodiversity & quarry restoration targets p.145"
+  }
+]

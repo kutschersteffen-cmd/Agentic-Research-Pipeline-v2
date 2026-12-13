@@ -192,6 +192,34 @@ class Settings(BaseSettings):
     )
 
     document_cache_enabled: bool = Field(default=True)
+    pdf_hybrid_routing_enabled: bool = Field(
+        default=False,
+        description="Hybrid PDF parse: prose pages through PyMuPDF4LLM, table pages and scans through Docling (with OCR "
+        "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
+        "Off: Docling reads the whole document. A compute service must run with the same setting.",
+    )
+    pdf_hybrid_preset: Literal["high_recall", "balanced"] = Field(
+        default="high_recall",
+        description="Sensitivity preset for classifying PDF pages as table_heavy vs text_only.",
+    )
+    docling_tableformer_mode: Literal["auto", "fast", "accurate"] = Field(
+        default="auto",
+        description="Docling TableFormer mode for the hybrid parse: auto uses fast on a CPU and accurate on a CUDA GPU.",
+    )
+    docling_batch_pages: int = Field(
+        default=8,
+        ge=1,
+        le=64,
+        description="Maximum number of PDF pages processed in a single Docling micro-batch.",
+    )
+    docling_page_checkpoint_dir: Path | None = Field(
+        default=None,
+        description="Directory for per-page atomic Docling checkpoints; defaults to document_store_dir/parse_checkpoints.",
+    )
+    docling_keep_checkpoints: bool = Field(
+        default=False,
+        description="Keep per-page Docling checkpoints on disk after a full PDF parse completes.",
+    )
     vision_fallback_enabled: bool = Field(
         default=False,
         description="When an extracted value's citation fails the text grounding check, render the cited PDF page "
@@ -290,10 +318,11 @@ class Settings(BaseSettings):
         le=250,
         description="Texts per Gemini embedding call. Lower it (down to 1) if a gateway rejects batched calls.",
     )
-    rerank_model: Literal["cross-encoder", "colbert"] = Field(
+    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert"] = Field(
         default="cross-encoder",
-        description="Which reranker runs when rerank_enabled: the bge-reranker cross-encoder (arp-models, else local "
-        "CPU) or mLateOn ColBERT (arp-models only; without it retrieval order is kept).",
+        description="Which reranker runs when rerank_enabled: auto picks minilm-en for local CPU English and "
+        "cross-encoder otherwise; cross-encoder uses bge-reranker; minilm-en uses ms-marco-MiniLM-L-6-v2; "
+        "colbert runs on arp-models only.",
     )
     # Cloud Run GPU services (arp/compute/). Empty = compute locally.
     compute_parse_url: str | None = Field(default=None, description="arp-parse service URL: PDF parsing on a GPU.")
