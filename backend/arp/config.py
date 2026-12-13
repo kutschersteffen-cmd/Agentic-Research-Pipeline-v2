@@ -160,6 +160,10 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
+    desk_uploads_dir: Path = Field(
+        default=REPO_ROOT / "data" / "desk_uploads",
+        description="Reports uploaded into Research Desk chats, as <dir>/<chat id>/<upload id>/<file name>.",
+    )
     cache_dir: Path = Field(default=REPO_ROOT / "backend" / ".cache")
     document_store_dir: Path = Field(
         default=REPO_ROOT / "backend" / ".document_store",
@@ -701,6 +705,9 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    retention_desk_uploads_days: int = Field(
+        default=30, ge=1, description="Research Desk uploads not saved to a company are deleted after this many days."
     )
     trace_retention_days: int = Field(
         default=365, ge=0,

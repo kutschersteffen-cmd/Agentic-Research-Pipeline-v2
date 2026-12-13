@@ -3,6 +3,7 @@ from __future__ import annotations
 import typer
 
 from arp.config import get_settings
+from arp.research_desk.uploads import expire_uploads
 from arp.retention import cleanup
 
 retention_app = typer.Typer(help="Retention: delete only what is past its retention period.")
@@ -10,7 +11,7 @@ retention_app = typer.Typer(help="Retention: delete only what is past its retent
 
 @retention_app.command("cleanup")
 def cleanup_cmd(apply: bool = typer.Option(False, "--apply", help="Delete. Without it this is a dry run.")) -> None:
-    """Report (or with --apply delete) run files and stored originals past their retention period."""
+    """Report (or with --apply delete) run files, stored originals and unsaved Desk uploads past their retention period."""
     settings = get_settings()
     held_runs: set[str] = set()
     held_keys: set[str] = set()
@@ -19,6 +20,7 @@ def cleanup_cmd(apply: bool = typer.Option(False, "--apply", help="Delete. Witho
 
     held_runs, held_keys = PublishStore(require_dsn(settings)).referenced()
     report = cleanup(settings, apply=apply, held_runs=held_runs, held_keys=held_keys)
+    report.deleted += [f"desk upload {i}" for i in expire_uploads(settings, apply=apply)]
     verb = "deleted" if apply else "would delete"
     for p in report.deleted:
         typer.echo(f"{verb}: {p}")

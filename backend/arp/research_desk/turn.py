@@ -24,6 +24,7 @@ from arp.ingestion.xbrl import _ANNUAL_FORMS
 from arp.ingestion.xbrl_models import _full_year
 from arp.platform.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
+from arp.research_desk.uploads import reap_stale_uploads, registry_keys, upload_docs
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evidence
 from arp.retrieval.index import index_documents
@@ -61,11 +62,7 @@ _SPLIT = "Split the analyst's question into at most 4 short search questions, on
 
 def company_names() -> dict[str, str]:
     """Company key (upper-cased) -> name: a company's key is its active UNIVERSE identifier, else its id."""
-    with transaction() as s:
-        rows = s.execute(select(m.Company.id, m.Company.name, m.CompanyIdentifier.value).outerjoin(
-            m.CompanyIdentifier, (m.CompanyIdentifier.company_id == m.Company.id)
-            & (m.CompanyIdentifier.scheme == str(m.IdScheme.UNIVERSE)) & m.CompanyIdentifier.valid_to.is_(None)))
-        return {(value or str(cid)).upper(): name for cid, name, value in rows}
+    return {key: name for key, (_, name) in registry_keys().items()}
 
 
 def report_files(key: str) -> list[tuple[DocType, Path]]:
@@ -87,6 +84,8 @@ def scope_companies(kind: str, ref: str) -> list[str]:
     settings = get_settings()
     if kind == "company":
         return [ref]
+    if kind == "upload":
+        return []  # an upload is searched by its chat only, whatever company it names
     if kind == "universe":
         # relative to runs_dir ("_universes/x.csv") or the absolute path the universe upload answers
         return [c.company_id for c in load_saved_universe_file(str(settings.runs_dir / ref), settings.runs_dir)]
@@ -249,10 +248,12 @@ def _risk_sources(keys: list[str], question: str) -> list[dict]:
 
 
 def reap_stale_desk_turns(now: datetime | None = None) -> int:
-    """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn."""
+    """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn.
+    `reading` uploads are failed the same way. Returns the number of turns."""
     q = update(m.DeskTurn).where(m.DeskTurn.status == "running")
     if now is not None:
         q = q.where(m.DeskTurn.updated_at < now - timedelta(minutes=TIMEOUT_MIN))
+    reap_stale_uploads(now)
     with transaction() as s:
         return s.execute(q.values(status="failed", error="interrupted", finished_at=func.now())).rowcount
 
@@ -321,20 +322,22 @@ def _round_robin_passages(lists: list[list]) -> list:
     return list(merged.values())[:THOROUGH_PASSAGES]
 
 
-def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument]) -> list[dict]:
+def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument], uploads: dict[str, dict]) -> list[dict]:
+    """`uploads` maps the doc_id of an uploaded report to its `upload_id`, `company_id` and `company_name`."""
     names = company_names()
-    return [
-        {
-            "n": n, "kind": "report", "company_id": doc.company_id,
-            "company_name": names.get(doc.company_id.upper(), doc.company_id), "filename": doc.title,
-            "doc_type": doc.doc_type.value, "chunk_id": c.chunk_id,
+    out = []
+    for n, c in enumerate(passages, 1):
+        doc = docs[c.doc_id]
+        upload = uploads.get(c.doc_id)
+        out.append({
+            "n": n, "kind": "upload" if upload else "report",
+            **(upload or {"company_id": doc.company_id, "company_name": names.get(doc.company_id.upper(), doc.company_id)}),
+            "filename": doc.title, "doc_type": doc.doc_type.value, "chunk_id": c.chunk_id,
             "text": doc.full_text[c.context_char_start:c.context_char_end],  # the passage with the text around it, as the model reads it
             "page": c.page, "scores": c.scores.model_dump(exclude_none=True),
             "used": False,
-        }
-        for n, c in enumerate(passages, 1)
-        for doc in (docs[c.doc_id],)
-    ]
+        })
+    return out
 
 
 async def run_turn(turn_id: int, llm: LLMClient) -> None:
@@ -373,6 +376,8 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         pairs = [(k, ref if kind == "run" else None) for kind, ref in scope for k in scope_companies(kind, ref)]
         keys = list(dict.fromkeys(k for k, _ in pairs))
         docs = await asyncio.to_thread(_pick_sources, keys)
+        uploaded, upload_labels = await asyncio.to_thread(upload_docs, [int(ref) for kind, ref in scope if kind == "upload"])
+        docs |= uploaded
         saved = await asyncio.to_thread(_saved_sources, pairs, question)
         saved += await asyncio.to_thread(_risk_sources, keys, question)
         done({"companies": len(keys), "documents": len(docs), "saved_rows": len(saved)})
@@ -407,7 +412,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         else:
             stages["rank"]["status"] = "skipped"
 
-        sources.extend(_build_turn_sources(passages, docs))
+        sources.extend(_build_turn_sources(passages, docs, upload_labels))
         sources += [{"n": n, **r} for n, r in enumerate(saved, len(sources) + 1)]
 
         start("write")
@@ -416,7 +421,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
 
         start("check")
         answer = check_answer(out, {s["n"]: (s["text"], docs[passages[s["n"] - 1].doc_id].page_breaks,
-                                             passages[s["n"] - 1].context_char_start) if s["kind"] == "report"
+                                             passages[s["n"] - 1].context_char_start) if s["kind"] in ("report", "upload")
                                     else (s["text"], [], 0) for s in sources})
         kinds = {s["n"]: s["kind"] for s in sources}
         for c in (c for s in answer["sentences"] for c in s["citations"]):
