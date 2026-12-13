@@ -86,9 +86,21 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
 
   if (q.isError) {
     const missing = q.error.message.startsWith("404");
-    return <p className="error-text" role="alert">{missing ? "Company not found." : q.error.message} <a href="#/companies">Back to the company list</a></p>;
+    return (
+      <>
+        {!embedded && <PlainHead title={missing ? "Company not found" : "Company"} />}
+        <p className="error-text" role="alert">{missing ? "Company not found." : q.error.message} <a href="#/companies">Back to the company list</a></p>
+      </>
+    );
   }
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  if (!q.data) {
+    return (
+      <>
+        {!embedded && <PlainHead title="Company" />}
+        <p className="muted" role="status">Loading…</p>
+      </>
+    );
+  }
   const { head } = q.data;
 
   return (
@@ -142,6 +154,9 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
     </>
   );
 }
+
+/** The head of a ledger page that has no company to name yet: loading, or not found. */
+const PlainHead = ({ title }: { title: string }) => <DataHubHead title={title} crumbs={[["Companies", "#/companies"], [title]]} />;
 
 function HeadLinks({ head }: { head: Head }) {
   const filing = webUrl(head.latest_filing?.source_url);

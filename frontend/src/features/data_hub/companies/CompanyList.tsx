@@ -55,7 +55,7 @@ export function CompanyList() {
     <div className="page scr-page scr-flat ledger-page">
       <DataHubHead
         title="Companies"
-        lead={list.data && `${list.data.total} ${list.data.total === 1 ? "company" : "companies"}, largest revenue first`}
+        lead={list.data && <span role="status">{list.data.total} {list.data.total === 1 ? "company" : "companies"}, largest revenue first</span>}
       />
       <form className="inline-fields ledger-filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <label className="field-label inline-label">

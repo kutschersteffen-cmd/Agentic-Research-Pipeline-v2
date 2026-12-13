@@ -377,6 +377,7 @@ describe("company ledger", () => {
   it("an unknown company is reported with a way back", async () => {
     renderAt("/companies/missing");
     expect((await screen.findByRole("alert")).textContent).toContain("Company not found");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Company not found"); // the page keeps its head (legacy-screens-linear)
   });
 
   it("another error is shown as it came", async () => {
