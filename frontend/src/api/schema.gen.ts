@@ -7890,6 +7890,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Lab
+         * @description The newest DEF 14A on or before the meeting date, read for governance facts (SEC lab).
+         */
+        post: operations["post_lab_api_stewardship_voting_meetings__meeting_id__lab_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings/{meeting_id}/reopen": {
         parameters: {
             query?: never;
@@ -17216,6 +17236,19 @@ export interface components {
             /** Waci Tco2E Per Eur M */
             waci_tco2e_per_eur_m: number | null;
         };
+        /** LabResult */
+        LabResult: {
+            /** Document Id */
+            document_id: string;
+            /** Facts Stored */
+            facts_stored: number;
+            /** Filed At */
+            filed_at: string | null;
+            /** Grounded */
+            grounded: number;
+            /** Title */
+            title: string;
+        };
         /** LabelRule */
         LabelRule: {
             /** Field */
@@ -17837,6 +17870,8 @@ export interface components {
             against_items: number;
             /** Company Name */
             company_name: string | null;
+            /** Company Uuid */
+            company_uuid: string | null;
             /** Cutoff At */
             cutoff_at: string | null;
             /** Frozen At */
@@ -40520,6 +40555,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FreezeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_lab_api_stewardship_voting_meetings__meeting_id__lab_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabResult"];
                 };
             };
             /** @description Validation Error */
