@@ -44,6 +44,16 @@ from arp.domains.rd_lab.theme_graph import (
     read_graph,
 )
 from arp.domains.rd_lab.theme_graph_check import check_graph
+from arp.domains.rd_lab.theme_graph_codes import (
+    CodeIn,
+    CodeReviewIn,
+    NodeCode,
+    SeedResult,
+    list_codes,
+    propose_code,
+    review_code,
+    seed_codes,
+)
 from arp.domains.rd_lab.theme_graph_io import export_json, import_json
 from arp.domains.rd_lab.theme_graph_models import (
     EdgeIn,
@@ -77,7 +87,7 @@ from arp.domains.rd_lab.theme_tracking import (
     tracking_lines,
 )
 from arp.domains.rd_lab.theme_tracking import (
-    query_terms as tracked_query_terms,
+    query_groups as tracked_query_groups,
 )
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -97,6 +107,8 @@ __all__ = [
     "DOMAIN_NAME",
     "CatalogError",
     "CatalogRow",
+    "CodeIn",
+    "CodeReviewIn",
     "Direction",
     "NotSynced",
     "EdgeIn",
@@ -106,6 +118,7 @@ __all__ = [
     "GraphEntry",
     "GraphNode",
     "InitResult",
+    "NodeCode",
     "NodeIn",
     "QueryThemeGraphResponse",
     "QueueItem",
@@ -113,6 +126,7 @@ __all__ = [
     "RdLabThemeSource",
     "ReviewIn",
     "SchemaPreview",
+    "SeedResult",
     "Status",
     "TaxonomyStore",
     "ThemeGraphError",
@@ -133,6 +147,7 @@ __all__ = [
     "init_graph",
     "ledger_themes",
     "list_boms",
+    "list_codes",
     "list_lines",
     "listed",
     "load_documents",
@@ -143,8 +158,10 @@ __all__ = [
     "parse_csv",
     "parse_file",
     "preview_schema",
+    "propose_code",
     "radar_rows",
     "read_graph",
+    "review_code",
     "review_item",
     "review_line",
     "open_proposal_count",
@@ -153,6 +170,7 @@ __all__ = [
     "run_draft",
     "run_emerging_themes",
     "sector_gaps",
+    "seed_codes",
     "seed_rows",
     "show_bom",
     "suggest_merges",
@@ -166,7 +184,7 @@ __all__ = [
     "track_after_scan",
     "track_candidate",
     "track_week",
-    "tracked_query_terms",
+    "tracked_query_groups",
     "tracking_lines",
     "untrack_candidate",
 ]
