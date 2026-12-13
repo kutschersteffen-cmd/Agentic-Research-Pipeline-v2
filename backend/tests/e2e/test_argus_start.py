@@ -37,6 +37,8 @@ def test_argus_overview_shows_head_pills_and_chat(page):
     pills = page.get_by_role("group", name="Show").get_by_role("button")
     assert [p.inner_text().rsplit(None, 1)[0] for p in pills.all()] == ["All runs", "Running", "Needs you", "Drafts", "Planned", "Completed"]
     assert pills.first.get_attribute("aria-pressed") == "true"
+    assert page.get_by_role("link", name="Profile: Standard").get_attribute("href") == "#/argus/settings"
+    assert page.locator("main .orb").count() == 1 and page.get_by_role("region", name="Research Desk").locator(".orb").count() == 1
     assert page.locator("main").get_by_label("Ask about Argus").count() == 0  # asking lives in the context panel (spec context-panel), not in the page
     assert [li.inner_text().split("\n")[0] for li in page.get_by_role("list", name="How Argus works").get_by_role("listitem").all()] == ["01 · Plan", "02 · Cite", "03 · Approve"]
     assert page.console_errors == []
@@ -49,8 +51,7 @@ def _row(run_id, status, review_count=0, done=0):
 
 def test_runs_group_by_status_and_filter(page):
     rows = [_row("r-run", "running", done=2), _row("r-rev", "review", review_count=3, done=4), _row("r-int", "interrupted", done=1), _row("r-done", "completed", done=4)]
-    page.route("**/api/argus/runs*", lambda route: route.fulfill(json={"runs": rows, "next_cursor": None}))
-    page.route("**/api/argus/flows", lambda route: route.fulfill(json={"flows": []}))
+    page.route("**/api/argus/overview", lambda route: route.fulfill(json={"runs": rows, "flows": [], "recent_chats": [], "profile": {"name": "Standard"}}))
     page.route("**/api/argus/schedules", lambda route: route.fulfill(json=[]))
     page.goto(URL + "/#/argus")
     box = page.get_by_role("region", name="Runs")

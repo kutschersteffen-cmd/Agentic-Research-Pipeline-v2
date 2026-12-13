@@ -1,7 +1,7 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
 import type { Attempt, CallDetail, CallSummary, ModelRole, RunProgress } from "../lib/runTrace";
-import type { ListedRun, Schedule } from "../lib/argusOverview";
+import type { OverviewData, Schedule } from "../lib/argusOverview";
 import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
@@ -122,7 +122,7 @@ import type {
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
+import type { CompanyResult, PreviewResult, RatingDiff, RatingField, RatingOverride, RatingResults, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -180,6 +180,8 @@ async function authFetch(url: string, init: RequestInit = {}): Promise<Response>
   if (!res.ok) throw await errorFor(res);
   return res;
 }
+
+const ratingPath = (id: string, version: number, tail: string) => `/api/ratings/${encodeURIComponent(id)}/versions/${version}${tail}`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
@@ -397,7 +399,6 @@ export const api = {
   stewardshipReportingUrl: (path: string) => `${API_BASE}/api/stewardship/reporting${path}`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
-  listArgusRuns: (cursor?: number) => request<{ runs: ListedRun[]; next_cursor: number | null }>(`/api/argus/runs${cursor ? `?cursor=${cursor}` : ""}`),
   listArgusSchedules: () => request<Schedule[]>("/api/argus/schedules"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
@@ -699,6 +700,7 @@ export const api = {
   discardArgusFlow: async (flowId: string): Promise<void> => {
     await authFetch(`${API_BASE}/api/argus/flows/${encodeURIComponent(flowId)}/discard`, { method: "POST" }); // 204: no body to parse
   },
+  getArgusOverview: () => request<OverviewData>("/api/argus/overview"),
   listArgusFlows: () => request<{ flows: ArgusDraft[] }>("/api/argus/flows"),
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
   /** A Research Desk answer handed to Argus: a flow at step 3 with the chat's companies and these fields as a released schema. */
@@ -850,6 +852,18 @@ export const api = {
   saveRatingVersion: (id: string, version: number, name: string, definition: unknown) =>
     request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions/${version}`, jsonBody("PUT", { name, definition })),
   newRatingVersion: (id: string) => request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions`, { method: "POST" }),
+  ratingResults: (id: string, version: number) => request<RatingResults>(ratingPath(id, version, "/results")),
+  ratifyRating: (id: string, version: number) => request<RatingVersion>(ratingPath(id, version, "/ratify"), { method: "POST" }),
+  ratingWhatIf: (id: string, version: number, issuerRef: string, values: Record<string, number>) =>
+    request<CompanyResult>(ratingPath(id, version, "/what-if"), jsonBody("POST", { issuer_ref: issuerRef, values })),
+  ratingDiff: (id: string, version: number, against: number) => request<RatingDiff>(ratingPath(id, version, `/diff?against=${against}`)),
+  proposeOverride: (id: string, version: number, body: { issuer_ref: string; letter: string; reason: string }) =>
+    request<RatingOverride>(ratingPath(id, version, "/overrides"), jsonBody("POST", body)),
+  approveOverride: (id: string, version: number, issuerRef: string) =>
+    request<RatingOverride>(ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}/approve`), { method: "POST" }),
+  removeOverride: async (id: string, version: number, issuerRef: string) => {
+    await authFetch(`${API_BASE}${ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}`)}`, { method: "DELETE" }); // 204: no body to parse
+  },
   downloadRatingCsv: (id: string, version: number) =>
     downloadFile(`${API_BASE}/api/ratings/${encodeURIComponent(id)}/versions/${version}/results.csv`, `${id}-v${version}.csv`),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),

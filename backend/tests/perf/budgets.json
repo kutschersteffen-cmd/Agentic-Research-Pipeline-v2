@@ -51,6 +51,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/argus/overview": {
+    "flat": true,
+    "max_sql": 4
+  },
   "GET /api/argus/profiles": {
     "flat": true,
     "max_sql": 1

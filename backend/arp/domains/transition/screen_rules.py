@@ -4,6 +4,7 @@ rule never changes and is never deleted. Pure functions: `screen_rule_store.py` 
 
 from __future__ import annotations
 
+import operator
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
@@ -12,6 +13,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from arp.core.auth import ROLE_RANK, Principal
 from arp.domains.transition.store import Conflict, Forbidden
+
+_COMPARE = {"gt": operator.gt, "gte": operator.ge, "lt": operator.lt, "lte": operator.le}
 
 
 class ScreenRuleCreate(BaseModel):
@@ -59,3 +62,12 @@ def ratify(doc: dict, user: Principal) -> dict:
 
 def deletable(doc: dict) -> bool:
     return doc["status"] == "draft"
+
+
+def matched(rules: list[dict], values: dict[str, float | None]) -> list[str]:
+    """Ids of the rules a company row meets, in the order of `rules`; a missing value meets none."""
+    return [r["rule_id"] for r in rules if (v := values.get(r["metric_id"])) is not None and _COMPARE[r["comparator"]](v, r["threshold"])]
+
+
+def keeps(found: list[str], rule_count: int, match: Literal["any", "all"]) -> bool:
+    return len(found) == rule_count if match == "all" else bool(found)
