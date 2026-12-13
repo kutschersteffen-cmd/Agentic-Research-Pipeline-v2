@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -359,7 +360,8 @@ def test_tokens_and_the_stop_reason(client, settings, run_store):  # AC-25
 def test_the_log_returns_events_after_a_line(client, settings, run_store):  # AC-26
     _run(run_store, "running")
     lines = [{"at": f"2026-11-30T10:00:0{i}+00:00", "company": "A", "text": t} for i, t in enumerate(["x", "y", "z"])]
-    (run_store.run_dir("extraction_p") / "live_log.jsonl").write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+    for line in lines:
+        run_store.append_log("extraction_p", "live_log", line)
     fid = _flow(client, settings)
     assert client.get(f"/api/argus/flows/{fid}/log?after=0").json() == {"events": lines, "next": 3}
     assert client.get(f"/api/argus/flows/{fid}/log?after=3").json() == {"events": [], "next": 3}
@@ -381,6 +383,7 @@ def test_run_events_text_and_a_dropped_write(run_store, tmp_path, caplog):  # AC
     log_event(run_store, "r1", "A", "reading documents")
     events, nxt = read_events(run_store, "r1")
     assert [(e["company"], e["text"]) for e in events] == [("A", "reading documents")] and nxt == 1
-    (run_store.run_dir("r1") / "live_log.jsonl").write_text('{"at": "", "company": "A", "text": "x"}\nnot json\n')
-    assert read_events(run_store, "r1", after=1) == ([{"at": "", "company": "", "text": ""}], 2)  # a bad line keeps the numbering
-    log_event(run_store, "no-such-run", "A", "x")  # a log line never fails a run
+    run_store.append_log("r1", "live_log", {"at": "", "company": "A", "text": "x"})
+    assert read_events(run_store, "r1", after=1) == ([{"at": "", "company": "A", "text": "x"}], 2)
+    with patch.object(type(run_store), "append_log", side_effect=OSError("database is down")):
+        log_event(run_store, "r1", "A", "y")  # a log line never fails a run
