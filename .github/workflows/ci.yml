@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: "47 4 * * *"  # nightly full run on main, the only main run of Python 3.12/3.14
+  workflow_dispatch:  # a full run by hand, e.g. Retrieval recall on main as a spec's merge-base comparison
 
 # A push to a PR cancels that PR's older CI run. On main the running run always finishes (Main guard needs it),
 # but only the newest waiting push queues behind it: older waiting main runs are dropped, so a burst of merges
@@ -34,11 +35,10 @@ jobs:
       images: ${{ steps.areas.outputs.images }}
       sandbox_node: ${{ steps.areas.outputs.sandbox_node }}
       pyversions: ${{ steps.areas.outputs.pyversions }}
-      recall: ${{ steps.recall.outputs.run }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0  # a PR checks out its merge commit; parent 1 is the base; the recall scope diffs against the base branch
+          fetch-depth: 2  # a PR checks out its merge commit; parent 1 is the base
 
       - name: Self-test the path rules
         run: python3 .github/scripts/ci_changes.py --selftest
@@ -48,17 +48,6 @@ jobs:
         run: |
           python3 .github/scripts/ci_changes.py >>"$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
-
-      # Scope of the Retrieval recall job (Corporate Readiness Plan, Phase 0).
-      - name: Retrieval recall scope
-        id: recall
-        env:
-          BASE: ${{ github.base_ref }}
-        run: |
-          changed=$(git diff --name-only "origin/$BASE...HEAD" -- backend/arp/retrieval backend/arp/ingestion \
-            backend/arp/planning/doc_routing.py backend/arp/extraction/field_graph.py backend/arp/presets backend/arp/golden_set/retrieval.py \
-            backend/tests/golden/retrieval .github/workflows/ci.yml)
-          if [ -n "$changed" ]; then echo "run=true" >>"$GITHUB_OUTPUT"; else echo "run=false" >>"$GITHUB_OUTPUT"; fi
 
   # The suite runs as BACKEND_SHARDS jobs `Backend shard K/N` (spec holdout-faster-runs, slice 3); the job
   # `Backend (lint + tests)` (the required check) checks they ran every collected test once and owns diff coverage.
@@ -447,10 +436,10 @@ jobs:
   retrieval-recall:
     name: Retrieval recall
     needs: changes
-    # also on push to main (scope is skipped there), so main saves the cache every PR can restore; there it only
-    # seeds the cache, so a download hiccup can't turn main red and make Main guard revert an unrelated merge
-    if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.recall == 'true') }}
-    continue-on-error: ${{ github.event_name == 'push' }}
+    # Nightly on main (that run also saves the cache every PR can restore), and on a PR only with the label
+    # run-recall, set before the push (a re-run keeps the labels of the original event), or by hand (Actions → CI →
+    # Run workflow). 36 min, so not on every PR.
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-recall')) }}
     runs-on: ubuntu-latest
     defaults:
       run:
