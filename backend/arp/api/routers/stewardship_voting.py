@@ -338,8 +338,9 @@ def _run(settings: Settings, fn, *args, **kwargs):
 
 
 @router.get("/meetings", response_model=list[MeetingRow])
-def list_meetings(status: Literal["open", "all"] = "open", limit: int = 200, settings: Settings = Depends(settings_dep)) -> list[dict]:
-    return _run(settings, vote_store.list_meetings, status, max(1, min(limit, 1000)))
+def list_meetings(status: Literal["open", "all"] = "open", limit: int = 200, company_uuid: uuid.UUID | None = None,
+                  settings: Settings = Depends(settings_dep)) -> list[dict]:  # fmt: skip
+    return _run(settings, vote_store.list_meetings, status, max(1, min(limit, 1000)), company_uuid)
 
 
 @router.get("/meetings/{meeting_id}", response_model=MeetingDetail)
