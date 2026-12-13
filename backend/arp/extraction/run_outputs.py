@@ -13,6 +13,7 @@ from typing import Literal
 
 from arp.config import Settings
 from arp.core.atomic_io import atomic_write_bytes, atomic_write_text
+from arp.core.csv_safe import csv_row
 from arp.job_runtime.review_queue import effective_decisions
 from arp.retrieval.index import EMBED_MODEL, indexed_content_keys
 from arp.retrieval.sections import CHUNKER_VERSION
@@ -72,7 +73,7 @@ def extraction_csv(run_store: RunStore, run_id: str) -> str:
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(CSV_HEADER)
-    writer.writerows(csv_rows(run_store, run_id))
+    writer.writerows(csv_row(r) for r in csv_rows(run_store, run_id))
     return buf.getvalue()
 
 

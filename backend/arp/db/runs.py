@@ -433,6 +433,17 @@ class RunStore:
         with transaction(self.dsn) as s:
             return [self._manifest(r) for r in s.scalars(query)]
 
+    def content_stamps(self, run_ids: list[str]) -> dict[str, tuple]:
+        """A fingerprint per run that changes whenever a result, review item, decision or co-sign is added: a readers' cache key.
+        The four tables are append-only (a re-queued item keeps its row), so row count and newest id say it all."""
+        stamps: dict[str, list] = {r: [] for r in run_ids}
+        with transaction(self.dsn) as s:
+            for table in (RunResult, ReviewItem, ReviewDecision, ReviewCosign):
+                q = select(table.run_id, func.count(), func.max(table.id)).where(table.run_id.in_(run_ids)).group_by(table.run_id)
+                for run_id, n, newest in s.execute(q):
+                    stamps[run_id].append((table.__tablename__, n, newest))
+        return {r: tuple(v) for r, v in stamps.items()}
+
     def find_launch_key(self, launch_key: str) -> str | None:
         """The run whose manifest `params["launch_key"]` is `launch_key` (a plan step's run), else None."""
         query = select(Run.run_id).where(Run.params["launch_key"].astext == launch_key).order_by(Run.created_at)

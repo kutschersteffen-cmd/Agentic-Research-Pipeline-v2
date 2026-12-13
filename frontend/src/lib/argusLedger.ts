@@ -22,10 +22,13 @@ export function cellText(v: Ledger["rows"][number]["values"][string] | undefined
   return Number.isInteger(v) && v >= 1900 && v <= 2100 ? String(v) : v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
+/** Text that a spreadsheet must not run as a formula (OWASP): a leading `=`, `+`, `-`, `@`, tab or CR gets a `'`. */
+const csvText = (s: string): string => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
+
 /** `field,2023,2024,2025,change,last_run`, one line per field; a year with no value is empty. */
 export function ledgerCsv(l: Ledger): string {
   const years = ledgerYears(l);
-  return toCsv(["field", ...years, "change", "last_run"], l.rows.map((r) => [r.field, ...years.map((y) => { const v = r.values[y]; return v === null || v === undefined ? null : typeof v === "number" ? v : String(v); }), r.change, r.last_run]));
+  return toCsv(["field", ...years, "change", "last_run"], l.rows.map((r) => [csvText(r.field), ...years.map((y) => { const v = r.values[y]; return v === null || v === undefined ? null : typeof v === "number" ? v : csvText(String(v)); }), r.change, r.last_run]));
 }
 
 /** The CHANGE cell: the server's signed percent, `same` for none, a dash when it cannot say. */

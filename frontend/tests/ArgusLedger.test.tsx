@@ -211,4 +211,9 @@ describe("ledger formatting", () => {
   it("writes the CSV with every year of every field and an empty cell for a gap", () => {
     expect(ledgerCsv(LEDGER)).toBe("field,2023,2024,2025,change,last_run\nTotal capex,8690,11320,11887,+5 %,29 Nov\nTotal R&D spend,33,41,,,12 Oct");
   });
+
+  it("keeps a field name or text value that starts like a formula from running in a spreadsheet", () => {
+    const l: Ledger = { ...LEDGER, rows: [{ field: "=HYPERLINK(\"x\")", values: { "2025": "-12 bn", "2024": "@sum", "2023": 7 }, change: null, last_run: "1 Dec" }] };
+    expect(ledgerCsv(l)).toBe("field,2023,2024,2025,change,last_run\n\"'=HYPERLINK(\"\"x\"\")\",7,'@sum,'-12 bn,,1 Dec");
+  });
 });
