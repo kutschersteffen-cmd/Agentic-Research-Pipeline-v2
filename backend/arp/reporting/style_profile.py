@@ -6,6 +6,7 @@ from pathlib import Path
 from lxml import etree
 from pptx import Presentation
 
+from arp.core.zip_guard import check_zip
 from arp.reporting.template_frame import _A_NS, _theme_fonts, _theme_xml, extract_frame, font_family_of
 from arp.schemas.reporting import TemplateLayoutInfo, TemplateStyleProfile
 from arp.storage.reporting_store import ReportingStore
@@ -64,6 +65,7 @@ def extract_style_profile(pptx_path: Path, source_filename: str) -> TemplateStyl
     the template, read straight from the OOXML the same way PowerPoint
     itself would.
     """
+    check_zip(pptx_path)
     prs = Presentation(str(pptx_path))
     layouts = []
     for idx, layout in enumerate(prs.slide_layouts):

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../../api/client";
+import { useQuery } from "@tanstack/react-query";
+import { simulatedSchemaQuery } from "../../lib/sharedQueries";
 import type { Column } from "../../lib/workbench";
 import {
   amount,
@@ -43,16 +44,14 @@ function useDismiss(ref: React.RefObject<HTMLElement | null>, isOpen: () => bool
 export function FilterBuilder({
   rows, columns, filters, shown, onChange,
 }: { rows: WorklistRow[]; columns: Column[]; filters: Filter[]; shown: number; onChange: (f: Filter[]) => void }) {
-  const [schema, setSchema] = useState<SchemaField[]>([]);
   const wrap = useRef<HTMLDivElement>(null);
   // After a chip goes, focus moves to Add filter ▾ rather than falling back to the page.
   const focusAdd = () => wrap.current?.querySelector("summary")?.focus();
   const [open, setOpen] = useState<string | null>(null);
   // The schema is read once the rows are on screen, as the screen does with its other side reads.
   const haveRows = rows.length > 0;
-  useEffect(() => {
-    if (haveRows && !schema.length) api.getSimulatedSchema().then((s) => setSchema(s.fields), () => undefined);
-  }, [haveRows, schema.length]);
+  const schemaFields = useQuery({ ...simulatedSchemaQuery, enabled: haveRows }).data?.fields;
+  const schema: SchemaField[] = useMemo(() => schemaFields ?? [], [schemaFields]);
   const list = useMemo(() => indicators(columns, schema, rows), [columns, schema, rows]);
 
   const pick = (ind: Indicator) => {

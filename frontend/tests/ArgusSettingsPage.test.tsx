@@ -1,6 +1,7 @@
 // #/argus/settings and the profile select of step 3 (argus-target-state slice 8, AC-64 to AC-66).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import { ArgusSettings } from "../src/pages/ArgusSettings";
 import { ArgusSchema } from "../src/pages/ArgusSchema";

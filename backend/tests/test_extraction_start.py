@@ -18,17 +18,19 @@ SCHEMA = DataPointSchema.model_validate({"schema_id": "s", "name": "s", "fields"
 
 
 def _fake(name, calls):
-    async def start(req, **kwargs):
-        calls.append((name, req, kwargs))
-        return {"run_id": f"{name}-{len(calls)}", "company_count": 1}
+    def create(req, settings, run_store, principal):
+        calls.append((name, req, {"settings": settings, "run_store": run_store, "principal": principal}))
+        return f"{name}-{len(calls)}", req.companies
 
-    return start
+    return create
 
 
 @pytest.fixture
 def calls(monkeypatch):
+    """The run is made by `_create_run` and queued by `_enqueue_run`: both are faked, and `calls` records the first."""
     calls: list = []
-    monkeypatch.setattr(extraction, "start_extraction_run", _fake("custom", calls))
+    monkeypatch.setattr(extraction, "_create_run", _fake("custom", calls))
+    monkeypatch.setattr(extraction, "_enqueue_run", lambda *_a: None)
     return calls
 
 
@@ -36,7 +38,7 @@ def _start(run_store=None, settings=None, **body):
     req = extraction.StartRequest(companies=[CompanyRef(company_id="c1", name="Acme")], **body)
     return asyncio.run(
         extraction.start_extraction(
-            req, settings=settings or Settings(), run_store=run_store or _Store(), registry=None, xbrl_source="xbrl"
+            req, settings=settings or Settings(), run_store=run_store or _Store()
         )
     )
 
@@ -58,7 +60,6 @@ def test_each_profile_reaches_its_pipeline(calls, pg):
 
     assert [c[0] for c in calls] == ["custom", "custom"]
     assert calls[0][1].datapoint_schema == SCHEMA
-    assert calls[0][2]["xbrl_source"] == "xbrl"
     assert calls[1][1].datapoint_schema.schema_id == "transition_plan_indicators" and calls[1][1].trial is False
     assert all([x.company_id for x in c[1].companies] == ["c1"] for c in calls)
 
@@ -102,38 +103,36 @@ def test_step_settings_are_bounded():
         StepSettings(grounding_fuzzy_threshold=0.2)
 
 
-def _finished_run(store, calls, **body):
+def _finished_run(store, calls, monkeypatch, **body):
     """A run started through /start, then marked finished."""
     from arp.job_runtime.job_manager import JobManager
 
-    run_id = JobManager(store).create_run("extraction", {}, 2).run_id
-    fake = calls  # the fixture's fakes return a fixed run id; give it a real one
+    run_id = JobManager(store).create_run("extraction", {}, 2).run_id  # the fixture's fake returns a fixed run id; give it a real one
 
-    async def start(req, **kwargs):
-        fake.append(("custom", req, kwargs))
-        return {"run_id": run_id, "company_count": len(req.companies)}
+    def create(req, settings, run_store, principal):
+        calls.append(("custom", req, {"settings": settings, "run_store": run_store, "principal": principal}))
+        return run_id, req.companies
 
-    extraction.start_extraction_run = start
+    monkeypatch.setattr(extraction, "_create_run", create)
     req = extraction.StartRequest(
         profile="custom", datapoint_schema=SCHEMA,
         companies=[CompanyRef(company_id="c1", name="Acme"), CompanyRef(company_id="c2", name="Beta")],
         step_settings=StepSettings(llm_model="model-b"), **body,
     )
-    asyncio.run(extraction.start_extraction(req, settings=Settings(), run_store=store, registry=None, xbrl_source=None))
+    asyncio.run(extraction.start_extraction(req, settings=Settings(), run_store=store))
     JobManager(store).finish_run(run_id)
     return run_id
 
 
 def _restart(store, run_id, **body):
     return asyncio.run(
-        extraction.restart_run(run_id, extraction.RestartRequest(**body), settings=Settings(), run_store=store, xbrl_source=None)
+        extraction.restart_run(run_id, extraction.RestartRequest(**body), settings=Settings(), run_store=store)
     )
 
 
 def test_restart_from_a_step_reruns_one_company_with_fresh_steps(calls, tmp_path, monkeypatch, pg):
-    monkeypatch.setattr(extraction, "get_registry", lambda: "registry")
     store = RunStore(pg, tmp_path)
-    run_id = _finished_run(store, calls)
+    run_id = _finished_run(store, calls, monkeypatch)
     replace_results(store, run_id, [{"company_id": "c1", "name": "Acme"}])
     companies = extraction.get_run_companies(run_id, run_store=store)["companies"]
     assert [(c["company_id"], c["status"]) for c in companies] == [("c1", "done"), ("c2", "waiting")]
@@ -151,9 +150,8 @@ def test_restart_from_a_step_reruns_one_company_with_fresh_steps(calls, tmp_path
 def test_restart_refuses_a_running_run_or_an_unknown_step(calls, tmp_path, monkeypatch, pg):
     from arp.job_runtime.job_manager import JobManager
 
-    monkeypatch.setattr(extraction, "get_registry", lambda: "registry")
     store = RunStore(pg, tmp_path)
-    run_id = _finished_run(store, calls)
+    run_id = _finished_run(store, calls, monkeypatch)
     with pytest.raises(HTTPException) as err:
         _restart(store, run_id, from_step="answer")  # unknown step
     assert err.value.status_code == 400
@@ -168,7 +166,6 @@ def test_restart_of_a_pre_gate_custom_run_runs_as_trial(calls, tmp_path, monkeyp
     # so its restart runs as a trial rather than being refused for draft fields.
     from arp.job_runtime.job_manager import JobManager
 
-    monkeypatch.setattr(extraction, "get_registry", lambda: "registry")
     store = RunStore(pg, tmp_path)
     run_id = JobManager(store).create_run("extraction", {}, 1).run_id
     JobManager(store).finish_run(run_id)
@@ -196,22 +193,16 @@ ACME = {"company_id": "c1", "name": "Acme"}
 
 @pytest.fixture
 def api(monkeypatch, tmp_path, pg):
-    """The real /start route over the real registry; the background run is never launched."""
+    """The real /start route over the real registry; the run's job is queued and never worked."""
     from fastapi import FastAPI
     from fastapi.responses import JSONResponse
     from fastapi.testclient import TestClient
 
-    from arp.api import run_scheduling
     from arp.api.auth import Principal, current_user
-    from arp.api.deps import get_registry, get_run_store, get_xbrl_source, settings_dep
+    from arp.api.deps import get_run_store, settings_dep
 
-    class _NoLaunch:
-        def launch(self, run_id, job):
-            pass
-
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", _NoLaunch)
-    monkeypatch.setattr(run_scheduling, "build_llm_client", lambda s: object())
-    monkeypatch.setattr(run_scheduling, "build_verifier_llm_client", lambda s: object())
+    monkeypatch.setattr(extraction, "build_llm_client", lambda s: object())
+    monkeypatch.setattr(extraction, "build_verifier_llm_client", lambda s: object())
     settings = Settings(anthropic_api_key="x", runs_dir=tmp_path / "runs")
     store = RunStore(pg, settings.runs_dir)
     app = FastAPI()
@@ -223,8 +214,6 @@ def api(monkeypatch, tmp_path, pg):
 
     app.dependency_overrides[settings_dep] = lambda: settings
     app.dependency_overrides[get_run_store] = lambda: store
-    app.dependency_overrides[get_registry] = lambda: None
-    app.dependency_overrides[get_xbrl_source] = lambda: None
     app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="U", role="approver")
     client = TestClient(app)
     client.store, client.pg = store, pg
@@ -319,13 +308,16 @@ def test_a_preset_is_readable_without_saving_it(api):
 
 
 def test_restart_of_an_argus_run_keeps_its_kept_documents(calls, tmp_path, monkeypatch, pg):
-    from arp.ingestion.registry import ONLY_DOCUMENTS, KeptDocuments
+    from arp.ingestion.registry import ONLY_DOCUMENTS
+    from arp.job_runtime.job_manager import JobManager
 
-    monkeypatch.setattr(extraction, "get_registry", lambda: "registry")
     store = RunStore(pg, tmp_path)
-    run_id = _finished_run(store, calls)
+    run_id = _finished_run(store, calls, monkeypatch)
     (store.run_dir(run_id) / ONLY_DOCUMENTS).write_text(json.dumps({"c1": ["k1"]}))
     calls.clear()
-    _restart(store, run_id, from_step="verify")
-    (_, _, kwargs), = calls
-    assert isinstance(kwargs["registry"], KeptDocuments) and kwargs["registry"].only == {"c1": {"k1"}}
+    new_id = JobManager(store).create_run("extraction", {}, 1).run_id
+    monkeypatch.setattr(extraction, "_create_run", lambda req, settings, run_store, principal: (new_id, req.companies))
+    started = _restart(store, run_id, from_step="verify")
+    # the kept files are in the new run's folder before its job is queued, so its job reads only them
+    assert started["run_id"] == new_id
+    assert json.loads((store.run_dir(new_id) / ONLY_DOCUMENTS).read_text()) == {"c1": ["k1"]}

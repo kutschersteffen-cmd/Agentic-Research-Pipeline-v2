@@ -1707,6 +1707,38 @@ class SectionHitModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
+class Job(Base):
+    """One unit of background work (spec postgres-job-engine): written by the API, claimed and run by `arp worker run`
+    (arp/job_runtime/jobs.py). `run_id` is set for kinds that work on a run; at most one active job per run."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'done', 'failed', 'cancelled')", name="ck_jobs_status"),
+        Index("ix_jobs_queued", "created_at", "id", postgresql_where=sql_text("status = 'queued'")),
+        Index("ix_jobs_run_id", "run_id"),
+        Index("ix_jobs_batch", "batch_id", "batch_index", postgresql_where=sql_text("batch_id IS NOT NULL")),
+        Index("uq_jobs_active_run", "run_id", unique=True,
+              postgresql_where=sql_text("status IN ('queued', 'running') AND run_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.run_id"))
+    status: Mapped[str] = mapped_column(Text)
+    batch_id: Mapped[str | None] = mapped_column(Text)
+    batch_index: Mapped[int | None] = mapped_column(Integer)
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, server_default="1")
+    lease_owner: Mapped[str | None] = mapped_column(Text)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 # The stw_* tables keep their defaults in the database. Without this the ORM would send NULL for a column it was not
 # given, and Postgres would refuse it; with it the column is left out of the INSERT and the database default applies.
 for _table in Base.metadata.tables.values():

@@ -3,6 +3,7 @@ from __future__ import annotations
 import mimetypes
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -131,6 +132,14 @@ def document_sections(doc_id: str, settings: Settings = Depends(settings_dep)) -
         return sections_of_document(session, doc_id)
 
 
+def _inline_disposition(name: str) -> str:
+    """`inline; filename="<name>"`; headers are latin-1, so a name with other characters also gets an RFC 5987 `filename*`."""
+    if name.isascii() and '"' not in name and "\\" not in name:
+        return f'inline; filename="{name}"'
+    fallback = name.encode("ascii", "replace").decode().replace("?", "_").replace('"', "").replace("\\", "")
+    return f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"
+
+
 @router.get("/{company_id}/{doc_type}/{filename}/raw")
 def get_document_raw(
     company_id: str, doc_type: DocType, filename: str, settings: Settings = Depends(settings_dep)
@@ -141,7 +150,7 @@ def get_document_raw(
     the cited page."""
     path = _safe_document_path(settings.documents_dir, company_id, doc_type.value, filename)
     media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    headers = {"Content-Disposition": f'inline; filename="{path.name}"', "X-Content-Type-Options": "nosniff"}
+    headers = {"Content-Disposition": _inline_disposition(path.name), "X-Content-Type-Options": "nosniff"}
     if media_type != "application/pdf":
         headers["Content-Security-Policy"] = "sandbox"  # a stored HTML or SVG file must not run script on our origin
     return FileResponse(path, media_type=media_type, headers=headers)

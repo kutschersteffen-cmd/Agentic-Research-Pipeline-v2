@@ -569,7 +569,7 @@ export interface paths {
         /**
          * Retry Company
          * @description Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).
-         *     Async: the launcher starts the job on this event loop. Nothing changes until the job holds the run.
+         *     Its job is queued last: the kept files are in the run's folder first.
          */
         post: operations["retry_company_api_argus_flows__flow_id__companies__company_id__retry_post"];
         delete?: never;
@@ -3064,7 +3064,7 @@ export interface paths {
         /**
          * Start Extraction Batch
          * @description Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are
-         *     created now (`pending`); they run one after another, each started when the one before has ended.
+         *     created and queued now (`pending`); they run one after another, each started when the one before has ended.
          */
         post: operations["start_extraction_batch_api_extraction_batches_post"];
         delete?: never;
@@ -7884,6 +7884,26 @@ export interface paths {
         put?: never;
         /** Post Freeze */
         post: operations["post_freeze_api_stewardship_voting_meetings__meeting_id__freeze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Lab
+         * @description The newest DEF 14A on or before the meeting date, read for governance facts (SEC lab).
+         */
+        post: operations["post_lab_api_stewardship_voting_meetings__meeting_id__lab_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17216,6 +17236,19 @@ export interface components {
             /** Waci Tco2E Per Eur M */
             waci_tco2e_per_eur_m: number | null;
         };
+        /** LabResult */
+        LabResult: {
+            /** Document Id */
+            document_id: string;
+            /** Facts Stored */
+            facts_stored: number;
+            /** Filed At */
+            filed_at: string | null;
+            /** Grounded */
+            grounded: number;
+            /** Title */
+            title: string;
+        };
         /** LabelRule */
         LabelRule: {
             /** Field */
@@ -17837,6 +17870,8 @@ export interface components {
             against_items: number;
             /** Company Name */
             company_name: string | null;
+            /** Company Uuid */
+            company_uuid: string | null;
             /** Cutoff At */
             cutoff_at: string | null;
             /** Frozen At */
@@ -40520,6 +40555,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FreezeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_lab_api_stewardship_voting_meetings__meeting_id__lab_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabResult"];
                 };
             };
             /** @description Validation Error */
