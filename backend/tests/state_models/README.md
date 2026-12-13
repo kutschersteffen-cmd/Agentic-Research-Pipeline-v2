@@ -10,6 +10,7 @@ break: it is not a proof.
 | `test_batch_runs.py` | batch sub-runs with cancel | B1..B6 |
 | `test_review_item.py` | review decision with a second review | R1..R7 |
 | `test_plan_steps.py` | plan steps with a review gate | P1..P6 |
+| `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete) | FW1..FW4 |
 | `test_schema_draft.py` | a schema draft's status (schema from a document) | SD1, SD2 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
