@@ -50,7 +50,7 @@ sets none of them:
 |-----|------|------------------------------|
 | `parser` | `"docling" \| "hybrid" \| "text"` | `pdf_parser` (new setting, below) |
 | `search` | `"words" \| "words_and_meaning"` | `evidence_profile` `"fulltext"` / `"lean"` (`"rerank"` when `reranker` is set and not `off`; with `reranker` `None`, `words_and_meaning` keeps the app's `evidence_profile` when that is `"rerank"`) |
-| `reranker` | `"off" \| "cross-encoder" \| "minilm-en" \| "colbert"` | not `off`: `evidence_profile="rerank"` and `rerank_model=<value>`; `off`: `evidence_profile` from `search`, or `"lean"` when `search` is `None` |
+| `reranker` | `"off" \| "cross-encoder" \| "minilm-en" \| "colbert"` | not `off`: `evidence_profile="rerank"` and `rerank_model=<value>`; `off`: `evidence_profile` from `search`, or `"lean"` when `search` is `None`; also `rerank_enabled=False` (amendment from spec `extraction-precision`, its row AC-4c) |
 | `rerank_candidates` | `int`, 5 to 200 | `evidence_rerank_top` (new setting, below) |
 | `verifier_model` | `str`, 1 to 120 chars | `llm_verifier_model` |
 | `adjudicator_model` | `str`, 1 to 120 chars | `adjudicator_model` |
