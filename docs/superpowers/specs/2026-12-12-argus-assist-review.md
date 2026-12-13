@@ -169,14 +169,14 @@ companies `ACME` (name `Acme`, a company with UNIVERSE identifier `ACME` and a d
 `argus_profile_tests` holds `Standard` `{cases: 50, hits: 41, seconds: 192.4, cost_usd: 0.84, ran_at: "2026-12-10T08:00:00Z"}`
 and `Precise` `{cases: 50, hits: 46, seconds: 474.0, cost_usd: 2.1, ran_at: "2026-12-11T08:00:00Z"}`. F-draft: `_SchemaDraft.json`
 returns fields `Grid capex` (number, `EUR m`) and `Total capex`; `RuleSuggestions.json` holds
-`{"output": {"rules": [{"field_id": "fld_new_1", "rule": {"rule_id": "r1", "kind": "series", "field": "fld_new_1", "years": 3}}], "helper_fields": []}}`. F-run: an extraction run R with 3 open value items, 2 of them quick yes (score ≥ 0.8, one citation, no
+`{"output": {"rules": [{"field_id": "fld_new_1", "rule": {"rule_id": "r1", "kind": "series", "field": "<field id of v1's Total capex>", "years": 3}}], "helper_fields": []}}` (a rule never names its own field). F-run: an extraction run R with 3 open value items, 2 of them quick yes (score ≥ 0.8, one citation, no
 `verifier_disagrees`), `params.settings_profile` `Standard climate`.
 
 | ID | Slice | Given | When | Then (observable, exact) | Checked by |
 |----|-------|-------|------|--------------------------|------------|
 | AC-1 | 1 | F-flow, F-draft | `POST /api/argus/flows/F/assist` `{"step": 3, "message": "grid capex"}` | 200; `issues` 1; `actions` is one item with `kind` `add_field`, `label` `+ Add Grid capex`, `field.name` `Grid capex`, `field.unit` `EUR m` | holdout |
 | AC-2 | 1 | The same | The same call | `message` is `I drafted 1 field: Grid capex. Add the ones you want; nothing is saved until you save the schema.` | holdout |
-| AC-3 | 1 | The same | The same call, twice | `field.field_id` starts with `fld_`, is not a field id of v1, and differs between the two answers; `rules` has 1 `series` rule whose `field` is that `field_id` | holdout |
+| AC-3 | 1 | The same | The same call, twice | `field.field_id` starts with `fld_` (not `fld_new_`), is not a field id of v1, and differs between the two answers; `rules` has 1 `series` rule whose `field` is v1's `Total capex` field id | holdout |
 | AC-4 | 1 | The same | `GET /api/argus/flows/F` and `GET /api/schemas` before and after the call | Both bodies are equal before and after | holdout |
 | AC-5 | 1 | F-flow; `_SchemaDraft.json` returns only a field `total capex` | `{"step": 3, "message": "capex"}` | `issues` 0; `actions` `[]`; `message` `I could not draft a new field from that. Name the value and its unit, for example grid capex in EUR m.` | holdout |
 | AC-6 | 1 | F-flow; the draft stand-in fails | `{"step": 3, "message": "grid capex"}` | 502; `detail` `Drafting fields failed. Try again.` | holdout |

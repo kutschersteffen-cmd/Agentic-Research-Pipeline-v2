@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -10,7 +11,8 @@ from typing import Literal
 from anyio import from_thread
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import (
@@ -28,6 +30,7 @@ from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.api.run_scheduling import keep_task
 from arp.argus import assist as assist_cards
 from arp.argus.assist import AssistAction
+from arp.argus.assist_step_three import draft_fields, profile_advice, read_results
 from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
@@ -63,7 +66,9 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
 from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
+from arp.llm.factory import build_llm_client
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
+from arp.research_desk.turn import company_names, scope_companies
 from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
@@ -75,6 +80,7 @@ from arp.storage.xbrl_store import XbrlStore
 from arp.universe_workbench.availability import availability
 from arp.walkthrough.view import build_walkthrough
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/argus", tags=["argus"])
 # A discovery run with no progress for this long is taken as dead (its worker was restarted), so it can be started again.
 DISCOVERY_STALE_AFTER = timedelta(minutes=30)
@@ -134,8 +140,20 @@ class FindDocuments(BaseModel):
     company_id: str | None = None
 
 
+MAX_ASSIST_MESSAGE = 500
+
+
 class AssistIn(BaseModel):
-    step: Literal[1, 2, 5]
+    step: Literal[1, 2, 3, 5]
+    message: str | None = None  # step 3: what field to draft; empty asks for profile advice. Other steps ignore it.
+
+    @field_validator("message")
+    @classmethod
+    def _short_enough(cls, v: str | None) -> str | None:
+        v = v.strip() if v else None
+        if v and len(v) > MAX_ASSIST_MESSAGE:
+            raise ValueError(f"At most {MAX_ASSIST_MESSAGE} characters.")
+        return v
 
 
 class AssistOut(BaseModel):
@@ -271,19 +289,34 @@ class FromDesk(BaseModel):
     fields: list[DeskField] = Field(min_length=1)
 
 
+def _scope_companies(scope: list[tuple[str, str]], run_store: RunStore) -> list[CompanyRef]:
+    """The companies a desk chat's scope names, in scope order, each once (keys compare case-insensitively)."""
+    names = company_names()
+    found: dict[str, CompanyRef] = {}
+    for kind, ref in scope:
+        refs = run_store.load_companies(ref) or [] if kind == "run" else [
+            CompanyRef(company_id=key, name=names.get(key.upper(), key)) for key in scope_companies(kind, ref)]
+        for c in refs:
+            found.setdefault(c.company_id.upper(), c)
+    return list(found.values())
+
+
 @router.post("/flows/from-desk", status_code=201)
 def flow_from_desk(
     req: FromDesk, principal: Principal = Depends(require_role("analyst")), store: FlowStore = Depends(get_flow_store),
-    settings: Settings = Depends(settings_dep), view: Viewer = Depends(),
+    settings: Settings = Depends(settings_dep), view: Viewer = Depends(), run_store: RunStore = Depends(get_run_store),
 ) -> ArgusFlowView:
-    """A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the
-    chat, with the fields of that answer. Only the chat's owner can hand it over."""
+    """A Research Desk answer handed over: a new flow at step 3 that holds the chat's companies and a released schema,
+    named after the chat, with the fields of that answer. Only the chat's owner can hand it over."""
     dsn = require_dsn(settings)
     with transaction(dsn) as session:
         chat = session.get(db_models.DeskChat, req.chat_id)
         if chat is None or chat.owner_id != principal.user_id:
             raise HTTPException(404, "Chat not found")
         title = chat.title
+        scope = [(x.kind, x.ref) for x in session.scalars(
+            select(db_models.DeskScope).where(db_models.DeskScope.chat_id == req.chat_id).order_by(db_models.DeskScope.id))]
+    companies = _scope_companies(scope, run_store)
 
     def schema(keep_ids: bool) -> DataPointSchema:
         return DataPointSchema(name=title, fields=[
@@ -301,6 +334,8 @@ def flow_from_desk(
 
     def start(f: ArgusFlow) -> None:
         f.started_from = "Research Desk"
+        f.companies = companies
+        f.step = 3
         f.schema_choice = SchemaChoice(schema_id=released.schema_id, version=released.version)
         f.desk_chat = DeskOrigin(chat_id=req.chat_id, title=title, fields=len(req.fields))
 
@@ -443,22 +478,66 @@ async def flow_assist(
     run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
 ) -> AssistOut:
-    """The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's
-    (steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer."""
+    """The Ask ARP card of step 1, 2, 3 or 5: the buttons and counts are computed here, the paragraph is the model's
+    (steps 1 and 2) or the template (steps 3 and 5), and the template alone when the model cannot answer."""
     flow = store.get(flow_id)
     if flow is None:
         raise HTTPException(404, "Extraction not found")
+    if req.step == 3:
+        return _out(await _step_three_card(flow, req.message, settings))
+    if req.step == 5:
+        return _out(_open_values_card(run_store, principal, flow.run_id))
     seen = await run_in_threadpool(view, flow)
-    if req.step == 1:
-        card = assist_cards.step_one(seen.rows)
-    elif req.step == 2:
-        card = assist_cards.step_two(seen.rows, seen.files)
-    else:
-        items = list_open_items(run_store, principal, run_id=flow.run_id) if flow.run_id else []
-        values = [i for i in items if i.kind == "value"]
-        card = assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.item_key for i in values])
-    message = card.template if req.step == 5 or not card.issues else await assist_message(settings, card.facts, card.template)
-    return AssistOut(message=message, template=card.template, issues=card.issues, actions=card.actions, quick_keys=card.facts.get("keys", []))
+    card = assist_cards.step_one(seen.rows) if req.step == 1 else assist_cards.step_two(seen.rows, seen.files)
+    return _out(card, await assist_message(settings, card.facts, card.template) if card.issues else card.template)
+
+
+def _out(card: assist_cards.AssistCard, message: str | None = None) -> AssistOut:
+    return AssistOut(message=message or card.template, template=card.template, issues=card.issues, actions=card.actions,
+                     quick_keys=card.facts.get("keys", []))
+
+
+def _open_values_card(run_store: RunStore, principal: Principal, run_id: str | None) -> assist_cards.AssistCard:
+    """Step 5's card: how many of a run's open values only need a yes."""
+    items = list_open_items(run_store, principal, run_id=run_id) if run_id else []
+    values = [i for i in items if i.kind == "value"]
+    return assist_cards.step_five([i.payload.get("field") or {} for i in values], [i.item_key for i in values])
+
+
+async def _step_three_card(flow: ArgusFlow, message: str | None, settings: Settings) -> assist_cards.AssistCard:
+    """Step 3: fields drafted from `message`, or advice on the flow's profile when there is none."""
+    dsn = require_dsn(settings)
+    if not message:
+        return await run_in_threadpool(_profile_card, flow, dsn)
+    current = await run_in_threadpool(_flow_schema, flow.schema_choice, dsn)
+    try:
+        return await draft_fields(message, current, build_llm_client(settings))
+    except Exception as exc:  # noqa: BLE001 - the model, the stand-in or a parse failed; the analyst can ask again
+        logger.warning("step 3 field drafting failed: %s", exc)
+        raise HTTPException(502, "Drafting fields failed. Try again.") from exc
+
+
+def _flow_schema(choice: SchemaChoice | None, dsn: str) -> DataPointSchema:
+    """The registry schema the flow chose; a flow with none has a schema with no fields."""
+    if choice is None or choice.schema_id is None:
+        return DataPointSchema(name="", fields=[])
+    return SchemaRegistry(dsn).get(choice.schema_id, choice.version)
+
+
+def _profile_card(flow: ArgusFlow, dsn: str) -> assist_cards.AssistCard:
+    store = ProfileStore(dsn)
+    picked = store.get(flow.settings.profile) if flow.settings.profile else None
+    return profile_advice(picked or store.default(), store.list(), read_results(dsn))
+
+
+@router.post("/runs/{run_id}/assist", dependencies=[Depends(require_role("analyst"))])
+async def run_assist(
+    run_id: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+) -> AssistOut:
+    """The Ask ARP card of the Review page: step 5's card for this run's open values."""
+    if run_store.load_manifest(run_id) is None:
+        raise HTTPException(404, "Run not found")
+    return _out(await run_in_threadpool(_open_values_card, run_store, principal, run_id))
 
 
 def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Principal, settings: Settings, content_store: DocumentContentStore) -> dict:

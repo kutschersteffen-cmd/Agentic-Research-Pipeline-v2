@@ -2663,13 +2663,32 @@
    "AssistAction": {
     "properties": {
      "company_id": {
-      "title": "Company Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FieldDefinition"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "kind": {
       "enum": [
        "edit_company",
-       "find_documents"
+       "find_documents",
+       "add_field",
+       "use_profile"
       ],
       "title": "Kind",
       "type": "string"
@@ -2677,22 +2696,78 @@
      "label": {
       "title": "Label",
       "type": "string"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "discriminator": {
+        "mapping": {
+         "computed": "#/components/schemas/ComputedRule",
+         "label": "#/components/schemas/LabelRule",
+         "requires": "#/components/schemas/RequiresRule",
+         "series": "#/components/schemas/SeriesRule",
+         "threshold": "#/components/schemas/ThresholdRule"
+        },
+        "propertyName": "kind"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/RequiresRule"
+        },
+        {
+         "$ref": "#/components/schemas/ThresholdRule"
+        },
+        {
+         "$ref": "#/components/schemas/SeriesRule"
+        },
+        {
+         "$ref": "#/components/schemas/LabelRule"
+        },
+        {
+         "$ref": "#/components/schemas/ComputedRule"
+        }
+       ]
+      },
+      "title": "Rules",
+      "type": "array"
      }
     },
     "required": [
      "kind",
-     "label",
-     "company_id"
+     "label"
     ],
     "title": "AssistAction",
     "type": "object"
    },
    "AssistIn": {
     "properties": {
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
      "step": {
       "enum": [
        1,
        2,
+       3,
        5
       ],
       "title": "Step",
@@ -37309,7 +37384,7 @@
   },
   "/api/argus/flows/from-desk": {
    "post": {
-    "description": "A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the\nchat, with the fields of that answer. Only the chat's owner can hand it over.",
+    "description": "A Research Desk answer handed over: a new flow at step 3 that holds the chat's companies and a released schema,\nnamed after the chat, with the fields of that answer. Only the chat's owner can hand it over.",
     "operationId": "flow_from_desk_api_argus_flows_from_desk_post",
     "requestBody": {
      "content": {
@@ -37477,7 +37552,7 @@
   },
   "/api/argus/flows/{flow_id}/assist": {
    "post": {
-    "description": "The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's\n(steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer.",
+    "description": "The Ask ARP card of step 1, 2, 3 or 5: the buttons and counts are computed here, the paragraph is the model's\n(steps 1 and 2) or the template (steps 3 and 5), and the template alone when the model cannot answer.",
     "operationId": "flow_assist_api_argus_flows__flow_id__assist_post",
     "parameters": [
      {
@@ -38509,6 +38584,49 @@
      }
     },
     "summary": "List Argus Runs",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/runs/{run_id}/assist": {
+   "post": {
+    "description": "The Ask ARP card of the Review page: step 5's card for this run's open values.",
+    "operationId": "run_assist_api_argus_runs__run_id__assist_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssistOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Assist",
     "tags": [
      "argus"
     ]
