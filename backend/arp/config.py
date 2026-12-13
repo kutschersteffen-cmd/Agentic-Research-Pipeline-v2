@@ -201,9 +201,10 @@ class Settings(BaseSettings):
         "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
         "Off: Docling reads the whole document. A compute service must run with the same setting.",
     )
-    pdf_hybrid_preset: Literal["high_recall", "balanced"] = Field(
+    pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
         default="high_recall",
-        description="Sensitivity preset for classifying PDF pages as table_heavy vs text_only.",
+        description="Which PDF pages count as table pages: high_recall (almost every designed page), balanced, or tables "
+        "(3 lines with 2 numbers or 5 aligned rows; measured to send 20-35 % of pages to Docling).",
     )
     docling_tableformer_mode: Literal["auto", "fast", "accurate"] = Field(
         default="auto",
