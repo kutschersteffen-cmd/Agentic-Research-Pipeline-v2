@@ -244,6 +244,16 @@ describe("Benchmark steps", () => {
       expect(calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([{ schema_id: "sch_a" }]);
     });
 
+    it("cleans the address for a viewer without sending a change", async () => {
+      role = "viewer";
+      const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
+      draftIs("saved");
+      window.location.hash = `/definitions/benchmarks/${BM}/2?schema=sch_a&draft=dr_1`;
+      render(<Definitions benchmarks={[BM, "2"]} search="?schema=sch_a&draft=dr_1" />);
+      await waitFor(() => expect(window.location.hash).toBe(`#/definitions/benchmarks/${BM}/2`));
+      expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    });
+
     it("offers a viewer no draft button, but still shows the draft's state", async () => {
       role = "viewer";
       stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });

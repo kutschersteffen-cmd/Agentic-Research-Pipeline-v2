@@ -1,54 +1,27 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { api } from "../../../../api/client";
+import { useState } from "react";
 import type { components } from "../../../../api/schema.gen";
 import { Modal } from "../../../../components/Modal";
 import { apiMessage } from "../../../../lib/apiError";
-import { DocumentFields } from "../DocumentFields";
-import { NO_DOCUMENT, draftHref } from "../schemaEdit";
+import { SchemaDraftForm } from "../SchemaDraftForm";
+import { draftHref } from "../schemaEdit";
 import { useSchemaDraft } from "../useSchemaDraft";
 import { setDraft } from "./api";
 import { benchmarkHref } from "./format";
-import { Labeled } from "./Labeled";
 
 type View = components["schemas"]["BenchmarkView"];
 
 function DraftDialog({ bm, onStarted, onClose }: { bm: View; onStarted: (v: View) => void; onClose: () => void }) {
-  const client = useQueryClient();
-  const [name, setName] = useState(`${bm.name} schema`);
-  const [input, setInput] = useState(NO_DOCUMENT);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function start(e: FormEvent) {
-    e.preventDefault();
-    if (!input.file || !name.trim() || busy) return;
-    setBusy(true);
-    setError(null);
+  async function link({ draftId }: { draftId: string }) {
     try {
-      const draft = await api.startSchemaDraft({ file: input.file, name: name.trim(), kind: input.kind, focus: input.focus.trim() || undefined });
-      onStarted(await setDraft(bm.benchmark_id, draft.draft_id));
-      void client.invalidateQueries({ queryKey: ["schema-drafts"] });
-      onClose();
+      onStarted(await setDraft(bm.benchmark_id, draftId));
     } catch (err) {
-      setError(apiMessage(err));
-      setBusy(false);
+      throw new Error(`The draft was started but not linked to this benchmark: ${apiMessage(err)}`);
     }
+    onClose();
   }
-
   return (
     <Modal title="Draft from the methodology document" onClose={onClose}>
-      <form className="defs-new" onSubmit={start}>
-        <Labeled label="Schema name">
-          {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} autoFocus />}
-        </Labeled>
-        <DocumentFields value={input} onChange={setInput} />
-        {error && <p className="error-text" role="alert">{error}</p>}
-        <div className="toolbar">
-          <button type="submit" disabled={busy || !input.file || !name.trim()}>Draft</button>
-          <button type="button" className="secondary" onClick={onClose}>Cancel</button>
-        </div>
-      </form>
+      <SchemaDraftForm name={bm.name} onStarted={link} onCancel={onClose} />
     </Modal>
   );
 }

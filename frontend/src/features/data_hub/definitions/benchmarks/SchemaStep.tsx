@@ -21,17 +21,17 @@ export function SchemaStep({ bm, canEdit, search, onChange }: { bm: View; canEdi
   useEffect(() => setRows(bm.mapping), [bm.mapping]);
 
   // Back from the Workbench with `schema=<id>&draft=<id>`: pick that schema once, then drop both from the address.
-  const params = new URLSearchParams(search);
-  const saved = params.get("schema");
+  // A viewer cannot save, so for them the address is only cleaned.
   const handled = useRef(false);
   useEffect(() => {
+    const params = new URLSearchParams(search);
+    const saved = params.get("schema");
     if (!saved || !params.get("draft") || !bm.upload || handled.current) return;
     handled.current = true;
-    setSchema(bm.benchmark_id, saved)
-      .then(onChange)
+    (canEdit ? setSchema(bm.benchmark_id, saved).then(onChange) : Promise.resolve())
       .catch((err) => setError(apiMessage(err)))
       .finally(() => window.location.replace(benchmarkHref(bm.benchmark_id, 2)));
-  }, [saved, bm.upload, bm.benchmark_id]);
+  }, [search, canEdit, bm.upload, bm.benchmark_id, onChange]);
 
   if (!bm.upload) {
     return <p>Upload the provider's data first. <a href={benchmarkHref(bm.benchmark_id, 1)}>Go to step 1</a></p>;
