@@ -1,4 +1,4 @@
-"""The seven agents registered by `wire()` (spec agent-register D2): one entry per place where a model picks the next step.
+"""The eight agents registered by `wire()` (spec agent-register D2): one entry per place where a model picks the next step.
 
 Adding an agent means adding one entry here. `tests/test_agent_register.py` checks the entries against the code."""
 from __future__ import annotations
@@ -27,6 +27,8 @@ PLATFORM_AGENTS: tuple[AgentSpec, ...] = (
            ("POST /api/agent/explorations",), ("QuantTurnAction",), ("lane:sandbox",), "accept"),
     _agent("research_desk", "Research Desk", "Splits a question, looks it up in the documents and answers with sources.",
            ("POST /api/desk/chats/{chat_id}/turns",), ("DeskSubQuestions", "DeskAnswer")),
+    _agent("run_review", "Run review", "Reads a finished run's trace and suggests up to five changes for the next run; a person applies each.",
+           ("POST /api/runs/{run_id}/review-suggestions",), ("RunReviewDrafts",), (), "accept"),
     _agent("turn_router", "Agent turn router", "Picks which read, plan or exploration answers a question.",
            ("POST /api/agent/turns",), ("TurnRouting",), ("reads",)),
 )
