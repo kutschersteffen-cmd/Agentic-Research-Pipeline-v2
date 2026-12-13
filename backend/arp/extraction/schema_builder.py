@@ -117,7 +117,7 @@ class RuleSuggestions(BaseModel):
     )
 
 
-def _remap(rule: FieldRule, ids: dict[str, str]) -> FieldRule:
+def remap_rule(rule: FieldRule, ids: dict[str, str]) -> FieldRule:
     def g(i: str) -> str:
         return ids.get(i, i)
 
@@ -179,7 +179,7 @@ async def suggest_rules(schema: DataPointSchema, llm: LLMClient) -> tuple[RuleSu
     kept: list[RuleSuggestion] = []
     for sug in out.rules:
         target = ids.get(sug.field_id, sug.field_id)
-        rule = _remap(sug.rule, ids).model_copy(update={"rule_id": new_id("rule")})
+        rule = remap_rule(sug.rule, ids).model_copy(update={"rule_id": new_id("rule")})
         if target not in used_ids:
             continue
         if (rule.when is not None and not _fits(rule.when, by_id[target])) or (

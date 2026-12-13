@@ -124,6 +124,15 @@ class DerivedRule(BaseModel):
         return self
 
 
+class SourceRef(BaseModel):
+    """Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document)."""
+
+    document_id: str
+    title: str
+    page: int | None = Field(default=None, description="PDF page of the quote; None for DOCX and HTML.")
+    quote: str
+
+
 class FieldDefinition(BaseModel):
     field_id: str = Field(default_factory=lambda: new_id("fld"))
     name: str
@@ -173,6 +182,17 @@ class FieldDefinition(BaseModel):
     planned_field_id: str | None = Field(
         default=None, description="On an actual-figure field: the field_id of its planned sibling."
     )
+    source_refs: list[SourceRef] = Field(
+        default_factory=list, description="Where the field comes from in a source document (at most 5); empty for most fields."
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_source_refs(self, handler):
+        # an unset source_refs stays out of the dump, so stored field definitions keep their content hash
+        out = handler(self)
+        if not self.source_refs:
+            out.pop("source_refs", None)
+        return out
 
     @model_validator(mode="after")
     def _derived_is_boolean(self) -> FieldDefinition:
