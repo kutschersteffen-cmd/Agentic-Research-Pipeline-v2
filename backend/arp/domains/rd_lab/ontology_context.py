@@ -69,20 +69,25 @@ def _approved_graph(store: TaxonomyStore, taxonomy_id: str, version: int):
 
 
 def company_context(s: Session, store: TaxonomyStore, req: OntologyContextRequest) -> OntologyContextResponse:
+    """Exposures are ordered by share (none last), then node name, then taxonomy id."""
     company = s.get(m.Company, req.company_id)
     if company is None:
         raise UnknownEntityError(f"unknown company {req.company_id}")
     rows = current_exposures(s, company.id)
     node = ThemeGraphNodeModel
     names = {(n.taxonomy_id, n.taxonomy_version, n.node_id): n.name for n in s.scalars(
-        select(node).where(node.node_id.in_({e.node_id for e in rows})))} if rows else {}
+        select(node).where(node.taxonomy_id.in_({e.taxonomy_id for e in rows}),
+                           node.node_id.in_({e.node_id for e in rows})))} if rows else {}
     paths, codes = {}, {}
     for taxonomy_id, version in {(e.taxonomy_id, e.taxonomy_version) for e in rows}:
         try:
-            paths[taxonomy_id, version] = names_to_theme(_approved_graph(store, taxonomy_id, version))
+            graph = _approved_graph(store, taxonomy_id, version)
         except NotFound:
-            paths[taxonomy_id, version] = {}
-        codes[taxonomy_id, version] = _approved_codes(s, taxonomy_id, version, {e.node_id for e in rows})
+            paths[taxonomy_id, version], codes[taxonomy_id, version] = {}, {}
+            continue
+        paths[taxonomy_id, version] = names_to_theme(graph)
+        approved = {n.node_id for n in graph.nodes}  # a rejected node's codes are not approved knowledge (Decision 9)
+        codes[taxonomy_id, version] = _approved_codes(s, taxonomy_id, version, approved & {e.node_id for e in rows})
     exposures = [CompanyNodeExposure(
         taxonomy_id=e.taxonomy_id, taxonomy_version=e.taxonomy_version, node_id=e.node_id,
         node_name=names[e.taxonomy_id, e.taxonomy_version, e.node_id], verdict=e.verdict, share=_number(e.share),

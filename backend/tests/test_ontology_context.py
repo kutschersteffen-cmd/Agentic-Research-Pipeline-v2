@@ -197,3 +197,10 @@ def test_the_sandbox_serves_it_to_a_token(world):  # AC-47f
 def test_the_capability_is_a_platform_sandbox_read():  # AC-41
     cap = next(c for c in TestClient(app).get("/api/capabilities").json() if c["id"] == "ontology_context")
     assert (cap["lane"], cap["effect"], cap["domain"]) == ("sandbox", "read", "platform")
+
+
+def test_a_rejected_node_shows_no_codes(world):  # Decision 9: approved knowledge only
+    with transaction() as s:
+        s.get(ThemeGraphNodeModel, (world.tid, 1, "a1")).status = "rejected"
+    a1 = next(e for e in ask(world, company_id=str(world.a)).json()["exposures"] if e["node_id"] == "a1")
+    assert (a1["verdict"], a1["path"], a1["codes"]) == ("include", [], [])
