@@ -8,7 +8,10 @@ Errors are the theme graph's, so the API answers them the same way.
 
 from __future__ import annotations
 
+import re
+from collections import defaultdict
 from datetime import UTC, datetime
+from functools import cache
 from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict
@@ -16,6 +19,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from arp.core.nace import nace_revision_rows
 from arp.db.models import BackboneCode
 from arp.db.postgres_models import ThemeGraphNodeModel, ThemeNodeCodeModel
 from arp.db.session import transaction
@@ -170,9 +174,32 @@ def review_code(taxonomy: Taxonomy, body: CodeReviewIn, reviewer: str) -> NodeCo
 
 
 def seed_code(scheme: str, code: str) -> str:
-    """A node's free-text code as the backbone writes it: no spaces; NACE without its section letter (`C27.11` -> `27.11`)."""
+    """A node's free-text code as the backbone writes it: no spaces; NACE without its section letter (`C27.11` -> `27.11`);
+    a 6-digit HS code with its dot (`850110` -> `8501.10`)."""
     code = code.replace(" ", "")
+    if scheme == "HS2022" and re.fullmatch(r"\d{6}", code):
+        return f"{code[:4]}.{code[4:]}"
     return code[1:] if scheme == "NACE2.1" and code[:1].isalpha() and code[1:2].isdigit() else code
+
+
+@cache
+def _nace2_to_21() -> dict[str, set[str]]:
+    """Eurostat's NACE Rev. 2 -> 2.1 table: each Rev. 2 code and the 2.1 codes it maps to."""
+    out: dict[str, set[str]] = defaultdict(set)
+    for r in nace_revision_rows():
+        out[r["NACE_Rev_2_Code"]].add(r["NACE_Rev_21_Code"])
+    return out
+
+
+def nace21_code(code: str) -> str | None:
+    """The NACE 2.1 code for a node's NACE code, None when it has no single one. Taxonomies carry NACE Rev. 2 (mapped
+    from ISIC 4) and some numbers changed meaning in 2.1 (Rev. 2 25.30 steam generators is 2.1 25.30 weapons): a Rev. 2
+    code keeps its number when 2.1 still has it among its targets, takes its only target otherwise (62.01 -> 62.10),
+    and has none when it split into other codes. A code not in the table is taken as written."""
+    targets = _nace2_to_21().get(code)
+    if not targets or code in targets:
+        return code
+    return next(iter(targets)) if len(targets) == 1 else None
 
 
 def seed_codes(taxonomy: Taxonomy) -> SeedResult:
@@ -183,6 +210,7 @@ def seed_codes(taxonomy: Taxonomy) -> SeedResult:
     node = ThemeGraphNodeModel
     scheme_skips = kind_skips = 0
     wanted: list[tuple[str, str, str]] = []  # (node_id, scheme, code) that passed scheme and node kind
+    split: list[tuple[str, str, str]] = []  # NACE Rev. 2 codes with no single 2.1 code: reported as unknown
     with transaction() as session:
         require_graph(session, taxonomy)
         nodes = session.execute(select(node.node_id, node.kind, node.industry_codes).where(
@@ -195,11 +223,16 @@ def seed_codes(taxonomy: Taxonomy) -> SeedResult:
                 elif scheme not in ALLOWED_SCHEMES.get(kind, ()):
                     kind_skips += 1
                 else:
-                    wanted.append((node_id, scheme, seed_code(scheme, str(entry.get("code", "")))))
+                    code = seed_code(scheme, str(entry.get("code", "")))
+                    code21 = nace21_code(code) if scheme == "NACE2.1" else code
+                    if code21 is None:
+                        split.append((node_id, scheme, code))
+                    else:
+                        wanted.append((node_id, scheme, code21))
         known = _known_codes(session, {(scheme, code) for _, scheme, code in wanted})
         linked = _linked(session, taxonomy)
         seeded = already = 0
-        unknown: list[tuple[str, str, str]] = []
+        unknown = split
         for key in wanted:
             if key[1:] not in known:
                 unknown.append(key)
@@ -209,7 +242,10 @@ def seed_codes(taxonomy: Taxonomy) -> SeedResult:
                 linked.add(key)
                 seeded += 1
                 session.add(_new_link(taxonomy, key, "exact", SEED, SEED))
-        session.flush()
+        try:
+            session.flush()
+        except IntegrityError as e:  # a proposal made after our check took one of the links
+            raise Conflict("a code was linked while seeding; run seed again") from e
     return SeedResult(seeded, already, len(unknown), scheme_skips, kind_skips, unknown)
 
 

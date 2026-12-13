@@ -1336,6 +1336,7 @@ class ThemeNodeCodeModel(Base):
         ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
                              ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
                               "theme_graph_nodes.node_id"]),
+        Index("ix_theme_node_codes_node", "taxonomy_id", "taxonomy_version", "node_id"),
         Index("uq_theme_node_codes_live", "taxonomy_id", "taxonomy_version", "node_id", "scheme", "code", unique=True,
               postgresql_where=sql_text("status <> 'rejected'")),
         CheckConstraint("match IN ('exact', 'broader', 'narrower', 'related')", name="ck_theme_node_codes_match"),

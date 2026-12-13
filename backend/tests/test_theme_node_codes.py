@@ -198,6 +198,21 @@ def test_seed_proposes_known_codes_and_counts_the_rest(world):
     assert len(world.client.get(f"{world.base}/codes").json()) == 1
 
 
+def test_seed_reads_taxonomy_nace_as_rev_2_and_hs_without_a_dot(world):
+    """Rev. 2 25.30 (steam generators) is 2.1 25.21; Rev. 2 35.14 split into several 2.1 codes, so it is not guessed."""
+    with transaction() as session:
+        session.add(m.BackboneCode(scheme="NACE2.1", code="25.21", label="Boilers", level=4, parent_code=None, source="s"))
+        session.get(ThemeGraphNodeModel, (world.tid, 1, world.ids["EV manufacturing"])).industry_codes = [
+            {"scheme": "NACE", "code": "C25.30"}, {"scheme": "NACE", "code": "D35.14"}]
+        session.get(ThemeGraphNodeModel, (world.tid, 1, world.p1)).industry_codes = [{"scheme": "HS", "code": "850110"}]
+    out = runner.invoke(theme_graph_app, ["codes", "seed", world.tid, "1"])
+    ev = world.ids["EV manufacturing"]
+    assert out.stdout.splitlines() == [
+        "seeded 2, already linked 0, skipped: 1 unknown code, 0 scheme, 0 node kind", f"unknown: {ev} NACE2.1 35.14"]
+    assert sorted((c["scheme"], c["code"]) for c in world.client.get(f"{world.base}/codes").json()) == [
+        ("HS2022", "8501.10"), ("NACE2.1", "25.21")]
+
+
 def test_seed_skips_a_code_the_node_kind_does_not_take(world):
     with transaction() as session:
         session.get(ThemeGraphNodeModel, (world.tid, 1, world.p1)).industry_codes = [{"scheme": "NACE", "code": "27.11"}]

@@ -82,8 +82,8 @@ class CodesMachine(RuleBasedStateMachine):
     def seed(self):
         try:
             seed_codes(self.taxonomy)
-        except IntegrityError as e:  # the unique index refused a second live link
-            raise AssertionError(f"C2: seed linked a code twice: {e.orig}") from e
+        except ThemeGraphError as e:  # the unique index refused a second live link
+            raise AssertionError(f"C2: seed linked a code twice: {e}") from e
 
     @invariant()
     def c1_a_rejected_link_never_changes_status(self):

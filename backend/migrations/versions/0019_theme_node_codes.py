@@ -48,6 +48,8 @@ def upgrade() -> None:
         sa.CheckConstraint("status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_by <> proposed_by)",
                            name="ck_theme_node_codes_four_eyes"),
         if_not_exists=True)
+    op.create_index("ix_theme_node_codes_node", "theme_node_codes", ["taxonomy_id", "taxonomy_version", "node_id"],
+                    if_not_exists=True)
     op.create_index(
         "uq_theme_node_codes_live", "theme_node_codes",
         ["taxonomy_id", "taxonomy_version", "node_id", "scheme", "code"],
