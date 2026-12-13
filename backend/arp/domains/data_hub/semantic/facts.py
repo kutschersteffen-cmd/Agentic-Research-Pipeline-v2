@@ -188,7 +188,7 @@ class PostgresFactSource:
         for cid, legacy in sorted(keys.items()):
             for key in sorted(legacy | {cid}):
                 for fid in field_ids:
-                    obs = datapoint_mapping._resolve(history[fid].get(key, []), as_of)
+                    obs = datapoint_mapping.resolve_observations(history[fid].get(key, []), as_of)
                     if obs is None or obs.source not in DATAPOINT_TIER:
                         continue
                     out.append(StoredFact(
@@ -198,8 +198,7 @@ class PostgresFactSource:
         return out
 
     def _all_keys(self, field_ids: list[str]) -> dict[str, set[str]]:
-        wanted = set(field_ids)
-        stored = {k for k, f in self.store.list_observation_keys() if f in wanted}
+        stored = {k for k, _f in self.store.list_observation_keys(field_ids)}
         company_of: dict[str, UUID] = {}
         legacy = []
         for key in stored:
