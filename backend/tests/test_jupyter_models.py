@@ -32,3 +32,13 @@ def test_fetch_downloads_the_models_named_in_the_setting(monkeypatch, capsys):
     assert jupyter_models.main("fetch") == 0
     assert calls == [("gliner", False), ("embed", False)]
     assert capsys.readouterr().out.splitlines() == ["ok model cache gliner", "ok model cache embed"]
+
+
+def test_docling_check_fails_when_torchvision_does_not_load(monkeypatch):
+    """A torchvision built for another torch (`operator torchvision::nms does not exist`) breaks the first PDF parse
+    while docling's own initialize_pipeline still passes, so the check imports torchvision itself."""
+    import pytest
+
+    monkeypatch.setitem(sys.modules, "torchvision.ops", None)  # import torchvision.ops now raises ImportError
+    with pytest.raises(ImportError):
+        jupyter_models.load("docling", offline=True)
