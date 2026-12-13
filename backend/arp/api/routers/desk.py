@@ -296,7 +296,9 @@ def _company_folder(key: str) -> bool:
 
 
 @router.get("/companies", response_model=DeskCompanies)
-def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Principal = Depends(_analyst)) -> dict:
+def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), registry: bool = False,
+                   user: Principal = Depends(_analyst)) -> dict:
+    """Companies that have data; `registry=true` lists every registry company, with or without data."""
     folder = get_settings().documents_dir
     names = company_names()
     found: dict[str, dict] = {}  # upper-cased key -> counts; a report folder's spelling of the key comes first
@@ -316,10 +318,13 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Prin
         for c in map(company, ids if years else ()):
             c["xbrl_first_year"] = min(years + [c["xbrl_first_year"] or min(years)])
             c["xbrl_last_year"] = max(years + [c["xbrl_last_year"] or max(years)])
+    if registry:
+        for key, _ in uploads.registry_keys().values():
+            company(key)
     items = []
     for c in found.values():
         name = names.get(c["company_id"].upper(), c["company_id"])
-        if (c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"]) and (
+        if (registry or c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"]) and (
                 q.lower() in name.lower() or q.lower() in c["company_id"].lower()):
             items.append({**c, "name": name})
     items.sort(key=lambda c: c["name"].lower())

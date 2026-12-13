@@ -9,6 +9,7 @@ import { FigureCheck } from "../../components/argus/FigureCheck";
 import { CitationPanel, SOURCE_KIND_LABEL } from "../../components/argus/CitationPanel";
 import { UniverseSelect } from "../../components/UniverseSelect";
 import { answerTableRows, copyText, cut, STATUS_WORD } from "../../lib/deskAnswer";
+import { ChatUploads } from "../../components/desk/ChatUploads";
 import { DeskChatNav } from "./DeskChatNav";
 import { ModeToggle, type DeskMode } from "./DeskStart";
 import type { DeskChat as Chat, DeskScopeItem, DeskStage, DeskTurn } from "../../types";
@@ -129,6 +130,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
       <div className="desk-content">
       <div className={cited !== null ? "desk-layout desk-layout-panel" : "desk-layout"}>
         <div className="desk-main">
+          <ChatUploads chatId={chatId} onUploaded={load} />
           <OrbChat
             context="Research Desk"
             phase={running ? "WORKING" : turn?.status === "failed" ? "FAILED" : turn ? "DONE" : "READY"}

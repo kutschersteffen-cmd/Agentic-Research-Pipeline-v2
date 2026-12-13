@@ -459,3 +459,10 @@ def test_the_worker_retention_loop_also_expires_uploads(env):
 
     asyncio.run(one_pass())
     assert _gone(env, cid, uid)
+
+
+def test_registry_companies_without_data_are_listed_only_when_asked_for(env):
+    listed = env.client.get("/api/desk/companies?q=acme&registry=true").json()
+    assert [(c["company_id"], c["name"], c["reports"]) for c in listed["items"]] == [("acme-short", "Acme", 0), ("acme", "Acme Power", 0)]
+    assert env.client.get("/api/desk/companies?q=acme").json()["total"] == 0
+    assert env.client.get("/api/desk/companies?q=nothing-like-it&registry=true").json()["total"] == 0

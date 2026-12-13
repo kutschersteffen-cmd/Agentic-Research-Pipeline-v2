@@ -42893,6 +42893,7 @@
   },
   "/api/desk/companies": {
    "get": {
+    "description": "Companies that have data; `registry=true` lists every registry company, with or without data.",
     "operationId": "list_companies_api_desk_companies_get",
     "parameters": [
      {
@@ -42915,6 +42916,16 @@
        "minimum": 1,
        "title": "Limit",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "registry",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Registry",
+       "type": "boolean"
       }
      }
     ],
