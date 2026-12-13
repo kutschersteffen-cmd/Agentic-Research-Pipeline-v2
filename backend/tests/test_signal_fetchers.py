@@ -282,3 +282,57 @@ async def test_ac20c_rss_parsing_unchanged_and_unparseable_feed_not_a_failure(ze
     )
     assert await broken_xml.fetch(datetime.now(UTC) - timedelta(days=1)) == []
     assert broken_xml.failed_requests == 1
+
+
+# theme-catalog-adopt slice 2: a list entry of `query_terms` is one OR query (rows AC-22 to AC-24, AC-29, AC-31, AC-32)
+
+
+def _recording(seen: list[dict], payload: dict):
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(dict(request.url.params))
+        return httpx.Response(200, json=payload)
+
+    return httpx.MockTransport(handler)
+
+
+async def test_gdelt_sends_a_group_as_one_query_with_quoting_ac22_ac31():
+    seen: list[dict] = []
+    group = ["electrolyser", "green hydrogen plant", "catalyst-coated membrane", "power-to-x", "AI"]
+    source = GdeltSource(query_terms=["t1", group, ["green hydrogen plant", "AI"]], transport=_recording(seen, {"articles": []}))
+    await source.fetch(SINCE)
+    assert [p["query"] for p in seen] == [
+        "t1", '(electrolyser OR "green hydrogen plant" OR "catalyst-coated membrane" OR "power-to-x")', '"green hydrogen plant"',
+    ]
+
+
+@pytest.mark.parametrize("entries", [[["AI", "EV"]], [[]]])  # GDELT drops terms under 3 characters
+async def test_gdelt_sends_nothing_for_an_empty_group_ac23(entries):
+    seen: list[dict] = []
+    source = GdeltSource(query_terms=entries, transport=_recording(seen, {"articles": []}))
+    assert await source.fetch(SINCE) == [] and source.failed_requests == 0
+    assert seen == []
+
+
+async def test_edgar_sends_nothing_for_an_empty_group_ac32():
+    seen: list[dict] = []
+    source = EdgarFullTextSearchSource(UA, query_terms=[[]], transport=_recording(seen, {"hits": {"hits": []}}))
+    assert await source.fetch(SINCE) == [] and source.failed_requests == 0
+    assert seen == []
+
+
+async def test_edgar_sends_a_group_as_one_or_query_ac24():
+    seen: list[dict] = []
+    source = EdgarFullTextSearchSource(
+        UA, query_terms=["t1", ["electrolyser", "green hydrogen plant"]], transport=_recording(seen, {"hits": {"hits": []}})
+    )
+    await source.fetch(SINCE)
+    assert [p["q"] for p in seen] == ['"t1"', '"electrolyser" OR "green hydrogen plant"']
+
+
+async def test_a_group_hit_without_highlight_names_no_term_ac29():
+    hit = {"_source": {"display_names": ["Acme Inc"], "root_forms": ["8-K"], "adsh": "0001-26-000001", "ciks": ["0000123"]}}
+    source = EdgarFullTextSearchSource(
+        UA, query_terms=[["electrolyser", "green hydrogen plant"]], transport=_recording([], {"hits": {"hits": [hit]}})
+    )
+    (mention,) = await source.fetch(SINCE)
+    assert mention.text == "Matched a tracked-theme search in a 8-K filing by Acme Inc."

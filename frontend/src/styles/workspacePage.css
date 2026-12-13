@@ -1,17 +1,12 @@
 /* A workspace's page (spec app-layout-linear, slice 4). Colours come from the --arp-* palette only. */
 .wsp { --inset: 40px; --side: 380px; }
-.wsp > :not(.wk-head, .wsp-ask-wrap) { margin-inline: calc(var(--inset) - var(--pad-x)); }
+.wsp > :not(.wk-head) { margin-inline: calc(var(--inset) - var(--pad-x)); }
 
 /* Head buttons */
 .wsp-btn { display: inline-flex; align-items: center; height: 36px; margin: 0; padding: 0 16px; border: 1px solid var(--arp-btn); border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 14px/1 inherit; text-decoration: none; cursor: pointer; }
 .wsp-btn:hover:not(:disabled) { filter: brightness(1.08); }
 .wsp-ghost, .wsp-ghost:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 .wsp-ghost:hover:not(:disabled) { background: var(--arp-hover); }
-
-/* Ask ARP: a popover under the head */
-.wsp-ask-wrap { position: relative; height: 0; z-index: 30; }
-.wsp-ask { position: absolute; top: 8px; left: var(--inset); width: min(520px, calc(100% - 2 * var(--inset))); box-shadow: var(--arp-shadow); }
-.wsp-ask .ask-panel { position: static; height: 440px; }
 
 /* Pills */
 .wsp-pills, .wsp-kinds { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 8px 0; }
@@ -88,8 +83,7 @@ a.wsp-step:hover { background: var(--arp-hover); }
   .wsp .wk-head-crumb { display: none; } /* the phone bar names the page */
   .wsp .wk-head-main { flex-direction: column; align-items: flex-start; gap: 16px; }
   .wsp .wk-head > :not(.wk-head-crumb) { margin-inline: var(--pad-x); }
-  .wsp > :not(.wk-head, .wsp-ask-wrap) { margin-inline: 0; }
-  .wsp-ask { left: 0; width: 100%; }
+  .wsp > :not(.wk-head) { margin-inline: 0; }
   .wsp-grid { grid-template-columns: minmax(0, 1fr); }
   .wsp-side { order: -1; }
   .wsp-steps { grid-template-columns: minmax(0, 1fr); }

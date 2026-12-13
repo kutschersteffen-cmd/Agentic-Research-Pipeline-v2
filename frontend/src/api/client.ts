@@ -10,6 +10,7 @@ import type { Me } from "../lib/reviewKeys";
 import type {
   AgentSkill,
   AgentTurn,
+  TurnThread,
   ArgusDraft,
   ArgusFlow,
   ArgusProfile,
@@ -21,8 +22,11 @@ import type {
   RunLogEvent,
   FlowProgress,
   RunReview,
+  RunReviewSuggestions,
+  ReviewSuggestion,
   Ledger,
   LedgerCompany,
+  LedgerGrid,
   CompanyRating,
   WorkbenchResponse,
   CaseStudy,
@@ -125,6 +129,8 @@ import type {
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
 
+export type GridQuery = { year: number | null; fields: string[] | null };
+
 function buildQuery(params: Record<string, string | string[] | undefined | null>): string {
   const usp = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -138,6 +144,9 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   const qs = usp.toString();
   return qs ? `?${qs}` : "";
 }
+
+// the field list keeps its commas readable (`fields=capex,coal`)
+const gridQuery = (q: GridQuery) => buildQuery({ year: q.year === null ? null : String(q.year), fields: q.fields?.join(",") }).replaceAll("%2C", ",");
 
 async function errorFor(res: Response): Promise<Error> {
   let detail = res.statusText;
@@ -257,6 +266,10 @@ export const api = {
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
   postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
+  listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
+  getTurnThread: (threadId: string) =>
+    typedApi.GET("/api/agent/turn-threads/{thread_id}", { params: { path: { thread_id: threadId } } }).then((r) => unwrap(r) as AgentTurn[]),
   listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
@@ -715,9 +728,18 @@ export const api = {
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
   getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
+  getRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`),
+  startRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`, { method: "POST" }),
+  setReviewSuggestionState: (runId: string, id: string, state: "applied" | "dismissed") =>
+    request<ReviewSuggestion>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ state }) }),
+  /** The request behind a suggestion's button, exactly as the server built it. */
+  sendSuggestionAction: (action: ReviewSuggestion["action"]) =>
+    request<unknown>(action.path, { method: action.method, body: action.body ? JSON.stringify(action.body) : undefined }),
   startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
+  getLedgerGrid: (q: GridQuery) => request<LedgerGrid>(`/api/argus/ledger-grid${gridQuery(q)}`),
+  ledgerGridCsvPath: (q: GridQuery) => `/api/argus/ledger-grid.csv${gridQuery(q)}`,
   searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
   getFlowLog: (flowId: string, after: number) =>
     request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),

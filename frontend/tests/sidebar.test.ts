@@ -58,6 +58,7 @@ test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/desk/7", ARGUS), "#/argus/desk");
   assert.equal(currentHref("#/argus", ARGUS), "#/argus");
   assert.equal(currentHref("#/argus/ledger/RWE", ARGUS), "#/argus/ledger");
+  assert.equal(currentHref("#/argus/run-review/R", ARGUS), "#/argus"); // run-review-agent AC-46d
   assert.equal(currentHref("#/theme", ["#/rdLab", "#/theme", "#/themes"]), "#/theme");
   assert.equal(currentHref("#/history", ARGUS), null);
 });

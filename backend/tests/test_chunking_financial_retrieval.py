@@ -352,3 +352,37 @@ def test_a_failing_minilm_does_not_switch_the_cross_encoder_off(monkeypatch):
     monkeypatch.setattr(rerank, "_score", lambda query, texts: [float(len(t)) for t in texts])
     assert rerank._local_scores("minilm-en", "q", ["a", "bb"]) is None
     assert rerank._local_scores("cross-encoder", "q", ["a", "bb"]) == [1.0, 2.0]
+
+
+def test_footnote_markers_match_citations_not_digits_inside_numbers():
+    from arp.retrieval.sections import _cites_marker
+
+    assert not _cites_marker("Emissions fell 12% in 2021 to 1.5 tCO2e", "1)")
+    assert not _cites_marker("2021", "1.")
+    assert _cites_marker("Revenue (1) rose", "1)")
+    assert _cites_marker("Revenue [2] rose", "2.")
+    assert _cites_marker("see note 3) below", "3)")
+    assert _cites_marker("Revenue¹ rose", "1)")
+    assert _cites_marker("Restated*", "*")
+
+
+def test_a_stated_exclusion_answers_an_exclusion_question_but_a_refusal_to_report_still_blocks():
+    from arp.checks.modality import check_boolean_modality
+    from arp.schemas.common import DocType
+    from arp.schemas.datapoints import Citation, ExtractedField, FieldDataType, FieldDefinition, ValueState
+
+    def negation(description, quote):
+        spec = FieldDefinition(field_id="tp_a_x", name="A_x", description=description, extraction_instructions="x",
+                               data_type=FieldDataType.BOOLEAN, indicator_kind="talk")
+        field = ExtractedField(field_id=spec.field_id, field_name=spec.name, confidence=0.9, value=True,
+                               value_state=ValueState.FOUND,
+                               citations=[Citation(doc_id="d", doc_type=DocType.ANNUAL_REPORT_10K, quote=quote,
+                                                   span_text=quote, grounded=True)])
+        return {r.check_id: r.outcome.value for r in check_boolean_modality(spec, field, None)}["modality.negation_contradiction"]
+
+    exclusion = "Does the company report the coverage of scope 3 categories, and reasons for the exclusion of categories?"
+    assert negation(exclusion, "Category 11 is not applicable to the Group's business model.") == "pass"
+    assert negation(exclusion, "We do not report Scope 3 categories.") == "fail"
+    intensity = "If the company communicates GHG emission intensity targets, does it show them in line with absolute targets?"
+    assert negation(intensity, "We have not been set intensity targets and do not report them.") == "fail"
+    assert negation("Does the company report the coverage of scope 3 categories?", "Category 11 is not applicable.") == "fail"

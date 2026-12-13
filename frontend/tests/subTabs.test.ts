@@ -20,15 +20,16 @@ test("resolveSubTab falls back to monitoring for unknown or missing ids", () => 
   assert.equal(resolveSubTab(undefined, TABS), "monitoring");
 });
 
-test("the standard and dashboards sub-tabs are gone and the default is monitoring", () => {
+test("the standard and dashboards sub-tabs are gone and the default is analytics", () => {
   assert.ok(!SUB_TABS.some((t) => t.id === "standard"));
   assert.ok(!SUB_TABS.some((t) => t.id === "dashboards"));
-  assert.equal(SUB_TABS[0].id, "monitoring");
-  assert.equal(resolveSubTab("standard", SUB_TABS), "monitoring");
-  assert.equal(resolveSubTab(undefined, SUB_TABS), "monitoring");
+  assert.equal(SUB_TABS[0].id, "analytics");
+  assert.equal(resolveSubTab("standard", SUB_TABS), "analytics");
+  assert.equal(resolveSubTab(undefined, SUB_TABS), "analytics");
+  assert.equal(resolveSubTab("dashboards", SUB_TABS), "monitoring");
 });
 
 test("the governance sub-tab is gone and its id falls back to the default", () => {
   assert.ok(!SUB_TABS.some((t) => t.id === "governance"));
-  assert.equal(resolveSubTab("governance", SUB_TABS), "monitoring");
+  assert.equal(resolveSubTab("governance", SUB_TABS), "analytics");
 });
