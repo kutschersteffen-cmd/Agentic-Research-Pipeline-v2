@@ -1,7 +1,7 @@
 // Research Desk hand-offs (spec argus-assist-review, slice 3): ?flow= and ?run= fill the scope; "Send to full extraction".
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { DeskStart } from "../src/pages/desk/DeskStart";
 import { DeskChat } from "../src/pages/desk/DeskChat";
 import { flowScope } from "../src/lib/deskOrigin";
@@ -88,6 +88,19 @@ describe("#/argus/desk?flow= and ?run=", () => {
     expect(chips()).toEqual([]);
   });
 
+  it("drops an earlier scope when a later ?flow= is not found while the page stays mounted (AC-33)", async () => {
+    routeFetch({ ...startRoutes, "GET /api/argus/flows/NOPE": () => json({ detail: "Extraction not found" }, 404) });
+    function Go() {
+      const go = useNavigate();
+      return <button type="button" onClick={() => go("/argus/desk?flow=NOPE")}>go</button>;
+    }
+    render(<MemoryRouter initialEntries={["/argus/desk?run=R1234567890"]}><Go /><DeskStart /></MemoryRouter>);
+    await waitFor(() => expect(chips()).toEqual(["Run R1234567"]));
+    fireEvent.click(screen.getByRole("button", { name: "go" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("That extraction was not found.");
+    expect(chips()).toEqual([]);
+  });
+
   it("takes a run as one chip with its short id (AC-34)", async () => {
     routeFetch(startRoutes);
     start("?run=R1234567890");
@@ -116,6 +129,14 @@ describe("Send to full extraction", () => {
     const handed = calls.find((c) => c.key === "POST /api/argus/flows/from-desk")?.body as { chat_id: number; fields: { name: string; type: string; unit: string | null }[] };
     expect(handed.chat_id).toBe(7);
     expect(handed.fields.map((f) => [f.name, f.type, f.unit])).toEqual([["Grid capex", "number", "EUR m"], ["Total capex", "number", null]]);
+  });
+
+  it("says so in words when no field could be drafted, without calling the server (AC-37)", async () => {
+    const calls = routeFetch({ ...chat("done"), "POST /api/extraction/schemas/draft": () => ({ ...drafted, fields: [] }) });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Send to full extraction" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not send to extraction: no fields could be drafted from this question.");
+    expect(calls.some((c) => c.key === "POST /api/argus/flows/from-desk")).toBe(false);
   });
 
   it("is not offered while the question is still running (AC-36)", async () => {

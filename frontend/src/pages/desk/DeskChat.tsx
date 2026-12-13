@@ -46,6 +46,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
     setScope(c.scope);
     setView("answer");
     setCited(null);
+    setSendError(null);
     const last = c.turns.at(-1);
     try { // a turn that cannot be read leaves the chat and its earlier questions on screen
       const t = last ? await api.getDeskTurn(last.id) : null;
@@ -118,6 +119,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
     setSendError(null);
     try {
       const drafted = await api.draftSchema(turn!.question);
+      if (drafted.fields.length === 0) throw new Error("no fields could be drafted from this question.");
       const fields = drafted.fields.map((f) => ({ field_id: f.field_id, name: f.name, description: f.description, type: f.data_type, unit: f.unit ?? null }));
       const flow = await api.flowFromDesk(Number(chatId), fields);
       window.location.hash = `#/argus/${flow.flow_id}/3`;

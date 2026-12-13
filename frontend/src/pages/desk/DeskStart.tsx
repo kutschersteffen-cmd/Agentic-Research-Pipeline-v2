@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
-import { flowScope, runScope } from "../../lib/deskOrigin";
+import { MAX_SCOPE, flowScope, runScope } from "../../lib/deskOrigin";
 import { RdLabHead } from "../../components/RdLabHead";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
@@ -14,7 +14,6 @@ import "../../styles/rdLabDesk.css";
 export type DeskMode = "quick" | "thorough";
 
 const TRY = ["Which utilities name a coal exit year?", "Compare green capex share 2024 vs 2025", "Who mentions hydrogen DRI?", "Which companies name cybersecurity as a risk, and how do they mitigate it?"];
-const MAX_SCOPE = 50; // the server's scope limit
 
 /** The two-button Quick / Thorough toggle. */
 export function ModeToggle({ mode, onChange }: { mode: DeskMode; onChange: (mode: DeskMode) => void }) {
@@ -59,7 +58,11 @@ export function DeskStart() {
           setScope(from.scope);
           setBanner(from.banner);
         },
-        (err: Error) => live && setOriginError(err.message.startsWith("404") ? "That extraction was not found." : errorDetail(err)),
+        (err: Error) => {
+          if (!live) return;
+          setScope([]);
+          setOriginError(err.message.startsWith("404") ? "That extraction was not found." : errorDetail(err));
+        },
       );
       return () => { live = false; };
     }
