@@ -29,6 +29,7 @@ const doc = (over: Partial<Framework> = {}): Framework => ({
 
 let role = "analyst";
 let stored: Framework[];
+let barrierRows: Record<string, unknown>[] = [];
 const calls: string[] = [];
 const bodies: Record<string, any> = {};
 
@@ -53,6 +54,7 @@ const newest = (id: string) => stored.filter((f) => f.framework_id === id).sort(
 beforeEach(() => {
   role = "analyst";
   stored = [doc()];
+  barrierRows = [];
   calls.length = 0;
   for (const k of Object.keys(bodies)) delete bodies[k];
   vi.stubGlobal("scrollTo", vi.fn());
@@ -86,6 +88,7 @@ beforeEach(() => {
       if (tail === "ratify") { target.status = "live"; target.ratified_by = `${role}1`; target.ratified_at = "2026-12-13T08:00:00.000000+00:00"; return json(target); }
       if (tail === "return") { target.status = "draft"; return json(target); }
     }
+    if (u.endsWith("/barriers")) return json({ framework_id: "x", project_id: "p", regions: [], criteria: barrierRows, cells: {} });
     if (u.endsWith("/api/extraction/schema-drafts")) return json({ drafts: [] });
     if (u.endsWith("/api/extraction/schemas/overview")) return json([{ schema_id: "transition_plan_indicators", name: "Transition plan indicators", workspace: "Transition", latest_version: 1, latest_released_version: 1, state: "released", field_count: 3, read_only: false }]);
     if (u.endsWith("/api/extraction/presets")) return json([{ preset_id: "transition_plan_indicators", name: "Transition plan indicators", field_count: 3 }, { preset_id: "green_capex", name: "Green capex", field_count: 4 }]);
@@ -139,16 +142,29 @@ describe("Framework builder", () => {
 
   it("lists the criteria of the framework's project read-only and links to the Barriers page", async () => {
     // Replaces "saves a criterion typed under Regulation": criteria are edited on the Barriers page now (spec design-studio-part2, decision 18).
-    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null, pillars: { regulation: ["Water permits"], technology: [], demand: [], economics: [] } })];
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    barrierRows = [{ code: "CLI-R1", sector: "Power", criterion: "Water permits", pillar: "regulation", status: "ratified", proposed: null }];
     renderAt("/transition/frameworks/fw_000000000001");
     fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
     const regulation = within(await screen.findByRole("region", { name: "Regulation" }));
-    expect(regulation.getByText("Water permits")).toBeTruthy();
+    expect(await regulation.findByText("Water permits")).toBeTruthy();
+    expect(regulation.getByText("CLI-R1")).toBeTruthy();
     expect(regulation.queryByRole("button", { name: "Add criterion" })).toBeNull();
     expect(screen.getByRole("link", { name: "Edit on the Barriers page" }).getAttribute("href")).toBe("#/transitionBarrier?fw=fw_000000000001");
     fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
     await screen.findByText("Total 100");
     expect(bodies.put).toBeUndefined();
+  });
+
+  it("files a bundled Demand & Economics criterion under a pillar on a Climate transition draft (AC-264)", async () => {
+    stored = [doc({ framework_id: "fw_climate_transition", status: "draft", author: "analyst1", ratified_by: null })];
+    barrierRows = [{ code: "STL-D1", sector: "Steel", criterion: "Green steel demand", pillar: "demand", status: "bundled", proposed: null }];
+    renderAt("/transition/frameworks/fw_climate_transition");
+    fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Pillar" }), { target: { value: "economics" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
+    await screen.findByText("Total 100");
+    expect(bodies.put.pillar_map).toEqual({ "STL-D1": "economics" });
   });
 
   it("adds a rule that reads feasibility", async () => {

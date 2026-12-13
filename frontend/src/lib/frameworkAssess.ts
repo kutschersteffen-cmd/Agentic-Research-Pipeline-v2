@@ -6,6 +6,7 @@ import { API_BASE } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { S, Served } from "../types";
 import { frameworksApi, PILLARS, type FrameworkSummary } from "./frameworks";
+import { PROJECT as CLIMATE_PROJECT } from "./transitionWorkbench";
 
 export type CompanyRow = Served<S["FrameworkCompanyRow"]>;
 export type CompanyDetail = Served<S["FrameworkCompanyDetail"]>;
@@ -13,7 +14,7 @@ export type SavedAssessment = Served<S["FrameworkAssessment"]>;
 export type HandoffResult = Served<S["FrameworkHandoffResult"]>;
 export type PillarRating = NonNullable<CompanyRow["pillars"]["any_pillar"]>;
 
-const CLIMATE_FRAMEWORK = "fw_climate_transition";
+export const CLIMATE_FRAMEWORK = "fw_climate_transition";
 const RATING_WORD: Record<PillarRating, string> = { supports: "Supports", partly: "Partly", blocks: "Blocks" };
 export const ratingWord = (r: PillarRating | null) => (r ? RATING_WORD[r] : "Not rated");
 
@@ -48,6 +49,15 @@ export function useFrameworkChoice() {
     navigate({ search: `?${params}` });
   };
   return { frameworks: liveFrameworks(q.data ?? []), chosen, select, pending: q.isPending };
+}
+
+/** The project that holds the chosen framework's barriers and inputs. Climate transition's is known without a request. */
+export function useFrameworkProject() {
+  const { search } = useLocation();
+  const frameworkId = new URLSearchParams(search).get("fw") || CLIMATE_FRAMEWORK;
+  const q = useQuery({ queryKey: ["frameworks"], queryFn: frameworksApi.list, enabled: frameworkId !== CLIMATE_FRAMEWORK });
+  const projectId = frameworkId === CLIMATE_FRAMEWORK ? CLIMATE_PROJECT : q.data?.find((f) => f.framework_id === frameworkId)?.project_id;
+  return { frameworkId, projectId, error: q.error as Error | null };
 }
 
 /** The company screen's address; Climate transition, the default, stays out of it. */

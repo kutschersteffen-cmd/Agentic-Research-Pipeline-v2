@@ -144,7 +144,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
             )}
             {step === 0 && <ThemeStep {...stepProps} />}
             {step === 1 && <SchemaStep {...stepProps} choices={choices} draftFrom={canEdit && version ? { frameworkId: version.framework_id, name: version.name } : undefined} />}
-            {step === 2 && <BarriersStep pillars={version?.pillars} frameworkId={version?.framework_id} />}
+            {step === 2 && <BarriersStep frameworkId={version?.framework_id} fields={fields} set={set} locked={locked} />}
             {step === 3 && <ScoringStep {...stepProps} />}
             {step === 4 && <RulesStep {...stepProps} />}
             {step === 5 && (

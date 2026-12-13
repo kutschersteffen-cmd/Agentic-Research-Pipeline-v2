@@ -13,7 +13,7 @@ export type Pillars = Served<S["FrameworkPillars"]>;
 
 /** The fields a person edits in the builder; the rest of a version is set by the server. `pillars` is read-only: it lists
  * the criteria of the framework's project, which are edited on the Barriers page. */
-export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids"> & { theme: S["FrameworkTheme"] };
+export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids" | "pillar_map"> & { theme: S["FrameworkTheme"] };
 
 export const PILLARS: [keyof Pillars, string][] = [["regulation", "Regulation"], ["technology", "Technology"], ["demand", "Demand"], ["economics", "Economics"]];
 export const STATUS_LABEL: Record<Framework["status"], string> = { draft: "Draft", to_ratify: "To ratify", live: "Live", retired: "Retired" };
@@ -42,12 +42,12 @@ export const frameworksApi = {
 export const BLANK_FIELDS: Fields = {
   name: "", theme: { source: "blank" }, description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null,
   scoring: { components: [], rules: [], grades: [] },
-  rule_ids: [],
+  rule_ids: [], pillar_map: {},
 };
 
 export function fieldsOf(f: Fields): Fields {
-  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids } = f;
-  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids };
+  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map } = f;
+  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map };
 }
 
 export interface SchemaChoice {
