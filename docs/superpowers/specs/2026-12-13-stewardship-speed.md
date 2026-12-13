@@ -4,8 +4,9 @@ Status: Approved. Self-approved 2026-12-13 by thread "Spezifiziere schnelleres S
 Slug: `stewardship-speed`
 Risk: `risk:normal` for every slice (no schema change, no response model change, no frontend change; read paths
 change how they read and compute, not what they return)
-Size: `M`, five slices, one PR each. Slices 1, 2, 3 and 5 start from `main` at the same time; slice 4 starts once
-slice 2 is merged (both change `arp/stewardship/universe.py` and `house.py`). Each PR says `Spec: stewardship-speed`.
+Size: `M`, five slices, one PR each. Slices 2, 3 and 5 start from `main` at the same time; slice 4 starts once
+slice 2 is merged (both change `arp/stewardship/universe.py` and `house.py`); slice 1 starts once spec `perf-harness`
+is merged (its holdouts need `query/facts` to still grow on `main`). Each PR says `Spec: stewardship-speed`.
 Basis: performance review of v2 main `6efe722` on 2026-12-13 (https://claude.ai/artifact/4qQf2uCaXxivXrzhZYfhVE,
 scripts and raw numbers in the project files `perf-review-2026-12-13/`). The owner chose "Alle vier Specs jetzt" and
 "SQL-Anzahl als PR-Gate" on its two cards the same day. The SQL-count gate itself is spec `perf-harness`; this spec
@@ -149,14 +150,15 @@ to 4 do not edit `budgets.json`:
 
 | Key | Today | After this spec | `body` | Suggested `class` |
 |-----|-------|-----------------|--------|-------------------|
-| `POST /api/semantic/query/facts` | known offender (`flat: false`) | slice 1 sets `flat: true`, lower `max_sql` | `{"field_ids": ["climate_carbon_intensity"]}` | `interactive` |
-| `GET /api/stewardship/universe` | `flat: true`, `max_sql` = today's count | unchanged | | `interactive` |
+| `POST /api/semantic/query/facts` | known offender (`flat: false`, with `until`) | slice 1 sets `flat: true`, removes `until`, sets `max_sql` to exactly its new count | `{"field_ids": ["climate_scope1_tco2e"], "trust_floor": "include_simulated", "limit": 5000}` (the seed's observations are `simulated`) | `interactive` |
+| `GET /api/stewardship/universe` | `flat: true`, `max_sql` = its count on the seed | unchanged | | `interactive` |
 | `GET /api/stewardship/studio/monitoring/triggers` | `flat: true` | unchanged | | `page` |
 | `GET /api/stewardship/worklist` | `flat: true` | unchanged | | `page` |
-| `GET /api/stewardship/worklist/scopes` | `flat: true` | unchanged | | `interactive` |
+| `GET /api/stewardship/worklist/scopes` | `flat: true` | unchanged | | `page` (428 ms at 4,000 companies) |
 
-If `budgets.json` is not on `main` when slice 1's PR opens, slice 1 skips this edit; perf-harness adds the entry
-with `flat: true` when it lands.
+perf-harness merges before slice 1. Once slice 1 makes `query/facts` flat, no route grows with the number of
+companies any more, so slice 1 supersedes perf-harness rows AC-13, AC-16 and the `query/facts` clause of AC-19
+(they need a growing route): its PR retires them, or points them at another growing key if one exists then.
 
 ## Non-goals
 
@@ -251,7 +253,7 @@ so the test-writer inserts Postgres rows directly:
 | AC-34 | `main`'s tests | `python3 -m pytest tests/test_house_universe_cache.py tests/test_semantic_query.py tests/test_stewardship_universe.py tests/test_stewardship_workbench.py tests/test_portfolio_to_stewardship.py tests/test_monthly_run.py tests/test_stewardship_monitoring.py tests/test_stewardship_worklist.py tests/test_workbench_review_fixes.py tests/test_stewardship_vote_ledger_feed.py tests/test_portfolio_records_pg.py` | All pass, with no edits to those files | unit |
 | AC-35 | The PR head | `cd backend && python scripts/export_openapi.py`, then `cd frontend && npm run gen:api` | `git status` shows no change (response models unchanged) | unit |
 | AC-36 | The PR | `git diff --name-only origin/main...HEAD` | No file under `backend/migrations/versions/`, and neither `backend/arp/db/models.py` nor `backend/arp/db/postgres_models.py` | unit |
-| AC-37 | `backend/tests/perf/budgets.json` is on `main` when slice 1's PR opens | Slice 1's PR | The entry `POST /api/semantic/query/facts` has `"flat": true`, `"spec": "stewardship-speed"` and `max_sql` equal to the count `pytest tests/perf` measures for it on the PR head | unit |
+| AC-37 | `backend/tests/perf/budgets.json` on `main` (perf-harness merged) | Slice 1's PR | The entry `POST /api/semantic/query/facts` has `"flat": true`, no `until`, `"spec": "stewardship-speed"` and `max_sql` equal to the count `pytest tests/perf` measures for it on the PR head | unit |
 | AC-37b | As AC-37 | `cd backend && python3 -m pytest tests/perf` on slice 1's PR head | Exit code 0 | unit |
 | AC-38 | The graph of AC-21; a sample with 1 issuer whose `fields` has `portfolio.F` = `"n/a"` | `monitoring.evaluate(graph, sample, [])` | Returns `[]` without an error | unit |
 | AC-39 | A graph with one input `issuer.portfolio.F` and one rule whose input cell is `> 100` and whose output `rule` cell is `x y` | `monitoring.evaluate(graph, sample, [])` with 1 issuer whose `portfolio.F` is 5.0, then with 1 issuer whose `portfolio.F` is 500.0 | The first returns `[]`; the second raises `ValueError` with message `Invalid rule literal: 'x y'` | unit |
@@ -268,7 +270,7 @@ and `frontend/src/api/schema.gen.ts` (AC-35); no schema change (AC-36).
 
 | Slice | Rows | Files | Depends on |
 |-------|------|-------|------------|
-| 1 semantic facts | AC-1 to AC-9, AC-34 to AC-37b | `arp/domains/data_hub/semantic/facts.py`, new `backend/scripts/perf_scale.py`, `backend/tests/perf/budgets.json` (if on `main`) | none |
+| 1 semantic facts | AC-1 to AC-9, AC-34 to AC-37b | `arp/domains/data_hub/semantic/facts.py`, new `backend/scripts/perf_scale.py`, `backend/tests/perf/budgets.json` | spec `perf-harness` merged |
 | 2 house build | AC-10 to AC-14, AC-17 (all calls), AC-18 (all calls), AC-19, AC-20, AC-29 (universe), AC-34 to AC-36 | `arp/stewardship/universe.py`, `house.py`, `sample.py`, callers found by the audit | none |
 | 3 monitoring | AC-17 (triggers), AC-18 (same), AC-21 to AC-25, AC-29 (triggers), AC-34 to AC-36, AC-38 to AC-42 | `arp/stewardship/monitoring.py` | none |
 | 4 worklist | AC-15 to AC-18 (worklist, scopes, both selections), AC-26 to AC-30, AC-34 to AC-36 | `arp/stewardship/universe.py`, `house.py`, `worklist.py`, `arp/api/routers/stewardship_worklist.py` | slice 2 merged |
