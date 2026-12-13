@@ -67,7 +67,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
                   <span className="pb-name">{m.company_name ?? m.meeting_id}</span>
                   <span className="muted">{m.meeting_date ? dateText(m.meeting_date) : "No date"}{"items" in m && typeof m.items === "number" ? ` · ${m.items} items` : ""}</span>
                   {"open_items" in m && m.open_items > 0 && <span className="pb-amber">{m.open_items} open</span>}
-                  {m.frozen_at && <span>Frozen</span>}
+                  {(m.frozen_at ?? (m.meeting_id === meeting?.meeting_id ? meeting.frozen_at : null)) && <span>Frozen</span>}
                 </button>
               </li>
             ))}
