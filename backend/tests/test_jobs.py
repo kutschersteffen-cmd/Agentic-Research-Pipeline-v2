@@ -64,13 +64,19 @@ def test_run_lease_released_when_process_killed(tmp_path, pg):
 
 def test_hold_run_keeps_the_lease_against_a_second_holder(tmp_path, pg):
     store = RunStore(pg, tmp_path)
+    outcome = []
     with hold_run(store, "r1"):
         with hold_run(store, "r1"):  # re-entrant: no second lease taken
-            pass
-        with pytest.raises(RunBusy), run_lease(RunStore(pg, tmp_path), "r1"):
-            pass
+            outcome.append("re-entered")
+        try:
+            with run_lease(RunStore(pg, tmp_path), "r1"):
+                outcome.append("got lease")
+        except RunBusy:
+            outcome.append("busy")
+    assert outcome == ["re-entered", "busy"]
     with run_lease(store, "r1"):  # released once the outer holder leaves
-        pass
+        outcome.append("released")
+    assert outcome[-1] == "released"
 
 
 def _fail_under_hold_run(store, message):
