@@ -126,21 +126,17 @@ def resolve(request: Request, dep: Callable):
 
 
 def get_extraction_starter(request: Request) -> Callable[[DataPointSchema, list[CompanyRef], Settings], str]:
-    """Creates and schedules a (non-trial) extraction run the way `POST /api/extraction/runs` does; returns its run_id.
+    """Creates a (non-trial) extraction run and queues its job the way `POST /api/extraction/runs` does; returns its run_id.
     Raises when the run cannot be created."""
 
     def start(schema: DataPointSchema, companies: list[CompanyRef], settings: Settings) -> str:
-        from arp.api.run_scheduling import schedule_llm_run
-        from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
+        from arp.extraction.pipeline import create_extraction_run
+        from arp.job_runtime.jobs import enqueue_new_run
 
         run_store = resolve(request, get_run_store)
-        registry, xbrl_source = resolve(request, get_registry), resolve(request, get_xbrl_source)
-
-        async def run(run_id: str, llm: LLMClient, verifier_llm: LLMClient) -> None:
-            await execute_extraction_run(run_id, schema, companies, llm=llm, verifier_llm=verifier_llm, registry=registry,
-                                         settings=settings, run_store=run_store, xbrl_source=xbrl_source)
-
-        return schedule_llm_run(create_fn=lambda: create_extraction_run(schema, companies, settings, run_store), run=run,
-                                settings=settings, run_store=run_store)
+        build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: no run is created without a model
+        run_id = create_extraction_run(schema, companies, settings, run_store)
+        enqueue_new_run(run_store, run_id, settings)
+        return run_id
 
     return start

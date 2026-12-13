@@ -9,10 +9,8 @@ import typer
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from arp.api import run_scheduling
 from arp.api.deps import get_registry, get_run_store, get_xbrl_source, settings_dep
 from arp.api.main import app
-from arp.api.routers import extraction, runs
 from arp.cli import app as cli
 from arp.config import Settings
 from arp.job_runtime.job_manager import JobManager
@@ -25,21 +23,11 @@ RESTART = "Transition-plan runs can no longer be restarted: start a new transiti
 COMPANIES = [CompanyRef(company_id="c1", name="Acme"), CompanyRef(company_id="c2", name="Beta")]
 
 
-class _NoLaunch:
-    def launch(self, *_a, **_k):
-        pass
-
-
 @pytest.fixture
 def api(tmp_path, monkeypatch, pg):
-    """The real app over test stores; nothing launched in the background."""
+    """The real app over test stores; a queued job runs only when a test runs it."""
     settings = Settings(anthropic_api_key="x", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", _NoLaunch)
-    monkeypatch.setattr(run_scheduling, "build_llm_client", lambda s: object())
-    monkeypatch.setattr(run_scheduling, "build_verifier_llm_client", lambda s: object())
-    monkeypatch.setattr(runs, "get_job_launcher", _NoLaunch)
-    monkeypatch.setattr(extraction, "get_registry", lambda: None)
     overrides = {
         settings_dep: lambda: settings, get_run_store: lambda: store,
         get_registry: lambda: None, get_xbrl_source: lambda: None,

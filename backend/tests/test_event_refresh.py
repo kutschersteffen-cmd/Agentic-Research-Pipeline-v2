@@ -20,13 +20,12 @@ from arp.discovery.refresh import refresh_hook, refresh_on_events
 from arp.discovery.site_finder import WebSearchClient
 from arp.ingestion import esef
 from arp.ingestion.esef import EsefDocumentSource
-from arp.ingestion.registry import DocumentSourceRegistry
-from arp.job_runtime import jobs
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldStatus
 from arp.schemas.discovery import DiscoveredDocument, DocumentEvent, DocumentEventType
 from arp.storage.run_store import RunStore
+from tests.job_helpers import jobs
 from tests.postgres_helpers import pg_dsn
 
 wire_runtime()
@@ -35,14 +34,6 @@ pytestmark = pytest.mark.usefixtures("pg")
 
 PACKAGE = (Path(__file__).parent / "fixtures" / "esef" / "beispiel-2024.zip").read_bytes()
 LEI = "529900T8BM49AURSDO55"
-
-
-class _Launcher:
-    def __init__(self):
-        self.calls = []
-
-    def launch(self, run_id, job, *, run_store=None):
-        self.calls.append((run_id, job, run_store))
 
 
 def _settings(tmp_path, **kw) -> Settings:
@@ -69,11 +60,9 @@ def _event(company_id="c1", sha="a" * 64, kind=DocumentEventType.NEW_DOCUMENT):
     return DocumentEvent(event_type=kind, company_id=company_id, company_name="Beispiel AG", document=doc)
 
 
-async def _refresh(settings, events, launcher, **kw):
+async def _refresh(settings, events, **kw):
     store = RunStore(pg_dsn(), settings.runs_dir)
-    ids = await refresh_on_events(
-        events, settings=settings, run_store=store, registry=DocumentSourceRegistry([]), launcher=launcher, **kw
-    )
+    ids = await refresh_on_events(events, settings=settings, run_store=store, **kw)
     return ids, store
 
 
@@ -82,12 +71,11 @@ async def test_new_filing_triggers_one_run(tmp_path):
     universe.write_text(json.dumps([{"company_id": "c1", "name": "Beispiel AG", "lei": LEI}]))
     settings = _settings(tmp_path, discovery_schedule_universe_path=universe)
     _schema(settings)
-    launcher = _Launcher()
 
-    ids, store = await _refresh(settings, [_event()], launcher)
+    ids, store = await _refresh(settings, [_event()])
 
-    assert len(ids) == 1 and [c[0] for c in launcher.calls] == ids
-    assert launcher.calls[0][2] is store and callable(launcher.calls[0][1])
+    assert len(ids) == 1 and [j["run_id"] for j in jobs(pg_dsn())] == ids  # AC-37c: one `run` job per refresh run
+    assert [(j["kind"], j["status"], j["params"]["mode"]) for j in jobs(pg_dsn())] == [("run", "queued", "start")]
     manifest = store.load_manifest(ids[0])
     assert manifest.run_type == "extraction" and manifest.params["schema_id"] == "sch1"
     [company] = store.load_companies(ids[0])
@@ -99,7 +87,7 @@ async def test_refresh_without_universe_keeps_company_identifiers(tmp_path):
     _schema(settings)
     company = CompanyRef(company_id="c1", name="Beispiel AG", lei=LEI, cik="0000320193")
 
-    ids, store = await _refresh(settings, [_event()], _Launcher(), company_hint=company)
+    ids, store = await _refresh(settings, [_event()], company_hint=company)
 
     [got] = store.load_companies(ids[0])
     assert (got.lei, got.cik) == (LEI, "0000320193")
@@ -108,13 +96,12 @@ async def test_refresh_without_universe_keeps_company_identifiers(tmp_path):
 async def test_same_filing_twice_one_run(tmp_path):
     settings = _settings(tmp_path)
     _schema(settings)
-    launcher = _Launcher()
 
-    first, _ = await _refresh(settings, [_event(), _event(kind=DocumentEventType.UPDATED_DOCUMENT)], launcher)
-    second, _ = await _refresh(settings, [_event()], launcher)
+    first, _ = await _refresh(settings, [_event(), _event(kind=DocumentEventType.UPDATED_DOCUMENT)])
+    second, _ = await _refresh(settings, [_event()])
 
-    assert len(first) == 1 and second == [] and len(launcher.calls) == 1
-    changed, _ = await _refresh(settings, [_event(sha="b" * 64)], launcher)  # a changed filing does fire
+    assert len(first) == 1 and second == [] and len(jobs(pg_dsn())) == 1
+    changed, _ = await _refresh(settings, [_event(sha="b" * 64)])  # a changed filing does fire
     assert len(changed) == 1
 
 
@@ -122,21 +109,19 @@ async def test_same_filing_twice_one_run(tmp_path):
 async def test_disabled_or_empty_schema_list_no_runs(tmp_path, kw):
     settings = _settings(tmp_path, **kw)
     _schema(settings)
-    launcher = _Launcher()
 
-    ids, store = await _refresh(settings, [_event()], launcher)
+    ids, store = await _refresh(settings, [_event()])
 
-    assert ids == [] and launcher.calls == [] and store.list_runs() == []
+    assert ids == [] and jobs(pg_dsn()) == [] and store.list_runs() == []
 
 
 async def test_unreleased_schema_skipped(tmp_path, caplog):
     settings = _settings(tmp_path, event_refresh_schema_ids=["draft", "sch1", "missing"])
     _schema(settings)
     _schema(settings, "draft", release=False)
-    launcher = _Launcher()
 
     with caplog.at_level(logging.WARNING):
-        ids, store = await _refresh(settings, [_event()], launcher)
+        ids, store = await _refresh(settings, [_event()])
 
     assert len(ids) == 1 and store.load_manifest(ids[0]).params["schema_id"] == "sch1"
     assert "draft" in caplog.text and "missing" in caplog.text
@@ -150,10 +135,9 @@ async def test_daily_cap(tmp_path):
     (settings.event_refresh_state_dir / "fired.jsonl").write_text(
         json.dumps({"company_id": "old", "schema_id": "sch1", "sha256": "0", "run_id": "r0", "fired_at": yesterday}) + "\n"
     )
-    launcher = _Launcher()
 
-    ids, _ = await _refresh(settings, [_event(sha=c * 64) for c in "abc"], launcher)
-    later, _ = await _refresh(settings, [_event(sha="d" * 64)], launcher)
+    ids, _ = await _refresh(settings, [_event(sha=c * 64) for c in "abc"])
+    later, _ = await _refresh(settings, [_event(sha="d" * 64)])
 
     assert len(ids) == 2 and later == []  # yesterday's run does not count against today
 
@@ -243,10 +227,9 @@ async def test_parent_run_pair_skipped(tmp_path):
     settings = _settings(tmp_path, event_refresh_schema_ids=["sch1", "sch2"], event_refresh_max_runs_per_day=1)
     _schema(settings)
     _schema(settings, "sch2")
-    launcher = _Launcher()
 
-    ids, store = await _refresh(settings, [_event()], launcher, parent=("c1", "sch1", "r-parent"))
-    again, _ = await _refresh(settings, [_event()], launcher)
+    ids, store = await _refresh(settings, [_event()], parent=("c1", "sch1", "r-parent"))
+    again, _ = await _refresh(settings, [_event()])
 
     # the parent's own pair is recorded, not run, and does not use up the daily cap
     assert len(ids) == 1 and store.load_manifest(ids[0]).params["schema_id"] == "sch2" and again == []
@@ -277,18 +260,28 @@ async def test_esef_poll_error_never_raises(tmp_path):
     assert await poll_esef_filings(CompanyRef(company_id="c1", name="B", lei=LEI), Broken(), detector) == []
 
 
-def test_cli_drain_finishes_launched_job(tmp_path, monkeypatch, capsys, pg):
-    store = RunStore(pg, tmp_path / "runs")
-    monkeypatch.setattr(jobs, "_launcher", jobs.LocalJobLauncher(lambda: store))
-    done = []
+def test_cli_drain_runs_the_jobs_a_command_queued(tmp_path, monkeypatch, capsys, pg):  # AC-37d
+    from arp.config import get_settings
+    from arp.job_runtime.job_manager import JobManager
+    from arp.job_runtime.jobs import enqueue_run
+    from arp.runtime import job_kinds
 
-    async def job():
-        await asyncio.sleep(0.01)
-        done.append(True)
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    get_settings.cache_clear()
+    store = RunStore(pg, tmp_path / "runs")
+    ran = []
+
+    async def fake_execute(run_id, **_):
+        ran.append(run_id)
+        JobManager(store).finish_run(run_id)
+
+    monkeypatch.setattr(job_kinds, "execute_stored_run", fake_execute)
+    refresh_run = JobManager(store).create_run("extraction", {}, 1).run_id
 
     async def command():
-        jobs.get_job_launcher().launch("r-refresh", job)
+        enqueue_run(store, refresh_run, get_settings())
         return "r-discovery"
 
     assert asyncio.run(_and_drain(command())) == "r-discovery"
-    assert done == [True] and "r-refresh" in capsys.readouterr().out
+    assert ran == [refresh_run] and f"Refresh runs started: {refresh_run}" in capsys.readouterr().out
+    assert [j["status"] for j in jobs(pg)] == ["done"]

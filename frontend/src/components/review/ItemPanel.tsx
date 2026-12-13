@@ -65,8 +65,8 @@ function SourcePane({ ctx, fullHref }: { ctx: ItemContext; fullHref: string | nu
           <ul>
             {lines.map((l, i) => (
               <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
-                <button type="button" aria-current={i === at} onClick={() => setAt(i)}>
-                  <span>p. {l.page ?? "—"}{l.chunk && <> · #{l.chunk}</>}</span>
+                <button type="button" aria-current={i === at} title={l.chunk ?? undefined} onClick={() => setAt(i)}>
+                  <span>p. {l.page ?? "—"}</span>
                   <span className="rv-passage-quote">{l.evidence.quote}</span>
                   <span>{l.score === null ? "" : l.score.toFixed(2)}</span>
                 </button>
@@ -96,7 +96,7 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
 }
 
 /** The right column: the chosen item's value, its three buttons, the source pane and the passages. */
-export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, error, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, error, note, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   row: ReviewRow;
   ctx: ItemContext | undefined;
   loadFailed: boolean;
@@ -106,6 +106,9 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, e
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
   error: string | null;
+  /** The note that travels with the decision. */
+  note: string;
+  onNote: (text: string) => void;
   onDecide: (decision: "approve" | "reject") => void;
   onOpenOverride: () => void;
   onOverride: (value: string) => void;
@@ -122,11 +125,16 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, e
       {openOnly ? (
         <a className="rv-open" href={`#/review/${row.item.run_type}/${encodeURIComponent(row.item.run_id)}`}>Decide in Needs you →</a>
       ) : (
-        <div className="rv-actions">
-          <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
-          <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-          <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
-        </div>
+        <>
+          <label className="rv-note">Note (optional)
+            <textarea maxLength={1000} rows={2} value={note} onChange={(e) => onNote(e.target.value)} />
+          </label>
+          <div className="rv-actions">
+            <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
+            <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
+            <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
+          </div>
+        </>
       )}
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}

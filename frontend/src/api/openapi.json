@@ -7002,6 +7002,67 @@
     "title": "CheckConfig",
     "type": "object"
    },
+   "CheckResult": {
+    "properties": {
+     "agreement_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Pct"
+     },
+     "by_class": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "By Class",
+      "type": "object"
+     },
+     "checked": {
+      "title": "Checked",
+      "type": "integer"
+     },
+     "disagreements": {
+      "items": {
+       "$ref": "#/components/schemas/Disagreement"
+      },
+      "title": "Disagreements",
+      "type": "array"
+     },
+     "frozen_meetings": {
+      "title": "Frozen Meetings",
+      "type": "integer"
+     },
+     "not_checkable": {
+      "title": "Not Checkable",
+      "type": "integer"
+     },
+     "reopened_meetings": {
+      "title": "Reopened Meetings",
+      "type": "integer"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "frozen_meetings",
+     "reopened_meetings",
+     "checked",
+     "agreement_pct",
+     "not_checkable",
+     "disagreements",
+     "by_class"
+    ],
+    "title": "CheckResult",
+    "type": "object"
+   },
    "ChoiceRequest": {
     "properties": {
      "fact": {
@@ -10504,6 +10565,70 @@
     "title": "DatasetColumn",
     "type": "object"
    },
+   "DatesIn": {
+    "properties": {
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
+     "market_tz": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Tz"
+     },
+     "record_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record Date"
+     }
+    },
+    "title": "DatesIn",
+    "type": "object"
+   },
+   "DecideIn": {
+    "properties": {
+     "class": {
+      "title": "Class",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "class",
+     "reason"
+    ],
+    "title": "DecideIn",
+    "type": "object"
+   },
    "DecisionKind": {
     "enum": [
      "approve",
@@ -11448,6 +11573,290 @@
      }
     },
     "title": "DeskUploadSaveIn",
+    "type": "object"
+   },
+   "Disagreement": {
+    "properties": {
+     "class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Class"
+     },
+     "class_status": {
+      "enum": [
+       "open",
+       "proposed",
+       "decided"
+      ],
+      "title": "Class Status",
+      "type": "string"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "filed": {
+      "title": "Filed",
+      "type": "string"
+     },
+     "issue_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Issue Ids",
+      "type": "array"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "policy": {
+      "title": "Policy",
+      "type": "string"
+     },
+     "proposed_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed Class"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "item_id",
+     "company_name",
+     "item_number",
+     "filed",
+     "policy",
+     "issue_ids",
+     "proposed_class",
+     "class",
+     "class_status",
+     "version"
+    ],
+    "title": "Disagreement",
+    "type": "object"
+   },
+   "DisagreementIn": {
+    "properties": {
+     "class": {
+      "title": "Class",
+      "type": "string"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Id"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "source",
+     "class",
+     "reason"
+    ],
+    "title": "DisagreementIn",
+    "type": "object"
+   },
+   "DisagreementRow": {
+    "properties": {
+     "decided_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decided_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided Class"
+     },
+     "decision_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Reason"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Id"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "proposed_class": {
+      "title": "Proposed Class",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "item_id",
+     "source",
+     "version",
+     "proposed_class",
+     "proposed_by",
+     "proposed_at",
+     "reason",
+     "fact_id",
+     "document_id",
+     "page",
+     "decided_class",
+     "decided_by",
+     "decided_at",
+     "decision_reason"
+    ],
+    "title": "DisagreementRow",
     "type": "object"
    },
    "DisconfirmRequest": {
@@ -14319,6 +14728,17 @@
       "title": "Fact Key",
       "type": "string"
      },
+     "fiscal_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Period"
+     },
      "grounded": {
       "title": "Grounded",
       "type": "boolean"
@@ -14395,6 +14815,7 @@
      "value_num",
      "value_bool",
      "value_text",
+     "fiscal_period",
      "document_id",
      "page",
      "quote",
@@ -14433,6 +14854,17 @@
      "fact_key": {
       "title": "Fact Key",
       "type": "string"
+     },
+     "fiscal_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Period"
      },
      "page": {
       "anyOf": [
@@ -16630,6 +17062,202 @@
      "ratified_at"
     ],
     "title": "FrameworkVersion",
+    "type": "object"
+   },
+   "FreezeDetail": {
+    "properties": {
+     "change_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Reason"
+     },
+     "frozen_at": {
+      "format": "date-time",
+      "title": "Frozen At",
+      "type": "string"
+     },
+     "frozen_by": {
+      "title": "Frozen By",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "reopened_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reopened At"
+     },
+     "reopened_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reopened By"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "snapshot": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Snapshot",
+      "type": "array"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/FreezeVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "frozen_at",
+     "frozen_by",
+     "policy_version",
+     "sha256",
+     "snapshot",
+     "valid",
+     "version",
+     "change_reason",
+     "reopened_at",
+     "reopened_by",
+     "versions"
+    ],
+    "title": "FreezeDetail",
+    "type": "object"
+   },
+   "FreezeResult": {
+    "properties": {
+     "frozen_at": {
+      "format": "date-time",
+      "title": "Frozen At",
+      "type": "string"
+     },
+     "frozen_by": {
+      "title": "Frozen By",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "frozen_at",
+     "frozen_by",
+     "policy_version",
+     "sha256",
+     "items",
+     "version"
+    ],
+    "title": "FreezeResult",
+    "type": "object"
+   },
+   "FreezeVersion": {
+    "properties": {
+     "change_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Reason"
+     },
+     "frozen_at": {
+      "format": "date-time",
+      "title": "Frozen At",
+      "type": "string"
+     },
+     "frozen_by": {
+      "title": "Frozen By",
+      "type": "string"
+     },
+     "reopened_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reopened At"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "frozen_at",
+     "frozen_by",
+     "sha256",
+     "change_reason",
+     "reopened_at"
+    ],
+    "title": "FreezeVersion",
     "type": "object"
    },
    "FromCompaniesRequest": {
@@ -19068,6 +19696,47 @@
     "title": "Kpis",
     "type": "object"
    },
+   "LabResult": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "facts_stored": {
+      "title": "Facts Stored",
+      "type": "integer"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "filed_at",
+     "facts_stored",
+     "grounded"
+    ],
+    "title": "LabResult",
+    "type": "object"
+   },
    "LabelRule": {
     "properties": {
      "field": {
@@ -20533,12 +21202,36 @@
       ],
       "title": "Company Uuid"
      },
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
      "facts": {
       "items": {
        "$ref": "#/components/schemas/MeetingFact"
       },
       "title": "Facts",
       "type": "array"
+     },
+     "frozen_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frozen At"
      },
      "isin": {
       "anyOf": [
@@ -20557,6 +21250,17 @@
       },
       "title": "Items",
       "type": "array"
+     },
+     "market_tz": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Tz"
      },
      "meeting_date": {
       "anyOf": [
@@ -20584,6 +21288,30 @@
        }
       ],
       "title": "Meeting Type"
+     },
+     "ready_by": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ready By"
+     },
+     "record_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record Date"
      }
     },
     "required": [
@@ -20594,6 +21322,11 @@
      "isin",
      "meeting_date",
      "meeting_type",
+     "frozen_at",
+     "record_date",
+     "cutoff_at",
+     "market_tz",
+     "ready_by",
      "items",
      "facts"
     ],
@@ -20650,6 +21383,17 @@
      "fact_key": {
       "title": "Fact Key",
       "type": "string"
+     },
+     "fiscal_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Period"
      },
      "grounded": {
       "title": "Grounded",
@@ -20727,6 +21471,7 @@
      "value_num",
      "value_bool",
      "value_text",
+     "fiscal_period",
      "document_id",
      "page",
      "quote",
@@ -20840,9 +21585,56 @@
       ],
       "title": "Company Name"
      },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
+     "frozen_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frozen At"
+     },
      "items": {
       "title": "Items",
       "type": "integer"
+     },
+     "market_tz": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Tz"
      },
      "meeting_date": {
       "anyOf": [
@@ -20863,12 +21655,42 @@
      "open_items": {
       "title": "Open Items",
       "type": "integer"
+     },
+     "ready_by": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ready By"
+     },
+     "record_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record Date"
      }
     },
     "required": [
      "meeting_id",
+     "company_uuid",
      "company_name",
      "meeting_date",
+     "frozen_at",
+     "record_date",
+     "cutoff_at",
+     "market_tz",
+     "ready_by",
      "items",
      "open_items",
      "against_items"
@@ -22412,6 +23234,73 @@
      "latest"
     ],
     "title": "NotesSummary",
+    "type": "object"
+   },
+   "NpxCoverage": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "by_reason": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "By Reason",
+      "type": "object"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/NpxFile"
+      },
+      "title": "Files",
+      "type": "array"
+     },
+     "quarantined": {
+      "title": "Quarantined",
+      "type": "integer"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rows",
+     "accepted",
+     "quarantined",
+     "by_reason",
+     "files"
+    ],
+    "title": "NpxCoverage",
+    "type": "object"
+   },
+   "NpxFile": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "quarantined": {
+      "title": "Quarantined",
+      "type": "integer"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file",
+     "rows",
+     "accepted",
+     "quarantined"
+    ],
+    "title": "NpxFile",
     "type": "object"
    },
    "ObservationOut": {
@@ -26955,6 +27844,59 @@
     "title": "Rating",
     "type": "string"
    },
+   "Readiness": {
+    "properties": {
+     "automatic": {
+      "$ref": "#/components/schemas/ReadyCount"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "late": {
+      "title": "Late",
+      "type": "integer"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "ready": {
+      "title": "Ready",
+      "type": "integer"
+     },
+     "ready_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ready Pct"
+     },
+     "specialist": {
+      "$ref": "#/components/schemas/ReadyCount"
+     },
+     "target_pct": {
+      "title": "Target Pct",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meetings",
+     "items",
+     "ready",
+     "ready_pct",
+     "late",
+     "automatic",
+     "specialist",
+     "target_pct"
+    ],
+    "title": "Readiness",
+    "type": "object"
+   },
    "ReadinessRequest": {
     "properties": {
      "companies": {
@@ -26984,6 +27926,24 @@
      }
     },
     "title": "ReadinessRequest",
+    "type": "object"
+   },
+   "ReadyCount": {
+    "properties": {
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "ready": {
+      "title": "Ready",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "ready"
+    ],
+    "title": "ReadyCount",
     "type": "object"
    },
    "RecipeIn": {
@@ -28262,6 +29222,19 @@
      "in"
     ],
     "title": "RelationsContent",
+    "type": "object"
+   },
+   "ReopenIn": {
+    "properties": {
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "ReopenIn",
     "type": "object"
    },
    "RepeatRow": {
@@ -37542,7 +38515,8 @@
        "passed",
        "missing",
        "skipped",
-       "not_checked"
+       "not_checked",
+       "out_of_scope"
       ],
       "title": "Outcome",
       "type": "string"
@@ -44122,7 +45096,7 @@
   },
   "/api/argus/flows/{flow_id}/companies/{company_id}/retry": {
    "post": {
-    "description": "Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).\nAsync: the launcher starts the job on this event loop. Nothing changes until the job holds the run.",
+    "description": "Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).\nIts job is queued last: the kept files are in the run's folder first.",
     "operationId": "retry_company_api_argus_flows__flow_id__companies__company_id__retry_post",
     "parameters": [
      {
@@ -51604,7 +52578,7 @@
   },
   "/api/extraction/batches": {
    "post": {
-    "description": "Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are\ncreated now (`pending`); they run one after another, each started when the one before has ended.",
+    "description": "Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are\ncreated and queued now (`pending`); they run one after another, each started when the one before has ended.",
     "operationId": "start_extraction_batch_api_extraction_batches_post",
     "requestBody": {
      "content": {
@@ -63899,6 +64873,158 @@
     ]
    }
   },
+  "/api/stewardship/voting/check": {
+   "get": {
+    "operationId": "get_check_api_stewardship_voting_check_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "meeting_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Meeting Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "default": "npx",
+       "title": "Source",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/disagreements": {
+   "post": {
+    "operationId": "post_disagreement_api_stewardship_voting_disagreements_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DisagreementIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DisagreementRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Disagreement",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/disagreements/{item_id}/decide": {
+   "post": {
+    "operationId": "post_decide_api_stewardship_voting_disagreements__item_id__decide_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DisagreementRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Decide",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/documents/{document_id}": {
    "get": {
     "operationId": "get_document_api_stewardship_voting_documents__document_id__get",
@@ -63967,6 +65093,23 @@
        "default": 200,
        "title": "Limit",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_uuid",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Uuid"
       }
      }
     ],
@@ -64039,6 +65182,58 @@
      }
     },
     "summary": "Get Meeting",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/dates": {
+   "put": {
+    "operationId": "put_dates_api_stewardship_voting_meetings__meeting_id__dates_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DatesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Dates",
     "tags": [
      "stewardship"
     ]
@@ -64133,6 +65328,225 @@
      }
     },
     "summary": "Post Fact",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/freeze": {
+   "get": {
+    "operationId": "get_freeze_api_stewardship_voting_meetings__meeting_id__freeze_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FreezeDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Freeze",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "operationId": "post_freeze_api_stewardship_voting_meetings__meeting_id__freeze_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FreezeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Freeze",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/lab": {
+   "post": {
+    "description": "The newest DEF 14A on or before the meeting date, read for governance facts (SEC lab).",
+    "operationId": "post_lab_api_stewardship_voting_meetings__meeting_id__lab_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LabResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Lab",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/reopen": {
+   "post": {
+    "operationId": "post_reopen_api_stewardship_voting_meetings__meeting_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReopenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FreezeDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Reopen",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/npx-coverage": {
+   "get": {
+    "operationId": "get_npx_coverage_api_stewardship_voting_npx_coverage_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NpxCoverage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Npx Coverage",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/readiness": {
+   "get": {
+    "operationId": "get_readiness_api_stewardship_voting_readiness_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Readiness"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Readiness",
     "tags": [
      "stewardship"
     ]

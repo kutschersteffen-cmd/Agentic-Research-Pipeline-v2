@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
+import { AskPanelContext } from "../src/lib/useAskChat";
 import { ArgusDetail } from "../src/pages/ArgusDetail";
 import { ArgusResults } from "../src/pages/ArgusResults";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
@@ -50,12 +51,12 @@ describe("Review bar on Results", () => {
     expect(document.querySelectorAll("tr[data-row]")).toHaveLength(3);
   });
 
-  it("opens the pinned panel with the question started", async () => {
+  it("opens the Ask tab with the question started", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue(bar(2, [KEYS[0], KEYS[2]]));
-    render(<ArgusResults flow={flow} title="Capex facts" />);
+    const about = vi.fn();
+    render(<AskPanelContext.Provider value={{ show: vi.fn(), about }}><ArgusResults flow={flow} title="Capex facts" /></AskPanelContext.Provider>);
     fireEvent.click(await screen.findByRole("button", { name: "Ask about these results" }));
-    const input = await screen.findByLabelText("Ask about these results");
-    expect((input as HTMLInputElement).value).toBe("About these 3 open values of Capex facts: ");
+    expect(about).toHaveBeenCalledWith({ workspace: "argus", run_id: "run1" }, "About these 3 open values of Capex facts: ");
   });
 
   it("shows no bar when no value only needs a yes", async () => {
@@ -113,10 +114,11 @@ describe("Ask ARP card on Detail", () => {
     expect(decide.mock.calls[0][2]).toMatchObject({ decision: "approve", reason_code: "confirmed", comment: "CCM only" });
   });
 
-  it("opens the pinned panel with the value named", async () => {
+  it("opens the Ask tab with the value named", async () => {
     vi.spyOn(api, "itemAssist").mockResolvedValue(answer);
-    render(<ArgusDetail flow={flow} itemKey={KEYS[0]} title="Capex facts" />);
+    const about = vi.fn();
+    render(<AskPanelContext.Provider value={{ show: vi.fn(), about }}><ArgusDetail flow={flow} itemKey={KEYS[0]} title="Capex facts" /></AskPanelContext.Provider>);
     fireEvent.click(await screen.findByRole("button", { name: "Ask about this value" }));
-    expect(((await screen.findByLabelText("Ask about Alpha AG, capex")) as HTMLInputElement).value).toBe("About Alpha AG, capex, 2025-12-31: ");
+    expect(about).toHaveBeenCalledWith({ workspace: "argus", run_id: "run1", company_id: "c1" }, "About Alpha AG, capex, 2025-12-31: ");
   });
 });

@@ -10,10 +10,10 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-PANEL_PAGES = [
-    ("/#/taxonomy", "Ask about Define theme", ["Which taxonomies still need ratifying?", "Which theme uses which taxonomy?"]),
-    ("/#/valueChain", "Ask about Value Chain Explorer", ["What does an electrolyser need upstream?", "Which inputs come mostly from outside the EU?"]),
-    ("/#/designStrategy", "Ask about Build a thematic universe", ["Which step is waiting on me?", "Which themes have a universe?"]),
+PANEL_PAGES = [  # the Ask tab asks about the workspace on these pages (spec context-panel: the per-page Ask ARP panels are gone)
+    ("/#/taxonomy", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
+    ("/#/valueChain", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
+    ("/#/designStrategy", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
 ]
 HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy", "/#/designStrategy", "/#/valueChain"]
 SIDEBAR = "Main"  # the Linear sidebar replaced the workspace row and its More menu (spec app-layout-linear)
@@ -41,43 +41,47 @@ def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
         assert page.get_by_role("navigation", name="Themes", exact=True).count() == 0
 
 
+def _open_panel(page):  # noqa: F811
+    page.keyboard.press("Control+Alt+b")  # the context panel (spec context-panel) replaced the pinned Ask ARP panels; the test fixture starts it closed
+    panel = page.get_by_role("complementary", name="Context")
+    panel.wait_for()
+    return panel
+
+
 @pytest.mark.parametrize("path,label,suggestions", PANEL_PAGES)
-def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
+def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12 (now the Ask tab of the context panel, context-panel AC-9)
     _open(page, path)
-    panel = page.get_by_role("complementary", name="Ask ARP")
-    assert panel.count() == 1
-    assert panel.get_by_label(label).count() == 1
-    assert panel.evaluate("e => getComputedStyle(e).position") == "sticky"
+    assert page.locator("main aside").count() == 0
+    panel = _open_panel(page)
+    assert panel.get_by_label("Question").get_attribute("placeholder") == label
     expect(panel.locator("li button")).to_have_text(suggestions)  # the suggestions appear once /api/me has answered
-    assert panel.get_by_label(label).bounding_box()["y"] + 38 <= 900  # the question box is on the first screen
+    assert panel.get_by_label("Question").bounding_box()["y"] + 38 <= 900  # the question box is on the first screen
 
 
 def test_taxonomy_panel_on_every_sub_tab(page):  # noqa: F811  AC-82
     _open(page, "/#/taxonomy")
+    panel = _open_panel(page)
     for name in ["Library", "New taxonomy", "Compare & merge", "Universe builder", "ETF holdings overlap"]:
         page.get_by_role("button", name=name).click()
-        assert page.get_by_role("complementary", name="Ask ARP").count() == 1, name
+        assert panel.count() == 1 and panel.get_by_label("Question").count() == 1, name
 
 
 @pytest.mark.parametrize("path", ["/#/taxonomy/authority/new", "/#/valueChain/portfolio"])
 def test_no_panel_on_sub_views(page, path):  # noqa: F811  AC-13
     _open(page, path)
-    assert page.get_by_role("complementary", name="Ask ARP").count() == 0
+    assert page.locator("main aside").count() == 0  # no panel inside the page: the Ask tab lives in the context panel
 
 
 def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
-    _open(page, "/#/rdLab")  # app-a1b-layout slice 2: the head's button opens the Ask drawer, which stays open across pages
-    assert page.get_by_role("complementary", name="Ask ARP").count() == 0
+    _open(page, "/#/rdLab")  # app-a1b-layout slice 2: the head's button opens the Ask tab, which stays open across pages
+    assert page.get_by_role("complementary", name="Context").count() == 0
     page.get_by_role("button", name="Ask about Theme Lab").click()
-    assert page.get_by_role("complementary", name="Ask ARP").count() == 1
+    panel = page.get_by_role("complementary", name="Context")
+    assert panel.count() == 1
     assert page.get_by_label("Question").bounding_box()["y"] + 38 <= 900
-    page.keyboard.press("Escape")
     _open(page, "/#/argus")
-    panel = page.get_by_role("complementary", name="Ask ARP")
-    expect(panel.get_by_label("Ask about Argus View")).to_have_count(1)
-    assert panel.count() == 1 and panel.get_by_label("Ask about Argus View").count() == 1
-    expect(panel.locator("li button")).to_have_text(  # Argus Start enables asking once /api/me has answered
-        ["Which extracted values are blocked by a data check?", "Which Argus runs failed?", "Which outputs have not been used yet?"])
+    expect(panel.get_by_label("Question")).to_have_attribute("placeholder", "Ask about Argus View")  # an empty chat follows the page
+    expect(panel.locator("li button")).to_have_text(["Which runs failed?", "Which issues are open?"])  # once /api/me has answered
 
 
 @pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])

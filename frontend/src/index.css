@@ -1891,9 +1891,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-ws-main { grid-area: main; min-width: 0; margin-top: var(--s-8); }
 .hub-ws-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .hub-ws-body > * { margin: 0; }
-/* The Ask ARP panel starts below the workspace header here, so it is shorter than on Argus Start and its question box stays on the first screen. */
-.hub-ws-main .ask-panel { height: clamp(380px, calc(100vh - 530px), 820px); }
-@media (max-width: 1100px) { .hub-ws-main .ask-panel { height: 520px; } }
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
 .hub-ask-stage { position: relative; height: 180px; display: grid; place-items: center; container-type: size; background: var(--bg); border-bottom: 1px solid var(--panel-border); border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
 .hub-ask-stage .orb { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
@@ -2295,6 +2292,9 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-profile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .argus-profile-list li { display: grid; gap: 2px; }
 .argus-profile-list [aria-current="true"] { font-weight: 600; }
+.argus-profiles .card > select { margin-top: var(--s-4); max-width: 100%; }
+.argus-profile-test { margin-top: var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
+.argus-profile-test p { margin: 0; overflow-wrap: anywhere; }
 .argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
 .argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); }
 .argus-profile-pick { max-width: 32rem; }
@@ -3312,7 +3312,15 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .pm-cli { display: flex; gap: var(--s-2); align-items: center; margin-top: var(--s-3); min-width: 0; }
 .pm-cli code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: var(--text-xs); padding: var(--s-1) var(--s-2); background: var(--well); border-radius: var(--r-md); }
 .pm-search { max-width: 20rem; margin-bottom: var(--s-2); }
+/* The issuer table: a fixed box that scrolls inside, one fixed row height (--pm-row-h, set by the page), rows
+   drawn only where in view (lib/useWindowedRows). A cut issuer name ends in "…" and has its full name in title. */
+.pm-ledger { height: 540px; max-height: 70vh; overflow: auto; }
+.pm-ledger .data-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
+.pm-ledger :is(th, td) { box-sizing: border-box; height: var(--pm-row-h); padding-block: 0; vertical-align: middle; white-space: nowrap; }
+.pm-ledger th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 .pm-ledger td { font-variant-numeric: tabular-nums; }
+.pm-ledger td a { display: block; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
+.pm-ledger .pm-spacer td { height: 0; padding: 0; border: 0; }
 .pm-status { display: inline-flex; gap: var(--s-1); }
 .pm-ledger th .link-button { font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
 .pm-ask form { display: flex; gap: var(--s-2); flex-wrap: wrap; }
@@ -3484,6 +3492,7 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .hub-process[data-state="wait"] { box-shadow: inset 0 0 0 1px var(--await-edge); }
 :root[data-theme="light"] .argus-tile-needs { color: #8F4D14; } /* 4.5:1 on the amber wash of the waiting tile */
 /* The Ask ARP dot: a light ring, not a dark ball. */
+.ask-panel-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8ed2d4, var(--accent) 45%, #14303a 90%); }
 :root[data-theme="light"] .ask-panel-dot, :root[data-theme="light"] .argus-rr-orb { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 .tracked-detail h4 { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); }

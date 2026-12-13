@@ -4,13 +4,17 @@ import asyncio
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
 from arp.api.routers import extraction, identity, themes
-from arp.config import Settings
+from arp.config import Settings, get_settings
+from arp.db.engine import get_engine
 from arp.db.fields import SchemaRegistry
+from arp.extraction import pipeline
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import run_now
 from arp.llm.batching_client import BatchingLLMClient
 from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.runtime import schedulers
@@ -55,6 +59,8 @@ def start(tmp_path, monkeypatch, pg):
     store = RunStore(pg, settings.runs_dir)
     seen: dict = {}
     JOBS.clear()
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # a job builds its clients from the worker's own key
+    get_settings.cache_clear()
     monkeypatch.setattr(run_scheduling, "get_job_launcher", _Launcher)
     monkeypatch.setattr(run_scheduling, "get_llm_client", lambda: "rt-llm")
     monkeypatch.setattr(run_scheduling, "get_verifier_llm_client", lambda: "rt-verifier")
@@ -62,14 +68,16 @@ def start(tmp_path, monkeypatch, pg):
     def go(name: str, url: str | None = None, **extra):
         module, default_url, create, execute, body = ROUTES[name]
 
-        def _create(*_a, **_k):
-            return JobManager(store).create_run(name, {}, 1).run_id
+        def _create(*args, **_k):
+            batch = name == "extraction" and args[2].llm_batch  # what create_extraction_run stores
+            return JobManager(store).create_run(name, {"batch": True} if batch else {}, 1).run_id
 
         async def _execute(run_id, *_a, **kwargs):
             seen["llm"], seen["verifier"], seen["settings"] = kwargs.get("llm"), kwargs.get("verifier_llm"), kwargs.get("settings")
 
         monkeypatch.setattr(module, create, _create)
-        monkeypatch.setattr(module, execute, _execute)
+        # An extraction run executes in its job (arp.orchestration.resume), the others in the request's own loop.
+        monkeypatch.setattr(pipeline if name == "extraction" else module, execute, _execute)
         app = FastAPI()
         app.include_router(module.router)
         if url:
@@ -86,7 +94,12 @@ def start(tmp_path, monkeypatch, pg):
         app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="U", role="analyst")
         res = TestClient(app).post(url or default_url, json={"companies": COMPANIES, **body, **extra})
         assert res.status_code == 200, res.text
-        asyncio.run(JOBS[0]())
+        if name == "extraction":
+            with get_engine(pg).connect() as conn:
+                job_id = conn.scalar(text("SELECT id FROM jobs WHERE run_id = :r"), {"r": res.json()["run_id"]})
+            asyncio.run(run_now(get_settings(), [job_id]))
+        else:
+            asyncio.run(JOBS[0]())
         return store.load_manifest(res.json()["run_id"]).params, seen
 
     return go

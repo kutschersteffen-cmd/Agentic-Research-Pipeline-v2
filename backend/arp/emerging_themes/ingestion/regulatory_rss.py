@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 import httpx
 
 from arp.emerging_themes.ingestion.base import MentionSource, get_with_retries
+from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
 from arp.schemas.emerging_themes import MentionSourceType, RawMention
 
 logger = logging.getLogger(__name__)
@@ -51,12 +52,13 @@ class RegulatoryRssSource(MentionSource):
             headers={"User-Agent": self._user_agent},
             timeout=30.0,
             follow_redirects=True,
+            event_hooks={"request": [ssrf_guard_request_hook]},  # the first request and every redirect hop
             transport=self._transport,
         ) as client:
             for feed_url in self._feed_urls:
                 try:
                     resp = await get_with_retries(client, feed_url)
-                except httpx.HTTPError as exc:
+                except (httpx.HTTPError, UnsafeURLError) as exc:
                     self.failed_requests += 1
                     logger.warning("Regulatory RSS fetch failed for %s: %s", feed_url, exc)
                     continue

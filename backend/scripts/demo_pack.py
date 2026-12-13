@@ -45,6 +45,7 @@ SIMULATED_DATASET = Path(__file__).resolve().parents[2] / "data" / "simulated" /
 OBSERVATION_FILES = ("datapoints", "observations_latest.json")
 # Tables the checks count; a demo needs rows in each
 COUNTS = ("companies", "runs", "run_results", "review_items", "review_decisions", "documents")
+INTERRUPTED = "Interrupted: still running when the demo pack was exported."
 
 
 def _libpq(dsn: str) -> str:
@@ -147,6 +148,28 @@ def _launch_home() -> Path:
     return Path(value).expanduser() if value else Path.home() / ".arp"
 
 
+def _index_stale(settings: Settings) -> bool:
+    """Brings the document index of the restored documents up to the current chunker (stored vectors are reused where
+    the embedded text did not change); prints one `ok|FAIL document index` line. False when indexing raised."""
+    from arp.retrieval.content_store_factory import content_store_for
+    from arp.retrieval.index import index_rows, stale_rows
+    from arp.retrieval.sections import CHUNKER_VERSION
+
+    try:
+        rows = stale_rows(settings)
+        counts = index_rows(settings, content_store_for(settings), rows, embed=True) if rows else None
+    except Exception as exc:  # noqa: BLE001 - any failure (usually the MiniLM model) is one FAIL line; the import goes on
+        print(f"FAIL document index: {exc}; run python -m arp documents index --stale once the MiniLM model is available")
+        return False
+    if counts is None:
+        print(f"ok document index: current (chunker {CHUNKER_VERSION})")
+        return True
+    left_out = f"; {counts.unreadable} unreadable" if counts.unreadable else ""
+    print(f"ok document index: {counts.documents} documents brought to chunker {CHUNKER_VERSION} "
+          f"({counts.vectors_reused} vectors reused, {counts.vectors_embedded} embedded){left_out}")
+    return True
+
+
 def import_pack(settings: Settings, archive: Path) -> int:
     dsn = settings.postgres_dsn
     if shutil.which("psql") is None:
@@ -174,6 +197,10 @@ def import_pack(settings: Settings, archive: Path) -> int:
         print(f"{'ok' if up.returncode == 0 else 'FAIL'} upgrade: {(up.stdout + up.stderr).strip().splitlines()[-1:]}")
         if up.returncode:
             return 1  # the folders below and the observations need the new tables
+        # A pack has no live worker: a run exported while it worked would show as running for ever.
+        stopped = _psql(dsn, f"with u as (update runs set status = 'failed', error = '{INTERRUPTED}', updated_at = now() "
+                             "where status in ('running', 'pending') returning 1) select count(*) from u")
+        print(f"ok interrupted runs: {stopped} marked failed")
         for field in manifest["folders"]:
             src, dest = pack / "folders" / field, Path(getattr(settings, field))
             for f in src.rglob("*"):
@@ -197,7 +224,7 @@ def import_pack(settings: Settings, archive: Path) -> int:
             home.mkdir(parents=True, exist_ok=True)
             shutil.copy2(tarball, home / tarball.name)
             print(f"ok pyodide: {home / tarball.name}")
-    failed = False
+    failed = not _index_stale(settings)
     for table, expected in manifest["counts"].items():
         n = int(_psql(dsn, f"select count(*) from {table}"))
         ok = n == expected and n > 0

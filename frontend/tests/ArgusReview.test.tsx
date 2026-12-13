@@ -75,26 +75,26 @@ describe("Review pills and rows", () => {
     mount();
     await ready();
     expect(within(chosen()).getByText("Co a")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "ArrowDown" });
+    fireEvent.keyDown(chosen(), { key: "ArrowDown" });
     expect(within(chosen()).getByText("Co b")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "ArrowUp" });
+    fireEvent.keyDown(chosen(), { key: "ArrowUp" });
     expect(within(chosen()).getByText("Co a")).toBeTruthy();
   });
 
-  it("app-a1b-layout AC-35, AC-36: J and K move the choice like the arrows, E opens Override like O, a modal dialog blocks them", async () => {
+  it("app-a1b-layout AC-35, AC-36: J and K move the choice like the arrows, E opens Override, a modal dialog blocks them", async () => {
     stub();
     mount();
     await ready();
-    fireEvent.keyDown(document, { key: "j" });
+    fireEvent.keyDown(chosen(), { key: "j" });
     expect(within(chosen()).getByText("Co b")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "k" });
+    fireEvent.keyDown(chosen(), { key: "k" });
     expect(within(chosen()).getByText("Co a")).toBeTruthy();
     const dialog = document.body.appendChild(document.createElement("dialog"));
     dialog.setAttribute("open", "");
-    fireEvent.keyDown(document, { key: "j" });
+    fireEvent.keyDown(chosen(), { key: "j" });
     dialog.remove();
     expect(within(chosen()).getByText("Co a")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "e" });
+    fireEvent.keyDown(chosen(), { key: "e" });
     expect(await screen.findByLabelText("Corrected value")).toBeTruthy();
   });
 
@@ -110,7 +110,7 @@ describe("Review decisions", () => {
     const sent = stub();
     mount();
     await ready();
-    fireEvent.keyDown(document, { key: "a" });
+    fireEvent.keyDown(chosen(), { key: "a" });
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ decision: "approve", reason_code: "confirmed", context_etag: "etag-a" });
     await waitFor(() => expect(within(chosen()).getByText("Co b")).toBeTruthy()); // the next row is chosen
@@ -120,16 +120,16 @@ describe("Review decisions", () => {
     const sent = stub();
     mount();
     await ready();
-    fireEvent.keyDown(document, { key: "r" });
+    fireEvent.keyDown(chosen(), { key: "r" });
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ decision: "reject", reason_code: "other" });
   });
 
-  it("AC-77 and AC-78: O opens Override; typing a letter in it decides nothing; confirm sends the correction with its citation", async () => {
+  it("AC-77 (now E, spec argus-assist-review AC-40) and AC-78: E opens Override; typing a letter in it decides nothing; confirm sends the correction with its citation", async () => {
     const sent = stub();
     mount();
     await ready();
-    fireEvent.keyDown(document, { key: "o" });
+    fireEvent.keyDown(chosen(), { key: "e" });
     const input = await screen.findByLabelText("Corrected value");
     fireEvent.keyDown(input, { key: "a" });
     fireEvent.change(input, { target: { value: "61.0" } });

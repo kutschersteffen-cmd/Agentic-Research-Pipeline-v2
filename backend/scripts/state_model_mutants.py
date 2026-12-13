@@ -22,20 +22,22 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN = (
+BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW = (
     f"tests/state_models/test_{name}.py"
     for name in (
         "batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests",
-        "theme_node_codes", "frameworks", "schema_draft", "vote_recommendation", "screen_rules",
+        "theme_node_codes", "frameworks", "schema_draft", "vote_recommendation", "screen_rules", "vote_shadow",
     )
 )
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 SR_RULES = "arp/domains/transition/screen_rules.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
+JOBM = "tests/state_models/test_jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
 GRAPH_CODES, GRAPH_REVIEW = "arp/domains/rd_lab/theme_graph_codes.py", "arp/domains/rd_lab/theme_graph_review.py"
 VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
+VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
@@ -43,13 +45,20 @@ PROFILE_TEST = "arp/argus_bench/profile_test.py"
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
 BUGS: list[dict] = [
-    {"id": "B1-1", "file": JOBS, "find": "                self.start_next(batch_id)", "replace": "                self.start_next(batch_id); self.start_next(batch_id)", "test": BATCH},
+    {"id": "B1-1", "file": JOBS, "find": "AND b.status IN ('queued', 'running')))", "replace": "AND b.status IN ('queued')))", "test": BATCH},
     {"id": "B2-1", "file": JOB_MANAGER, "find": "if manifest.cancel_requested:", "replace": "if False:", "test": BATCH},
     {"id": "B2-2", "file": JOB_MANAGER, "find": "if manifest.status == JobStatus.PENDING:", "replace": "if False:", "test": BATCH},
-    {"id": "B3-1", "file": JOBS, "find": "queue.pop(min(queue))", "replace": "queue.pop(max(queue))", "test": BATCH},
+    {"id": "B3-1", "file": JOBS, "find": "b.batch_index < j.batch_index", "replace": "b.batch_index > j.batch_index", "test": BATCH},
     {"id": "B4-1", "file": JOB_MANAGER, "find": "if manifest.status == JobStatus.PENDING:", "replace": "if True:", "test": BATCH},
     {"id": "B5-1", "file": JOB_MANAGER, "find": "if manifest.cancel_requested:\n                manifest.status = JobStatus.CANCELLED", "replace": "if manifest.cancel_requested:\n                return", "test": BATCH},
     {"id": "B6-1", "file": JOB_MANAGER, "find": "elif manifest.cancel_requested and manifest.completed_count + manifest.failed_count < manifest.company_count:", "replace": "elif False:", "test": BATCH},
+    {"id": "J1-1", "file": JOBS, "find": "WHERE j.status = 'queued' AND j.kind", "replace": "WHERE j.status IN ('queued', 'running') AND j.kind", "test": JOBM},
+    {"id": "J2-1", "file": JOBS, "find": 'if run_id is not None and "uq_jobs_active_run" in str(exc):', "replace": "if False:", "test": JOBM},
+    {"id": "J3-1", "file": JOBS, "find": "WHERE run_id = :run_id AND status = 'queued'\"),", "replace": "WHERE run_id = :run_id\"),", "test": JOBM},
+    {"id": "J4-1", "file": JOBS, "find": "AND attempts < max_attempts", "replace": "AND attempts <= max_attempts", "test": JOBM},
+    {"id": "J5-1", "file": JOBS, "find": "b.batch_index < j.batch_index", "replace": "false", "test": JOBM},
+    {"id": "J6-1", "file": JOBS, "find": "WHERE j.status = 'queued' AND j.kind", "replace": "WHERE j.status NOT IN ('running', 'done', 'failed') AND j.kind", "test": JOBM},
+    {"id": "J7-1", "file": JOBS, "find": "WHERE id = :id AND lease_owner = :owner AND status = 'running' RETURNING id", "replace": "WHERE id = :id AND status = 'running' RETURNING id", "test": JOBM},
     {"id": "R1-1", "file": REVIEW_STATE, "find": 's.state, s.effective, s.escalated = "final", row, False', "replace": 's.state, s.effective, s.escalated = "finalised", row, False', "test": REVIEW},
     {"id": "R2-1", "file": DECIDE, "find": 'raise DecisionError(409, "second review must be a different person")', "replace": "pass", "test": REVIEW},
     {"id": "R3-1", "file": REVIEW_STATE, "find": "ok = s.first is not None and agrees(s.first, row)", "replace": "ok = s.first is not None", "test": REVIEW},
@@ -79,6 +88,14 @@ BUGS: list[dict] = [
     {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
     {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
     {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
+    {"id": "F1-1", "file": VOTE_SEASON, "find": '    if is_frozen(latest):\n        raise VoteRefused(409, "Meeting is frozen")', "replace": '    if False:\n        raise VoteRefused(409, "Meeting is frozen")', "test": SHADOW},
+    {"id": "F1-2", "file": VOTE_SEASON, "find": '"sha256": snapshot_sha256(snapshot),', "replace": '"sha256": snapshot_sha256(snapshot[:-1]),', "test": SHADOW},
+    {"id": "F1-3", "file": VOTE_SEASON, "find": 'return {**latest, "reopened_at": now,', "replace": 'return {**latest, "snapshot": [], "reopened_at": now,', "test": SHADOW},
+    {"id": "F1-4", "file": VOTE_SEASON, "find": '    if not is_frozen(latest):\n        raise VoteRefused(409, "Meeting is not frozen")', "replace": '    if latest is None:\n        raise VoteRefused(409, "Meeting is not frozen")', "test": SHADOW},
+    {"id": "F1-5", "file": VOTE_SEASON, "find": '    if is_frozen(latest):\n        raise VoteRefused(409, "Meeting is already frozen")', "replace": '    if False:\n        raise VoteRefused(409, "Meeting is already frozen")', "test": SHADOW},
+    {"id": "F2-1", "file": VOTE_SEASON, "find": '    if row["decided_class"]:\n        raise VoteRefused(409, "Disagreement class already decided")', "replace": "", "test": SHADOW},
+    {"id": "F3-1", "file": VOTE_SEASON, "find": 'authors=[row["proposed_by"]] if row else []', "replace": "authors=[]", "test": SHADOW},
+    {"id": "F4-1", "file": VOTE_SEASON, "find": '"version": latest["version"] + 1 if latest else 1,', "replace": '"version": latest["version"] if latest else 1,', "test": SHADOW},
     {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
@@ -113,7 +130,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

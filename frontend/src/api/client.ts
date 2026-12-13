@@ -6,6 +6,7 @@ import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
+import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
 import type {
   AgentSkill,
@@ -15,6 +16,9 @@ import type {
   ArgusFlow,
   ArgusProfile,
   ArgusProfileSettings,
+  ArgusProfileTemplate,
+  ArgusProfileTest,
+  ArgusProfileTestView,
   FlowAssist,
   ItemAssist,
   ItemPassages,
@@ -679,6 +683,8 @@ export const api = {
     request<{ errors: { key: string; error: string }[] }>(`/api/runs/${encodeURIComponent(runId)}/errors`),
   getRunFailure: (runId: string) => request<RunFailure>(`/api/runs/${encodeURIComponent(runId)}/failure`),
   exportRunCsvUrl: (runId: string) => `${API_BASE}/api/runs/${runId}/export.csv`,
+  auditPackageObservationUrl: (observationId: number) => `${API_BASE}/api/observations/${observationId}/audit-package.zip`,
+  auditPackageRunUrl: (runId: string) => `${API_BASE}/api/runs/${encodeURIComponent(runId)}/audit-package.zip`,
   cancelRun: (runId: string) => request(`/api/runs/${runId}/cancel`, { method: "POST" }),
   resumeRun: (runId: string) => request(`/api/runs/${runId}/resume`, { method: "POST" }),
   listKnownCompanies: (runType: string) => request(`/api/runs/known-companies?run_type=${runType}`),
@@ -711,6 +717,9 @@ export const api = {
   deleteArgusProfile: async (name: string): Promise<void> => {
     await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
   },
+  listArgusProfileTemplates: () => request<{ templates: ArgusProfileTemplate[] }>("/api/argus/profiles/templates").then((r) => r.templates),
+  startArgusProfileTest: (name: string) => request<ArgusProfileTest>(`/api/argus/profiles/${encodeURIComponent(name)}/test`, { method: "POST" }),
+  getArgusProfileTest: (name: string) => request<ArgusProfileTestView>(`/api/argus/profiles/${encodeURIComponent(name)}/test`),
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>
@@ -724,6 +733,7 @@ export const api = {
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
   flowAssist: (flowId: string, step: 1 | 2 | 3 | 5, message?: string) =>
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
+  runAssist: (runId: string) => request<FlowAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/assist`, { method: "POST" }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
   getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
@@ -965,6 +975,9 @@ export const api = {
   getSimulatedSchema: () => request<DataPointSchema>("/api/climate/simulated-schema"),
   getNotes: (companyId: string) => request<StewardNoteList>(`/api/stewardship/notes${buildQuery({ company_id: companyId })}`),
   addNote: (body: { company_id: string; text: string; scope: string }) => request<StewardNote>("/api/stewardship/notes", jsonBody("POST", body)),
+  listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
+    request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
+  getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
   getVotes: (companyId: string) => request<VoteList>(`/api/stewardship/votes${buildQuery({ company_id: companyId })}`),
   getMonitoringTriggers: () => request<{ triggers: MonitoringTrigger[] }>("/api/stewardship/studio/monitoring/triggers"),
   openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>

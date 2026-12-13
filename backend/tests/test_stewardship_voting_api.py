@@ -41,7 +41,8 @@ FACTS = [  # (key, director, value)
     ("mandates", "Carl Dahl", 6), ("attendance_pct", "Carl Dahl", 70),
 ]  # fmt: skip
 CLEAR = (
-    "DELETE FROM vote_recommendation_events; DELETE FROM vote_recommendations; DELETE FROM vote_governance_facts; "
+    "DELETE FROM vote_shadow_disagreements; DELETE FROM vote_meeting_freezes; DELETE FROM vote_npx_rows; "
+    "DELETE FROM vote_provider_recommendations; DELETE FROM vote_recommendation_events; DELETE FROM vote_recommendations; DELETE FROM vote_governance_facts; "
     "DELETE FROM vote_documents; DELETE FROM vote_decisions; DELETE FROM vote_items; DELETE FROM vote_meetings; "
     "DELETE FROM stw_engagements; DELETE FROM stw_companies; DELETE FROM companies;"
 )
@@ -185,15 +186,16 @@ def test_item_kinds_and_filed_votes(db):  # AC-5, AC-53
     assert list(got) == [f"M1-{n}" for n in range(1, 8)]
 
 
-def test_evaluation_trace_and_directions(db):  # AC-6, AC-7, AC-7b, AC-8a, AC-8b, AC-9a, AC-9b, AC-10a, AC-10b, AC-10c
+def test_evaluation_trace_and_directions(db):  # AC-6, AC-7, AC-7b, AC-8a, AC-8b, AC-110, AC-111, AC-112, AC-113
     seed_facts()
     assert evaluate() == {"evaluated": 7, "unchanged": 0, "skipped_approved": 0, "skipped_override": 0, "policy_version": 0}
     got = items()
     final = {k: (v["recommendation"]["final_direction"], v["recommendation"]["status"]) for k, v in got.items()}
     assert final == {
-        "M1-1": ("against", "evaluated"), "M1-2": ("against", "evaluated"), "M1-3": ("against", "evaluated"),
-        "M1-4": ("for", "evaluated"), "M1-5": ("for", "evaluated"), "M1-6": ("for", "evaluated"), "M1-7": ("refer", "refer"),
+        "M1-1": ("against", "evaluated"), "M1-2": ("against", "evaluated"), "M1-3": ("refer", "refer"),
+        "M1-4": ("for", "evaluated"), "M1-5": ("refer", "refer"), "M1-6": ("refer", "refer"), "M1-7": ("refer", "refer"),
     }  # fmt: skip
+    assert all(v["recommendation"]["policy_direction"] == v["recommendation"]["final_direction"] for v in got.values())
     t = trace("M1-1")
     assert t["board.independence"]["outcome"] == "fired" and "45" in t["board.independence"]["reason"] and "50" in t["board.independence"]["reason"]
     assert t["board.tenure_refreshment"]["outcome"] == t["board.election_practices"]["outcome"] == "not_checked"
@@ -203,6 +205,11 @@ def test_evaluation_trace_and_directions(db):  # AC-6, AC-7, AC-7b, AC-8a, AC-8b
     assert trace("M1-5")["climate.shareholder_proposals"]["outcome"] == "not_checked"
     assert trace("M1-6")["general.default_management"]["outcome"] == "passed"
     assert trace("M1-7")["social.shareholder_proposals"]["outcome"] == "not_checked"
+    for n in (3, 5, 6, 7):  # outside the pilot: the checks stay in the trace, which ends with the scope entry
+        last = items()[f"M1-{n}"]["recommendation"]["trace"][-1]
+        assert last == {"issue_id": "pilot.scope", "outcome": "out_of_scope", "fact_ids": [],
+                        "reason": "Only director elections and auditor ratification get an automatic direction"}  # fmt: skip
+    assert all("pilot.scope" not in trace(f"M1-{n}") for n in (1, 2, 4))
 
 
 def test_missing_fact_refers(db):  # AC-11
@@ -250,12 +257,12 @@ def test_evaluating_again_changes_nothing(db, evaluated):  # AC-15
     assert one(db, "SELECT count(*) FROM vote_recommendation_events") == events == 7
 
 
-def test_fact_validation_and_documents(db):  # AC-22, AC-23a, AC-23c
+def test_fact_validation_and_documents(db):  # AC-142, AC-23a, AC-23c
     r = post_fact("ceo_tweets", None, 1)
     assert r.status_code == 422 and r.json()["detail"] == (
         "Unknown fact key 'ceo_tweets'; allowed: board_independence_pct, controlled_company, audit_committee_independence_pct, "
         "women_on_board_pct, ceo_pay_peer_percentile, prior_say_on_pay_support_pct, auditor_tenure_years, non_audit_to_audit_fee_ratio, "
-        "issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles"
+        "issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles, audit_fees, non_audit_fees"
     )
     r = post_fact("attendance_pct", "Anna Berg", 96)
     assert r.status_code == 201 and r.json()["grounded"] is True and r.json()["source"] == "manual" and r.json()["created_by"] == "analyst1"
@@ -303,13 +310,13 @@ def test_approve_rules(db, evaluated):  # AC-16, AC-17a, AC-17b, AC-19e, AC-19h,
     assert act("approver1", 1, "nope").status_code == 404
 
 
-def test_override_flow_and_four_eyes(db, evaluated):  # AC-18a, AC-18b, AC-19a, AC-19f, AC-19j
+def test_override_flow_and_four_eyes(db, evaluated):  # AC-18a, AC-118, AC-19a, AC-119, AC-19j
     assert act("analyst1", 6, "override", direction="against", reason="too short").status_code == 422
     r = act("analyst1", 6, "override", direction="against", reason="x" * 25)
     assert r.status_code == 200
-    assert (r.json()["status"], r.json()["final_direction"], r.json()["policy_direction"], r.json()["override_by"]) == ("override_requested", "against", "for", "analyst1")
+    assert (r.json()["status"], r.json()["final_direction"], r.json()["policy_direction"], r.json()["override_by"]) == ("override_requested", "against", "refer", "analyst1")
     assert evaluate()["skipped_override"] == 1
-    assert act("approver1", 6, "reject-override").json()["status"] == "evaluated"
+    assert act("approver1", 6, "reject-override").json()["status"] == "refer"
     again = act("approver1", 6, "override", direction="against", reason="y" * 25)
     assert again.status_code == 200
     for action, message in (("approve", "approve vote recommendation"), ("reject-override", "reject override")):
@@ -321,10 +328,13 @@ def test_override_flow_and_four_eyes(db, evaluated):  # AC-18a, AC-18b, AC-19a, 
     assert back.status_code == 409
 
 
-def test_reject_override_restores_the_policy_direction(db, evaluated):  # AC-19f
+def test_reject_override_restores_the_policy_direction(db, evaluated):  # AC-119
     act("analyst1", 6, "override", direction="against", reason="x" * 25)
     r = act("approver1", 6, "reject-override")
-    assert (r.status_code, r.json()["status"], r.json()["final_direction"], r.json()["override_by"]) == (200, "evaluated", "for", None)
+    assert (r.status_code, r.json()["status"], r.json()["final_direction"], r.json()["override_by"]) == (200, "refer", "refer", None)
+    act("analyst1", 1, "override", direction="for", reason="x" * 25)  # an evaluated item goes back to `evaluated`
+    r = act("approver1", 1, "reject-override")
+    assert (r.json()["status"], r.json()["final_direction"]) == ("evaluated", "against")
 
 
 def test_evaluator_cannot_approve_after_a_noop_reevaluation(db, evaluated):  # AC-19b, AC-19c, AC-19g
@@ -332,9 +342,9 @@ def test_evaluator_cannot_approve_after_a_noop_reevaluation(db, evaluated):  # A
     seed_facts(skip=set(f[:2] for f in FACTS))  # nothing new
     with db.begin() as conn:
         conn.execute(text("UPDATE vote_recommendations SET evaluated_by = 'approver1'"))
-    r = act("approver1", 5, "approve")
+    r = act("approver1", 1, "approve")
     assert (r.status_code, r.json()["detail"]) == (403, "Four-eyes rule: approve vote recommendation needs an approver who is not an author")
-    assert act("approver2", 5, "approve").status_code == 200
+    assert act("approver2", 1, "approve").status_code == 200
 
 
 # --- Audit, lists, waiting ---------------------------------------------------------------------------------------
@@ -372,12 +382,18 @@ def test_meeting_list_and_waiting_count(db):  # AC-24, AC-24b
     seed_facts()
     evaluate()
     got = _as("analyst1").get(f"{BASE}/meetings").json()
-    assert [(m["meeting_id"], m["items"], m["open_items"], m["against_items"]) for m in got] == [("M1", 7, 7, 3)]
+    assert [(m["meeting_id"], m["items"], m["open_items"], m["against_items"]) for m in got] == [("M1", 7, 7, 2)]  # AC-120
     waiting = _as("analyst1").get("/api/waiting").json()
     assert waiting["ballots"] == 7 and waiting["total"] == waiting["review"] + waiting["decisions"] + 7
     act("approver1", 4, "approve")
     assert _as("analyst1").get("/api/waiting").json()["ballots"] == 6
     assert _as("analyst1").get(f"{BASE}/meetings?status=bogus").status_code == 422
+
+
+def test_meetings_filter_by_company_uuid(db):  # AC-60
+    listed = lambda cu: [m["meeting_id"] for m in _as("analyst1").get(f"{BASE}/meetings?status=all&company_uuid={cu}").json()]  # noqa: E731
+    assert listed(CU1) == ["M1"]
+    assert listed("c1c1c1c1-0000-4000-8000-000000000002") == []
 
 
 def test_benchmark_needs_five_peers(db, evaluated):

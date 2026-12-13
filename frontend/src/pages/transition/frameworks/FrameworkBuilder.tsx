@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { BLANK_FIELDS, PILLARS, fieldsOf, frameworksApi, useSchemaChoices, type Fields, type Framework } from "../../../lib/frameworks";
 import { useMe } from "../../../lib/reviewer";
@@ -23,12 +24,14 @@ const withoutBlanks = (f: Fields): Fields => ({
 /** `#/transition/frameworks/<id>` (and `/new`): six steps that turn a theme into a framework, saved as one draft version. */
 export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
   const me = useMe();
   const choices = useSchemaChoices();
   const [version, setVersion] = useState<Framework | null>(null);
   const [fields, setFields] = useState<Fields>(BLANK_FIELDS);
-  const [step, setStep] = useState(0);
+  const returned = new URLSearchParams(location.search);
+  const [step, setStep] = useState(returned.has("schema") && returned.has("draft") ? 1 : 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -56,6 +59,27 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
 
   const canEdit = !!me && me.role !== "viewer" && (!version || (version.status === "draft" && version.author === me.user_id));
   const locked = !canEdit;
+
+  // Back from the Schema Workbench with a saved draft (`?schema=&draft=`): point the framework at the schema, take the
+  // document's title as the standard when none is named, and clean the address. Once per address.
+  const handled = useRef("");
+  useEffect(() => {
+    const schema = returned.get("schema");
+    const draft = returned.get("draft");
+    if (!schema || !draft || !version || locked || version.framework_id !== frameworkId || handled.current === location.search) return;
+    handled.current = location.search;
+    void run(async () => {
+      let title: string | null = null;
+      try {
+        title = (await api.getSchemaDraft(draft)).document.title;
+      } catch {
+        // The schema is still applied; the standard can be typed in step 1.
+      }
+      const base = fieldsOf(version);
+      adopt(await frameworksApi.save(version, { ...base, schema_id: schema, standards: base.standards.length || !title ? base.standards : [title] }));
+      navigate(location.pathname, { replace: true });
+    });
+  }, [version, location.search]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the version or the address changes
 
   const save = async (): Promise<Framework | null> => {
     if (locked) return version;
@@ -125,7 +149,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
               </p>
             )}
             {step === 0 && <ThemeStep {...stepProps} />}
-            {step === 1 && <SchemaStep {...stepProps} choices={choices} />}
+            {step === 1 && <SchemaStep {...stepProps} choices={choices} draftFrom={canEdit && version ? { frameworkId: version.framework_id, name: version.name } : undefined} />}
             {step === 2 && <BarriersStep {...stepProps} />}
             {step === 3 && <ScoringStep {...stepProps} />}
             {step === 4 && <RulesStep {...stepProps} />}

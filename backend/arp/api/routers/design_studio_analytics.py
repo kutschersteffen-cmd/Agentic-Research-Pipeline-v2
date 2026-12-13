@@ -119,20 +119,7 @@ BUILT_IN_VIEW = AnalyticsView(
 
 def _aggregate(user: Principal, metric_id: str, portfolio_ids: list[str] | None, group_by: str, as_of: str | None):
     req = qe.AggregateHoldingsRequest(portfolio_ids=portfolio_ids, metric_id=metric_id, group_by=group_by, as_of=as_of)
-    res = _run(qe.aggregate_holdings, req, user)
-    if metric_id == "portfolio_weight_pct" and group_by != "portfolio_id":
-        res = _weight_of_scope(user, res, portfolio_ids, group_by, as_of)
-    return res
-
-
-def _weight_of_scope(user: Principal, res, portfolio_ids: list[str] | None, group_by: str, as_of: str | None):
-    """Portfolio weight over the whole picked scope, so the groups add up to 100 % (the engine divides by the
-    portfolios that hold the group, which differs per row when several portfolios are picked)."""
-    mv = _aggregate(user, "market_value_eur", portfolio_ids, group_by, as_of)
-    total = mv.value
-    groups = [g.model_copy(update={"value": g.value * 100 / total if total and g.value is not None else None})
-              for g in mv.groups or []]
-    return res.model_copy(update={"groups": groups})
+    return _run(qe.aggregate_holdings, req, user)
 
 
 def _labels(group_by: str, keys: set[str], store: PortfolioStore) -> dict[str, str]:

@@ -55,10 +55,11 @@ export const WORKSPACES: Workspace[] = [
     purpose: "Engage companies, vote, and track what they commit to.",
     runTypes: [],
     screens: [
-      ["#/portfolioMonitor", "Portfolio Monitor"],
+      ["#/proxybeacon", "ProxyBeacon"],
+      ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
       ["#/triage", "Triage Inbox"],
       ["#/selection", "Selection Workbench"],
-      ["#/issuerWarRoom", "Issuer War-Room"],
+      ["#/issuer360", "Issuer 360"],
       ["#/stewardship/mandates", "Client overlay"],
       ["#/stewardship/reporting", "Reporting"],
       ["#/stewardship/workbench", "Priority worklist"],
@@ -67,10 +68,11 @@ export const WORKSPACES: Workspace[] = [
       ["#/rfp", "RFP Answers"],
     ],
     row: [
-      "#/portfolioMonitor",
+      "#/proxybeacon",
+      "#/portfolio-monitoring/emissions",
       "#/triage",
       "#/selection",
-      "#/issuerWarRoom",
+      "#/issuer360",
       "#/stewardship/mandates",
       "#/stewardship/reporting",
       "#/stewardship/workbench",
@@ -96,6 +98,17 @@ export const WORKSPACES: Workspace[] = [
         steps: [
           { tab: "engagement", label: "Engagement", does: "Closed engagements, outcomes, and compiled case studies.", handsOn: "Engagement records", carried: true },
           { tab: "reporting", label: "Presentations & Reports", does: "Assemble and style house decks." },
+        ],
+      },
+      {
+        id: "vote",
+        title: "Vote",
+        cadence: "Per meeting",
+        outcome: "Every item of a proxy meeting has a recommendation from the house guidelines, with its evidence, that a person approved.",
+        steps: [
+          { tab: "proxybeacon", sub: "lab", label: "SEC lab", does: "Fetch the proxy statement and extract governance facts with their quotes.", handsOn: "Extracted facts", carried: true },
+          { tab: "proxybeacon", label: "Ballots and grounding", does: "Evaluate the meeting against the guidelines; a person approves or overrides each recommendation.", handsOn: "Ballots", carried: true },
+          { tab: "proxybeacon", sub: "shadow", label: "Shadow and audit", does: "Compare the frozen recommendations with the votes filed and keep the audit trail.", planned: true },
         ],
       },
     ],
@@ -272,6 +285,8 @@ const UNLISTED: Record<string, WorkspaceId> = { themes: "rdLab", designStrategy:
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
   const tab = hash.replace(/^#\/?/, "").split("/")[0];
   if (OWN_PLACE.has(tab)) return null;
+  // Portfolio analytics and its tabs are Design Studio's, though StewardIQ links the Financed emissions tab.
+  if (tab === "portfolio-monitoring") return "transitionIntel";
   // A listed screen wins over the tab: #/argus/new/transition_plan is Transition Intel's, though its tab is argus.
   let best: [WorkspaceId, number] | null = null;
   for (const w of WORKSPACES)

@@ -72,16 +72,18 @@ const ISSUERS = [
   issuer("Beta", 100, { composite_risk_score: null }),
 ];
 
-function renderPage() {
+function renderPage(portfolioId?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PortfolioMonitor />
+      <PortfolioMonitor portfolioId={portfolioId} />
     </QueryClientProvider>,
   );
 }
 
 const names = () => screen.getAllByRole("row").slice(1).map((r) => within(r).queryAllByRole("link")[0]?.textContent).filter(Boolean);
+
+const issuerRows = () => screen.getAllByRole("row").filter((r) => within(r).queryAllByRole("link").length > 0);
 
 afterEach(() => {
   cleanup();
@@ -112,15 +114,33 @@ describe("PortfolioMonitor page", () => {
     );
     renderPage();
     await screen.findByRole("link", { name: "Alpha" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Portfolio" }), { target: { value: "p1" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Asset class" }), { target: { value: "equity" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Region" }), { target: { value: "DE" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Hotspots only" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Sector" }), { target: { value: "Utilities" } });
     expect(await screen.findByText("No issuers match these filters.")).toBeTruthy();
     expect(api.GET).toHaveBeenLastCalledWith("/api/portfolio/monitor", {
-      params: { query: { portfolio_id: "p1", asset_class: "equity", sector: "Utilities", region: "DE", hotspots_only: true } },
+      params: { query: { asset_class: "equity", sector: "Utilities", region: "DE", hotspots_only: true } },
     });
+  });
+
+  it("has no portfolio filter of its own: it sends the pane's portfolio, and shares of all financed emissions", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor([issuer("Alpha", 200, { financed_emissions_ktco2e: 1.2 }), issuer("Beta", 100, { financed_emissions_ktco2e: 0.8 })]) }));
+    renderPage("p1");
+    await screen.findByRole("link", { name: "Alpha" });
+    expect(screen.getByRole("heading", { level: 2, name: "Financed emissions" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Exposure by Sector", "Programme gaps", "Issuers", "Ask the portfolio"]);
+    expect(screen.queryByRole("combobox", { name: "Portfolio" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Share" })).toBeTruthy();
+    expect(issuerRows().map((r) => within(r).getAllByRole("cell")[8].textContent)).toEqual(["60.0%", "40.0%"]);
+    expect(api.GET).toHaveBeenLastCalledWith("/api/portfolio/monitor", expect.objectContaining({ params: { query: expect.objectContaining({ portfolio_id: "p1" }) } }));
+  });
+
+  it("shows a dash as the share when the total is 0", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: { ...monitor([issuer("Alpha", 200, { financed_emissions_ktco2e: 0 })]), kpis: { ...monitor([]).kpis, financed_emissions_ktco2e: 0, issuer_count: 1 } } }));
+    renderPage();
+    await screen.findByRole("link", { name: "Alpha" });
+    expect(within(issuerRows()[0]).getAllByRole("cell")[8].textContent).toBe("–");
   });
 
   it("says no registry-linked holdings on an empty stack and shows errors without the status", async () => {
@@ -163,5 +183,65 @@ describe("ChartSpecView", () => {
     render(<ChartSpecView spec={{ ...chart, data: [], cli_command: null } as ChartSpec} />);
     expect(screen.getByText("No data for this selection.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
+  });
+});
+
+describe("PortfolioMonitor issuer table with 2,600 issuers", () => {
+  const MANY = Array.from({ length: 2600 }, (_, n) => issuer(`Issuer ${String(n + 1).padStart(4, "0")}`, 10_000 - n));
+  const ledgerBox = () => screen.getByRole("region", { name: "Issuers table" });
+  const dataRows = () => issuerRows();
+  const scrollBox = (top: number) => {
+    ledgerBox().scrollTop = top;
+    fireEvent.scroll(ledgerBox());
+  };
+
+  it("draws only the rows in view and keeps the scrollbar true to all of them", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor(MANY) }));
+    renderPage();
+    await screen.findByRole("link", { name: "Issuer 0001" });
+    expect(dataRows().length).toBeLessThanOrEqual(60);
+    const table = within(ledgerBox()).getByRole("table");
+    expect(table.getAttribute("aria-rowcount")).toBe("2601");
+    expect(dataRows()[0].getAttribute("aria-rowindex")).toBe("2");
+    expect(screen.queryByRole("link", { name: "Issuer 2600" })).toBeNull();
+    // 2,600 rows of 40 px stand in for the rows that are not drawn.
+    const heights = Array.from(table.querySelectorAll<HTMLElement>("tr.pm-spacer")).map((tr) => Number.parseInt(tr.style.height, 10));
+    expect(heights[0] + heights[1] + dataRows().length * 40).toBe(2600 * 40);
+
+    scrollBox(2600 * 40);
+    const last = await screen.findByRole("link", { name: "Issuer 2600" });
+    expect(last.closest("tr")?.getAttribute("aria-rowindex")).toBe("2601");
+    expect(screen.queryByRole("link", { name: "Issuer 0001" })).toBeNull();
+    expect(dataRows().length).toBeLessThanOrEqual(60);
+  });
+
+  it("goes back to the top and draws the first rows after a search, a sort or a filter", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor(MANY) }));
+    renderPage();
+    await screen.findByRole("link", { name: "Issuer 0001" });
+
+    scrollBox(2600 * 40);
+    await screen.findByRole("link", { name: "Issuer 2600" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search issuers" }), { target: { value: "Issuer 25" } });
+    expect(ledgerBox().scrollTop).toBe(0);
+    expect(names()[0]).toBe("Issuer 2500");
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search issuers" }), { target: { value: "" } });
+    scrollBox(2600 * 40);
+    await screen.findByRole("link", { name: "Issuer 2600" });
+    fireEvent.click(screen.getByRole("button", { name: /^Exposure/ }));
+    expect(ledgerBox().scrollTop).toBe(0);
+    expect(names()[0]).toBe("Issuer 2600");
+
+    scrollBox(2600 * 40);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hotspots only" }));
+    expect(ledgerBox().scrollTop).toBe(0);
+  });
+
+  it("gives a cut issuer name its full text as title", async () => {
+    const long = "Issuer 0002 " + "x".repeat(108);
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor([issuer(long, 5)]) }));
+    renderPage();
+    expect((await screen.findByRole("link", { name: long })).getAttribute("title")).toBe(long);
   });
 });

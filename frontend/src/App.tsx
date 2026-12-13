@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
@@ -18,21 +18,22 @@ import { useMe } from "./lib/reviewer";
 import { AppSidebar } from "./components/AppSidebar";
 import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
-import { AskDrawer } from "./components/AskDrawer";
-import { AskDrawerContext, useAskDrawer } from "./lib/useAskDrawer";
+import { ContextPanel } from "./components/ContextPanel";
+import { PanelSelectionContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
-import type { ReviewableRunKind, SchemaRef } from "./types";
+import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
-import { api } from "./api/client";
-import { listAllRuns } from "./lib/poll";
+import { useRunBeat } from "./lib/runList";
+import { runListQuery, waitingQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
-  IssuerWarRoom,
-  PortfolioMonitor,
+  Issuer360,
+  ProxyBeacon,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -82,7 +83,6 @@ const TABS = [
   { id: "stewardship", label: "Steward Workflow" },
   { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
-  { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
@@ -91,8 +91,8 @@ const TABS = [
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
   { id: "definitions", label: "Definitions" },
-  // StewardIQ slice 7; navigation to it comes with slice 11.
-  { id: "issuerWarRoom", label: "Issuer War-Room" },
+  { id: "issuer360", label: "Issuer 360" },
+  { id: "proxybeacon", label: "ProxyBeacon" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -107,6 +107,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
+  { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
   { label: "Walkthrough", href: "#/argus/walkthrough" },
 ];
 
@@ -188,14 +189,14 @@ function App() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
   }, [route, queryClient]);
 
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
     };
     window.addEventListener("arp:decided", onDecided);
@@ -204,22 +205,16 @@ function App() {
 
   // Counts on the "Needs you" items, refreshed on every navigation and after
   // every decision. Failure leaves them off rather than showing a zero nobody measured.
-  const waitingQuery = useQuery({
-    queryKey: queryKeys.waiting,
-    queryFn: () => api.getWaiting(),
-  });
-  const waiting = waitingQuery.isError ? null : (waitingQuery.data ?? null);
-  const recentRunsQuery = useQuery({
-    queryKey: queryKeys.recentRuns,
-    queryFn: async () => [...(await listAllRuns())].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 50),
-  });
-  const recentRuns = recentRunsQuery.data ?? [];
+  const waitingState = useQuery(waitingQuery);
+  const waiting = waitingState.isError ? null : (waitingState.data ?? null);
+  const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
   const hub = hubOf(active);
+  const title = hub?.label ?? TABS.find((t) => t.id === active)!.label;
   // The tab title names the screen, for browser tabs and screen readers.
   useEffect(() => {
-    document.title = `${hub?.label ?? TABS.find((t) => t.id === active)!.label} · ARP`;
-  }, [active, hub]);
+    document.title = `${title} · ARP`;
+  }, [title]);
 
   const pendingReview =
     active === "review" && route.params.length === 2 && REVIEWABLE_RUN_TYPES.has(route.params[0])
@@ -229,8 +224,10 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
-  // The Ask ARP drawer: its chat and its `/` and Esc keys live here, not in the drawer.
-  const drawer = useAskDrawer(canAsk, `#${location.pathname}`);
+  // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
+  const panel = useContextPanel();
+  const chat = useAskChat(canAsk, `#${location.pathname}`, title, panel.show);
+  const nav = useNavIcons();
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -271,8 +268,9 @@ function App() {
   }
 
   return (
-    <AskDrawerContext.Provider value={{ show: drawer.show }}>
-    <div className={drawer.open ? "app-shell app-shell-linear app-shell-ask" : "app-shell app-shell-linear"}>
+    <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
+    <PanelSelectionContext.Provider value={panel.setSelection}>
+    <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -286,12 +284,12 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} />
+      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} onCollapse={nav.toggle} collapsed={nav.collapsed} />
       {paletteOpen && (
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
           onClose={() => setPaletteOpen(false)}
-          onAsk={canAsk ? drawer.askNow : undefined}
+          onAsk={canAsk ? chat.askNow : undefined}
         />
       )}
       <main className="app-main" id="main" tabIndex={-1}>
@@ -320,7 +318,7 @@ function App() {
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} search={location.search} />}
+        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -331,9 +329,9 @@ function App() {
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
         {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
         {active === "taxonomy" && route.params[0] === "theme" && route.params[1] && <TaxonomyStepper key={route.params[1]} taxonomyId={route.params[1]} step={route.params[2]} onUseInTheme={sendToTheme} />}
-        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary canAsk={canAsk} catalog={route.params[0] === "catalog"} creating={route.params[0] === "new"} />}
+        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} creating={route.params[0] === "new"} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={go} radarId={route.params[0] ?? null} />}
-        {active === "designStrategy" && <DesignStrategy canAsk={canAsk} />}
+        {active === "designStrategy" && <DesignStrategy />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
@@ -349,27 +347,32 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
         {active === "selection" && <SelectionWorkbench />}
         {active === "engagement" && <EngagementDashboard />}
-        {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
-        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
+        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
-        {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
+        {active === "issuer360" && <Issuer360 params={route.params} />}
+        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine home={active === "home"} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
+        <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
-      {drawer.open && <AskDrawer drawer={drawer} />}
+      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
-    </AskDrawerContext.Provider>
+    </PanelSelectionContext.Provider>
+    </AskPanelContext.Provider>
   );
 }
+
+/** The palette's recent runs: the 50 touched last. */
+const newestRuns = (runs: RunManifest[]) => [...runs].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 50);
 
 /** Opening ARP lands on the landing page; any other address opens the app as before. */
 export function AppEntry() {
   const { pathname } = useLocation();
+  useRunBeat();
   return entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <App />;
 }
 

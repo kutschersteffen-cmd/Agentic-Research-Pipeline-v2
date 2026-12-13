@@ -1,0 +1,27 @@
+# 2026 proxy statements (DEF 14A) of Kinder Morgan and Nucor
+
+Demo data of the voting recommendations (spec `stewardiq-stewardos`, slice 2). Both companies' 2026 annual meetings have
+filed votes in `../npx_urth/urth_npx_2026-06-30.csv`. `arp voting load-demo data/voting/proxy_2026/` loads the files
+below (after `arp stewardship load-npx data/voting/npx_urth/`); `backend/scripts/e2e_stack.sh up` does both.
+
+| File in `documents/` | Company, meeting | EDGAR URL | SHA-256 |
+|---|---|---|---|
+| `kmi-def14a-2026.htm` | Kinder Morgan, Inc. (CIK 1506307), 2026-05-13 | https://www.sec.gov/Archives/edgar/data/1506307/000150630726000024/kmi-20260401.htm | `8873ca2b6b7cc1679002b506d677863c307cd4dba011dece89b8943bd528bd94` |
+| `nucor-def14a-2026.htm` | Nucor Corporation (CIK 73309), 2026-05-14 | https://www.sec.gov/Archives/edgar/data/73309/000119312526127739/d21430ddef14a.htm | `f93d1cf3ffe589e6c6736a3192738739d4929e89a42b232a292e0131568c9e1f` |
+
+The files are as downloaded from EDGAR on 2026-12-13, unchanged.
+
+- `documents.json`: company, ISIN, CIK, title, form, filing date and URL of each file.
+- `facts.json`: the governance facts the voting checks use (83), each with its document, page and a verbatim quote.
+  They were read from the two statements by hand, not by the extraction pipeline (no model was available when the
+  file was made). A value that is computed says so in its fact key's definition: `board_independence_pct` is
+  independent directors over all nominees, `auditor_tenure_years` is 2026 minus the year since which the firm has
+  served, `non_audit_fees` is audit-related, tax and all other fees together, `mandates` counts the company's own
+  board plus the other public boards the statement lists. Fee facts carry `fiscal_period` FY2025. `attendance_pct` is 75, the floor both statements give ("at least 75%"): it
+  is a lower bound, not the measured attendance. `roles` with an empty `value_text` says the director holds none of
+  the four roles. `women_on_board_pct` is given for Nucor only (3 of the 8 nominees, from the gender row of its skills
+  matrix); Kinder Morgan states only a combined gender and minority share.
+  `page` is the number of the page of the HTML file: pages are counted at the `page-break-before/after: always`
+  markers of the file, not by the printed page numbers.
+- Quotes have to be found in the text of the document (`is_grounded`); `arp voting load-demo` marks the fact
+  `grounded` only then. A test checks that all of them are.

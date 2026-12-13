@@ -11,8 +11,9 @@ test("sp_ac3b_search_is_named_with_its_shortcut", () => {
   assert.ok(bar().includes('aria-label="Search or ask (Ctrl K)"'));
 });
 test("sp_ac5_same_badge_source", () => {
-  // One count: the sidebar's, fed by /api/waiting through App.
-  assert.ok(read("../src/App.tsx").includes("getWaiting("), "App");
+  // One count: the sidebar's, fed by /api/waiting through App (the shared waiting query).
+  assert.ok(read("../src/App.tsx").includes("useQuery(waitingQuery)"), "App");
+  assert.ok(read("../src/lib/sharedQueries.ts").includes("api.getWaiting("), "sharedQueries");
   assert.match(read("../src/App.tsx"), /<AppSidebar\b[^>]*needsYou=\{waiting\?\.total/);
 });
 test("wc_badge_not_from_review_count", () => {

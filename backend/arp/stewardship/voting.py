@@ -17,11 +17,13 @@ COMPANY_FACT_KEYS = (
     "issuance_without_preemption_pct",
 )  # fmt: skip
 DIRECTOR_FACT_KEYS = ("independent", "is_executive", "mandates", "attendance_pct", "roles")
-FACT_KEYS = COMPANY_FACT_KEYS + DIRECTOR_FACT_KEYS
+FEE_FACT_KEYS = ("audit_fees", "non_audit_fees")  # company facts that need a fiscal period (amendment A5)
+FACT_KEYS = COMPANY_FACT_KEYS + DIRECTOR_FACT_KEYS + FEE_FACT_KEYS
 BOOL_FACT_KEYS = ("controlled_company", "independent", "is_executive")
 TEXT_FACT_KEYS = ("roles",)
 ESCALATION_STAGES = ("vote_against_management", "file_or_cofile_resolution", "public_statement")
 DIRECTIONS = ("for", "against", "abstain", "withhold")
+PILOT_KINDS = ("director_election", "auditor_ratification")  # the only kinds with an automatic direction (A1)
 
 # A position covers an item when its `vote_target` is the item's kind, or this extra target of the kind.
 _ALSO_COVERS = {"say_on_pay": "remuneration_policy"}
@@ -52,16 +54,31 @@ def _director_name(description: str) -> str | None:
     return name or None
 
 
+_AUDITOR_NOT = ("statutory auditor", "corporate auditor", "sustainab")
+_AUDITOR_STARTS = ("elect", "re-elect", "appoint", "reappoint", "re-appoint", "appointment of", "re-election of")
+
+
+def _is_director_election(low: str, cats: list[str]) -> bool:
+    text_rule = low.startswith(("elect", "re-elect", "director:")) and re.search(r"\bdirector", low) is not None
+    return "director elections" in cats or text_rule
+
+
+def _is_auditor_ratification(low: str) -> bool:
+    if not ("auditor" in low or "accounting firm" in low) or any(w in low for w in _AUDITOR_NOT):
+        return False
+    return "ratif" in low or low.startswith(_AUDITOR_STARTS)
+
+
 def classify(description: str | None, categories: list[str], proponent: str | None) -> tuple[str, str | None]:
     """(kind, director name) of a vote item; the first matching kind wins."""
     text = (description or "").strip()
     low = text.lower()
     cats = [c.strip().lower() for c in categories]
-    if "director elections" in cats or low.startswith(("elect", "re-elect", "director:")):
+    if _is_director_election(low, cats):
         return "director_election", _director_name(text)
     if "section 14a say-on-pay votes" in cats or ("advisory vote" in low and "compensation" in low):
         return "say_on_pay", None
-    if "ratif" in low and ("auditor" in low or "accounting firm" in low):
+    if _is_auditor_ratification(low):
         return "auditor_ratification", None
     if ("issue" in low or "issuance" in low) and "shares" in low:
         return "share_issuance", None
@@ -80,7 +97,7 @@ def _fmt(value: Any) -> str:
 @dataclass(frozen=True)
 class Outcome:
     issue_id: str
-    outcome: str  # fired | passed | missing | skipped | not_checked
+    outcome: str  # fired | passed | missing | skipped | not_checked | out_of_scope
     reason: str
     fact_ids: tuple[str, ...] = ()
 
@@ -192,6 +209,28 @@ def _responsiveness(ctx: Context, issue_id: str) -> Outcome:
     return _measure(ctx, issue_id, "prior_say_on_pay_support_pct", ctx.limit(issue_id, "dissent_threshold_pct"), above=True, value=dissent)
 
 
+def _fee_ratio(ctx: Context) -> Outcome | None:
+    """Non-audit fees against audit fees (A5): from the two fee facts when both exist, each with its fiscal period;
+    else the stored ratio fact."""
+    issue_id = "audit.non_audit_fees"
+    if ctx.kind != "auditor_ratification":
+        return None
+    audit, non_audit = ctx.fact("audit_fees"), ctx.fact("non_audit_fees")
+    limit = ctx.limit(issue_id, "max_non_audit_to_audit_ratio")
+    if audit is None or non_audit is None:
+        return _measure(ctx, issue_id, "non_audit_to_audit_fee_ratio", limit, above=True)
+    ids = ctx.ids("audit_fees", "non_audit_fees")
+    if limit is None:
+        return Outcome(issue_id, "skipped", "the parameter is null in the active guidelines", ids)
+    if audit["value_num"] is None or audit["value_num"] <= 0:
+        return Outcome(issue_id, "missing", "audit_fees must be above 0", ids)
+    a_period, n_period = audit.get("fiscal_period"), non_audit.get("fiscal_period")
+    if a_period != n_period:
+        return Outcome(issue_id, "missing", f"Fee periods differ: audit_fees {a_period}, non_audit_fees {n_period}", ids)
+    ratio = non_audit["value_num"] / audit["value_num"]
+    return Outcome(issue_id, "fired" if ratio > limit else "passed", f"{round(ratio, 2)} from {a_period} fees", ids)
+
+
 def _overboarding(ctx: Context) -> Outcome | None:
     if ctx.kind != "director_election":
         return None
@@ -219,7 +258,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("board.gender_diversity", _of_role("board.gender_diversity", "nomination_committee_chair", _gender_diversity)),
     ("board.responsiveness", _of_role("board.responsiveness", "compensation_committee_chair", _responsiveness)),
     ("pay.quantum", _on_kind("say_on_pay", "pay.quantum", "ceo_pay_peer_percentile", "max_peer_percentile", above=True)),
-    ("audit.non_audit_fees", _on_kind("auditor_ratification", "audit.non_audit_fees", "non_audit_to_audit_fee_ratio", "max_non_audit_to_audit_ratio", above=True)),
+    ("audit.non_audit_fees", _fee_ratio),
     ("audit.auditor_tenure", _on_kind("auditor_ratification", "audit.auditor_tenure", "auditor_tenure_years", "max_auditor_tenure_years", above=True)),
     ("capital.share_issuance", _on_kind("share_issuance", "capital.share_issuance", "issuance_without_preemption_pct", "max_without_preemption_pct", above=True)),
     ("stewardship.engagement_escalation", _of_role("stewardship.engagement_escalation", "board_chair", _escalation)),
@@ -255,25 +294,27 @@ def _run_checks(ctx: Context, by_id: dict[str, dict]) -> list[Outcome]:
     return out
 
 
-def _direction(kind: str, management: str | None, outcomes: list[Outcome], covering: list[dict]) -> str:
+def _direction(outcomes: list[Outcome], covering: list[dict]) -> str:
     if any(o.outcome == "fired" for o in outcomes):
         return "against"
     if any(o.outcome == "missing" for o in outcomes) or any(p["action"] in ("case_by_case", "escalate") for p in covering):
         return "refer"
-    if kind == "other":
-        return management if management in DIRECTIONS else "refer"
     return "for"
 
 
-def evaluate(kind: str, director: str | None, management: str | None, facts: list[dict], positions: list[dict],
-             escalating: bool) -> Evaluation:  # fmt: skip
+def evaluate(kind: str, director: str | None, facts: list[dict], positions: list[dict], escalating: bool) -> Evaluation:
     """The direction for one item. `facts` of the meeting come oldest first; `positions` are those of the active
-    guideline version, in draft order."""
+    guideline version, in draft order. Only the pilot kinds get an automatic direction (A1); the checks of every
+    other kind still run and stay in the trace, which then ends with `pilot.scope`."""
     by_id = {p["issue_id"]: p for p in positions}
     ctx = Context(kind, director, facts, {p["issue_id"]: p.get("parameters") or {} for p in positions}, escalating)
     outcomes = _run_checks(ctx, by_id)
     covering = [p for p in positions if _covers(ctx, p)]
     unchecked = [p for p in covering if p["issue_id"] not in CHECK_IDS]
     outcomes += [Outcome(p["issue_id"], "not_checked", "no automatic check for this position yet") for p in unchecked]
-    direction = _direction(kind, management, outcomes, covering)
+    direction = _direction(outcomes, covering)
+    if kind not in PILOT_KINDS:
+        direction = "refer"
+        reason = "Only director elections and auditor ratification get an automatic direction"
+        outcomes.append(Outcome("pilot.scope", "out_of_scope", reason))
     return Evaluation(direction, [o.as_dict() for o in outcomes])

@@ -55,6 +55,25 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   { title: "Rules and scoring", links: [["#/transition/scorecard", "Scorecard"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
 ];
 
+/** StewardIQ has fixed groups too (spec stewardiq-stewardos): the final ones, with the screens it has not replaced yet under "More". */
+const STEWARDIQ_GROUPS: SidebarGroup[] = [
+  { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
+  { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/stewardship/drafting", "Drafting"]] },
+  { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"]] },
+  { title: "Review and report", links: [["#/stewardship/reporting", "Reporting"], ["#/rfp", "RFP Answers"]] },
+  {
+    title: "More",
+    links: [
+      ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
+      ["#/triage", "Triage Inbox"],
+      ["#/selection", "Selection Workbench"],
+      ["#/stewardship/mandates", "Client overlay"],
+      ["#/stewardship/workbench", "Priority worklist"],
+      ["#/engagement", "Engagement"],
+    ],
+  },
+];
+
 /** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),
  * on Home, Needs you and on routes no workspace owns. */
 export function sidebarWorkspace(hash: string): Workspace {
@@ -63,14 +82,16 @@ export function sidebarWorkspace(hash: string): Workspace {
   return WORKSPACES.find((w) => w.id === id)!;
 }
 
-export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] => (w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : sidebarGroups(w));
+export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
+  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "monitor", "inspector", "review", "run-review", "ratings", "walkthrough"]);
 
-/** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction. */
+/** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
+  if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }
