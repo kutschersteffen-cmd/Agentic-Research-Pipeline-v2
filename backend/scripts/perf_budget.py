@@ -130,7 +130,8 @@ class Caller:
     def __init__(self, app) -> None:
         from fastapi.testclient import TestClient
 
-        logging.getLogger("httpx").setLevel(logging.WARNING)  # one INFO line per request would fill the job log
+        for name in ("httpx", "httpx2"):  # the TestClient logs one INFO line per request (httpx2 on newer Starlette)
+            logging.getLogger(name).setLevel(logging.WARNING)
         self.meter = Meter()
         self.client = TestClient(app, client=("127.0.0.1", 50000))  # not entered: the lifespan does not run
 
