@@ -1,0 +1,79 @@
+name: Holdout run
+description: >-
+  Starts this PR's app (Postgres service at localhost:5432 expected) and runs one part of the hidden tests: `own`
+  (the PR's own spec rows) or a shard `K/6` of the full suite. The hidden tests are fetched after the app has started
+  and deleted at the end. A shard leaves its result lines in $RUNNER_TEMP/results/out.txt.
+inputs:
+  part: {description: "`own` or `K/6`", required: true}
+  spec: {description: Spec slug (own), required: false}
+  rows: {description: Rows filter (own), required: false}
+  commit: {description: Holdout commit to check out, required: true}
+  token: {description: HOLDOUT_TOKEN, required: true}
+runs:
+  using: composite
+  steps:
+    # Test stand-ins: web search, fetch and model answers come from fixture files the hidden tests write here.
+    - name: Point the app at the stand-in folder
+      shell: bash
+      run: |
+        echo "ARP_STANDINS_DIR=$RUNNER_TEMP/standins" >>"$GITHUB_ENV"
+        mkdir -p "$RUNNER_TEMP/results"
+
+    - name: Set up Python and the backend
+      id: backend
+      uses: ./.github/actions/backend-env
+
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: "22"
+        cache: "npm"
+        cache-dependency-path: frontend/package-lock.json
+
+    - name: Install the frontend (this PR)
+      shell: bash
+      run: cd frontend && npm ci
+
+    # The browser download only; its system packages still install below.
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.backend.outputs.playwright }}
+
+    # Tier B of the sandbox (Deno + Pyodide); the version must equal sandbox/py/versions.json, else the proxy exits.
+    - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+      with:
+        deno-version: "2.5.6"
+
+    - name: Start the app (this PR)
+      shell: bash
+      run: |
+        . .github/scripts/private_nltk_data.sh
+        python -m playwright install --with-deps chromium
+        bash backend/scripts/e2e_stack.sh up
+
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        repository: kutschersteffen-cmd/holdout
+        ref: ${{ inputs.commit }}
+        token: ${{ inputs.token }}
+        persist-credentials: false
+        path: .holdout
+
+    - name: Run the hidden tests
+      shell: bash
+      env:
+        PART: ${{ inputs.part }}
+        SPEC: ${{ inputs.spec }}
+        ROWS: ${{ inputs.rows }}
+      run: |
+        set -o pipefail
+        trap 'rm -rf .holdout' EXIT
+        if [ "$PART" = own ]; then
+          count=$(python .holdout/run.py --spec "$SPEC" ${ROWS:+--rows "$ROWS"} --count)
+          echo "$count"
+          python .holdout/run.py --spec "$SPEC" ${ROWS:+--rows "$ROWS"} --no-regression | tee "$RUNNER_TEMP/own.txt"
+          got=$(grep -cE '^[^ ]+ AC-[^ ]+: (pass|fail|skip)$' "$RUNNER_TEMP/own.txt" || true)
+          if [ "$count" != "holdout rows: $got" ]; then echo "holdout rows: $got result lines, expected ${count#holdout rows: }"; exit 1; fi
+        else
+          python .holdout/run.py --shard "$PART" | tee "$RUNNER_TEMP/out.txt"
+        fi
