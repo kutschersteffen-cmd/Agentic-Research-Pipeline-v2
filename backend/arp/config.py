@@ -160,6 +160,10 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
+    desk_uploads_dir: Path = Field(
+        default=REPO_ROOT / "data" / "desk_uploads",
+        description="Reports uploaded into Research Desk chats, as <dir>/<chat id>/<upload id>/<file name>.",
+    )
     cache_dir: Path = Field(default=REPO_ROOT / "backend" / ".cache")
     document_store_dir: Path = Field(
         default=REPO_ROOT / "backend" / ".document_store",
@@ -197,9 +201,10 @@ class Settings(BaseSettings):
         "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
         "Off: Docling reads the whole document. A compute service must run with the same setting.",
     )
-    pdf_hybrid_preset: Literal["high_recall", "balanced"] = Field(
+    pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
         default="high_recall",
-        description="Sensitivity preset for classifying PDF pages as table_heavy vs text_only.",
+        description="Which PDF pages count as table pages: high_recall (almost every designed page), balanced, or tables "
+        "(3 lines with 2 numbers or 5 aligned rows; measured to send 20-35 % of pages to Docling).",
     )
     docling_tableformer_mode: Literal["auto", "fast", "accurate"] = Field(
         default="auto",
@@ -570,10 +575,13 @@ class Settings(BaseSettings):
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
     theme_tracking_query_terms_per_activity: int = Field(
-        default=2, description="Seed keywords per activity of a tracked theme added to the radar's EDGAR and GDELT searches; 0 adds none."
+        default=2, description="Seed keywords per activity of a tracked theme put in its radar query; 0 adds none."
     )
-    theme_tracking_max_query_terms: int = Field(
-        default=40, description="Cap on the extra search terms from tracked themes, after deduplication."
+    theme_tracking_max_queries: int = Field(
+        default=40, ge=0, description="Cap on the number of extra radar queries, one per tracked theme; 0 adds none."
+    )
+    theme_tracking_max_terms_per_query: int = Field(
+        default=8, ge=0, description="Cap on the terms in one tracked theme's radar query (its terms are joined with OR); 0 adds none."
     )
     emerging_themes_company_exposure_enabled: bool = Field(
         default=True,
@@ -687,6 +695,9 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    retention_desk_uploads_days: int = Field(
+        default=30, ge=1, description="Research Desk uploads not saved to a company are deleted after this many days."
     )
     trace_retention_days: int = Field(
         default=365, ge=0,

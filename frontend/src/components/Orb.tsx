@@ -73,7 +73,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
     const pin = pinnedLevel(read(() => localStorage, PIN_KEY));
     // With a pin the session level is neither read nor written.
     const stored = pin ?? pinnedLevel(read(() => sessionStorage, SESSION_KEY));
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (stored === "still" || reduce) {
       setMode("still");
       return;

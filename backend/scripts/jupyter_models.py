@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 
 DEFAULT_KEYS = "embed rerank nli docling"
 
@@ -70,11 +71,33 @@ def load(key: str, *, offline: bool) -> None:
                           ignore_patterns=["*.onnx", "onnx/*", "*.h5", "*.msgpack", "*.ot", "*.tflite"])
 
 
+RETRY_WAITS = (2, 4, 8, 16)  # seconds before each retry of a download that Hugging Face answered with 429 or 5xx
+
+
+def _retryable(exc: Exception) -> bool:
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status == 429 or (isinstance(status, int) and 500 <= status <= 599)
+
+
+def _load_with_retries(key: str, *, offline: bool) -> None:
+    for wait in RETRY_WAITS:
+        try:
+            return load(key, offline=offline)
+        except Exception as exc:  # noqa: BLE001 - only a rate limit or a server error is worth another try
+            if not _retryable(exc):
+                raise
+            time.sleep(wait)
+    load(key, offline=offline)
+
+
 def main(command: str) -> int:
     failed = 0
     for key in (os.environ.get("ARP_LAUNCH_MODELS") or DEFAULT_KEYS).split():
         try:
-            load(key, offline=command == "check")
+            if command == "fetch":
+                _load_with_retries(key, offline=False)
+            else:
+                load(key, offline=True)
         except Exception as exc:  # noqa: BLE001 - every model gets its line
             failed = 1
             reason = (str(exc).splitlines() or [type(exc).__name__])[0][:200]

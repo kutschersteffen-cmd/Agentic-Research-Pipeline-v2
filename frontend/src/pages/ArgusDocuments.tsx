@@ -169,7 +169,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
             step={2}
             watch={`${flow.files.length}:${flow.companies.length}:${flow.discovery?.status ?? ""}`}
             disabled={busy}
-            onAction={(a) => a.kind === "find_documents" && act(() => api.findFlowDocuments(id, a.company_id))}
+            onAction={(a) => a.kind === "find_documents" && act(() => api.findFlowDocuments(id, a.company_id ?? undefined))}
           />
           {real.length > 0 && (
             <section className="card argus-ask-first" aria-label="Ask these documents first">

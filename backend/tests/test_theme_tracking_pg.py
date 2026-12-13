@@ -1,6 +1,7 @@
 """theme-tracking slice 1: `track`/`untrack`, tracking one week, the trend, `list` and the live step after a radar run
 (rows AC-1 to AC-18, AC-21 to AC-22, AC-42d, AC-49b, AC-51) and slice 2: the query terms taken from the definitions
-(AC-23 to AC-25, AC-50). Real Postgres; the commands run through typer's CliRunner."""
+(AC-23 to AC-25, AC-50; since spec theme-catalog-adopt one query per tracked theme, rows AC-17 to AC-20, AC-25 to AC-27, AC-30,
+AC-33, AC-34 of that spec). Real Postgres; the commands run through typer's CliRunner."""
 
 from __future__ import annotations
 
@@ -287,33 +288,40 @@ def test_wire_registers_the_live_tracker():
     assert get_theme_tracker() is rd_lab.track_after_scan
 
 
-def _cli_settings(monkeypatch, per_activity: int | None = None) -> Settings:
+def _cli_settings(monkeypatch, **overrides) -> Settings:
     from arp.cli import theme_tracking as cli_module
 
-    settings = Settings(**({} if per_activity is None else {"theme_tracking_query_terms_per_activity": per_activity}))
+    settings = Settings(**overrides)
     monkeypatch.setattr(cli_module, "get_settings", lambda: settings)
     return settings
 
 
-def test_terms_are_the_first_seed_keywords_per_activity_ac23_ac24(world, monkeypatch):
+def test_terms_are_one_query_per_tracked_theme_ac17_to_ac20_ac33(world, monkeypatch):
     call, *_ = world
-    _cli_settings(monkeypatch, 2)
-    assert call(theme_tracking_app, "terms") == (0, ["electrolyser", "electrolyzer", "green hydrogen", "solar module", "4 terms"])
-    _cli_settings(monkeypatch, 1)
-    assert call(theme_tracking_app, "terms") == (0, ["electrolyser", "green hydrogen", "solar module", "3 terms"])
-    _cli_settings(monkeypatch, 0)
-    assert call(theme_tracking_app, "terms") == (0, ["0 terms"])
+    _cli_settings(monkeypatch)
+    assert call(theme_tracking_app, "terms") == (
+        0, ["electrolyser OR electrolyzer OR green hydrogen", "solar module", "queries: 2, terms: 4"]
+    )
+    _cli_settings(monkeypatch, theme_tracking_query_terms_per_activity=1)
+    assert call(theme_tracking_app, "terms") == (0, ["electrolyser OR green hydrogen", "solar module", "queries: 2, terms: 3"])
+    _cli_settings(monkeypatch, theme_tracking_max_terms_per_query=2)
+    assert call(theme_tracking_app, "terms") == (0, ["electrolyser OR electrolyzer", "solar module", "queries: 2, terms: 3"])
+    _cli_settings(monkeypatch, theme_tracking_max_queries=1)
+    assert call(theme_tracking_app, "terms") == (0, ["electrolyser OR electrolyzer OR green hydrogen", "queries: 1, terms: 3"])
+    for off in ("theme_tracking_max_queries", "theme_tracking_max_terms_per_query", "theme_tracking_query_terms_per_activity"):
+        _cli_settings(monkeypatch, **{off: 0})
+        assert call(theme_tracking_app, "terms") == (0, ["queries: 0, terms: 0"])
 
 
-def test_the_sources_search_their_defaults_then_the_terms_ac25(world, monkeypatch):
-    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", rd_lab.tracked_query_terms)
+def test_the_sources_search_their_defaults_then_the_groups_ac25(world, monkeypatch):
+    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", rd_lab.tracked_query_groups)
     edgar, gdelt, _rss = default_sources(Settings())
-    extra = ["electrolyser", "electrolyzer", "green hydrogen", "solar module"]
+    extra = [["electrolyser", "electrolyzer", "green hydrogen"], ["solar module"]]
     assert edgar._query_terms == [*EDGAR_DEFAULTS, *extra]
     assert gdelt._query_terms == [*GDELT_DEFAULTS, *extra]
 
 
-def test_the_terms_are_capped_ac50(pg, taxonomies, monkeypatch):
+def test_every_tracked_theme_gets_its_query(pg, taxonomies, monkeypatch):
     call = CliRunner()
     for n in range(25):
         taxonomy = ratified_taxonomy(
@@ -322,27 +330,38 @@ def test_the_terms_are_capped_ac50(pg, taxonomies, monkeypatch):
         cid = add_candidate(pg, Row(f"Theme {n:02d}", "arp-taxonomy", taxonomy_id=taxonomy))
         assert call.invoke(theme_catalog_app, ["track", cid]).exit_code == 0
     _cli_settings(monkeypatch)
-    result = call.invoke(theme_tracking_app, ["terms"])
-    lines = result.output.splitlines()
-    assert lines[:3] == ["term 0 one", "term 0 two", "term 1 one"]
-    assert len(lines) == 41 and lines[-1] == "40 terms"
+    lines = call.invoke(theme_tracking_app, ["terms"]).output.splitlines()
+    assert lines[:2] == ["term 0 one OR term 0 two", "term 1 one OR term 1 two"]
+    assert len(lines) == 26 and lines[-1] == "queries: 25, terms: 50"
 
 
-def test_a_term_repeated_in_another_spelling_is_listed_once(world, taxonomies, monkeypatch):
+def test_a_term_in_an_earlier_group_is_left_out_of_a_later_one_ac30(world, taxonomies, monkeypatch):
     call, ids, pg = world
     taxonomy = ratified_taxonomy(taxonomies, "Zeta", activity("z1", "Z", ["Electrolyser", "Zeta unit"]))
     cid = add_candidate(pg, Row("Zeta", "arp-taxonomy", taxonomy_id=taxonomy))
     assert call(theme_catalog_app, "track", cid)[0] == 0
     _cli_settings(monkeypatch)
     assert call(theme_tracking_app, "terms") == (
-        0, ["electrolyser", "electrolyzer", "green hydrogen", "solar module", "Zeta unit", "5 terms"]
+        0, ["electrolyser OR electrolyzer OR green hydrogen", "solar module", "Zeta unit", "queries: 3, terms: 5"]
     )
 
 
-def test_without_tracked_themes_the_defaults_stay_ac26(pg, monkeypatch):
-    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", rd_lab.tracked_query_terms)
+def test_only_the_terms_an_earlier_group_kept_are_left_out_ac34(pg, taxonomies, monkeypatch):
+    call = CliRunner()
+    for name, seeds in (("A theme", ["x1", "x2", "x3"]), ("B theme", ["x3", "y1"])):
+        taxonomy = ratified_taxonomy(taxonomies, name, activity(name[0], "Act", seeds))
+        cid = add_candidate(pg, Row(name, "arp-taxonomy", taxonomy_id=taxonomy))
+        assert call.invoke(theme_catalog_app, ["track", cid]).exit_code == 0
+    _cli_settings(monkeypatch, theme_tracking_query_terms_per_activity=3, theme_tracking_max_terms_per_query=2)
+    assert call.invoke(theme_tracking_app, ["terms"]).output.splitlines() == ["x1 OR x2", "x3 OR y1", "queries: 2, terms: 4"]
+
+
+def test_without_tracked_themes_the_defaults_stay_ac26_ac28(pg, monkeypatch):
+    monkeypatch.setattr("arp.platform.hooks._query_terms_provider", rd_lab.tracked_query_groups)
     edgar, gdelt, _rss = default_sources(Settings(postgres_dsn=pg))
     assert edgar._query_terms == EDGAR_DEFAULTS and gdelt._query_terms == GDELT_DEFAULTS
+    _cli_settings(monkeypatch, postgres_dsn=pg)
+    assert CliRunner().invoke(theme_tracking_app, ["terms"]).output.splitlines() == ["queries: 0, terms: 0"]
 
 
 def test_a_failing_provider_leaves_the_defaults_ac27(monkeypatch):
@@ -354,9 +373,9 @@ def test_a_failing_provider_leaves_the_defaults_ac27(monkeypatch):
     assert edgar._query_terms == EDGAR_DEFAULTS and gdelt._query_terms == GDELT_DEFAULTS
 
 
-def test_wire_registers_the_query_terms_provider():
+def test_wire_registers_the_query_groups_provider():
     from arp.platform.hooks import get_query_terms_provider
     from arp.runtime.container import wire
 
     wire()
-    assert get_query_terms_provider() is rd_lab.tracked_query_terms
+    assert get_query_terms_provider() is rd_lab.tracked_query_groups

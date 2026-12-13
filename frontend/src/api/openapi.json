@@ -2998,13 +2998,32 @@
    "AssistAction": {
     "properties": {
      "company_id": {
-      "title": "Company Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FieldDefinition"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "kind": {
       "enum": [
        "edit_company",
-       "find_documents"
+       "find_documents",
+       "add_field",
+       "use_profile"
       ],
       "title": "Kind",
       "type": "string"
@@ -3012,22 +3031,78 @@
      "label": {
       "title": "Label",
       "type": "string"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "discriminator": {
+        "mapping": {
+         "computed": "#/components/schemas/ComputedRule",
+         "label": "#/components/schemas/LabelRule",
+         "requires": "#/components/schemas/RequiresRule",
+         "series": "#/components/schemas/SeriesRule",
+         "threshold": "#/components/schemas/ThresholdRule"
+        },
+        "propertyName": "kind"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/RequiresRule"
+        },
+        {
+         "$ref": "#/components/schemas/ThresholdRule"
+        },
+        {
+         "$ref": "#/components/schemas/SeriesRule"
+        },
+        {
+         "$ref": "#/components/schemas/LabelRule"
+        },
+        {
+         "$ref": "#/components/schemas/ComputedRule"
+        }
+       ]
+      },
+      "title": "Rules",
+      "type": "array"
      }
     },
     "required": [
      "kind",
-     "label",
-     "company_id"
+     "label"
     ],
     "title": "AssistAction",
     "type": "object"
    },
    "AssistIn": {
     "properties": {
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
      "step": {
       "enum": [
        1,
        2,
+       3,
        5
       ],
       "title": "Step",
@@ -3246,6 +3321,32 @@
      }
     },
     "title": "AudienceProfile",
+    "type": "object"
+   },
+   "AuditResult": {
+    "properties": {
+     "broken_event_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Broken Event Ids",
+      "type": "array"
+     },
+     "events": {
+      "title": "Events",
+      "type": "integer"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "valid",
+     "events",
+     "broken_event_ids"
+    ],
+    "title": "AuditResult",
     "type": "object"
    },
    "AuthorityRunRequest": {
@@ -3939,6 +4040,20 @@
       ],
       "title": "Recall At K"
      },
+     "routing": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Routing"
+     },
      "seconds_per_page": {
       "anyOf": [
        {
@@ -3972,6 +4087,34 @@
      "extraction"
     ],
     "title": "BenchReport",
+    "type": "object"
+   },
+   "Benchmark": {
+    "properties": {
+     "median": {
+      "title": "Median",
+      "type": "number"
+     },
+     "peers": {
+      "title": "Peers",
+      "type": "integer"
+     },
+     "percentile": {
+      "title": "Percentile",
+      "type": "integer"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "median",
+     "percentile",
+     "peers"
+    ],
+    "title": "Benchmark",
     "type": "object"
    },
    "BenchmarkOut": {
@@ -4168,6 +4311,53 @@
     "title": "Body_create_project_api_rfp_projects_post",
     "type": "object"
    },
+   "Body_draft_from_document_api_extraction_schemas_draft_from_document_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_draft_from_document_api_extraction_schemas_draft_from_document_post",
+    "type": "object"
+   },
    "Body_import_library_api_rfp_library_import_post": {
     "properties": {
      "files": {
@@ -4199,6 +4389,21 @@
      "file"
     ],
     "title": "Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post",
+    "type": "object"
+   },
+   "Body_post_upload_api_desk_chats__chat_id__uploads_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_post_upload_api_desk_chats__chat_id__uploads_post",
     "type": "object"
    },
    "Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post": {
@@ -7097,6 +7302,41 @@
     "title": "CloseRequest",
     "type": "object"
    },
+   "CodeIn": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "match": {
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "node_id",
+     "scheme",
+     "code",
+     "match"
+    ],
+    "title": "CodeIn",
+    "type": "object"
+   },
    "CodeRef": {
     "properties": {
      "code": {
@@ -7113,6 +7353,34 @@
      "label"
     ],
     "title": "CodeRef",
+    "type": "object"
+   },
+   "CodeReviewIn": {
+    "additionalProperties": false,
+    "properties": {
+     "code_id": {
+      "title": "Code Id",
+      "type": "string"
+     },
+     "decision": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code_id",
+     "decision"
+    ],
+    "title": "CodeReviewIn",
     "type": "object"
    },
    "ColumnKind": {
@@ -7189,6 +7457,41 @@
      "name"
     ],
     "title": "CompanyBrief",
+    "type": "object"
+   },
+   "CompanyClassificationSummary": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "share_pct",
+     "basis"
+    ],
+    "title": "CompanyClassificationSummary",
     "type": "object"
    },
    "CompanyError": {
@@ -8155,6 +8458,114 @@
      "adjudicator_rationale"
     ],
     "title": "CompanyMatch",
+    "type": "object"
+   },
+   "CompanyNodeExposure": {
+    "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "codes": {
+      "items": {
+       "$ref": "#/components/schemas/OntologyCode"
+      },
+      "title": "Codes",
+      "type": "array"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "node_name": {
+      "title": "Node Name",
+      "type": "string"
+     },
+     "path": {
+      "description": "Node names from the theme to this node; empty when it is not approved or cannot reach the theme.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Path",
+      "type": "array"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "include",
+       "exclude",
+       "uncertain"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "verdict",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id",
+     "path",
+     "codes"
+    ],
+    "title": "CompanyNodeExposure",
     "type": "object"
    },
    "CompanyProgress": {
@@ -10054,7 +10465,8 @@
       "enum": [
        "company",
        "universe",
-       "run"
+       "run",
+       "upload"
       ],
       "title": "Kind",
       "type": "string"
@@ -10293,6 +10705,139 @@
     "title": "DeskTurnSummary",
     "type": "object"
    },
+   "DeskUploadOut": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "detected_company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detected Company Id"
+     },
+     "detected_company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detected Company Name"
+     },
+     "detection": {
+      "title": "Detection",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "filename": {
+      "title": "Filename",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "saved_company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved Company Id"
+     },
+     "saved_company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved Company Name"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "filename",
+     "size_bytes",
+     "status",
+     "error",
+     "detected_company_id",
+     "detected_company_name",
+     "detection",
+     "saved_company_id",
+     "saved_company_name",
+     "saved_at",
+     "created_at"
+    ],
+    "title": "DeskUploadOut",
+    "type": "object"
+   },
+   "DeskUploadSaveIn": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "doc_type": {
+      "$ref": "#/components/schemas/DocType",
+      "default": "other"
+     }
+    },
+    "title": "DeskUploadSaveIn",
+    "type": "object"
+   },
    "DisconfirmRequest": {
     "properties": {
      "reason": {
@@ -10481,6 +11026,66 @@
     ],
     "title": "DocType",
     "type": "string"
+   },
+   "Document": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "form",
+     "filed_at",
+     "source_url",
+     "text"
+    ],
+    "title": "Document",
+    "type": "object"
    },
    "DocumentLine": {
     "properties": {
@@ -10974,6 +11579,122 @@
     "title": "DossierView",
     "type": "object"
    },
+   "Draft": {
+    "properties": {
+     "document": {
+      "$ref": "#/components/schemas/DraftDocument"
+     },
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftProgress"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataPointSchema"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed",
+       "saved"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "run_id",
+     "name",
+     "schema_id",
+     "status",
+     "message",
+     "progress",
+     "document",
+     "kind",
+     "focus",
+     "framework_id",
+     "report"
+    ],
+    "title": "Draft",
+    "type": "object"
+   },
    "DraftBody": {
     "properties": {
      "session_id": {
@@ -11001,6 +11722,113 @@
     "title": "DraftBody",
     "type": "object"
    },
+   "DraftDocument": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "pages"
+    ],
+    "title": "DraftDocument",
+    "type": "object"
+   },
+   "DraftList": {
+    "properties": {
+     "drafts": {
+      "items": {
+       "$ref": "#/components/schemas/DraftRow"
+      },
+      "title": "Drafts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "drafts"
+    ],
+    "title": "DraftList",
+    "type": "object"
+   },
+   "DraftProgress": {
+    "properties": {
+     "windows_done": {
+      "title": "Windows Done",
+      "type": "integer"
+     },
+     "windows_total": {
+      "title": "Windows Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "windows_done",
+     "windows_total"
+    ],
+    "title": "DraftProgress",
+    "type": "object"
+   },
+   "DraftReport": {
+    "properties": {
+     "cut": {
+      "title": "Cut",
+      "type": "integer"
+     },
+     "dropped_unverified": {
+      "title": "Dropped Unverified",
+      "type": "integer"
+     },
+     "fields": {
+      "title": "Fields",
+      "type": "integer"
+     },
+     "merged": {
+      "title": "Merged",
+      "type": "integer"
+     },
+     "proposed": {
+      "title": "Proposed",
+      "type": "integer"
+     },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
+     "windows": {
+      "title": "Windows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "windows",
+     "proposed",
+     "dropped_unverified",
+     "merged",
+     "cut",
+     "truncated",
+     "fields"
+    ],
+    "title": "DraftReport",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -11025,6 +11853,105 @@
     "title": "DraftRequest",
     "type": "object"
    },
+   "DraftRow": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "name",
+     "schema_id",
+     "status",
+     "message",
+     "created_at",
+     "framework_id"
+    ],
+    "title": "DraftRow",
+    "type": "object"
+   },
+   "DraftSaved": {
+    "properties": {
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema_id"
+    ],
+    "title": "DraftSaved",
+    "type": "object"
+   },
+   "DraftSavedAnswer": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "saved_schema_id": {
+      "title": "Saved Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "saved",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "status",
+     "saved_schema_id"
+    ],
+    "title": "DraftSavedAnswer",
+    "type": "object"
+   },
    "DraftSchemaRequest": {
     "properties": {
      "criteria_text": {
@@ -11036,6 +11963,29 @@
      "criteria_text"
     ],
     "title": "DraftSchemaRequest",
+    "type": "object"
+   },
+   "DraftStarted": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "run_id",
+     "schema_id"
+    ],
+    "title": "DraftStarted",
     "type": "object"
    },
    "EdgeIn": {
@@ -11750,6 +12700,39 @@
     ],
     "title": "EscalationStage",
     "type": "string"
+   },
+   "EvaluateResult": {
+    "properties": {
+     "evaluated": {
+      "title": "Evaluated",
+      "type": "integer"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "skipped_approved": {
+      "title": "Skipped Approved",
+      "type": "integer"
+     },
+     "skipped_override": {
+      "title": "Skipped Override",
+      "type": "integer"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "evaluated",
+     "unchanged",
+     "skipped_approved",
+     "skipped_override",
+     "policy_version"
+    ],
+    "title": "EvaluateResult",
+    "type": "object"
    },
    "Evidence": {
     "properties": {
@@ -12683,6 +13666,224 @@
     "title": "ExtractBody",
     "type": "object"
    },
+   "Fact": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_id",
+     "meeting_id",
+     "director_name",
+     "fact_key",
+     "value_num",
+     "value_bool",
+     "value_text",
+     "document_id",
+     "page",
+     "quote",
+     "grounded",
+     "source",
+     "created_by",
+     "created_at"
+    ],
+    "title": "Fact",
+    "type": "object"
+   },
+   "FactIn": {
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_key"
+    ],
+    "title": "FactIn",
+    "type": "object"
+   },
    "FactRow": {
     "properties": {
      "basis": {
@@ -13155,6 +14356,14 @@
       "title": "Source Doc Types",
       "type": "array"
      },
+     "source_refs": {
+      "description": "Where the field comes from in a source document (at most 5); empty for most fields.",
+      "items": {
+       "$ref": "#/components/schemas/SourceRef"
+      },
+      "title": "Source Refs",
+      "type": "array"
+     },
      "status": {
       "$ref": "#/components/schemas/FieldStatus",
       "default": "draft"
@@ -13311,6 +14520,72 @@
      }
     },
     "title": "FileDecision",
+    "type": "object"
+   },
+   "FiledVote": {
+    "properties": {
+     "against_management": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Management"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "shares_voted": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shares Voted"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     },
+     "vote_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote Label"
+     }
+    },
+    "required": [
+     "vote",
+     "vote_label",
+     "source",
+     "shares_voted",
+     "against_management",
+     "decided_by"
+    ],
+    "title": "FiledVote",
     "type": "object"
    },
    "Filing": {
@@ -13922,6 +15197,723 @@
      }
     },
     "title": "FlowSettings",
+    "type": "object"
+   },
+   "FrameworkCreate": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pillars": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkPillars"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "regions": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Regions"
+     },
+     "rule_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Ids"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "scoring": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkScoring"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors"
+     },
+     "standards": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Standards"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkTheme"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "FrameworkCreate",
+    "type": "object"
+   },
+   "FrameworkEdit": {
+    "description": "The eleven editable fields; a field that is not sent stays as it is.",
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "pillars": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkPillars"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "regions": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Regions"
+     },
+     "rule_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Ids"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "scoring": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkScoring"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors"
+     },
+     "standards": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Standards"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkTheme"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "title": "FrameworkEdit",
+    "type": "object"
+   },
+   "FrameworkList": {
+    "properties": {
+     "frameworks": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkSummary"
+      },
+      "title": "Frameworks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "frameworks"
+    ],
+    "title": "FrameworkList",
+    "type": "object"
+   },
+   "FrameworkPillars": {
+    "additionalProperties": false,
+    "description": "The four barrier pillars the house uses; criteria are free text.",
+    "properties": {
+     "demand": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Demand",
+      "type": "array"
+     },
+     "economics": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Economics",
+      "type": "array"
+     },
+     "regulation": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regulation",
+      "type": "array"
+     },
+     "technology": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Technology",
+      "type": "array"
+     }
+    },
+    "title": "FrameworkPillars",
+    "type": "object"
+   },
+   "FrameworkScoring": {
+    "properties": {
+     "components": {
+      "items": {
+       "$ref": "#/components/schemas/ScoringComponent"
+      },
+      "title": "Components",
+      "type": "array"
+     },
+     "grades": {
+      "items": {
+       "$ref": "#/components/schemas/ScoringGrade"
+      },
+      "title": "Grades",
+      "type": "array"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/ScoringRule"
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "components",
+     "rules",
+     "grades"
+    ],
+    "title": "FrameworkScoring",
+    "type": "object"
+   },
+   "FrameworkSummary": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "framework_id": {
+      "title": "Framework Id",
+      "type": "string"
+     },
+     "live_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live Version"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillars"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "regions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "rule_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "scoring": {
+      "$ref": "#/components/schemas/FrameworkScoring"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "standards": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Standards",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "to_ratify",
+       "live",
+       "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "submitted_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted At"
+     },
+     "theme": {
+      "$ref": "#/components/schemas/FrameworkTheme"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "framework_id",
+     "version",
+     "name",
+     "theme",
+     "description",
+     "standards",
+     "sectors",
+     "regions",
+     "unit",
+     "schema_id",
+     "pillars",
+     "scoring",
+     "rule_ids",
+     "status",
+     "author",
+     "created_at",
+     "submitted_at",
+     "ratified_by",
+     "ratified_at",
+     "live_version"
+    ],
+    "title": "FrameworkSummary",
+    "type": "object"
+   },
+   "FrameworkTheme": {
+    "properties": {
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "source": {
+      "default": "blank",
+      "enum": [
+       "theme_lab",
+       "blank",
+       "copy"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "taxonomy_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Version"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "title": "FrameworkTheme",
+    "type": "object"
+   },
+   "FrameworkVersion": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "framework_id": {
+      "title": "Framework Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillars"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "regions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "rule_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "scoring": {
+      "$ref": "#/components/schemas/FrameworkScoring"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "standards": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Standards",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "to_ratify",
+       "live",
+       "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "submitted_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted At"
+     },
+     "theme": {
+      "$ref": "#/components/schemas/FrameworkTheme"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "framework_id",
+     "version",
+     "name",
+     "theme",
+     "description",
+     "standards",
+     "sectors",
+     "regions",
+     "unit",
+     "schema_id",
+     "pillars",
+     "scoring",
+     "rule_ids",
+     "status",
+     "author",
+     "created_at",
+     "submitted_at",
+     "ratified_by",
+     "ratified_at"
+    ],
+    "title": "FrameworkVersion",
     "type": "object"
    },
    "FromCompaniesRequest": {
@@ -17626,6 +19618,385 @@
     "title": "MatchVerdict",
     "type": "string"
    },
+   "MeetingDetail": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company_id",
+     "company_uuid",
+     "company_name",
+     "isin",
+     "meeting_date",
+     "meeting_type",
+     "items",
+     "facts"
+    ],
+    "title": "MeetingDetail",
+    "type": "object"
+   },
+   "MeetingFact": {
+    "properties": {
+     "benchmark": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Benchmark"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_id",
+     "meeting_id",
+     "director_name",
+     "fact_key",
+     "value_num",
+     "value_bool",
+     "value_text",
+     "document_id",
+     "page",
+     "quote",
+     "grounded",
+     "source",
+     "created_by",
+     "created_at"
+    ],
+    "title": "MeetingFact",
+    "type": "object"
+   },
+   "MeetingItem": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "filed_votes": {
+      "items": {
+       "$ref": "#/components/schemas/FiledVote"
+      },
+      "title": "Filed Votes",
+      "type": "array"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Recommendation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "item_id",
+     "item_number",
+     "description",
+     "kind",
+     "director_name",
+     "management_recommendation",
+     "recommendation",
+     "filed_votes"
+    ],
+    "title": "MeetingItem",
+    "type": "object"
+   },
+   "MeetingRow": {
+    "properties": {
+     "against_items": {
+      "title": "Against Items",
+      "type": "integer"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "open_items": {
+      "title": "Open Items",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company_name",
+     "meeting_date",
+     "items",
+     "open_items",
+     "against_items"
+    ],
+    "title": "MeetingRow",
+    "type": "object"
+   },
    "MeetingSummaryRequest": {
     "properties": {
      "company_name": {
@@ -18517,6 +20888,194 @@
     "title": "NextMeeting",
     "type": "object"
    },
+   "NodeCode": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "code_id": {
+      "title": "Code Id",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "match": {
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "seed",
+       "user"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code_id",
+     "node_id",
+     "scheme",
+     "code",
+     "match",
+     "status",
+     "source",
+     "proposed_by",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason"
+    ],
+    "title": "NodeCode",
+    "type": "object"
+   },
+   "NodeCompany": {
+    "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id"
+    ],
+    "title": "NodeCompany",
+    "type": "object"
+   },
    "NodeIn": {
     "additionalProperties": false,
     "properties": {
@@ -19096,6 +21655,297 @@
     "title": "OlderRun",
     "type": "object"
    },
+   "OntologyBom": {
+    "properties": {
+     "bom_id": {
+      "title": "Bom Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "line_count": {
+      "description": "Approved lines only.",
+      "title": "Line Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "bom_id",
+     "label",
+     "line_count"
+    ],
+    "title": "OntologyBom",
+    "type": "object"
+   },
+   "OntologyCode": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The backbone label; None when the code left the backbone.",
+      "title": "Label"
+     },
+     "match": {
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "label",
+     "match"
+    ],
+    "title": "OntologyCode",
+    "type": "object"
+   },
+   "OntologyContextRequest": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A company: its theme-node exposures and classifications.",
+      "title": "Company Id"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `version` and `node_id`: one theme graph node.",
+      "title": "Taxonomy Id"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "title": "OntologyContextRequest",
+    "type": "object"
+   },
+   "OntologyContextResponse": {
+    "description": "`kind` \"company\" fills company_id, name, exposures and classifications; \"node\" fills the other fields.",
+    "properties": {
+     "boms": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyBom"
+      },
+      "title": "Boms",
+      "type": "array"
+     },
+     "classifications": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyClassificationSummary"
+      },
+      "title": "Classifications",
+      "type": "array"
+     },
+     "codes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyCode"
+      },
+      "title": "Codes",
+      "type": "array"
+     },
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/NodeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "exposures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyNodeExposure"
+      },
+      "title": "Exposures",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "company",
+       "node"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "neighbours": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyNeighbour"
+      },
+      "title": "Neighbours",
+      "type": "array"
+     },
+     "node": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OntologyNode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "required": [
+     "kind",
+     "provenance"
+    ],
+    "title": "OntologyContextResponse",
+    "type": "object"
+   },
+   "OntologyNeighbour": {
+    "properties": {
+     "direction": {
+      "enum": [
+       "out",
+       "in"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "relation": {
+      "title": "Relation",
+      "type": "string"
+     }
+    },
+    "required": [
+     "relation",
+     "direction",
+     "node_id",
+     "name",
+     "kind"
+    ],
+    "title": "OntologyNeighbour",
+    "type": "object"
+   },
+   "OntologyNode": {
+    "properties": {
+     "definition": {
+      "title": "Definition",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "node_id",
+     "kind",
+     "name",
+     "definition",
+     "status"
+    ],
+    "title": "OntologyNode",
+    "type": "object"
+   },
    "OntologySpec": {
     "properties": {
      "entity_kinds": {
@@ -19387,6 +22237,24 @@
      "rationale"
     ],
     "title": "OverrideBody",
+    "type": "object"
+   },
+   "OverrideIn": {
+    "properties": {
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "direction",
+     "reason"
+    ],
+    "title": "OverrideIn",
     "type": "object"
    },
    "Passage": {
@@ -23248,6 +26116,146 @@
     "title": "RecipeOut",
     "type": "object"
    },
+   "Recommendation": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "evaluated_by": {
+      "title": "Evaluated By",
+      "type": "string"
+     },
+     "final_direction": {
+      "title": "Final Direction",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_kind": {
+      "title": "Item Kind",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "override_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override By"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "policy_direction": {
+      "title": "Policy Direction",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "rec_id": {
+      "title": "Rec Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "evaluated",
+       "refer",
+       "override_requested",
+       "approved"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "trace": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "Trace",
+      "type": "array"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rec_id",
+     "item_id",
+     "meeting_id",
+     "policy_version",
+     "item_kind",
+     "director_name",
+     "policy_direction",
+     "final_direction",
+     "status",
+     "trace",
+     "evaluated_by",
+     "override_by",
+     "override_reason",
+     "approved_by",
+     "approved_at",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "Recommendation",
+    "type": "object"
+   },
    "RedlineDef": {
     "properties": {
      "citation": {
@@ -23931,6 +26939,7 @@
      "PARENT_OF",
      "FLOWS_TO",
      "IN_SECTOR",
+     "CLASSIFIED_AS",
      "SUBJECT_TO_BARRIER",
      "ORIGINATED_FROM",
      "DEFINED_BY",
@@ -27326,12 +30335,30 @@
       "title": "Cells",
       "type": "array"
      },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/WalkCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
      "cost_usd": {
       "title": "Cost Usd",
       "type": "number"
      },
      "disagreed": {
       "title": "Disagreed",
+      "type": "integer"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/WalkField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "matching": {
+      "title": "Matching",
       "type": "integer"
      },
      "reads": {
@@ -27360,6 +30387,10 @@
       "title": "Tokens",
       "type": "integer"
      },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
      "values": {
       "title": "Values",
       "type": "integer"
@@ -27373,7 +30404,11 @@
      "cost_usd",
      "disagreed",
      "cells",
-     "reads"
+     "reads",
+     "matching",
+     "truncated",
+     "companies",
+     "fields"
     ],
     "title": "RunWalkthroughOut",
     "type": "object"
@@ -27815,6 +30850,130 @@
      "empty"
     ],
     "title": "ScorePart",
+    "type": "object"
+   },
+   "ScoringComponent": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "inputs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "weight": {
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "weight"
+    ],
+    "title": "ScoringComponent",
+    "type": "object"
+   },
+   "ScoringGrade": {
+    "properties": {
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "min": {
+      "title": "Min",
+      "type": "number"
+     }
+    },
+    "required": [
+     "grade",
+     "min"
+    ],
+    "title": "ScoringGrade",
+    "type": "object"
+   },
+   "ScoringRule": {
+    "description": "One when-then rule: reads an indicator, a catalog metric or a barrier pillar, then acts on the score or grade.",
+    "properties": {
+     "action": {
+      "enum": [
+       "cap",
+       "floor",
+       "add",
+       "subtract",
+       "set_grade"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Amount"
+     },
+     "comparator": {
+      "enum": [
+       "gt",
+       "gte",
+       "lt",
+       "lte",
+       "eq",
+       "missing",
+       "present"
+      ],
+      "title": "Comparator",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "reads": {
+      "enum": [
+       "indicator",
+       "metric",
+       "barrier"
+      ],
+      "title": "Reads",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "reads",
+     "field",
+     "comparator",
+     "action",
+     "amount"
+    ],
+    "title": "ScoringRule",
     "type": "object"
    },
    "ScriptRequest": {
@@ -30455,6 +33614,42 @@
     "title": "SourceKind",
     "type": "string"
    },
+   "SourceRef": {
+    "description": "Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document).",
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "PDF page of the quote; None for DOCX and HTML.",
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "quote"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   },
    "SourceSelection": {
     "properties": {
      "files": {
@@ -32895,6 +36090,44 @@
      "rank"
     ],
     "title": "TopRow",
+    "type": "object"
+   },
+   "TraceEntry": {
+    "properties": {
+     "fact_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fact Ids",
+      "type": "array"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "fired",
+       "passed",
+       "missing",
+       "skipped",
+       "not_checked"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id",
+     "outcome",
+     "reason",
+     "fact_ids"
+    ],
+    "title": "TraceEntry",
     "type": "object"
    },
    "TraceNode": {
@@ -36060,6 +39293,17 @@
       ],
       "title": "Company Id"
      },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
      "field": {
       "anyOf": [
        {
@@ -36082,6 +39326,10 @@
       ],
       "title": "Field Id"
      },
+     "grouped": {
+      "title": "Grouped",
+      "type": "boolean"
+     },
      "period_end": {
       "anyOf": [
        {
@@ -36096,6 +39344,16 @@
      "seconds": {
       "title": "Seconds",
       "type": "number"
+     },
+     "status": {
+      "enum": [
+       "accepted",
+       "needs_you",
+       "rejected",
+       "not_found"
+      ],
+      "title": "Status",
+      "type": "string"
      },
      "steps": {
       "additionalProperties": {
@@ -36112,9 +39370,76 @@
      "company",
      "period_end",
      "seconds",
-     "steps"
+     "steps",
+     "status",
+     "cost_usd",
+     "grouped"
     ],
     "title": "WalkCell",
+    "type": "object"
+   },
+   "WalkCompany": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     }
+    },
+    "required": [
+     "company_id",
+     "company"
+    ],
+    "title": "WalkCompany",
+    "type": "object"
+   },
+   "WalkField": {
+    "properties": {
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     }
+    },
+    "required": [
+     "field_id",
+     "field"
+    ],
+    "title": "WalkField",
     "type": "object"
    },
    "WalkOrTalk": {
@@ -38775,7 +42100,7 @@
   },
   "/api/argus/flows/from-desk": {
    "post": {
-    "description": "A Research Desk answer handed over: a new flow whose step 3 already holds a released schema, named after the\nchat, with the fields of that answer. Only the chat's owner can hand it over.",
+    "description": "A Research Desk answer handed over: a new flow at step 3 that holds the chat's companies and a released schema,\nnamed after the chat, with the fields of that answer. Only the chat's owner can hand it over.",
     "operationId": "flow_from_desk_api_argus_flows_from_desk_post",
     "requestBody": {
      "content": {
@@ -38943,7 +42268,7 @@
   },
   "/api/argus/flows/{flow_id}/assist": {
    "post": {
-    "description": "The Ask ARP card of step 1, 2 or 5: the buttons and counts are computed here, the paragraph is the model's\n(steps 1 and 2) or the template (step 5), and the template alone when the model cannot answer.",
+    "description": "The Ask ARP card of step 1, 2, 3 or 5: the buttons and counts are computed here, the paragraph is the model's\n(steps 1 and 2) or the template (steps 3 and 5), and the template alone when the model cannot answer.",
     "operationId": "flow_assist_api_argus_flows__flow_id__assist_post",
     "parameters": [
      {
@@ -40226,6 +43551,49 @@
     ]
    }
   },
+  "/api/argus/runs/{run_id}/assist": {
+   "post": {
+    "description": "The Ask ARP card of the Review page: step 5's card for this run's open values.",
+    "operationId": "run_assist_api_argus_runs__run_id__assist_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssistOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Assist",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/runs/{run_id}/items/{item_key}/assist": {
    "post": {
     "description": "The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to\nand a sentence about it (the model's, the template when it cannot answer).",
@@ -40485,7 +43853,7 @@
   },
   "/api/argus/runs/{run_id}/walkthrough": {
    "get": {
-    "description": "The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and\nthe seconds each value spent.",
+    "description": "The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and\nthe seconds each value spent. The filters narrow `cells` only (at most 2,000); the tiles stay whole-run figures.",
     "operationId": "run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get",
     "parameters": [
      {
@@ -40495,6 +43863,77 @@
       "schema": {
        "title": "Run Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "field",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Field"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "accepted",
+          "needs_you",
+          "rejected",
+          "not_found"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "min_cost",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Min Cost"
       }
      }
     ],
@@ -42193,6 +45632,422 @@
     ]
    }
   },
+  "/api/design-studio/frameworks": {
+   "get": {
+    "operationId": "list_frameworks_api_design_studio_frameworks_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Frameworks",
+    "tags": [
+     "design-studio"
+    ]
+   },
+   "post": {
+    "operationId": "create_framework_api_design_studio_frameworks_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}": {
+   "get": {
+    "operationId": "get_framework_api_design_studio_frameworks__framework_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions": {
+   "post": {
+    "operationId": "new_framework_version_api_design_studio_frameworks__framework_id__versions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "New Framework Version",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}": {
+   "delete": {
+    "operationId": "delete_framework_version_api_design_studio_frameworks__framework_id__versions__version__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Framework Version",
+    "tags": [
+     "design-studio"
+    ]
+   },
+   "put": {
+    "operationId": "edit_framework_api_design_studio_frameworks__framework_id__versions__version__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkEdit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/ratify": {
+   "post": {
+    "operationId": "ratify_framework_api_design_studio_frameworks__framework_id__versions__version__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/return": {
+   "post": {
+    "operationId": "return_framework_api_design_studio_frameworks__framework_id__versions__version__return_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Return Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/submit": {
+   "post": {
+    "operationId": "submit_framework_api_design_studio_frameworks__framework_id__versions__version__submit_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Submit Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/desk/chats": {
    "get": {
     "operationId": "list_chats_api_desk_chats_get",
@@ -42403,8 +46258,167 @@
     ]
    }
   },
+  "/api/desk/chats/{chat_id}/uploads": {
+   "get": {
+    "operationId": "list_uploads_api_desk_chats__chat_id__uploads_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chat_id",
+      "required": true,
+      "schema": {
+       "title": "Chat Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DeskUploadOut"
+         },
+         "title": "Response List Uploads Api Desk Chats  Chat Id  Uploads Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Uploads",
+    "tags": [
+     "desk"
+    ]
+   },
+   "post": {
+    "operationId": "post_upload_api_desk_chats__chat_id__uploads_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chat_id",
+      "required": true,
+      "schema": {
+       "title": "Chat Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_upload_api_desk_chats__chat_id__uploads_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskUploadOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Upload",
+    "tags": [
+     "desk"
+    ]
+   }
+  },
+  "/api/desk/chats/{chat_id}/uploads/{upload_id}/save": {
+   "post": {
+    "description": "Files the report under its company as `/api/documents/upload` does; the chat keeps its own copy.",
+    "operationId": "save_upload_api_desk_chats__chat_id__uploads__upload_id__save_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chat_id",
+      "required": true,
+      "schema": {
+       "title": "Chat Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "upload_id",
+      "required": true,
+      "schema": {
+       "title": "Upload Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeskUploadSaveIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskUploadOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Upload",
+    "tags": [
+     "desk"
+    ]
+   }
+  },
   "/api/desk/companies": {
    "get": {
+    "description": "Companies that have data; `registry=true` lists every registry company, with or without data.",
     "operationId": "list_companies_api_desk_companies_get",
     "parameters": [
      {
@@ -42427,6 +46441,16 @@
        "minimum": 1,
        "title": "Limit",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "registry",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Registry",
+       "type": "boolean"
       }
      }
     ],
@@ -43045,7 +47069,7 @@
   },
   "/api/documents/{company_id}/{doc_type}/{filename}/pages/{page}": {
    "get": {
-    "description": "One page of a PDF as a PNG, so the review screen can draw the cited span on it.",
+    "description": "One page of a PDF as a PNG, so the review screen can draw the cited span on it; `size=thumb` is the small image\nof a thumbnail strip. A stored page never changes, so the browser may keep it for a day.",
     "operationId": "get_document_page_api_documents__company_id___doc_type___filename__pages__page__get",
     "parameters": [
      {
@@ -43081,6 +47105,20 @@
       "schema": {
        "title": "Page",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "thumb"
+       ],
+       "title": "Size",
+       "type": "string"
       }
      }
     ],
@@ -46225,6 +50263,163 @@
     ]
    }
   },
+  "/api/extraction/schema-drafts": {
+   "get": {
+    "description": "The caller's drafts that are drafting, ready or failed, newest first.",
+    "operationId": "list_drafts_api_extraction_schema_drafts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Drafts",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}": {
+   "get": {
+    "operationId": "get_draft_api_extraction_schema_drafts__draft_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Draft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}/document": {
+   "get": {
+    "operationId": "get_draft_document_api_extraction_schema_drafts__draft_id__document_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft Document",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}/saved": {
+   "post": {
+    "description": "The editor saved the draft as this schema; the draft is not offered again.",
+    "operationId": "mark_draft_saved_api_extraction_schema_drafts__draft_id__saved_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftSaved"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftSavedAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Draft Saved",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schemas": {
    "get": {
     "operationId": "list_schemas_api_extraction_schemas_get",
@@ -46346,6 +50541,48 @@
      }
     },
     "summary": "Draft Schema Endpoint",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/draft-from-document": {
+   "post": {
+    "description": "Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}.",
+    "operationId": "draft_from_document_api_extraction_schemas_draft_from_document_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_draft_from_document_api_extraction_schemas_draft_from_document_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft From Document",
     "tags": [
      "extraction"
     ]
@@ -53951,6 +58188,48 @@
     ]
    }
   },
+  "/api/semantic/query/ontology-context": {
+   "post": {
+    "description": "A company's theme-node exposures (with each node's path to the theme and approved codes) and classifications, or\na theme graph node's approved codes, neighbours, bills of materials and exposed companies. Approved knowledge only.",
+    "operationId": "ontology_context",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OntologyContextRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OntologyContextResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ontology Context",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
   "/api/semantic/query/operations": {
    "post": {
     "description": "Data Hub open issues, output catalog or feed freshness, filtered without any model call.",
@@ -57221,6 +61500,402 @@
     ]
    }
   },
+  "/api/stewardship/voting/audit/verify": {
+   "get": {
+    "operationId": "get_audit_verify_api_stewardship_voting_audit_verify_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Audit Verify",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/documents/{document_id}": {
+   "get": {
+    "operationId": "get_document_api_stewardship_voting_documents__document_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "title": "Document Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Document",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings": {
+   "get": {
+    "operationId": "list_meetings_api_stewardship_voting_meetings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "open",
+       "enum": [
+        "open",
+        "all"
+       ],
+       "title": "Status",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/MeetingRow"
+         },
+         "title": "Response List Meetings Api Stewardship Voting Meetings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}": {
+   "get": {
+    "operationId": "get_meeting_api_stewardship_voting_meetings__meeting_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Meeting",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/evaluate": {
+   "post": {
+    "operationId": "evaluate_meeting_api_stewardship_voting_meetings__meeting_id__evaluate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvaluateResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Evaluate Meeting",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/facts": {
+   "post": {
+    "operationId": "post_fact_api_stewardship_voting_meetings__meeting_id__facts_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Fact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Fact",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations/{rec_id}/approve": {
+   "post": {
+    "operationId": "post_approve_api_stewardship_voting_recommendations__rec_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rec_id",
+      "required": true,
+      "schema": {
+       "title": "Rec Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recommendation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Approve",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations/{rec_id}/override": {
+   "post": {
+    "operationId": "post_override_api_stewardship_voting_recommendations__rec_id__override_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rec_id",
+      "required": true,
+      "schema": {
+       "title": "Rec Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recommendation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Override",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations/{rec_id}/reject-override": {
+   "post": {
+    "operationId": "post_reject_override_api_stewardship_voting_recommendations__rec_id__reject_override_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rec_id",
+      "required": true,
+      "schema": {
+       "title": "Rec Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recommendation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Reject Override",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/worklist": {
    "get": {
     "description": "One row per company of the scope (house, `portfolio:<id>` or `group:<id>`), computed from stored values on every request.",
@@ -58235,6 +62910,218 @@
      }
     },
     "summary": "Read",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/codes": {
+   "get": {
+    "operationId": "codes_api_theme_graph__taxonomy_id___version__codes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "node_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Node Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "proposed",
+          "approved",
+          "rejected"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NodeCode"
+         },
+         "title": "Response Codes Api Theme Graph  Taxonomy Id   Version  Codes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Codes",
+    "tags": [
+     "theme-graph"
+    ]
+   },
+   "post": {
+    "operationId": "propose_code_api_theme_graph__taxonomy_id___version__codes_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeCode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Code",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/codes/review": {
+   "post": {
+    "operationId": "review_code_api_theme_graph__taxonomy_id___version__codes_review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeReviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeCode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Review Code",
     "tags": [
      "theme-graph"
     ]

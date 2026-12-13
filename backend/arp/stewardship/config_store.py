@@ -2,6 +2,7 @@
 - `priority_weights` (Selection Workbench priority scoring)
 - `phrase_blocklist` (Outreach Drafting E8 style check)
 - `monitoring_rules` (ESG portfolio monitoring triggers)
+- `voting_guidelines` (the positions the voting recommendation engine checks, `arp/stewardship/voting.py`)
 
 Stored under `<stewardship_root>/policies/<policy_id>/vN.json` + `activations.jsonl`.
 """
@@ -55,10 +56,40 @@ def validate_weights(content: dict, _sample: dict | None = None) -> None:
         raise ValueError(f"Weights must add up to 100 (now {total})")
 
 
+VOTING_ACTIONS = ("for", "against", "abstain", "case_by_case", "escalate")
+
+
+def load_voting_guidelines() -> dict:
+    return load("house_voting_policy_draft.json")
+
+
+def validate_voting_guidelines(content: dict, _sample: dict | None = None) -> None:
+    positions = content.get("positions") if isinstance(content, dict) else None
+    if not isinstance(positions, list) or not all(isinstance(p, dict) for p in positions):
+        raise ValueError("A voting_guidelines version lists positions: [{issue_id, action, vote_target, parameters, rationale}]")
+    seen: set[str] = set()
+    for p in positions:
+        issue_id = p.get("issue_id")
+        if not isinstance(issue_id, str) or not issue_id:
+            raise ValueError("Every position needs an issue_id")
+        if issue_id in seen:
+            raise ValueError(f"Position {issue_id} is listed twice")
+        seen.add(issue_id)
+        if p.get("action") not in VOTING_ACTIONS:
+            raise ValueError(f"Position {issue_id}: action must be one of {', '.join(VOTING_ACTIONS)}")
+        if not isinstance(p.get("vote_target"), str) or not p["vote_target"]:
+            raise ValueError(f"Position {issue_id} needs a vote_target")
+        if not isinstance(p.get("parameters"), dict):
+            raise ValueError(f"Position {issue_id}: parameters must be an object")
+        if not isinstance(p.get("rationale"), str) or not p["rationale"].strip():
+            raise ValueError(f"Position {issue_id} needs a rationale")
+
+
 POLICIES: dict[str, dict[str, Callable]] = {
     "monitoring_rules": {"default": monitoring.load_graph, "validate": _validate_monitoring},
     "phrase_blocklist": {"default": style.load_blocklist, "validate": style.validate_blocklist},
     "priority_weights": {"default": load_priority_weights, "validate": validate_weights},
+    "voting_guidelines": {"default": load_voting_guidelines, "validate": validate_voting_guidelines},
 }
 
 

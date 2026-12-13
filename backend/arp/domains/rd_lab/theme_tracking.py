@@ -192,22 +192,30 @@ def run_line(document: dict) -> str:
     return f"tracked {document['period']}: {matched} of {len(document['themes'])} themes matched in {document['total_mentions']} texts"
 
 
-def query_terms(settings: Settings) -> list[str]:
-    """Extra radar search terms from the tracked definitions (spec theme-tracking, slice 2): per activity the first
-    `theme_tracking_query_terms_per_activity` seed keywords, deduplicated ignoring case, themes in catalog list order,
-    cut to `theme_tracking_max_query_terms`."""
+def query_groups(settings: Settings) -> list[list[str]]:
+    """Extra radar queries from the tracked definitions (spec theme-catalog-adopt, slice 2): one group of terms per
+    tracked theme in catalog list order. A group holds the first `theme_tracking_query_terms_per_activity` seed keywords
+    of each activity, without the terms an earlier group kept (ignoring case), cut to `theme_tracking_max_terms_per_query`;
+    empty groups are dropped and the first `theme_tracking_max_queries` stay."""
     per_activity = settings.theme_tracking_query_terms_per_activity
     if per_activity <= 0 or not settings.postgres_dsn:
         return []
     records = load_records(settings.postgres_dsn)
     taxonomies = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
     by_id = {t.candidate_id: t for t in tracked_themes(records, taxonomies)}
-    terms: dict[str, str] = {}
+    groups: list[list[str]] = []
+    seen: set[str] = set()  # terms of the groups so far, after their cut
     for cid in sorted(by_id, key=lambda c: sort_key(records[c])):
+        group: dict[str, str] = {}
         for activity in by_id[cid].taxonomy.theme.activities:
             for keyword in activity.seed_keywords[:per_activity]:
-                terms.setdefault(keyword.casefold(), keyword)
-    return list(terms.values())[: settings.theme_tracking_max_query_terms]
+                if keyword.casefold() not in seen:
+                    group.setdefault(keyword.casefold(), keyword)
+        kept = list(group.items())[: settings.theme_tracking_max_terms_per_query]
+        seen.update(key for key, _ in kept)
+        if kept:
+            groups.append([term for _, term in kept])
+    return groups[: settings.theme_tracking_max_queries]
 
 
 async def track_after_scan(
