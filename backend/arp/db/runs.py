@@ -81,6 +81,7 @@ class ReviewRows(NamedTuple):
     decisions: list[dict]
     cosigns: list[dict]
     results: list[dict]
+    restatements: list[dict]
 
 
 class RunStore:
@@ -311,9 +312,9 @@ class RunStore:
                 observations_db.apply_review(s, run_id, row.get("item_key"))
 
     def read_review_rows(self, run_ids: list[str], *, results_for: frozenset[str] = frozenset()) -> dict[str, ReviewRows]:
-        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` for `results_for`) of many runs
-        in four statements at most, however many runs there are. Reads in its own transaction."""
-        out = {r: ReviewRows([], [], [], []) for r in run_ids}
+        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` and `read_restatements` for `results_for`)
+        of many runs in five statements at most, however many runs there are. Reads in its own transaction."""
+        out = {r: ReviewRows([], [], [], [], []) for r in run_ids}
         if not run_ids:
             return out
         wanted = [(ReviewItem, ReviewItem.payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
@@ -326,6 +327,10 @@ class RunStore:
                 q = select(RunResult.run_id, RunResult.result).where(RunResult.run_id.in_(results_for)).order_by(RunResult.id)
                 for run_id, value in s.execute(q):
                     out[run_id].results.append(value)
+                q = (select(RunLog.run_id, RunLog.body)
+                     .where(RunLog.run_id.in_(results_for), RunLog.stream == "restatements").order_by(RunLog.id))
+                for run_id, value in s.execute(q):
+                    out[run_id].restatements.append(value)
         return out
 
     def read_cosigns(self, run_id: str) -> list[dict]:
