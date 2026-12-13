@@ -33,6 +33,7 @@ const ICONS: Record<string, string> = {
   "#/definitions/extraction": "M2.5 3h11v3.5h-11zM2.5 9.5h6v3.5h-6zM11 11.5l1.3 1.3 2.2-2.6",
   // StewardIQ
   "#/proxybeacon": "M2.5 8.5h11v5h-11zM6 8.5v-1M10 8.5v-1M9.5 2.5 6.5 6.2l2.4.9 3-3.7z",
+  "#/whatif": "M3 5h5M11 5h2M9.5 3.5v3M3 11h2M8 11h5M6.5 9.5v3",
   "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/selection": "M2.5 4.5l1.2 1.2 2-2.2M2.5 10.5l1.2 1.2 2-2.2M8 5h5.5M8 11h5.5",
