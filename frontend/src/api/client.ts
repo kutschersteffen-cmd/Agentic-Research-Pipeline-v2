@@ -142,7 +142,8 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   return qs ? `?${qs}` : "";
 }
 
-const gridQuery = (q: GridQuery) => buildQuery({ year: q.year === null ? null : String(q.year), fields: q.fields?.join(",") });
+// the field list keeps its commas readable (`fields=capex,coal`)
+const gridQuery = (q: GridQuery) => buildQuery({ year: q.year === null ? null : String(q.year), fields: q.fields?.join(",") }).replaceAll("%2C", ",");
 
 async function errorFor(res: Response): Promise<Error> {
   let detail = res.statusText;

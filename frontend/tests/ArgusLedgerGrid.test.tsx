@@ -88,8 +88,7 @@ describe("ledger grid", () => {
     await open();
     fireEvent.change(screen.getByLabelText("What"), { target: { value: "climate" } });
     await waitFor(() => expect(getGrid).toHaveBeenLastCalledWith({ year: 2025, fields: ["capex", "coal"] }));
-    const href = new URL(screen.getByRole("link", { name: "Download CSV" }).getAttribute("href")!, "http://x");
-    expect([href.pathname, href.searchParams.get("year"), href.searchParams.get("fields")]).toEqual(["/api/argus/ledger-grid.csv", "2025", "capex,coal"]);
+    expect(screen.getByRole("link", { name: "Download CSV" }).getAttribute("href")).toBe("/api/argus/ledger-grid.csv?year=2025&fields=capex,coal");
   });
 
   it("asks for another year when the Year select changes", async () => {
@@ -108,7 +107,7 @@ describe("ledger grid", () => {
   it("says how many companies are shown of how many, and what an empty ledger needs", async () => {
     getGrid.mockResolvedValueOnce({ ...GRID, companies_total: 205 });
     render(<ArgusLedger companyId={null} />);
-    expect(await screen.findByText("Showing 2 of 205 companies. Filter or pick a schema to see the rest.")).toBeTruthy();
+    expect(await screen.findByText("Showing 200 of 205 companies. Filter or pick a schema to see the rest.")).toBeTruthy();
     cleanup();
     getGrid.mockResolvedValueOnce({ year: null, years: [], companies: [], companies_total: 0, fields: [], cells: [] });
     render(<ArgusLedger companyId={null} />);

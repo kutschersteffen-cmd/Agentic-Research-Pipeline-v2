@@ -6,6 +6,8 @@ import { type GridCell, STATUS_LABEL, STATUS_ORDER, cellIndex, cellKey, cellText
 import { ledgerHref } from "../lib/argusLedger";
 import type { ItemContext, LedgerGrid, SchemaOverviewRow } from "../types";
 
+const MAX_COMPANIES = 200; // the API shows at most this many company columns
+
 type Picked = { cell: GridCell; company: string; field: string; opener: HTMLElement };
 
 function Dot({ status, label }: { status: GridCell["status"]; label?: boolean }) {
@@ -130,18 +132,23 @@ export function LedgerGridView() {
   return (
     <section className="ledger-grid" aria-label="Values across companies">
       <div className="ledger-grid-filters">
-        <label>What
-          <select value={schemaId} onChange={(e) => chooseSchema(e.target.value)}>
+        <div>
+          <label htmlFor="ledger-what">What</label>
+          <select id="ledger-what" value={schemaId} onChange={(e) => chooseSchema(e.target.value)}>
             <option value="">All fields</option>
             {schemas.map((s) => <option key={s.schema_id} value={s.schema_id}>{s.name}</option>)}
           </select>
-        </label>
-        <label>Year
-          <select value={year ?? ""} disabled={!grid?.years.length} onChange={(e) => { setPicked(null); setQuery({ ...query, year: Number(e.target.value) }); }}>
+        </div>
+        <div>
+          <label htmlFor="ledger-year">Year</label>
+          <select id="ledger-year" value={year ?? ""} disabled={!grid?.years.length} onChange={(e) => { setPicked(null); setQuery({ ...query, year: Number(e.target.value) }); }}>
             {grid?.years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
-        </label>
-        <label>Filter companies<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
+        </div>
+        <div>
+          <label htmlFor="ledger-filter">Filter companies</label>
+          <input id="ledger-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        </div>
         <label className="ledger-grid-check"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only what needs me</label>
         <a href={csvPath} onClick={(e) => { e.preventDefault(); downloadFile(`${API_BASE}${csvPath}`, `company-ledger-${year}.csv`).catch((err) => setError(errorDetail(err as Error))); }}>Download CSV</a>
       </div>
@@ -158,7 +165,7 @@ export function LedgerGridView() {
           <div>
             <GridTable grid={grid} filter={filter} onlyMine={onlyMine} onPick={setPicked} />
             <p className="muted">— means this field was not extracted for that company yet.</p>
-            {grid.companies_total > grid.companies.length && <p className="muted">Showing {grid.companies.length} of {grid.companies_total} companies. Filter or pick a schema to see the rest.</p>}
+            {grid.companies_total > MAX_COMPANIES && <p className="muted">Showing {MAX_COMPANIES} of {grid.companies_total} companies. Filter or pick a schema to see the rest.</p>}
           </div>
           {picked && <SourcePanel picked={picked} onClose={closePanel} />}
         </div>
